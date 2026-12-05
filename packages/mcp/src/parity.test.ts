@@ -119,6 +119,8 @@ it("exposes answering a targeting question", async () => {
 		resumeFileName: null,
 		coverLetterUrl: null,
 		coverLetterName: null,
+		postingFileUrl: null,
+		postingFileName: null,
 		followUpAt: null,
 		followUpNote: null,
 		contacts: [],

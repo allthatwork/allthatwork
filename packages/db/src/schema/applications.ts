@@ -98,6 +98,10 @@ export const application = pg.pgTable(
 		postingSource: pg.jsonb("posting_source").$type<PostingSource>(),
 		/** When the posting stops taking applications, as it says (schema.org validThrough) or as set through the API. */
 		closesAt: pg.timestamp("closes_at", { withTimezone: true }),
+		// The original job posting kept as an uploaded PDF, so it survives the posting changing or disappearing.
+		// Stored as the storage URL + original filename for display.
+		postingFileUrl: pg.text("posting_file_url"),
+		postingFileName: pg.text("posting_file_name"),
 		// What the posting asks for, as read from it when the application was added.
 		requirements: pg.jsonb("requirements").notNull().$type<string[]>().default([]),
 		matchScore: pg.integer("match_score"),

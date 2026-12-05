@@ -77,6 +77,8 @@ const application: Application = {
 	jobDescription: null,
 	postingSource: null,
 	closesAt: null,
+	postingFileUrl: null,
+	postingFileName: null,
 	matchScore: null,
 	aiMetadata: null,
 	resumeFileUrl: null,

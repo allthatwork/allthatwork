@@ -23,7 +23,7 @@ export const MAX_APPLICATION_SEARCH_NOTES_CHARS = 20_000;
 export const MAX_APPLICATION_TARGETING_NOTES_CHARS = 200_000;
 const MAX_APPLICATION_DOCUMENT_BYTES = 10 * 1024 * 1024;
 
-const applicationDocumentKindSchema = z.enum(["resume", "cover-letter"]);
+const applicationDocumentKindSchema = z.enum(["resume", "cover-letter", "posting"]);
 const timelineDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the date as YYYY-MM-DD.");
 // Interviews carry a full timestamp (with offset) so the scheduled time survives timezones.
 const interviewAtSchema = z.iso.datetime({ offset: true }).describe("Scheduled start, as an ISO 8601 date-time.");
@@ -36,6 +36,7 @@ const applicationDocumentFileSchema = z
 const documentFilesShape = {
 	resumeFile: applicationDocumentFileSchema.optional(),
 	coverLetterFile: applicationDocumentFileSchema.optional(),
+	postingFile: applicationDocumentFileSchema.optional(),
 };
 
 const httpUrlSchema = z
@@ -140,6 +141,12 @@ const applicationSchema = createSelectSchema(schema.application, {
 		.describe(
 			"When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days.",
 		),
+	// Rendered as a link; same storage URL rule as the documents sent with the application.
+	postingFileUrl: z
+		.string()
+		.refine((value) => /^(https?:\/\/|\/)/.test(value), "Posting file URL must be http(s) or a relative path.")
+		.nullable(),
+	postingFileName: z.string().nullable(),
 	matchScore: z.number().int().min(0).max(100).nullable(),
 	aiMetadata: aiMetadataSchema.nullable(),
 	notes: z.string().nullable().describe("The user's own notes. Search and targeting output has its own fields."),
@@ -260,6 +267,8 @@ const editableSchema = applicationSchema.pick({
 	jobDescription: true,
 	postingSource: true,
 	closesAt: true,
+	postingFileUrl: true,
+	postingFileName: true,
 	notes: true,
 	foundBy: true,
 	searchFit: true,

@@ -53,6 +53,11 @@ msgstr ", med {0}"
 msgid "“{0}”"
 msgstr "«{0}»"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "«{0}» ble arkivert"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "“{0}” er ikke lenger din primære CV."
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "«{0}» låst opp"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "«{0}» var allerede arkivert"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {# søknad oppdatert} other {# søknader oppdatert}}"
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {# søknad} other {# søknader}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, one {# dokument arkivert} other {# dokumenter arkivert}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# dag} other {# dager}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# dokument slettet for alltid} other {# dokumenter slettet for alltid}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, one {# dokument hentet tilbake fra arkivet} other {# dokumenter hentet tilbake fra arkivet}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {For # dag} other {For # dager}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {Fant # faktum du ikke har ennå} other {Fant # fakta du ikke har ennå}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {Fant # CV-utdrag} other {Fant # CV-utdrag}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "{answerCount} av {0} skrevet"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, one {# dokument} other {# dokumenter}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, one {Arkivet inneholder # dokument.} other {Arkivet inneholder # dokumenter.}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {# seksjon} other {# seksjoner}}"
 msgid "{sent} sent {0}"
 msgstr "{sent} sendt {0}"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "{share} av skjermen"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} er på"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} er på · neste {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} flyttet til {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "Apper du har tillatt ved å logge inn. Frakobling avslutter tilgangen de
 msgid "Arabic"
 msgstr "Arabisk"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Arkiv"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Arkiver en CV eller et følgebrev for å legge det bort uten å slette det. Dokumentet blir her til du henter det tilbake fra arkivet."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "Arkivet er tomt"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Arkivert"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "Arkivert (lukker det)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "Arkivert {0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "{archived} av {0} dokumenter ble arkivert."
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Arkiverte dokumenter er skjult og deles ikke. De blir her til du henter dem tilbake fra arkivet."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "Arkivert i dag"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "Studieområde"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "Armensk"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "Legg ved en fil i stedet"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "Legg ved en CV-fil (PDF, maks 10 MB)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "Legg ved stillingsannonsen som PDF (opptil 10 MB)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "Sjekk hva som ble lest. Ingenting opprettes før du velger Opprett CV."
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "Sjekk om programvare kan lese CV-en din PDF. Kjører helt i nettleseren din, så filen din blir aldri lastet opp."
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "Sjekk tilkoblingen og prøv igjen."
@@ -6699,6 +6777,14 @@ msgstr "Kunne ikke legge til passordet. Prøv igjen."
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Kunne ikke arkivere dokumentet. Prøv igjen."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "Kunne ikke arkivere de valgte dokumentene. Prøv igjen."
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "Kunne ikke kopiere CV-en. Prøv igjen."
 msgid "Couldn't copy the transcript. Try again."
 msgstr "Kunne ikke kopiere transkripsjonen. Prøv igjen."
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "Kunne ikke kopiere til utklippstavlen. Prøv igjen."
@@ -6939,6 +7029,10 @@ msgstr "Kunne ikke laste inn AI-tilkoblinger. De lagrede tilkoblingene dine er i
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "Kunne ikke laste inn søknader. Prøv igjen."
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "Kunne ikke laste inn arkivet"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "Kunne ikke slå på to-trinns bekreftelse. Sjekk passordet ditt og prøv
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "Kunne ikke slå tilkoblingen av eller på. Prøv igjen."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Kunne ikke hente dokumentet tilbake fra arkivet. Prøv igjen."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "Kunne ikke hente de valgte dokumentene tilbake fra arkivet. Prøv igjen."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "Kunne ikke hente dokumentene tilbake fra arkivet. Prøv igjen."
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "Kunne ikke angre det. Prøv igjen."
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "Følgebrev · beholdt slik det ble sendt"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "Følgebrev · sist redigert {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "Følgebrev · skrevet for {0}"
@@ -8365,6 +8475,10 @@ msgstr "Beskrivelse"
 msgid "Description of role {0}"
 msgstr "Rollebeskrivelse {0}"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "Fjern valg av nye fakta"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "Dra for å flytte bildet og bruk glidebryteren til å zoome før opplasting."
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "Dra for å endre størrelsen. Dobbeltklikk for å tilbakestille."
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "Behold en kopi og last inn på nytt"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "Behold en kopi av stillingsannonsen i tilfelle den endres eller fjernes."
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "Hold deg til én adresse, slik at programvare ikke må gjette hvilken som skal brukes."
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "Flytt til sidepanelet"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "Smal"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "smale marginer"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "Smalere"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "Ingen valgte dokumenter ble slettet. Last inn på nytt for å se hva som
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "Ingen valgte dokumenter ble gjenopprettet. Last inn på nytt for å se hva som gjenstår."
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "Ingen av de valgte dokumentene ble hentet tilbake fra arkivet. Oppdater siden for å se hva som er igjen."
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "Ingen ferdighetsseksjon ble funnet."
@@ -15451,9 +15583,17 @@ msgstr "Ingenting å foreslå."
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "Ingenting å angre: den var allerede gjenopprettet eller slettet."
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "Ingenting å angre: Dokumentet er allerede hentet tilbake fra arkivet eller flyttet."
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "Ingenting ble tatt i bruk; endringene venter fortsatt."
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "Ingen dokumenter ble arkivert. Oppdater siden for å se hva som er igjen."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "Organiser"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "Original"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "Opprinnelig stillingsannonse (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "PDF av den opprinnelige stillingsannonsen"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "Forrige mal"
 msgid "Previous version"
 msgstr "Forrige versjon"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Tidligere glemt"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "Hovedfarge"
@@ -17626,6 +17778,11 @@ msgstr "Kjørt {0} · ferdig for dette intervjuet"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "Rangerer oppfølginger og frister"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "Legg til dette glemte faktumet på nytt: {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "Tilbakestill passord"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "Tilbakestill bredde"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "Tilbakestiller passordet ditt…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "Endre panelstørrelse"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "CV · beholdt slik den ble sendt"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "CV · sist redigert {0}"
@@ -20275,6 +20442,7 @@ msgstr "Velg"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "Velg {0} på {1}"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "Velg en skrift…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "Velg alle"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "Velg ingen"
+msgid "Select new facts"
+msgstr "Velg nye fakta"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "Valgte dokumenter"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "Valgt i arkivet"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "Arbeidsgiveren kan ha endret annonsen siden."
 msgid "The end date is before the start date. Check both dates."
 msgstr "Sluttdatoen er før startdatoen. Kontroller begge datoene."
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "slutten av {0}"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "Den eksporterte PDF"
@@ -22778,6 +22951,10 @@ msgstr "den tilkoblede CV-en"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "hovedkolonnen"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "Tjenesten avviste API-nøkkelen. Sjekk nøkkelen og lagre den på nytt."
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "Tjenestens kvote er brukt opp. Sjekk abonnementet ditt hos tjenesten, eller prøv igjen senere."
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "starten av {0}"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "Prøv en prøve"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "Ukrainsk"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "Hent tilbake fra arkivet"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "{unarchived} av {0} dokumenter ble hentet tilbake fra arkivet."
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "{unarchived} av {0} dokumenter ble hentet tilbake fra arkivet. Oppdater siden og prøv igjen med dokumentene som fortsatt ligger i arkivet."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "Bred"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "brede marginer"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "Bredere"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

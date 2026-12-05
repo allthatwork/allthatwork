@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
 	parsePosting: vi.fn(),
 	findPosting: vi.fn(),
 	create: vi.fn(),
+	getById: vi.fn(),
 	update: vi.fn(),
 	moveTo: vi.fn(),
 	close: vi.fn(),
@@ -36,6 +37,7 @@ vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
 		ai: { capabilities: { queryOptions: () => ({ queryKey: ["capabilities"], queryFn: api.capabilities }) } },
 		applications: {
+			getById: { queryOptions: () => ({ queryKey: ["detail"], queryFn: api.getById }) },
 			lanes: {
 				get: {
 					queryOptions: () => ({ queryKey: ["lanes"], queryFn: () => new Promise(() => {}) }),
@@ -43,6 +45,8 @@ vi.mock("@/libs/orpc/client", () => ({
 				},
 			},
 			priorNoResponse: { queryOptions: () => ({ queryKey: ["prior"], queryFn: async () => [] }) },
+			addInterview: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
+			updateInterview: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
 			addNote: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
 			updateTimelineEntry: { mutationOptions: () => ({ mutationFn: api.updateTimelineEntry }) },
 			deleteTimelineEntry: { mutationOptions: () => ({ mutationFn: vi.fn() }) },
@@ -146,6 +150,8 @@ const application = (id: string, status: Application["status"]): Application => 
 	jobDescription: null,
 	postingSource: null,
 	closesAt: null,
+	postingFileUrl: null,
+	postingFileName: null,
 	matchScore: null,
 	aiMetadata: null,
 	resumeFileUrl: null,

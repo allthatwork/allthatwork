@@ -186,6 +186,7 @@ afterEach(() => {
 	cleanup();
 	clients.splice(0).forEach((client) => client.clear());
 	vi.useRealTimers();
+	vi.unstubAllGlobals();
 });
 
 // Preferences' minimum salary prefills EUR; opening the ~170-option list to pick it again only costs time.
@@ -289,6 +290,43 @@ it("discards cancelled and old-account resume reviews without saving or exposing
 	expect(screen.queryByDisplayValue("Private career excerpt")).toBeNull();
 	expect(screen.getByRole("combobox", { name: "Resume" })).toHaveValue("");
 	expect(api.saveResumeFacts).not.toHaveBeenCalled();
+});
+
+it("approves only an individually selected forgotten resume fact", async () => {
+	setAccountScope(api.userId);
+	api.data.documents = [{ id: "resume", type: "resume", name: "Fictional resume" }];
+	const forgotten = { text: "Old excerpt", quote: "Old excerpt", category: "experience" };
+	api.proposeResumeFacts.mockResolvedValue({
+		id: "resume",
+		name: "Fictional resume",
+		updatedAt: new Date(),
+		omitted: 0,
+		proposals: [
+			{ ...forgotten, forgottenFactId: "previous-fact" },
+			{ text: "New excerpt", quote: "New excerpt", category: "skill" },
+		],
+	});
+	api.saveResumeFacts.mockResolvedValue({ saved: 2, skipped: 0 });
+	mount(<ResumeFacts />);
+	fireEvent.click(screen.getByRole("button", { name: "Pull from my resume" }));
+	await waitFor(() => expect(screen.getByRole("combobox", { name: "Resume" })).toBeEnabled());
+	fireEvent.change(screen.getByRole("combobox", { name: "Resume" }), { target: { value: "resume" } });
+	const restore = await screen.findByRole("checkbox", { name: "Re-add this forgotten fact: Old excerpt" });
+	expect(restore).toHaveAttribute("aria-checked", "false");
+	fireEvent.click(screen.getByRole("button", { name: "Deselect new facts" }));
+	fireEvent.click(screen.getByRole("button", { name: "Select new facts" }));
+	expect(restore).toHaveAttribute("aria-checked", "false");
+	fireEvent.click(restore);
+	fireEvent.click(screen.getByRole("button", { name: "Save 2 facts" }));
+	await waitFor(() =>
+		expect(api.saveResumeFacts).toHaveBeenCalledWith(
+			expect.objectContaining({
+				proposals: [forgotten, { text: "New excerpt", quote: "New excerpt", category: "skill" }],
+				restoreForgottenFactIds: ["previous-fact"],
+			}),
+			expect.anything(),
+		),
+	);
 });
 
 it("retries failed application refreshes even when an empty result remains cached", async () => {
@@ -491,6 +529,25 @@ it("saves only memory consent from Facts, preserving other cached preferences", 
 	fireEvent.click(await screen.findByRole("radio", { name: "Never" }));
 	await waitFor(() => expect(api.saveProfile).toHaveBeenCalledWith({ memoryMode: "off" }, expect.anything()));
 	expect(clients[0]?.getQueryData(["profile"])).toEqual({ ...profile(), memoryMode: "off" });
+});
+
+it("adds a manual fact without crypto.randomUUID (HTTP LAN origins)", async () => {
+	vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+	api.saveFact.mockResolvedValue({ id: "added-fact" });
+	mount(<FactsPage highlight={undefined} />);
+	fireEvent.click(await screen.findByRole("button", { name: "Add a fact" }));
+	fireEvent.change(await screen.findByLabelText(/New fact/), {
+		target: { value: "I mentored two associate PMs in 2025" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Add" }));
+	await waitFor(() => expect(api.saveFact).toHaveBeenCalledTimes(1));
+	expect(api.saveFact.mock.lastCall?.[0]).toEqual({
+		applicationId: null,
+		text: "I mentored two associate PMs in 2025",
+		category: "accomplishment",
+		group: null,
+		source: { kind: "manual", id: expect.any(String), quote: "I mentored two associate PMs in 2025" },
+	});
 });
 
 it.each([false, true])("serializes rapid memory choices, including an earlier failed save (%s)", async (fails) => {

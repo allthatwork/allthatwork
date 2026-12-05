@@ -1277,8 +1277,9 @@ FROM application a JOIN "user" u ON u.id=a.user_id WHERE a.follow_up_at IS NOT N
 AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.application_id=a.id AND s.kind='follow-up');
 `;
 
-	// Its own time limit: three migration replays grow with each new migration, like the suite setup's one replay.
-	it("forward correction repairs installations recorded with an earlier owner migration", async () => {
+	// Three full migration histories (replayed side by side) need the same 30s budget as schema setup under CI's
+	// eight-worker load. A 5s timeout lets unfinished work keep swapping fixture.db while the next test runs.
+	it("forward correction repairs earlier owner migrations", { timeout: 30_000 }, async () => {
 		const schemas: string[] = [];
 		const pools: Pool[] = [];
 		const normalized = async (pool: Pool) => {
@@ -1472,7 +1473,7 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			await Promise.all(pools.map((pool) => pool.end()));
 			for (const schema of schemas) await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
 		}
-	}, 15_000);
+	});
 
 	it("distinguishes old-client dates from exact midnight reminders and preserves notes-only timestamps", async () => {
 		const { applicationService } = await import("../applications/service");

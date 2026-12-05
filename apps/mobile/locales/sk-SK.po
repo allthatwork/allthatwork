@@ -26,6 +26,13 @@ msgstr "· čas v {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "„{0}“ bol presunutý do archívu"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "„{0}“ presunuté do koša"
 
@@ -33,6 +40,11 @@ msgstr "„{0}“ presunuté do koša"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "„{0}“ prestane byť vaším primárnym životopisom."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "„{0}“ už bol v archíve"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, s kľúčom servera"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · zostáva {days} dní"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · archivované {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} min"
@@ -750,10 +766,6 @@ msgstr "pridať výsledok"
 msgid "Add a result"
 msgstr "Pridajte výsledok"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Najprv pridajte životopis."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Pridajte sekciu s nadpisom „Education“. Mnohé systémy majú povinné pole pre vzdelanie."
@@ -944,10 +956,6 @@ msgstr "Pridané {0} na {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Pridané vami"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Pridali sa fakty z vášho životopisu. Ktorýkoľvek môžete upraviť alebo odstrániť."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Prihláška"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Aplikácie, ktoré tento kľúč používajú, okamžite prestanú fungovať. Tento krok sa nedá vrátiť späť; v prípade potreby vytvorte nový kľúč."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Archív"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Archív · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Presuňte životopis alebo sprievodný list do archívu, ak ho chcete odložiť bez vymazania. Zostane tu, kým ho z archívu neobnovíte."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Archivované dokumenty sú skryté a ich zdieľanie je vypnuté. Zostanú tu, kým ich z archívu neobnovíte."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Oblasť štúdia"
@@ -1249,6 +1277,10 @@ msgstr "ATS-bezpečné"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Iba vhodné pre ATS"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Priložiť PDF inzerátu"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Nedá sa spojiť s {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Vyberte súbor do 10 MB."
 msgid "Choose a PDF"
 msgstr "Vyberte si PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Vyberte súbor PDF."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Vyberte PDF do 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Vyberte PDF, Word, JSON alebo LinkedIn ZIP. Súbor sa zachová."
@@ -1667,6 +1708,10 @@ msgstr "Vyberte iný súbor"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Vybrať iné PDF"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Vybrať iný životopis"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Mohli by ste mi oznámiť stav výberového konania na pozíciu {0}? Rá
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Nepodarilo sa pridať do kalendára. Skúste to znova z pohovoru."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Dokument sa nepodarilo archivovať. Skúste to znova."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "PDF inzerátu sa nepodarilo priložiť. Skúste to znova."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Dizajn sa nepodarilo zmeniť. Skúste to znova."
@@ -2094,9 +2147,17 @@ msgstr "Nepodarilo sa importovať súbor. Overte, či je vo formáte CSV, a skú
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Nepodarilo sa importovať súbor. Súbor sa zachová. Skúste to znova."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Archív sa nepodarilo načítať. Skúste to znova."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Nepodarilo sa načítať pripojené aplikácie. Skúste to znova."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Fakty zo životopisu sa nepodarilo načítať alebo uložiť. Skúste to znova."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Nepodarilo sa presunúť do Koša. Skúste to znova."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Dokument sa nepodarilo presunúť do koša. Skúste to znova."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Dokument sa nepodarilo presunúť do koša. Ak je zamknutý, najprv ho odomknite."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Nepodarilo sa otvoriť súbor. Skúste to znova."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "PDF inzerátu sa nepodarilo otvoriť. Skúste to znova."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Nepodarilo sa spojiť so serverom. Skontrolujte adresu a skúste to znov
 msgid "Couldn't read that file. Try again."
 msgstr "Tento súbor sa nepodarilo prečítať. Skúste to znova."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Dátumy pri {entries} sa nepodarilo prečítať, preto zostávajú na konci. Opravte ich dátumy a zoraďte znova."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Nepodarilo sa prečítať súbor. Súbor sa zachová."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Nepodarilo sa prečítať tento inzerát. Vložte jeho text alebo vyplňte podrobnosti."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Nepodarilo sa prečítať váš životopis. Skúste to znova."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Príspevok sa nepodarilo zaznamenať. Skúste to znova."
@@ -2199,6 +2268,10 @@ msgstr "Príspevok sa nepodarilo zaznamenať. Skúste to znova."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Nepodarilo sa prepracovať text. Koncept zostal nezmenený."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "PDF inzerátu sa nepodarilo odstrániť. Skúste to znova."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Nepodarilo sa obnoviť. Otvorte Kôš a skúste to znova."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Nepodarilo sa obnoviť dokument. Skúste to znova v Koši."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Dokument sa nepodarilo obnoviť. Skúste to znova."
@@ -2323,6 +2397,11 @@ msgstr "Nepodarilo sa prepísať nahrávku. Uchováva sa v tomto zariadení."
 msgid "Couldn't turn off the link. Try again."
 msgstr "Odkaz sa nepodarilo vypnúť. Skúste to znova."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Dokument sa nepodarilo obnoviť z archívu. Skúste to znova."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Záložný kód sa nepodarilo overiť. Skontrolujte kód a skúste to zn
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Vytvoriť účet"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Vytvárať a meniť dokumenty, žiadosti a váš profil."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Najprv vytvorte alebo importujte životopis v Dokumentoch."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Objavovanie používa pripojenie na webové vyhľadávanie nastavené správcom servera."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Exportuje sa…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Fakt"
 
@@ -3302,6 +3388,10 @@ msgstr "Voľný tvar"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Z „{0} · {1}“ a {2} faktov vo Vedomostiach · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "z „{quote}“"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Skryť sekciu"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Skryť fotografiu"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Skryje dokument a vypne jeho zdieľanie, kým ho neobnovíte z archívu"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Odkaz na pracovnú pozíciu alebo text pracovnej ponuky"
 msgid "Job match"
 msgstr "Pracovná zhoda"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Odkaz na inzerát"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Prejsť na"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Ponechať čas v {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Uložte si kópiu pre prípad, že sa inzerát zmení alebo bude odstránený"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Zamknuté"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Zamknuté. Odomknite cez ··· pri životopise."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Dokument je zamknutý. Odomknite ho, aby ste ho mohli presunúť do koša."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Presunúť do Koša"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Presunúť do koša"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Zatiaľ bez exportu · Najprv exportujte"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Vo vašom životopise sa nenašli fakty."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Žiadne fakty nezodpovedajú. Skúste iné slovo alebo typ."
 
@@ -4785,6 +4888,10 @@ msgstr "Zatiaľ žiadne príbehy"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Zatiaľ žiadny príbeh · pridajte ho"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Nenašli sa podporované úryvky. Pridajte fakt ručne alebo vyberte iný životopis."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Otvorené v Pošte"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Otváranie súborov PDF nie je na tomto zariadení dostupné."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Otváranie súboru"
@@ -5182,6 +5293,14 @@ msgstr "Alebo vlastnými slovami…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Organizácia"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Pôvodný inzerát je priložený"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF pôvodného inzerátu"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Pozícia"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Inzerát"
@@ -5404,6 +5524,14 @@ msgstr "Inzerát z vybranej žiadosti"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "pracovné ponuky z prepojenej žiadosti o zamestnanie"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "PDF inzerátu je priložené"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "PDF inzerátu bolo odstránené"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Predchádzajúca strana"
 msgid "Previous week"
 msgstr "Predchádzajúci týždeň"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Predtým zabudnutý"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Primárny životopis"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Vydavateľ"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Získať fakty z môjho životopisu"
 
@@ -5611,6 +5744,10 @@ msgstr "Otázky pre zamestnávateľa"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Prekročený limit požiadaviek"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Znova pridať tento zabudnutý fakt: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Odstrániť"
 msgid "Remove password"
 msgstr "Odstrániť heslo"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Odstrániť PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Odstrániť fotografiu"
@@ -5911,6 +6052,10 @@ msgstr "Nahradiť"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Nahraďte ikonové písma obyčajným textom a potom exportujte znova."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Nahradiť PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Výsledok"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Životopisy"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Skontrolovať a pokračovať"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Skontrolovať"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Skontrolovať fakty zo životopisu"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Uložiť pohovor"
 msgid "Save job"
 msgstr "Uložiť úlohu"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Uložiť vybrané fakty"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Uložte súbor tak, aby boli všetky strany vzpriamené."
@@ -6255,6 +6410,10 @@ msgstr "Uložte súbor tak, aby boli všetky strany vzpriamené."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Uložte podmienky tejto ponuky na porovnanie. Otvorí sa v Kariéra → Ponuky."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Uložiť tento fakt: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Uložené do Súborov"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Uložené do Znalostí ako fakt"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Uložené: {saved}. Preskočené: {skipped}. Existujúce, opravené alebo vypnuté fakty zostávajú nezmenené."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Niektoré údaje o pozícii sa nepodarilo prečítať. Doplňte pozíciu
 msgid "Some lines are stored out of reading order."
 msgstr "Niektoré riadky sú uložené mimo poradia čítania."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Časť textu životopisu bola vynechaná; ďalšie fakty pridajte sami."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Niektoré systémy nesprávne narábajú s obrázkami a v niektorých krajinách sa fotografie neodporúčajú."
@@ -6756,6 +6923,10 @@ msgstr "Časť textu je otočená."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Triediť"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Zoradiť podľa dátumu"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Tento životopis je uzamknutý. Odomknite ho, aby ste mohli robiť zmeny
 msgid "This resume is long."
 msgstr "Tento životopis je dlhý."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Tento životopis už nie je aktuálny. Vyberte životopis a skontrolujte ho znova."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Tento životopis je chránený heslom. Otvorte verejný odkaz v prehliadači a zadajte heslo."
@@ -7712,6 +7887,15 @@ msgstr "Napísané meno"
 msgid "Typography"
 msgstr "Typografia"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Obnoviť z archívu"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "„{0}“ bol obnovený z archívu"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Typografia"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

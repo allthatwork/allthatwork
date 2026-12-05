@@ -26,6 +26,13 @@ msgstr "· {0}時間"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "「{0}」をアーカイブしました"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "「{0}」をゴミ箱に移動しました"
 
@@ -33,6 +40,11 @@ msgstr "「{0}」をゴミ箱に移動しました"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "「{0}」はプライマリレジュメではなくなります。"
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "「{0}」はすでにアーカイブされています"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}、サーバーのキーを使用"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · 残り{days}日"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · {date} にアーカイブ"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length}分"
@@ -750,10 +766,6 @@ msgstr "結果を追加"
 msgid "Add a result"
 msgstr "結果を追加"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "まずレジュメを追加してください。"
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "「学歴」という見出しのセクションを追加してください。多くのシステムには必須の学歴欄があります。"
@@ -944,10 +956,6 @@ msgstr "{1} に {0} を追加しました"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "自分で追加"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "レジュメから事実を追加しました。どの事実も編集・削除できます。"
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "応募する"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "このキーを使うアプリは直ちに動作しなくなります。この操作は取り消せません。必要に応じて新しいキーを作成してください。"
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "アーカイブ"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "アーカイブ · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "レジュメやカバーレターを削除せずに保管するには、アーカイブに移動してください。アーカイブを解除するまで、ここに表示されます。"
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "アーカイブした書類は非表示になり、共有も停止されます。アーカイブを解除するまで、ここに表示されます。"
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "研究分野"
@@ -1249,6 +1277,10 @@ msgstr "ATS-安全"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "ATS対応のみ"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "求人情報のPDFを添付"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "{host}に接続できません"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "10 MB以下のファイルを選択してください。"
 msgid "Choose a PDF"
 msgstr "PDF を選択してください"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "PDF ファイルを選んでください。"
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "10 MB以下のPDFを選んでください。"
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "PDF、Word、JSON、LinkedInのZIPファイルを選択してください。元のファイルは保持されます。"
@@ -1667,6 +1708,10 @@ msgstr "別のファイルを選択してください"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "別のPDFを選択"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "別のレジュメを選択"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "{0}のポジションの選考状況をお知らせいただけますで
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "カレンダーに追加できませんでした。面接の画面からもう一度お試しください。"
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "書類をアーカイブできませんでした。もう一度お試しください。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "求人情報のPDFを添付できませんでした。もう一度お試しください。"
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "デザインを変更できませんでした。もう一度やり直してください。"
@@ -2094,9 +2147,17 @@ msgstr "ファイルをインポートできませんでした。CSVであるこ
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "インポートできませんでした。元のファイルは保持されます。再度お試しください。"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "アーカイブを読み込めませんでした。もう一度お試しください。"
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "接続済みアプリを読み込めませんでした。もう一度お試しください。"
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "レジュメの事実を読み込みまたは保存できませんでした。もう一度お試しください。"
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "ゴミ箱に移動できませんでした。再度お試しください
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "書類をゴミ箱に移動できませんでした。もう一度お試しください。"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "書類をゴミ箱に移動できませんでした。ロックされている場合は、先にロックを解除してください。"
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "ファイルを開けませんでした。再度お試しください。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "求人情報のPDFを開けませんでした。もう一度お試しください。"
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "サーバーに接続できませんでした。アドレスを確認し
 msgid "Couldn't read that file. Try again."
 msgstr "そのファイルを読み取れませんでした。もう一度お試しください。"
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "{entries} の日付を読み取れなかったため、末尾のままになっています。日付を修正して、もう一度並べ替えてください。"
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "ファイルを読み取れませんでした。元のファイルは保
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "この求人を読み取れませんでした。求人のテキストを貼り付けるか、詳細を入力してください。"
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "レジュメを読み取れませんでした。もう一度お試しください。"
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "提出物を記録できませんでした。もう一度やり直してください。"
@@ -2199,6 +2268,10 @@ msgstr "提出物を記録できませんでした。もう一度やり直して
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "書き直せませんでした。下書きは変更されていません。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "求人情報のPDFを削除できませんでした。もう一度お試しください。"
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "復元できませんでした。ゴミ箱を開いて再度お試しく
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "書類を復元できませんでした。ゴミ箱で再度お試しください。"
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "書類を復元できませんでした。もう一度お試しください。"
@@ -2323,6 +2397,11 @@ msgstr "録音を文字起こしできませんでした。録音はこのデバ
 msgid "Couldn't turn off the link. Try again."
 msgstr "リンクをオフにできませんでした。もう一度お試しください。"
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "書類のアーカイブを解除できませんでした。もう一度お試しください。"
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "バックアップコードを確認できませんでした。コード
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "アカウントを作成"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "書類、応募、プロフィールの作成と変更。"
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "まず「ドキュメント」でレジュメを作成またはインポートしてください。"
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "求人探しには、サーバー管理者が設定したウェブ検索接続を使用します。"
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "書き出し中…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "事実"
 
@@ -3302,6 +3388,10 @@ msgstr "自由形式"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "「{0} · {1}」とナレッジの{2}件の事実より · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "「{quote}」より"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "セクションを非表示"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "写真を隠す"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "アーカイブを解除するまで非表示になり、共有も停止されます"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "求人リンクまたは求人テキスト"
 msgid "Job match"
 msgstr "ジョブマッチ"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "求人情報のリンク"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "移動先"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "{0}の時刻を維持"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "変更や削除に備えてコピーを保存します"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "ロックされています"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "ロック中です。履歴書の···から解除してください。"
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "ロックされています。ゴミ箱に移動するにはロックを解除してください。"
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "ゴミ箱に移動"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "ゴミ箱に移動"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "未書き出し · 先に書き出す"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "レジュメに事実が見つかりませんでした。"
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "一致する事実がありません。別の単語や種類をお試しください。"
 
@@ -4785,6 +4888,10 @@ msgstr "まだストーリーがありません"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "エピソードなし · 追加する"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "対応する抜粋がありません。事実を手動で追加するか、別のレジュメを選んでください。"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "メールで開きました"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "このデバイスではPDFを開けません。"
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "ファイルを開く"
@@ -5182,6 +5293,14 @@ msgstr "あるいはあなた自身の言葉で…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "組織名"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "元の求人情報を添付しました"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "元の求人情報のPDF"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "役職"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "求人情報"
@@ -5404,6 +5524,14 @@ msgstr "選択した応募の求人情報"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "リンクされた応募の求人情報"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "求人情報のPDFを添付しました"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "求人情報のPDFを削除しました"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "前のページへ"
 msgid "Previous week"
 msgstr "先週"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "以前に忘れさせた事実"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "プライマリレジュメ"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "出版社"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "レジュメから事実を取り込む"
 
@@ -5611,6 +5744,10 @@ msgstr "相手に聞く質問"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "リクエスト数の上限に達しました"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "この忘れさせた事実を再追加：{text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "取り除く"
 msgid "Remove password"
 msgstr "パスワードを削除"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "PDFを削除"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "写真を削除"
@@ -5911,6 +6052,10 @@ msgstr "交換する"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "アイコンフォントをプレーンテキストに置き換えてから、再エクスポートしてください。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "PDFを差し替え"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "結果"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "レジュメ"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "確認して再開"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "確認する"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "レジュメの事実をレビュー"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "面接を保存"
 msgid "Save job"
 msgstr "ジョブの保存"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "選択した事実を保存"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "すべてのページが正しい向きになった状態でファイルを保存してください。"
@@ -6255,6 +6410,10 @@ msgstr "すべてのページが正しい向きになった状態でファイル
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "比較のためにこの内定条件を保存します。「キャリア → 内定」で開きます。"
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "この事実を保存：{text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "ファイルに保存しました"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "ナレッジに事実として保存しました"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "保存済み: {saved}。スキップ: {skipped}。既存、修正済み、または無効な事実は変更されません。"
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "求人の詳細の一部を読み取れませんでした。職種と会
 msgid "Some lines are stored out of reading order."
 msgstr "一部の行が読み取り順とは異なる順序で保存されています。"
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "レジュメの一部のテキストは除外されました。その他の事実はご自身で追加してください。"
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "一部のシステムは画像を誤って処理しており、国によっては写真の使用が推奨されていません。"
@@ -6756,6 +6923,10 @@ msgstr "一部のテキストが回転しています。"
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "選別"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "日付で並べ替え"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "このレジュメはロックされています。変更するにはロ
 msgid "This resume is long."
 msgstr "この履歴書は長くなっています。"
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "このレジュメは最新ではなくなりました。レジュメを選択して、もう一度レビューしてください。"
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "この履歴書はパスワードで保護されています。ブラウザーで公開リンクを開き、パスワードを入力してください。"
@@ -7712,6 +7887,15 @@ msgstr "入力した氏名"
 msgid "Typography"
 msgstr "タイポグラフィ"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "アーカイブを解除"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "「{0}」のアーカイブを解除しました"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "タイポグラフィ"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

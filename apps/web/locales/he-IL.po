@@ -53,6 +53,11 @@ msgstr ", עם {0}"
 msgid "“{0}”"
 msgstr "“{0}”"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "״{0}״ הועבר לארכיון"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "קורות החיים “{0}” יפסיקו להיות הראשיים �
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "“{0}” שוחרר מנעילה"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "״{0}״ כבר נמצא בארכיון"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {מועמדות # עודכנה} other {# מועמדוי�
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {מועמדות אחת} two {שתי מועמדויות} other {# מועמדויות}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, one {מסמך אחד הועבר לארכיון} two {שני מסמכים הועברו לארכיון} other {# מסמכים הועברו לארכיון}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# יום} other {# ימים}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {מסמך אחד נמחק לצמיתות} other {# מסמכים נמחקו לצמיתות}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, one {מסמך אחד הוצא מהארכיון} two {שני מסמכים הוצאו מהארכיון} other {# מסמכים הוצאו מהארכיון}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {ליום #} other {עבור # ימים}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {נמצאה # עובדה שעדיין אין לכם} other {נמצאו # עובדות שעדיין אין לכם}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {נמצא # קטע מקורות החיים} two {נמצאו # קטעים מקורות החיים} other {נמצאו # קטעים מקורות החיים}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "{answerCount} מתוך {0} נכתבו"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, one {מסמך אחד} two {שני מסמכים} other {# מסמכים}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, one {יש מסמך אחד בארכיון.} two {יש שני מסמכים בארכיון.} other {יש # מסמכים בארכיון.}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {סעיף #} other {קטעי #}}"
 msgid "{sent} sent {0}"
 msgstr "{sent} נשלחו {0}"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "{share} מהמסך"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} פעיל"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} פעיל · הבא {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} הועבר אל: {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "אפליקציות שאישרתם בכניסה. ניתוק מפסיק א
 msgid "Arabic"
 msgstr "ערבית"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "ארכיון"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "אפשר להעביר קורות חיים או מכתב מקדים לארכיון כדי לשמור אותם בלי למחוק אותם. הם יישארו כאן עד להוצאה מהארכיון."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "הארכיון ריק"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "בארכיון"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "הועבר לארכיון (סוגר אותו)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "הועבר לארכיון ב־{0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "{archived} מתוך {0} מסמכים הועברו לארכיון."
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "מסמכים בארכיון מוסתרים והשיתוף שלהם מופסק. הם יישארו כאן עד להוצאה מהארכיון."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "הועבר לארכיון היום"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "תחום לימוד"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "ארמנית"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "צרף קובץ במקום זאת"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "צרף קובץ קורות חיים (PDF, עד 10 MB)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "צרף את ה-PDF של מודעת הדרושים (עד 10 MB)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "בדקו מה נקרא. שום דבר לא נוצר עד שתבחרו '�
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "בדוק אם התוכנה יכולה לקרוא את קורות החיים שלך PDF. פועל כולו בדפדפן שלך, כך שהקובץ שלך לעולם לא נטען."
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "בדוק את החיבור שלך ונסה שוב."
@@ -6699,6 +6777,14 @@ msgstr "לא ניתן להוסיף את המפתח. נסה שוב."
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "לא ניתן היה להעביר את המסמך לארכיון. כדאי לנסות שוב."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "לא ניתן היה להעביר את המסמכים שנבחרו לארכיון. כדאי לנסות שוב."
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "לא ניתן היה להעתיק את קורות החיים. נסה ש�
 msgid "Couldn't copy the transcript. Try again."
 msgstr "לא ניתן היה להעתיק את התמליל. נסה שוב."
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "לא ניתן היה להעתיק ללוח. נסה שוב."
@@ -6939,6 +7029,10 @@ msgstr "לא ניתן היה לטעון את חיבורי ה-AI. החיבורי�
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "לא ניתן היה לטעון את המועמדויות. נסה שוב."
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "לא ניתן היה לטעון את הארכיון"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "לא ניתן היה להפעיל את האימות הדו-שלבי. ב�
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "לא ניתן להפעיל או לכבות את החיבור. נסו שוב."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "לא ניתן היה להוציא את המסמך מהארכיון. כדאי לנסות שוב."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "לא ניתן היה להוציא את המסמכים שנבחרו מהארכיון. כדאי לנסות שוב."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "לא ניתן היה להוציא את המסמכים מהארכיון. כדאי לנסות שוב."
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "לא ניתן היה לבטל את הפעולה. נסה שוב."
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "מכתב מקדים · נשמר כפי שנשלח"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "מכתב מקדים · נערך לאחרונה {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "מכתב מקדים · נכתב עבור {0}"
@@ -8365,6 +8475,10 @@ msgstr "תיאור"
 msgid "Description of role {0}"
 msgstr "תיאור התפקיד {0}"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "לבטל את בחירת העובדות החדשות"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "גרור כדי לשנות מיקום והשתמש במחוון כדי להגדיל את התמונה לפני ההעלאה."
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "גררו כדי לשנות את הגודל. לחצו פעמיים כדי לאפס."
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "שמור עותק וטען מחדש"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "שמור עותק של מודעת הדרושים למקרה שתשתנה או תוסר."
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "השאר כתובת אחת בלבד, כדי שתוכנה לא תצטרך לנחש באיזו להשתמש."
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "להעביר לסרגל הצד"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "לְצַמְצֵם"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "שוליים צרים"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "צר יותר"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "אף אחד מהמסמכים שנבחרו לא נמחק. רענן כדי
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "אף אחד מהמסמכים שנבחרו לא שוחזר. רענן כדי לראות מה נשאר."
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "אף אחד מהמסמכים שנבחרו לא הוצא מהארכיון. יש לרענן כדי לראות מה נשאר."
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "לא נמצא מקטע כישורים."
@@ -15451,9 +15583,17 @@ msgstr "אין מה להציע."
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "אין מה לבטל: הוא כבר שוחזר או נמחק."
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "אי אפשר לבטל את הפעולה. המסמך כבר הוצא מהארכיון או הועבר."
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "שום דבר לא הוחל; העריכות עדיין ממתינות."
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "אף מסמך לא הועבר לארכיון. יש לרענן כדי לראות מה נשאר."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "ארגון"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "מקור"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "מודעת הדרושים המקורית (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "PDF של מודעת הדרושים המקורית"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "התבנית הקודמת"
 msgid "Previous version"
 msgstr "הגרסה הקודמת"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "נשכחה בעבר"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "צבע עיקרי"
@@ -17626,6 +17778,11 @@ msgstr "הופעל ב־{0} · הושלם עבור הריאיון הזה"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "מדרג יצירות קשר חוזרות ומועדים"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "להוסיף מחדש את העובדה שנשכחה: {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "איפוס סיסמה"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "איפוס הרוחב"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "איפוס הסיסמה שלך…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "שינוי גודל הלוח"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "קורות חיים · נשמרו כפי שנשלחו"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "קורות חיים · נערכו לאחרונה {0}"
@@ -20275,6 +20442,7 @@ msgstr "בחירה"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "בחר {0} ב-{1}"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "לבחור גופן…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "בחירת הכול"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "לבטל בחירה"
+msgid "Select new facts"
+msgstr "לבחור את העובדות החדשות"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "מסמכים נבחרים"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "נבחרו בארכיון"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "ייתכן שהמעסיק שינה את המודעה מאז."
 msgid "The end date is before the start date. Check both dates."
 msgstr "תאריך הסיום מוקדם מתאריך ההתחלה. בדוק את שני התאריכים."
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "סוף {0}"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "ה-PDF המיוצא"
@@ -22778,6 +22951,10 @@ msgstr "קורות החיים המקושרים"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "העמודה הראשית"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "השירות דחה את מפתח ה-API. בדוק את המפתח וש�
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "מכסת השירות נוצלה. בדוק את התוכנית שלך מול השירות, או נסה שוב מאוחר יותר."
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "תחילת {0}"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "נסה דוגמה"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "אוקראינית"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "הוצאה מהארכיון"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "{unarchived} מתוך {0} מסמכים הוצאו מהארכיון."
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "{unarchived} מתוך {0} מסמכים הוצאו מהארכיון. יש לרענן ולנסות שוב עם המסמכים שנשארו בארכיון."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "רָחָב"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "שוליים רחבים"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "רחב יותר"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

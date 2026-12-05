@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { supportedLocales } from "@reactive-resume/utils/locale";
 
-vi.mock("@reactive-resume/env/server", () => ({ env: { APP_URL: "https://rxresu.me/" } }));
+const mocks = vi.hoisted(() => ({ env: { APP_URL: "https://rxresu.me/" } }));
+
+vi.mock("@reactive-resume/env/server", () => ({ env: mocks.env }));
 vi.mock("@reactive-resume/api/features/resume/web-page", () => ({
 	listIndexableResumes: async () => [
 		{ username: "tess", slug: "game-dev", isPrimary: true, updatedAt: new Date("2026-10-01T00:00:00Z") },

@@ -53,6 +53,11 @@ msgstr "，與 {0}"
 msgid "“{0}”"
 msgstr "「{0}」"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "已封存「{0}」"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "「{0}」將不再是您的主要履歷。"
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "「{0}」已解鎖"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "「{0}」已在封存區"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, other {已更新 # 筆應徵紀錄}}"
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, other {# 筆應徵}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, other {已封存 # 份文件}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {#日} other {#天}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, other {已永久刪除 # 份文件}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, other {已解除封存 # 份文件}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {對於 # 日} other {# 天}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, other {找到 # 項你尚未擁有的事實}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, other {找到 # 項履歷摘錄}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "已撰寫 {answerCount} / {0}"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, other {# 份文件}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, other {封存區有 # 份文件。}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {#款} other {#款}}"
 msgid "{sent} sent {0}"
 msgstr "{sent}已於 {0} 寄出"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "佔畫面的 {share}"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} 已開啟"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "「{title}」已開啟 · 下次 {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} 已移至{place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "你透過登入允許的應用程式。中斷連線會立即終止其存
 msgid "Arabic"
 msgstr "阿拉伯文"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "封存"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "如果想保留履歷或求職信而不刪除，可以將它封存。解除封存前，它會一直留在這裡。"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "封存區沒有文件"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "已封存"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "已存檔（關閉）"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "封存於 {0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "已封存 {0} 份文件中的 {archived} 份。"
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "封存的文件會隱藏並停止分享。解除封存前，這些文件會一直留在這裡。"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "今天封存"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "研究領域"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "亞美尼亞文"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "改為附加文件"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "附加履歷檔案（PDF，最大 10 MB）"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "附加職缺公告 PDF（上限 10 MB）"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "檢查讀取的內容。在你選擇「建立履歷」之前不會建立
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "檢查軟體是否可以讀取您的履歷PDF。完全在您的瀏覽器中運行，因此您的檔案永遠不會上傳。"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "請檢查網路連線後重試。"
@@ -6699,6 +6777,14 @@ msgstr "無法新增密鑰。再試一次。"
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "無法封存這份文件。請再試一次。"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "無法封存選取的文件。請再試一次。"
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "無法複製履歷。請再試一次。"
 msgid "Couldn't copy the transcript. Try again."
 msgstr "無法複製文字記錄。請再試一次。"
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "無法複製到剪貼簿。請再試一次。"
@@ -6939,6 +7029,10 @@ msgstr "無法載入 AI 連線。您已儲存的連線沒有變更。"
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "無法載入應徵紀錄。請重試。"
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "無法載入封存區"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "無法開啟兩步驟驗證。請檢查密碼後再試一次。"
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "無法開啟或關閉連線。請再試一次。"
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "無法解除封存這份文件。請再試一次。"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "無法解除封存選取的文件。請再試一次。"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "無法解除封存。請再試一次。"
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "無法復原。請再試一次。"
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "求職信 · 依寄出時保留"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "求職信 · 上次編輯於 {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "求職信 · 為 {0} 撰寫"
@@ -8365,6 +8475,10 @@ msgstr "詳細資訊"
 msgid "Description of role {0}"
 msgstr "角色描述 {0}"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "取消選擇新事實"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8526,7 +8640,7 @@ msgstr "正在取消連結您的 {providerName} 帳戶…"
 #: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Dismiss"
-msgstr "解僱"
+msgstr "關閉"
 
 #: src/features/settings/project-links.ts
 msgid "Docs"
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "拖曳即可重新定位，上傳前可使用滑桿進行縮放。"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "拖曳以調整大小。按兩下可重設。"
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "保留副本並重新載入"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "保留職缺公告的副本，以防內容變更或遭移除。"
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "只保留一個地址，讓軟體不必猜要用哪一個。"
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "移至側欄"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "狹窄的"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "利潤微薄"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "變窄"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "選取的文件都沒有被刪除。請重新整理以查看剩餘的文
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "選取的文件都沒有被還原。請重新整理以查看剩餘的文件。"
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "選取的文件都未解除封存。請重新整理以查看剩餘的文件。"
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "未找到技能部分。"
@@ -15451,9 +15583,17 @@ msgstr "沒有可提供的建議。"
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "沒有可復原的項目：它已被還原或刪除。"
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "文件已解除封存或移動，無法復原。"
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "沒有套用任何內容；修改仍在等待中。"
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "沒有封存任何文件。請重新整理以查看剩餘的文件。"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "整理"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "原文"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "原始職缺公告（PDF）"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "原始職缺公告 PDF"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "上一個範本"
 msgid "Previous version"
 msgstr "上一個版本"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "先前已被忘記"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "主要顏色"
@@ -17626,6 +17778,11 @@ msgstr "已於 {0} 執行 · 本次面試準備已完成"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "排序追蹤和期限"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "重新新增這項已遺忘的事實：{0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "重設密碼"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "重設寬度"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "正在重設您的密碼…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "調整面板大小"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "履歷 · 依寄出時保留"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "履歷 · 上次編輯於 {0}"
@@ -20275,6 +20442,7 @@ msgstr "選擇"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "在 {1} 處選擇 {0}"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "選擇字型…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "全選"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "全部取消選取"
+msgid "Select new facts"
+msgstr "選擇新事實"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "所選文件"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "已在封存區選取"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "雇主可能已在此後修改了職缺資訊。"
 msgid "The end date is before the start date. Check both dates."
 msgstr "結束日期早於開始日期。請檢查兩個日期。"
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "{0}結尾"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "出口PDF"
@@ -22778,6 +22951,10 @@ msgstr "連結的履歷"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "主欄"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "服務拒絕了該 API 金鑰。請檢查金鑰後重新儲存。"
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "該服務的配額已用完。請檢查您在該服務的方案，或稍後再試一次。"
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "{0}開頭"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "嘗試樣品"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "烏克蘭語"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "解除封存"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "已解除封存 {0} 份文件中的 {unarchived} 份。"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "已解除封存 {0} 份文件中的 {unarchived} 份。請重新整理後，再試著解除封存其餘文件。"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "寬的"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "寬裕的利潤"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "變寬"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

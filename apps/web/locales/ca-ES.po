@@ -53,6 +53,11 @@ msgstr ", amb {0}"
 msgid "“{0}”"
 msgstr "«{0}»"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "«{0}» s’ha arxivat"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "«{0}» deixarà de ser el vostre currículum principal."
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "«{0}» desbloquejat"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "«{0}» ja estava arxivat"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {S'ha actualitzat # candidatura} other {S'han actualitza
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {# candidatura} other {# candidatures}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, one {# document arxivat} other {# documents arxivats}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# dia} other {# dies}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# document suprimit definitivament} other {# documents suprimits definitivament}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, one {# document desarxivat} other {# documents desarxivats}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {Per al dia #} other {Per als dies #}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {S'ha trobat # fet que encara no tens} other {S'han trobat # fets que encara no tens}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {S'ha trobat # fragment del currículum} other {S'han trobat # fragments del currículum}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "{answerCount} de {0} escrites"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, one {# document} other {# documents}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, one {Hi ha # document a l’arxiu.} other {Hi ha # documents a l’arxiu.}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {Secció #} other {# seccions}}"
 msgid "{sent} sent {0}"
 msgstr "{sent} enviat {0}"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "{share} de la pantalla"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} està activat"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} està activat · propera {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} s'ha mogut a {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "Aplicacions que has permès en iniciar sessió. Desconnectar-les els ret
 msgid "Arabic"
 msgstr "Àrab"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Arxiu"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Arxiva un currículum o una carta de presentació per guardar-los sense suprimir-los. Es quedaran aquí fins que els desarxivis."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "L’arxiu és buit"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Arxivat"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "Arxivat (el tanca)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "Arxivat el {0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "S’han arxivat {archived} de {0}."
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Els documents arxivats s’amaguen i no es comparteixen. Es queden aquí fins que els desarxivis."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "Arxivat avui"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "Àmbit d'estudi"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "Armeni"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "En lloc d'això, adjunteu un fitxer"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "Adjunta un fitxer de currículum (PDF, fins a 10 MB)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "Adjunta el PDF de l’oferta de feina (fins a 10 MB)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "Comprova el que s'ha llegit. No es crea res fins que triïs Crea el curr
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "Comproveu si el programari pot llegir el vostre currículum PDF. S'executa completament al vostre navegador, de manera que el vostre fitxer no es penja mai."
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "Comprova la teva connexió i torna-ho a provar."
@@ -6699,6 +6777,14 @@ msgstr "No s'ha pogut afegir la clau de pas. Torna-ho a provar."
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "No s’ha pogut arxivar el document. Torna-ho a intentar."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "No s’han pogut arxivar els documents seleccionats. Torna-ho a intentar."
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "No s'ha pogut copiar el currículum. Torneu-ho a provar."
 msgid "Couldn't copy the transcript. Try again."
 msgstr "No s'ha pogut copiar la transcripció. Torneu-ho a provar."
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "No s'ha pogut copiar al porta-retalls. Torneu-ho a provar."
@@ -6939,6 +7029,10 @@ msgstr "No s'han pogut carregar les connexions d'IA. Les connexions desades no h
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "No s'han pogut carregar les candidatures. Torneu-ho a provar."
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "No s’ha pogut carregar l’arxiu"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "No s'ha pogut activar la verificació en dos passos. Comproveu la contra
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "No s'ha pogut activar ni desactivar la connexió. Torna-ho a provar."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "No s’ha pogut desarxivar el document. Torna-ho a intentar."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "No s’han pogut desarxivar els documents seleccionats. Torna-ho a intentar."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "No s’han pogut desarxivar. Torna-ho a intentar."
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "No s'ha pogut desfer. Torneu-ho a provar."
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "Carta de presentació · conservada tal com es va enviar"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "Carta de presentació · editada per última vegada {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "Carta de presentació · escrita per a {0}"
@@ -8365,6 +8475,10 @@ msgstr "Descripció"
 msgid "Description of role {0}"
 msgstr "Descripció del rol {0}"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "Desselecciona els fets nous"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "Arrossega per reposicionar i utilitza el control lliscant per fer zoom abans de carregar."
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "Arrossega per canviar la mida. Fes doble clic per restablir-la."
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "Conserva una còpia i torna a carregar"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "Desa una còpia de l’oferta de feina per si canvia o es retira."
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "Fes servir una sola adreça, perquè el programari no hagi d'endevinar quina ha de fer servir."
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "Mou a la barra lateral"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "Estret"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "marges estrets"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "Més estret"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "No s'ha suprimit cap dels documents seleccionats. Actualitza per veure q
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "No s'ha restaurat cap dels documents seleccionats. Actualitza per veure què queda."
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "No s’ha desarxivat cap document seleccionat. Actualitza la pàgina per veure què queda."
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "No s'ha trobat cap secció d'habilitats."
@@ -15451,9 +15583,17 @@ msgstr "Res a suggerir."
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "Res a desfer: ja estava restaurat o suprimit."
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "No hi ha res per desfer. El document ja s’ha desarxivat o mogut."
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "No s'ha aplicat res; les edicions continuen pendents."
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "No s’ha arxivat cap document. Actualitza la pàgina per veure què queda."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "Organitza"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "Original"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "Oferta de feina original (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "PDF de l’oferta de feina original"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "Plantilla anterior"
 msgid "Previous version"
 msgstr "Versió anterior"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Oblidat anteriorment"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "Color principal"
@@ -17626,6 +17778,11 @@ msgstr "Executat el {0} · completat per a aquesta entrevista"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "Prioritza seguiments i terminis"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "Torna a afegir aquest fet oblidat: {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "Restableix la contrasenya"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "Restableix l'amplada"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "S’està restablint la contrasenya…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "Canvia la mida del panell"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "Currículum · conservat tal com es va enviar"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "Currículum · editat per última vegada {0}"
@@ -20275,6 +20442,7 @@ msgstr "Seleccioneu"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "Seleccioneu {0} a {1}"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "Selecciona un tipus de lletra…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "Selecciona-ho tot"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "No en seleccionis cap"
+msgid "Select new facts"
+msgstr "Selecciona els fets nous"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "Documents seleccionats"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "Seleccionats a l’arxiu"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "L'empresa pot haver-lo canviat des d'aleshores."
 msgid "The end date is before the start date. Check both dates."
 msgstr "La data de finalització és anterior a la d'inici. Comprova les dues dates."
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "el final de {0}"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "El PDF exportat"
@@ -22778,6 +22951,10 @@ msgstr "el currículum enllaçat"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "la columna principal"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "El servei ha rebutjat la clau d'API. Comproveu la clau i torneu-la a des
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "La quota del servei s'ha esgotat. Comproveu el vostre pla amb el servei o torneu-ho a provar més tard."
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "l'inici de {0}"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "Proveu una mostra"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "Ucraïnès"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "Desarxiva"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "S’han desarxivat {unarchived} de {0}."
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "S’han desarxivat {unarchived} de {0}. Actualitza la pàgina i torna a provar-ho amb els documents que quedin a l’arxiu."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "Ample"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "marges amplis"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "Més ample"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

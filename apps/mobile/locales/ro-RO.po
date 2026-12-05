@@ -26,6 +26,13 @@ msgstr "· ora din {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "„{0}” a fost arhivat"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "„{0}” a fost mutat în Coșul de gunoi"
 
@@ -33,6 +40,11 @@ msgstr "„{0}” a fost mutat în Coșul de gunoi"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "„{0}” nu mai este CV-ul tău principal."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "„{0}” era deja în arhivă"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, cu cheia serverului"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} zile rămase"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · arhivat la {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} min"
@@ -750,10 +766,6 @@ msgstr "adaugă un rezultat"
 msgid "Add a result"
 msgstr "Adăugați un rezultat"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Adaugă mai întâi un CV."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Adăugați o secțiune intitulată „Educație”. Multe sisteme au un câmp de educație obligatoriu."
@@ -944,10 +956,6 @@ msgstr "S-a adăugat {0} la {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Adăugat de dvs."
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Am adăugat informații din CV-ul tău. Le poți modifica sau șterge pe oricare."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Candidatare"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Aplicațiile care o folosesc vor înceta imediat să funcționeze. Acțiunea este ireversibilă; creează o cheie nouă dacă ai nevoie."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Arhivă"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Arhivă · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Arhivați un CV sau o scrisoare de intenție pentru a păstra documentul fără a-l șterge. Va rămâne aici până când îl restaurați din arhivă."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Documentele arhivate sunt ascunse și nu mai sunt partajate. Rămân aici până când le restaurați din arhivă."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Domeniul de studiu"
@@ -1249,6 +1277,10 @@ msgstr "ATS-sigur"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Doar compatibile cu ATS"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Atașează PDF-ul anunțului"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Nu se poate contacta {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Alege un fișier de cel mult 10 MB."
 msgid "Choose a PDF"
 msgstr "Alegeți un PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Alege un fișier PDF."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Alege un PDF de cel mult 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Alege un fișier PDF, Word, JSON sau LinkedIn ZIP. Fișierul se păstrează."
@@ -1667,6 +1708,10 @@ msgstr "Alege alt fișier"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Alege alt PDF"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Alege alt CV"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Îmi puteți spune care este situația postului de {0}? Pot trimite oric
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Nu s-a putut adăuga în calendar. Încearcă din nou din pagina interviului."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Documentul nu a putut fi arhivat. Încercați din nou."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "PDF-ul anunțului nu a putut fi atașat. Încearcă din nou."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Nu s-a putut schimba designul. Încearcă din nou."
@@ -2094,9 +2147,17 @@ msgstr "Nu s-a putut importa fișierul. Verifică dacă este un CSV și încearc
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Fișierul nu a putut fi importat. Fișierul se păstrează. Încearcă din nou."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Arhiva nu a putut fi încărcată. Încercați din nou."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Nu s-au putut încărca aplicațiile conectate. Încearcă din nou."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Nu s-au putut încărca sau salva faptele din CV. Încearcă din nou."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Mutarea în Coș a eșuat. Încearcă din nou."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Documentul nu a putut fi mutat în Coșul de gunoi. Încearcă din nou."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Documentul nu a putut fi mutat în Coșul de gunoi. Dacă este blocat, deblocați-l mai întâi."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Fișierul nu a putut fi deschis. Încearcă din nou."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "PDF-ul anunțului nu a putut fi deschis. Încearcă din nou."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Serverul nu a putut fi contactat. Verifică adresa și încearcă din no
 msgid "Couldn't read that file. Try again."
 msgstr "Nu s-a putut citi fișierul. Încearcă din nou."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Nu s-au putut citi datele pentru {entries}, așa că rămân la final. Corectează datele și sortează din nou."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Fișierul nu a putut fi citit. Fișierul se păstrează."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Nu s-a putut citi acest anunț. Lipește textul anunțului sau completează detaliile."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Nu s-a putut citi CV-ul tău. Încearcă din nou."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Nu s-a putut înregistra trimiterea. Încearcă din nou."
@@ -2199,6 +2268,10 @@ msgstr "Nu s-a putut înregistra trimiterea. Încearcă din nou."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Redactarea din nou a eșuat. Ciorna rămâne neschimbată."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "PDF-ul anunțului nu a putut fi eliminat. Încearcă din nou."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Restaurarea a eșuat. Deschide Coșul pentru a reîncerca."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Documentul nu a putut fi restaurat. Încearcă din nou în Coș."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Documentul nu a putut fi restaurat. Încearcă din nou."
@@ -2323,6 +2397,11 @@ msgstr "Înregistrarea nu a putut fi transcrisă. Se păstrează pe acest dispoz
 msgid "Couldn't turn off the link. Try again."
 msgstr "Linkul nu a putut fi dezactivat. Încercați din nou."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Documentul nu a putut fi restaurat din arhivă. Încercați din nou."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Nu s-a putut verifica codul de rezervă. Verifică codul și încearcă 
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Creează un cont"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Creează și modifică documente, candidaturi și profilul dvs."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Mai întâi creează sau importă un CV în Documente."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Descoperirea folosește conexiunea de căutare web configurată de administratorul serverului."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Se exportă…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Fapt"
 
@@ -3302,6 +3388,10 @@ msgstr "Formă liberă"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Din „{0} · {1}” și {2} fapte din Cunoștințe · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "din „{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Ascunde secțiunea"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Ascunde fotografia"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Ascunde documentul și oprește partajarea lui până când îl restaurați din arhivă"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Link pentru locuri de muncă sau text pentru postarea unui loc de muncă
 msgid "Job match"
 msgstr "Potrivire de locuri de muncă"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Link către postare"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Salt la"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Păstrează ora din {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Păstrează o copie în cazul în care anunțul este modificat sau eliminat"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Blocat"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Blocat. Deblochează-l din meniul ··· al CV-ului."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Documentul este blocat. Deblocați-l pentru a-l muta în Coșul de gunoi."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Mută în Coș"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Mutați în Coșul de gunoi"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Niciun export · Exportă mai întâi"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Nu s-au găsit informații în CV-ul tău."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Nicio informație nu corespunde. Încearcă alt cuvânt sau tip."
 
@@ -4785,6 +4888,10 @@ msgstr "Încă nu există povești"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Nicio poveste încă · adaugă una"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Nu s-au găsit fragmente compatibile. Adaugă un fapt manual sau alege alt CV."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Deschis în Mail"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Deschiderea fișierelor PDF nu este disponibilă pe acest dispozitiv."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Deschiderea fișierului"
@@ -5182,6 +5293,14 @@ msgstr "Sau cu propriile tale cuvinte..."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Organizație"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Anunț original atașat"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF-ul anunțului original"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Poziție"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Anunț de angajare"
@@ -5404,6 +5524,14 @@ msgstr "Anunțul candidaturii alese"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "anunțul din candidatura conectată"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "PDF-ul anunțului a fost atașat"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "PDF-ul anunțului a fost eliminat"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Pagina anterioară"
 msgid "Previous week"
 msgstr "Săptămâna trecută"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Uitat anterior"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "CV principal"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Editor"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Preia fapte din CV-ul meu"
 
@@ -5611,6 +5744,10 @@ msgstr "Întrebări de adresat"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Limită de cereri atinsă"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Adăugați din nou acest fapt uitat: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Elimina"
 msgid "Remove password"
 msgstr "Elimină parola"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Elimină PDF-ul"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Eliminați fotografia"
@@ -5911,6 +6052,10 @@ msgstr "Înlocui"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Înlocuiți fonturile de pictograme cu text simplu, apoi exportați din nou."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Înlocuiește PDF-ul"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Rezultat"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "CV-uri"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Verifică și continuă"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Verifică"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Verifică faptele din CV"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Salvați interviul"
 msgid "Save job"
 msgstr "Salvați locul de muncă"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Salvați faptele selectate"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Salvați fișierul cu fiecare pagină în poziție normală."
@@ -6255,6 +6410,10 @@ msgstr "Salvați fișierul cu fiecare pagină în poziție normală."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Salvează aceste condiții ale ofertei pentru a le compara. Se deschide în Carieră → Oferte."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Salvați acest fapt: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Salvat în Fișiere"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Salvat în Cunoștințe ca fapt"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Salvate: {saved}. Omise: {skipped}. Faptele existente, corectate sau dezactivate rămân neschimbate."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Unele detalii ale postului nu au putut fi citite. Completați postul și
 msgid "Some lines are stored out of reading order."
 msgstr "Unele rânduri sunt stocate în afara ordinii de citire."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "O parte din textul CV-ului a fost omisă; adăugați singur alte fapte."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Unele sisteme gestionează greșit imaginile, iar fotografiile sunt descurajate în unele țări."
@@ -6756,6 +6923,10 @@ msgstr "O parte din text este rotită."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Sorta"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Sortează după dată"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Acest CV este blocat. Deblochează-l pentru a face modificări."
 msgid "This resume is long."
 msgstr "Acest CV este lung."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Acest CV nu mai este actual. Alege un CV și verifică-l din nou."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Acest CV este protejat prin parolă. Deschide linkul public în browser pentru a introduce parola."
@@ -7712,6 +7887,15 @@ msgstr "Nume scris"
 msgid "Typography"
 msgstr "Tipografie"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Restaurați din arhivă"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "„{0}” a fost restaurat din arhivă"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Tipografie"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

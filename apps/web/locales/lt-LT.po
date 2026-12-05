@@ -53,6 +53,11 @@ msgstr ", dalyvauja: {0}"
 msgid "“{0}”"
 msgstr "„{0}“"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "„{0}“ perkeltas į archyvą"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "„{0}“ nebebus jūsų pagrindinis gyvenimo aprašymas."
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "„{0}“ atrakintas"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "„{0}“ jau buvo archyve"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {Atnaujinta # paraiška} few {Atnaujintos # paraiškos} 
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {# paraiška} few {# paraiškos} many {# paraiškos} other {# paraiškų}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, one {Į archyvą perkeltas # dokumentas} few {Į archyvą perkelti # dokumentai} many {Į archyvą perkelta # dokumento} other {Į archyvą perkelta # dokumentų}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# diena} other {# dienų}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# dokumentas ištrintas visam laikui} few {# dokumentai ištrinti visam laikui} many {# dokumentų ištrinta visam laikui} other {# dokumentų ištrinta visam laikui}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, one {Iš archyvo atkurtas # dokumentas} few {Iš archyvo atkurti # dokumentai} many {Iš archyvo atkurta # dokumento} other {Iš archyvo atkurta # dokumentų}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {# dienai} other {# dienoms}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {Rastas # faktas, kurio dar neturite} few {Rasti # faktai, kurių dar neturite} many {Rasta # fakto, kurių dar neturite} other {Rasta # faktų, kurių dar neturite}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {Rasta # gyvenimo aprašymo ištrauka} few {Rastos # gyvenimo aprašymo ištraukos} many {Rasta # gyvenimo aprašymo ištraukos} other {Rasta # gyvenimo aprašymo ištraukų}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "Parašyta {answerCount} iš {0}"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, one {# dokumentas} few {# dokumentai} many {# dokumento} other {# dokumentų}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, one {Archyve yra # dokumentas.} few {Archyve yra # dokumentai.} many {Archyve yra # dokumento.} other {Archyve yra # dokumentų.}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {# sekcija} other {# sekcijos}}"
 msgid "{sent} sent {0}"
 msgstr "Išsiųsta: {sent} · {0}"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "{share} ekrano"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} įjungta"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} įjungta · kitas {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} perkeltas: {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "Programos, kurioms leidote prieigą prisijungdami. Atjungus jų prieiga 
 msgid "Arabic"
 msgstr "Arabų"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Archyvas"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Perkelkite gyvenimo aprašymą arba motyvacinį laišką į archyvą, jei norite jį atidėti neištrindami. Jis liks čia, kol atkursite jį iš archyvo."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "Archyvas tuščias"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Archyvuoti dokumentai"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "Archyvuota (uždaroma)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "Archyvuota {0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "Į archyvą perkelta {archived} iš {0}."
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Archyvuoti dokumentai paslėpti ir nebebendrinami. Jie liks čia, kol atkursite juos iš archyvo."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "Archyvuota šiandien"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "Studijų sritis"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "Armėnų"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "Vietoj to pridėkite failą"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "Pridėti gyvenimo aprašymo failą (PDF, iki 10 MB)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "Pridėti darbo skelbimo PDF (iki 10 MB)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "Patikrinkite, kas nuskaityta. Niekas nesukuriama, kol nepasirinksite „
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "Patikrinkite, ar programinė įranga gali nuskaityti jūsų gyvenimo aprašymą PDF. Visiškai veikia jūsų naršyklėje, todėl failas niekada neįkeliamas."
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "Patikrinkite ryšį ir bandykite dar kartą."
@@ -6699,6 +6777,14 @@ msgstr "Nepavyko pridėti slaptažodžio. Bandykite dar kartą."
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Nepavyko perkelti dokumento į archyvą. Bandykite dar kartą."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "Nepavyko perkelti pasirinktų dokumentų į archyvą. Bandykite dar kartą."
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "Nepavyko nukopijuoti gyvenimo aprašymo. Bandykite dar kartą."
 msgid "Couldn't copy the transcript. Try again."
 msgstr "Nepavyko nukopijuoti nuorašo. Bandykite dar kartą."
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "Nepavyko nukopijuoti į iškarpinę. Bandykite dar kartą."
@@ -6939,6 +7029,10 @@ msgstr "Nepavyko įkelti AI ryšių. Išsaugoti ryšiai nepasikeitė."
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "Nepavyko įkelti paraiškų. Bandykite dar kartą."
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "Nepavyko įkelti archyvo"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "Nepavyko įjungti dviejų veiksmų patvirtinimo. Patikrinkite slaptažod
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "Nepavyko įjungti ar išjungti ryšio. Bandykite dar kartą."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Nepavyko atkurti dokumento iš archyvo. Bandykite dar kartą."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "Nepavyko atkurti pasirinktų dokumentų iš archyvo. Bandykite dar kartą."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "Nepavyko jų atkurti iš archyvo. Bandykite dar kartą."
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "Nepavyko to anuliuoti. Bandykite dar kartą."
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "Motyvacinis laiškas · išsaugotas kaip išsiųstas"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "Motyvacinis laiškas · paskutinį kartą redaguota {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "Motyvacinis laiškas · skirta: {0}"
@@ -8365,6 +8475,10 @@ msgstr "Aprašymas"
 msgid "Description of role {0}"
 msgstr "Vaidmens aprašymas {0}"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "Atšaukti naujų faktų pasirinkimą"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "Prieš įkeldami, vilkite, kad pakeistumėte padėtį, ir naudokite slankiklį, kad pakeistumėte mastelį."
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "Vilkite, kad pakeistumėte dydį. Dukart spustelėkite, kad atkurtumėte."
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "Palikti kopiją ir atnaujinti"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "Išsaugokite skelbimo kopiją, jei jis būtų pakeistas ar pašalintas."
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "Naudokite vieną adresą, kad programinei įrangai nereikėtų spėlioti, kurį pasirinkti."
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "Perkelti į šoninę juostą"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "Siauras"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "siauros paraštės"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "Siauresnis"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "Pasirinkti dokumentai nebuvo ištrinti. Atnaujinkite, kad pamatytumėte,
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "Pasirinkti dokumentai nebuvo atkurti. Atnaujinkite, kad pamatytumėte, kas liko."
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "Nė vienas pasirinktas dokumentas neatkurtas iš archyvo. Atnaujinkite puslapį, kad pamatytumėte, kurie dokumentai liko."
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "Įgūdžių skyriaus nerasta."
@@ -15451,9 +15583,17 @@ msgstr "Pasiūlymų nėra."
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "Nėra ko atšaukti: jau buvo atkurta arba ištrinta."
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "Nėra ko atšaukti: dokumentas jau atkurtas iš archyvo arba perkeltas."
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "Niekas nepritaikyta; pakeitimai vis dar laukia."
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "Nė vienas dokumentas neperkeltas į archyvą. Atnaujinkite puslapį, kad pamatytumėte, kurie dokumentai liko."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "Tvarkyti"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "Originalas"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "Originalus darbo skelbimas (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "Originalaus darbo skelbimo PDF"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "Ankstesnis šablonas"
 msgid "Previous version"
 msgstr "Ankstesnė versija"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Anksčiau pamirštas"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "Pagrindinė spalva"
@@ -17626,6 +17778,11 @@ msgstr "Paleista {0} · šiam pokalbiui baigta"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "Rikiuoja priminimus ir terminus"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "Vėl pridėti šį pamirštą faktą: {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "Atkurti slaptažodį"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "Atkurti plotį"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "Atstatomas slaptažodis…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "Keisti skydelio dydį"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "Gyvenimo aprašymas · išsaugotas kaip išsiųstas"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "Gyvenimo aprašymas · paskutinį kartą redaguota {0}"
@@ -20275,6 +20442,7 @@ msgstr "Pasirinkite"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "Pasirinkite {0} prie {1}"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "Pasirinkite šriftą…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "Pasirinkti viską"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "Nieko nepasirinkti"
+msgid "Select new facts"
+msgstr "Pasirinkti naujus faktus"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "Pasirinkti dokumentai"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "Pasirinkta archyve"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "Darbdavys nuo to laiko galėjo pakeisti skelbimą."
 msgid "The end date is before the start date. Check both dates."
 msgstr "Pabaigos data yra ankstesnė už pradžios datą. Patikrinkite abiejų datų reikšmes."
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "pabaiga: {0}"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "Eksportuotas PDF"
@@ -22778,6 +22951,10 @@ msgstr "susietas gyvenimo aprašymas"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "pagrindinis stulpelis"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "Paslauga atmetė API raktą. Patikrinkite raktą ir išsaugokite jį dar
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "Paslaugos kvota išnaudota. Patikrinkite savo planą paslaugoje arba bandykite vėliau."
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "pradžia: {0}"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "Išbandykite pavyzdį"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "Ukrainiečių"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "Atkurti iš archyvo"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "Iš archyvo atkurta {unarchived} iš {0} dokumentų."
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "Iš archyvo atkurta {unarchived} iš {0} dokumentų. Atnaujinkite puslapį ir dar kartą bandykite atkurti archyve likusius dokumentus."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "Platus"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "plačios paraštės"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "Platesnis"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

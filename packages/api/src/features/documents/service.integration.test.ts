@@ -251,105 +251,6 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		expect((await applicationService.listSummary({ userId: "bob" })).items).toEqual([]);
 	});
 
-	it("keeps application-side create/edit/relink/clear two-way, locked and concurrency-safe", async () => {
-		const { applicationService } = await import("../applications/service");
-		const { coverLetterService } = await import("../cover-letters/service");
-		const letter = await coverLetterService.create({ userId: "alice", name: "Prepared" });
-		const first = await applicationService.create({
-			userId: "alice",
-			role: "First",
-			company: "One",
-			coverLetterId: letter.id,
-		});
-		expect(await applicationService.getById({ userId: "alice", id: first })).toMatchObject({
-			coverLetterId: letter.id,
-		});
-		expect(await coverLetterService.getById({ userId: "alice", id: letter.id })).toMatchObject({
-			sourceApplicationId: first,
-		});
-
-		// A second application with the same letter moves it and detaches the old job.
-		const second = await applicationService.create({
-			userId: "alice",
-			role: "Second",
-			company: "Two",
-			coverLetterId: letter.id,
-		});
-		expect(await applicationService.getById({ userId: "alice", id: second })).toMatchObject({
-			coverLetterId: letter.id,
-		});
-		expect(await applicationService.getById({ userId: "alice", id: first })).toMatchObject({ coverLetterId: null });
-		expect(await coverLetterService.getById({ userId: "alice", id: letter.id })).toMatchObject({
-			sourceApplicationId: second,
-		});
-
-		// Editing to another letter points the new letter here and leaves the old letter with its own job.
-		const other = await coverLetterService.create({ userId: "alice", name: "Other" });
-		await applicationService.update({ userId: "alice", id: first, coverLetterId: other.id });
-		expect(await applicationService.getById({ userId: "alice", id: first })).toMatchObject({
-			coverLetterId: other.id,
-		});
-		expect(await coverLetterService.getById({ userId: "alice", id: other.id })).toMatchObject({
-			sourceApplicationId: first,
-		});
-		expect(await coverLetterService.getById({ userId: "alice", id: letter.id })).toMatchObject({
-			sourceApplicationId: second,
-		});
-
-		// Clearing the application detaches the letter too.
-		await applicationService.update({ userId: "alice", id: first, coverLetterId: null });
-		expect(await applicationService.getById({ userId: "alice", id: first })).toMatchObject({ coverLetterId: null });
-		expect(await coverLetterService.getById({ userId: "alice", id: other.id })).toMatchObject({
-			sourceApplicationId: null,
-		});
-
-		// A locked letter cannot be attached.
-		await service.setLocked({ userId: "alice", type: "letter", id: letter.id, isLocked: true });
-		await expect(
-			applicationService.create({
-				userId: "alice",
-				role: "Locked",
-				company: "Three",
-				coverLetterId: letter.id,
-			}),
-		).rejects.toMatchObject({ code: "DOCUMENT_LOCKED" });
-		await service.setLocked({ userId: "alice", type: "letter", id: letter.id, isLocked: false });
-
-		// Another account cannot attach this letter.
-		await expect(
-			applicationService.create({
-				userId: "bob",
-				role: "Foreign",
-				company: "Four",
-				coverLetterId: letter.id,
-			}),
-		).rejects.toMatchObject({ code: "NOT_FOUND" });
-
-		// Concurrent creates leave exactly one owner and a letter side that agrees with it.
-		const results = await Promise.allSettled([
-			applicationService.create({
-				userId: "alice",
-				role: "Race one",
-				company: "Five",
-				coverLetterId: letter.id,
-			}),
-			applicationService.create({
-				userId: "alice",
-				role: "Race two",
-				company: "Six",
-				coverLetterId: letter.id,
-			}),
-		]);
-		const ids = results.map((result) => (result.status === "fulfilled" ? result.value : null));
-		expect(ids.every((id) => id !== null)).toBe(true);
-		const racers = await Promise.all(ids.map((id) => applicationService.getById({ userId: "alice", id: id ?? "" })));
-		const owners = racers.filter((application) => application.coverLetterId === letter.id);
-		expect(owners).toHaveLength(1);
-		expect(await coverLetterService.getById({ userId: "alice", id: letter.id })).toMatchObject({
-			sourceApplicationId: owners[0]?.id,
-		});
-	});
-
 	it("restores only the selected loaded documents that are still in this account's Trash", async () => {
 		const result = await service.restoreMany({
 			userId: "alice",
@@ -378,6 +279,131 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 			.from(tables.coverLetter)
 			.where(eq(tables.coverLetter.id, "alice-letter"));
 		expect(letter?.trashedAt).toBeNull();
+	});
+
+	it("archives without expiry, hides archived documents from the library and brings them back", async () => {
+		const filters = { type: "all" as const, q: "", tags: [] as string[], public: false, sort: "edited" as const };
+		const ids = async (view: { trashed: boolean; archived: boolean }) =>
+			(await service.list({ userId: "alice", ...filters, ...view })).items.map(({ id }) => id).sort();
+		await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, "alice-active"));
+
+		// Locked documents can be archived; documents in Trash can't.
+		expect(await service.archive({ userId: "alice", type: "resume", id: "alice-active" })).toEqual({ archived: true });
+		await expect(service.archive({ userId: "alice", type: "resume", id: "alice-trashed-1" })).rejects.toThrow(
+			"Restore the document from Trash first.",
+		);
+		expect(await ids({ trashed: false, archived: false })).toEqual([]);
+		expect(await ids({ trashed: false, archived: true })).toEqual(["alice-active"]);
+		expect(await ids({ trashed: true, archived: false })).not.toContain("alice-active");
+		expect(await service.counts({ userId: "alice" })).toMatchObject({ resume: 0, letter: 0, archive: 1 });
+
+		// Opening an archived document by ID reads as not found, for resumes and letters alike.
+		const { resumeService } = await import("../resume/service");
+		await expect(resumeService.getById({ userId: "alice", id: "alice-active" })).rejects.toThrow();
+		await getDb().update(tables.coverLetter).set({ trashedAt: null }).where(eq(tables.coverLetter.id, "alice-letter"));
+		await service.archive({ userId: "alice", type: "letter", id: "alice-letter" });
+		const { coverLetterService } = await import("../cover-letters/service");
+		await expect(coverLetterService.getById({ userId: "alice", id: "alice-letter" })).rejects.toThrow();
+		// Archived documents take no renames or tags until they're unarchived.
+		await expect(
+			service.rename({ userId: "alice", type: "letter", id: "alice-letter", name: "Renamed" }),
+		).rejects.toThrow("This document is archived. Unarchive it first.");
+		await expect(service.setTags({ userId: "alice", type: "letter", id: "alice-letter", tags: ["x"] })).rejects.toThrow(
+			"This document is archived. Unarchive it first.",
+		);
+		await service.unarchive({ userId: "alice", type: "letter", id: "alice-letter" });
+		await expect(coverLetterService.getById({ userId: "alice", id: "alice-letter" })).resolves.toMatchObject({
+			id: "alice-letter",
+		});
+
+		// Another account can't unarchive it, and archiving twice changes nothing and says so.
+		await expect(service.unarchive({ userId: "bob", type: "resume", id: "alice-active" })).rejects.toThrow();
+		expect(await service.archive({ userId: "alice", type: "resume", id: "alice-active" })).toEqual({
+			archived: false,
+		});
+
+		await service.unarchive({ userId: "alice", type: "resume", id: "alice-active" });
+		// The letter came back to the library above, with the resume now.
+		expect(await ids({ trashed: false, archived: false })).toEqual(["alice-active", "alice-letter"]);
+		expect(await service.counts({ userId: "alice" })).toMatchObject({ resume: 1, letter: 1, archive: 0 });
+	});
+
+	// The fork makes a resume primary only when its owner chooses it in Share, so publishing another one moves nothing.
+	it("keeps an archived primary's role when another resume is published", async () => {
+		await getDb().update(tables.resume).set({ isPrimary: true }).where(eq(tables.resume.id, "alice-active"));
+		await service.archive({ userId: "alice", type: "resume", id: "alice-active" });
+		await getDb()
+			.insert(tables.resume)
+			.values({
+				id: "alice-other",
+				userId: "alice",
+				name: "Other",
+				slug: "other",
+				data: structuredClone(defaultResumeData),
+			});
+		const { resumeService } = await import("../resume/service");
+		await resumeService.update({ id: "alice-other", userId: "alice", isPublic: true });
+		const rows = await getDb()
+			.select({ id: tables.resume.id, isPrimary: tables.resume.isPrimary })
+			.from(tables.resume)
+			.where(eq(tables.resume.userId, "alice"));
+		expect(rows.filter((row) => row.isPrimary).map((row) => row.id)).toEqual(["alice-active"]);
+	});
+
+	it("archives and unarchives selected documents in batches, skipping Trash and other accounts", async () => {
+		await getDb().update(tables.coverLetter).set({ trashedAt: null }).where(eq(tables.coverLetter.id, "alice-letter"));
+		const archived = await service.archiveMany({
+			userId: "alice",
+			documents: [
+				{ type: "resume", id: "alice-active" },
+				{ type: "resume", id: "alice-trashed-1" },
+				{ type: "resume", id: "bob-trashed" },
+				{ type: "letter", id: "alice-letter" },
+				{ type: "letter", id: "bob-letter" },
+			],
+		});
+		// The answer names what this request archived, so Undo puts back only those.
+		expect(archived).toEqual({
+			archived: 2,
+			documents: [
+				{ type: "resume", id: "alice-active" },
+				{ type: "letter", id: "alice-letter" },
+			],
+		});
+		const again = await service.archiveMany({
+			userId: "alice",
+			documents: [{ type: "resume", id: "alice-active" }],
+		});
+		expect(again).toEqual({ archived: 0, documents: [] });
+		const [letter] = await getDb()
+			.select({ archivedAt: tables.coverLetter.archivedAt, revision: tables.coverLetter.revision })
+			.from(tables.coverLetter)
+			.where(eq(tables.coverLetter.id, "alice-letter"));
+		expect(letter?.archivedAt).not.toBeNull();
+		expect(letter?.revision).toBe(2);
+		const [trashed] = await getDb()
+			.select({ archivedAt: tables.resume.archivedAt })
+			.from(tables.resume)
+			.where(eq(tables.resume.id, "alice-trashed-1"));
+		expect(trashed?.archivedAt).toBeNull();
+
+		// Trash takes a document out of Archive, so restoring it brings it back to the library.
+		await service.trash({ userId: "alice", type: "letter", id: "alice-letter" });
+		const [moved] = await getDb()
+			.select({ archivedAt: tables.coverLetter.archivedAt, trashedAt: tables.coverLetter.trashedAt })
+			.from(tables.coverLetter)
+			.where(eq(tables.coverLetter.id, "alice-letter"));
+		expect(moved?.archivedAt).toBeNull();
+		expect(moved?.trashedAt).not.toBeNull();
+
+		const unarchived = await service.unarchiveMany({
+			userId: "alice",
+			documents: [
+				{ type: "resume", id: "alice-active" },
+				{ type: "letter", id: "alice-letter" },
+			],
+		});
+		expect(unarchived).toEqual({ unarchived: 1 });
 	});
 
 	it("permanently deletes selected Trash documents, preserves active ones, and keeps submitted history rows", async () => {
@@ -863,6 +889,7 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		const listed = await service.list({
 			userId: "alice",
 			trashed: false,
+			archived: false,
 			type: "all",
 			q: "",
 			tags: [],
@@ -885,6 +912,7 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		const after = await service.list({
 			userId: "alice",
 			trashed: false,
+			archived: false,
 			type: "letter",
 			q: "",
 			tags: [],

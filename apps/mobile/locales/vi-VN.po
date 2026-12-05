@@ -26,6 +26,13 @@ msgstr "· giờ {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "Đã lưu trữ “{0}”"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” đã được chuyển vào Thùng rác"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” đã được chuyển vào Thùng rác"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” sẽ không còn là sơ yếu lý lịch chính của bạn."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” đã có trong Kho lưu trữ"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, bằng khóa của máy chủ"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · còn {days} ngày"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · đã lưu trữ vào {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} phút"
@@ -750,10 +766,6 @@ msgstr "thêm kết quả"
 msgid "Add a result"
 msgstr "Thêm một kết quả"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Hãy thêm sơ yếu lý lịch trước."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Thêm một mục có tiêu đề \"Giáo dục\". Nhiều hệ thống có trường học vấn bắt buộc."
@@ -944,10 +956,6 @@ msgstr "Đã thêm {0} tại {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Do bạn thêm"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Đã thêm dữ kiện từ sơ yếu lý lịch của bạn. Bạn có thể sửa hoặc xóa bất kỳ dữ kiện nào."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Ứng tuyển"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Các ứng dụng dùng khóa này sẽ ngừng hoạt động ngay. Không thể hoàn tác; hãy tạo khóa mới nếu cần."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Lưu trữ"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Kho lưu trữ · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Lưu trữ sơ yếu lý lịch hoặc thư xin việc để cất đi mà không cần xóa. Tài liệu sẽ ở đây cho đến khi bạn bỏ lưu trữ."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Tài liệu đã lưu trữ sẽ được ẩn và ngừng chia sẻ. Chúng sẽ ở đây cho đến khi bạn bỏ lưu trữ."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Khu vực nghiên cứu"
@@ -1249,6 +1277,10 @@ msgstr "ATS-an toàn"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Chỉ loại phù hợp với ATS"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Đính kèm PDF tin tuyển dụng"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Không kết nối được {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Chọn tệp không quá 10 MB."
 msgid "Choose a PDF"
 msgstr "Chọn PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Hãy chọn tệp PDF."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Chọn PDF tối đa 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Chọn PDF, Word, JSON hoặc LinkedIn ZIP. Tệp của bạn được giữ lại."
@@ -1667,6 +1708,10 @@ msgstr "Chọn một tập tin khác"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Chọn PDF khác"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Chọn CV khác"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Anh/chị có thể cho biết tiến độ tuyển vị trí {0} không
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Không thể thêm vào lịch. Hãy thử lại từ mục phỏng vấn."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Không thể lưu trữ tài liệu. Hãy thử lại."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "Không thể đính kèm PDF tin tuyển dụng. Hãy thử lại."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Không thể thay đổi thiết kế. Hãy thử lại."
@@ -2094,9 +2147,17 @@ msgstr "Không thể nhập tệp. Kiểm tra xem tệp có phải CSV rồi th�
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Không nhập được tệp. Tệp của bạn được giữ lại. Hãy thử lại."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Không tải được Kho lưu trữ. Hãy thử lại."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Không thể tải các ứng dụng đã kết nối. Hãy thử lại."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Không thể tải hoặc lưu dữ kiện từ CV. Hãy thử lại."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Không chuyển được vào Thùng rác. Hãy thử lại."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Không thể chuyển tài liệu vào Thùng rác. Hãy thử lại."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Không thể chuyển tài liệu vào Thùng rác. Nếu tài liệu đang khóa, hãy mở khóa trước."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Không mở được tệp đó. Hãy thử lại."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "Không thể mở PDF tin tuyển dụng. Hãy thử lại."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Không kết nối được máy chủ đó. Kiểm tra địa chỉ và
 msgid "Couldn't read that file. Try again."
 msgstr "Không thể đọc tệp đó. Hãy thử lại."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Không thể đọc ngày của {entries}, nên chúng vẫn ở cuối. Hãy sửa ngày rồi sắp xếp lại."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Không đọc được tệp. Tệp của bạn được giữ lại."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Không thể đọc tin tuyển dụng này. Hãy dán nội dung tin hoặc điền thông tin chi tiết."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Không thể đọc sơ yếu lý lịch của bạn. Hãy thử lại."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Không thể ghi lại bài gửi. Hãy thử lại."
@@ -2199,6 +2268,10 @@ msgstr "Không thể ghi lại bài gửi. Hãy thử lại."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Không viết lại được. Bản nháp không thay đổi."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "Không thể xóa PDF tin tuyển dụng. Hãy thử lại."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Không khôi phục được. Mở Thùng rác để thử lại."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Không khôi phục được tài liệu. Thử lại trong Thùng rác."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Không thể khôi phục tài liệu. Hãy thử lại."
@@ -2323,6 +2397,11 @@ msgstr "Không chép lời được bản ghi. Bản ghi vẫn trên thiết b�
 msgid "Couldn't turn off the link. Try again."
 msgstr "Không thể tắt liên kết. Hãy thử lại."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Không thể bỏ lưu trữ tài liệu. Hãy thử lại."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Không thể xác minh mã dự phòng của bạn. Hãy kiểm tra mã 
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Tạo tài khoản"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Tạo và thay đổi tài liệu, hồ sơ ứng tuyển và hồ sơ của bạn."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Trước tiên, hãy tạo hoặc nhập CV trong Tài liệu."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Khám phá dùng kết nối tìm web do quản trị viên máy chủ cấu hình."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Đang xuất…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Sự thật"
 
@@ -3302,6 +3388,10 @@ msgstr "Hình thức tự do"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Từ “{0} · {1}” và {2} thông tin Kiến thức · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "từ “{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Ẩn phần"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Ẩn ảnh"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Ẩn tài liệu và ngừng chia sẻ cho đến khi bạn bỏ lưu trữ"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Liên kết công việc hoặc văn bản đăng việc làm"
 msgid "Job match"
 msgstr "Phù hợp công việc"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Liên kết tin tuyển dụng"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Chuyển đến"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Giữ giờ {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Giữ một bản sao phòng khi tin tuyển dụng thay đổi hoặc bị gỡ bỏ"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Đã khóa"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Đã khóa. Mở khóa từ ··· trên CV."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Tài liệu đang khóa. Hãy mở khóa để chuyển vào Thùng rác."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Chuyển vào thùng rác"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Chuyển vào Thùng rác"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Chưa xuất · Xuất trước"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Không tìm thấy dữ kiện trong sơ yếu lý lịch của bạn."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Không có dữ kiện phù hợp. Hãy thử từ hoặc loại khác."
 
@@ -4785,6 +4888,10 @@ msgstr "Chưa có câu chuyện nào"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Chưa có câu chuyện · thêm một"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Không tìm thấy đoạn trích phù hợp. Thêm dữ kiện thủ công hoặc chọn CV khác."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Đã mở trong Mail"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Thiết bị này không hỗ trợ mở tệp PDF."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Mở tập tin"
@@ -5182,6 +5293,14 @@ msgstr "Hoặc theo cách nói của bạn…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Tổ chức"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Đã đính kèm tin tuyển dụng gốc"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF tin tuyển dụng gốc"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Vị trí"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Tin tuyển dụng"
@@ -5404,6 +5524,14 @@ msgstr "Tin từ đơn ứng tuyển đã chọn"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "tin tuyển dụng từ đơn xin việc được liên kết"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "Đã đính kèm PDF tin tuyển dụng"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "Đã xóa PDF tin tuyển dụng"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Trang trước"
 msgid "Previous week"
 msgstr "Tuần trước"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Đã bị quên trước đó"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Sơ yếu lý lịch chính"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Nhà xuất bản"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Lấy dữ kiện từ CV của tôi"
 
@@ -5611,6 +5744,10 @@ msgstr "Câu hỏi dành cho họ"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Đã đạt giới hạn yêu cầu"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Thêm lại dữ kiện đã quên này: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Di dời"
 msgid "Remove password"
 msgstr "Xóa mật khẩu"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Xóa PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Xóa ảnh"
@@ -5911,6 +6052,10 @@ msgstr "Thay thế"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Thay thế font biểu tượng bằng văn bản thuần túy, sau đó xuất lại."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Thay thế PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Kết quả"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Sơ yếu lý lịch"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Xem lại và tiếp tục"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Xem lại"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Xem lại dữ kiện từ CV"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Lưu buổi phỏng vấn"
 msgid "Save job"
 msgstr "Lưu công việc"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Lưu các dữ kiện đã chọn"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Lưu tệp với tất cả các trang ở chiều thẳng đứng."
@@ -6255,6 +6410,10 @@ msgstr "Lưu tệp với tất cả các trang ở chiều thẳng đứng."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Lưu các điều khoản của lời mời này để so sánh. Mở trong Sự nghiệp → Lời mời."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Lưu dữ kiện này: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Đã lưu vào Tệp"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Đã lưu vào Kiến thức dưới dạng dữ kiện"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Đã lưu: {saved}. Đã bỏ qua: {skipped}. Dữ kiện hiện có, đã sửa hoặc đã tắt được giữ nguyên."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Không đọc được một số chi tiết công việc. Hãy điền 
 msgid "Some lines are stored out of reading order."
 msgstr "Một số dòng được lưu trữ không theo thứ tự đọc."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Một số nội dung sơ yếu lý lịch đã bị bỏ qua; hãy tự thêm các dữ kiện khác."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Một số hệ thống xử lý sai hình ảnh và hình ảnh không được khuyến khích ở một số quốc gia."
@@ -6756,6 +6923,10 @@ msgstr "Một số văn bản bị xoay."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Loại"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Sắp xếp theo ngày"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Sơ yếu lý lịch này đã bị khóa. Hãy mở khóa để thực 
 msgid "This resume is long."
 msgstr "Sơ yếu lý lịch này khá dài."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "CV này không còn là bản hiện tại. Hãy chọn một CV và xem lại."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "CV này được bảo vệ bằng mật khẩu. Mở liên kết công khai trong trình duyệt để nhập mật khẩu."
@@ -7712,6 +7887,15 @@ msgstr "Tên đã nhập"
 msgid "Typography"
 msgstr "Kiểu chữ"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Bỏ lưu trữ"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "Đã bỏ lưu trữ “{0}”"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Kiểu chữ"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

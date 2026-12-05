@@ -27,6 +27,7 @@ import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { groupAncestors, inGroup } from "@reactive-resume/utils/knowledge";
+import { generateId } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError, CareerLoading } from "../load-state";
 import { CollapseRow, flash, useCareerTime, withQueryUndo, withUndo } from "../shared";
@@ -557,7 +558,7 @@ function AddFact({ group, onAdded }: AddFactProps) {
 			applicationId: null,
 			text: value,
 			category,
-			source: { kind: "manual", id: crypto.randomUUID(), quote: value },
+			source: { kind: "manual", id: generateId(), quote: value },
 			group,
 		});
 	};

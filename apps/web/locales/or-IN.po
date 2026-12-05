@@ -53,6 +53,11 @@ msgstr ", {0} ସହିତ"
 msgid "“{0}”"
 msgstr "“{0}”"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” ଆର୍କାଇଭ୍‌କୁ ସରିଲା"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "“{0}” ଆଉ ଆପଣଙ୍କ ପ୍ରାଥମିକ ରେଜ�
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "“{0}” ଅନଲକ୍ ହେଲା"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” ପୂର୍ବରୁ ଆର୍କାଇଭ୍‌ରେ ଥିଲା"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {#ଟି ଆବେଦନ ଅଦ୍ୟତନ ହେଲା
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {#ଟି ଆବେଦନ} other {#ଟି ଆବେଦନ}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌କୁ ସରିଲା} other {# ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌କୁ ସରିଲା}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# ଦିନ |} other {# ଦିନ |}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍ ସବୁଦିନ ପାଇଁ ବିଲୋପ ହେଲା} other {# ଡକ୍ୟୁମେଣ୍ଟ୍ ସବୁଦିନ ପାଇଁ ବିଲୋପ ହେଲା}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌ରୁ ବାହାରିଲା} other {# ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌ରୁ ବାହାରିଲା}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {# ଦିନ ପାଇଁ |} other {# ଦିନ ପା�
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {ଆପଣଙ୍କ ପାଖରେ ନଥିବା # ତଥ୍ୟ ମିଳିଲା} other {ଆପଣଙ୍କ ପାଖରେ ନଥିବା # ତଥ୍ୟ ମିଳିଲା}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {ଜୀବନବୃତ୍ତାନ୍ତର #ଟି ଅଂଶ ମିଳିଲା} other {ଜୀବନବୃତ୍ତାନ୍ତର #ଟି ଅଂଶ ମିଳିଲା}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "{0} ମଧ୍ୟରୁ {answerCount} ଲେଖାଯାଇଛି"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍} other {# ଡକ୍ୟୁମେଣ୍ଟ୍}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, one {ଆର୍କାଇଭ୍‌ରେ # ଡକ୍ୟୁମେଣ୍ଟ୍ ଅଛି।} other {ଆର୍କାଇଭ୍‌ରେ # ଡକ୍ୟୁମେଣ୍ଟ୍ ଅଛି।}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {# ବିଭାଗ |} other {# ବିଭାଗଗ
 msgid "{sent} sent {0}"
 msgstr "{sent} {0} ରେ ପଠାଗଲା"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "ସ୍କ୍ରିନ୍‌ର {share}"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} ଚାଲୁ ଅଛି"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} ଚାଲୁ ଅଛି · ପରବର୍ତ୍ତୀ {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} ଏଠାକୁ ଘୁଞ୍ଚାଗଲା: {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "ସାଇନ୍ ଇନ୍ କରି ଆପଣ ଅନୁମତି ଦେ�
 msgid "Arabic"
 msgstr "ଆରବୀ"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "ଆର୍କାଇଭ୍"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "ରେଜ୍ୟୁମେ କିମ୍ବା କଭର୍ ଚିଠି ବିଲୋପ ନକରି ଅଲଗା ରଖିବାକୁ ଆର୍କାଇଭ୍‌କୁ ଘୁଞ୍ଚାନ୍ତୁ। ଆପଣ ଆର୍କାଇଭ୍‌ରୁ ନ ବାହାର କରିବା ଯାଏଁ ଏହା ଏଠାରେ ରହିବ।"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "ଆର୍କାଇଭ୍ ଖାଲି ଅଛି"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "ଆର୍କାଇଭ୍‌ରେ"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "ଅଭିଲେଖାଗାର (ଏହାକୁ ବନ୍ଦ କରେ)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "ଆର୍କାଇଭ୍ କରାଯାଇଥିବା ତାରିଖ: {0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "{0} ମଧ୍ୟରୁ {archived} ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌କୁ ସରିଲା।"
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "ଆର୍କାଇଭ୍‌ରେ ଥିବା ଡକ୍ୟୁମେଣ୍ଟ୍‌ଗୁଡ଼ିକ ଲୁଚି ରହେ ଏବଂ ସେୟାର୍ ହୁଏ ନାହିଁ। ଆପଣ ସେଗୁଡ଼ିକୁ ଆର୍କାଇଭ୍‌ରୁ ନ ବାହାର କରିବା ଯାଏଁ ସେଗୁଡ଼ିକ ଏଠାରେ ରହିବ।"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "ଆଜି ଆର୍କାଇଭ୍‌କୁ ସରିଲା"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "ଅଧ୍ୟୟନର କ୍ଷେତ୍ର |"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "ଆର୍ମେନିଆନ୍"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "ଏହା ବଦଳରେ ଏକ ଫାଇଲ୍ ସଂଲଗ୍ନ କ�
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "ଏକ ରେଜ୍ୟୁମେ ଫାଇଲ୍ ସଂଲଗ୍ନ କରନ୍ତୁ (PDF, 10 MB ପର୍ଯ୍ୟନ୍ତ)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "ଚାକିରି ବିଜ୍ଞାପନର PDF ସଂଲଗ୍ନ କରନ୍ତୁ (10 MB ପର୍ଯ୍ୟନ୍ତ)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "କ’ଣ ପଢ଼ାଗଲା ଯାଞ୍ଚ କରନ୍ତୁ। �
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "ସଫ୍ଟୱେର୍ ଆପଣଙ୍କର ରେଜୁମ୍ PDF ପ read ିପାରିବ କି ନାହିଁ ଯାଞ୍ଚ କରନ୍ତୁ | ସମ୍ପୁର୍ଣ୍ଣ ଭାବରେ ଆପଣଙ୍କର ବ୍ରାଉଜର୍ ରେ ଚାଲିଥାଏ, ତେଣୁ ଆପଣଙ୍କର ଫାଇଲ୍ କଦାପି ଅପଲୋଡ୍ ହୁଏ ନାହିଁ |"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
@@ -6699,6 +6777,14 @@ msgstr "ପାସ୍କି ଯୋଡି ପାରିଲା ନାହିଁ | ପ
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "ଡକ୍ୟୁମେଣ୍ଟ୍‌କୁ ଆର୍କାଇଭ୍‌କୁ ଘୁଞ୍ଚାଇ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "ବଛାଯାଇଥିବା ଡକ୍ୟୁମେଣ୍ଟ୍‌ଗୁଡ଼ିକୁ ଆର୍କାଇଭ୍‌କୁ ଘୁଞ୍ଚାଇ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "ରେଜ୍ୟୁମେ କପି କରିହେଲା ନାହିଁ
 msgid "Couldn't copy the transcript. Try again."
 msgstr "ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ କପି କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "କ୍ଲିପବୋର୍ଡକୁ କପି କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
@@ -6939,6 +7029,10 @@ msgstr "AI ସଂଯୋଗ ଲୋଡ୍ କରିହେଲା ନାହିଁ।
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "ଆବେଦନଗୁଡ଼ିକ ଲୋଡ୍ କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "ଆର୍କାଇଭ୍ ଲୋଡ୍ ହେଲା ନାହିଁ"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "ଦୁଇ ସୋପାନ ଯାଞ୍ଚ ଚାଲୁ କରିହେ�
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "ସଂଯୋଗ ଚାଲୁ କିମ୍ବା ବନ୍ଦ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "ଡକ୍ୟୁମେଣ୍ଟ୍‌କୁ ଆର୍କାଇଭ୍‌ରୁ ବାହାର କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "ବଛାଯାଇଥିବା ଡକ୍ୟୁମେଣ୍ଟ୍‌ଗୁଡ଼ିକୁ ଆର୍କାଇଭ୍‌ରୁ ବାହାର କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "ସେଗୁଡ଼ିକୁ ଆର୍କାଇଭ୍‌ରୁ ବାହାର କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "ତାହା ପୂର୍ବବତ୍ କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "କଭର୍ ଚିଠି · ପଠାଯାଇଥିବା ଭାବେ ରଖାଯାଇଛି"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "କଭର୍ ଚିଠି · ଶେଷ ସମ୍ପାଦନ {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "କଭର୍ ଚିଠି · {0} ପାଇଁ ଲେଖାଯାଇଛି"
@@ -8365,6 +8475,10 @@ msgstr "ବର୍ଣ୍ଣନା"
 msgid "Description of role {0}"
 msgstr "ଭୂମିକା {0} ର ବର୍ଣ୍ଣନା |"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "ନୂଆ ତଥ୍ୟର ଚୟନ ହଟାନ୍ତୁ"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "ଅପଲୋଡ୍ କରିବା ପୂର୍ବରୁ ପୁନଃସ୍ଥାପନ କରିବାକୁ ଟାଣନ୍ତୁ ଏବଂ ଜୁମ୍ କରିବାକୁ ସ୍ଲାଇଡର୍‍ ବ୍ୟବହାର କରନ୍ତୁ।"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "ଆକାର ବଦଳାଇବା ପାଇଁ ଟାଣନ୍ତୁ। ରିସେଟ୍ କରିବା ପାଇଁ ଦୁଇଥର କ୍ଲିକ୍ କରନ୍ତୁ।"
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "ଏକ ପ୍ରତିଲିପି ରଖି ପୁଣି ଲୋଡ୍ କରନ୍ତୁ"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "ଚାକିରି ବିଜ୍ଞାପନ ବଦଳିଗଲେ କିମ୍ବା ହଟାଇ ଦିଆଗଲେ ବ୍ୟବହାର ପାଇଁ ଏହାର ଏକ ନକଲ ରଖନ୍ତୁ।"
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "ଗୋଟିଏ ମାତ୍ର ଠିକଣା ରଖନ୍ତୁ, ଯାହାଦ୍ୱାରା କେଉଁଟି ବ୍ୟବହାର କରିବ ବୋଲି ସଫ୍ଟୱେୟାରକୁ ଅନୁମାନ କରିବାକୁ ପଡ଼ିବ ନାହିଁ।"
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "ସାଇଡବାରକୁ ଘୁଞ୍ଚାନ୍ତୁ"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "ସଂକୀର୍ଣ୍ଣ |"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "ସଂକୀର୍ଣ୍ଣ ମାର୍ଜିନ"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "ଅଧିକ ସଂକୀର୍ଣ୍ଣ"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "ବଛାଯାଇଥିବା କୌଣସି ଡକ୍ୟୁମେଣ�
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "ବଛାଯାଇଥିବା କୌଣସି ଡକ୍ୟୁମେଣ୍ଟ୍ ପୁନଃସ୍ଥାପିତ ହେଲା ନାହିଁ। କଣ ରହିଛି ଦେଖିବାକୁ ରିଫ୍ରେସ୍ କରନ୍ତୁ।"
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "ବଛାଯାଇଥିବା କୌଣସି ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌ରୁ ବାହାରିଲା ନାହିଁ। କେଉଁଗୁଡ଼ିକ ବାକି ଅଛି ଦେଖିବା ପାଇଁ ପୃଷ୍ଠା ରିଫ୍ରେସ୍ କରନ୍ତୁ।"
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "କୌଣସି ଦକ୍ଷତା ବିଭାଗ ମିଳିଲା ନାହିଁ।"
@@ -15451,9 +15583,17 @@ msgstr "ପରାମର୍ଶ ଦେବାକୁ କିଛି ନାହିଁ।
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "ପ୍ରତ୍ୟାହାର କରିବାକୁ କିଛି ନାହିଁ: ଏହା ପୂର୍ବରୁ ପୁନଃସ୍ଥାପିତ ବା ବିଲୋପ ହୋଇସାରିଛି।"
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "ପୂର୍ବାବସ୍ଥାକୁ ଫେରାଇବା ପାଇଁ କିଛି ନାହିଁ। ଡକ୍ୟୁମେଣ୍ଟ୍‌ଟି ଆଗରୁ ଆର୍କାଇଭ୍‌ରୁ ବାହାରିଛି କିମ୍ବା ଅନ୍ୟ ଜାଗାକୁ ସରିଛି।"
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "କିଛି ପ୍ରୟୋଗ ହୋଇନାହିଁ; ସମ୍ପାଦନା ଏବେ ବି ଅପେକ୍ଷାରେ।"
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "କୌଣସି ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌କୁ ସରିଲା ନାହିଁ। କେଉଁଗୁଡ଼ିକ ବାକି ଅଛି ଦେଖିବା ପାଇଁ ପୃଷ୍ଠା ରିଫ୍ରେସ୍ କରନ୍ତୁ।"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "ସଂଗଠିତ କରନ୍ତୁ"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "ମୂଳ"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "ମୂଳ ଚାକିରି ବିଜ୍ଞାପନ (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "ମୂଳ ଚାକିରି ବିଜ୍ଞାପନର PDF"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17225,6 +17373,10 @@ msgstr "ପୂର୍ବ ଟେମ୍ପ୍ଲେଟ୍"
 msgid "Previous version"
 msgstr "ପୂର୍ବବର୍ତ୍ତୀ ସଂସ୍କରଣ"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "ପୂର୍ବରୁ ଭୁଲାଯାଇଥିବା"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "ମୁଖ୍ୟ ରଙ୍ଗ"
@@ -17627,6 +17779,11 @@ msgstr "{0} ରେ ଚଲାଗଲା · ଏହି ସାକ୍ଷାତକା�
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "ଫଲୋ-ଅପ୍ ଓ ସମୟସୀମାକୁ କ୍ରମରେ ରଖେ"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "ଭୁଲାଯାଇଥିବା ଏହି ତଥ୍ୟ ପୁଣି ଯୋଡ଼ନ୍ତୁ: {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18680,6 +18837,10 @@ msgstr "ପାସୱାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "ମୋଟେଇ ରିସେଟ୍ କରନ୍ତୁ"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18701,6 +18862,10 @@ msgstr "ଆପଣଙ୍କ ପାସୱାର୍ଡ ରିସେଟ୍ ହେଉ
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "ପ୍ୟାନେଲ୍‌ର ଆକାର ବଦଳାନ୍ତୁ"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18852,6 +19017,8 @@ msgid "Resume · kept as sent"
 msgstr "ରେଜ୍ୟୁମେ · ପଠାଯାଇଥିବା ଭାବେ ରଖାଯାଇଛି"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "ରେଜ୍ୟୁମେ · ଶେଷ ସମ୍ପାଦନ {0}"
@@ -20276,6 +20443,7 @@ msgstr "ଚୟନ କରନ୍ତୁ"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20291,10 +20459,6 @@ msgstr "{1} ରେ {0} ଚୟନ କରନ୍ତୁ |"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "ଏକ ଫଣ୍ଟ ବାଛନ୍ତୁ…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "ସବୁ ଚୟନ କରନ୍ତୁ"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20317,8 +20481,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "କିଛି ବାଛନ୍ତୁ ନାହିଁ"
+msgid "Select new facts"
+msgstr "ନୂଆ ତଥ୍ୟ ଚୟନ କରନ୍ତୁ"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20339,6 +20503,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "ଚୟନିତ ଡକ୍ୟୁମେଣ୍ଟ୍"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "ଆର୍କାଇଭ୍‌ରେ ବଛାଯାଇଥିବା ଡକ୍ୟୁମେଣ୍ଟ୍"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22680,6 +22848,11 @@ msgstr "ନିଯୁକ୍ତିଦାତା ସେବେଠାରୁ ବିଜ�
 msgid "The end date is before the start date. Check both dates."
 msgstr "ସମାପ୍ତି ତାରିଖ ଆରମ୍ଭ ତାରିଖ ପୂର୍ବର ଅଛି। ଉଭୟ ତାରିଖ ଯାଞ୍ଚ କରନ୍ତୁ।"
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "{0} ର ଶେଷ"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "ରପ୍ତାନି ହୋଇଥିବା PDF |"
@@ -22779,6 +22952,10 @@ msgstr "ଲିଙ୍କ୍ ହୋଇଥିବା ରେଜ୍ୟୁମେ"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "ମୁଖ୍ୟ ସ୍ତମ୍ଭ"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23032,6 +23209,11 @@ msgstr "ସେବା API କି ପ୍ରତ୍ୟାଖ୍ୟାନ କଲା�
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "ସେବାର କୋଟା ସରିଯାଇଛି। ସେବା ସହ ଆପଣଙ୍କ ପ୍ଲାନ୍ ଯାଞ୍ଚ କରନ୍ତୁ, କିମ୍ବା ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "{0} ର ଆରମ୍ଭ"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24013,6 +24195,7 @@ msgid "Try a sample"
 msgstr "ଏକ ନମୁନା ଚେଷ୍ଟା କରନ୍ତୁ |"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24293,6 +24476,20 @@ msgstr "ୟୁକ୍ରେନିଆନ୍"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "ଆର୍କାଇଭ୍‌ରୁ ବାହାର କରନ୍ତୁ"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "{0} ମଧ୍ୟରୁ {unarchived} ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌ରୁ ବାହାରିଲା।"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "{0} ମଧ୍ୟରୁ {unarchived} ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌ରୁ ବାହାରିଲା। ପୃଷ୍ଠା ରିଫ୍ରେସ୍ କରନ୍ତୁ ଏବଂ ବାକି ଡକ୍ୟୁମେଣ୍ଟ୍‌ଗୁଡ଼ିକୁ ଆର୍କାଇଭ୍‌ରୁ ବାହାର କରିବା ପାଇଁ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25758,6 +25955,10 @@ msgstr "ବ୍ୟାପକ"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "ପ୍ରଶସ୍ତ ମାର୍ଜିନ"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "ଅଧିକ ଚଉଡ଼ା"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

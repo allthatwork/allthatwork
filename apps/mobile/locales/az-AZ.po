@@ -26,6 +26,13 @@ msgstr "· {0} vaxtı"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” arxivə köçürüldü"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” Zibil qutusuna atıldı"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” Zibil qutusuna atıldı"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” artıq əsas CV-niz olmayacaq."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” artıq arxivdə idi"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, serverinizin açarı ilə"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} gün qalıb"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · {date} tarixində arxivə köçürülüb"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} dəq"
@@ -750,10 +766,6 @@ msgstr "nəticə əlavə et"
 msgid "Add a result"
 msgstr "Nəticə əlavə edin"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Əvvəlcə CV əlavə edin."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "\"Təhsil\" başlıqlı bölmə əlavə edin. Bir çox sistemlərdə təhsil sahəsi məcburidir."
@@ -944,10 +956,6 @@ msgstr "{0}-da {1} əlavə edildi"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Siz əlavə etmisiniz"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "CV-nizdən faktlar əlavə edildi. İstənilənini redaktə edin və ya unudun."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Müraciət"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Onu istifadə edən tətbiqlər dərhal işləməyi dayandıracaq. Bunu geri qaytarmaq olmaz; lazım olsa yeni açar yaradın."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Arxiv"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Arxiv · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "CV və ya müşayiət məktubunu silmədən kənara qoymaq üçün arxivə köçürün. Sənəd arxivdən çıxarılana qədər burada qalacaq."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Arxivdəki sənədlər gizlədilir və paylaşılmır. Siz onları arxivdən çıxarana qədər burada qalırlar."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Təhsil sahəsi"
@@ -1249,6 +1277,10 @@ msgstr "ATS-təhlükəsiz"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Yalnız ATS-ə uyğun"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "İş elanının PDF faylını əlavə edin"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "{host} ilə əlaqə yoxdur"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "10 MB-a qədər fayl seçin."
 msgid "Choose a PDF"
 msgstr "PDF seçin"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "PDF faylı seçin."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "10 MB-a qədər PDF seçin."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "PDF, Word, JSON və ya LinkedIn ZIP faylı seçin. Faylınız saxlanılır."
@@ -1667,6 +1708,10 @@ msgstr "Başqa fayl seçin"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Başqa PDF seç"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Başqa CV seçin"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "{0} vəzifəsi üzrə prosesin hansı mərhələdə olduğunu bildirə b
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Təqviminizə əlavə etmək mümkün olmadı. Müsahibədən yenidən cəhd edin."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Sənədi arxivə köçürmək mümkün olmadı. Yenidən cəhd edin."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "İş elanının PDF faylını əlavə etmək alınmadı. Yenidən cəhd edin."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Dizaynı dəyişmək mümkün olmadı. Yenidən cəhd edin."
@@ -2094,9 +2147,17 @@ msgstr "Faylı idxal etmək mümkün olmadı. CSV olduğunu yoxlayıb yenidən c
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Faylı idxal etmək mümkün olmadı. Faylınız saxlanılır. Yenidən cəhd edin."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Arxivi yükləmək mümkün olmadı. Yenidən cəhd edin."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Qoşulmuş tətbiqləri yükləmək mümkün olmadı. Yenidən cəhd edin."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "CV faktlarını yükləmək və ya saxlamaq alınmadı. Yenidən cəhd edin."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Səbətə köçürmək mümkün olmadı. Yenidən cəhd edin."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Sənədi zibil qutusuna köçürmək mümkün olmadı. Yenidən cəhd edin."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Sənədi zibil qutusuna köçürmək mümkün olmadı. Sənəd kilidlidirsə, əvvəlcə kilidini açın."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Həmin faylı açmaq mümkün olmadı. Yenidən cəhd edin."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "İş elanının PDF faylını açmaq alınmadı. Yenidən cəhd edin."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Həmin serverə çatmaq mümkün olmadı. Ünvanı yoxlayıb yenidən c�
 msgid "Couldn't read that file. Try again."
 msgstr "Həmin faylı oxumaq mümkün olmadı. Yenidən cəhd edin."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "{entries} üzrə tarixləri oxumaq mümkün olmadı, ona görə də onlar sonda qalır. Tarixlərini düzəldin və yenidən sıralayın."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Faylı oxumaq mümkün olmadı. Faylınız saxlanılır."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Bu iş elanını oxumaq mümkün olmadı. Əvəzində elanın mətnini yapışdırın və ya məlumatları doldurun."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "CV-nizi oxumaq mümkün olmadı. Yenidən cəhd edin."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Təqdimatı qeydə almaq mümkün olmadı. Yenidən cəhd edin."
@@ -2199,6 +2268,10 @@ msgstr "Təqdimatı qeydə almaq mümkün olmadı. Yenidən cəhd edin."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Yenidən yazmaq mümkün olmadı. Qaralamanız dəyişməyib."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "İş elanının PDF faylını silmək alınmadı. Yenidən cəhd edin."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Bərpa etmək mümkün olmadı. Yenidən cəhd etmək üçün səbəti a
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Sənədi bərpa etmək mümkün olmadı. Səbətdə yenidən cəhd edin."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Sənədi bərpa etmək mümkün olmadı. Yenidən cəhd edin."
@@ -2323,6 +2397,11 @@ msgstr "Yazını mətnə çevirmək mümkün olmadı. O, bu cihazda saxlanılır
 msgid "Couldn't turn off the link. Try again."
 msgstr "Keçidi söndürmək mümkün olmadı. Yenidən cəhd edin."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Sənədi arxivdən çıxarmaq mümkün olmadı. Yenidən cəhd edin."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Ehtiyat kodunuzu təsdiqləmək mümkün olmadı. Kodu yoxlayın və yen
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Hesab yarat"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Sənədlər, müraciətlər və profiliniz yaradın və dəyişdirin."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Əvvəlcə Sənədlərdə CV yaradın və ya idxal edin."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "İş kəşfi server administratorunuzun qurduğu veb axtarış bağlantısından istifadə edir."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "İxrac edilir…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Fakt"
 
@@ -3302,6 +3388,10 @@ msgstr "Sərbəst forma"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "“{0} · {1}” və {2} Bilik faktından · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "mənbə: “{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Bölməni gizlət"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Şəkli gizlədin"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Sənədi arxivdən çıxarana qədər onu gizlədir və paylaşımı dayandırır"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "İş linki və ya iş elanı mətni"
 msgid "Job match"
 msgstr "İş uyğunluğu"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "İş elanının linki"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Keç"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "{0} vaxtını saxla"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Dəyişdirilərsə və ya silinərsə, nüsxəsi sizdə qalsın"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Kilidlənib"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Kilidlidir. CV-dəki ··· menyusundan kilidi açın."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Sənəd kilidlənib. Zibil qutusuna köçürmək üçün kilidini açın."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Səbətə köçür"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Zibil qutusuna köçürün"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Hələ ixrac edilməyib · Əvvəl ixrac edin"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "CV-nizdə fakt tapılmadı."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Uyğun fakt yoxdur. Başqa söz və ya növ sınayın."
 
@@ -4785,6 +4888,10 @@ msgstr "Hələ hekayə yoxdur"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Hələ hekayə yoxdur · birini əlavə edin"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Uyğun çıxarış tapılmadı. Faktı əl ilə əlavə edin və ya başqa CV seçin."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Mail-də açıldı"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Bu cihazda PDF fayllarını açmaq mümkün deyil."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Faylın açılması"
@@ -5182,6 +5293,14 @@ msgstr "Ya da öz sözlərinizlə..."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Təşkilat"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Orijinal iş elanı əlavə edildi"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "Orijinal iş elanının PDF faylı"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Vəzifə"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "İş elanı"
@@ -5404,6 +5524,14 @@ msgstr "Seçilmiş müraciətin elanı"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "Əlaqəli müraciətdən iş elanı"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "İş elanının PDF faylı əlavə edildi"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "İş elanının PDF faylı silindi"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Əvvəlki səhifə"
 msgid "Previous week"
 msgstr "Əvvəlki həftə"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Əvvəllər unudulmuş"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Əsas CV"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Nəşriyyatçı"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "CV-imdən faktları götür"
 
@@ -5611,6 +5744,10 @@ msgstr "Onlara verəcəyiniz suallar"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Sorğu limiti aşılıb"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Bu unudulmuş faktı yenidən əlavə et: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Sil"
 msgid "Remove password"
 msgstr "Parolu sil"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "PDF-i silin"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Fotonu silin"
@@ -5911,6 +6052,10 @@ msgstr "Əvəz edin"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "İkon şriftlərini sadə mətnlə əvəz edin, sonra yenidən ixrac edin."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "PDF-i əvəz edin"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Nəticə"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "CV-lər"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Nəzərdən keçir və davam et"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Nəzərdən keçir"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "CV faktlarını nəzərdən keçir"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Müsahibəni saxla"
 msgid "Save job"
 msgstr "İşə qənaət edin"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Seçilmiş faktları saxla"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Faylı bütün səhifələri düz vəziyyətdə olacaq şəkildə saxlayın."
@@ -6255,6 +6410,10 @@ msgstr "Faylı bütün səhifələri düz vəziyyətdə olacaq şəkildə saxlay
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Müqayisə üçün bu təklif şərtlərini saxlayın. Karyera → Təkliflər bölməsində açılır."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Bu faktı saxla: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Fayllarda saxlanıldı"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Biliklərə fakt kimi saxlanıldı"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Saxlanıldı: {saved}. Ötürüldü: {skipped}. Mövcud, düzəldilmiş və ya söndürülmüş faktlar dəyişməz qalır."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Bəzi iş təfərrüatlarını oxumaq mümkün olmadı. Vəzifəni və �
 msgid "Some lines are stored out of reading order."
 msgstr "Bəzi sətirlər oxunma ardıcıllığından kənar saxlanılıb."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "CV mətninin bir hissəsi buraxıldı; digər faktları özünüz əlavə edin."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Bəzi sistemlər şəkilləri səhv idarə edir və bəzi ölkələrdə fotolar tövsiyə edilmir."
@@ -6756,6 +6923,10 @@ msgstr "Bəzi mətn döndərilib."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Sırala"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Tarixə görə çeşidləyin"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Bu CV kilidlənib. Dəyişiklik etmək üçün kilidini açın."
 msgid "This resume is long."
 msgstr "Bu CV uzundur."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Bu CV artıq aktual deyil. CV seçin və onu yenidən nəzərdən keçirin."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Bu CV parolla qorunur. Parolu daxil etmək üçün açıq keçidini brauzerdə açın."
@@ -7712,6 +7887,15 @@ msgstr "Yazılmış ad"
 msgid "Typography"
 msgstr "Tipoqrafiya"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Arxivdən çıxar"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "“{0}” arxivdən çıxarıldı"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Tipoqrafiya"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

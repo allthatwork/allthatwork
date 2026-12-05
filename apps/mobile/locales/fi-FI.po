@@ -26,6 +26,13 @@ msgstr "· aika {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "”{0}” arkistoitiin"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "\"{0}\" siirrettiin roskakoriin"
 
@@ -33,6 +40,11 @@ msgstr "\"{0}\" siirrettiin roskakoriin"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "”{0}” ei ole enää ensisijainen ansioluettelosi."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "”{0}” oli jo arkistoitu"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, palvelimesi avaimella"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} päivää jäljellä"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · arkistoitu {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} min"
@@ -750,10 +766,6 @@ msgstr "lisää tulos"
 msgid "Add a result"
 msgstr "Lisää tulos"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Lisää ensin ansioluettelo."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Lisää osio otsikolla \"Education\". Monissa järjestelmissä koulutus on pakollinen kenttä."
@@ -944,10 +956,6 @@ msgstr "Lisätty {0} kohtaan {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Itse lisätty"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Ansioluettelosi tietoja lisättiin. Voit muokata tai poistaa niitä."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Hakeminen"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Sitä käyttävät sovellukset lakkaavat toimimasta heti. Tätä ei voi kumota; luo tarvittaessa uusi avain."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Arkisto"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Arkisto · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Arkistoi ansioluettelo tai saatekirje, jos haluat siirtää sen sivuun poistamatta sitä. Se pysyy täällä, kunnes palautat sen arkistosta."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Arkistoidut asiakirjat piilotetaan, eikä niitä jaeta. Ne pysyvät täällä, kunnes palautat ne arkistosta."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Opintoalue"
@@ -1249,6 +1277,10 @@ msgstr "ATS-turvallinen"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Vain ATS-yhteensopivat"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Liitä työpaikkailmoituksen PDF"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Kohteeseen {host} ei saada yhteyttä"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Valitse enintään 10 Mt:n tiedosto."
 msgid "Choose a PDF"
 msgstr "Valitse PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Valitse PDF-tiedosto."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Valitse enintään 10 MB:n PDF."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Valitse PDF-, Word-, JSON- tai LinkedIn ZIP -tiedosto. Tiedostosi säilytetään."
@@ -1667,6 +1708,10 @@ msgstr "Valitse toinen tiedosto"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Valitse toinen PDF"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Valitse toinen ansioluettelo"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Voisitteko kertoa, missä vaiheessa tehtävän {0} rekrytointi on? Lähe
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Kalenteriin lisääminen epäonnistui. Yritä uudelleen haastattelun tiedoista."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Asiakirjaa ei voitu arkistoida. Yritä uudelleen."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "Työpaikkailmoituksen PDF:n liittäminen epäonnistui. Yritä uudelleen."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Suunnittelua ei voitu muuttaa. Yritä uudelleen."
@@ -2094,9 +2147,17 @@ msgstr "Tiedoston tuonti epäonnistui. Tarkista, että se on CSV, ja yritä uude
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Tiedostoa ei voitu tuoda. Tiedostosi säilytetään. Yritä uudelleen."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Arkistoa ei voitu ladata. Yritä uudelleen."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Yhdistettyjen sovellusten lataaminen epäonnistui. Yritä uudelleen."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Ansioluettelon tietoja ei voitu ladata tai tallentaa. Yritä uudelleen."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Kohdetta ei voitu siirtää roskakoriin. Yritä uudelleen."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Asiakirjaa ei voitu siirtää roskakoriin. Yritä uudelleen."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Asiakirjaa ei voitu siirtää roskakoriin. Jos se on lukittu, avaa ensin sen lukitus."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Tiedostoa ei voitu avata. Yritä uudelleen."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "Työpaikkailmoituksen PDF:n avaaminen epäonnistui. Yritä uudelleen."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Palvelimeen ei saatu yhteyttä. Tarkista osoite ja yritä uudelleen."
 msgid "Couldn't read that file. Try again."
 msgstr "Tiedostoa ei voitu lukea. Yritä uudelleen."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Merkintöjen {entries} päivämääriä ei voitu lukea, joten ne jäävät loppuun. Korjaa niiden päivämäärät ja lajittele uudelleen."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Tiedostoa ei voitu lukea. Tiedostosi säilytetään."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Tämän työpaikkailmoituksen lukeminen epäonnistui. Liitä ilmoituksen teksti tai täytä tiedot."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Ansioluettelosi lukeminen epäonnistui. Yritä uudelleen."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Lähetystä ei voitu tallentaa. Yritä uudelleen."
@@ -2199,6 +2268,10 @@ msgstr "Lähetystä ei voitu tallentaa. Yritä uudelleen."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Uudelleenluonnostelu epäonnistui. Luonnoksesi ei muuttunut."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "Työpaikkailmoituksen PDF:n poistaminen epäonnistui. Yritä uudelleen."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Kohdetta ei voitu palauttaa. Avaa roskakori ja yritä uudelleen."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Asiakirjaa ei voitu palauttaa. Yritä uudelleen roskakorissa."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Asiakirjaa ei voitu palauttaa. Yritä uudelleen."
@@ -2323,6 +2397,11 @@ msgstr "Tallennetta ei voitu litteroida. Se säilytetään tällä laitteella."
 msgid "Couldn't turn off the link. Try again."
 msgstr "Linkin käytöstä poisto epäonnistui. Yritä uudelleen."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Asiakirjaa ei voitu palauttaa arkistosta. Yritä uudelleen."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Varmuuskoodiasi ei voitu vahvistaa. Tarkista koodi ja yritä uudelleen."
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Luo tili"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Luo ja muokkaa asiakirjoja, hakemuksia ja profiiliasi."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Luo tai tuo ensin ansioluettelo Asiakirjoissa."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Työpaikkojen etsintä käyttää palvelimen ylläpitäjän määrittämää verkkohakuyhteyttä."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Viedään…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Faktaa"
 
@@ -3302,6 +3388,10 @@ msgstr "Vapaamuotoinen"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Lähteistä ”{0} · {1}” ja {2} Tiedon tietoa · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "lähteestä ”{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Piilota osio"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Piilota valokuva"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Piilottaa asiakirjan ja lopettaa sen jakamisen, kunnes palautat sen arkistosta"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Työlinkki tai työpaikkailmoituksen teksti"
 msgid "Job match"
 msgstr "Työn ottelu"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Työpaikkailmoituksen linkki"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Siirry kohtaan"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Säilytä paikan {0} aika"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Säilytä kopio siltä varalta, että ilmoitus muuttuu tai poistetaan"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Lukittu"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Lukittu. Avaa lukitus ansioluettelon ···-valikosta."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Lukittu. Avaa asiakirjan lukitus, jotta voit siirtää sen roskakoriin."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Siirrä roskakoriin"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Siirrä roskakoriin"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Ei vielä vientiä · Vie ensin"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Ansioluettelostasi ei löytynyt tietoja."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Vastaavia tietoja ei löytynyt. Kokeile toista sanaa tai tyyppiä."
 
@@ -4785,6 +4888,10 @@ msgstr "Ei vielä tarinoita"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Ei vielä tarinaa · lisää yksi"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Sopivia otteita ei löytynyt. Lisää tieto käsin tai valitse toinen ansioluettelo."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Avattu Mailissa"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "PDF-tiedostojen avaaminen ei ole käytettävissä tällä laitteella."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Tiedoston avaaminen"
@@ -5182,6 +5293,14 @@ msgstr "Tai omin sanoin..."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Organisaatio"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Alkuperäinen työpaikkailmoitus liitetty"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "Alkuperäisen työpaikkailmoituksen PDF"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Tehtävänimike"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Työpaikkailmoitus"
@@ -5404,6 +5524,14 @@ msgstr "Valitun hakemuksen ilmoitus"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "työpaikkailmoitus linkitetystä työhakemuksesta"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "Työpaikkailmoituksen PDF liitetty"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "Työpaikkailmoituksen PDF poistettu"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Edellinen sivu"
 msgid "Previous week"
 msgstr "Edellinen viikko"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Aiemmin unohdettu"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Ensisijainen ansioluettelo"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Julkaisija"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Poimi tietoja ansioluettelostani"
 
@@ -5611,6 +5744,10 @@ msgstr "Kysymyksiä työnantajalle"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Pyyntöraja saavutettu"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Lisää tämä unohdettu fakta uudelleen: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Poistaa"
 msgid "Remove password"
 msgstr "Poista salasana"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Poista PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Poista valokuva"
@@ -5911,6 +6052,10 @@ msgstr "Korvata"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Korvaa kuvakefontit tavallisella tekstillä ja vie tiedosto uudelleen."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Korvaa PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Tulos"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Ansioluettelot"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Tarkista ja jatka"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Tarkista se"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Tarkista ansioluettelon faktat"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Tallenna haastattelu"
 msgid "Save job"
 msgstr "Tallenna työpaikka"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Tallenna valitut faktat"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Tallenna tiedosto siten, että jokainen sivu on pystysuorassa."
@@ -6255,6 +6410,10 @@ msgstr "Tallenna tiedosto siten, että jokainen sivu on pystysuorassa."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Tallenna nämä tarjousehdot vertailua varten. Avautuu kohdassa Ura → Tarjoukset."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Tallenna tämä fakta: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Tallennettu Tiedostoihin"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Tallennettu tietopankkiin faktana"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Tallennettu: {saved}. Ohitettu: {skipped}. Nykyiset, korjatut tai käytöstä poistetut tiedot eivät muutu."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Joitakin työpaikan tietoja ei voitu lukea. Täytä tehtävä ja yritys 
 msgid "Some lines are stored out of reading order."
 msgstr "Osa riveistä on tallennettu väärässä lukujärjestyksessä."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Osa ansioluettelon tekstistä jätettiin pois; lisää muut faktat itse."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Jotkut järjestelmät käsittelevät kuvia väärin, ja valokuvia ei suositella joissakin maissa."
@@ -6756,6 +6923,10 @@ msgstr "Osa tekstistä on käännetty."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Järjestellä"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Lajittele päivämäärän mukaan"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Tämä ansioluettelo on lukittu. Avaa lukitus tehdäksesi muutoksia."
 msgid "This resume is long."
 msgstr "Tämä ansioluettelo on pitkä."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Tämä ansioluettelo ei ole enää ajan tasalla. Valitse ansioluettelo ja tarkista se uudelleen."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Tämä ansioluettelo on salasanasuojattu. Avaa sen julkinen linkki selaimessa syöttääksesi salasanan."
@@ -7712,6 +7887,15 @@ msgstr "Kirjoitettu nimi"
 msgid "Typography"
 msgstr "Typografia"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Palauta arkistosta"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "”{0}” palautettiin arkistosta"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Typografia"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

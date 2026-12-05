@@ -26,6 +26,13 @@ msgstr "· ora e {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” u arkivua"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "\"{0}\" u zhvendos në Kosh"
 
@@ -33,6 +40,11 @@ msgstr "\"{0}\" u zhvendos në Kosh"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” nuk do të jetë më CV-ja juaj kryesore."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” ishte tashmë në arkiv"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, me çelësin e serverit"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · edhe {days} ditë"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · arkivuar më {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} min"
@@ -750,10 +766,6 @@ msgstr "shto rezultat"
 msgid "Add a result"
 msgstr "Shtoni një rezultat"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Shtoni fillimisht një CV."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Shtoni një seksion me titull \"Arsimi\". Shumë sisteme kanë një fushë të detyrueshme për arsimin."
@@ -944,10 +956,6 @@ msgstr "{0} u shtua në {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Shtuar nga ju"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "U shtuan fakte nga CV-ja juaj. Mund të ndryshoni ose të hiqni cilindo prej tyre."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Apliko"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Aplikacionet që e përdorin ndalojnë së punuari menjëherë. Kjo nuk mund të zhbëhet; krijoni një çelës të ri nëse ju duhet."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Arkivi"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Arkivi · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Arkivo një CV ose letër motivuese për ta lënë mënjanë pa e fshirë. Dokumenti do të qëndrojë këtu derisa ta rikthesh nga arkivi."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Dokumentet e arkivuara janë të fshehura dhe nuk ndahen më. Ato qëndrojnë këtu derisa t’i rikthesh nga arkivi."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Fusha e studimit"
@@ -1249,6 +1277,10 @@ msgstr "ATS-i sigurt"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Vetëm të përshtatshme për ATS"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Bashkëngjit PDF-në e shpalljes"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Nuk lidhet me {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Zgjidhni një skedar deri në 10 MB."
 msgid "Choose a PDF"
 msgstr "Zgjidh një PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Zgjidhni një skedar PDF."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Zgjidhni një PDF deri në 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Zgjidhni PDF, Word, JSON ose LinkedIn ZIP. Skedari juaj ruhet."
@@ -1667,6 +1708,10 @@ msgstr "Zgjidhni një skedar tjetër"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Zgjidh PDF tjetër"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Zgjidh një CV tjetër"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "A mund të më tregoni ecurinë për pozicionin {0}? Me kënaqësi dërg
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Nuk u shtua dot në kalendar. Provoni sërish nga intervista."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Dokumenti nuk u arkivua. Provo përsëri."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "PDF-ja e shpalljes nuk u bashkëngjit. Provoni përsëri."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Dizajni nuk mund të ndryshohej. Provo sërish."
@@ -2094,9 +2147,17 @@ msgstr "Skedari nuk u importua dot. Kontrolloni nëse është CSV dhe provoni s�
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Skedari nuk u importua. Skedari juaj ruhet. Provoni sërish."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Arkivi nuk u ngarkua. Provo përsëri."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Aplikacionet e lidhura nuk u ngarkuan dot. Provoni sërish."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Faktet e CV-së nuk u ngarkuan ose ruajtën. Provoni përsëri."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Nuk u zhvendos në Kosh. Provoni sërish."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Dokumenti nuk mund të zhvendosej në Kosh. Provoni përsëri."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Dokumenti nuk mund të zhvendosej te koshi. Nëse është i kyçur, zhbllokoje fillimisht."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Skedari nuk u hap. Provoni sërish."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "PDF-ja e shpalljes nuk u hap. Provoni përsëri."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Serveri nuk u arrit. Kontrolloni adresën dhe provoni sërish."
 msgid "Couldn't read that file. Try again."
 msgstr "Ai skedar nuk mund të lexohej. Provoni përsëri."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Datat te {entries} nuk mund të lexoheshin, prandaj mbeten në fund. Rregulloni datat e tyre dhe renditni përsëri."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Skedari nuk u lexua. Skedari juaj ruhet."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Ky njoftim pune nuk u lexua dot. Ngjitni tekstin e njoftimit ose plotësoni hollësitë."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "CV-ja juaj nuk u lexua dot. Provoni sërish."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Dorëzimi nuk mund të regjistrohej. Provo sërish."
@@ -2199,6 +2268,10 @@ msgstr "Dorëzimi nuk mund të regjistrohej. Provo sërish."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Nuk u rihartua. Drafti juaj është i pandryshuar."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "PDF-ja e shpalljes nuk u hoq. Provoni përsëri."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Nuk u rikthye. Hapni Koshin për të provuar sërish."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Dokumenti nuk u rikthye. Provoni sërish te Koshi."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Dokumenti nuk mund të rikthehej. Provoni përsëri."
@@ -2323,6 +2397,11 @@ msgstr "Regjistrimi nuk u transkriptua. Ruhet në këtë pajisje."
 msgid "Couldn't turn off the link. Try again."
 msgstr "Lidhja nuk u çaktivizua dot. Provo përsëri."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Dokumenti nuk u rikthye nga arkivi. Provo përsëri."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Kodi rezervë nuk mund të verifikohej. Kontrolloni kodin dhe provoni p�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Krijo llogari"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Krijon dhe ndryshon dokumente, aplikime dhe profilin tënd."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Së pari krijoni ose importoni një CV te Dokumentet."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Zbulimi përdor lidhjen e kërkimit në ueb të konfiguruar nga administratori i serverit."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Duke eksportuar…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Fakt"
 
@@ -3302,6 +3388,10 @@ msgstr "Formë e lirë"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Nga “{0} · {1}” dhe {2} fakte te Njohuritë · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "nga “{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Fshih seksionin"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Fshihe foton"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "E fsheh dokumentin dhe ndalon ndarjen e tij derisa ta rikthesh nga arkivi"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Lidhja e punës ose teksti i postimit të punës"
 msgid "Job match"
 msgstr "Përputhja e punës"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Lidhja e shpalljes së punës"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Kalo te"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Mbaj orën e {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Ruani një kopje në rast se shpallja ndryshohet ose hiqet"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "E mbyllur"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Kyçur. Zhbllokojeni nga ··· te CV-ja."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Dokumenti është i kyçur. Zhbllokoje për ta zhvendosur te koshi."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Zhvendos në kosh"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Zhvendosni te koshi"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Ende pa eksport · Eksportoni më parë"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Nuk u gjetën fakte në CV-në tuaj."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Asnjë fakt nuk përputhet. Provoni një fjalë ose lloj tjetër."
 
@@ -4785,6 +4888,10 @@ msgstr "Ende nuk ka histori"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Ende pa histori · shtoni një"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Nuk u gjetën fragmente të përshtatshme. Shtoni një fakt manualisht ose zgjidhni një CV tjetër."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "U hap në Mail"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Hapja e PDF-ve nuk është e disponueshme në këtë pajisje."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Hapja e skedarit"
@@ -5182,6 +5293,14 @@ msgstr "Ose me fjalët tuaja…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Organizata"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Shpallja origjinale u bashkëngjit"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF-ja e shpalljes origjinale"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Pozicioni"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Shpallje pune"
@@ -5404,6 +5524,14 @@ msgstr "Shpallja nga aplikimi i zgjedhur"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "shpallja e punës nga aplikimi i lidhur"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "PDF-ja e shpalljes u bashkëngjit"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "PDF-ja e shpalljes u hoq"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Faqja e mëparshme"
 msgid "Previous week"
 msgstr "Javën e kaluar"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "I harruar më parë"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "CV-ja kryesore"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Botues"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Merr fakte nga CV-ja ime"
 
@@ -5611,6 +5744,10 @@ msgstr "Pyetje për t'u bërë"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Kufiri i kërkesave u arrit"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Shto përsëri këtë fakt të harruar: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Hiq"
 msgid "Remove password"
 msgstr "Hiq fjalëkalimin"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Hiq PDF-në"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Hiq foton"
@@ -5911,6 +6052,10 @@ msgstr "Zëvendësoni"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Zëvendësoni fontet me ikona me tekst të thjeshtë, pastaj eksportoni përsëri."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Zëvendëso PDF-në"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Rezultati"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "CV-të"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Shqyrto dhe vazhdo"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Shqyrtoje"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Rishiko faktet e CV-së"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Ruaj intervistën"
 msgid "Save job"
 msgstr "Ruaj punën"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Ruaj faktet e zgjedhura"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Ruani skedarin me çdo faqe drejt."
@@ -6255,6 +6410,10 @@ msgstr "Ruani skedarin me çdo faqe drejt."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Ruajini këto kushte oferte për krahasim. Hapet te Karriera → Ofertat."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Ruaj këtë fakt: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "U ruajt te Skedarët"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "U ruajt te Njohuritë si fakt"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Të ruajtura: {saved}. Të anashkaluara: {skipped}. Faktet ekzistuese, të korrigjuara ose të çaktivizuara mbeten të pandryshuara."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Disa detaje të punës nuk mund të lexoheshin. Plotësoni rolin dhe kom
 msgid "Some lines are stored out of reading order."
 msgstr "Disa rreshta janë ruajtur jashtë renditjes së leximit."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Një pjesë e tekstit të CV-së u la jashtë; shtoni vetë fakte të tjera."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Disa sisteme keqpërdorin imazhet dhe fotot dekurajohen në disa vende."
@@ -6756,6 +6923,10 @@ msgstr "Disa tekste janë të rrotulluara."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Rendit"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Rendit sipas datës"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Kjo CV është e kyçur. Zhbllokojeni për të bërë ndryshime."
 msgid "This resume is long."
 msgstr "Kjo CV është e gjatë."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Ky CV nuk është më aktual. Zgjidhni një CV dhe rishikojeni përsëri."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Kjo CV është e mbrojtur me fjalëkalim. Hapni lidhjen publike në shfletues për të futur fjalëkalimin."
@@ -7712,6 +7887,15 @@ msgstr "Emri i shkruar"
 msgid "Typography"
 msgstr "Tipografia"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Rikthe nga arkivi"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "“{0}” u rikthye nga arkivi"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Tipografia"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

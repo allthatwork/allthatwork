@@ -20,14 +20,15 @@ import { useNow } from "@/features/career/shared";
 type ViewPostingButtonProps = { application: Application; size?: "default" | "sm"; className?: string };
 
 /**
- * "View posting": opens the saved posting in a dialog, or the posting's page when only a link was saved. Renders
- * nothing when there is neither. The detail sheet and the workspace header both use it, so they behave the same.
+ * "View posting": opens the saved posting (its text or attached PDF) in a dialog, or the posting's page when only a
+ * link was saved. Renders nothing when there is none of them. The detail sheet and the workspace header both use it,
+ * so they behave the same.
  */
 export function ViewPostingButton({ application, size = "default", className }: ViewPostingButtonProps) {
 	const [open, setOpen] = useState(false);
-	if (!application.sourceUrl && !application.jobDescription) return null;
+	if (!application.sourceUrl && !application.jobDescription && !application.postingFileUrl) return null;
 
-	if (application.sourceUrl && !application.jobDescription) {
+	if (application.sourceUrl && !application.jobDescription && !application.postingFileUrl) {
 		return (
 			<a
 				href={application.sourceUrl}
@@ -55,7 +56,7 @@ export function ViewPostingButton({ application, size = "default", className }: 
 
 type PostingDialogProps = { application: Application; open: boolean; onOpenChange: (open: boolean) => void };
 
-/** The saved posting: its link, what it asks for, and its text. */
+/** The saved posting: its link, attached PDF, what it asks for, and its text. */
 function PostingDialog({ application, open, onOpenChange }: PostingDialogProps) {
 	const now = useNow();
 	const { i18n } = useLingui();
@@ -101,6 +102,18 @@ function PostingDialog({ application, open, onOpenChange }: PostingDialogProps) 
 					<p className="text-xs text-warn-text" role="alert">
 						<Trans>This saved description is clipped or incomplete. Review before preparing documents.</Trans>
 					</p>
+				)}
+				{application.postingFileUrl && (
+					<a
+						href={application.postingFileUrl}
+						target="_blank"
+						rel="noreferrer"
+						className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5 text-sm transition-[background-color] duration-quick hover:bg-hover"
+					>
+						<Icon name="file-pdf" size={18} className="shrink-0 text-ink-2" />
+						<span className="min-w-0 flex-1 truncate">{application.postingFileName ?? t`Original posting (PDF)`}</span>
+						<Icon name="arrow-square-out" size={16} className="shrink-0 text-ink-3" />
+					</a>
 				)}
 				{application.requirements.length > 0 && (
 					<section aria-labelledby="posting-requirements" className="grid gap-2">

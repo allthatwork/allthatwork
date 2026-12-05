@@ -53,6 +53,11 @@ msgstr "፣ ከ{0} ጋር"
 msgid "“{0}”"
 msgstr "“{0}”"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” በማህደር ተቀምጧል"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "“{0}” ከእንግዲህ ዋናው የስራ ልምድ ማስረጃ�
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "“{0}” ተከፍቷል"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” አስቀድሞ በማህደር ተቀምጧል"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {# ማመልከቻ ተዘምኗል} other {# ማመል�
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {# ማመልከቻ} other {# ማመልከቻዎች}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, other {# ሰነድ በማህደር ተቀምጧል}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# ቀን} other {# ቀናት}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# ሰነድ እስከመጨረሻው ተሰርዟል} other {# ሰነዶች እስከመጨረሻው ተሰርዘዋል}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, other {# ሰነድ ከማህደር ወጥቷል}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {ለ # ቀን} other {ለ # ቀናት}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {እስካሁን የሌለዎት # እውነታ ተገኝቷል} other {እስካሁን የሌሉዎት # እውነታዎች ተገኝተዋል}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {# የሕይወት ታሪክ ቅንጭብ ተገኝቷል} other {# የሕይወት ታሪክ ቅንጭቦች ተገኝተዋል}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "ከ{0} {answerCount} ተጽፈዋል"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, other {# ሰነድ}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, other {ማህደሩ ውስጥ # ሰነድ አለ።}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {# ክፍል} other {# ክፍሎች}}"
 msgid "{sent} sent {0}"
 msgstr "{sent} {0} ተልኳል"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "{share} የማያ ገጹ"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} በርቷል"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} በርቷል · ቀጣይ {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} ወደዚህ ተዛውሯል፦ {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "በመግባት የፈቀዷቸው መተግበሪያዎች። ግንኙ
 msgid "Arabic"
 msgstr "ዓረብኛ"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "ማህደር"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "የሥራ ልምድ ማስረጃ ወይም የሽፋን ደብዳቤ ሳይሰርዙ ወደ ጎን ለማስቀመጥ ወደ ማህደር ያስገቡ። ከማህደር እስኪያወጡት ድረስ እዚህ ይቆያል።"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "ማህደሩ ባዶ ነው"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "በማህደር ተቀምጧል"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "በማህደር የተቀመጠ (ይዘጋዋል)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "በማህደር የተቀመጠበት፦ {0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "ከ{0} ሰነዶች ውስጥ {archived} በማህደር ተቀምጠዋል።"
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "ማህደር ውስጥ ያሉ ሰነዶች ይደበቃሉ፣ መጋራታቸውም ይቋረጣል። ከማህደር እስኪያወጧቸው ድረስ እዚህ ይቆያሉ።"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "ዛሬ በማህደር ተቀምጧል"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "የጥናት አካባቢ"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "አርሜንኛ"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "በምትኩ ፋይል ያያይዙ"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "የስራ ልምድ ማስረጃ ፋይል ያያይዙ (PDF፣ እስከ 10 MB)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "የሥራ ማስታወቂያውን PDF ያያይዙ (እስከ 10 MB)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "የተነበበውን ያረጋግጡ። የስራ ልምድ ማስረ�
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "ሶፍትዌር PDF ማንበብ ይችል እንደሆነ ያረጋግጡ። ሙሉ በሙሉ በአሳሽዎ ውስጥ ይሰራል፣ ስለዚህ ፋይልዎ በጭራሽ አይሰቀልም።"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "ግንኙነትዎን ይፈትሹ እና እንደገና ይሞክሩ።"
@@ -6699,6 +6777,14 @@ msgstr "የይለፍ ቁልፉን ማከል አልተቻለም። እንደገ�
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "ሰነዱን በማህደር ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "የተመረጡትን ሰነዶች በማህደር ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።"
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "የስራ ልምድ ማስረጃውን መቅዳት አልተቻለም�
 msgid "Couldn't copy the transcript. Try again."
 msgstr "ግልባጩን መቅዳት አልተቻለም። እንደገና ይሞክሩ።"
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "ወደ ቅንጥብ ሰሌዳ መቅዳት አልተቻለም። እንደገና ይሞክሩ።"
@@ -6939,6 +7029,10 @@ msgstr "AI ግንኙነቶችን መጫን አልተቻለም። የተቀመጡ
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "ማመልከቻዎችን መጫን አልተቻለም። እንደገና ይሞክሩ።"
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "ማህደሩን መጫን አልተቻለም"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "ባለ ሁለት ደረጃ ማረጋገጫን ማብራት አልተቻ�
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "ግንኙነቱን ማብራት ወይም ማጥፋት አልተቻለም። እንደገና ይሞክሩ።"
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "ሰነዱን ከማህደር ማውጣት አልተቻለም። እንደገና ይሞክሩ።"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "የተመረጡትን ሰነዶች ከማህደር ማውጣት አልተቻለም። እንደገና ይሞክሩ።"
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "ሰነዶቹን ከማህደር ማውጣት አልተቻለም። እንደገና ይሞክሩ።"
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "ያንን መቀልበስ አልተቻለም። እንደገና ይሞክሩ።"
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "የሽፋን ደብዳቤ · እንደተላከ ተቀምጧል"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "የሽፋን ደብዳቤ · ለመጨረሻ ጊዜ {0} ታርሟል"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "የሽፋን ደብዳቤ · ለ{0} የተጻፈ"
@@ -8365,6 +8475,10 @@ msgstr "መግለጫ"
 msgid "Description of role {0}"
 msgstr "ሚና {0} መግለጫ"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "የአዲስ እውነታዎችን ምርጫ አንሳ"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "ቦታውን እንደገና ለማስቀመጥ ይጎትቱት እና ከመጫንዎ በፊት ተንሸራታቹን ለማጉላት ይጠቀሙ።"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "መጠኑን ለመቀየር ይጎትቱ። ዳግም ለማስጀመር ሁለቴ ጠቅ ያድርጉ።"
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "ቅጂ አስቀምጥ እና እንደገና ጫን"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "የሥራ ማስታወቂያው ቢቀየር ወይም ቢወገድ እንዲኖርዎት ቅጂ ያስቀምጡ።"
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "ሶፍትዌር የትኛውን እንደሚጠቀም መገመት እንዳይኖርበት አንድ አድራሻ ብቻ ያስቀምጡ።"
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "ወደ የጎን አሞሌ ውሰድ"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "ጠባብ"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "ጠባብ ህዳጎች"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "አጥብብ"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "ከተመረጡት ሰነዶች ምንም አልተሰረዘም። የ�
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "ከተመረጡት ሰነዶች ምንም ወደነበረበት አልተመለሰም። የቀረውን ለማየት ያድሱ።"
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "ከተመረጡት ሰነዶች አንዱም ከማህደር አልወጣም። የቀሩትን ለማየት ገጹን ያድሱ።"
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "ምንም የችሎታ ክፍል አልተገኘም።"
@@ -15451,9 +15583,17 @@ msgstr "ምንም የሚጠቆም የለም።"
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "የሚቀለበስ ነገር የለም፦ አስቀድሞ ወደነበረበት ተመልሷል ወይም ተሰርዟል።"
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "ሰነዱ አስቀድሞ ከማህደር ወጥቷል ወይም ተንቀሳቅሷል፤ ስለዚህ እርምጃውን መቀልበስ አይቻልም።"
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "ምንም አልተተገበረም፤ ማስተካከያዎቹ አሁንም በመጠባበቅ ላይ ናቸው።"
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "ምንም ሰነድ በማህደር አልተቀመጠም። የቀሩትን ለማየት ገጹን ያድሱ።"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "አደራጅ"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "የመጀመሪያው"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "ዋናው የሥራ ማስታወቂያ (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "ዋናው የሥራ ማስታወቂያ PDF"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "ቀዳሚ ቴምፕሌት"
 msgid "Previous version"
 msgstr "ቀዳሚው ስሪት"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "ቀደም ሲል የተረሳ"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "ዋና ቀለም"
@@ -17626,6 +17778,11 @@ msgstr "በ{0} ተካሂዷል · ለዚህ ቃለ መጠይቅ ተጠናቋል"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "ክትትሎችን እና የመጨረሻ ቀኖችን ያደራጃል"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "ይህን የተረሳ እውነታ እንደገና ጨምር፦ {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "የይለፍ ቃል ዳግም አስጀምር"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "ስፋቱን ዳግም አስጀምር"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "የይለፍ ቃልዎን በመዳግም ላይ…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "የፓነል መጠን ቀይር"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "የስራ ልምድ ማስረጃ · እንደተላከ ተቀምጧል"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "የስራ ልምድ ማስረጃ · ለመጨረሻ ጊዜ {0} ታርሟል"
@@ -20275,6 +20442,7 @@ msgstr "ይምረጡ"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "{0} በ {1} ይምረጡ"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "ፊደል ይምረጡ…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "ሁሉንም ይምረጡ"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "ምንም አትምረጥ"
+msgid "Select new facts"
+msgstr "አዲስ እውነታዎችን ምረጥ"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "የተመረጡ ሰነዶች"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "በማህደር ውስጥ የተመረጡ"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "አሠሪው ከዚያ በኋላ ቀይሮት ሊሆን ይችላል።"
 msgid "The end date is before the start date. Check both dates."
 msgstr "የማብቂያ ቀኑ ከመጀመሪያ ቀኑ በፊት ነው። ሁለቱንም ቀኖች ያረጋግጡ።"
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "የ{0} መጨረሻ"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "ወደ ውጭ የተላከው PDF"
@@ -22778,6 +22951,10 @@ msgstr "የተገናኘውን የስራ ልምድ ማስረጃ"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "ዋናው አምድ"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "አገልግሎቱ የAPI ቁልፉን አልተቀበለውም። ቁ�
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "የአገልግሎቱ ኮታ አልቋል። ዕቅድዎን ከአገልግሎቱ ጋር ያረጋግጡ፣ ወይም ቆይተው እንደገና ይሞክሩ።"
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "የ{0} መጀመሪያ"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "ናሙና ይሞክሩ"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "ዩክሬንኛ"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "ከማህደር አውጣ"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "ከ{0} ሰነዶች ውስጥ {unarchived} ከማህደር ወጥተዋል።"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "ከ{0} ሰነዶች ውስጥ {unarchived} ከማህደር ወጥተዋል። ገጹን ያድሱና በማህደር የቀሩትን ሰነዶች ለማውጣት እንደገና ይሞክሩ።"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "ሰፊ"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "ሰፊ ህዳጎች"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "አስፋ"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

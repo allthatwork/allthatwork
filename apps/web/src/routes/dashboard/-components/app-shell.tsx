@@ -39,6 +39,7 @@ type NavItem = {
 		| "/dashboard/applications"
 		| "/dashboard/career"
 		| "/dashboard/directory"
+		| "/dashboard/archive"
 		| "/dashboard/trash";
 	icon: IconName;
 	label: string;
@@ -48,12 +49,13 @@ type NavItem = {
 	badge?: number;
 };
 
-/** The five places (the fork adds Directory), then Trash. Counts appear once loaded; a zero shows nothing. */
+/** The five places (the fork adds Directory), then Archive and Trash. Counts show once loaded; a zero shows nothing. */
 function useNavItems() {
 	const needsYou = useNeedsYouCount();
 	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
 	const { data: applicationStats } = useQuery(orpc.applications.stats.queryOptions({}));
 	const { data: trashedApplications } = useQuery(trashedApplicationsQueryOptions());
+	const matchRoute = useMatchRoute();
 
 	const items: NavItem[] = [
 		{ to: "/dashboard", icon: "house-simple", label: t`Today`, ...(needsYou ? { badge: needsYou } : {}) },
@@ -86,7 +88,13 @@ function useNavItems() {
 		count: (counts?.trash ?? 0) + (trashedApplications?.total ?? 0),
 	};
 
-	return { items, trash };
+	// Shown while it holds anything, or while it's open.
+	const archive: NavItem | null =
+		counts?.archive || matchRoute({ to: "/dashboard/archive" })
+			? { to: "/dashboard/archive", icon: "archive", label: t`Archive`, count: counts?.archive ?? 0 }
+			: null;
+
+	return { items, archive, trash };
 }
 
 /** Whether the item is the current page: Today is exact, the others match their section. */
@@ -227,7 +235,7 @@ export function AppShell({ children }: AppShellProps) {
 		>
 			<a
 				href="#main-content"
-				className="sr-only rounded-md bg-raised px-4 py-2 text-sm focus:not-sr-only focus:absolute focus:inset-s-2 focus:top-2 focus:z-[100]"
+				className="sr-only rounded-md bg-raised px-4 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-s-2 focus-visible:top-2 focus-visible:z-[100]"
 			>
 				<Trans>Skip to main content</Trans>
 			</a>
@@ -260,7 +268,7 @@ function Sidebar() {
 	const { t } = useLingui();
 	const { session } = useRouteContext({ from: "/dashboard" });
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
-	const { items, trash } = useNavItems();
+	const { items, archive, trash } = useNavItems();
 	const isCurrent = useIsCurrent();
 	const matchRoute = useMatchRoute();
 	const openPalette = useCommandPaletteStore((state) => state.setOpen);
@@ -293,6 +301,7 @@ function Sidebar() {
 
 			<div className="flex-1" />
 
+			{archive && <NavLink item={archive} current={isCurrent(archive.to)} />}
 			<NavLink item={trash} current={isCurrent(trash.to)} />
 			<button
 				type="button"
@@ -360,7 +369,7 @@ const railButton =
 function Rail() {
 	const { t } = useLingui();
 	const { session } = useRouteContext({ from: "/dashboard" });
-	const { items, trash } = useNavItems();
+	const { items, archive, trash } = useNavItems();
 	const isCurrent = useIsCurrent();
 	const openPalette = useCommandPaletteStore((state) => state.setOpen);
 
@@ -411,6 +420,7 @@ function Rail() {
 			</RailTip>
 			{items.map(place)}
 			<div className="flex-1" />
+			{archive && place(archive)}
 			{place(trash)}
 			<RailTip label={t`Shortcuts`} icon="keyboard">
 				<button

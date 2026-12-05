@@ -87,7 +87,7 @@ The guides in this repository include the fork's changes:
 - [REST API](docs/guides/using-the-api.mdx) and [MCP server](docs/guides/using-the-mcp-server.mdx)
 - [Development setup](docs/contributing/development.mdx) and [architecture](docs/contributing/architecture.mdx)
 
-Local development uses Node.js 24 and the pnpm version pinned in `package.json`. Clone this repository when following the development guide; some inherited examples still use the upstream project name. The fork builds the web app and server; upstream's native mobile app remains in the source tree but is excluded from this fork's workspace.
+Local development uses Node.js 26 and the pnpm version pinned in `package.json`. Clone this repository when following the development guide; some inherited examples still use the upstream project name. The fork builds the web app and server; upstream's native mobile app remains in the source tree but is excluded from this fork's workspace.
 
 [Reactive Resume's published documentation](https://docs.rxresu.me) is a useful reference for shared workflows and configuration. All That Work's features and setup are described here and in [FORK.md](FORK.md).
 

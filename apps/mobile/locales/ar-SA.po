@@ -26,6 +26,13 @@ msgstr "· بتوقيت {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "تمت أرشفة «{0}»"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "تم نقل \"{0}\" إلى سلة المهملات"
 
@@ -33,6 +40,11 @@ msgstr "تم نقل \"{0}\" إلى سلة المهملات"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "لن تعود “{0}” سيرتك الذاتية الأساسية."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "«{0}» مؤرشف بالفعل"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}، بمفتاح خادمك"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · تبقى {days} أيام"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · تمت الأرشفة في {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} د"
@@ -750,10 +766,6 @@ msgstr "إضافة نتيجة"
 msgid "Add a result"
 msgstr "أضف نتيجة"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "أضف سيرة ذاتية أولًا."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "أضف قسمًا بعنوان \"Education\" (التعليم). تحتوي أنظمة كثيرة على حقل تعليم إلزامي."
@@ -944,10 +956,6 @@ msgstr "تمت إضافة {0} إلى {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "أضفتها أنت"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "أُضيفت معلومات من سيرتك الذاتية. يمكنك تعديل أي منها أو حذفها."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "التقديم"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "ستتوقف التطبيقات التي تستخدمه عن العمل فورًا. لا يمكن التراجع عن ذلك؛ أنشئ مفتاحًا جديدًا إن احتجت إليه."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "الأرشيف"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "الأرشيف · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "يمكنك أرشفة سيرة ذاتية أو خطاب تقديم للاحتفاظ به دون حذفه. سيبقى هنا حتى تزيله من الأرشيف."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "تُخفى المستندات المؤرشفة وتتوقف مشاركتها. وتبقى هنا حتى تزيلها من الأرشيف."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "مجال الدراسة"
@@ -1249,6 +1277,10 @@ msgstr "ATS-آمنة"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "المتوافق مع ATS فقط"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "إرفاق ملف PDF لإعلان الوظيفة"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "تعذّر الوصول إلى {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "اختر ملفًا بحجم لا يتجاوز 10 MB."
 msgid "Choose a PDF"
 msgstr "اختر PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "اختر ملف PDF."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "اختر ملف PDF بحجم لا يتجاوز 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "اختر ملف PDF أو Word أو JSON أو LinkedIn ZIP. سيُحتفظ بملفك."
@@ -1667,6 +1708,10 @@ msgstr "اختر ملفًا آخر"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "اختيار PDF آخر"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "اختيار سيرة ذاتية أخرى"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "هل يمكن إخباري بآخر المستجدات بشأن وظيف
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "تعذّرت إضافتها إلى تقويمك. حاول مجددًا من المقابلة."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "تعذّرت أرشفة المستند. حاول مرة أخرى."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "تعذّر إرفاق ملف PDF لإعلان الوظيفة. حاول مرة أخرى."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "لم أستطع تغيير التصميم. حاول ثانية."
@@ -2094,9 +2147,17 @@ msgstr "تعذّر استيراد الملف. تأكد من أنه ملف CSV و
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "تعذّر استيراد الملف. ملفك محفوظ. أعد المحاولة."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "تعذّر تحميل الأرشيف. حاول مرة أخرى."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "تعذّر تحميل التطبيقات المتصلة. حاول مجددًا."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "تعذّر تحميل حقائق السيرة الذاتية أو حفظها. حاول مجددًا."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "تعذّر نقله إلى سلة المحذوفات. أعد المحا�
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "تعذّر نقل المستند إلى سلة المهملات. حاول مرة أخرى."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "تعذّر نقل المستند إلى سلة المهملات. ألغِ قفله أولًا إذا كان مقفلًا."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "تعذّر فتح ذلك الملف. أعد المحاولة."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "تعذّر فتح ملف PDF لإعلان الوظيفة. حاول مرة أخرى."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "تعذّر الوصول إلى ذلك الخادم. تحقق من الع
 msgid "Couldn't read that file. Try again."
 msgstr "تعذّرت قراءة هذا الملف. حاول مرة أخرى."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "تعذّرت قراءة التواريخ في {entries}، لذا ستبقى في النهاية. صحّح تواريخها ثم أعد الفرز."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "تعذّر قراءة الملف. ملفك محفوظ."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "تعذّرت قراءة إعلان الوظيفة هذا. الصق نص الإعلان بدلًا من ذلك، أو أدخل التفاصيل."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "تعذّرت قراءة سيرتك الذاتية. حاول مجددًا."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "تعذر تسجيل الإرسال. حاول ثانية."
@@ -2199,6 +2268,10 @@ msgstr "تعذر تسجيل الإرسال. حاول ثانية."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "تعذّرت إعادة الصياغة. مسودتك لم تتغيّر."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "تعذّرت إزالة ملف PDF لإعلان الوظيفة. حاول مرة أخرى."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "تعذّرت استعادته. افتح سلة المحذوفات للم
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "تعذّرت استعادة المستند. حاول مجددًا في سلة المحذوفات."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "تعذّرت استعادة المستند. حاول مرة أخرى."
@@ -2323,6 +2397,11 @@ msgstr "تعذّر تحويل التسجيل إلى نص. هو محفوظ على
 msgid "Couldn't turn off the link. Try again."
 msgstr "تعذّر إيقاف الرابط. حاول مرة أخرى."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "تعذّرت إزالة المستند من الأرشيف. حاول مرة أخرى."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "تعذّر التحقق من رمز النسخ الاحتياطي. تح�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "إنشاء حساب"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "إنشاء المستندات والطلبات وملفك الشخصي وتغييرها."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "أنشئ سيرة ذاتية أو استوردها في المستندات أولًا."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "يستخدم اكتشاف الوظائف اتصال البحث على الويب الذي أعدّه مسؤول الخادم."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "جارٍ التصدير…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "حقيقة"
 
@@ -3302,6 +3388,10 @@ msgstr "حر الشكل"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "من «{0} · {1}» و{2} حقائق من المعرفة · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "من “{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "إخفاء القسم"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "إخفاء الصورة"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "إخفاء المستند وإيقاف مشاركته حتى تزيله من الأرشيف"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "رابط الوظيفة أو نص إعلان الوظيفة"
 msgid "Job match"
 msgstr "المطابقة مع الوظيفة"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "رابط إعلان الوظيفة"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "الانتقال إلى"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "الإبقاء على توقيت {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "احتفظ بنسخة في حال تغييره أو إزالته"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "مقفل"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "مقفل. افتحه من ··· في السيرة الذاتية."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "المستند مقفل. ألغِ قفله لنقله إلى سلة المهملات."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "نقل إلى سلة المحذوفات"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "نقل إلى سلة المهملات"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "لم يُصدّر بعد · صدّر أولًا"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "لم تُعثر على معلومات في سيرتك الذاتية."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "لا توجد معلومات مطابقة. جرّب كلمة أو نوعًا آخر."
 
@@ -4785,6 +4888,10 @@ msgstr "لا توجد قصص بعد"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "لا قصة بعد · أضف واحدة"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "لم يُعثر على مقتطفات مدعومة. أضف حقيقة يدويًا أو اختر سيرة ذاتية أخرى."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "فُتح في البريد"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "فتح ملفات PDF غير متاح على هذا الجهاز."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "فتح الملف"
@@ -5182,6 +5293,14 @@ msgstr "أو بكلامك.."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "المنظمة"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "تم إرفاق إعلان الوظيفة الأصلي"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "ملف PDF لإعلان الوظيفة الأصلي"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "المنصب"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "إعلان الوظيفة"
@@ -5404,6 +5524,14 @@ msgstr "الإعلان من طلب التوظيف المختار"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "إعلان الوظيفة من الطلب المرتبط"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "تم إرفاق ملف PDF لإعلان الوظيفة"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "تمت إزالة ملف PDF لإعلان الوظيفة"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "الصفحة السابقة"
 msgid "Previous week"
 msgstr "الأسبوع السابق"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "منسية سابقًا"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "السيرة الذاتية الأساسية"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "الناشر"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "استخراج حقائق من سيرتي الذاتية"
 
@@ -5611,6 +5744,10 @@ msgstr "أسئلة تطرحها عليهم"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "تم بلوغ حد الطلبات"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "إعادة إضافة هذه الحقيقة المنسية: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "إزالة"
 msgid "Remove password"
 msgstr "إزالة كلمة المرور"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "إزالة ملف PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "إزالة الصورة"
@@ -5911,6 +6052,10 @@ msgstr "استبدال"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "استبدل خطوط الأيقونات بنص عادي، ثم أعد التصدير."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "استبدال ملف PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "النتيجة"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "السير الذاتية"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "المراجعة والمتابعة"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "مراجعته"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "مراجعة حقائق السيرة الذاتية"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "احفظ المقابلة"
 msgid "Save job"
 msgstr "حفظ الوظيفة"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "حفظ الحقائق المحددة"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "احفظ الملف بحيث تكون كل صفحة في وضعها الصحيح."
@@ -6255,6 +6410,10 @@ msgstr "احفظ الملف بحيث تكون كل صفحة في وضعها ال
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "احفظ بنود هذا العرض للمقارنة. تُفتح في المسار المهني ← العروض."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "حفظ هذه الحقيقة: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "حُفظ في الملفات"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "تم الحفظ في المعرفة كحقيقة"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "المحفوظة: {saved}. المتخطاة: {skipped}. تبقى الحقائق الحالية أو المصححة أو المعطلة دون تغيير."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "تعذّرت قراءة بعض تفاصيل الوظيفة. املأ ا�
 msgid "Some lines are stored out of reading order."
 msgstr "بعض الأسطر مُخزَّنة خارج ترتيب القراءة."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "تم استبعاد بعض نص السيرة الذاتية؛ أضِف حقائق أخرى بنفسك."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "تسيء بعض الأنظمة التعامل مع الصور، ولا يُنصح باستخدام الصور في بعض البلدان."
@@ -6756,6 +6923,10 @@ msgstr "بعض النص مُدوَّر."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "نوع"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "الترتيب حسب التاريخ"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "هذه السيرة الذاتية مقفلة. ألغِ قفلها لإ�
 msgid "This resume is long."
 msgstr "هذه السيرة الذاتية طويلة."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "لم تعد هذه السيرة الذاتية محدّثة. اختر سيرة ذاتية وراجعها مجددًا."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "هذه السيرة محمية بكلمة مرور. افتح رابطها العام في المتصفح لإدخال كلمة المرور."
@@ -7712,6 +7887,15 @@ msgstr "اسم مكتوب"
 msgid "Typography"
 msgstr "الطباعة"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "إزالة من الأرشيف"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "تمت إزالة «{0}» من الأرشيف"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "الطباعة"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

@@ -27,8 +27,8 @@
 		"test:ci": "vp test run --reporter=default --reporter=github-actions --reporter=json --reporter=junit --outputFile.json=reports/vitest-results.json --outputFile.junit=reports/vitest-junit.xml --passWithNoTests"
 	},
 	"dependencies": {
-		"@formepdf/core": "0.31.0",
-		"@formepdf/react": "0.31.0",
+		"@formepdf/core": "0.34.1",
+		"@formepdf/react": "0.34.1",
 		"@reactive-resume/fonts": "workspace:*",
 		"@reactive-resume/resume": "workspace:*",
 		"@reactive-resume/schema": "workspace:*",
@@ -36,11 +36,12 @@
 		"fast-png": "^8.0.0",
 		"harfbuzzjs": "1.6.4",
 		"node-html-parser": "^9.0.7",
+		"pdf-lib": "catalog:",
 		"react": "catalog:",
 		"react-reconciler": "0.34.0"
 	},
 	"devDependencies": {
-		"@napi-rs/canvas": "1.1.0",
+		"@napi-rs/canvas": "1.2.1",
 		"@reactive-resume/config": "workspace:*",
 		"@types/react": "catalog:",
 		"@types/react-reconciler": "^0.34.1",

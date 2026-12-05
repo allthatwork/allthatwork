@@ -26,6 +26,13 @@ msgstr "· به وقت {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "«{0}» بایگانی شد"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "\"{0}\" به سطل زباله منتقل شد"
 
@@ -33,6 +40,11 @@ msgstr "\"{0}\" به سطل زباله منتقل شد"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "«{0}» دیگر رزومه اصلی شما نیست."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "«{0}» از قبل در بایگانی بود"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}، با کلید سرور شما"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} روز باقی‌مانده"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · بایگانی‌شده در {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} دقیقه"
@@ -750,10 +766,6 @@ msgstr "افزودن نتیجه"
 msgid "Add a result"
 msgstr "یک نتیجه اضافه کنید"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "ابتدا یک رزومه اضافه کنید."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "بخشی با عنوان \"Education\" اضافه کنید. بسیاری از سیستم‌ها یک فیلد اجباری برای تحصیلات دارند."
@@ -944,10 +956,6 @@ msgstr "{0} در {1} اضافه شد"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "افزوده‌شده توسط شما"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "اطلاعاتی از رزومه‌تان اضافه شد. می‌توانید هرکدام را ویرایش یا حذف کنید."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "ارسال درخواست"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "برنامه‌هایی که از آن استفاده می‌کنند فوراً از کار می‌افتند. این کار برگشت‌پذیر نیست؛ در صورت نیاز کلید جدیدی بسازید."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "بایگانی"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "بایگانی · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "برای اینکه رزومه یا نامهٔ پوششی را بدون حذف کنار بگذارید، آن را بایگانی کنید. تا زمانی که آن را از بایگانی خارج کنید، همین‌جا می‌ماند."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "اسناد بایگانی‌شده پنهان می‌شوند و دیگر به اشتراک گذاشته نمی‌شوند. تا زمانی که آن‌ها را از بایگانی خارج کنید، همین‌جا می‌مانند."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "حوزه تحصیلی"
@@ -1249,6 +1277,10 @@ msgstr "سازگار با ATS"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "فقط سازگار با ATS"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "PDF آگهی شغلی را پیوست کنید"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "اتصال به {host} ممکن نیست"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "فایلی تا ۱۰ مگابایت انتخاب کنید."
 msgid "Choose a PDF"
 msgstr "یک PDF را انتخاب کنید"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "یک فایل PDF انتخاب کنید."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "یک PDF با حجم حداکثر 10 MB انتخاب کنید."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "فایل PDF، Word، JSON یا ZIP از LinkedIn انتخاب کنید. فایل شما حفظ می‌شود."
@@ -1667,6 +1708,10 @@ msgstr "فایل دیگری را انتخاب کنید"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "انتخاب PDF دیگر"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "انتخاب رزومهٔ دیگر"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "آیا می‌توانید وضعیت فرصت شغلی {0} را بفر�
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "افزودن به تقویم شما ممکن نشد. از بخش مصاحبه دوباره امتحان کنید."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "بایگانی سند ممکن نشد. دوباره تلاش کنید."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "پیوست کردن PDF آگهی شغلی ممکن نشد. دوباره امتحان کنید."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "نمی توان طرح را تغییر داد. دوباره امتحان کنید."
@@ -2094,9 +2147,17 @@ msgstr "وارد کردن پرونده ممکن نشد. مطمئن شوید CSV 
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "وارد کردن فایل ممکن نشد. فایل شما حفظ شده است. دوباره امتحان کنید."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "بارگیری بایگانی ممکن نشد. دوباره تلاش کنید."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "بارگیری برنامه‌های متصل ممکن نشد. دوباره امتحان کنید."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "بارگیری یا ذخیره اطلاعات رزومه ممکن نشد. دوباره تلاش کنید."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "انتقال به سطل زباله ممکن نشد. دوباره امت
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "انتقال سند به سطل زباله ممکن نشد. دوباره امتحان کنید."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "انتقال سند به سطل زباله ممکن نشد. اگر سند قفل است، ابتدا قفل آن را باز کنید."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "باز کردن آن فایل ممکن نشد. دوباره امتحان کنید."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "باز کردن PDF آگهی شغلی ممکن نشد. دوباره امتحان کنید."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "اتصال به آن سرور ممکن نشد. نشانی را بررس�
 msgid "Couldn't read that file. Try again."
 msgstr "خواندن آن فایل ممکن نشد. دوباره امتحان کنید."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "خواندن تاریخ‌های {entries} ممکن نشد، بنابراین در انتها می‌مانند. تاریخ‌هایشان را اصلاح کنید و دوباره مرتب کنید."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "خواندن فایل ممکن نشد. فایل شما حفظ شده ا�
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "خواندن این آگهی شغلی ممکن نشد. به‌جای آن متن آگهی را بچسبانید یا جزئیات را وارد کنید."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "خواندن رزومهٔ شما ممکن نشد. دوباره امتحان کنید."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "ارسال ثبت نشد. دوباره امتحان کنید."
@@ -2199,6 +2268,10 @@ msgstr "ارسال ثبت نشد. دوباره امتحان کنید."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "بازنویسی ممکن نشد. پیش‌نویس شما تغییری نکرده است."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "حذف PDF آگهی شغلی ممکن نشد. دوباره امتحان کنید."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "بازیابی ممکن نشد. برای تلاش مجدد سطل زبا
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "بازیابی سند ممکن نشد. در سطل زباله دوباره امتحان کنید."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "بازیابی سند ممکن نشد. دوباره امتحان کنید."
@@ -2323,6 +2397,11 @@ msgstr "رونویسی صدای ضبط‌شده ممکن نشد. فایل در �
 msgid "Couldn't turn off the link. Try again."
 msgstr "خاموش‌کردن لینک ممکن نشد. دوباره تلاش کنید."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "خارج کردن سند از بایگانی ممکن نشد. دوباره تلاش کنید."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "تأیید کد پشتیبان شما ممکن نشد. کد را برر�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "ایجاد حساب"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "ساخت و تغییر اسناد، درخواست‌ها و پروفایل شما."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "ابتدا در اسناد یک رزومه بسازید یا وارد کنید."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "کشف فرصت‌ها از اتصال جست‌وجوی وب پیکربندی‌شده توسط مدیر سرور استفاده می‌کند."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "در حال دریافت خروجی…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "واقعیت"
 
@@ -3302,6 +3388,10 @@ msgstr "فرم آزاد"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "از «{0} · {1}» و {2} واقعیت دانسته‌ها · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "از «{quote}»"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "پنهان کردن بخش"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "عکس را مخفی کنید"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "سند را پنهان می‌کند و اشتراک‌گذاری آن را تا زمان خارج کردن از بایگانی متوقف می‌کند"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "لینک کار یا متن آگهی استخدام"
 msgid "Job match"
 msgstr "تطابق شغلی"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "پیوند آگهی شغل"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "رفتن به"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "حفظ ساعت {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "یک نسخه نگه دارید تا اگر تغییر کرد یا حذف شد، آن را داشته باشید"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "قفل شده است"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "قفل است. از منوی ··· رزومه قفل را باز کنید."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "سند قفل است. برای انتقال آن به سطل زباله، قفلش را باز کنید."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "انتقال به سطل زباله"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "انتقال به سطل زباله"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "هنوز خروجی نیست · ابتدا خروجی بگیرید"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "اطلاعاتی در رزومهٔ شما پیدا نشد."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "اطلاعات مطابقی پیدا نشد. واژه یا نوع دیگری را امتحان کنید."
 
@@ -4785,6 +4888,10 @@ msgstr "هنوز داستانی نیست"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "هنوز روایتی نیست · اضافه کنید"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "گزیده پشتیبانی‌شده‌ای پیدا نشد. اطلاعات را دستی اضافه کنید یا رزومه دیگری انتخاب کنید."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "در Mail باز شد"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "باز کردن PDF در این دستگاه در دسترس نیست."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "باز کردن فایل"
@@ -5182,6 +5293,14 @@ msgstr "یا به قول خودت…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "سازمان"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "آگهی شغلی اصلی پیوست شد"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF آگهی شغلی اصلی"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "موقعیت شغلی"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "آگهی شغلی"
@@ -5404,6 +5524,14 @@ msgstr "آگهی از درخواست شغلی انتخاب‌شده"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "ارسال شغل از درخواست شغلی مرتبط"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "PDF آگهی شغلی پیوست شد"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "PDF آگهی شغلی حذف شد"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "صفحه قبلی"
 msgid "Previous week"
 msgstr "هفته قبل"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "قبلاً فراموش‌شده"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "رزومه اصلی"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "منتشرکننده"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "گرفتن اطلاعات از رزومه من"
 
@@ -5611,6 +5744,10 @@ msgstr "پرسش‌هایی برای آن‌ها"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "محدودیت نرخ درخواست"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "افزودن دوبارهٔ این واقعیت فراموش‌شده: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "حذف کنید"
 msgid "Remove password"
 msgstr "حذف گذرواژه"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "حذف PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "حذف عکس"
@@ -5911,6 +6052,10 @@ msgstr "جایگزین کنید"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "فونت‌های آیکنی را با متن ساده جایگزین کنید، سپس دوباره خروجی بگیرید."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "جایگزینی PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "نتیجه"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "رزومه‌ها"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "بررسی و ادامه"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "بررسی آن"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "بررسی واقعیت‌های رزومه"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "ذخیرهٔ مصاحبه"
 msgid "Save job"
 msgstr "شغل را ذخیره کنید"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "ذخیرهٔ واقعیت‌های انتخاب‌شده"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "فایل را طوری ذخیره کنید که همهٔ صفحات درست و ایستاده باشند."
@@ -6255,6 +6410,10 @@ msgstr "فایل را طوری ذخیره کنید که همهٔ صفحات در
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "این شرایط پیشنهاد را برای مقایسه ذخیره کنید. در مسیر شغلی ← پیشنهادها باز می‌شود."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "ذخیرهٔ این واقعیت: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "در Files ذخیره شد"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "به‌عنوان واقعیت در دانسته‌ها ذخیره شد"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "ذخیره‌شده: {saved}. ردشده: {skipped}. اطلاعات موجود، اصلاح‌شده یا غیرفعال بدون تغییر می‌ماند."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "برخی جزئیات شغل خوانده نشد. موقعیت شغلی 
 msgid "Some lines are stored out of reading order."
 msgstr "برخی خطوط خارج از ترتیب خواندن ذخیره شده‌اند."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "بخشی از متن رزومه کنار گذاشته شد؛ واقعیت‌های دیگر را خودتان اضافه کنید."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "برخی از سیستم ها تصاویر را اشتباه مدیریت می کنند و در برخی کشورها از عکس ها جلوگیری می شود."
@@ -6756,6 +6923,10 @@ msgstr "بخشی از متن چرخانده شده است."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "مرتب کردن"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "مرتب سازی بر اساس تاریخ"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "این رزومه قفل است. برای اعمال تغییرات، ق
 msgid "This resume is long."
 msgstr "این رزومه طولانی است."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "این رزومه دیگر به‌روز نیست. یک رزومه انتخاب کنید و دوباره آن را بررسی کنید."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "این رزومه با گذرواژه محافظت شده است. برای ورود گذرواژه، پیوند عمومی را در مرورگر باز کنید."
@@ -7712,6 +7887,15 @@ msgstr "نام تایپ‌شده"
 msgid "Typography"
 msgstr "تایپوگرافی"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "خارج کردن از بایگانی"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "«{0}» از بایگانی خارج شد"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "تایپوگرافی"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

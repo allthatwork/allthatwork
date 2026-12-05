@@ -53,6 +53,11 @@ msgstr ", ishtirokchilar: {0}"
 msgid "“{0}”"
 msgstr "“{0}”"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” arxivlandi"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "“{0}” endi asosiy rezyumengiz emas."
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "“{0}” qulfdan chiqarildi"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” allaqachon arxivda edi"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {# ta ariza yangilandi} other {# ta ariza yangilandi}}"
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {# ta ariza} other {# ta ariza}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, one {# ta hujjat arxivlandi} other {# ta hujjat arxivlandi}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# kuni} other {# kunlar}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# hujjat butunlay o'chirildi} other {# hujjat butunlay o'chirildi}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, one {# ta hujjat arxivdan chiqarildi} other {# ta hujjat arxivdan chiqarildi}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {# kun uchun} other {# kunlar uchun}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {Sizda hali yo'q # fakt topildi} other {Sizda hali yo'q # ta fakt topildi}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {# ta rezyume parchasi topildi} other {# ta rezyume parchasi topildi}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "{answerCount}/{0} yozildi"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, one {# ta hujjat} other {# ta hujjat}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, one {Arxivda # ta hujjat bor.} other {Arxivda # ta hujjat bor.}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {# bo'limi} other {# bo'limlari}}"
 msgid "{sent} sent {0}"
 msgstr "{sent} yuborildi: {0}"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "Ekranning {share} qismi"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} yoqilgan"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} yoqilgan · keyingisi: {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} ko'chirildi: {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "Kirish orqali ruxsat bergan ilovalaringiz. Uzish ularning ruxsatini darh
 msgid "Arabic"
 msgstr "Arab tili"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Arxiv"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Rezyume yoki motivatsion xatni o‘chirmasdan olib qo‘yish uchun arxivlang. Hujjatni arxivdan chiqarmaguningizcha u shu yerda qoladi."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "Arxiv bo‘sh"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Arxivlangan"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "Arxivlangan (uni yopadi)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "{0} kuni arxivlangan"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "{0} ta hujjatdan {archived} tasi arxivlandi."
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Arxivlangan hujjatlar yashiriladi va ulashilmaydi. Ularni arxivdan chiqarmaguningizcha ular shu yerda qoladi."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "Bugun arxivlangan"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "Ta'lim sohasi"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "Arman"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "Buning o'rniga fayl biriktiring"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "Rezyume faylini ilova qiling (PDF, 10 MB gacha)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "Ish e’loni PDF faylini biriktirish (10 MB gacha)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "O'qilgan narsani tekshiring. Rezyume yaratishni tanlamaguningizcha hech 
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "Dastur sizning PDF rezyumeingizni o'qiy olishini tekshiring. To'liq brauzeringizda ishlaydi, shuning uchun faylingiz hech qachon yuklanmaydi."
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "Ulanishingizni tekshiring va qayta urinib ko'ring."
@@ -6699,6 +6777,14 @@ msgstr "O‘tish kalitini qo‘shib bo‘lmadi. Qayta urinib ko'ring."
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Hujjatni arxivlab bo‘lmadi. Qayta urinib ko‘ring."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "Tanlangan hujjatlarni arxivlab bo‘lmadi. Qayta urinib ko‘ring."
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "Rezyumeni nusxalab bo‘lmadi. Qayta urinib ko'ring."
 msgid "Couldn't copy the transcript. Try again."
 msgstr "Transkriptni nusxalab bo‘lmadi. Qayta urinib ko'ring."
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "Buferga nusxalab bo'lmadi. Qayta urinib ko'ring."
@@ -6939,6 +7029,10 @@ msgstr "AI ulanishlarini yuklab bo'lmadi. Saqlangan ulanishlaringiz o'zgarmadi."
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "Arizalarni yuklab bo'lmadi. Qayta urinib ko'ring."
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "Arxivni yuklab bo‘lmadi"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "Ikki bosqichli tekshirishni yoqib bo'lmadi. Parolingizni tekshiring va q
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "Ulanishni yoqib yoki o'chirib bo'lmadi. Qayta urinib ko'ring."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Hujjatni arxivdan chiqarib bo‘lmadi. Qayta urinib ko‘ring."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "Tanlangan hujjatlarni arxivdan chiqarib bo‘lmadi. Qayta urinib ko‘ring."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "Hujjatlarni arxivdan chiqarib bo‘lmadi. Qayta urinib ko‘ring."
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "Buni bekor qilib bo'lmadi. Qayta urinib ko'ring."
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "Motivatsion xat · yuborilgan holida saqlangan"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "Motivatsion xat · oxirgi tahrir: {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "Motivatsion xat · kim uchun: {0}"
@@ -8365,6 +8475,10 @@ msgstr "Ta'rif"
 msgid "Description of role {0}"
 msgstr "{0} rolining tavsifi"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "Yangi faktlar tanlovini bekor qilish"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "Yuklashdan oldin joylashuvini o'zgartirish uchun sudrang va kattalashtirish uchun slayderdan foydalaning."
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "O'lchamini o'zgartirish uchun torting. Tiklash uchun ikki marta bosing."
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "Nusxa olib qo'yib, qayta yuklash"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "Ish e’loni o‘zgartirilishi yoki olib tashlanishi ehtimoli uchun uning nusxasini saqlang."
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "Bitta manzil qoldiring, toki dastur qaysi birini ishlatishni taxmin qilishga majbur bo'lmasin."
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "Yon panelga ko'chirish"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "Tor"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "tor chegaralar"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "Torroq"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "Tanlangan hujjatlarning he biri o'chirilmadi. Qolganini ko'rish uchun ya
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "Tanlangan hujjatlarning he biri tiklanmadi. Qolganini ko'rish uchun yangilang."
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "Tanlangan hujjatlardan hech biri arxivdan chiqarilmadi. Qolganlarini ko‘rish uchun sahifani yangilang."
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "Koʻnikmalar boʻlimi topilmadi."
@@ -15451,9 +15583,17 @@ msgstr "Taklif qiladigan narsa yoʻq."
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "Bekor qilinadigan hech narsa yo'q: u allaqachon tiklangan yoki o'chirilgan."
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "Bekor qilinadigan amal yo‘q. Hujjat avvalroq arxivdan chiqarilgan yoki boshqa joyga ko‘chirilgan."
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "Hech narsa qo'llanmadi; tahrirlar hali kutmoqda."
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "Hech bir hujjat arxivlanmadi. Qolganlarini ko‘rish uchun sahifani yangilang."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "Tartiblash"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "Asl nusxa"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "Asl ish e’loni (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "Asl ish e’loni PDF fayli"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "Oldingi andoza"
 msgid "Previous version"
 msgstr "Oldingi versiya"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Avval unutilgan"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "Asosiy rang"
@@ -17626,6 +17778,11 @@ msgstr "Bajarildi: {0} · ushbu suhbat uchun tugallandi"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "Qayta bog'lanish va muddatlarni tartiblaydi"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "Bu unutilgan faktni qayta qo‘shish: {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "Parolni tiklash"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "Kenglikni tiklash"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "Parolingiz tiklanmoqda…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "Panel o'lchamini o'zgartirish"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "Rezyume · yuborilgan holida saqlangan"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "Rezyume · oxirgi tahrir: {0}"
@@ -20275,6 +20442,7 @@ msgstr "Tanlang"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "{1} da {0} ni tanlang"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "Shriftni tanlang…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "Barchasini tanlash"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "Hech birini tanlamaslik"
+msgid "Select new facts"
+msgstr "Yangi faktlarni tanlash"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "Tanlangan hujjatlar"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "Arxivda tanlanganlar"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "Ish beruvchi oʻshandan beri eʼlonni oʻzgartirgan boʻlishi mumkin."
 msgid "The end date is before the start date. Check both dates."
 msgstr "Tugash sanasi boshlanish sanasidan oldin. Ikkala sanani tekshiring."
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "{0} oxiri"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "Eksport qilingan PDF"
@@ -22778,6 +22951,10 @@ msgstr "bog'langan rezyume"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "asosiy ustun"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "Xizmat API kalitini rad etdi. Kalitni tekshiring va qayta saqlang."
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "Xizmat kvotasi tugadi. Xizmatdagi tarif rejangizni tekshiring yoki keyinroq qayta urinib ko'ring."
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "{0} boshi"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "Namunani sinab ko'ring"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "Ukrain tili"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "Arxivdan chiqarish"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "{0} ta hujjatdan {unarchived} tasi arxivdan chiqarildi."
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "{0} ta hujjatdan {unarchived} tasi arxivdan chiqarildi. Sahifani yangilang va arxivda qolgan hujjatlarni chiqarishga yana urinib ko‘ring."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "Keng"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "keng chegaralar"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "Kengroq"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"
