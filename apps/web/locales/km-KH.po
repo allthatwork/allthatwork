@@ -7425,6 +7425,7 @@ msgstr "មិនអាចរក្សាទុកកូដ QR ជា PNG បា
 msgid "Couldn't save the reminders."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Couldn't save the resume length."
 msgstr ""
@@ -9478,6 +9479,7 @@ msgstr "បញ្ចូលអាសយដ្ឋានគេហទំព័រ �
 
 #. placeholder {0}: RESUME_PAGES.min
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
@@ -16538,6 +16540,7 @@ msgstr "ទំព័របង្ហាញលទ្ធផល។ ប៉ះប្�
 msgid "Page size"
 msgstr "ទំហំទំព័រ"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "pages"
 msgstr ""
@@ -19078,6 +19081,7 @@ msgstr ""
 msgid "Resume language"
 msgstr "ភាសានៃប្រវត្តិរូប"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Resume length"
 msgstr ""
@@ -24807,6 +24811,10 @@ msgstr "ប្រើជួរឈរតែមួយសម្រាប់អ្វ
 msgid "Use A4 or US Letter so the layout survives being re-rendered."
 msgstr "ប្រើទំហំ A4 ឬ US Letter ដើម្បីឱ្យប្លង់រស់រានពេលត្រូវបានបង្ហាញឡើងវិញ។"
 
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Use account setting"
+msgstr ""
+
 #: src/features/applications/components/detail/sent-documents.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Use an existing letter"
@@ -25026,6 +25034,10 @@ msgstr "ប្រើពណ៌រំលេច"
 #: src/features/assistant/assistant-panel.tsx
 msgid "Uses the linked application"
 msgstr "ប្រើពាក្យសុំការងារដែលបានភ្ជាប់"
+
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Uses your account's resume length."
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your briefing and stories"

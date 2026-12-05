@@ -7425,6 +7425,7 @@ msgstr "QR 코드를 PNG로 저장할 수 없습니다. 대신 SVG를 사용해 
 msgid "Couldn't save the reminders."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Couldn't save the resume length."
 msgstr ""
@@ -9478,6 +9479,7 @@ msgstr "example.com와 같은 웹 주소를 입력하세요."
 
 #. placeholder {0}: RESUME_PAGES.min
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
@@ -16538,6 +16540,7 @@ msgstr "페이지에 결과가 표시됩니다. 블록을 탭하여 편집하세
 msgid "Page size"
 msgstr "페이지 크기"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "pages"
 msgstr ""
@@ -19078,6 +19081,7 @@ msgstr ""
 msgid "Resume language"
 msgstr "이력서 언어"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Resume length"
 msgstr ""
@@ -24807,6 +24811,10 @@ msgstr "순서대로 읽혀야 하는 내용에는 단일 열을 사용하세요
 msgid "Use A4 or US Letter so the layout survives being re-rendered."
 msgstr "레이아웃이 다시 렌더링되어도 유지되도록 A4 또는 US Letter 크기를 사용하세요."
 
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Use account setting"
+msgstr ""
+
 #: src/features/applications/components/detail/sent-documents.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Use an existing letter"
@@ -25026,6 +25034,10 @@ msgstr "강조색 사용"
 #: src/features/assistant/assistant-panel.tsx
 msgid "Uses the linked application"
 msgstr "연계된 입사 지원서를 사용합니다."
+
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Uses your account's resume length."
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your briefing and stories"

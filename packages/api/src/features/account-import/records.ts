@@ -23,6 +23,7 @@ import {
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
 import { coverLetterContentSchema } from "@reactive-resume/schema/cover-letter/data";
+import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 
 // One record of an "Export everything" archive, read leniently: exports come from older versions and from upstream
 // Reactive Resume, so a field that's missing or no longer valid falls back to its default, and a record that still
@@ -52,6 +53,8 @@ export const resumeRecord = z.object({
 	tags,
 	isPublic: z.boolean().catch(false).default(false),
 	showDownloadButtons: z.boolean().catch(true).default(true),
+	// The resume's own page length; a missing or invalid value means the account's resume length.
+	resumePages: resumePagesSchema.nullable().catch(null).optional(),
 	isLocked: z.boolean().catch(false).default(false),
 	data: z.unknown(),
 	createdAt: stamp,

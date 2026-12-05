@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@reactive-resume/db/client", () => ({ db: { select: mocks.select } }));
 vi.mock("@reactive-resume/db/schema", () => ({
 	user: { id: "user.id" },
-	resume: { userId: "resume.userId" },
+	resume: { userId: "resume.userId", resumePages: "resume_pages" },
 	coverLetter: { userId: "coverLetter.userId" },
 	application: { userId: "application.userId" },
 	aiContentReport: { userId: "aiContentReport.userId" },
@@ -104,7 +104,7 @@ describe("account backup", () => {
 			const application = { id: "application", userId: "owner", company: "Lumen", role: "Designer" };
 			for (const rows of [
 				[{ id: "owner", name: "Owner" }],
-				[{ id: "resume", data: defaultResumeData }],
+				[{ id: "resume", data: defaultResumeData, resumePages: 3 }],
 				[letter],
 				[application],
 				[
@@ -131,7 +131,10 @@ describe("account backup", () => {
 				});
 			}
 			const exported = await authService.exportData({ userId: "owner" });
-			expect(exported).toMatchObject({ coverLetters: [resolved], resumes: [{ id: "resume" }] });
+			expect(exported).toMatchObject({ coverLetters: [resolved], resumes: [{ id: "resume", resumePages: 3 }] });
+			// The export reads the resume's own page length beside the share settings.
+			const resumeColumns = Object.values(mocks.select.mock.calls[1]?.[0] ?? {});
+			expect(resumeColumns).toContain("resume_pages");
 			// Applications come along, without the owner's id.
 			expect(exported.applications).toEqual([{ id: "application", company: "Lumen", role: "Designer" }]);
 			expect(mocks.predicates).toContainEqual({ column: "coverLetter.userId", value: "owner" });

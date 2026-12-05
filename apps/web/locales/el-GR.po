@@ -7425,6 +7425,7 @@ msgstr "Δεν μπόρεσε να αποθηκευτεί ο κωδικός QR �
 msgid "Couldn't save the reminders."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Couldn't save the resume length."
 msgstr ""
@@ -9478,6 +9479,7 @@ msgstr "Εισαγάγετε μια διεύθυνση ιστού, όπως το
 
 #. placeholder {0}: RESUME_PAGES.min
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
@@ -16538,6 +16540,7 @@ msgstr "Η σελίδα δείχνει το αποτέλεσμα. Πατήστε
 msgid "Page size"
 msgstr "Μέγεθος σελίδας"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "pages"
 msgstr ""
@@ -19078,6 +19081,7 @@ msgstr ""
 msgid "Resume language"
 msgstr "Γλώσσα βιογραφικού"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Resume length"
 msgstr ""
@@ -24807,6 +24811,10 @@ msgstr "Χρησιμοποιήστε μία μόνο στήλη για οτιδ�
 msgid "Use A4 or US Letter so the layout survives being re-rendered."
 msgstr "Χρησιμοποιήστε A4 ή US Letter ώστε η διάταξη να διατηρείται όταν αποδίδεται ξανά."
 
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Use account setting"
+msgstr ""
+
 #: src/features/applications/components/detail/sent-documents.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Use an existing letter"
@@ -25026,6 +25034,10 @@ msgstr "Χρησιμοποιεί το χρώμα έμφασης"
 #: src/features/assistant/assistant-panel.tsx
 msgid "Uses the linked application"
 msgstr "Χρησιμοποιεί τη συνδεδεμένη αίτηση εργασίας"
+
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Uses your account's resume length."
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your briefing and stories"

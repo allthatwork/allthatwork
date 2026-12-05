@@ -229,6 +229,95 @@ describe("resume write route validation", () => {
 		expect(created.locale).toBeUndefined();
 		expect(created.data.metadata.page.locale).toBe("de-DE");
 	});
+
+	it("sets the resume's own page length, and clears it with null", async () => {
+		const client = createRouterClient(crudRouter, {
+			context: { locale: "en-US", reqHeaders: new Headers(), user: { id: "user-id" } } as never,
+		});
+		const updated = (resumePages: number | null) => ({
+			id: "resume-id",
+			name: "Resume",
+			slug: "resume",
+			tags: [],
+			isPublic: false,
+			showDownloadButtons: true,
+			showInSearchEngines: false,
+			hideContactDetails: false,
+			isPrimary: false,
+			isLocked: false,
+			data: defaultResumeData,
+			resumePages,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			hasPassword: false,
+		});
+
+		mocks.update.mockResolvedValueOnce(updated(3));
+		await client.update({ id: "resume-id", resumePages: 3 });
+		expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ id: "resume-id", resumePages: 3 }));
+
+		mocks.update.mockResolvedValueOnce(updated(null));
+		await client.update({ id: "resume-id", resumePages: null });
+		expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ id: "resume-id", resumePages: null }));
+	});
+
+	it.each([0, 100, 1.5])("rejects the page length %s before calling persistence", async (resumePages) => {
+		const client = createRouterClient(crudRouter, {
+			context: { locale: "en-US", reqHeaders: new Headers(), user: { id: "user-id" } } as never,
+		});
+
+		const error = await client.update({ id: "resume-id", resumePages }).catch((caught: unknown) => caught);
+
+		expect(error).toMatchObject({ code: "BAD_REQUEST", status: 400 });
+		expect(mocks.update).not.toHaveBeenCalled();
+	});
+
+	it("leaves the page length alone when the update omits it", async () => {
+		mocks.update.mockResolvedValue({
+			id: "resume-id",
+			name: "Renamed",
+			slug: "resume",
+			tags: [],
+			isPublic: false,
+			showDownloadButtons: true,
+			showInSearchEngines: false,
+			hideContactDetails: false,
+			isPrimary: false,
+			isLocked: false,
+			data: defaultResumeData,
+			resumePages: 3,
+			createdAt: new Date(),
+			updatedAt: new Date(),
+			hasPassword: false,
+		});
+		const client = createRouterClient(crudRouter, {
+			context: { locale: "en-US", reqHeaders: new Headers(), user: { id: "user-id" } } as never,
+		});
+
+		await client.update({ id: "resume-id", name: "Renamed" });
+
+		const passed = mocks.update.mock.calls[0]?.[0] as Record<string, unknown>;
+		expect(passed.id).toBe("resume-id");
+		expect("resumePages" in passed).toBe(false);
+	});
+
+	it.each([3, null])("duplicates the source's page length (%s) into the copy", async (resumePages) => {
+		mocks.getById.mockResolvedValueOnce({
+			id: "resume-id",
+			name: "Original",
+			tags: [],
+			data: defaultResumeData,
+			resumePages,
+		});
+		const client = createRouterClient(crudRouter, {
+			context: { locale: "en-US", reqHeaders: new Headers(), user: { id: "owner" } } as never,
+		});
+
+		await client.duplicate({ id: "resume-id", name: "Copy" });
+
+		const created = mocks.create.mock.calls[0]?.[0] as { resumePages: number | null };
+		expect(created.resumePages).toBe(resumePages);
+	});
 });
 
 it.each([false, true])(

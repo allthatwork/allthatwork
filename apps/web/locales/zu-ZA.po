@@ -7423,6 +7423,7 @@ msgstr ""
 msgid "Couldn't save the reminders."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Couldn't save the resume length."
 msgstr ""
@@ -9476,6 +9477,7 @@ msgstr ""
 
 #. placeholder {0}: RESUME_PAGES.min
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
@@ -16535,6 +16537,7 @@ msgstr ""
 msgid "Page size"
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "pages"
 msgstr ""
@@ -19075,6 +19078,7 @@ msgstr ""
 msgid "Resume language"
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Resume length"
 msgstr ""
@@ -24804,6 +24808,10 @@ msgstr ""
 msgid "Use A4 or US Letter so the layout survives being re-rendered."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Use account setting"
+msgstr ""
+
 #: src/features/applications/components/detail/sent-documents.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Use an existing letter"
@@ -25022,6 +25030,10 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Uses the linked application"
+msgstr ""
+
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Uses your account's resume length."
 msgstr ""
 
 #: src/features/career/career-page.tsx

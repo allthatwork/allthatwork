@@ -114,6 +114,17 @@ describe("copyForJob", () => {
 		expect(applicationServiceMock.update).toHaveBeenCalledWith({ userId: "u1", id: "a1", resumeId: "copy" });
 	});
 
+	it("keeps the source's own page length on the copy", async () => {
+		resumeServiceMock.getById.mockResolvedValueOnce({ ...source, resumePages: 2 });
+		dbMock.select.mockReturnValueOnce(rows([{ id: "a1", company: "Orbital", resumeId: null }]));
+		resumeServiceMock.create.mockResolvedValueOnce("copy");
+		updates();
+
+		await documentsService.copyForJob({ userId: "u1", resumeId: "r1", applicationId: "a1" });
+
+		expect(resumeServiceMock.create).toHaveBeenCalledWith(expect.objectContaining({ resumePages: 2 }));
+	});
+
 	it.each(["saved", "applied"])(
 		"prepares a copy at %s while preserving its base and submitted documents",
 		async (status) => {

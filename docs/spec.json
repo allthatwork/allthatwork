@@ -59455,6 +59455,19 @@
 														"type": "boolean",
 														"description": "Whether the resume is locked."
 													},
+													"resumePages": {
+														"anyOf": [
+															{
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 99
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
+													},
 													"data": {
 														"type": "object",
 														"properties": {
@@ -104569,6 +104582,19 @@
 													"type": "boolean",
 													"description": "Whether the resume is locked."
 												},
+												"resumePages": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 99
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
+												},
 												"data": {
 													"type": "object",
 													"properties": {
@@ -120424,6 +120450,19 @@
 												"type": "boolean",
 												"description": "Whether the resume is locked."
 											},
+											"resumePages": {
+												"anyOf": [
+													{
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 99
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
+											},
 											"createdAt": {
 												"type": "string",
 												"format": "date-time",
@@ -120885,6 +120924,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -125450,6 +125502,18 @@
 									"allowWordDownload": {
 										"type": "boolean"
 									},
+									"resumePages": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 99
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
 									"showInSearchEngines": {
 										"type": "boolean",
 										"description": "Whether search engines may list the resume's public web page. Off unless the owner turns it on."
@@ -125572,6 +125636,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -130555,6 +130632,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -140332,6 +140422,19 @@
 											"type": "boolean",
 											"description": "Whether the resume is locked."
 										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
+										},
 										"data": {
 											"type": "object",
 											"properties": {
@@ -145000,6 +145103,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -149672,6 +149788,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -154394,6 +154523,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -164636,6 +164778,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -177536,6 +177691,18 @@
 									"allowWordDownload": {
 										"type": "boolean"
 									},
+									"resumePages": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 99
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
 									"showInSearchEngines": {
 										"type": "boolean",
 										"description": "Whether search engines may list the resume's public web page. Off unless the owner turns it on."
@@ -177658,6 +177825,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -182981,6 +183161,19 @@
 										"isLocked": {
 											"type": "boolean",
 											"description": "Whether the resume is locked."
+										},
+										"resumePages": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 99
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 										},
 										"data": {
 											"type": "object",
@@ -192603,6 +192796,19 @@
 												"isLocked": {
 													"type": "boolean",
 													"description": "Whether the resume is locked."
+												},
+												"resumePages": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 99
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "How many pages this resume may run to, overriding the account's resume length; null uses the account's."
 												},
 												"data": {
 													"type": "object",

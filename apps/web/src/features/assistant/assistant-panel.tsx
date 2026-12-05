@@ -31,7 +31,7 @@ import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
-import { useResumePages } from "@/features/resume/editor/design/fit";
+import { useEffectiveResumePages } from "@/features/resume/editor/design/fit";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { formatVersionTime } from "@/features/resume/share/format";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
@@ -580,7 +580,7 @@ function UnlockButton() {
 function EmptyState({ document, disabled, onPick, onTranslate }: EmptyStateProps) {
 	const kind = document.kind === "letter" ? t`letter` : t`resume`;
 	const prepare = useEditorStore((state) => state.assistantSuggestions === "prepare");
-	const pages = useResumePages();
+	const pages = useEffectiveResumePages();
 	const rendered = useEditorStore((state) => state.fitRendered);
 	const data = useResumeStore((state) => state.resume?.data);
 	const overflow =

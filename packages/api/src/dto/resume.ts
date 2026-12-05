@@ -8,6 +8,7 @@ import { slugSchema } from "@reactive-resume/schema/resume/slug";
 import { writableResumeDataSchema } from "@reactive-resume/schema/resume/write";
 import { templateSchema } from "@reactive-resume/schema/templates";
 import { localeSchema } from "@reactive-resume/utils/locale";
+import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 import { paginationShape } from "../pagination";
 import { proposalApplicationsSchema, proposalSafetySchema } from "./proposals";
 
@@ -18,6 +19,13 @@ const resumeSchema = createSelectSchema(schema.resume, {
 	tags: z.array(z.string()).describe("The tags of the resume."),
 	isPublic: z.boolean().describe("Whether the resume is public."),
 	showDownloadButtons: z.boolean().describe("Whether visitors may download the public PDF."),
+	// Optional like the other legacy tolerances: records written before the column existed carry no key at all.
+	resumePages: resumePagesSchema
+		.nullable()
+		.optional()
+		.describe(
+			"How many pages this resume may run to, overriding the account's resume length; null uses the account's.",
+		),
 	allowWordDownload: z
 		.boolean()
 		.default(false)
@@ -117,10 +125,13 @@ export const resumeDto = {
 		// to an empty string for non-owner viewers (see redactResumeForViewer in
 		// features/resume/access-policy.ts). Relax the `min(1)` constraint here so
 		// the redacted public response passes output validation.
-		output: resumeSchema.omit({ name: true, password: true, userId: true, createdAt: true, updatedAt: true }).extend({
-			name: z.string(),
-			username: z.string().describe("The owner's current username; a link with an old one still finds the resume."),
-		}),
+		output: resumeSchema
+			// The resume's own length is the owner's editor setting; a viewer's page doesn't need it.
+			.omit({ name: true, password: true, userId: true, createdAt: true, updatedAt: true, resumePages: true })
+			.extend({
+				name: z.string(),
+				username: z.string().describe("The owner's current username; a link with an old one still finds the resume."),
+			}),
 	},
 
 	create: {
@@ -154,6 +165,7 @@ export const resumeDto = {
 				isPublic: true,
 				showDownloadButtons: true,
 				allowWordDownload: true,
+				resumePages: true,
 				showInSearchEngines: true,
 				hideContactDetails: true,
 				isPrimary: true,
@@ -163,6 +175,8 @@ export const resumeDto = {
 				id: z.string(),
 				// A write from an older client must never reset the owner's Word opt-in.
 				allowWordDownload: z.boolean().optional(),
+				// Omitted leaves the resume's own length alone; null hands it back to the account's setting.
+				resumePages: resumePagesSchema.nullable().optional(),
 				slug: slugSchema.optional(),
 				data: writableResumeDataSchema.optional(),
 				randomSlug: z
