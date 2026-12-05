@@ -73,7 +73,12 @@ ENV NODE_ENV="production" \
 
 WORKDIR /app
 
-RUN mkdir -p /app/apps/server /app/apps/web /app/data && chown node:node /app/data
+# The base image's Debian packages as of this build (the tag is rebuilt less often than Debian ships fixes), and no npm:
+# nothing at runtime calls it, and its bundled packages only add findings to the image scan.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+    && mkdir -p /app/apps/server /app/apps/web /app/data && chown node:node /app/data
 
 COPY --from=runtime-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=pruner --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
