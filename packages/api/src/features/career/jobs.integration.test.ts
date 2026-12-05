@@ -1277,6 +1277,7 @@ FROM application a JOIN "user" u ON u.id=a.user_id WHERE a.follow_up_at IS NOT N
 AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.application_id=a.id AND s.kind='follow-up');
 `;
 
+	// Its own time limit: three migration replays grow with each new migration, like the suite setup's one replay.
 	it("forward correction repairs installations recorded with an earlier owner migration", async () => {
 		const schemas: string[] = [];
 		const pools: Pool[] = [];
@@ -1372,9 +1373,11 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 				await apply(directory);
 			}
 			if (!beforeRecovery) throw new Error("Recovery migration is missing from the chain");
-			const afterRecovery = await normalized(pool);
+			return { pool, beforeRecovery, afterRecovery: await normalized(pool) };
+		};
+		const deliver = async (upgrade: Awaited<ReturnType<typeof recordedUpgrade>>) => {
 			const oldDb = fixture.db;
-			fixture.db = drizzle({ client: pool });
+			fixture.db = drizzle({ client: upgrade.pool });
 			try {
 				// One worker serves one job per account per tick.
 				await run();
@@ -1383,12 +1386,26 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			} finally {
 				fixture.db = oldDb;
 			}
-			return { beforeRecovery, afterRecovery, afterScheduler: await normalized(pool) };
+			const { beforeRecovery, afterRecovery } = upgrade;
+			return { beforeRecovery, afterRecovery, afterScheduler: await normalized(upgrade.pool) };
 		};
 		try {
-			const v2 = await recordedUpgrade("v2", V2_OWNER_SQL);
-			const v3 = await recordedUpgrade("v3", V3_OWNER_SQL);
-			const fresh = await recordedUpgrade("fresh", null);
+			// Each history replays the whole migration chain into its own schema and pool, so the three replays run at
+			// once; run in series they took most of this test's time. Delivery stays in series because it swaps the
+			// shared database client. allSettled lets every replay finish before the cleanup below drops the schemas.
+			const replays = await Promise.allSettled([
+				recordedUpgrade("v2", V2_OWNER_SQL),
+				recordedUpgrade("v3", V3_OWNER_SQL),
+				recordedUpgrade("fresh", null),
+			]);
+			const [v2Upgrade, v3Upgrade, freshUpgrade] = replays.map((replay) => {
+				if (replay.status === "rejected") throw replay.reason;
+				return replay.value;
+			});
+			if (!v2Upgrade || !v3Upgrade || !freshUpgrade) throw new Error("A recorded upgrade did not run");
+			const v2 = await deliver(v2Upgrade);
+			const v3 = await deliver(v3Upgrade);
+			const fresh = await deliver(freshUpgrade);
 
 			// The old chains really leave the defects behind.
 			expect(v2.beforeRecovery.schedules.find((row) => row.id === "same-day")?.queued).toBeNull();
@@ -1455,7 +1472,7 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			await Promise.all(pools.map((pool) => pool.end()));
 			for (const schema of schemas) await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
 		}
-	});
+	}, 15_000);
 
 	it("distinguishes old-client dates from exact midnight reminders and preserves notes-only timestamps", async () => {
 		const { applicationService } = await import("../applications/service");
