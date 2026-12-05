@@ -20,6 +20,7 @@ const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
 // Real PostgreSQL, opt-in only, in a schema of its own built from the shipped migrations.
 describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 	let service: typeof import("./service").resumeService;
+	let loadPublicWebPage: typeof import("./web-page").loadPublicWebPage;
 	let admin: Pool;
 	let pool: Pool;
 	const schemaName = `address_test_${randomUUID().replaceAll("-", "")}`;
@@ -43,6 +44,7 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 			if (existsSync(file)) await pool.query((await readFile(file, "utf8")).replaceAll('"public".', ""));
 		}
 		service = (await import("./service")).resumeService;
+		loadPublicWebPage = (await import("./web-page")).loadPublicWebPage;
 	}, 30_000);
 
 	afterAll(async () => {
@@ -115,6 +117,25 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 		const id = await create("Portfolio");
 		await service.update({ id, userId: "alice", slug: "my-portfolio" });
 		expect((await service.update({ id, userId: "alice", isPublic: true })).slug).toBe("my-portfolio");
+	});
+
+	it("pauses an archived resume's random address and gives the same one back on unarchive", async () => {
+		const id = await create("Archived resume");
+		const { slug } = await service.update({ id, userId: "alice", isPublic: true });
+		expect(isRandomSlug(slug)).toBe(true);
+		const page = () =>
+			loadPublicWebPage({ match: { username: "alice", slug }, requestHeaders: new Headers(), trustedClient: "test" });
+		expect(await page()).toMatchObject({ status: "ok", slug });
+
+		const { documentsService } = await import("../documents/service");
+		expect(await documentsService.archive({ userId: "alice", type: "resume", id })).toEqual({ archived: true });
+		await expect(visit("alice", slug)).rejects.toMatchObject({ code: "NOT_FOUND" });
+		expect(await page()).toEqual({ status: "unavailable" });
+
+		await documentsService.unarchive({ userId: "alice", type: "resume", id });
+		await expect(visit("alice", slug)).resolves.toMatchObject({ id, username: "alice" });
+		expect(await page()).toMatchObject({ status: "ok", slug });
+		expect(await row(id)).toMatchObject({ slug, isPublic: true, archivedAt: null });
 	});
 
 	it("finds a resume by the owner's old username for 30 days, and nobody else can take that name meanwhile", async () => {

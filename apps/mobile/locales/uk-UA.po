@@ -26,6 +26,13 @@ msgstr "· час у {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "«{0}» переміщено до архіву"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "«{0}» переміщено в кошик"
 
@@ -33,6 +40,11 @@ msgstr "«{0}» переміщено в кошик"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "«{0}» більше не буде вашим основним резюме."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "«{0}» уже в архіві"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, з ключем сервера"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · залишилося днів: {days}"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · заархівовано {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} хв"
@@ -750,10 +766,6 @@ msgstr "додати результат"
 msgid "Add a result"
 msgstr "Додайте результат"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Спочатку додайте резюме."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Додайте розділ із заголовком \"Education\". У багатьох системах поле освіти є обов'язковим."
@@ -944,10 +956,6 @@ msgstr "Додано {0} у {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Додано вами"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Додано факти з вашого резюме. Будь-який із них можна змінити або видалити."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Подання"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Програми, що використовують цей ключ, одразу перестануть працювати. Цю дію не можна скасувати; за потреби створіть новий ключ."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Архів"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Архів · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Перемістіть резюме або супровідний лист до архіву, щоб відкласти документ без видалення. Він залишиться тут, доки ви не відновите його з архіву."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Заархівовані документи приховано, і спільний доступ до них вимкнено. Вони залишаться тут, доки ви не відновите їх з архіву."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Сфера навчання"
@@ -1249,6 +1277,10 @@ msgstr "ATS-безпечний"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Лише сумісні з ATS"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Прикріпити PDF оголошення про вакансію"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Немає зв’язку з {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Виберіть файл до 10 МБ."
 msgid "Choose a PDF"
 msgstr "Виберіть PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Виберіть PDF-файл."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Виберіть PDF розміром до 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Виберіть PDF, Word, JSON або архів LinkedIn ZIP. Файл залишиться."
@@ -1667,6 +1708,10 @@ msgstr "Виберіть інший файл"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Вибрати інший PDF"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Вибрати інше резюме"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Підкажіть, будь ласка, на якому етапі ро
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Не вдалося додати до календаря. Спробуйте ще раз зі сторінки співбесіди."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Не вдалося заархівувати документ. Спробуйте ще раз."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "Не вдалося прикріпити PDF оголошення про вакансію. Спробуйте ще раз."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Не вдалося змінити дизайн. Спробуйте знову."
@@ -2094,9 +2147,17 @@ msgstr "Не вдалося імпортувати файл. Переконай�
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Не вдалося імпортувати файл. Файл залишиться. Спробуйте знову."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Не вдалося завантажити архів. Спробуйте ще раз."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Не вдалося завантажити підключені програми. Спробуйте ще раз."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Не вдалося завантажити або зберегти факти з резюме. Спробуйте ще раз."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Не вдалося перемістити до Кошика. Спроб
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Не вдалося перемістити документ у Кошик. Спробуйте ще раз."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Не вдалося перемістити документ у кошик. Якщо його заблоковано, спочатку розблокуйте його."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Не вдалося відкрити файл. Спробуйте знову."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "Не вдалося відкрити PDF оголошення про вакансію. Спробуйте ще раз."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Не вдалося зв’язатися із сервером. Пер�
 msgid "Couldn't read that file. Try again."
 msgstr "Не вдалося прочитати цей файл. Спробуйте ще раз."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Не вдалося прочитати дати в {entries}, тому вони залишаються в кінці. Виправте їхні дати й відсортуйте знову."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Не вдалося прочитати файл. Файл залишит
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Не вдалося прочитати цю вакансію. Вставте текст оголошення або заповніть відомості."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Не вдалося прочитати ваше резюме. Спробуйте ще раз."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Не вдалося записати подання. Спробуйте знову."
@@ -2199,6 +2268,10 @@ msgstr "Не вдалося записати подання. Спробуйте 
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Не вдалося переписати. Чернетка не змінилася."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "Не вдалося видалити PDF оголошення про вакансію. Спробуйте ще раз."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Не вдалося відновити. Відкрийте Кошик і
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Не вдалося відновити документ. Спробуйте знову в Кошику."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Не вдалося відновити документ. Спробуйте ще раз."
@@ -2323,6 +2397,11 @@ msgstr "Не вдалося розпізнати запис. Він залиши
 msgid "Couldn't turn off the link. Try again."
 msgstr "Не вдалося вимкнути посилання. Спробуйте ще раз."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Не вдалося відновити документ з архіву. Спробуйте ще раз."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Не вдалося підтвердити резервний код. П
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Створити обліковий запис"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Створювати й змінювати документи, заявки та ваш профіль."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Спочатку створіть або імпортуйте резюме в Документах."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Пошук використовує вебпідключення, налаштоване адміністратором сервера."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Експорт…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Факт"
 
@@ -3302,6 +3388,10 @@ msgstr "Вільна форма"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Із «{0} · {1}» і {2} фактів бази знань · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "з «{quote}»"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Приховати розділ"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Сховати фото"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Приховує документ і вимикає спільний доступ до нього, доки ви не відновите його з архіву"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Посилання на роботу або текст оголошен�
 msgid "Job match"
 msgstr "Збіг роботи"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Посилання на вакансію"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Перейти до"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Залишити час {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Збережіть копію на випадок, якщо оголошення про вакансію змінять або видалять"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Заблоковано"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Заблоковано. Розблокуйте через ··· у резюме."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Документ заблоковано. Розблокуйте його, щоб перемістити в кошик."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "До кошика"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Перемістити в кошик"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Експорту ще немає · Спочатку експортуйте"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "У вашому резюме не знайдено фактів."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Відповідних фактів немає. Спробуйте інше слово або тип."
 
@@ -4785,6 +4888,10 @@ msgstr "Розповідей поки немає"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Історії ще немає · додайте її"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Підтримуваних уривків не знайдено. Додайте факт вручну або виберіть інше резюме."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Відкрито в Пошті"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "На цьому пристрої неможливо відкривати PDF-файли."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Відкриття файлу"
@@ -5182,6 +5293,14 @@ msgstr "Або своїми словами…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Організація"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Оригінал оголошення про вакансію прикріплено"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF оригіналу оголошення про вакансію"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Посада"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Оголошення про вакансію"
@@ -5404,6 +5524,14 @@ msgstr "Вакансія з вибраної заявки"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "Оголошення з пов’язаної заявки"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "PDF оголошення про вакансію прикріплено"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "PDF оголошення про вакансію видалено"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Попередня сторінка"
 msgid "Previous week"
 msgstr "Попередній тиждень"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Раніше забуто"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Основне резюме"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Видавець"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Отримати факти з мого резюме"
 
@@ -5611,6 +5744,10 @@ msgstr "Запитання роботодавцю"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Перевищено ліміт запитів"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Знову додати цей забутий факт: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "видалити"
 msgid "Remove password"
 msgstr "Видалити пароль"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Видалити PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Видалити фото"
@@ -5911,6 +6052,10 @@ msgstr "Замінити"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Замініть шрифти-іконки на звичайний текст, потім експортуйте знову."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Замінити PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Результат"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Резюме"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Перевірити й продовжити"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Перевірити"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Переглянути факти з резюме"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Зберегти співбесіду"
 msgid "Save job"
 msgstr "Зберегти роботу"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Зберегти вибрані факти"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Збережіть файл так, щоб кожна сторінка була у правильній орієнтації."
@@ -6255,6 +6410,10 @@ msgstr "Збережіть файл так, щоб кожна сторінка �
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Збережіть умови цієї пропозиції для порівняння. Відкриється в розділі «Кар’єра → Пропозиції»."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Зберегти цей факт: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Збережено у Файли"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Збережено в Знаннях як факт"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Збережено: {saved}. Пропущено: {skipped}. Наявні, виправлені або вимкнені факти залишаються без змін."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Деякі дані вакансії не вдалося прочита�
 msgid "Some lines are stored out of reading order."
 msgstr "Деякі рядки зберігаються не в порядку читання."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Частину тексту резюме пропущено; додайте інші факти самостійно."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Деякі системи неправильно обробляють зображення, тому в деяких країнах фотографії не рекомендуються."
@@ -6756,6 +6923,10 @@ msgstr "Частина тексту повернута."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Сортувати"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Сортувати за датою"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Це резюме заблоковано. Розблокуйте йог�
 msgid "This resume is long."
 msgstr "Це резюме довге."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Це резюме вже неактуальне. Виберіть резюме й перегляньте його ще раз."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Резюме захищене паролем. Відкрийте публічне посилання в браузері для введення пароля."
@@ -7712,6 +7887,15 @@ msgstr "Ім’я текстом"
 msgid "Typography"
 msgstr "Форматування"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Відновити з архіву"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "«{0}» відновлено з архіву"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Форматування"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

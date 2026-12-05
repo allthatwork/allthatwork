@@ -11,6 +11,8 @@ const posting = {
 	company: "Harbor",
 	sourceUrl: null,
 	jobDescription: null,
+	postingFileUrl: null,
+	postingFileName: null,
 	postingSource: null,
 	requirements: [],
 } as unknown as Application;
@@ -44,4 +46,20 @@ it("links straight to the posting when only its link was saved", () => {
 it("shows nothing when there is no posting", () => {
 	const { container } = mount({});
 	expect(container).toBeEmptyDOMElement();
+});
+
+// Upstream's posting PDF (v6.1.2), in the fork's View posting dialog.
+it.each(["pdf", "text"])("opens the saved %s posting without a source link", async (kind) => {
+	mount({
+		postingFileUrl: kind === "pdf" ? "/api/uploads/owner/pictures/posting.pdf" : null,
+		postingFileName: kind === "pdf" ? "Original role.pdf" : null,
+		jobDescription: kind === "text" ? "Fictional role description" : null,
+	});
+	fireEvent.click(screen.getByRole("button", { name: "View posting" }));
+	if (kind === "pdf")
+		expect(await screen.findByRole("link", { name: "Original role.pdf" })).toHaveAttribute(
+			"href",
+			"/api/uploads/owner/pictures/posting.pdf",
+		);
+	else expect(await screen.findByRole("dialog")).toHaveTextContent("Fictional role description");
 });

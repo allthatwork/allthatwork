@@ -26,6 +26,13 @@ msgstr "· ώρα {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "Το «{0}» αρχειοθετήθηκε"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "Το \"{0}\" μετακινήθηκε στον Κάδο απορριμμάτων"
 
@@ -33,6 +40,11 @@ msgstr "Το \"{0}\" μετακινήθηκε στον Κάδο απορριμμ
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "Το «{0}» δεν θα είναι πλέον το κύριο βιογραφικό σας."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "Το «{0}» είχε ήδη αρχειοθετηθεί"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, με το κλειδί του διακομιστή σας"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · απομένουν {days} ημέρες"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · αρχειοθετήθηκε στις {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} λεπτά"
@@ -750,10 +766,6 @@ msgstr "προσθήκη αποτελέσματος"
 msgid "Add a result"
 msgstr "Προσθέστε ένα αποτέλεσμα"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Προσθέστε πρώτα ένα βιογραφικό."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Προσθέστε μια ενότητα με τίτλο «Education». Πολλά συστήματα διαθέτουν υποχρεωτικό πεδίο εκπαίδευσης."
@@ -944,10 +956,6 @@ msgstr "Προστέθηκε το {0} στο {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Προστέθηκε από εσάς"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Προστέθηκαν στοιχεία από το βιογραφικό σας. Επεξεργαστείτε ή αφαιρέστε όποια θέλετε."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Αίτηση"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Οι εφαρμογές που το χρησιμοποιούν σταματούν αμέσως να λειτουργούν. Δεν αναιρείται· δημιουργήστε νέο κλειδί αν χρειάζεστε."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Αρχείο"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Αρχείο · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Αρχειοθετήστε ένα βιογραφικό σημείωμα ή μια συνοδευτική επιστολή για να φυλάξετε το έγγραφο χωρίς να το διαγράψετε. Θα παραμείνει εδώ μέχρι να το ανακτήσετε από το αρχείο."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Τα αρχειοθετημένα έγγραφα είναι κρυφά και δεν κοινοποιούνται. Παραμένουν εδώ μέχρι να τα ανακτήσετε από το αρχείο."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Τομέας μελέτης"
@@ -1249,6 +1277,10 @@ msgstr "ATS-ασφαλής"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Μόνο συμβατά με ATS"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Επισύναψη του PDF της αγγελίας εργασίας"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Αδυναμία σύνδεσης με {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Επιλέξτε αρχείο έως 10 MB."
 msgid "Choose a PDF"
 msgstr "Επιλέξτε PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Επιλέξτε ένα αρχείο PDF."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Επιλέξτε PDF έως 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Επιλέξτε αρχείο PDF, Word, JSON ή LinkedIn ZIP. Το αρχείο σας διατηρείται."
@@ -1667,6 +1708,10 @@ msgstr "Επιλέξτε άλλο αρχείο"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Επιλογή άλλου PDF"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Επιλογή άλλου βιογραφικού"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Θα μπορούσατε να με ενημερώσετε για την
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Δεν ήταν δυνατή η προσθήκη στο ημερολόγιό σας. Δοκιμάστε ξανά από τη συνέντευξη."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Δεν ήταν δυνατή η αρχειοθέτηση του εγγράφου. Δοκιμάστε ξανά."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "Δεν ήταν δυνατή η επισύναψη του PDF της αγγελίας εργασίας. Δοκιμάστε ξανά."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Δεν ήταν δυνατή η αλλαγή του σχεδίου. Προσπαθήστε ξανά."
@@ -2094,9 +2147,17 @@ msgstr "Δεν ήταν δυνατή η εισαγωγή του αρχείου. 
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Δεν ήταν δυνατή η εισαγωγή του αρχείου. Το αρχείο σας διατηρείται. Δοκιμάστε ξανά."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Δεν ήταν δυνατή η φόρτωση του αρχείου. Δοκιμάστε ξανά."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Δεν ήταν δυνατή η φόρτωση των συνδεδεμένων εφαρμογών. Δοκιμάστε ξανά."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Δεν ήταν δυνατή η φόρτωση ή αποθήκευση των στοιχείων του βιογραφικού. Δοκιμάστε ξανά."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Δεν ήταν δυνατή η μεταφορά στον Κάδο. Δο
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Δεν ήταν δυνατή η μετακίνηση του εγγράφου στον Κάδο απορριμμάτων. Προσπαθήστε ξανά."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Δεν ήταν δυνατή η μετακίνηση του εγγράφου στον κάδο απορριμμάτων. Αν είναι κλειδωμένο, ξεκλειδώστε το πρώτα."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Δεν ήταν δυνατό το άνοιγμα αυτού του αρχείου. Δοκιμάστε ξανά."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "Δεν ήταν δυνατό το άνοιγμα του PDF της αγγελίας εργασίας. Δοκιμάστε ξανά."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Δεν ήταν δυνατή η σύνδεση με τον διακομ�
 msgid "Couldn't read that file. Try again."
 msgstr "Δεν ήταν δυνατή η ανάγνωση αυτού του αρχείου. Προσπαθήστε ξανά."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Δεν ήταν δυνατή η ανάγνωση των ημερομηνιών στο {entries}, οπότε παραμένουν στο τέλος. Διορθώστε τις ημερομηνίες τους και ταξινομήστε ξανά."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Δεν ήταν δυνατή η ανάγνωση του αρχείου. 
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Δεν ήταν δυνατή η ανάγνωση αυτής της αγγελίας. Επικολλήστε το κείμενό της ή συμπληρώστε τα στοιχεία."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Δεν ήταν δυνατή η ανάγνωση του βιογραφικού σας. Δοκιμάστε ξανά."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Δεν ήταν δυνατή η καταγραφή της υποβολής. Προσπαθήστε ξανά."
@@ -2199,6 +2268,10 @@ msgstr "Δεν ήταν δυνατή η καταγραφή της υποβολή
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Δεν ήταν δυνατή η ανασύνταξη. Το προσχέδιο παραμένει αμετάβλητο."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "Δεν ήταν δυνατή η αφαίρεση του PDF της αγγελίας εργασίας. Δοκιμάστε ξανά."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Δεν ήταν δυνατή η επαναφορά. Ανοίξτε το�
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Δεν ήταν δυνατή η επαναφορά του εγγράφου. Δοκιμάστε ξανά στον Κάδο."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Δεν ήταν δυνατή η επαναφορά του εγγράφου. Προσπαθήστε ξανά."
@@ -2323,6 +2397,11 @@ msgstr "Δεν ήταν δυνατή η απομαγνητοφώνηση. Η ε�
 msgid "Couldn't turn off the link. Try again."
 msgstr "Δεν μπόρεσε να απενεργοποιηθεί ο σύνδεσμος. Δοκιμάστε ξανά."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Δεν ήταν δυνατή η ανάκτηση του εγγράφου από το αρχείο. Δοκιμάστε ξανά."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Δεν ήταν δυνατή η επαλήθευση του εφεδρι
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Δημιουργία λογαριασμού"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Δημιουργία και αλλαγή εγγράφων, αιτήσεων και του προφίλ σας."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Πρώτα δημιουργήστε ή εισαγάγετε ένα βιογραφικό στα Έγγραφα."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Η εύρεση θέσεων χρησιμοποιεί τη σύνδεση αναζήτησης ιστού που όρισε ο διαχειριστής του διακομιστή."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Εξαγωγή…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Γεγονός"
 
@@ -3302,6 +3388,10 @@ msgstr "Ελεύθερη μορφή"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Από «{0} · {1}» και {2} στοιχεία Γνώσης · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "από «{quote}»"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Απόκρυψη ενότητας"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Απόκρυψη της φωτογραφίας"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Κρύβει το έγγραφο και διακόπτει την κοινοποίησή του μέχρι να το ανακτήσετε από το αρχείο"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Σύνδεσμος εργασίας ή κείμενο δημοσίευσ
 msgid "Job match"
 msgstr "Ταίριασμα εργασίας"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Σύνδεσμος αγγελίας εργασίας"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Μετάβαση σε"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Διατήρηση ώρας {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Κρατήστε ένα αντίγραφο σε περίπτωση που αλλάξει ή αφαιρεθεί"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Κλειδωμένο"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Κλειδωμένο. Ξεκλειδώστε το από το ··· του βιογραφικού."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Το έγγραφο είναι κλειδωμένο. Ξεκλειδώστε το για να το μετακινήσετε στον κάδο απορριμμάτων."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Μεταφορά στον κάδο"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Μετακίνηση στον Κάδο απορριμμάτων"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Δεν έγινε εξαγωγή · Εξαγάγετε πρώτα"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Δεν βρέθηκαν στοιχεία στο βιογραφικό σας."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Δεν βρέθηκαν σχετικά στοιχεία. Δοκιμάστε άλλη λέξη ή τύπο."
 
@@ -4785,6 +4888,10 @@ msgstr "Δεν υπάρχουν ακόμη ιστορίες"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Δεν υπάρχει ιστορία ακόμη · προσθέστε μία"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Δεν βρέθηκαν υποστηριζόμενα αποσπάσματα. Προσθέστε ένα στοιχείο χειροκίνητα ή επιλέξτε άλλο βιογραφικό."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Άνοιξε στο Mail"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Το άνοιγμα PDF δεν είναι διαθέσιμο σε αυτή τη συσκευή."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Άνοιγμα του αρχείου"
@@ -5182,6 +5293,14 @@ msgstr "Ή με δικά σας λόγια…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Οργανισμός"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Επισυνάφθηκε η αρχική αγγελία εργασίας"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF της αρχικής αγγελίας εργασίας"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Θέση"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Αγγελία εργασίας"
@@ -5404,6 +5524,14 @@ msgstr "Αγγελία από την επιλεγμένη αίτηση"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "ανάρτηση εργασίας από τη συνδεδεμένη αίτηση εργασίας"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "Επισυνάφθηκε το PDF της αγγελίας εργασίας"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "Αφαιρέθηκε το PDF της αγγελίας εργασίας"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Προηγούμενη σελίδα"
 msgid "Previous week"
 msgstr "Προηγούμενη εβδομάδα"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Ξεχάστηκε προηγουμένως"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Κύριο βιογραφικό"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Εκδότης"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Ανάκτηση στοιχείων από το βιογραφικό μου"
 
@@ -5611,6 +5744,10 @@ msgstr "Ερωτήσεις για να τους κάνετε"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Υπέρβαση ορίου αιτημάτων"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Εκ νέου προσθήκη αυτού του ξεχασμένου στοιχείου: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Αφαιρώ"
 msgid "Remove password"
 msgstr "Κατάργηση κωδικού πρόσβασης"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Αφαίρεση PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Αφαίρεση φωτογραφίας"
@@ -5911,6 +6052,10 @@ msgstr "Αντικαθιστώ"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Αντικαταστήστε τις γραμματοσειρές εικονιδίων με απλό κείμενο και έπειτα επανεξαγάγετε."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Αντικατάσταση PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Αποτέλεσμα"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Βιογραφικά σημειώματα"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Έλεγχος και συνέχεια"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Ελέγξτε το"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Έλεγχος στοιχείων βιογραφικού"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Αποθήκευση συνέντευξης"
 msgid "Save job"
 msgstr "Αποθήκευση εργασίας"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Αποθήκευση επιλεγμένων στοιχείων"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Αποθηκεύστε το αρχείο με κάθε σελίδα σε όρθια θέση."
@@ -6255,6 +6410,10 @@ msgstr "Αποθηκεύστε το αρχείο με κάθε σελίδα σε
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Αποθηκεύστε αυτούς τους όρους προσφοράς για σύγκριση. Ανοίγουν στο Καριέρα → Προσφορές."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Αποθήκευση αυτού του στοιχείου: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Αποθηκεύτηκε στα Αρχεία"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Αποθηκεύτηκε στη Γνώση ως γεγονός"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Αποθηκεύτηκαν: {saved}. Παραλείφθηκαν: {skipped}. Τα υπάρχοντα, διορθωμένα ή απενεργοποιημένα στοιχεία παραμένουν αμετάβλητα."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Ορισμένα στοιχεία της θέσης δεν ήταν δυ
 msgid "Some lines are stored out of reading order."
 msgstr "Ορισμένες γραμμές είναι αποθηκευμένες εκτός σειράς ανάγνωσης."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Κάποιο κείμενο του βιογραφικού παραλείφθηκε· προσθέστε άλλα στοιχεία μόνοι σας."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Ορισμένα συστήματα χειρίζονται εσφαλμένα τις εικόνες και οι φωτογραφίες αποθαρρύνονται σε ορισμένες χώρες."
@@ -6756,6 +6923,10 @@ msgstr "Ορισμένο κείμενο είναι περιστραμμένο."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Είδος"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Ταξινόμηση κατά ημερομηνία"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Αυτό το βιογραφικό είναι κλειδωμένο. Ξε
 msgid "This resume is long."
 msgstr "Αυτό το βιογραφικό είναι μεγάλο."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Αυτό το βιογραφικό δεν είναι πλέον ενημερωμένο. Επιλέξτε ένα βιογραφικό και ελέγξτε το ξανά."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Αυτό το βιογραφικό προστατεύεται με κωδικό. Ανοίξτε τον δημόσιο σύνδεσμό του στον περιηγητή για να εισαγάγετε τον κωδικό."
@@ -7712,6 +7887,15 @@ msgstr "Πληκτρολογημένο όνομα"
 msgid "Typography"
 msgstr "Τυπογραφία"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Ανάκτηση από το αρχείο"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "Το «{0}» ανακτήθηκε από το αρχείο"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,10 +7907,11 @@ msgstr "Τυπογραφία"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"
-msgstr "Ξεκάνω"
+msgstr "Αναίρεση"
 
 #: src/features/builder/menu/menu-screen.tsx
 #: src/features/documents/actions.tsx

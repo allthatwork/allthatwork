@@ -26,6 +26,13 @@ msgstr "· {0} நேரம்"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” காப்பகத்திற்கு நகர்த்தப்பட்டது"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” குப்பைக்கு நகர்த்தப்பட்டது"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” குப்பைக்கு நகர்த்தப்ப�
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” இனி உங்கள் முதன்மை ரெஸ்யூமாக இருக்காது."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” ஏற்கெனவே காப்பகத்தில் இருந்தது"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, சேவையகத்தின் விசையுடன்
 msgid "{kind} · {days} days left"
 msgstr "{kind} · இன்னும் {days} நாட்கள்"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · காப்பகத்திற்கு நகர்த்திய தேதி: {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} நிமி"
@@ -750,10 +766,6 @@ msgstr "முடிவைச் சேர்க்கவும்"
 msgid "Add a result"
 msgstr "முடிவைச் சேர்க்கவும்"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "முதலில் ஒரு ரெஸ்யூமைச் சேர்க்கவும்."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "\"Education\" எனத் தலைப்பிடப்பட்ட ஒரு பிரிவைச் சேர்க்கவும். பல அமைப்புகளில் கல்வித் தகவல் கட்டாயப் புலமாக உள்ளது."
@@ -944,10 +956,6 @@ msgstr "{1} இல் {0} சேர்க்கப்பட்டது"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "நீங்கள் சேர்த்தது"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "உங்கள் ரெஸ்யூமிலிருந்து உண்மைகள் சேர்க்கப்பட்டன. அவற்றில் எதையும் திருத்தலாம் அல்லது நீக்கலாம்."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "விண்ணப்பம்"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "இதைப் பயன்படுத்தும் செயலிகள் உடனே வேலை செய்வதை நிறுத்திவிடும். இதை மாற்ற முடியாது; தேவைப்பட்டால் புதிய சாவியை உருவாக்கவும்."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "காப்பகம்"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "காப்பகம் · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "ரெஸ்யூம் அல்லது கவர் கடிதத்தை நீக்காமல் ஒதுக்கி வைக்க, அதைக் காப்பகத்திற்கு நகர்த்தவும். காப்பகத்திலிருந்து மீட்டெடுக்கும் வரை அது இங்கேயே இருக்கும்."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "காப்பகத்தில் உள்ள ஆவணங்கள் மறைக்கப்படும், அவை பகிரப்படாது. காப்பகத்திலிருந்து மீட்டெடுக்கும் வரை அவை இங்கேயே இருக்கும்."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "ஆய்வுப் பகுதி"
@@ -1249,6 +1277,10 @@ msgstr "ATS-பாதுகாப்பானது"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "ATS க்கு ஏற்றவை மட்டும்"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "வேலை அறிவிப்பின் PDF-ஐ இணைக்கவும்"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "{host} ஐ அணுக முடியவில்லை"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "10 MB வரை உள்ள கோப்பைத் தேர்ந்
 msgid "Choose a PDF"
 msgstr "PDFஐத் தேர்ந்தெடுக்கவும்"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "PDF கோப்பைத் தேர்வுசெய்யவும்."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "10 MB வரையிலான PDF-ஐத் தேர்வுசெய்யவும்."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "PDF, Word, JSON அல்லது LinkedIn ZIP கோப்பைத் தேர்ந்தெடுக்கவும். உங்கள் கோப்பு பாதுகாக்கப்படும்."
@@ -1667,6 +1708,10 @@ msgstr "மற்றொரு கோப்பைத் தேர்ந்தெ�
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "வேறு PDF தேர்ந்தெடுக்கவும்"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "வேறொரு சுயவிவரத்தைத் தேர்ந்தெடு"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "{0} பதவியின் தேர்வு நிலையைத்
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "உங்கள் நாள்காட்டியில் சேர்க்க முடியவில்லை. நேர்காணலிலிருந்து மீண்டும் முயலவும்."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "ஆவணத்தைக் காப்பகத்திற்கு நகர்த்த முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "வேலை அறிவிப்பின் PDF-ஐ இணைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "வடிவமைப்பை மாற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
@@ -2094,9 +2147,17 @@ msgstr "கோப்பை இறக்குமதி செய்ய முட
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "கோப்பை இறக்குமதி செய்ய முடியவில்லை. உங்கள் கோப்பு பாதுகாக்கப்படும். மீண்டும் முயலவும்."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "காப்பகத்தை ஏற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "இணைக்கப்பட்ட செயலிகளை ஏற்ற முடியவில்லை. மீண்டும் முயலவும்."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "சுயவிவரத் தகவல்களை ஏற்றவோ சேமிக்கவோ முடியவில்லை. மீண்டும் முயலவும்."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "குப்பைக்கு நகர்த்த முடியவ�
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "ஆவணத்தைக் குப்பைக்கு நகர்த்த முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "ஆவணத்தைக் குப்பைக்கு நகர்த்த முடியவில்லை. அது பூட்டப்பட்டிருந்தால், முதலில் பூட்டை நீக்கவும்."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "அந்தக் கோப்பைத் திறக்க முடியவில்லை. மீண்டும் முயலவும்."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "வேலை அறிவிப்பின் PDF-ஐத் திறக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "அந்தச் சேவையகத்தை அணுக முட
 msgid "Couldn't read that file. Try again."
 msgstr "அந்தக் கோப்பைப் படிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "{entries} இல் உள்ள தேதிகளைப் படிக்க முடியவில்லை, எனவே அவை இறுதியில் இருக்கும். அவற்றின் தேதிகளைச் சரிசெய்து மீண்டும் வரிசைப்படுத்தவும்."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "கோப்பைப் படிக்க முடியவில்�
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "இந்த வேலை அறிவிப்பைப் படிக்க முடியவில்லை. அறிவிப்பின் உரையை ஒட்டவும் அல்லது விவரங்களை நிரப்பவும்."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "உங்கள் ரெஸ்யூமைப் படிக்க முடியவில்லை. மீண்டும் முயலவும்."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "சமர்ப்பிப்பைப் பதிவுசெய்ய முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
@@ -2199,6 +2268,10 @@ msgstr "சமர்ப்பிப்பைப் பதிவுசெய்�
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "மீண்டும் எழுத முடியவில்லை. வரைவு மாறவில்லை."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "வேலை அறிவிப்பின் PDF-ஐ அகற்ற முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "மீட்டெடுக்க முடியவில்லை. ம
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "ஆவணத்தை மீட்டெடுக்க முடியவில்லை. குப்பையில் மீண்டும் முயலவும்."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "ஆவணத்தை மீட்டெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
@@ -2323,6 +2397,11 @@ msgstr "பதிவை உரையாக்க முடியவில்ல�
 msgid "Couldn't turn off the link. Try again."
 msgstr "இணைப்பை முடக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "ஆவணத்தைக் காப்பகத்திலிருந்து மீட்டெடுக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "உங்கள் காப்புக் குறியீட்ட�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "கணக்கை உருவாக்கவும்"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "ஆவணங்கள், விண்ணப்பங்கள் மற்றும் உங்கள் சுயவிவரத்தை உருவாக்கவும், மாற்றவும்."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "முதலில் ஆவணங்களில் ரெஸ்யூமை உருவாக்கவும் அல்லது இறக்குமதி செய்யவும்."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "சேவையக நிர்வாகி அமைத்த இணையத் தேடல் இணைப்பைக் கண்டறிதல் பயன்படுத்துகிறது."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "ஏற்றுமதியாகிறது…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "உண்மை"
 
@@ -3302,6 +3388,10 @@ msgstr "இலவச வடிவம்"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "“{0} · {1}” மற்றும் அறிவிலுள்ள {2} தகவல்களிலிருந்து · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "“{quote}”-இலிருந்து"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "பிரிவை மறைக்கவும்"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "புகைப்படத்தை மறை"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "காப்பகத்திலிருந்து மீட்டெடுக்கும் வரை ஆவணம் மறைக்கப்பட்டு, அதன் பகிர்வு நிறுத்தப்படும்"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "வேலை இணைப்பு அல்லது வேலை இ�
 msgid "Job match"
 msgstr "வேலை போட்டி"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "வேலை அறிவிப்பு இணைப்பு"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "இதற்குச் செல்லவும்"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "{0} நேரத்தையே வைத்திரு"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "வேலை அறிவிப்பு மாற்றப்பட்டாலோ அகற்றப்பட்டாலோ பயன்படுத்த ஒரு நகலைச் சேமித்து வைக்கவும்"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "பூட்டப்பட்டது"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "பூட்டப்பட்டுள்ளது. சுயவிவரத்தின் ··· வழியாகத் திறக்கவும்."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "பூட்டப்பட்டுள்ளது. குப்பைக்கு நகர்த்த ஆவணத்தின் பூட்டை நீக்கவும்."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "குப்பைக்கு நகர்த்தவும்"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "குப்பைக்கு நகர்த்தவும்"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "இன்னும் ஏற்றுமதி இல்லை · முதலில் ஏற்றுமதி செய்யவும்"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "உங்கள் ரெஸ்யூமில் உண்மைகள் எதுவும் கிடைக்கவில்லை."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "பொருந்தும் உண்மைகள் இல்லை. வேறு சொல் அல்லது வகையை முயலவும்."
 
@@ -4785,6 +4888,10 @@ msgstr "இன்னும் கதைகள் இல்லை"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "இன்னும் அனுபவக் கதை இல்லை · ஒன்றைச் சேர்க்கவும்"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "ஆதரிக்கப்படும் பகுதிகள் கிடைக்கவில்லை. தகவலைக் கைமுறையாகச் சேர்க்கவும் அல்லது வேறொரு சுயவிவரத்தைத் தேர்ந்தெடுக்கவும்."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Mail இல் திறக்கப்பட்டது"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "இந்தச் சாதனத்தில் PDF கோப்புகளைத் திறக்க முடியாது."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "கோப்பைத் திறக்கிறது"
@@ -5182,6 +5293,14 @@ msgstr "அல்லது உங்கள் சொந்த வார்த்
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "நிறுவனம் / அமைப்பு"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "அசல் வேலை அறிவிப்பு இணைக்கப்பட்டது"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "அசல் வேலை அறிவிப்பின் PDF"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "பதவி"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "வேலை அறிவிப்பு"
@@ -5404,6 +5524,14 @@ msgstr "தேர்ந்தெடுத்த விண்ணப்பத்�
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "இணைக்கப்பட்ட வேலை விண்ணப்பத்திலிருந்து வேலை இடுகையிடல்"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "வேலை அறிவிப்பின் PDF இணைக்கப்பட்டது"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "வேலை அறிவிப்பின் PDF அகற்றப்பட்டது"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "முந்தைய பக்கம்"
 msgid "Previous week"
 msgstr "முந்தைய வாரம்"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "முன்பு மறக்கப்பட்டது"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "முதன்மை ரெஸ்யூம்"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "பதிப்பாளர்"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "என் சுயவிவரத்திலிருந்து தகவல்களை எடு"
 
@@ -5611,6 +5744,10 @@ msgstr "அவர்களிடம் கேட்க வேண்டிய க
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "கோரிக்கை வரம்பு எட்டப்பட்டது"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "மறக்கப்பட்ட இந்தத் தகவலை மீண்டும் சேர்: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "அகற்று"
 msgid "Remove password"
 msgstr "கடவுச்சொல்லை அகற்று"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "PDF-ஐ அகற்றவும்"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "படத்தை அகற்று"
@@ -5911,6 +6052,10 @@ msgstr "மாற்றவும்"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "ஐகான் எழுத்துருக்களை எளிய உரையாக மாற்றி, மீண்டும் ஏற்றுமதி செய்யவும்."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "PDF-ஐ மாற்றவும்"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "முடிவு"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "வாழ்க்கைக் குறிப்புகள்"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "சரிபார்த்துத் தொடரவும்"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "சரிபார்க்கவும்"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "சுயவிவரத் தகவல்களை மதிப்பாய்வு செய்"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "நேர்காணலைச் சேமி"
 msgid "Save job"
 msgstr "வேலையை காப்பாற்றுங்கள்"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "தேர்ந்தெடுத்த தகவல்களைச் சேமி"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "ஒவ்வொரு பக்கமும் நேராக இருக்கும் வகையில் கோப்பைச் சேமிக்கவும்."
@@ -6255,6 +6410,10 @@ msgstr "ஒவ்வொரு பக்கமும் நேராக இரு
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "ஒப்பிடுவதற்காக இந்த வேலை வாய்ப்பின் விதிமுறைகளைச் சேமிக்கவும். தொழில் வாழ்க்கை → வேலை வாய்ப்புகளில் திறக்கும்."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "இந்தத் தகவலைச் சேமி: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "கோப்புகளில் சேமிக்கப்பட்�
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "அறிவுத் தளத்தில் உண்மையாகச் சேமிக்கப்பட்டது"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "சேமித்தவை: {saved}. தவிர்த்தவை: {skipped}. ஏற்கெனவே உள்ள, திருத்திய அல்லது முடக்கிய தகவல்கள் மாறாது."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "சில வேலை விவரங்களைப் படிக்
 msgid "Some lines are stored out of reading order."
 msgstr "சில வரிகள் படிக்கும் வரிசைக்கு மாறாக சேமிக்கப்பட்டுள்ளன."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "சில ரெஸ்யூம் உரை விடுபட்டது; பிற தகவல்களை நீங்களே சேர்க்கவும்."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "சில அமைப்புகள் படங்களை தவறாகக் கையாளுகின்றன, சில நாடுகளில் புகைப்படங்கள் ஊக்கமளிக்கவில்லை."
@@ -6756,6 +6923,10 @@ msgstr "சில உரை சுழற்றப்பட்டுள்ளத�
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "வரிசைப்படுத்து"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "தேதியின்படி வரிசைப்படுத்து"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "இந்த ரெஸ்யூம் பூட்டப்பட்ட�
 msgid "This resume is long."
 msgstr "இந்த ரெஸ்யூம் நீளமானது."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "இந்தச் சுயவிவரம் இனி நடப்பில் இல்லை. ஒரு சுயவிவரத்தைத் தேர்ந்தெடுத்து மீண்டும் மதிப்பாய்வு செய்யவும்."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "இந்தச் சுயவிவரம் கடவுச்சொல்லால் பாதுகாக்கப்பட்டுள்ளது. கடவுச்சொல்லை உள்ளிட அதன் பொது இணைப்பை உலாவியில் திறக்கவும்."
@@ -7712,6 +7887,15 @@ msgstr "தட்டச்சு செய்த பெயர்"
 msgid "Typography"
 msgstr "எழுத்துரு வடிவமைப்பு"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "காப்பகத்திலிருந்து மீட்டெடு"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "“{0}” காப்பகத்திலிருந்து மீட்டெடுக்கப்பட்டது"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "எழுத்துரு வடிவமைப்பு"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

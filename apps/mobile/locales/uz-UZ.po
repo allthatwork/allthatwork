@@ -26,6 +26,13 @@ msgstr "· {0} vaqti"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” arxivlandi"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” chiqitdonga tashlandi"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” chiqitdonga tashlandi"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” endi asosiy rezyumengiz emas."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” allaqachon arxivda edi"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, server kaliti bilan"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} kun qoldi"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · {date} kuni arxivlangan"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} daq"
@@ -750,10 +766,6 @@ msgstr "natija qo‘shish"
 msgid "Add a result"
 msgstr "Natija qo'shing"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Avval rezyume qo‘shing."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "\"Education\" sarlavhali boʻlim qoʻshing. Koʻp tizimlarda ta'lim maydoni majburiy."
@@ -944,10 +956,6 @@ msgstr "{1} da {0} qo‘shildi"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Siz qo'shgansiz"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Rezyumengizdan faktlar qo‘shildi. Istalganini tahrirlashingiz yoki o‘chirishingiz mumkin."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Topshirish"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Bu kalitdan foydalanadigan ilovalar darhol ishlamay qoladi. Buni ortga qaytarib bo‘lmaydi; kerak bo‘lsa, yangi kalit yarating."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Arxiv"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Arxiv · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Rezyume yoki motivatsion xatni o‘chirmasdan olib qo‘yish uchun arxivlang. Hujjatni arxivdan chiqarmaguningizcha u shu yerda qoladi."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Arxivlangan hujjatlar yashiriladi va ulashilmaydi. Ularni arxivdan chiqarmaguningizcha ular shu yerda qoladi."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Ta'lim sohasi"
@@ -1249,6 +1277,10 @@ msgstr "ATS-xavfsiz"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Faqat ATS uchun moslari"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Ish e’loni PDF faylini biriktirish"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "{host} bilan bog‘lanib bo‘lmayapti"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "10 MB gacha fayl tanlang."
 msgid "Choose a PDF"
 msgstr "PDF tanlang"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "PDF faylni tanlang."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "10 MB gacha bo‘lgan PDF faylni tanlang."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "PDF, Word, JSON yoki LinkedIn ZIP faylini tanlang. Faylingiz saqlanadi."
@@ -1667,6 +1708,10 @@ msgstr "Boshqa faylni tanlang"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Boshqa PDF tanlash"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Boshqa rezyumeni tanlash"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "{0} lavozimi bo‘yicha ishlar qanday ketayotganini ayta olasizmi? Kerak
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Taqvimingizga qo‘shib bo‘lmadi. Suhbat sahifasidan qayta urining."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Hujjatni arxivlab bo‘lmadi. Qayta urinib ko‘ring."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "Ish e’loni PDF faylini biriktirib bo‘lmadi. Qayta urinib ko‘ring."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Dizaynni o'zgartirib bo'lmadi. Qayta urinib ko'ring."
@@ -2094,9 +2147,17 @@ msgstr "Faylni import qilib bo‘lmadi. Uning CSV ekanini tekshirib, qayta urini
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Fayl import qilinmadi. Faylingiz saqlanadi. Qayta urinib ko‘ring."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Arxivni yuklab bo‘lmadi. Qayta urinib ko‘ring."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Ulangan ilovalarni yuklab bo‘lmadi. Qayta urining."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Rezyume faktlarini yuklash yoki saqlash imkoni bo‘lmadi. Qayta urining."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Chiqindiga ko‘chirilmadi. Qayta urinib ko‘ring."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Hujjatni Chiqindiga o'tkazib bo'lmadi. Qayta urinib ko'ring."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Hujjatni Chiqindiga o‘tkazib bo‘lmadi. Agar qulflangan bo‘lsa, avval qulfini oching."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Fayl ochilmadi. Qayta urinib ko‘ring."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "Ish e’loni PDF faylini ochib bo‘lmadi. Qayta urinib ko‘ring."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Server bilan bog‘lanilmadi. Manzilni tekshirib, qayta urinib ko‘ring
 msgid "Couldn't read that file. Try again."
 msgstr "Bu faylni o'qib bo'lmadi. Qayta urinib ko'ring."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "{entries} dagi sanalarni o'qib bo'lmadi, shuning uchun ular oxirida qoladi. Sanalarini tuzating va qayta tartiblang."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Fayl o‘qilmadi. Faylingiz saqlanadi."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Bu ish e’lonini o‘qib bo‘lmadi. E’lon matnini joylang yoki tafsilotlarni kiriting."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Rezyumengizni o‘qib bo‘lmadi. Qayta urining."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Taqdim etishni yozib bo‘lmadi. Qayta urinib ko'ring."
@@ -2199,6 +2268,10 @@ msgstr "Taqdim etishni yozib bo‘lmadi. Qayta urinib ko'ring."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Qayta yozilmadi. Qoralama o‘zgarmadi."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "Ish e’loni PDF faylini olib tashlab bo‘lmadi. Qayta urinib ko‘ring."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Tiklanmadi. Qayta urinish uchun Chiqindini oching."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Hujjat tiklanmadi. Chiqindida qayta urinib ko‘ring."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Hujjatni tiklab bo'lmadi. Qayta urinib ko'ring."
@@ -2323,6 +2397,11 @@ msgstr "Yozuv matnga aylantirilmadi. Shu qurilmada saqlanadi."
 msgid "Couldn't turn off the link. Try again."
 msgstr "Havolani o'chirib bo'lmadi. Qayta urinib ko'ring."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Hujjatni arxivdan chiqarib bo‘lmadi. Qayta urinib ko‘ring."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Zaxira kodingizni tasdiqlab bo'lmadi. Kodni tekshiring va qayta urinib k
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Hisob yaratish"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Hujjatlar, arizalar va profilingizni yarating hamda o'zgartiring."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Avval Hujjatlarda rezyume yarating yoki import qiling."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Kashf qilish server administratori sozlagan veb-qidiruv ulanishidan foydalanadi."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Eksport qilinmoqda…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Fakt"
 
@@ -3302,6 +3388,10 @@ msgstr "Erkin shakl"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "“{0} · {1}” va Bilimdagi {2} ta faktdan · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "manba: “{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Bo‘limni yashirish"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Suratni yashirish"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Hujjat arxivdan chiqarilguncha yashiriladi va uni ulashish to‘xtatiladi"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Ish havolasi yoki ish e'lon matni"
 msgid "Job match"
 msgstr "Ish mosligi"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Ish e'loniga havola"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "O‘tish"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "{0} vaqtini saqlash"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Ish e’loni o‘zgartirilishi yoki olib tashlanishi ehtimoli uchun nusxasini saqlang"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Qulflangan"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Qulflangan. Rezyumedagi ··· orqali qulfni oching."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Hujjat qulflangan. Chiqindiga o‘tkazish uchun qulfini oching."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Chiqindiga ko‘chirish"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Chiqindiga o‘tkazish"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Hali eksport yo‘q · Avval eksport qiling"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Rezyumengizda faktlar topilmadi."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Mos faktlar yo‘q. Boshqa so‘z yoki turni sinab ko‘ring."
 
@@ -4785,6 +4888,10 @@ msgstr "Hali hikoyalar yo'q"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Hali voqea yo‘q · qo‘shing"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Mos parchalar topilmadi. Faktni qo‘lda qo‘shing yoki boshqa rezyumeni tanlang."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Mail da ochildi"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Bu qurilmada PDF fayllarni ochish imkoni yo‘q."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Faylni ochish"
@@ -5182,6 +5293,14 @@ msgstr "Yoki o'z so'zlaringiz bilan ..."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Tashkilot"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Asl ish e’loni biriktirildi"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "Asl ish e’loni PDF fayli"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Lavozim"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Ish e’loni"
@@ -5404,6 +5524,14 @@ msgstr "Tanlangan arizadagi e’lon"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "bog'langan ish arizasidan ish e'lonlari"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "Ish e’loni PDF fayli biriktirildi"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "Ish e’loni PDF fayli olib tashlandi"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Oldingi sahifa"
 msgid "Previous week"
 msgstr "Oldingi hafta"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Avval unutilgan"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Asosiy rezyume"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Nashriyotchi"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Rezyumemdan faktlarni olish"
 
@@ -5611,6 +5744,10 @@ msgstr "Ularga beriladigan savollar"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "So‘rov chegarasiga yetildi"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Bu unutilgan faktni qayta qo‘shish: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "O'chirish"
 msgid "Remove password"
 msgstr "Parolni olib tashlash"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "PDF faylni olib tashlash"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Fotosuratni o'chirish"
@@ -5911,6 +6052,10 @@ msgstr "O'zgartiring"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Belgi shriftlarini oddiy matn bilan almashtiring, soʻng qayta eksport qiling."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "PDF faylni almashtirish"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Natija"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Rezyumelar"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Tekshirish va davom etish"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Tekshirish"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Rezyume faktlarini ko‘rib chiqish"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Intervyuni saqlash"
 msgid "Save job"
 msgstr "Ishni saqlash"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Tanlangan faktlarni saqlash"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Faylni barcha sahifalar toʻgʻri holatda boʻlgan holda saqlang."
@@ -6255,6 +6410,10 @@ msgstr "Faylni barcha sahifalar toʻgʻri holatda boʻlgan holda saqlang."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Taqqoslash uchun bu taklif shartlarini saqlang. Karyera → Takliflar bo‘limida ochiladi."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Bu faktni saqlash: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Fayllarga saqlandi"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Bilimlarga fakt sifatida saqlandi"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Saqlandi: {saved}. O‘tkazib yuborildi: {skipped}. Mavjud, tuzatilgan yoki o‘chirilgan faktlar o‘zgarishsiz qoladi."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Ba'zi ish tafsilotlarini o'qib bo'lmadi. Lavozim va kompaniyani to'ldiri
 msgid "Some lines are stored out of reading order."
 msgstr "Ba'zi qatorlar oʻqish tartibidan tashqarida saqlangan."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Rezyume matnining bir qismi kiritilmadi; boshqa faktlarni o'zingiz qo'shing."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Ba'zi tizimlar tasvirlarni noto'g'ri boshqaradi va ba'zi mamlakatlarda fotosuratlar tavsiya etilmaydi."
@@ -6756,6 +6923,10 @@ msgstr "Ba'zi matnlar aylantirilgan."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Saralash"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Sana bo'yicha saralash"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Bu rezyume qulflangan. O'zgartirish kiritish uchun uni qulfdan chiqaring
 msgid "This resume is long."
 msgstr "Bu rezyume uzun."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Bu rezyume endi dolzarb emas. Rezyumeni tanlang va uni qayta ko‘rib chiqing."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Bu rezyume parol bilan himoyalangan. Parolni kiritish uchun ochiq havolasini brauzerda oching."
@@ -7712,6 +7887,15 @@ msgstr "Yozilgan ism"
 msgid "Typography"
 msgstr "Tipografiya"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Arxivdan chiqarish"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "“{0}” arxivdan chiqarildi"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Tipografiya"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

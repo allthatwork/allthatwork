@@ -1,8 +1,11 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { createHash } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, notLike, sql } from "drizzle-orm";
 import * as schema from "@reactive-resume/db/schema";
 import { careerWorkspaceSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
+
+/** Source keys of the content-free history rows a re-added forgotten fact leaves behind (career service). */
+export const retiredFactKey = "readded:";
 
 /**
  * The account's own facts among those workspace answers cite. Answers are a draft the client saves, so a saved item
@@ -14,7 +17,13 @@ export async function ownedFactIds(reader: DbOrTx, userId: string, answers: { fa
 	const rows = await reader
 		.select({ id: schema.careerFact.id })
 		.from(schema.careerFact)
-		.where(and(eq(schema.careerFact.userId, userId), inArray(schema.careerFact.id, ids)));
+		.where(
+			and(
+				eq(schema.careerFact.userId, userId),
+				inArray(schema.careerFact.id, ids),
+				notLike(schema.careerFact.sourceKey, `${retiredFactKey}%`),
+			),
+		);
 	const owned = new Set(rows.map((row) => row.id));
 	return ids.filter((id) => owned.has(id));
 }

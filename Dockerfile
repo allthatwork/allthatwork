@@ -2,7 +2,7 @@
 
 # Base image only; pnpm self-manages to the `packageManager` version in package.json.
 ARG PNPM_VERSION=12.14.0
-ARG NODE_VERSION=24
+ARG NODE_VERSION=26
 ARG TURBO_VERSION=2.11.9
 
 FROM ghcr.io/pnpm/pnpm:${PNPM_VERSION} AS base
@@ -28,8 +28,6 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
     pnpm install --frozen-lockfile
 
 COPY --from=pruner /app/out/full/ ./
-# The server build bundles the published agent skills, which live outside any workspace package and so outside the prune.
-COPY --from=pruner /app/plugins/reactive-resume/skills ./plugins/reactive-resume/skills
 # The fork commit shown beside the version (Settings, homepage footer); pass --build-arg APP_COMMIT=$(git rev-parse --short=9 HEAD).
 ARG APP_COMMIT=""
 # Turbo hashes these root files as a checkout has them; prune rewrites package.json and leaves the rest out.

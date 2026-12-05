@@ -43,6 +43,7 @@ it("builds font-src with the application and configured mirror origins", () => {
 describe("web app fallback classification", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		mocks.env.APP_URL = "https://rxresu.me";
 		vi.mocked(fs.readFile).mockResolvedValue("<html>app</html>");
 	});
 

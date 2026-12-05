@@ -40,12 +40,13 @@ const resumeSchema = createSelectSchema(schema.resume, {
 	createdAt: z.date().describe("The date and time the resume was created."),
 	updatedAt: z.date().describe("The date and time the resume was last updated."),
 })
-	// Trash and automatic naming and addresses stay internal to the documents API. getById exposes the application link
-	// explicitly because the editor uses it to select the application a tailored copy belongs to. Whether the owner
-	// chose the address only decides what going public does, so it stays internal too.
+	// Trash, Archive and automatic naming and addresses stay internal to the documents API. getById exposes the
+	// application link explicitly because the editor uses it to select the application a tailored copy belongs to.
+	// Whether the owner chose the address only decides what going public does, so it stays internal too.
 	.omit({
 		applicationId: true,
 		trashedAt: true,
+		archivedAt: true,
 		autoName: true,
 		autoSlug: true,
 		slugChosen: true,

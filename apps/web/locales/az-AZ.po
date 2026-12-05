@@ -53,6 +53,11 @@ msgstr ", iştirakçılar: {0}"
 msgid "“{0}”"
 msgstr "“{0}”"
 
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” arxivə köçürüldü"
+
 #. placeholder {0}: link.resumeName
 #. placeholder {1}: date(link.createdAt)
 #. placeholder {2}: statusLabel(link.status)
@@ -90,6 +95,11 @@ msgstr "“{0}” artıq əsas CV-niz olmayacaq."
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” unlocked"
 msgstr "“{0}” kilidi açıldı"
+
+#. placeholder {0}: isolate(document.name)
+#: src/features/documents/document-actions.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” artıq arxivdə idi"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "“{highlightTerm}”"
@@ -224,6 +234,11 @@ msgstr "{0, plural, one {# müraciət yeniləndi} other {# müraciət yeniləndi
 msgid "{0, plural, one {# application} other {# applications}}"
 msgstr "{0, plural, one {# müraciət} other {# müraciət}}"
 
+#. placeholder {0}: moved.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# archived} other {# archived}}"
+msgstr "{0, plural, one {# sənəd arxivə köçürüldü} other {# sənəd arxivə köçürüldü}}"
+
 #. placeholder {0}: output.skipped.length
 #: src/features/assistant/conversation.tsx
 msgid "{0, plural, one {# change couldn't be prepared. Save your latest changes and ask again, or open Write to edit it directly.} other {# changes couldn't be prepared. Save your latest changes and ask again, or open Write to edit them directly.}}"
@@ -296,6 +311,11 @@ msgstr "{0, plural, one {# gün} other {# gün}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {# document deleted forever} other {# documents deleted forever}}"
 msgstr "{0, plural, one {# sənəd həmişəlik silindi} other {# sənəd həmişəlik silindi}}"
+
+#. placeholder {0}: back.count
+#: src/features/documents/document-actions.tsx
+msgid "{0, plural, one {# document unarchived} other {# documents unarchived}}"
+msgstr "{0, plural, one {# sənəd arxivdən çıxarıldı} other {# sənəd arxivdən çıxarıldı}}"
 
 #. placeholder {0}: totals.documents
 #: src/features/trash/trash-page.tsx
@@ -646,8 +666,8 @@ msgstr "{0, plural, one {# gün üçün} other {# günlər üçün}}"
 
 #. placeholder {0}: drafts.length
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "{0, plural, one {Found # fact you don't have yet} other {Found # facts you don't have yet}}"
-msgstr "{0, plural, one {Sizdə hələ olmayan # fakt tapıldı} other {Sizdə hələ olmayan # fakt tapıldı}}"
+msgid "{0, plural, one {Found # resume excerpt} other {Found # resume excerpts}}"
+msgstr "{0, plural, one {# CV çıxarışı tapıldı} other {# CV çıxarışı tapıldı}}"
 
 #. placeholder {0}: parsed.requirements.length
 #: src/features/applications/components/add-application-dialog.tsx
@@ -1354,6 +1374,14 @@ msgstr "{0} cavabdan {answerCount} yazılıb"
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
 msgstr ""
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {# document} other {# documents}}"
+msgstr "{archiveCount, plural, one {# sənəd} other {# sənəd}}"
+
+#: src/features/documents/documents-page.tsx
+msgid "{archiveCount, plural, one {Archive has # document.} other {Archive has # documents.}}"
+msgstr "{archiveCount, plural, one {Arxivdə # sənəd var.} other {Arxivdə # sənəd var.}}"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ask}. It currently runs to {count} pages."
@@ -2080,6 +2108,10 @@ msgstr "{sections, plural, one {# bölməsi} other {# bölmələri}}"
 msgid "{sent} sent {0}"
 msgstr "{sent} göndərildi: {0}"
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "{share} of the screen"
+msgstr "Ekranın {share}"
+
 #: src/features/career/workspace/questions.tsx
 msgid "{shared, plural, one {Also asked on # other application. Answering here answers it there too.} other {Also asked on # other applications. Answering here answers them too.}}"
 msgstr ""
@@ -2166,6 +2198,10 @@ msgstr "{title} aktivdir"
 #: src/features/career/today.tsx
 msgid "{title} is on · next {0}"
 msgstr "{title} aktivdir · növbəti {0}"
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "{title} moved to {place}"
+msgstr "{title} buraya keçirildi: {place}"
 
 #. placeholder {0}: i18n.number(rows.length)
 #: src/features/resume/editor/write/outline.tsx
@@ -4209,25 +4245,58 @@ msgstr "Daxil olaraq icazə verdiyiniz tətbiqlər. Bağlantını kəsmək onlar
 msgid "Arabic"
 msgstr "Ərəb"
 
+#: src/features/archive/archive-page.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/command-palette/pages/navigation.tsx
+#: src/features/documents/document-actions.tsx
+#: src/features/documents/documents-page.tsx
+#: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/archive.tsx
 msgid "Archive"
-msgstr ""
+msgstr "Arxiv"
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "CV və ya müşayiət məktubunu silmədən kənara qoymaq üçün arxivə köçürün. Sənəd arxivdən çıxarılana qədər burada qalacaq."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archive is empty"
+msgstr "Arxiv boşdur"
 
 #: src/features/career/knowledge/review.tsx
 msgid "Archive this one"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
+#: src/features/command-palette/pages/navigation.tsx
 msgid "Archived"
-msgstr ""
+msgstr "Arxivdə"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Archived (closes it)"
 msgstr "Arxivləşdi (bağlayır)"
 
+#. placeholder {0}: i18n.date(item.archivedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
+msgid "Archived {0}"
+msgstr "Arxivə köçürülüb: {0}"
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Archived {archived} of {0}."
+msgstr "{0} sənəddən {archived}-i arxivə köçürüldü."
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Archived {archivedCount}"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Arxivdəki sənədlər gizlədilir və paylaşılmır. Siz onları arxivdən çıxarana qədər burada qalırlar."
+
+#: src/features/archive/archive-page.tsx
+msgid "Archived today"
+msgstr "Bu gün arxivə köçürülüb"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "archived, never sent"
@@ -4244,6 +4313,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "Area of study"
 msgstr "Təhsil sahəsi"
+
+#: src/libs/locale.ts
+msgid "Armenian"
+msgstr "Erməni"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 msgid "Arrange its sections…"
@@ -4450,6 +4523,10 @@ msgstr "Əvəzinə fayl əlavə edin"
 #: src/features/applications/components/detail/sent-documents.tsx
 msgid "Attach a resume file (PDF, up to 10 MB)"
 msgstr "CV faylı əlavə et (PDF, 10 MB-a qədər)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Attach the posting PDF (up to 10 MB)"
+msgstr "İş elanının PDF faylını əlavə edin (10 MB-a qədər)"
 
 #: src/features/assistant/chat.ts
 msgid "Attach up to 10 files per message."
@@ -5448,6 +5525,7 @@ msgstr "Oxunanları yoxlayın. CV yarat seçilənə qədər heç nə yaradılmı
 msgid "Check whether software can read your resume PDF. Runs entirely in your browser, so your file is never uploaded."
 msgstr "Proqramın PDF rezyumenizi oxuyub-oxuya bilməyəcəyini yoxlayın. Tamamilə brauzerinizdə işləyir, ona görə də faylınız heç vaxt yüklənmir."
 
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Check your connection and try again."
 msgstr "Bağlantınızı yoxlayın və yenidən cəhd edin."
@@ -6699,6 +6777,14 @@ msgstr "Keçid açarını əlavə etmək mümkün olmadı. Yenidən cəhd edin."
 msgid "Couldn't archive that fact. Try again."
 msgstr ""
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Sənədi arxivə köçürmək mümkün olmadı. Yenidən cəhd edin."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't archive the selected documents. Try again."
+msgstr "Seçilmiş sənədləri arxivə köçürmək mümkün olmadı. Yenidən cəhd edin."
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't attach the file. Try again."
@@ -6798,9 +6884,13 @@ msgstr "CV-ni köçürmək mümkün olmadı. Yenidən cəhd edin."
 msgid "Couldn't copy the transcript. Try again."
 msgstr "Transkripti kopyalamaq mümkün olmadı. Yenidən cəhd edin."
 
+#: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
+#: src/features/resume/stylesheet/toolbar.tsx
+#: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/ai/api-keys.tsx
 msgid "Couldn't copy to the clipboard. Try again."
 msgstr "Mübadilə buferinə kopyalamaq mümkün olmadı. Yenidən cəhd edin."
@@ -6939,6 +7029,10 @@ msgstr "AI bağlantılarını yükləmək mümkün olmadı. Saxlanılmış bağl
 #: src/features/settings/ai/next-steps.tsx
 msgid "Couldn't load applications. Try again."
 msgstr "Müraciətləri yükləmək mümkün olmadı. Yenidən cəhd edin."
+
+#: src/features/archive/archive-page.tsx
+msgid "Couldn't load Archive"
+msgstr "Arxivi yükləmək mümkün olmadı"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't load connected applications. Refresh the page to try again."
@@ -7534,6 +7628,18 @@ msgstr "İki addımlı doğrulamanı yandırmaq mümkün olmadı. Parolunuzu yox
 msgid "Couldn't turn the connection on or off. Try again."
 msgstr "Bağlantını aktiv və ya deaktiv etmək mümkün olmadı. Yenidən cəhd edin."
 
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Sənədi arxivdən çıxarmaq mümkün olmadı. Yenidən cəhd edin."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive the selected documents. Try again."
+msgstr "Seçilmiş sənədləri arxivdən çıxarmaq mümkün olmadı. Yenidən cəhd edin."
+
+#: src/features/documents/document-actions.tsx
+msgid "Couldn't unarchive them. Try again."
+msgstr "Sənədləri arxivdən çıxarmaq mümkün olmadı. Yenidən cəhd edin."
+
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
 msgstr "Bunu geri qaytarmaq mümkün olmadı. Yenidən cəhd edin."
@@ -7705,11 +7811,15 @@ msgid "Cover letter · kept as sent"
 msgstr "Müşayiət məktubu · göndərildiyi kimi saxlanılıb"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · last edited {0}"
 msgstr "Müşayiət məktubu · son redaktə: {0}"
 
+#. placeholder {0}: writtenFor(item)
 #. placeholder {0}: writtenFor(item.document)
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Cover letter · written for {0}"
 msgstr "Müşayiət məktubu · kimin üçün yazılıb: {0}"
@@ -8365,6 +8475,10 @@ msgstr "Təsvir"
 msgid "Description of role {0}"
 msgstr "{0} rolunun təsviri"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Deselect new facts"
+msgstr "Yeni faktların seçimini ləğv et"
+
 #: src/features/homepage/design.tsx
 #: src/features/homepage/header.tsx
 #: src/libs/resume/section.tsx
@@ -8844,6 +8958,10 @@ msgstr ""
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Drag to reposition and use the slider to zoom before uploading."
 msgstr "Yükləməzdən əvvəl yenidən yerləşdirmək üçün sürüşdürün və böyütmək üçün sürgüdən istifadə edin."
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Drag to resize. Double-click to reset."
+msgstr "Ölçünü dəyişmək üçün sürüşdürün. Sıfırlamaq üçün iki dəfə klikləyin."
 
 #: src/features/documents/import/import-page.tsx
 msgid "Drop a file here"
@@ -12024,6 +12142,10 @@ msgstr ""
 msgid "Keep a copy and reload"
 msgstr "Nüsxəsini saxla və yenidən yüklə"
 
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Keep a copy of the posting in case it changes or is taken down."
+msgstr "İş elanı dəyişdirilərsə və ya silinərsə, nüsxəsi sizdə qalsın."
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
 msgstr "Yalnız bir ünvan saxlayın ki, proqram hansından istifadə edəcəyini təxmin etməli olmasın."
@@ -13767,6 +13889,7 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #. placeholder {0}: provider.label
+#: src/features/archive/archive-page.tsx
 #: src/features/settings/ai/providers.tsx
 #: src/features/trash/trash-page.tsx
 msgid "More for {0}"
@@ -13950,6 +14073,7 @@ msgstr "Yan panelə köçür"
 #: src/features/applications/components/application-actions-menu.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/list-view.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -14161,6 +14285,10 @@ msgstr "Dar"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "narrow margins"
 msgstr "dar kənarlar"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Narrower"
+msgstr "Daralt"
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
@@ -14913,6 +15041,10 @@ msgstr "Heç bir seçilmiş sənəd silinmədi. Nə qaldığını görmək üç�
 msgid "No selected documents were restored. Refresh to see what remains."
 msgstr "Heç bir seçilmiş sənəd bərpa edilmədi. Nə qaldığını görmək üçün yeniləyin."
 
+#: src/features/documents/document-actions.tsx
+msgid "No selected documents were unarchived. Refresh to see what remains."
+msgstr "Seçilmiş sənədlərin heç biri arxivdən çıxarılmadı. Hansı sənədlərin qaldığını görmək üçün səhifəni yeniləyin."
+
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
 msgstr "Bacarıqlar bölməsi tapılmadı."
@@ -15451,9 +15583,17 @@ msgstr "Təklif ediləcək heç nə yoxdur."
 msgid "Nothing to undo: it was already restored or deleted."
 msgstr "Geri alınacaq heç nə yoxdur: onsuz da bərpa edilib və ya silinib."
 
+#: src/features/documents/document-actions.tsx
+msgid "Nothing to undo: it was already unarchived or moved."
+msgstr "Geri alınacaq əməliyyat yoxdur: sənəd artıq arxivdən çıxarılıb və ya başqa yerə köçürülüb."
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Nothing was applied; the edits are still waiting."
 msgstr "Heç nə tətbiq edilmədi; redaktələr hələ gözləyir."
+
+#: src/features/documents/document-actions.tsx
+msgid "Nothing was archived. Refresh to see what remains."
+msgstr "Heç bir sənəd arxivə köçürülmədi. Hansı sənədlərin qaldığını görmək üçün səhifəni yeniləyin."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing was heard. Try again, or type your answer."
@@ -16180,6 +16320,14 @@ msgstr "Təşkil et"
 #: src/libs/theme.ts
 msgid "Original"
 msgstr "Orijinal"
+
+#: src/features/applications/components/posting-dialog.tsx
+msgid "Original posting (PDF)"
+msgstr "Orijinal iş elanı (PDF)"
+
+#: src/features/applications/components/application-form-sheet.tsx
+msgid "Original posting PDF"
+msgstr "Orijinal iş elanının PDF faylı"
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/editor/write/rich-text-editor.tsx
@@ -17224,6 +17372,10 @@ msgstr "Əvvəlki şablon"
 msgid "Previous version"
 msgstr "Əvvəlki versiya"
 
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Əvvəllər unudulmuş"
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
 msgid "Primary color"
 msgstr "Əsas rəng"
@@ -17626,6 +17778,11 @@ msgstr "İcra edildi: {0} · bu müsahibə üçün tamamlandı"
 #: src/features/career/career-page.tsx
 msgid "Ranks follow-ups and deadlines"
 msgstr "Yenidən əlaqələri və son tarixləri sıralayır"
+
+#. placeholder {0}: item.text
+#: src/features/career/knowledge/resume-facts.tsx
+msgid "Re-add this forgotten fact: {0}"
+msgstr "Bu unudulmuş faktı yenidən əlavə et: {0}"
 
 #: src/features/ats-checker/messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -18679,6 +18836,10 @@ msgstr "Parolu sıfırla"
 msgid "Reset to defaults"
 msgstr ""
 
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Reset width"
+msgstr "Genişliyi sıfırla"
+
 #. Email preview text. appName: the app's name
 #: src/features/auth/email-text.ts
 msgid "Reset your {appName} password"
@@ -18700,6 +18861,10 @@ msgstr "Parolunuz sıfırlanır…"
 #: src/features/applications/components/list-view.tsx
 msgid "Resize {label}"
 msgstr ""
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Resize panel"
+msgstr "Panelin ölçüsünü dəyiş"
 
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -18851,6 +19016,8 @@ msgid "Resume · kept as sent"
 msgstr "CV · göndərildiyi kimi saxlanılıb"
 
 #. placeholder {0}: i18n.date(item.document.editedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: i18n.date(item.editedAt, { day: "numeric", month: "short" })
+#: src/features/archive/archive-page.tsx
 #: src/features/trash/trash-page.tsx
 msgid "Resume · last edited {0}"
 msgstr "CV · son redaktə: {0}"
@@ -20275,6 +20442,7 @@ msgstr "Seçin"
 #. placeholder {0}: document.name
 #. placeholder {0}: item.name
 #. placeholder {0}: row.role
+#: src/features/archive/archive-page.tsx
 #: src/features/career/today.tsx
 #: src/features/documents/document-card.tsx
 #: src/features/trash/trash-page.tsx
@@ -20290,10 +20458,6 @@ msgstr "{1}-da {0} seçin"
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "Şrift seçin…"
-
-#: src/features/career/knowledge/resume-facts.tsx
-msgid "Select all"
-msgstr "Hamısını seç"
 
 #: src/components/calm/selection-bar.tsx
 msgid "Select all {total}"
@@ -20316,8 +20480,8 @@ msgid "Select new and matched contacts"
 msgstr ""
 
 #: src/features/career/knowledge/resume-facts.tsx
-msgid "Select none"
-msgstr "Heç birini seçmə"
+msgid "Select new facts"
+msgstr "Yeni faktları seç"
 
 #: src/features/documents/documents-page.tsx
 msgid "Select this page"
@@ -20338,6 +20502,10 @@ msgstr ""
 #: src/features/documents/documents-page.tsx
 msgid "Selected documents"
 msgstr "Seçilmiş sənədlər"
+
+#: src/features/archive/archive-page.tsx
+msgid "Selected in Archive"
+msgstr "Arxivdə seçilənlər"
 
 #: src/features/trash/trash-page.tsx
 msgid "Selected in Trash"
@@ -22679,6 +22847,11 @@ msgstr "İşəgötürən o vaxtdan elanı dəyişmiş ola bilər."
 msgid "The end date is before the start date. Check both dates."
 msgstr "Bitmə tarixi başlama tarixindən əvvəldir. Hər iki tarixi yoxlayın."
 
+#. placeholder {0}: groupName(line.above, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the end of {0}"
+msgstr "{0} sonu"
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The exported PDF"
 msgstr "İxrac edilmiş PDF"
@@ -22778,6 +22951,10 @@ msgstr "əlaqələndirilmiş CV"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "The longer one says almost everything the shorter one does · {percent}%"
 msgstr ""
+
+#: src/features/resume/editor/write/outline.tsx
+msgid "the main column"
+msgstr "əsas sütun"
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23031,6 +23208,11 @@ msgstr "Xidmət API açarını rədd etdi. Açarı yoxlayın və yenidən saxlay
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "Xidmətin kvotası bitib. Xidmətdəki planınızı yoxlayın və ya sonra yenidən cəhd edin."
+
+#. placeholder {0}: groupName(line.below, multiPage, twoColumns)
+#: src/features/resume/editor/write/outline.tsx
+msgid "the start of {0}"
+msgstr "{0} başlanğıcı"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The steps marked done were imported. Nothing from the failed step was saved."
@@ -24012,6 +24194,7 @@ msgid "Try a sample"
 msgstr "Nümunəni sınayın"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/archive/archive-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
@@ -24292,6 +24475,20 @@ msgstr "Ukrayn"
 #: src/features/settings/ai/reasoning.tsx
 msgid "Ultra"
 msgstr ""
+
+#: src/features/archive/archive-page.tsx
+msgid "Unarchive"
+msgstr "Arxivdən çıxar"
+
+#. placeholder {0}: i18n.number(moved.count)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}."
+msgstr "{0} sənəddən {unarchived}-i arxivdən çıxarıldı."
+
+#. placeholder {0}: i18n.number(documents.length)
+#: src/features/documents/document-actions.tsx
+msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
+msgstr "{0} sənəddən {unarchived}-i arxivdən çıxarıldı. Səhifəni yeniləyin və arxivdə qalanları çıxarmağa yenidən cəhd edin."
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
@@ -25757,6 +25954,10 @@ msgstr "Geniş"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "wide margins"
 msgstr "geniş kənarlar"
+
+#: src/features/resume/editor/chrome/shell.tsx
+msgid "Wider"
+msgstr "Genişlət"
 
 #: src/features/resume/editor/design/template-group.tsx
 msgid "Width"

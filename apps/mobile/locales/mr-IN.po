@@ -26,6 +26,13 @@ msgstr "· {0} वेळ"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” संग्रहात हलवले"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” कचऱ्यात हलवले"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” कचऱ्यात हलवले"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” आता तुमचा प्राथमिक रेझ्युमे राहणार नाही."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” आधीच संग्रहात होते"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, सर्व्हरच्या कीसह"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} दिवस बाकी"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · संग्रहात हलवण्याची तारीख: {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} मि."
@@ -750,10 +766,6 @@ msgstr "परिणाम जोडा"
 msgid "Add a result"
 msgstr "एक परिणाम जोडा"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "आधी रेझ्युमे जोडा."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "\"Education\" शीर्षक असलेला विभाग जोडा. अनेक प्रणालींमध्ये शिक्षण हे आवश्यक फील्ड असते."
@@ -944,10 +956,6 @@ msgstr "{1} वर {0} जोडले"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "तुम्ही जोडलेले"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "तुमच्या रेझ्युमेतील तथ्ये जोडली. हवी ती संपादित करा किंवा हटवा."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "अर्ज करा"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "ही वापरणारे ॲप्स लगेच काम करणे थांबवतील. ही कृती पूर्ववत करता येणार नाही; गरज असल्यास नवीन की तयार करा."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "संग्रह"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "संग्रह · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "रेझ्युमे किंवा कव्हर लेटर न हटवता बाजूला ठेवण्यासाठी संग्रहात हलवा. तुम्ही ते संग्रहातून बाहेर काढेपर्यंत ते इथेच राहील."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "संग्रहित कागदपत्रे लपवली जातात आणि शेअर केली जात नाहीत. तुम्ही ती संग्रहातून बाहेर काढेपर्यंत ती इथेच राहतात."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "अभ्यासाचे क्षेत्र"
@@ -1249,6 +1277,10 @@ msgstr "ATS-सुरक्षित"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "फक्त ATS-सुसंगत"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "जॉब पोस्टिंगची PDF जोडा"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "{host} शी संपर्क झाला नाही"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "10 MB पर्यंतची फाइल निवडा."
 msgid "Choose a PDF"
 msgstr "PDF निवडा"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "PDF फाइल निवडा."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "10 MB पर्यंतची PDF निवडा."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "PDF, Word, JSON किंवा LinkedIn ZIP निवडा. फाइल सुरक्षित राहील."
@@ -1667,6 +1708,10 @@ msgstr "दुसरी फाईल निवडा"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "दुसरा PDF निवडा"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "दुसरा रेझ्युमे निवडा"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "{0} पदाबद्दलची सद्यस्थिती कळ
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "कॅलेंडरमध्ये जोडता आले नाही. मुलाखतीतून पुन्हा प्रयत्न करा."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "कागदपत्र संग्रहात हलवता आले नाही. पुन्हा प्रयत्न करा."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "जॉब पोस्टिंगची PDF जोडता आली नाही. पुन्हा प्रयत्न करा."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "डिझाइन बदलू शकलो नाही. पुन्हा प्रयत्न करा."
@@ -2094,9 +2147,17 @@ msgstr "फाइल आयात करता आली नाही. ती CS
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "फाइल आयात झाली नाही. फाइल सुरक्षित आहे. पुन्हा प्रयत्न करा."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "संग्रह लोड करता आला नाही. पुन्हा प्रयत्न करा."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "जोडलेली ॲप्स लोड करता आली नाहीत. पुन्हा प्रयत्न करा."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "रेझ्युमेतील तथ्ये लोड किंवा जतन करता आली नाहीत. पुन्हा प्रयत्न करा."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "कचऱ्यात हलवले नाही. पुन्हा �
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "दस्तऐवज कचऱ्यात हलवता आला नाही. पुन्हा प्रयत्न करा."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "कागदपत्र कचऱ्यात हलवता आले नाही. ते कुलूपबंद असल्यास आधी कुलूप उघडा."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "ती फाइल उघडली नाही. पुन्हा प्रयत्न करा."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "जॉब पोस्टिंगची PDF उघडता आली नाही. पुन्हा प्रयत्न करा."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "सर्व्हरशी संपर्क झाला नाही
 msgid "Couldn't read that file. Try again."
 msgstr "ती फाइल वाचता आली नाही. पुन्हा प्रयत्न करा."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "{entries} वरील तारखा वाचता आल्या नाहीत, म्हणून त्या शेवटी राहतात. त्यांच्या तारखा दुरुस्त करा आणि पुन्हा क्रमवार लावा."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "फाइल वाचता आली नाही. ती सुरक
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "ही नोकरीची जाहिरात वाचता आली नाही. जाहिरातीचा मजकूर पेस्ट करा किंवा तपशील भरा."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "तुमचा रेझ्युमे वाचता आला नाही. पुन्हा प्रयत्न करा."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "सबमिशन रेकॉर्ड करू शकलो नाही. पुन्हा प्रयत्न करा."
@@ -2199,6 +2268,10 @@ msgstr "सबमिशन रेकॉर्ड करू शकलो ना�
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "मसुदा पुन्हा लिहिता आला नाही. मूळ मसुदा तसाच आहे."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "जॉब पोस्टिंगची PDF काढता आली नाही. पुन्हा प्रयत्न करा."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "पुनर्संचयित झाले नाही. पुन�
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "दस्तऐवज परत आला नाही. कचऱ्यात पुन्हा प्रयत्न करा."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "दस्तऐवज पुनर्संचयित करता आला नाही. पुन्हा प्रयत्न करा."
@@ -2323,6 +2397,11 @@ msgstr "ध्वनिमुद्रणाचे लिप्यंतरण �
 msgid "Couldn't turn off the link. Try again."
 msgstr "हा दुवा बंद करता आला नाही. पुन्हा प्रयत्न करा."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "कागदपत्र संग्रहातून बाहेर काढता आले नाही. पुन्हा प्रयत्न करा."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "तुमचा बॅकअप कोड पडताळता आल�
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "खाते तयार करा"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "कागदपत्रे, अर्ज आणि तुमची प्रोफाईल तयार करा आणि बदला."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "प्रथम दस्तऐवजांमध्ये रेझ्युमे तयार करा किंवा आयात करा."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,10 +2734,11 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "सर्व्हर प्रशासकाने ठरवलेली वेब-शोध जोडणी वापरते."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
-msgstr "बरखास्त करा"
+msgstr "बंद करा"
 
 #: src/features/builder/menu/menu-screen.tsx
 msgid "Document"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "निर्यात होत आहे…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "वस्तुस्थिती"
 
@@ -3302,6 +3388,10 @@ msgstr "मुक्त-स्वरूप"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "“{0} · {1}” व ज्ञानसंग्रहातील {2} तथ्यांवरून · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "“{quote}” मधून"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "विभाग लपवा"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "फोटो लपवा"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "कागदपत्र संग्रहातून बाहेर काढेपर्यंत ते लपवले जाते आणि त्याचे शेअरिंग थांबते"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "जॉब लिंक किंवा जॉब पोस्टिं�
 msgid "Job match"
 msgstr "नोकरी जुळली"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "जॉब पोस्टिंग लिंक"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "इथे जा"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "{0} ची वेळ ठेवा"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "बदलल्यास किंवा काढून टाकल्यास वापरण्यासाठी एक प्रत जतन करा"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "कुलूपबंद"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "लॉक आहे. रेझ्युमेवरील ··· मधून अनलॉक करा."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "कागदपत्र कुलूपबंद आहे. ते कचऱ्यात हलवण्यासाठी कुलूप उघडा."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "कचऱ्यात हलवा"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "कचरा मध्ये हलवा"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "निर्यात नाही · आधी निर्यात करा"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "तुमच्या रेझ्युमेत तथ्ये सापडली नाहीत."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "जुळणारी तथ्ये नाहीत. दुसरा शब्द किंवा प्रकार वापरा."
 
@@ -4785,6 +4888,10 @@ msgstr "अद्याप कथा नाहीत"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "अनुभवकथा नाही · जोडा"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "समर्थित उतारे सापडले नाहीत. तथ्य स्वतः जोडा किंवा दुसरा रेझ्युमे निवडा."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "मेलमध्ये उघडले"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "या डिव्हाइसवर PDF उघडता येत नाहीत."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "फाइल उघडत आहे"
@@ -5182,6 +5293,14 @@ msgstr "किंवा तुमच्याच शब्दात..."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "संघटना"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "मूळ जॉब पोस्टिंग जोडली"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "मूळ जॉब पोस्टिंगची PDF"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "पद"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "जॉब पोस्टिंग"
@@ -5404,6 +5524,14 @@ msgstr "निवडलेल्या अर्जातील जाहिर�
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "लिंक केलेल्या नोकरीच्या अर्जावरून जॉब पोस्टिंग"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "जॉब पोस्टिंगची PDF जोडली"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "जॉब पोस्टिंगची PDF काढली"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "मागील पान"
 msgid "Previous week"
 msgstr "मागचा आठवडा"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "आधी विसरलेले"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "प्राथमिक रेझ्युमे"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "प्रकाशक"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "माझ्या रेझ्युमेमधून तथ्ये घ्या"
 
@@ -5611,6 +5744,10 @@ msgstr "त्यांना विचारायचे प्रश्न"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "विनंती मर्यादा गाठली"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "हे विसरलेले तथ्य पुन्हा जोडा: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "काढा"
 msgid "Remove password"
 msgstr "पासवर्ड काढा"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "PDF काढा"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "फोटो काढा"
@@ -5911,6 +6052,10 @@ msgstr "बदला"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "आयकॉन फाँट्सऐवजी साधा मजकूर वापरा, नंतर पुन्हा निर्यात करा."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "PDF बदला"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "परिणाम"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "रेझ्युमे"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "तपासून पुढे चला"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "ते तपासा"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "रेझ्युमेतील तथ्यांचे पुनरावलोकन करा"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "मुलाखत जतन करा"
 msgid "Save job"
 msgstr "नोकरी वाचवा"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "निवडलेली तथ्ये जतन करा"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "प्रत्येक पान सरळ ठेवून फाइल सेव्ह करा."
@@ -6255,6 +6410,10 @@ msgstr "प्रत्येक पान सरळ ठेवून फाइ�
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "तुलनेसाठी या ऑफरच्या अटी जतन करा. करिअर → ऑफरमध्ये उघडते."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "हे तथ्य जतन करा: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "फाइल्समध्ये जतन केले"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "तथ्य म्हणून ज्ञानसंग्रहात जतन केले"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "जतन केले: {saved}. वगळले: {skipped}. विद्यमान, दुरुस्त केलेली किंवा बंद केलेली तथ्ये बदलत नाहीत."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "नोकरीचे काही तपशील वाचता आ�
 msgid "Some lines are stored out of reading order."
 msgstr "काही ओळी वाचनक्रमाच्या बाहेर साठवलेल्या आहेत."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "रेझ्युमेमधील काही मजकूर वगळला; इतर तथ्ये तुम्ही स्वतः जोडा."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "काही प्रणाली प्रतिमा चुकीच्या पद्धतीने हाताळतात आणि काही देशांमध्ये फोटोंना परावृत्त केले जाते."
@@ -6756,6 +6923,10 @@ msgstr "काही मजकूर फिरवलेला आहे."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "क्रमवारी लावा"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "तारीखानुसार क्रमवारी करा"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "हा रेझ्युमे लॉक केलेला आहे. 
 msgid "This resume is long."
 msgstr "हा रेझ्युमे लांब आहे."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "हा रेझ्युमे आता अद्ययावत नाही. रेझ्युमे निवडा आणि तो पुन्हा तपासा."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "रेझ्युमे पासवर्डने सुरक्षित आहे. पासवर्डसाठी सार्वजनिक दुवा ब्राउझरमध्ये उघडा."
@@ -7712,6 +7887,15 @@ msgstr "टाइप केलेले नाव"
 msgid "Typography"
 msgstr "टायपोग्राफी"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "संग्रहातून बाहेर काढा"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "“{0}” संग्रहातून बाहेर काढले"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "टायपोग्राफी"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

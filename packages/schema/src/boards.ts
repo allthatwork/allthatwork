@@ -122,11 +122,7 @@ const LEGAL =
  * often finds nothing, and sometimes finds another company's board, so a guess is only ever shown for confirming.
  */
 export function boardSlugGuesses(companyName: string): string[] {
-	const ascii = companyName
-		.normalize("NFKD")
-		.replace(/[̀-ͯ]/g, "")
-		.replace(/&/g, " and ")
-		.toLowerCase();
+	const ascii = companyName.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " and ").toLowerCase();
 	const words = ascii
 		.replace(LEGAL, " ")
 		.split(/[^a-z0-9]+/)

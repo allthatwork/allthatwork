@@ -26,6 +26,13 @@ msgstr "· {0} szerinti idő"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "„{0}” archiválva"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "A „{0}” a kukába került"
 
@@ -33,6 +40,11 @@ msgstr "A „{0}” a kukába került"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "„{0}” már nem lesz az elsődleges önéletrajzod."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "„{0}” már az archívumban volt"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, a kiszolgálód kulcsával"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · {days} nap van hátra"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · Archiválva: {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} perc"
@@ -750,10 +766,6 @@ msgstr "eredmény hozzáadása"
 msgid "Add a result"
 msgstr "Adjon hozzá egy eredményt"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Először adj hozzá egy önéletrajzot."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Adj hozzá egy \"Tanulmányok\" című szakaszt. Sok rendszerben kötelező mező a tanulmányok."
@@ -944,10 +956,6 @@ msgstr "{0} hozzáadva a {1}-hoz"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Te adtad hozzá"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Tények hozzáadva az önéletrajzodból. Bármelyiket módosíthatod vagy törölheted."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Jelentkezés"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Az ezt használó alkalmazások azonnal leállnak. Ez nem vonható vissza; szükség esetén hozz létre új kulcsot."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Archívum"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Archívum · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Archiváld az önéletrajzot vagy a motivációs levelet, ha törlés nélkül szeretnéd eltenni. Itt marad, amíg vissza nem állítod az archívumból."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Az archivált dokumentumok rejtve vannak, és másokkal sincsenek megosztva. Itt maradnak, amíg vissza nem állítod őket az archívumból."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Tanulmányi terület"
@@ -1249,6 +1277,10 @@ msgstr "ATS biztonságos"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Csak ATS-kompatibilis"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Az álláshirdetés PDF-jének csatolása"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "{host} nem érhető el"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Válassz legfeljebb 10 MB-os fájlt."
 msgid "Choose a PDF"
 msgstr "Válasszon egy PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Válassz PDF-fájlt."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Válassz legfeljebb 10 MB méretű PDF-fájlt."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Válassz PDF-, Word-, JSON- vagy LinkedIn ZIP-fájlt. A fájlod megmarad."
@@ -1667,6 +1708,10 @@ msgstr "Válasszon másik fájlt"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Másik PDF kiválasztása"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Másik önéletrajz kiválasztása"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Érdeklődhetek, hol tart a kiválasztás a(z) {0} állásra? Szívesen 
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Nem sikerült hozzáadni a naptáradhoz. Próbáld újra az interjúnál."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Nem sikerült archiválni a dokumentumot. Próbáld újra."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "Nem sikerült csatolni az álláshirdetés PDF-jét. Próbáld újra."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "A dizájnt nem lehetett módosítani. Próbáld újra."
@@ -2094,9 +2147,17 @@ msgstr "Nem sikerült importálni a fájlt. Ellenőrizd, hogy CSV-fájl-e, és p
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Nem sikerült importálni a fájlt. A fájlod megmarad. Próbáld újra."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Nem sikerült betölteni az archívumot. Próbáld újra."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Nem sikerült betölteni a csatlakoztatott alkalmazásokat. Próbáld újra."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Nem sikerült betölteni vagy menteni az önéletrajz tényeit. Próbálja újra."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Nem sikerült a kukába helyezni. Próbáld újra."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Nem sikerült a Kukába helyezni a dokumentumot. Próbáld újra."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Nem sikerült a Kukába helyezni a dokumentumot. Ha zárolva van, előbb oldd fel a zárolást."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Nem sikerült megnyitni azt a fájlt. Próbáld újra."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "Nem sikerült megnyitni az álláshirdetés PDF-jét. Próbáld újra."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Nem sikerült elérni a kiszolgálót. Ellenőrizd a címet, és próbá
 msgid "Couldn't read that file. Try again."
 msgstr "Nem sikerült beolvasni a fájlt. Próbáld újra."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Nem sikerült értelmezni a dátumokat itt: {entries}, ezért a végén maradnak. Javítsd a dátumaikat, és rendezd újra."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Nem sikerült beolvasni a fájlt. A fájlod megmarad."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Nem sikerült beolvasni az álláshirdetést. Illeszd be a hirdetés szövegét, vagy töltsd ki az adatokat."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Nem sikerült beolvasni az önéletrajzodat. Próbáld újra."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Nem sikerült rögzíteni a beküldést. Próbáld újra."
@@ -2199,6 +2268,10 @@ msgstr "Nem sikerült rögzíteni a beküldést. Próbáld újra."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Nem sikerült újrafogalmazni. A piszkozatod változatlan."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "Nem sikerült eltávolítani az álláshirdetés PDF-jét. Próbáld újra."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Nem sikerült visszaállítani. Nyisd meg a kukát, és próbáld újra.
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Nem sikerült visszaállítani a dokumentumot. Próbáld újra a kukában."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Nem sikerült visszaállítani a dokumentumot. Próbáld újra."
@@ -2323,6 +2397,11 @@ msgstr "Nem sikerült átírni a felvételt. Megmarad ezen az eszközön."
 msgid "Couldn't turn off the link. Try again."
 msgstr "A link kikapcsolása nem sikerült. Próbáld újra."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Nem sikerült visszaállítani a dokumentumot az archívumból. Próbáld újra."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Nem sikerült ellenőrizni a biztonsági kódodat. Ellenőrizd a kódot,
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Fiók létrehozása"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Dokumentumok, jelentkezések és a saját profilod létrehozása és módosítása."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Először hozzon létre vagy importáljon önéletrajzot a Dokumentumok között."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Az álláskereső a kiszolgáló rendszergazdája által beállított webes keresési kapcsolatot használja."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Exportálás…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Tény"
 
@@ -3302,6 +3388,10 @@ msgstr "Szabad formátumú"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Forrás: „{0} · {1}” és {2} tudástári adat · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "innen: „{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Szakasz elrejtése"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "A fénykép elrejtése"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Elrejti a dokumentumot és megszünteti a megosztását, amíg vissza nem állítod az archívumból"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Állás linkje vagy álláshirdetés szövege"
 msgid "Job match"
 msgstr "Állásmeccs"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Álláshirdetés linkje"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Ugrás ide"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "{0} idejének megtartása"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Őrizz meg egy másolatot arra az esetre, ha megváltozna vagy eltávolítanák"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Zárolva"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Zárolva. Az önéletrajz ··· menüjében oldhatod fel."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Zárolva. Oldd fel a zárolást, hogy a Kukába helyezhesd."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Áthelyezés a kukába"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Áthelyezés a Kukába"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Még nincs export · Előbb exportálj"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Nem találhatók tények az önéletrajzodban."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Nincs egyező tény. Próbálj másik szót vagy típust."
 
@@ -4785,6 +4888,10 @@ msgstr "Még nincsenek történetek"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Még nincs történet · adj hozzá egyet"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Nem találhatók támogatott részletek. Adjon hozzá tényt kézzel, vagy válasszon másik önéletrajzot."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Megnyitva a Mailben"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "Ezen az eszközön nem lehet PDF-fájlokat megnyitni."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "A fájl megnyitása"
@@ -5182,6 +5293,14 @@ msgstr "Vagy a saját szavaiddal..."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Szervezet"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Eredeti álláshirdetés csatolva"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "Eredeti álláshirdetés PDF-je"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Pozíció"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Álláshirdetés"
@@ -5404,6 +5524,14 @@ msgstr "A kiválasztott jelentkezés hirdetése"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "álláshirdetés a linkelt álláspályázatból"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "Álláshirdetés PDF-je csatolva"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "Álláshirdetés PDF-je eltávolítva"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Előző oldal"
 msgid "Previous week"
 msgstr "Előző hét"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Korábban elfelejtett"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Elsődleges önéletrajz"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Kiadó"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Tények átvétele az önéletrajzomból"
 
@@ -5611,6 +5744,10 @@ msgstr "Kérdések, amelyeket feltehetsz nekik"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Kéréskorlát elérve"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Elfelejtett tény újbóli hozzáadása: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Távolítsa el"
 msgid "Remove password"
 msgstr "Jelszó eltávolítása"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "PDF eltávolítása"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Fotó eltávolítása"
@@ -5911,6 +6052,10 @@ msgstr "Cserélje ki"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Cseréld le az ikon-betűtípusokat egyszerű szövegre, majd exportáld újra."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "PDF cseréje"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Eredmény"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Önéletrajzok"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Áttekintés és folytatás"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Áttekintés"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Önéletrajzi tények áttekintése"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Interjú mentése"
 msgid "Save job"
 msgstr "Munka mentése"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Kijelölt tények mentése"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Mentsd el a fájlt úgy, hogy minden oldal álló helyzetű legyen."
@@ -6255,6 +6410,10 @@ msgstr "Mentsd el a fájlt úgy, hogy minden oldal álló helyzetű legyen."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Mentsd az ajánlat feltételeit az összehasonlításhoz. Megnyílik a Karrier → Ajánlatok oldalon."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Tény mentése: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Mentve a Fájlokba"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Tényként mentve a Tudástárba"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Mentve: {saved}. Kihagyva: {skipped}. A meglévő, javított vagy kikapcsolt tények változatlanok maradnak."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Az állás néhány adatát nem sikerült beolvasni. Töltsd ki a pozíc
 msgid "Some lines are stored out of reading order."
 msgstr "Néhány sor nem az olvasási sorrendben van tárolva."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Az önéletrajz szövegének egy része kimaradt; a többi tényt add hozzá magad."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Egyes rendszerek rosszul kezelik a képeket, és egyes országokban nem javasolják a fotók készítését."
@@ -6756,6 +6923,10 @@ msgstr "Néhány szövegrész el van forgatva."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Fajta"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Rendezés dátum szerint"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Ez az önéletrajz zárolva van. A módosításokhoz oldd fel a zárolá
 msgid "This resume is long."
 msgstr "Ez az önéletrajz hosszú."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Ez az önéletrajz már nem aktuális. Válasszon önéletrajzot, és tekintse át újra."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Ez az önéletrajz jelszóval védett. A jelszó megadásához nyisd meg a nyilvános hivatkozását a böngészőben."
@@ -7712,6 +7887,15 @@ msgstr "Gépelt név"
 msgid "Typography"
 msgstr "Tipográfia"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Visszaállítás az archívumból"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "„{0}” visszaállítva az archívumból"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Tipográfia"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

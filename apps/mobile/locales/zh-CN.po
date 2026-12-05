@@ -26,6 +26,13 @@ msgstr "· {0}时间"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "已存档“{0}”"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}”已移至垃圾箱"
 
@@ -33,6 +40,11 @@ msgstr "“{0}”已移至垃圾箱"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}”将不再是您的主简历。"
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}”已在存档中"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}，使用服务器密钥"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · 剩余 {days} 天"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · 存档于 {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} 分钟"
@@ -750,10 +766,6 @@ msgstr "添加结果"
 msgid "Add a result"
 msgstr "添加结果"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "请先添加一份简历。"
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "添加一个标题为“教育经历”的部分。许多系统都有必填的教育经历字段。"
@@ -944,10 +956,6 @@ msgstr "在 {1} 添加了 {0}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "由您添加"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "已从简历中添加事实。你可以编辑或删除其中任意一项。"
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "投递"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "使用此密钥的应用将立即停止工作。此操作无法撤销；如有需要，请创建新密钥。"
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "存档"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "存档 · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "如果想保留简历或求职信而不删除，可以将其存档。取消存档前，它会一直留在这里。"
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "存档后的文档会隐藏并停止共享。取消存档前，它们会一直留在这里。"
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "研究领域"
@@ -1249,6 +1277,10 @@ msgstr "ATS-安全"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "仅限适合 ATS 的模板"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "附加职位公告 PDF"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "无法连接 {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "请选择不超过 10 MB 的文件。"
 msgid "Choose a PDF"
 msgstr "选择 PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "请选择 PDF 文件。"
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "请选择不超过 10 MB 的 PDF。"
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "选择 PDF、Word、JSON 或 LinkedIn ZIP 文件。你的文件会保留。"
@@ -1667,6 +1708,10 @@ msgstr "选择另一个文件"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "选择其他 PDF"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "选择另一份简历"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "请问 {0} 岗位的招聘进展如何？如需更多资料，我很乐�
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "无法添加到日历。请从面试详情中重试。"
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "无法存档此文档。请重试。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "无法附加职位公告 PDF。请重试。"
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "无法改变设计。再试一次。"
@@ -2094,9 +2147,17 @@ msgstr "无法导入文件。请确认文件为 CSV 格式后重试。"
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "无法导入文件。你的文件会保留。请重试。"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "无法加载存档。请重试。"
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "无法加载已连接的应用。请重试。"
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "无法加载或保存简历事实。请重试。"
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "无法移至回收站。请重试。"
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "无法将文档移至垃圾箱。请重试。"
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "无法将文档移至垃圾箱。如果文档已锁定，请先解锁。"
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "无法打开该文件。请重试。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "无法打开职位公告 PDF。请重试。"
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "无法连接该服务器。请检查地址后重试。"
 msgid "Couldn't read that file. Try again."
 msgstr "无法读取该文件。请重试。"
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "无法读取 {entries} 的日期，因此它们保留在末尾。请修正日期后重新排序。"
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "无法读取文件。你的文件会保留。"
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "无法读取此职位信息。请粘贴职位描述文本，或填写详细信息。"
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "无法读取你的简历。请重试。"
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "无法记录提交。再试一次。"
@@ -2199,6 +2268,10 @@ msgstr "无法记录提交。再试一次。"
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "无法重新起草。草稿未更改。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "无法移除职位公告 PDF。请重试。"
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "无法恢复。请打开回收站重试。"
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "无法恢复文档。请在回收站中重试。"
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "无法恢复文档。请重试。"
@@ -2323,6 +2397,11 @@ msgstr "无法转录录音。录音保留在此设备上。"
 msgid "Couldn't turn off the link. Try again."
 msgstr "无法关闭该链接。请重试。"
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "无法取消存档此文档。请重试。"
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "无法验证你的备份码。请检查后重试。"
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "创建账户"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "创建和更改文档、申请以及您的资料。"
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "请先在文档中创建或导入简历。"
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "职位发现使用服务器管理员配置的网页搜索连接。"
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "正在导出…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "事实"
 
@@ -3302,6 +3388,10 @@ msgstr "自由形式"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "来自“{0} · {1}”及 {2} 条知识库事实 · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "来自“{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "隐藏章节"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "隐藏照片"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "隐藏文档并停止共享，直到取消存档"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "职位链接或职位发布文本"
 msgid "Job match"
 msgstr "职位匹配"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "招聘信息链接"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "跳至"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "保留 {0} 时间"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "保留副本，以防职位公告更改或被移除"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "锁定"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "已锁定。请从简历上的 ··· 解锁。"
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "文档已锁定。解锁后才能移至垃圾箱。"
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "移至回收站"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "移至垃圾箱"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "尚未导出 · 请先导出"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "未在你的简历中找到事实。"
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "没有匹配的事实。请尝试其他词语或类型。"
 
@@ -4785,6 +4888,10 @@ msgstr "暂无故事"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "尚无经历 · 添加一条"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "未找到支持的摘录。请手动添加事实或选择另一份简历。"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "已在邮件中打开"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "此设备不支持打开 PDF。"
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "打开文件"
@@ -5182,6 +5293,14 @@ msgstr "或者用你自己的话说..."
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "组织"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "已附加原始职位公告"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "原始职位公告 PDF"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "职位"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "职位公告"
@@ -5404,6 +5524,14 @@ msgstr "来自所选申请的招聘信息"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "来自链接的职位申请的职位发布"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "已附加职位公告 PDF"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "已移除职位公告 PDF"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "上一页"
 msgid "Previous week"
 msgstr "上周"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "之前已被忘记"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "主简历"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "发布者"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "从我的简历中提取事实"
 
@@ -5611,6 +5744,10 @@ msgstr "要问对方的问题"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "请求频率已达上限"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "重新添加这条已遗忘的事实：{text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "消除"
 msgid "Remove password"
 msgstr "移除密码"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "移除 PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "删除照片"
@@ -5911,6 +6052,10 @@ msgstr "代替"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "用纯文本替换图标字体，然后重新导出。"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "替换 PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "结果"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "简历"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "检查并继续"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "检查"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "检查简历事实"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "保存面试"
 msgid "Save job"
 msgstr "保存工作"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "保存所选事实"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "保存文件时确保每一页都是正向的。"
@@ -6255,6 +6410,10 @@ msgstr "保存文件时确保每一页都是正向的。"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "保存这些录用条款以便比较。将在“职业 → 录用邀请”中打开。"
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "保存此事实：{text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "已保存到文件"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "已作为事实保存到知识库"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "已保存：{saved}。已跳过：{skipped}。现有、已修正或已关闭的事实保持不变。"
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "部分职位信息无法读取。请填写职位和公司，或粘贴单
 msgid "Some lines are stored out of reading order."
 msgstr "有些行的存储顺序和阅读顺序不一致。"
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "部分简历文本未包含；请自行添加其他事实。"
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "有些系统对图像处理不当，并且在某些国家/地区不鼓励使用照片。"
@@ -6756,6 +6923,10 @@ msgstr "有些文字被旋转了。"
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "种类"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "按日期排序"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "这份简历已锁定。解锁后才能进行更改。"
 msgid "This resume is long."
 msgstr "这份简历比较长。"
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "此简历已不是最新版本。请选择一份简历并重新检查。"
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "此简历受密码保护。请在浏览器中打开公开链接以输入密码。"
@@ -7712,6 +7887,15 @@ msgstr "输入的姓名"
 msgid "Typography"
 msgstr "排版"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "取消存档"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "已取消存档“{0}”"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "排版"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

@@ -26,6 +26,13 @@ msgstr "· waktu {0}"
 
 #. placeholder {0}: document.name
 #: src/features/documents/shared.tsx
+msgid "“{0}” archived"
+msgstr "“{0}” telah diarkibkan"
+
+#. placeholder {0}: document.name
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
 msgid "“{0}” moved to Trash"
 msgstr "“{0}” dialihkan ke Sampah"
 
@@ -33,6 +40,11 @@ msgstr "“{0}” dialihkan ke Sampah"
 #: src/features/builder/share/web-page-screen.tsx
 msgid "“{0}” stops being your primary resume."
 msgstr "“{0}” tidak lagi menjadi resume utama anda."
+
+#. placeholder {0}: document.name
+#: src/features/documents/shared.tsx
+msgid "“{0}” was already archived"
+msgstr "“{0}” sudah berada dalam Arkib"
 
 #: src/features/builder/check/issues.ts
 msgid "“{title}” isn't a heading systems look for"
@@ -417,6 +429,10 @@ msgstr "{host}, dengan kunci pelayan anda"
 msgid "{kind} · {days} days left"
 msgstr "{kind} · berbaki {days} hari"
 
+#: src/features/documents/archive.tsx
+msgid "{kind} · archived {date}"
+msgstr "{kind} · diarkibkan pada {date}"
+
 #: src/features/applications/InterviewSheet.tsx
 msgid "{length} min"
 msgstr "{length} min"
@@ -750,10 +766,6 @@ msgstr "tambah hasil"
 msgid "Add a result"
 msgstr "Tambah hasil"
 
-#: src/features/career/facts.tsx
-msgid "Add a resume first."
-msgstr "Tambah resume terlebih dahulu."
-
 #: src/features/public/ats-messages.ts
 msgid "Add a section headed \"Education\". Many systems have a required education field."
 msgstr "Tambah bahagian bertajuk \"Education\". Banyak sistem mempunyai medan pendidikan yang diperlukan."
@@ -944,10 +956,6 @@ msgstr "Menambah {0} pada {1}"
 #: src/features/career/model.ts
 msgid "Added by you"
 msgstr "Ditambah oleh anda"
-
-#: src/features/career/facts.tsx
-msgid "Added facts from your resume. Edit or forget any of them."
-msgstr "Fakta daripada resume anda telah ditambah. Edit atau padam mana-mana fakta."
 
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -1168,6 +1176,26 @@ msgstr "Mohon"
 msgid "Apps using it stop working at once. This can't be undone; make a new key if you need one."
 msgstr "Aplikasi yang menggunakannya berhenti berfungsi serta-merta. Tindakan ini tidak boleh dibuat asal; cipta kunci baharu jika diperlukan."
 
+#: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
+#: src/features/documents/library.tsx
+#: src/features/documents/search.tsx
+msgid "Archive"
+msgstr "Arkib"
+
+#. placeholder {0}: archived.data.length
+#: src/features/documents/library.tsx
+msgid "Archive · {0}"
+msgstr "Arkib · {0}"
+
+#: src/features/documents/archive.tsx
+msgid "Archive a resume or cover letter to put it away without deleting it. It stays here until you unarchive it."
+msgstr "Arkibkan resume atau surat iringan untuk menyimpannya tanpa memadamkannya. Dokumen kekal di sini sehingga anda mengeluarkannya daripada Arkib."
+
+#: src/features/documents/archive.tsx
+msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
+msgstr "Dokumen yang diarkibkan disembunyikan dan tidak lagi dikongsi. Dokumen kekal di sini sehingga anda mengeluarkannya daripada Arkib."
+
 #: src/features/builder/shared/model.ts
 msgid "Area of study"
 msgstr "Bidang pengajian"
@@ -1249,6 +1277,10 @@ msgstr "ATS-selamat"
 #: src/features/builder/design/TemplateScreen.tsx
 msgid "ATS-safe only"
 msgstr "Serasi ATS sahaja"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Attach the posting PDF"
+msgstr "Lampirkan PDF siaran kerja"
 
 #: src/data/workspace.ts
 msgid "Audio sharing was not approved."
@@ -1468,6 +1500,7 @@ msgstr "Tidak dapat menghubungi {host}"
 #: src/features/career/coach.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -1640,6 +1673,14 @@ msgstr "Pilih fail sehingga 10 MB."
 msgid "Choose a PDF"
 msgstr "Pilih PDF"
 
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF file."
+msgstr "Pilih fail PDF."
+
+#: src/features/applications/posting-file.ts
+msgid "Choose a PDF up to 10 MB."
+msgstr "Pilih PDF sehingga 10 MB."
+
 #: src/data/import.ts
 msgid "Choose a PDF, Word, JSON or LinkedIn ZIP file. Your file is kept."
 msgstr "Pilih fail PDF, Word, JSON atau ZIP LinkedIn. Fail anda dikekalkan."
@@ -1667,6 +1708,10 @@ msgstr "Pilih fail lain"
 #: src/features/public/ats.tsx
 msgid "Choose another PDF"
 msgstr "Pilih PDF lain"
+
+#: src/features/career/resume-facts.tsx
+msgid "Choose another resume"
+msgstr "Pilih resume lain"
 
 #: src/data/workspace.ts
 msgid "Choose audio up to 2 MB."
@@ -2004,6 +2049,14 @@ msgstr "Bolehkah pihak anda berkongsi perkembangan jawatan {0}? Saya sedia mengh
 msgid "Couldn't add it to your calendar. Try again from the interview."
 msgstr "Tidak dapat menambahkannya ke kalendar anda. Cuba lagi daripada temu duga."
 
+#: src/features/documents/shared.tsx
+msgid "Couldn't archive the document. Try again."
+msgstr "Dokumen tidak dapat diarkibkan. Cuba lagi."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't attach the posting PDF. Try again."
+msgstr "Tidak dapat melampirkan PDF siaran kerja. Cuba lagi."
+
 #: src/features/letters/design-screen.tsx
 msgid "Couldn't change the design. Try again."
 msgstr "Tidak dapat mengubah reka bentuk. Cuba lagi."
@@ -2094,9 +2147,17 @@ msgstr "Tidak dapat mengimport fail. Pastikan fail ialah CSV dan cuba lagi."
 msgid "Couldn't import the file. Your file is kept. Try again."
 msgstr "Fail tidak dapat diimport. Fail anda dikekalkan. Cuba lagi."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't load Archive. Try again."
+msgstr "Arkib tidak dapat dimuatkan. Cuba lagi."
+
 #: src/features/settings/AccessScreens.tsx
 msgid "Couldn't load connected applications. Try again."
 msgstr "Tidak dapat memuatkan aplikasi yang disambungkan. Cuba lagi."
+
+#: src/features/career/resume-facts.tsx
+msgid "Couldn't load or save resume facts. Try again."
+msgstr "Tidak dapat memuatkan atau menyimpan fakta resume. Cuba lagi."
 
 #: src/features/documents/actions.tsx
 msgid "Couldn't load the document. Try again."
@@ -2162,9 +2223,17 @@ msgstr "Tidak dapat mengalihkannya ke Sampah. Cuba lagi."
 msgid "Couldn't move the document to Trash. Try again."
 msgstr "Tidak dapat mengalihkan dokumen ke Sampah. Cuba lagi."
 
+#: src/features/documents/archive.tsx
+msgid "Couldn't move the document to Trash. Unlock it first if it's locked."
+msgstr "Dokumen tidak dapat dialihkan ke Sampah. Buka kuncinya dahulu jika dokumen dikunci."
+
 #: src/features/public/ats.tsx
 msgid "Couldn't open that file. Try again."
 msgstr "Fail tersebut tidak dapat dibuka. Cuba lagi."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't open the posting PDF. Try again."
+msgstr "Tidak dapat membuka PDF siaran kerja. Cuba lagi."
 
 #: src/features/system/notifications.tsx
 msgid "Couldn't open this notification. Open Today to continue."
@@ -2179,6 +2248,10 @@ msgstr "Pelayan tersebut tidak dapat dihubungi. Semak alamat dan cuba lagi."
 msgid "Couldn't read that file. Try again."
 msgstr "Tidak dapat membaca fail itu. Cuba lagi."
 
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Couldn't read the dates on {entries}, so they stay at the end. Fix their dates and sort again."
+msgstr "Tidak dapat membaca tarikh pada {entries}, jadi ia kekal di hujung. Betulkan tarikhnya dan isih semula."
+
 #: src/data/import.ts
 #: src/features/documents/import.tsx
 msgid "Couldn't read the file. Your file is kept."
@@ -2188,10 +2261,6 @@ msgstr "Fail tidak dapat dibaca. Fail anda dikekalkan."
 msgid "Couldn't read this posting. Paste the posting text instead, or fill in the details."
 msgstr "Tidak dapat membaca iklan jawatan ini. Tampal teks iklan atau isi butirannya."
 
-#: src/features/career/facts.tsx
-msgid "Couldn't read your resume. Try again."
-msgstr "Tidak dapat membaca resume anda. Cuba lagi."
-
 #: src/features/applications/StageSheet.tsx
 msgid "Couldn't record submission. Try again."
 msgstr "Tidak dapat merekodkan penyerahan. Cuba lagi."
@@ -2199,6 +2268,10 @@ msgstr "Tidak dapat merekodkan penyerahan. Cuba lagi."
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Couldn't redraft. Your draft is unchanged."
 msgstr "Draf tidak dapat ditulis semula. Draf anda tidak berubah."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Couldn't remove the posting PDF. Try again."
+msgstr "Tidak dapat mengalih keluar PDF siaran kerja. Cuba lagi."
 
 #: src/features/applications/actions.ts
 msgid "Couldn't reopen the application. Try again."
@@ -2212,6 +2285,7 @@ msgstr "Tidak dapat dipulihkan. Buka Sampah untuk mencuba lagi."
 msgid "Couldn't restore the document. Try again in Trash."
 msgstr "Dokumen tidak dapat dipulihkan. Cuba lagi dalam Sampah."
 
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 msgid "Couldn't restore the document. Try again."
 msgstr "Tidak dapat memulihkan dokumen. Cuba lagi."
@@ -2323,6 +2397,11 @@ msgstr "Rakaman tidak dapat ditranskripsikan. Rakaman dikekalkan pada peranti in
 msgid "Couldn't turn off the link. Try again."
 msgstr "Pautan tidak dapat dimatikan. Cuba lagi."
 
+#: src/features/documents/archive.tsx
+#: src/features/documents/shared.tsx
+msgid "Couldn't unarchive the document. Try again."
+msgstr "Dokumen tidak dapat dikeluarkan daripada Arkib. Cuba lagi."
+
 #: src/features/builder/share/password-screen.tsx
 #: src/features/builder/share/share-screen.tsx
 #: src/features/builder/share/web-page-screen.tsx
@@ -2349,6 +2428,7 @@ msgstr "Tidak dapat mengesahkan kod sandaran anda. Semak kod dan cuba lagi."
 
 #: src/features/builder/shared/model.ts
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -2375,6 +2455,10 @@ msgstr "Cipta akaun"
 #: src/features/settings/AccessScreens.tsx
 msgid "Create and change documents, applications and your profile."
 msgstr "Cipta dan ubah dokumen, permohonan serta profil anda."
+
+#: src/features/career/resume-facts.tsx
+msgid "Create or import a resume in Documents first."
+msgstr "Cipta atau import resume dalam Dokumen dahulu."
 
 #: src/features/documents/import.tsx
 msgid "Create resume"
@@ -2650,6 +2734,7 @@ msgid "Discovery uses the web-search connection configured by your server admini
 msgstr "Penemuan jawatan menggunakan sambungan carian web yang dikonfigurasi oleh pentadbir pelayan anda."
 
 #: src/features/applications/DetailScreen.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/trash.tsx
 msgid "Dismiss"
@@ -3071,6 +3156,7 @@ msgid "Exporting…"
 msgstr "Mengeksport…"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Fact"
 msgstr "Fakta"
 
@@ -3302,6 +3388,10 @@ msgstr "Bentuk bebas"
 msgid "From “{0} · {1}” and {2} Knowledge facts · {checkedLine}"
 msgstr "Daripada “{0} · {1}” dan {2} fakta Pengetahuan · {checkedLine}"
 
+#: src/features/career/resume-facts.tsx
+msgid "from “{quote}”"
+msgstr "daripada “{quote}”"
+
 #. placeholder {0}: new Intl.NumberFormat(i18n.locale, { style: "currency", currency: salary.currency, maximumFractionDigits: 0 }).format(salary.amount)
 #: src/features/settings/ProfileScreen.tsx
 msgid "From {0}"
@@ -3462,6 +3552,10 @@ msgstr "Sembunyikan bahagian"
 #: src/features/builder/check/issues.ts
 msgid "Hide the photo"
 msgstr "Sembunyikan foto itu"
+
+#: src/features/documents/actions.tsx
+msgid "Hides it and stops sharing until you unarchive it"
+msgstr "Menyembunyikan dokumen dan menghentikan perkongsian sehingga anda mengeluarkannya daripada Arkib"
 
 #: src/render/letter-words.ts
 msgid "Hiring team"
@@ -3751,6 +3845,10 @@ msgstr "Pautan kerja atau teks siaran kerja"
 msgid "Job match"
 msgstr "Padanan kerja"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Job posting link"
+msgstr "Pautan iklan kerja"
+
 #: src/features/career/home.tsx
 #: src/features/career/preferences.tsx
 msgid "Job search"
@@ -3768,6 +3866,10 @@ msgstr "Lompat ke"
 #: src/features/today/screen.tsx
 msgid "Keep {0} time"
 msgstr "Kekalkan waktu {0}"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Keep a copy in case it changes or is taken down"
+msgstr "Simpan salinan sekiranya ia diubah atau dipadamkan"
 
 #: src/features/public/ats-messages.ts
 msgid "Keep a single address, so software does not have to guess which one to use."
@@ -4093,6 +4195,10 @@ msgstr "Terkunci"
 msgid "Locked. Unlock it from ··· on the resume."
 msgstr "Dikunci. Buka kunci melalui ··· pada resume."
 
+#: src/features/documents/archive.tsx
+msgid "Locked. Unlock it to move it to Trash."
+msgstr "Terkunci. Buka kunci untuk mengalihkan dokumen ke Sampah."
+
 #: src/features/system/content.ts
 #: src/features/workspace/MessagesScreen.tsx
 msgid "Log follow-up"
@@ -4381,6 +4487,7 @@ msgstr "Alih ke sampah"
 #: src/features/applications/ApplicationsScreen.tsx
 #: src/features/applications/DetailScreen.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 msgid "Move to Trash"
 msgstr "Alih ke Sampah"
@@ -4683,10 +4790,6 @@ msgid "No export yet · Export first"
 msgstr "Belum dieksport · Eksport dahulu"
 
 #: src/features/career/facts.tsx
-msgid "No facts found in your resume."
-msgstr "Tiada fakta ditemukan dalam resume anda."
-
-#: src/features/career/facts.tsx
 msgid "No facts match. Try another word or type."
 msgstr "Tiada fakta yang sepadan. Cuba perkataan atau jenis lain."
 
@@ -4785,6 +4888,10 @@ msgstr "Belum ada cerita"
 #: src/features/workspace/PrepScreen.tsx
 msgid "No story yet · add one"
 msgstr "Belum ada kisah · tambah satu"
+
+#: src/features/career/resume-facts.tsx
+msgid "No supported excerpts found. Add a fact manually or choose another resume."
+msgstr "Tiada petikan yang disokong ditemui. Tambah fakta secara manual atau pilih resume lain."
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "No terms stood out in this posting."
@@ -5159,6 +5266,10 @@ msgstr "OpenDocument"
 msgid "Opened in Mail"
 msgstr "Dibuka dalam Mail"
 
+#: src/features/applications/posting-file.ts
+msgid "Opening PDFs is unavailable on this device."
+msgstr "PDF tidak boleh dibuka pada peranti ini."
+
 #: src/features/public/ats.tsx
 msgid "Opening the file"
 msgstr "Membuka fail"
@@ -5182,6 +5293,14 @@ msgstr "Atau dengan kata-kata anda sendiri…"
 #: src/features/builder/shared/model.ts
 msgid "Organization"
 msgstr "Organisasi"
+
+#: src/features/applications/DetailScreen.tsx
+msgid "Original posting attached"
+msgstr "Siaran kerja asal dilampirkan"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Original posting PDF"
+msgstr "PDF siaran kerja asal"
 
 #: src/features/builder/download/download-screen.tsx
 #: src/features/builder/share/share-screen.tsx
@@ -5389,6 +5508,7 @@ msgid "Position"
 msgstr "Kedudukan"
 
 #: src/data/career-tools.ts
+#: src/features/applications/detail-sheets.tsx
 #: src/features/applications/DetailScreen.tsx
 msgid "Posting"
 msgstr "Siaran kerja"
@@ -5404,6 +5524,14 @@ msgstr "Iklan jawatan daripada permohonan yang dipilih"
 #: src/features/builder/check/CheckScreen.tsx
 msgid "Posting from the linked application"
 msgstr "penyiaran kerja daripada permohonan kerja yang dipautkan"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF attached"
+msgstr "PDF siaran kerja dilampirkan"
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Posting PDF removed"
+msgstr "PDF siaran kerja dialih keluar"
 
 #: src/features/builder/check/CheckScreen.tsx
 msgid "posting terms are already in your resume"
@@ -5502,6 +5630,10 @@ msgstr "Halaman sebelumnya"
 msgid "Previous week"
 msgstr "Minggu sebelumnya"
 
+#: src/features/career/resume-facts.tsx
+msgid "Previously forgotten"
+msgstr "Dilupakan sebelum ini"
+
 #: src/features/builder/share/web-page-screen.tsx
 msgid "Primary resume"
 msgstr "Resume utama"
@@ -5589,6 +5721,7 @@ msgid "Publisher"
 msgstr "Penerbit"
 
 #: src/features/career/facts.tsx
+#: src/features/career/resume-facts.tsx
 msgid "Pull facts from my resume"
 msgstr "Ambil fakta daripada resume saya"
 
@@ -5611,6 +5744,10 @@ msgstr "Soalan untuk mereka"
 #: src/features/settings/providers.ts
 msgid "Rate limited"
 msgstr "Had permintaan dicapai"
+
+#: src/features/career/resume-facts.tsx
+msgid "Re-add this forgotten fact: {text}"
+msgstr "Tambah semula fakta yang dilupakan ini: {text}"
 
 #: src/features/public/ats-messages.ts
 msgid "Re-export from a single-column layout, then copy the text out and check it reads top to bottom."
@@ -5864,6 +6001,10 @@ msgstr "Alih keluar"
 msgid "Remove password"
 msgstr "Alih keluar kata laluan"
 
+#: src/features/applications/detail-sheets.tsx
+msgid "Remove PDF"
+msgstr "Alih keluar PDF"
+
 #: src/features/builder/basics/BasicsScreen.tsx
 msgid "Remove photo"
 msgstr "Alih keluar foto"
@@ -5911,6 +6052,10 @@ msgstr "Gantikan"
 #: src/features/public/ats-messages.ts
 msgid "Replace icon fonts with plain text, then re-export."
 msgstr "Gantikan fon ikon dengan teks biasa, kemudian eksport semula."
+
+#: src/features/applications/detail-sheets.tsx
+msgid "Replace PDF"
+msgstr "Gantikan PDF"
 
 #: src/features/public/ats-messages.ts
 msgid "Replace tables with plain paragraphs and lists. Cells extract in storage order, not reading order."
@@ -6028,6 +6173,7 @@ msgstr "Hasil"
 #: src/features/applications/StageSheet.tsx
 #: src/features/career/schedules.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/new.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6072,6 +6218,7 @@ msgstr "Resume"
 #: src/features/career/shared.tsx
 #: src/features/career/stories.tsx
 #: src/features/documents/actions.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/library.tsx
 #: src/features/documents/search.tsx
 #: src/features/documents/trash.tsx
@@ -6105,6 +6252,10 @@ msgstr "Semak dan sambung"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Review it"
 msgstr "Semak"
+
+#: src/features/career/resume-facts.tsx
+msgid "Review resume facts"
+msgstr "Semak fakta resume"
 
 #: src/data/career-tools.ts
 msgid "Review the offer first."
@@ -6248,6 +6399,10 @@ msgstr "Simpan temu duga"
 msgid "Save job"
 msgstr "Simpan kerja"
 
+#: src/features/career/resume-facts.tsx
+msgid "Save selected facts"
+msgstr "Simpan fakta yang dipilih"
+
 #: src/features/public/ats-messages.ts
 msgid "Save the file with every page upright."
 msgstr "Simpan fail dengan setiap halaman tegak."
@@ -6255,6 +6410,10 @@ msgstr "Simpan fail dengan setiap halaman tegak."
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Save these offer terms to compare. Opens in Career → Offers."
 msgstr "Simpan syarat tawaran ini untuk perbandingan. Dibuka dalam Kerjaya → Tawaran."
+
+#: src/features/career/resume-facts.tsx
+msgid "Save this fact: {text}"
+msgstr "Simpan fakta ini: {text}"
 
 #: src/features/builder/download/download-screen.tsx
 msgid "Save to Files"
@@ -6297,6 +6456,10 @@ msgstr "Disimpan ke Fail"
 #: src/features/workspace/DebriefScreen.tsx
 msgid "Saved to Knowledge as a fact"
 msgstr "Disimpan ke Pengetahuan sebagai fakta"
+
+#: src/features/career/resume-facts.tsx
+msgid "Saved: {saved}. Skipped: {skipped}. Existing, corrected or switched-off facts stay unchanged."
+msgstr "Disimpan: {saved}. Dilangkau: {skipped}. Fakta sedia ada, dibetulkan atau dimatikan kekal tidak berubah."
 
 #: src/features/builder/entry/EntryScreen.tsx
 #: src/features/builder/shared/document.tsx
@@ -6741,6 +6904,10 @@ msgstr "Sesetengah butiran kerja tidak dapat dibaca. Isikan peranan dan syarikat
 msgid "Some lines are stored out of reading order."
 msgstr "Sesetengah baris disimpan di luar susunan bacaan."
 
+#: src/features/career/resume-facts.tsx
+msgid "Some resume text was left out; add other facts yourself."
+msgstr "Sebahagian teks resume ditinggalkan; tambah fakta lain sendiri."
+
 #: src/features/builder/check/issues.ts
 msgid "Some systems mishandle images, and photos are discouraged in some countries."
 msgstr "Sesetengah sistem salah mengendalikan imej, dan foto tidak digalakkan di sesetengah negara."
@@ -6756,6 +6923,10 @@ msgstr "Sesetengah teks diputar."
 #: src/features/documents/search.tsx
 msgid "Sort"
 msgstr "Isih"
+
+#: src/features/builder/section/SectionScreen.tsx
+msgid "Sort by date"
+msgstr "Isih mengikut tarikh"
 
 #: src/features/public/ats-messages.ts
 msgid "Spell the month, as in \"Mar 2022\"."
@@ -7465,6 +7636,10 @@ msgstr "Resume ini dikunci. Buka kuncinya untuk membuat perubahan."
 msgid "This resume is long."
 msgstr "Resume ini panjang."
 
+#: src/features/career/resume-facts.tsx
+msgid "This resume is no longer current. Choose a resume and review it again."
+msgstr "Resume ini bukan lagi versi terkini. Pilih resume dan semak semula."
+
 #: src/features/public/resume.tsx
 msgid "This resume is password protected. Open its public link in your browser to enter the password."
 msgstr "Resume ini dilindungi kata laluan. Buka pautan awamnya dalam pelayar untuk memasukkan kata laluan."
@@ -7712,6 +7887,15 @@ msgstr "Nama yang ditaip"
 msgid "Typography"
 msgstr "Tipografi"
 
+#: src/features/documents/archive.tsx
+msgid "Unarchive"
+msgstr "Keluarkan daripada Arkib"
+
+#. placeholder {0}: item.name
+#: src/features/documents/archive.tsx
+msgid "Unarchived “{0}”"
+msgstr "“{0}” telah dikeluarkan daripada Arkib"
+
 #: src/features/applications/actions.ts
 #: src/features/builder/assistant/proposals-screen.tsx
 #: src/features/builder/check/CheckScreen.tsx
@@ -7723,6 +7907,7 @@ msgstr "Tipografi"
 #: src/features/builder/shared/document.tsx
 #: src/features/builder/shared/entries.ts
 #: src/features/career/facts.tsx
+#: src/features/documents/archive.tsx
 #: src/features/documents/shared.tsx
 #: src/features/today/screen.tsx
 msgid "Undo"

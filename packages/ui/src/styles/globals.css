@@ -43,6 +43,7 @@
 	--brand: oklch(0.597 0.221 258); /* #0077FF logo blue, the same in every palette */
 	--danger: oklch(0.53 0.17 27); /* #BA3630 */
 	--danger-fill: oklch(0.53 0.17 27); /* the permanent-delete button */
+	--danger-vivid: oklch(0.58 0.17 27); /* #CB473F hover fill on small remove controls */
 	--danger-soft: oklch(0.95 0.03 27); /* #FFE7E4 */
 	--danger-text: oklch(0.48 0.17 27); /* #A92321 */
 	--success-text: oklch(0.48 0.12 150); /* #197037 on, beside danger-text for off */
@@ -53,6 +54,7 @@
 	--warn-ink: oklch(0.22 0.03 80); /* #22190A text on a warn fill */
 	--info-soft: oklch(0.95 0.03 250); /* #E0F1FF neutral guidance, assistant question */
 	--info-text: oklch(0.46 0.11 250); /* #1D5B92 */
+	--info-vivid: oklch(0.55 0.13 250); /* #2A75BA hover fill on small edit controls */
 	--hover: oklch(0.22 0.01 95 / 0.05);
 	--press: oklch(0.22 0.01 95 / 0.09);
 	--scrim: oklch(0.2 0.01 95 / 0.32);
@@ -111,6 +113,7 @@
 	--brand: oklch(0.696 0.163 254.1); /* #4D9FFF lifted for contrast on dark */
 	--danger: oklch(0.62 0.17 27); /* #D9544B */
 	--danger-fill: oklch(0.55 0.18 27);
+	--danger-vivid: oklch(0.6 0.17 27); /* #D24D45 */
 	--danger-soft: oklch(0.3 0.06 27); /* #47211D */
 	--danger-text: oklch(0.8 0.11 27); /* #FDA297 */
 	--success-text: oklch(0.8 0.12 150); /* #83D494 */
@@ -121,6 +124,7 @@
 	--warn-ink: oklch(0.22 0.03 80); /* #22190A text on a warn fill */
 	--info-soft: oklch(0.3 0.05 250); /* #192F46 */
 	--info-text: oklch(0.82 0.08 250); /* #9DC9F7 */
+	--info-vivid: oklch(0.6 0.13 250); /* #3A84CA */
 	--hover: oklch(1 0 0 / 0.06);
 	--press: oklch(1 0 0 / 0.1);
 	--scrim: oklch(0 0 0 / 0.5);
@@ -163,6 +167,7 @@
 	--warn-ink: #1f2328; /* ink on a warn fill */
 	--info-soft: oklch(0.966 0.025 318); /* #FBEFFF */
 	--info-text: oklch(0.563 0.207 295); /* #8250DF */
+	--info-vivid: #8250df; /* Primer's done emphasis, the hover fill on small edit controls */
 	--hover: oklch(0.254 0.011 254 / 0.05);
 	--press: oklch(0.254 0.011 254 / 0.09);
 	--scrim: oklch(0.2 0.015 255 / 0.32);
@@ -195,6 +200,7 @@
 	--warn-ink: #1f2328; /* ink on a warn fill */
 	--info-soft: oklch(0.26 0.059 296); /* #271D3D */
 	--info-text: oklch(0.732 0.167 302); /* #BC8CFF */
+	--info-vivid: #8957e5; /* Primer's dark done emphasis */
 }
 
 /* Rich text follows the palette's ink instead of Tailwind's warm stone greys, in both modes. */
@@ -261,6 +267,7 @@
 	--color-brand: var(--brand);
 	--color-danger: var(--danger);
 	--color-danger-fill: var(--danger-fill);
+	--color-danger-vivid: var(--danger-vivid);
 	--color-danger-soft: var(--danger-soft);
 	--color-danger-text: var(--danger-text);
 	--color-success-text: var(--success-text);
@@ -271,6 +278,7 @@
 	--color-warn-ink: var(--warn-ink);
 	--color-info-soft: var(--info-soft);
 	--color-info-text: var(--info-text);
+	--color-info-vivid: var(--info-vivid);
 	--color-hover: var(--hover);
 	--color-press: var(--press);
 	--color-scrim: var(--scrim);

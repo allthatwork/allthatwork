@@ -48,6 +48,7 @@ function ScopedSearchScreen() {
 		{ id: "facts", label: t`Knowledge`, href: "/career/knowledge/facts" },
 		{ id: "offers", label: t`Compare offers`, href: "/career/offers" },
 		{ id: "ats", label: t`ATS checker`, href: "/ats-checker" },
+		{ id: "archive", label: t`Archive`, href: "/archive" },
 		{ id: "trash", label: t`Trash`, href: "/trash" },
 		{ id: "letter", label: t`New cover letter`, href: "/new?kind=letter" },
 		{ id: "job", label: t`Save a job`, href: "/applications/new" },
@@ -157,7 +158,7 @@ function ScopedSearchScreen() {
 								onChangeText={setQuery}
 								placeholder={t`Search everything`}
 								leadingIcon="magnifying-glass"
-								// Storyboard captures arrive with a query and draw the field focused without a keyboard.
+								// Storyboard scenarios arrive with a query and draw the field focused without a keyboard.
 								autoFocus={!STORYBOARD || params.q === undefined}
 								forceFocus
 								returnKeyType="search"

@@ -93,6 +93,8 @@ const saved: Application = {
 	jobDescription: null,
 	postingSource: null,
 	closesAt: null,
+	postingFileUrl: null,
+	postingFileName: null,
 	matchScore: null,
 	aiMetadata: null,
 	resumeFileUrl: "https://files.example/resume.pdf",

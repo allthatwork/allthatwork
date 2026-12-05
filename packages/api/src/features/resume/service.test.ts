@@ -39,6 +39,7 @@ vi.mock("@reactive-resume/db/schema", () => ({
 		isLocked: "is_locked",
 		password: "password",
 		trashedAt: "trashed_at",
+		archivedAt: "archived_at",
 		updatedAt: "updated_at",
 		createdAt: "created_at",
 	},
@@ -75,9 +76,14 @@ vi.mock("drizzle-orm", () => ({
 	isNotNull: (...a: unknown[]) => a,
 	isNull: (...a: unknown[]) => a,
 	notInArray: (...a: unknown[]) => a,
+	or: (...a: unknown[]) => a,
 	sql: Object.assign((strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }), {
 		join: (values: unknown[]) => values,
 	}),
+}));
+// Live means neither in Trash nor in Archive; the marker keeps the flattened where clauses readable.
+vi.mock("../documents/live", () => ({
+	isLive: (table: { trashedAt: string; archivedAt: string }) => [table.trashedAt, table.archivedAt],
 }));
 vi.mock("bcryptjs", () => ({ hash: vi.fn(async () => "hashed-password"), compare: compareMock }));
 vi.mock("./events", () => ({ publishResumeUpdated: publishResumeUpdatedMock }));
@@ -302,7 +308,12 @@ describe("update", () => {
 					resumeId: "r1",
 					name: "Saved",
 				});
-				expect(update.where).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at"], ["is_locked", false]]));
+				expect(update.where).toHaveBeenCalledWith(
+					expect.arrayContaining([
+						["trashed_at", "archived_at"],
+						["is_locked", false],
+					]),
+				);
 			}
 		},
 	);
@@ -352,6 +363,31 @@ describe("update", () => {
 				}),
 			}),
 		);
+	});
+
+	it("keeps the saved download file name when an older app's save leaves it out, and clears it on an empty string", async () => {
+		const saved = { ...defaultResumeData, metadata: { ...defaultResumeData.metadata, fileName: "Jordan-Acme" } };
+		const fileNameOf = (set: ReturnType<typeof updateHarness>["update"]["set"]) =>
+			(set.mock.calls[0]?.[0] as { data?: ResumeData } | undefined)?.data?.metadata.fileName;
+
+		const kept = updateHarness({ slug: "resume", data: saved });
+		await resumeService.update({ id: "r1", userId: "u1", data: defaultResumeData });
+		expect(fileNameOf(kept.update.set)).toBe("Jordan-Acme");
+
+		const cleared = updateHarness({ slug: "resume", data: saved });
+		const clearing = { ...defaultResumeData, metadata: { ...defaultResumeData.metadata, fileName: "" } };
+		await resumeService.update({ id: "r1", userId: "u1", data: clearing });
+		expect(fileNameOf(cleared.update.set)).toBe("");
+	});
+
+	it("restores a version saved before the download file name without the current name", async () => {
+		const currentData = createSemanticResumeData();
+		currentData.metadata.fileName = "Jordan-Acme";
+		createRestoreHarness(currentData, createSemanticResumeData());
+
+		const restored = await resumeService.versions.restore({ resumeId: "r1", versionId: "v1", userId: "u1" });
+
+		expect(restored.data.metadata.fileName).toBe("");
 	});
 
 	it("keeps the old address as a redirect when the slug changes", async () => {
@@ -445,7 +481,7 @@ describe("update", () => {
 		await expect(resumeService.update({ id: "r1", userId: "u1", name: "Updated" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 		expect(update.set).not.toHaveBeenCalled();
 	});
 });
@@ -510,7 +546,12 @@ describe("patch", () => {
 				metadata: expect.objectContaining({ page: expect.objectContaining({ marginX: 14 }) }),
 			}),
 		});
-		expect(update.where).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at"], ["is_locked", false]]));
+		expect(update.where).toHaveBeenCalledWith(
+			expect.arrayContaining([
+				["trashed_at", "archived_at"],
+				["is_locked", false],
+			]),
+		);
 	});
 
 	it.each([
@@ -564,7 +605,7 @@ describe("patch", () => {
 				operations: [{ op: "replace", path: "/basics/name", value: "Ada" }],
 			}),
 		).rejects.toMatchObject({ code: "NOT_FOUND" });
-		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(selectWhere.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 		expect(tx.update).not.toHaveBeenCalled();
 	});
 });
@@ -652,9 +693,9 @@ describe("delete", () => {
 
 		await expect(resumeService.delete({ id: "r1", userId: "u1" })).resolves.toBeUndefined();
 		expect(selectWhere).toHaveBeenCalledTimes(1);
-		expect(selectWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at"]);
+		expect(selectWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
 		expect(deleteWhere).toHaveBeenCalledTimes(1);
-		expect(deleteWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at"]);
+		expect(deleteWhere.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
 		expect(cleanupMock.enqueueStorageCleanup).toHaveBeenCalledWith(expect.anything(), "u1", [
 			"uploads/u1/screenshots/r1",
 			"uploads/u1/pdfs/r1",
@@ -750,7 +791,7 @@ describe.each([
 		const { update, selectWhere } = fieldWrite([]);
 
 		await expect(run()).rejects.toMatchObject({ code: "NOT_FOUND" });
-		expect(selectWhere).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at"]]));
+		expect(selectWhere).toHaveBeenCalledWith(expect.arrayContaining([["trashed_at", "archived_at"]]));
 		expect(update.set).not.toHaveBeenCalled();
 	});
 });
@@ -839,7 +880,7 @@ describe("statistics.getById", () => {
 		await expect(resumeService.statistics.getById({ id: "r1", userId: "u1" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 	});
 });
 
@@ -851,7 +892,7 @@ describe("statistics.getDailySeries", () => {
 		await expect(resumeService.statistics.getDailySeries({ id: "r1", userId: "u1" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 	});
 });
 
@@ -862,18 +903,19 @@ describe("tags.list", () => {
 
 		const result = await resumeService.tags.list({ userId: "u1" });
 		expect(result).toEqual(["tag1", "tag2"]);
-		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["trashed_at", "archived_at"]);
 	});
 });
 
 describe("getById", () => {
-	it("reads a resume in Trash so its thumbnail can render", async () => {
+	it("reads a resume in Trash so its thumbnail can render, but not an archived one", async () => {
 		const where = vi.fn((_condition: unknown) => Promise.resolve([]));
 		dbMock.select.mockReturnValueOnce({ from: () => ({ where }) });
 
 		await expect(resumeService.getById({ id: "r1", userId: "u1" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
-		expect(where.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at"]);
+		expect(where.mock.calls[0]?.[0]).not.toContainEqual(["trashed_at", "archived_at"]);
+		expect(where.mock.calls[0]?.[0]).toContainEqual(["archived_at"]);
 	});
 });
