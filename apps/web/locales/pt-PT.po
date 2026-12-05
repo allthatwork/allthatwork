@@ -7425,6 +7425,7 @@ msgstr "Não foi possível guardar o código QR como PNG. Experimente SVG."
 msgid "Couldn't save the reminders."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Couldn't save the resume length."
 msgstr ""
@@ -9478,6 +9479,7 @@ msgstr "Introduza um endereço web, como exemplo.com"
 
 #. placeholder {0}: RESUME_PAGES.min
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
@@ -16538,6 +16540,7 @@ msgstr "A página mostra o resultado. Toque num bloco para o editar."
 msgid "Page size"
 msgstr "Tamanho da página"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "pages"
 msgstr ""
@@ -19078,6 +19081,7 @@ msgstr ""
 msgid "Resume language"
 msgstr "Idioma do currículo"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Resume length"
 msgstr ""
@@ -24807,6 +24811,10 @@ msgstr "Use uma única coluna para tudo o que tenha de ser lido em sequência."
 msgid "Use A4 or US Letter so the layout survives being re-rendered."
 msgstr "Use A4 ou US Letter para que o esquema resista a uma nova renderização."
 
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Use account setting"
+msgstr ""
+
 #: src/features/applications/components/detail/sent-documents.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Use an existing letter"
@@ -25026,6 +25034,10 @@ msgstr "Usa a cor de destaque"
 #: src/features/assistant/assistant-panel.tsx
 msgid "Uses the linked application"
 msgstr "Utiliza o formulário de emprego ligado"
+
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Uses your account's resume length."
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your briefing and stories"

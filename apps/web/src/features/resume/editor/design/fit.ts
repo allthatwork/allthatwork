@@ -9,7 +9,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { RESUME_PAGES } from "@reactive-resume/utils/resume-pages";
 import { useEditorStore } from "../store";
 import { applyDensity, applyMargins, applyTextSize, fitToPages, matchDensity, matchMargins } from "./presets";
-import { useResumeStore } from "@/features/resume/builder/draft";
+import { useBuilderResumeSelector, useResumeStore } from "@/features/resume/builder/draft";
 import { undoToast } from "@/features/resume/builder/undo-toast";
 
 const RENDER_TIMEOUT_MS = 8000;
@@ -44,6 +44,16 @@ const marginsLabel = () => ({ narrow: t`narrow margins`, normal: t`normal margin
 export function useResumePages() {
 	const { session } = useRouteContext({ strict: false });
 	return session?.user.resumePages ?? RESUME_PAGES.default;
+}
+
+/**
+ * How many pages the open resume may run to: its own number (Design → Page → Resume length) when it has one, or the
+ * account's resume length otherwise. The layout's own page count still wins when it's more.
+ */
+export function useEffectiveResumePages() {
+	const accountPages = useResumePages();
+	const ownPages = useBuilderResumeSelector((resume) => resume.resumePages);
+	return ownPages ?? accountPages;
 }
 
 /** The pages a resume should fit on: its authored layout pages, or the account's resume length if that's more. */

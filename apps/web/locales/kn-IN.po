@@ -7425,6 +7425,7 @@ msgstr "QR ಕೋಡ್ ಅನ್ನು PNG ಆಗಿ ಉಳಿಸಲಾಗಲ�
 msgid "Couldn't save the reminders."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Couldn't save the resume length."
 msgstr ""
@@ -9478,6 +9479,7 @@ msgstr "ಉದಾಹರಣೆಗೆ.com ನಂತಹ ವೆಬ್ ವಿಳಾ�
 
 #. placeholder {0}: RESUME_PAGES.min
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
@@ -16538,6 +16540,7 @@ msgstr "ಪುಟ ಫಲಿತಾಂಶ ತೋರಿಸುತ್ತದೆ. ಸ�
 msgid "Page size"
 msgstr "ಪುಟದ ಗಾತ್ರ"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "pages"
 msgstr ""
@@ -19078,6 +19081,7 @@ msgstr ""
 msgid "Resume language"
 msgstr "ರೆಸ್ಯೂಮೆಯ ಭಾಷೆ"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Resume length"
 msgstr ""
@@ -24807,6 +24811,10 @@ msgstr "ಕ್ರಮವಾಗಿ ಓದಬೇಕಾದ ಯಾವುದೇ ವಿ
 msgid "Use A4 or US Letter so the layout survives being re-rendered."
 msgstr "ವಿನ್ಯಾಸ ಮರು-ರೆಂಡರ್ ಆದಾಗಲೂ ಉಳಿಯುವಂತೆ A4 ಅಥವಾ US Letter ಬಳಸಿ."
 
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Use account setting"
+msgstr ""
+
 #: src/features/applications/components/detail/sent-documents.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Use an existing letter"
@@ -25026,6 +25034,10 @@ msgstr "ಹೈಲೈಟ್ ಬಣ್ಣ ಬಳಸುತ್ತದೆ"
 #: src/features/assistant/assistant-panel.tsx
 msgid "Uses the linked application"
 msgstr "ಲಿಂಕ್ ಮಾಡಲಾದ ಉದ್ಯೋಗ ಅರ್ಜಿಯನ್ನು ಬಳಸುತ್ತದೆ"
+
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Uses your account's resume length."
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your briefing and stories"

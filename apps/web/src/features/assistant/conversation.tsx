@@ -52,7 +52,7 @@ import { useAttachmentRemoval } from "./use-attachment-removal";
 import { UsedChip } from "./used-chip";
 import { ContextChip } from "@/features/career/shared";
 import { useResumeStore } from "@/features/resume/builder/draft";
-import { runFit, useResumePages } from "@/features/resume/editor/design/fit";
+import { runFit, useEffectiveResumePages } from "@/features/resume/editor/design/fit";
 import { ChangeSet, Coverage } from "@/features/resume/editor/proposals/proposal-list";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { WebAccessAttention } from "@/features/settings/ai/web-access";
@@ -1007,8 +1007,8 @@ function StillOverflows() {
 	const rendered = useEditorStore((state) => state.fitRendered);
 	const data = useResumeStore((state) => state.resume?.data);
 	const [fitting, setFitting] = useState(false);
-	// The account's resume length (Settings → Preferences) can allow more pages than the layout has.
-	const resumePages = useResumePages();
+	// The resume's own length, or the account's (Settings → Preferences), can allow more pages than the layout has.
+	const resumePages = useEffectiveResumePages();
 	const overflow = data && rendered.pageCount > 0 ? measureOverflow(data, rendered, resumePages) : null;
 	if (!overflow) return null;
 	const first = overflow.spills[0];

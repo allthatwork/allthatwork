@@ -36,6 +36,7 @@ vi.mock("@reactive-resume/db/schema", () => ({
 		data: "data",
 		isPublic: "is_public",
 		showDownloadButtons: "show_download_buttons",
+		resumePages: "resume_pages",
 		isLocked: "is_locked",
 		password: "password",
 		trashedAt: "trashed_at",

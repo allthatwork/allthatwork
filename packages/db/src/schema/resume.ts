@@ -32,6 +32,9 @@ export const resume = pg.pgTable(
 		// The resume an account's short link and custom domain open; at most one per user.
 		isPrimary: pg.boolean("is_primary").notNull().default(false),
 		isLocked: pg.boolean("is_locked").notNull().default(false),
+		// How many pages this resume may run to, overriding the account's resume length (Settings → Preferences).
+		// Null: the account's. Editor metadata beside the share settings, never part of `data`.
+		resumePages: pg.integer("resume_pages"),
 		password: pg.text("password"),
 		// "Made for this application": Check's job match, the assistant and Copy for a job use its posting.
 		// Separate from application.resume_id, the resume linked to (or sent with) an application.

@@ -212,6 +212,8 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 					slug,
 					slugChosen: chosen,
 					tags: resume.tags,
+					// The resume's own page length; the record reader already turned an invalid one into null.
+					resumePages: resume.resumePages ?? null,
 					// Nothing goes public by surprise: the report lists these so they can be shared again.
 					isPublic: false,
 					showDownloadButtons: resume.showDownloadButtons,

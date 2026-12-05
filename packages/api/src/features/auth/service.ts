@@ -99,6 +99,7 @@ export const authService = {
 				isPublic: schema.resume.isPublic,
 				showDownloadButtons: schema.resume.showDownloadButtons,
 				allowWordDownload: schema.resume.allowWordDownload,
+				resumePages: schema.resume.resumePages,
 				showInSearchEngines: schema.resume.showInSearchEngines,
 				hideContactDetails: schema.resume.hideContactDetails,
 				isPrimary: schema.resume.isPrimary,

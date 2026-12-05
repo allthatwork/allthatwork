@@ -14,9 +14,12 @@ import { Input } from "@reactive-resume/ui/components/input";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Slider } from "@reactive-resume/ui/components/slider";
 import { SwitchRow } from "@reactive-resume/ui/components/switch";
+import { toast } from "@reactive-resume/ui/components/toast";
 import { contrastOnWhite, parseColorString } from "@reactive-resume/utils/color";
+import { RESUME_PAGES, resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 import { cn } from "@reactive-resume/utils/style";
 import { Field, Help, wellClassName } from "./fields";
+import { useResumePages } from "./fit";
 import {
 	ACCENTS,
 	applyDensity,
@@ -36,7 +39,14 @@ import {
 import { ColorPicker } from "@/components/input/color-picker";
 import { Combobox } from "@/components/ui/combobox";
 import { getLocaleOptions } from "@/features/locale/locale-options";
-import { useResumeData, useUpdateResumeData } from "@/features/resume/builder/draft";
+import {
+	saveResumeMetadata,
+	useCurrentResume,
+	useResumeData,
+	useUpdateResumeData,
+} from "@/features/resume/builder/draft";
+import { getReadableErrorMessage } from "@/libs/error-message";
+import { orpc } from "@/libs/orpc/client";
 
 type Metadata = Pick<ResumeData["metadata"], "typography" | "design" | "page">;
 
@@ -426,5 +436,97 @@ export function PageGroup({ showLanguage = true }: { showLanguage?: boolean } = 
 				/>
 			</div>
 		</div>
+	);
+}
+
+/**
+ * The resume's own page length, overriding the account's (Settings → Preferences → Resume length). Empty follows the
+ * account's, whose number is the placeholder. Saved like the Share settings, through the resume's revision, not the
+ * resume's design data.
+ */
+export function ResumeLengthField({ className }: { className?: string }) {
+	const resume = useCurrentResume();
+	const accountPages = useResumePages();
+	const id = useId();
+	const own = resume.resumePages ?? null;
+	const shown = own === null ? "" : String(own);
+	const [value, setValue] = useState(shown);
+	// A save, or a change from another tab, moves the resume's number: the field follows it.
+	const [seen, setSeen] = useState(own);
+	if (seen !== own) {
+		setSeen(own);
+		setValue(shown);
+	}
+	const trimmed = value.trim();
+	const parsed = resumePagesSchema.safeParse(Number(trimmed));
+	const invalid = trimmed !== "" && !parsed.success;
+
+	const save = async (next: number | null) => {
+		if (next === own) return;
+		try {
+			await saveResumeMetadata(resume.id, (expectedUpdatedAt, options) =>
+				orpc.resume.update.call({ id: resume.id, resumePages: next, expectedUpdatedAt }, options),
+			);
+		} catch (error) {
+			// The store never changed, so the field goes back to what the resume holds.
+			setValue(shown);
+			toast.add({
+				type: "error",
+				description: getReadableErrorMessage(error, t`Couldn't save the resume length.`),
+			});
+		}
+	};
+
+	const commit = () => {
+		if (trimmed === "") void save(null);
+		else if (parsed.success) void save(parsed.data);
+	};
+
+	return (
+		<Field label={<Trans>Resume length</Trans>} htmlFor={id} className={className}>
+			<div className="flex items-center gap-2">
+				<Input
+					id={id}
+					type="number"
+					inputMode="numeric"
+					min={RESUME_PAGES.min}
+					max={RESUME_PAGES.max}
+					step={1}
+					value={value}
+					placeholder={String(accountPages)}
+					disabled={resume.isLocked}
+					aria-invalid={invalid || undefined}
+					aria-describedby={`${id}-hint`}
+					onChange={(event) => setValue(event.target.value)}
+					onBlur={commit}
+					onKeyDown={(event) => event.key === "Enter" && commit()}
+					className="w-24"
+				/>
+				<span className="t-small text-ink-3">
+					<Trans>pages</Trans>
+				</span>
+			</div>
+			{invalid ? (
+				<Help id={`${id}-hint`} className="text-danger-text">
+					<Trans>
+						Enter a whole number from {RESUME_PAGES.min} to {RESUME_PAGES.max}.
+					</Trans>
+				</Help>
+			) : own === null ? (
+				<Help id={`${id}-hint`}>
+					<Trans>Uses your account's resume length.</Trans>
+				</Help>
+			) : (
+				<button
+					id={`${id}-hint`}
+					type="button"
+					disabled={resume.isLocked}
+					onClick={() => void save(null)}
+					className="w-fit t-caption font-medium text-accent-text hover:underline disabled:opacity-60"
+				>
+					<Trans>Use account setting</Trans>
+				</button>
+			)}
+		</Field>
 	);
 }

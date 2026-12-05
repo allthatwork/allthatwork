@@ -31,6 +31,8 @@ vi.mock("@/features/resume/editor/store", () => ({
 vi.mock("@/features/resume/builder/draft", () => ({
 	usePatchResume: () => vi.fn(),
 	useResumeStore: (select: (state: { resume: null }) => unknown) => select({ resume: null }),
+	// The resume's own page length reads the open resume through this selector; there is none outside a builder route.
+	useBuilderResumeSelector: () => undefined,
 }));
 vi.mock("@/features/resume/editor/proposals/page-fit", () => ({ ProposalPageFit: () => null }));
 vi.mock("@/libs/orpc/client", () => ({
@@ -48,6 +50,8 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => vi.fn(),
 	useSearch: () => ({}),
 	useRouteContext: () => ({ session: null }),
+	// The resume's own page length reads the open resume from the route params; these tests render outside a builder route.
+	useParams: () => ({}),
 }));
 vi.mock("./use-assistant-chat", () => ({ useAssistantChat: mocks.chat }));
 vi.mock("./chat", async (importOriginal) => ({

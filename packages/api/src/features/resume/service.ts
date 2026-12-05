@@ -153,6 +153,7 @@ const resumeColumns = {
 	isPublic: schema.resume.isPublic,
 	isLocked: schema.resume.isLocked,
 	showDownloadButtons: schema.resume.showDownloadButtons,
+	resumePages: schema.resume.resumePages,
 	createdAt: schema.resume.createdAt,
 	updatedAt: schema.resume.updatedAt,
 	hasPassword: sql<boolean>`${schema.resume.password} IS NOT NULL`,
@@ -689,6 +690,8 @@ export const resumeService = {
 		locale?: Locale;
 		data?: ResumeData;
 		aiOperationIds?: string[];
+		/** The resume's own page length, copied from the source when duplicating; null uses the account's. */
+		resumePages?: number | null;
 		/** The first version in History: "created", or "import" for an imported document. */
 		origin?: "created" | "import";
 		/** The name follows the headline until someone renames the resume. */
@@ -723,6 +726,7 @@ export const resumeService = {
 					userId: input.userId,
 					data: stored,
 					aiOperationIds: [...new Set(input.aiOperationIds ?? [])],
+					...(input.resumePages !== undefined ? { resumePages: input.resumePages } : {}),
 				});
 				await adoptEmbeddedLetters(tx, { userId: input.userId, resumeId: id, resumeName: input.name, data });
 				await input.inTransaction?.(tx, id);
@@ -776,6 +780,8 @@ export const resumeService = {
 		randomSlug?: boolean;
 		showDownloadButtons?: boolean;
 		allowWordDownload?: boolean;
+		/** The resume's own page length; null hands it back to the account's setting. Omitted leaves it alone. */
+		resumePages?: number | null;
 		showInSearchEngines?: boolean;
 		hideContactDetails?: boolean;
 		isPrimary?: boolean;
@@ -884,6 +890,7 @@ export const resumeService = {
 					...(input.isPublic !== undefined ? { isPublic: input.isPublic } : {}),
 					...(input.showDownloadButtons !== undefined ? { showDownloadButtons: input.showDownloadButtons } : {}),
 					...(input.allowWordDownload !== undefined ? { allowWordDownload: input.allowWordDownload } : {}),
+					...(input.resumePages !== undefined ? { resumePages: input.resumePages } : {}),
 					...(input.showInSearchEngines !== undefined ? { showInSearchEngines: input.showInSearchEngines } : {}),
 					...(input.hideContactDetails !== undefined ? { hideContactDetails: input.hideContactDetails } : {}),
 					...(input.isPrimary !== undefined ? { isPrimary: input.isPrimary } : {}),

@@ -7425,6 +7425,7 @@ msgstr "QR କୋଡ୍ PNG ଭାବରେ ସେଭ୍ କରାଯାଇପ�
 msgid "Couldn't save the reminders."
 msgstr ""
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Couldn't save the resume length."
 msgstr ""
@@ -9478,6 +9479,7 @@ msgstr "ଉଦାହରଣ .com ପରି ଏକ ୱେବ୍ ଠିକଣା �
 
 #. placeholder {0}: RESUME_PAGES.min
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
@@ -16538,6 +16540,7 @@ msgstr "ପେଜ୍ ଫଳାଫଳ ଦେଖାଏ। ସମ୍ପାଦନ �
 msgid "Page size"
 msgstr "ପେଜ୍ ଆକାର"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "pages"
 msgstr ""
@@ -19079,6 +19082,7 @@ msgstr ""
 msgid "Resume language"
 msgstr "ରେଜ୍ୟୁମେର ଭାଷା"
 
+#: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Resume length"
 msgstr ""
@@ -24808,6 +24812,10 @@ msgstr "କ୍ରମରେ ପଢ଼ାଯିବାକୁ ଥିବା ଯେକ
 msgid "Use A4 or US Letter so the layout survives being re-rendered."
 msgstr "A4 କିମ୍ବା US Letter ବ୍ୟବହାର କରନ୍ତୁ ଯାହା ଦ୍ୱାରା ଲେଆଉଟ୍ ପୁନଃ-ରେଣ୍ଡର୍ ହେଲେ ମଧ୍ୟ ଠିକ୍ ରହେ।"
 
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Use account setting"
+msgstr ""
+
 #: src/features/applications/components/detail/sent-documents.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Use an existing letter"
@@ -25027,6 +25035,10 @@ msgstr "ହାଇଲାଇଟ୍ ରଙ୍ଗ ବ୍ୟବହାର କରେ"
 #: src/features/assistant/assistant-panel.tsx
 msgid "Uses the linked application"
 msgstr "ଲିଙ୍କ୍ ହୋଇଥିବା ଚାକିରି ଆବେଦନ ବ୍ୟବହାର କରେ"
+
+#: src/features/resume/editor/design/style-groups.tsx
+msgid "Uses your account's resume length."
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your briefing and stories"

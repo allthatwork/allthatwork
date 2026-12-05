@@ -182,6 +182,7 @@ export const crudRouter = {
 				...(input.randomSlug !== undefined ? { randomSlug: input.randomSlug } : {}),
 				...(input.showDownloadButtons !== undefined ? { showDownloadButtons: input.showDownloadButtons } : {}),
 				...(input.allowWordDownload !== undefined ? { allowWordDownload: input.allowWordDownload } : {}),
+				...(input.resumePages !== undefined ? { resumePages: input.resumePages } : {}),
 				...(input.showInSearchEngines !== undefined ? { showInSearchEngines: input.showInSearchEngines } : {}),
 				...(input.hideContactDetails !== undefined ? { hideContactDetails: input.hideContactDetails } : {}),
 				...(input.isPrimary !== undefined ? { isPrimary: input.isPrimary } : {}),
@@ -282,6 +283,8 @@ export const crudRouter = {
 				...(input.pageLocale ? { locale: input.pageLocale } : {}),
 				data,
 				aiOperationIds: original.aiOperationIds,
+				// A copy keeps the source's own page length; null hands it back to the account's setting.
+				resumePages: original.resumePages,
 			});
 		}),
 

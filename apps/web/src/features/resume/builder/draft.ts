@@ -41,6 +41,8 @@ export type Resume = {
 	isPublic?: boolean | undefined;
 	showDownloadButtons?: boolean | undefined;
 	allowWordDownload?: boolean | undefined;
+	/** How many pages this resume may run to, overriding the account's resume length; null or unset uses the account's. */
+	resumePages?: number | null | undefined;
 	showInSearchEngines?: boolean | undefined;
 	hideContactDetails?: boolean | undefined;
 	isPrimary?: boolean | undefined;
@@ -769,6 +771,7 @@ export const useResumeStore = create<ResumeStore>()(
 				state.resume.isPublic = resume.isPublic;
 				state.resume.showDownloadButtons = resume.showDownloadButtons;
 				state.resume.allowWordDownload = resume.allowWordDownload;
+				state.resume.resumePages = resume.resumePages;
 				state.resume.showInSearchEngines = resume.showInSearchEngines;
 				state.resume.hideContactDetails = resume.hideContactDetails;
 				state.resume.isPrimary = resume.isPrimary;
@@ -1119,7 +1122,7 @@ export function usePatchResume() {
 	return useResumeStore((state) => state.patchResume);
 }
 
-function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
+export function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
 	const params = useParams({ strict: false }) as { resumeId?: string };
 	const resumeId = params.resumeId;
 

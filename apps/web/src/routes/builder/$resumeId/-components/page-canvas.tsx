@@ -31,7 +31,7 @@ import { undoToast } from "@/features/resume/builder/undo-toast";
 import { CheckPageLayer, PageViewToggle } from "@/features/resume/editor/check/page-layer";
 import { ParserView } from "@/features/resume/editor/check/parser-view";
 import { usePageScale, ZoomBar } from "@/features/resume/editor/chrome";
-import { addSpillPage, runFit, useResumePages } from "@/features/resume/editor/design/fit";
+import { addSpillPage, runFit, useEffectiveResumePages } from "@/features/resume/editor/design/fit";
 import { PageOverlay } from "@/features/resume/editor/page-overlay";
 import { markProposals, pendingProposals } from "@/features/resume/editor/proposals/proposals";
 import { useEditorStore } from "@/features/resume/editor/store";
@@ -84,7 +84,7 @@ function ResumePageCanvas() {
 	const layoutPages = useCurrentBuilderResumeSelector((resume) => resume.data.metadata.layout.pages.length);
 	const resumeId = useCurrentBuilderResumeSelector((resume) => resume.id);
 	const rendered = useEditorStore((state) => state.rendered);
-	const resumePages = useResumePages();
+	const resumePages = useEffectiveResumePages();
 	const setRendered = useEditorStore((state) => state.setRendered);
 	const breakpoint = useBreakpoint();
 	const [mode] = useEditorMode();
@@ -510,7 +510,7 @@ type OverflowChipProps = NonNullable<ReturnType<typeof measureOverflow>>;
  */
 function OverflowChip({ authored: authoredPages, target, spills, pageCount }: OverflowChipProps) {
 	const [fitting, setFitting] = useState(false);
-	const resumePages = useResumePages();
+	const resumePages = useEffectiveResumePages();
 	const first = spills[0];
 	const lines = first?.lines;
 	const next = authoredPages + 1;
