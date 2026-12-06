@@ -36,6 +36,31 @@ describe("commit messages", () => {
 		expect(output).not.toContain("[fork-attribution]");
 	});
 
+	it("refuses a hard-wrapped body, like 7d146e87e", () => {
+		// The start of 7d146e87e's body, which went in wrapped at 80 columns.
+		const message =
+			"fix(applications): show a running AI generate in every tab\n\n" +
+			"A workspace tab only showed the AI button as busy while the component that\n" +
+			"started the generate stayed mounted. Navigating away and back hid the running\n\n" +
+			`${trailer}\n`;
+		const { status, output } = commitlint(message);
+		expect(status).toBe(1);
+		expect(output).toContain("[fork-no-hard-wrap]");
+	});
+
+	it("accepts lists, code and short lines that end a sentence", () => {
+		const message =
+			"docs: a body with structure\n\n" +
+			"Proof on two cases:\n" +
+			"- the first case, which\n" +
+			"  carries on indented\n" +
+			"- the second one\n\n" +
+			"```sh\npnpm test\nrun it again\n```\n\n" +
+			"One sentence.\nanother line after it.\n\n" +
+			`${trailer}\n`;
+		expect(commitlint(message)).toMatchObject({ status: 0 });
+	});
+
 	it("accepts a fork commit with the trailer", () => {
 		expect(commitlint(`test: a check\n\nWhat it holds and why.\n\n${trailer}\n`)).toMatchObject({ status: 0 });
 	});
