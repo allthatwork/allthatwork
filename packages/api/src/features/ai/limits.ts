@@ -3,6 +3,8 @@
  * or not at all: the client leaves longer ones out, and the review only reads them in the resume's text.
  */
 export const MAX_PASSAGE_CHARS = 4_000;
+/** The most passages one writing review takes: a long resume's bullets and paragraphs. */
+export const MAX_PASSAGES = 120;
 
 /** Writing review: what one review keeps of each list. They size the review panel's sections. */
 export const REVIEW_STRENGTHS = 8;

@@ -1,5 +1,6 @@
 import type { Passage } from "@reactive-resume/resume/proposals";
 import { describe, expect, it } from "vite-plus/test";
+import { MAX_PASSAGE_CHARS, MAX_PASSAGES } from "@reactive-resume/api/features/ai/limits";
 import { getStateIn } from "@reactive-resume/resume/proposals";
 import { editWritingProposal, mapWritingReview, reviewPassages } from "./review";
 
@@ -25,6 +26,17 @@ describe("writing review passages", () => {
 		const sent = reviewPassages(passages);
 		expect(sent).toHaveLength(120);
 		expect(sent[0]?.id).toBe("p0");
+	});
+
+	// The server's schema refuses a request past these limits, so sending more would fail the whole review with a 400.
+	it("sends no more than the server's schema takes", () => {
+		const passages = [
+			passage("over", MAX_PASSAGE_CHARS + 1),
+			...Array.from({ length: MAX_PASSAGES + 1 }, (_, index) => passage(`p${index}`, MAX_PASSAGE_CHARS)),
+		];
+		const sent = reviewPassages(passages);
+		expect(sent).toHaveLength(MAX_PASSAGES);
+		expect(sent.every((entry) => entry.text.length === MAX_PASSAGE_CHARS)).toBe(true);
 	});
 
 	it("never offers a rewrite for a passage it didn't send", () => {

@@ -4,7 +4,13 @@ import { atsReviewSystemPrompt, atsReviewUserPromptTemplate } from "@reactive-re
 import { REVIEW_SUGGESTIONS_MAX } from "@reactive-resume/schema/career";
 import { dataBlock, inertMarkers } from "./data-block";
 import { generateJson } from "./generate-json";
-import { MAX_PASSAGE_CHARS, REVIEW_JOB_MATCH_STRENGTHS, REVIEW_MISSING_CONCEPTS, REVIEW_STRENGTHS } from "./limits";
+import {
+	MAX_PASSAGE_CHARS,
+	MAX_PASSAGES,
+	REVIEW_JOB_MATCH_STRENGTHS,
+	REVIEW_MISSING_CONCEPTS,
+	REVIEW_STRENGTHS,
+} from "./limits";
 import { getModel } from "./service";
 
 /** Roughly a very long resume. The client truncates the extracted text to this before sending. */
@@ -12,8 +18,6 @@ const MAX_EXTRACTED_TEXT_CHARS = 50_000;
 /** Matches the cap the applications feature already uses for a pasted posting. */
 const MAX_JOB_DESCRIPTION_CHARS = 20_000;
 const MAX_FINDINGS = 120;
-/** A long resume's bullets and paragraphs. */
-const MAX_PASSAGES = 120;
 
 export const atsReviewInputSchema = z.object({
 	aiProviderId: z.string().optional(),

@@ -11,7 +11,7 @@
 	"packages/api/src/features/agent/threads.ts": 1,
 	"packages/api/src/features/agent/tools.ts": 1,
 	"packages/api/src/features/agent/translation.ts": 2,
-	"packages/api/src/features/ai/ats-review.ts": 9,
+	"packages/api/src/features/ai/ats-review.ts": 8,
 	"packages/api/src/features/ai/credentials.ts": 7,
 	"packages/api/src/features/ai/destination.ts": 2,
 	"packages/api/src/features/ai/generate-json.ts": 4,
