@@ -375,3 +375,22 @@ it("shows Applied, Added and a day-only Follow-up on their dates in the account'
 		mocks.timeZone = "UTC";
 	}
 });
+
+it("shows a day picked by hand in the Applied column on that day, east of the date line too", () => {
+	mocks.timeZone = "Pacific/Kiritimati";
+	try {
+		// Applied on 6 December, stored at noon UTC: 02:00 on 7 December in Kiritimati.
+		const day = new Date("2026-12-06T12:00:00Z");
+		const { container } = renderList(
+			[application({ appliedAt: day, activity: [{ id: "applied", type: "stage", stage: "applied", at: day }] })],
+			"desktop",
+			vi.fn(),
+			vi.fn(),
+			[{ id: "applied", width: LIST_COLUMN_WIDTHS.applied.width }],
+		);
+		const cells = [...container.querySelectorAll("tbody tr td")].map((cell) => cell.textContent);
+		expect(cells.slice(2)).toEqual(["Dec 6"]);
+	} finally {
+		mocks.timeZone = "UTC";
+	}
+});

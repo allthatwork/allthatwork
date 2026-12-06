@@ -10,6 +10,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { appliedDate } from "../sort";
 import { getStageColor, getStageLabel } from "../stages";
+import { recordedZone } from "../timeline-date";
 import { BuildStatusControl } from "./build-status";
 import { formatRelativeTime } from "@/libs/locale";
 
@@ -51,11 +52,14 @@ const percent = (value: number | null, title: string) =>
 const text = (value: string | null | undefined) =>
 	value ? <span className="block truncate text-[13px] text-ink-2">{value}</span> : blank;
 
-const date = (value: Date | string | null, { locale, timeZone }: CellContext) =>
+/** A date in the account's timezone; `recorded` reads a day picked by hand as that day, as the timeline does. */
+const date = (value: Date | string | null, { locale, timeZone }: CellContext, recorded = false) =>
 	value === null ? (
 		blank
 	) : (
-		<span className="text-[13px] text-ink-2 tabular-nums">{formatShortDate(value, locale, timeZone)}</span>
+		<span className="text-[13px] text-ink-2 tabular-nums">
+			{formatShortDate(value, locale, recorded ? recordedZone(value, timeZone) : timeZone)}
+		</span>
 	);
 
 /** Every column the List can show after Role: its heading, the sort its heading picks and its cell. */
@@ -157,7 +161,7 @@ export const LIST_COLUMNS: Record<ListColumnId, ListColumnDefinition> = {
 	applied: {
 		label: () => t`Applied`,
 		sort: "applied",
-		cell: (context) => date(appliedDate(context.application), context),
+		cell: (context) => date(appliedDate(context.application), context, true),
 	},
 	added: {
 		label: () => t`Added`,
