@@ -497,8 +497,7 @@ export const authRouter = {
 			tags: ["Authentication"],
 			operationId: "importAccountData",
 			summary: "Import one area of an account export",
-			description:
-				'Imports one area (documents, applications, knowledge, jobSearch, coach or settings) of an "Export everything" archive from Reactive Resume or All That Work into the authenticated account. Send the areas in that order and pass the ids each one returns to the next. Records get new ids; public resumes come in private; schedules come in switched off. In replace mode the area\'s existing records are deleted first, in the same transaction. Requires authentication.',
+			description: `Imports one area (documents, applications, knowledge, jobSearch, coach or settings) of an "Export everything" archive from Reactive Resume or ${APP_NAME} into the authenticated account. Send the areas in that order and pass the ids each one returns to the next. Records get new ids; public resumes come in private; schedules come in switched off. In replace mode the area's existing records are deleted first, in the same transaction. Requires authentication.`,
 			successDescription: "What was added and skipped, and the new ids.",
 		})
 		.input(accountImportDto.run.input)
