@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { MAX_PASSAGE_CHARS, MAX_PASSAGES } from "./limits";
 
 const mocks = vi.hoisted(() => ({ generate: vi.fn() }));
 vi.mock("./generate-json", () => ({ generateJson: mocks.generate }));
@@ -70,5 +71,20 @@ describe("atsReviewInputSchema passages", () => {
 		expect(atsReviewInputSchema.parse(input(3000)).passages[0]?.text).toHaveLength(3000);
 		expect(atsReviewInputSchema.safeParse(input(4000)).success).toBe(true);
 		expect(atsReviewInputSchema.safeParse(input(4001)).success).toBe(false);
+	});
+
+	// The browser trims what it sends to these same limits (`reviewPassages` in the web app's writing review).
+	it("takes exactly the shared passage limits", () => {
+		const passages = (count: number, chars: number) => ({
+			extractedText: "Resume",
+			passages: Array.from({ length: count }, (_, index) => ({
+				id: `p${index}`,
+				where: "Experience",
+				text: "x".repeat(chars),
+			})),
+		});
+		expect(atsReviewInputSchema.safeParse(passages(MAX_PASSAGES, MAX_PASSAGE_CHARS)).success).toBe(true);
+		expect(atsReviewInputSchema.safeParse(passages(MAX_PASSAGES + 1, 10)).success).toBe(false);
+		expect(atsReviewInputSchema.safeParse(passages(1, MAX_PASSAGE_CHARS + 1)).success).toBe(false);
 	});
 });

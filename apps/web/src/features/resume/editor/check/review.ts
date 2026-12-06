@@ -1,6 +1,7 @@
 import type { WritingNote } from "../store";
 import type { PageMapTarget } from "@reactive-resume/pdf/page-map";
 import type { Passage, Proposal } from "@reactive-resume/resume/proposals";
+import { MAX_PASSAGE_CHARS, MAX_PASSAGES } from "@reactive-resume/api/features/ai/limits";
 import { replaceBlockText, unverifiedClaims } from "@reactive-resume/resume/proposals";
 import { generateId } from "@reactive-resume/utils/string";
 
@@ -11,9 +12,6 @@ type ReviewSuggestion = {
 	rewrite: string | null;
 	impact: WritingNote["impact"];
 };
-
-const MAX_PASSAGES = 120;
-const MAX_PASSAGE_CHARS = 4_000;
 
 export function reviewPassages(passages: readonly Passage[]) {
 	return passages.filter((passage) => passage.text.length <= MAX_PASSAGE_CHARS).slice(0, MAX_PASSAGES);

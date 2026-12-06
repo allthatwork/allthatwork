@@ -5,6 +5,7 @@
 	"private": true,
 	"exports": {
 		"./context": "./src/context.ts",
+		"./features/ai/limits": "./src/features/ai/limits.ts",
 		"./features/agent/runs": "./src/features/agent/runs.ts",
 		"./features/agent/streams": "./src/features/agent/streams.ts",
 		"./features/custom-domain": "./src/features/custom-domain/service.ts",
