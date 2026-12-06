@@ -22,6 +22,7 @@ import { useInvalidateApplications } from "../../use-application-actions";
 import { useDocumentDownload } from "../../use-document-download";
 import { FileAttachmentField } from "../file-attachment-field";
 import { useDialogStore } from "@/dialogs/store";
+import { useCareerTime } from "@/features/career/shared";
 import { toastError } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
 
@@ -59,6 +60,7 @@ type SentDocumentsProps = {
  */
 export function SentDocuments({ application, disabled, variant = "detail" }: SentDocumentsProps) {
 	const { i18n } = useLingui();
+	const time = useCareerTime();
 	const navigate = useNavigate();
 	const { download, downloading } = useDocumentDownload();
 	const workspace = variant === "workspace";
@@ -86,7 +88,7 @@ export function SentDocuments({ application, disabled, variant = "detail" }: Sen
 	const resume = documents?.find((document) => document.type === "resume" && document.id === application.resumeId);
 	const letter = documents?.find((document) => document.type === "letter" && document.id === application.coverLetterId);
 	const sentAt = applicationSentAt(application);
-	const date = sentAt?.toLocaleDateString(i18n.locale, { month: "short", day: "numeric" }) ?? "—";
+	const date = sentAt ? time.date(sentAt) : "—";
 
 	// The New dialog can start from an owned earlier letter; the server fills the recipient from this application.
 	const writeLetter = () =>

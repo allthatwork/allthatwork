@@ -609,7 +609,7 @@ const ApplicationRow = memo(function ApplicationRow({
 		);
 	}
 
-	const context = { application, next, locale: i18n.locale };
+	const context = { application, next, locale: i18n.locale, timeZone };
 
 	return (
 		<tr
