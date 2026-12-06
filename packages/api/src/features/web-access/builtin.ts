@@ -1,6 +1,7 @@
 import type { LookupAddress } from "node:dns";
 import { request } from "node:https";
 import sanitizeHtml from "sanitize-html";
+import { APP_NAME } from "@reactive-resume/utils/brand";
 import {
 	abortable,
 	fetchWorkerPublicUrl,
@@ -61,7 +62,7 @@ export function fetchBuiltinPage(
 				signal,
 				headers: {
 					accept: "text/html,application/xhtml+xml,text/plain;q=0.9",
-					"user-agent": "Mozilla/5.0 (compatible; CoreResume; public page reader)",
+					"user-agent": `Mozilla/5.0 (compatible; ${APP_NAME.replaceAll(" ", "")}; public page reader)`,
 				},
 			},
 			(res) => {
