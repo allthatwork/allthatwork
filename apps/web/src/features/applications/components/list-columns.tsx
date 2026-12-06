@@ -24,10 +24,10 @@ type ListColumnDefinition = {
 
 const blank = <span className="text-ink-3">—</span>;
 
-export function formatShortDate(value: Date | string, locale: string, timeZone: string, now = new Date()) {
+export function formatShortDate(value: Date | string, locale: string, timeZone: string) {
 	const year = (date: Date) => new Intl.DateTimeFormat("en", { timeZone, year: "numeric" }).format(date);
 	const date = new Date(value);
-	const sameYear = year(date) === year(now);
+	const sameYear = year(date) === year(new Date());
 	return new Intl.DateTimeFormat(locale, {
 		timeZone,
 		month: "short",

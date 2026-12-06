@@ -33,6 +33,11 @@ export const calendarDay = (at: Date | string, timeZone: string) =>
 export function timelineEditDate(entry: ApplicationTimelineEntry, picked: string, timeZone: string) {
 	const at = new Date(entry.at);
 	if (Number.isNaN(at.getTime())) return picked;
-	const days = Math.round((Date.parse(picked) - Date.parse(timelineDay(entry, timeZone))) / DAY_MS);
-	return dayKey(new Date(Date.parse(dayKey(at, "UTC")) + days * DAY_MS), "UTC");
+	const zone = timelineZone(entry, timeZone);
+	const days = Math.round((Date.parse(picked) - Date.parse(dayKey(at, zone))) / DAY_MS);
+	const utcDay = Date.parse(dayKey(at, "UTC")) + days * DAY_MS;
+	// Across a daylight saving change the offset moves by an hour, which can tip an entry near midnight a day over:
+	// check the day it lands on and correct once.
+	const landed = dayKey(new Date(utcDay + (at.getTime() % DAY_MS)), zone);
+	return dayKey(new Date(utcDay + Date.parse(picked) - Date.parse(landed)), "UTC");
 }
