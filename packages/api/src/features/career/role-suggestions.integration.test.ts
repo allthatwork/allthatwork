@@ -169,6 +169,7 @@ describe.skipIf(!databaseUrl)("reviewed target role suggestions", () => {
 		});
 		const sent = fixture.generate.mock.calls[0]?.[1].prompt as string;
 		expect(sent).toContain("I maintain reliable services.");
+		expect(fixture.generate.mock.calls[0]?.[3]).toMatchObject({ maxRetries: 0 });
 		for (const forbidden of [
 			"EXCLUDED-FACT",
 			"FORGOTTEN-FACT",

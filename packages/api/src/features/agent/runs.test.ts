@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { aiLimitsSchema } from "@reactive-resume/schema/career";
+import { secondsToMs } from "@reactive-resume/utils/time";
 
 vi.mock("@reactive-resume/db/client", () => ({ db: {} }));
 vi.mock("@reactive-resume/db/schema", () => ({
@@ -21,10 +23,22 @@ vi.mock("drizzle-orm", () => ({
 	sql: () => ({}),
 }));
 
-const { claimActiveAgentRun, clearActiveAgentRunIfCurrent, isStaleAgentRun, reapStaleAgentRun } =
-	await import("./runs");
+const {
+	claimActiveAgentRun,
+	clearActiveAgentRunIfCurrent,
+	isStaleAgentRun,
+	reapStaleAgentRun,
+	STALE_AGENT_RUN_TTL_MS,
+} = await import("./runs");
 
 const NOW = new Date("2026-08-20T12:00:00.000Z");
+
+describe("stale run time", () => {
+	it("outlasts the longest reply time limit, so a live run always ends by its own limit first", () => {
+		const longestReply = aiLimitsSchema.shape.replyTimeoutSeconds.unwrap().maxValue ?? Number.POSITIVE_INFINITY;
+		expect(STALE_AGENT_RUN_TTL_MS).toBeGreaterThan(secondsToMs(longestReply));
+	});
+});
 
 function minutesBefore(minutes: number) {
 	return new Date(NOW.getTime() - minutes * 60_000);
