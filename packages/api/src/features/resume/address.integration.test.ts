@@ -119,9 +119,6 @@ describe.skipIf(!databaseUrl)("resume addresses and the primary resume", () => {
 			(error: unknown) => ({ ok: false as const, error }),
 		);
 
-	// The fork keeps public addresses unguessable: a new resume gets a random address that never follows its name,
-	// publishing keeps it, and nothing becomes primary by itself (upstream's name-based addresses and automatic primary
-	// are not taken).
 	describe("a new resume's address is random and stays put", () => {
 		it("starts every new resume, copies and blank ones included, at a random address", async () => {
 			const blank = await create("Untitled resume", { autoName: true });
@@ -188,7 +185,6 @@ describe.skipIf(!databaseUrl)("resume addresses and the primary resume", () => {
 			let explicit: ReturnType<typeof settle<unknown>> | undefined;
 			try {
 				await holder.query("BEGIN");
-				// Another write taking the role at the same moment, not yet committed.
 				await holder.query(
 					`UPDATE ${schemaName}.resume SET is_primary = true, is_public = true WHERE id = $1 AND user_id = 'priya' AND NOT EXISTS (SELECT 1 FROM ${schemaName}.resume o WHERE o.user_id = 'priya' AND o.is_primary)`,
 					[claimed],

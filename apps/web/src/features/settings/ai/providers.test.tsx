@@ -181,7 +181,6 @@ it("keeps the first successful connection's next steps across reloads until dism
 	const first = renderSection();
 	fireEvent.click(await screen.findByRole("button", { name: /^Add a connection/ }));
 	fireEvent.change(await screen.findByLabelText("API key"), { target: { value: "fictional-test-key" } });
-	// The fork leaves the Model box empty, with the models.dev suggestion only as its placeholder.
 	fireEvent.change(screen.getByLabelText("Model"), { target: { value: "gpt-5" } });
 	fireEvent.click(screen.getByRole("button", { name: "Save and test" }));
 	await screen.findByText("AI is ready");

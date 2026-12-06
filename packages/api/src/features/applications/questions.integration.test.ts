@@ -105,7 +105,6 @@ suite("Targeting questions shared by topic", () => {
 		const strangerAfter = await applications.getById({ id: stranger, userId: otherId });
 		expect(strangerAfter.targetingQuestions[0]?.status).toBe("open");
 
-		// A later application asking the same topic arrives answered.
 		const later = await applications.create({
 			userId,
 			company: "Okta",
@@ -117,7 +116,6 @@ suite("Targeting questions shared by topic", () => {
 			answeredOn: { company: "Temporal" },
 		});
 
-		// A rebuild writing the topic again on Kong keeps it answered.
 		await applications.update({
 			id: kong,
 			userId,
@@ -135,7 +133,6 @@ suite("Targeting questions shared by topic", () => {
 		await applications.update({ userId, id, status: "applied" });
 		const sent = await getSubmittedAt(id);
 		expect(sent?.getTime()).toBeGreaterThanOrEqual(before);
-		// Moving it on, or back, never moves the recorded time.
 		await applications.update({ userId, id, status: "interview" });
 		await applications.update({ userId, id, status: "saved" });
 		expect((await getSubmittedAt(id))?.getTime()).toBe(sent?.getTime());

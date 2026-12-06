@@ -21,23 +21,16 @@ import { orpc } from "@/libs/orpc/client";
 type Candidate = RouterOutput["boards"]["guess"][number];
 
 const platform = (ats: BoardAts) => BOARD_ATS_NAMES[ats];
-/** "2 hours ago", "yesterday", in a sentence. */
 const lower = (value: string) => value.charAt(0).toLocaleLowerCase() + value.slice(1);
 
 const failed = (error: unknown, fallback: string) =>
 	toast.add({ type: "error", description: getOrpcErrorMessage(error, { fallback, allowServerMessage: true }) });
 
-/** A jobs page under Open roles: a flat row on a hairline, like the rows of a Calm list. */
 const rowClassName =
 	"flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line py-1.5 text-sm first:border-t";
 
 type CompanyBoardsProps = { companyId: string; companyName: string };
 
-/**
- * A company's Open roles section: the jobs pages watched for it on Greenhouse, Ashby or Lever, one its posting links
- * point at (to confirm), a pasted careers link, and Find it for me, which tries name guesses. Every page found is shown
- * for confirming; only a confirmed one is watched and checked. Users never read the word "board".
- */
 export function CompanyBoards({ companyId, companyName: name }: CompanyBoardsProps) {
 	const id = useId();
 	const { relative } = useCareerTime();
@@ -45,7 +38,6 @@ export function CompanyBoards({ companyId, companyName: name }: CompanyBoardsPro
 	const schedules = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
 	const [link, setLink] = useState("");
 	const [found, setFound] = useState<{ source: BoardSource; boards: Candidate[] } | null>(null);
-	// Shown once, right after Look up saved a link we can't watch.
 	const [justSaved, setJustSaved] = useState(false);
 	const fromLink = useMutation({
 		...orpc.boards.fromLink.mutationOptions(),
@@ -65,7 +57,6 @@ export function CompanyBoards({ companyId, companyName: name }: CompanyBoardsPro
 		onSuccess: (boards) => setFound({ source: "guess", boards }),
 		onError: (error) => failed(error, t`Couldn't look for its jobs.`),
 	});
-	// Every mutation refetches all queries (MutationCache), so the lists follow.
 	const watch = useMutation({
 		...orpc.boards.watch.mutationOptions(),
 		onSuccess: ({ added }) => {
@@ -289,11 +280,6 @@ function OpenOn({ ats, url }: OpenOnProps) {
 	);
 }
 
-/**
- * Companies worth watching, from the contacts in the Directory: most contacts first, with their matching open roles
- * where a posting link on file names their jobs page. One line with the top three; Show all opens the full list in
- * place. Nothing is watched until the user confirms a page.
- */
 export function WatchSuggestions() {
 	const id = useId();
 	const [open, setOpen] = useState(false);

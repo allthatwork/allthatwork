@@ -4,7 +4,6 @@ import { httpStatus } from "@reactive-resume/utils/http-status";
 import { htmlToText } from "../web-access/builtin";
 import { CENTS_PER_UNIT, HOURLY_PAY_BELOW, MAX_BOARD_BYTES, MAX_TEXT } from "./limits";
 
-/** One posting as a board lists it. */
 export type BoardPosting = {
 	externalId: string;
 	title: string;
@@ -53,7 +52,6 @@ const workplaceOf = (value: unknown): BoardPosting["workplace"] => {
 };
 const saysRemote = (location: string) => /\bremote\b/i.test(location);
 
-/** The base path of one board's API. */
 function apiBase({ ats, region, slug }: BoardRef) {
 	const host = boardApiHost({ ats, region });
 	const name = encodeURIComponent(slug);
@@ -64,7 +62,6 @@ function apiBase({ ats, region, slug }: BoardRef) {
 	}[ats];
 }
 
-/** One GET to a board API's fixed host. Error bodies are never kept. */
 async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 	let response: Response;
 	try {
@@ -105,8 +102,6 @@ async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 		throw new BoardError("malformed");
 	}
 }
-
-// ---- Greenhouse ----
 
 export function parseGreenhousePay(ranges: unknown): BoardPay[] {
 	return list(ranges).flatMap((item) => {
@@ -151,8 +146,6 @@ export function parseGreenhouse(json: unknown): BoardPosting[] {
 	return list(record(json).jobs).flatMap((item) => parseGreenhouseJob(item) ?? []);
 }
 
-// ---- Ashby ----
-
 const ASHBY_PERIODS: Record<string, BoardPay["period"]> = { "1 YEAR": "year", "1 MONTH": "month", "1 HOUR": "hour" };
 
 export function parseAshbyPay(compensation: unknown): BoardPay[] {
@@ -195,8 +188,6 @@ export function parseAshby(json: unknown): BoardPosting[] {
 		];
 	});
 }
-
-// ---- Lever ----
 
 const LEVER_PERIODS: Record<string, BoardPay["period"]> = {
 	"per-year-salary": "year",
@@ -273,7 +264,6 @@ export async function fetchBoard(ref: BoardRef, signal: AbortSignal, withName = 
 	return { name: text(record(about).name) || null, postings: PARSERS[ref.ats](json) };
 }
 
-/** A Greenhouse job's own page: its full text and pay, which the board's list leaves out. */
 export async function fetchGreenhouseDetail(ref: BoardRef, externalId: string, signal: AbortSignal) {
 	const json = await getJson(`${apiBase(ref)}/jobs/${encodeURIComponent(externalId)}?pay_transparency=true`, signal);
 	const job = parseGreenhouseJob(json);
@@ -292,12 +282,9 @@ export function websiteFromPostings(postings: Pick<BoardPosting, "url">[]): stri
 		try {
 			const url = new URL(posting.url);
 			if (url.protocol !== "https:" || ATS_HOSTS.test(url.hostname)) continue;
-			// careers.acme.com is the careers site; the company's own is acme.com.
 			const host = url.hostname.toLowerCase().replace(/^(?:careers|jobs|job|work|apply)\.(?=[^.]+\.[^.]+)/, "");
 			return `https://${host}`;
-		} catch {
-			// Not a URL: try the next posting.
-		}
+		} catch {}
 	}
 	return null;
 }

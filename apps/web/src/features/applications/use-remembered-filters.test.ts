@@ -33,7 +33,6 @@ const view = (patch: Partial<ApplicationView>): ApplicationView => ({
 	...patch,
 });
 
-/** What the router gets: every filter and sort param, the given ones set. */
 const restored = (onRestore: ReturnType<typeof vi.fn>) =>
 	Object.fromEntries(Object.entries(onRestore.mock.calls[0]?.[0] ?? {}).filter(([, value]) => value !== undefined));
 
@@ -108,7 +107,6 @@ describe("useRememberedFilters", () => {
 			{ initialProps: { views: undefined as ApplicationView[] | undefined } },
 		);
 		expect(onRestore).not.toHaveBeenCalled();
-		// Nothing is stored while waiting, so a reload is still a new tab.
 		expect(storage.stored()).toBeNull();
 		rerender({ views: [view({ id: "v0" }), view({ id: "v1", isDefault: true })] });
 		expect(result.current.viewId).toBe("v1");

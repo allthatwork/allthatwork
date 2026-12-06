@@ -111,7 +111,6 @@ describe("mergeCareerProfile", () => {
 	it("keeps lanes and titles to leave out through a Preferences save, and when a save leaves them out", async () => {
 		const { mergeCareerProfile } = await import("./service");
 		const stored = careerProfileDataSchema.parse({ lanes: ["Platform"], excludeTitles: ["Intern"] });
-		// Preferences saves through PATCH, whose input the update schema parses: it must not strip the fork's fields.
 		const sent = careerProfileUpdateSchema.parse({ lanes: ["Platform", "Data"], excludeTitles: ["Intern", "Sales"] });
 		expect(mergeCareerProfile(stored, sent)).toMatchObject({
 			lanes: ["Platform", "Data"],
@@ -1499,7 +1498,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			plan: [],
 		});
 		for (let index = 0; index < 7; index++) await savedItem("alice-app", debrief(`Round ${index}`));
-		// Newer than every debrief: capping before filtering would have returned none of them.
 		for (let index = 0; index < 6; index++) await savedItem("alice-app", { ...fit, headline: `Fit ${index}` });
 		const { buildCareerTools } = await import("./tools");
 		const context = await service.context({ userId: "alice", applicationId: "alice-app" });
@@ -2612,10 +2610,8 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect((await service.context({ userId: "alice" })).stories.map((item) => item.id)).toEqual([saved.id]);
 		await service.updateFact("alice", { id: backing.id, text: "I lead weekly incident reviews." });
 		expect((await service.context({ userId: "alice" })).stories).toEqual([]);
-		// Saving the story again confirms it against the new text.
 		await service.saveStory("alice", story([backing.id]), saved.id);
 		expect((await service.context({ userId: "alice" })).stories.map((item) => item.id)).toEqual([saved.id]);
-		// A corrected fact switched off and on later still backs the story it was confirmed for.
 		await service.updateFact("alice", { id: backing.id, status: "excluded" });
 		await service.updateFact("alice", { id: backing.id, status: "active" });
 		expect((await service.context({ userId: "alice" })).stories.map((item) => item.id)).toEqual([saved.id]);
@@ -2660,14 +2656,12 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await status("bob")).toEqual({ [bobs.id]: "active" });
 		expect((await service.context({ userId: "alice" })).facts.map((fact) => fact.id)).toEqual([near.id]);
 
-		// A new fact in a subgroup follows the group's last switch; switching again changes nothing already in place.
 		const later = await grouped("alice", "I wrote Acme's runbooks.", "experience/acme/ops");
 		expect(later.status).toBe("excluded");
 		expect(
 			await service.setFactGroupStatus("alice", { group: "experience", status: "excluded", subgroups: true }),
 		).toEqual({ updated: 0 });
 
-		// A subgroup switched on its own keeps that, until its parent is switched with subgroups again.
 		await service.setFactGroupStatus("alice", { group: "experience/globex", status: "active", subgroups: true });
 		expect((await grouped("alice", "Globex on-call.", "experience/globex")).status).toBe("active");
 		await service.setFactGroupStatus("alice", { group: "experience", status: "excluded", subgroups: true });
@@ -2697,20 +2691,17 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			private: false,
 			status: "excluded",
 		});
-		// Facts already there keep their switch.
 		const statuses = async () =>
 			Object.fromEntries(
 				(await service.facts({ userId: "alice", group: "history" })).map((row) => [row.id, row.status]),
 			);
 		expect(await statuses()).toEqual({ [held.id]: "active", [nested.id]: "active", [own.id]: "active" });
-		// New facts follow it, and a subgroup with no setting inherits it; one with its own keeps it.
 		expect((await grouped("alice", "Pre-2017 help desk.", "history")).status).toBe("excluded");
 		expect((await grouped("alice", "Pre-2017 TPS reports.", "history/initech")).status).toBe("excluded");
 		expect((await grouped("alice", "Pre-2017 toner.", "history/own")).status).toBe("active");
 		const groups = await service.factGroups("alice");
 		expect(groups.find((entry) => entry.group === "history/own")).toMatchObject({ status: "active" });
 
-		// Back on, and privacy is left as it was.
 		await service.saveFactGroup("alice", { group: "history", private: true });
 		expect(await service.saveFactGroup("alice", { group: "history", status: "active" })).toEqual({
 			group: "history",
@@ -2718,11 +2709,9 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			status: "active",
 		});
 		expect((await grouped("alice", "Pre-2017 backups.", "history")).status).toBe("active");
-		// A default alone doesn't change what the AI reads, so in-flight work isn't discarded.
 		const before = (await service.context({ userId: "alice" })).memoryVersion;
 		await service.saveFactGroup("alice", { group: "history", status: "excluded" });
 		expect((await service.context({ userId: "alice" })).memoryVersion).toBe(before);
-		// The group stays private when only its default changes.
 		expect((await service.factGroups("alice")).find((entry) => entry.group === "history")).toMatchObject({
 			private: true,
 			status: "excluded",
@@ -2749,7 +2738,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect((await service.facts({ userId: "alice", group: "archive" })).map((row) => row.id).sort()).toEqual(
 			[nested.id, loose.id].sort(),
 		);
-		// Another account's ids are never touched.
 		expect(await service.updateFacts("bob", { ids: [nested.id], status: "active" })).toEqual({ updated: 0 });
 		await service.updateFact("alice", { id: loose.id, group: null });
 		expect((await service.facts({ userId: "alice" })).find((row) => row.id === loose.id)).toMatchObject({
@@ -2770,7 +2758,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		await service.saveFactGroup("alice", { group: "clearance", private: true });
 		expect(await ids(null)).toEqual([acme.id]);
 		expect(await ids("alice-app")).toEqual([acme.id]);
-		// Making a group private changes what the AI may read, so in-flight work is discarded.
 		expect((await service.context({ userId: "alice" })).memoryVersion).not.toBe(before.memoryVersion);
 		await expect(service.saveStory("alice", story([clearance.id]))).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		const search = (await service.aiFacts({ userId: "alice", applicationId: null })).map((fact) => fact.id);
@@ -2779,7 +2766,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			private: true,
 		});
 
-		// One application includes the group: switched-off facts in it come along; other applications don't change.
 		const otherVersion = (await service.context({ userId: "alice", applicationId: "alice-other" })).version;
 		const included = await service.saveOverride("alice", {
 			applicationId: "alice-app",
@@ -2794,7 +2780,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			(await service.context({ userId: "alice", applicationId: "alice-app" })).stories.map((item) => item.id),
 		).toContain(appStory.id);
 
-		// A fact override wins over its group's, and a new choice for a target replaces the old one.
 		await service.saveOverride("alice", { applicationId: "alice-app", factId: level.id, mode: "exclude" });
 		await service.saveOverride("alice", { applicationId: "alice-app", group: "experience", mode: "exclude" });
 		expect(await ids("alice-app")).toEqual([clearance.id]);
@@ -2813,7 +2798,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		await service.deleteOverride("alice", included.id);
 		expect(await ids("alice-app")).toEqual([acme.id]);
 
-		// A correction to the shared fact is what the including application reads; nothing was copied.
 		await service.saveOverride("alice", { applicationId: "alice-app", group: "clearance", mode: "include" });
 		await service.updateFact("alice", { id: clearance.id, text: "I hold an active TS clearance." });
 		expect(
@@ -2832,7 +2816,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			status: "archived",
 			text: "I used Perl in 2009.",
 		});
-		// Switching its group doesn't bring an archived fact back.
 		await service.updateFact("alice", { id: old.id, group: "history" });
 		await service.setFactGroupStatus("alice", { group: "history", status: "active", subgroups: true });
 		expect((await service.context({ userId: "alice" })).facts).toEqual([]);
@@ -2870,7 +2853,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			code: "NOT_FOUND",
 		});
 		await expect(service.mergeFact("bob", { id: kept.id, into: dupe.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
-		// Keeping a job's own fact over a shared one makes it shared, with the shared one's group, so no job loses it.
 		await service.updateFact("alice", { id: kept.id, group: "projects" });
 		const own = await fact("alice", "I led the Acme migration of 40 services, in 2024.", "alice-app");
 		await service.mergeFact("alice", { id: kept.id, into: own.id });
@@ -2889,7 +2871,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		const shared = await grouped("alice", "I hold an active clearance.", "clearance");
 		const on = await fact("alice", "I mentor engineers.");
 		await service.saveFactGroup("alice", { group: "clearance", private: true });
-		// Copies made before the cleanup existed, one per application.
 		const insertCopy = async (text: string, applicationId: string) => {
 			const [row] = await getDb()
 				.insert(tables.careerFact)
@@ -2912,7 +2893,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await service.cleanDuplicates("alice")).toEqual({ updated: 2 });
 		const ids = async (applicationId: string) =>
 			(await service.context({ userId: "alice", applicationId })).facts.map((row) => row.id).sort();
-		// The private shared fact is now included for the application whose copy was in its Knowledge.
 		expect(await ids("alice-app")).toEqual([shared.id, on.id].sort());
 		expect(await ids("alice-other")).toEqual([on.id]);
 		expect(
@@ -2927,7 +2907,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		).toEqual([clearanceCopy.id, mentorCopy.id].sort());
 		expect(await service.cleanDuplicates("alice")).toEqual({ updated: 0 });
 
-		// Saving a new copy returns the shared fact instead of adding one.
 		const again = await service.saveFact("alice", {
 			applicationId: "alice-other",
 			text: "I mentor engineers!",
@@ -2986,7 +2965,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			speechTimeoutSeconds: 30,
 		});
 		const limits = aiLimitsSchema.parse({ coachFacts: 120, actionFactChars: 60_000 });
-		// Saving limits before any preferences creates the profile with default preferences.
 		await service.saveAiLimits("alice", limits);
 		expect(await service.profile("alice")).toEqual(careerProfileDataSchema.parse({}));
 		await service.saveProfile("alice", careerProfileDataSchema.parse({ priorities: "Autonomy" }));
@@ -3143,7 +3121,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 				documents: false,
 				answers: true,
 				stageEntryId: expect.any(String),
-				// Fork: a move out of Saved copies the written answers, and the review links that copy as Apply does.
 				answerVersionId: expect.any(String),
 			});
 			const versions = await service.savedItems({ userId: "alice", applicationId: "review-job", kind: "answers" });
@@ -3361,7 +3338,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(versions.filter((item) => item.id === review?.answerVersionId)).toMatchObject([{ data: { answers } }]);
 	});
 
-	// Fork: recording answers by hand still works after sending, but never becomes the submission review's answers.
 	it.each([0, 1000])("keeps late legacy answer capture out of the submission review at plus %i ms", async (offset) => {
 		await service.submitApplication("alice", "alice-app", [], []);
 		const application = await applications.getById({ userId: "alice", id: "alice-app" });
@@ -3479,7 +3455,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 					data: { kind: "answers", answers: [{ id: "why", answer: "Sent from the board" }] },
 				},
 			]);
-			// A later move (Applied to Interview) doesn't save a second copy, even with new text.
 			await workspaceAnswers("alice-app", written("Edited after sending"));
 			await applications.update({ userId: "alice", id: "alice-app", status: "interview" });
 			expect(await saved("alice-app")).toMatchObject([{ data: { answers: [{ answer: "Sent from the board" }] } }]);
@@ -4088,7 +4063,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		});
 		if (!result.answer) throw new Error("Expected an answer.");
 		expect(result.answer.factIds).toHaveLength(10);
-		// The model's reply keeps the first 10 cited facts instead of failing the draft.
 		const outputSchema = fixture.generate.mock.calls[0]?.[2] as { parse: (value: unknown) => { factIds: string[] } };
 		expect(outputSchema.parse({ text: "I mentor colleagues.", factIds: facts.map((item) => item.id) }).factIds).toEqual(
 			facts.slice(0, 10).map((item) => item.id),

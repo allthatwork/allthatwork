@@ -106,7 +106,6 @@ const isDocxAttachment = (attachment: Pick<AgentAttachmentRecord, "mediaType" | 
 	(attachment.mediaType === "application/octet-stream" && /\.docx$/i.test(attachment.filename));
 
 /** An attachment's text when the server can read it: text files as they are, Word files through their XML. */
-/** `maxTextChars` is "Text read from one attachment" (Settings → AI limits). */
 function attachmentText(
 	attachment: AgentAttachmentRecord,
 	data: Uint8Array,
@@ -399,7 +398,6 @@ function attachmentLabel(attachment: AgentAttachmentRecord) {
 	return `${attachment.filename} (${attachment.mediaType}, ${attachment.size} bytes, attachmentId: ${attachment.id})`;
 }
 
-/** `maxTextChars` is "Text read from one attachment" (Settings → AI limits). Exported for tests. */
 export function buildAttachmentModelParts(
 	input: AttachmentModelInput[],
 	maxTextChars: number,
@@ -958,9 +956,7 @@ function createAgent(input: {
 	fallbackSearch?: WebAccessContext["fallbackSearch"];
 	signal: AbortSignal;
 	stepTimeoutMs: number;
-	/** Settings → AI limits: steps, answer length, retries, attachment text and web calls in one reply. */
 	limits: AiLimits;
-	/** "Conversation kept in view", in estimated tokens (see replyContextBudget). */
 	contextBudget: number;
 }) {
 	// One greppable JSON line per tool execution.

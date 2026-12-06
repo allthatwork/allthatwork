@@ -31,7 +31,6 @@ describe("getPublicResumeCardData", () => {
 		const card = await getPublicResumeCardData({ username: "jane", slug: "resume" });
 
 		const [query] = pg.queries;
-		// $3 and $4 are the username and upstream's released usernames (30 days).
 		expect(query?.text).toContain('"resume"."is_public" = $5');
 		expect(query?.params[4]).toBe(true);
 		expect(query?.text).toContain('"resume"."password" is null');

@@ -27,7 +27,6 @@ type BuildAgentToolsInput = {
 	/** False while the document is locked: it can be read, but no edits are proposed. */
 	canEdit?: boolean;
 	externalSearch: boolean;
-	/** "Web searches and page reads in one reply" (Settings → AI limits). */
 	maxWebCalls: number;
 	signal: AbortSignal;
 	handlers: {

@@ -26,16 +26,11 @@ type ManageViewsSheetProps = {
 	views: readonly ApplicationView[];
 	countOf: (view: ApplicationView) => number;
 	onReorder: (ids: string[]) => void;
-	/** Resolves false when the name can't be used, so the field stays open. */
 	onRename: (view: ApplicationView, name: string) => Promise<boolean>;
 	onToggleDefault: (view: ApplicationView) => void;
 	onDelete: (view: ApplicationView) => void;
 };
 
-/**
- * Manage views: a sheet from the right (from the bottom on phones). Drag the grips to reorder, rename in place, star
- * the default, delete with Undo in the toast. Every change saves as it's made.
- */
 export function ManageViewsSheet({
 	open,
 	onOpenChange,
@@ -78,7 +73,6 @@ export function ManageViewsSheet({
 						<Trans>Drag to reorder. The star marks the view a new tab opens with.</Trans>
 					</SheetDescription>
 				</SheetHeader>
-				{/* Calm's tight list: 44px rows split by hairlines, on the sheet itself. */}
 				<div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", phone ? "px-5" : "px-6")}>
 					{count === 0 ? (
 						<p className="text-[13px]/[18px] text-ink-3">
@@ -220,10 +214,8 @@ type RenameFieldProps = {
 	onDone: () => void;
 };
 
-/** Enter or leaving the field saves, Esc cancels; an empty or unchanged name just closes it. */
 function RenameField({ view, onRename, onDone }: RenameFieldProps) {
 	const [value, setValue] = useState(view.name);
-	// Enter or Esc closes the field; the blur that can follow mustn't save again.
 	const settled = useRef(false);
 
 	const save = async () => {
@@ -252,7 +244,6 @@ function RenameField({ view, onRename, onDone }: RenameFieldProps) {
 					void save();
 				}
 				if (event.key === "Escape") {
-					// Cancels the rename only; the sheet stays open.
 					event.preventDefault();
 					event.stopPropagation();
 					settled.current = true;

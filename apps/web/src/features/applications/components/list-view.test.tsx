@@ -128,7 +128,6 @@ it("keeps automatic layout and single-cell rows on phones", () => {
 	expect(container.querySelector("table")?.className).not.toContain("table-fixed");
 	expect(container.querySelector("thead")).toBeNull();
 	expect(container.querySelector("th[scope=colgroup]")?.getAttribute("colspan")).toBe("1");
-	// The company is its own element (it keeps its own direction); the line reads as one.
 	expect(container.querySelector("tbody [data-application-open] span:last-of-type")?.textContent).toBe(
 		`Globex · ${LONG_NOTE}`,
 	);

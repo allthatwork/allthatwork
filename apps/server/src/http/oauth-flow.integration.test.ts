@@ -295,7 +295,6 @@ describe.skipIf(!databaseURL)("MCP OAuth flow with PostgreSQL", () => {
 		const mixed = await register([appCallback, "https://elsewhere.example/callback"]);
 		expect((await authorize(mixed)).pathname).toBe("/auth/consent");
 
-		// Upstream skips consent for a client whose only callback is its app's; the fork ships no app and trusts none.
 		const app = await register([appCallback]);
 		expect((await authorize(app)).pathname).toBe("/auth/consent");
 		expect(await consents()).toEqual([]);
@@ -357,7 +356,6 @@ describe.skipIf(!databaseURL)("MCP OAuth flow with PostgreSQL", () => {
 			.select({ skipConsent: schema.oauthClient.skipConsent })
 			.from(schema.oauthClient)
 			.where(eq(schema.oauthClient.clientId, clientId));
-		// The fork never marks a client trusted, so the column stays empty; either way consent isn't skipped.
 		expect(row?.skipConsent).not.toBe(true);
 
 		const verifier = randomBytes(32).toString("base64url");
@@ -451,7 +449,6 @@ describe.skipIf(!databaseURL)("MCP OAuth flow with PostgreSQL", () => {
 			.select({ skipConsent: schema.oauthClient.skipConsent })
 			.from(schema.oauthClient)
 			.where(eq(schema.oauthClient.clientId, clientId));
-		// The fork never marks a client trusted, so the column stays empty; either way consent isn't skipped.
 		expect(row?.skipConsent).not.toBe(true);
 	}, 30_000);
 

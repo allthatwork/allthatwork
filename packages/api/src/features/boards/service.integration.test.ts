@@ -33,13 +33,11 @@ vi.mock("@reactive-resume/env/server", async () => {
 		},
 	};
 });
-// No live network or AI: the board APIs answer from recorded fixtures through a stubbed fetch.
 vi.mock("../applications/posting", () => ({ searchJobPostings: vi.fn(), readOpenPosting: vi.fn() }));
 vi.mock("../web-access/credentials", () => ({ webAccessService: { resolve: async () => null } }));
 vi.mock("@reactive-resume/email/transport", () => ({ sendCareerNotification: vi.fn() }));
 vi.mock("../career/generate", () => ({ generateCareer: vi.fn() }));
 vi.mock("../ai-providers/service", () => ({ aiProvidersService: { getRunnableById: async () => ({}) } }));
-// Careers pages are read without fetch; each test says what they answer.
 const page = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("../web-access/builtin", async () => ({
 	...(await vi.importActual<typeof import("../web-access/builtin")>("../web-access/builtin")),
@@ -66,7 +64,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 		return fixture.db;
 	};
 
-	/** What each board API answers now; a missing entry is a 503. */
 	let answers: Record<string, unknown>;
 	const calls: string[] = [];
 
@@ -179,7 +176,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			slug: "linear",
 			source: "guess",
 		});
-	/** Lets the next run fetch again, as if the hour had passed. */
 	const expire = () => pool.query("update job_board set checked_at = now() - interval '2 hours'");
 	const schedule = () =>
 		jobs.save(
@@ -188,7 +184,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 				kind: "boards",
 				enabled: true,
 				timezone: "Europe/Berlin",
-				// Tomorrow: the runs here are Run now.
 				nextRunAt: new Date(Date.now() + 86_400_000),
 				intervalDays: 1,
 			}),
@@ -209,7 +204,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			remote: true,
 			contacts: [{ name: "Dana Example", position: "EM" }],
 		});
-		// Confirming again adds nothing, and a second watch of the same board is the same watch.
 		await expect(watchLinear("alice")).resolves.toMatchObject({ added: 0 });
 		expect(await getDb().select().from(tables.companyBoard)).toHaveLength(1);
 	});
@@ -219,7 +213,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 		await watchLinear("bob");
 		expect(calls.filter((url) => url.includes("ashbyhq"))).toHaveLength(1);
 		expect(await getDb().select().from(tables.jobBoard)).toHaveLength(1);
-		// Bob leaves out "Product" titles: his inbox has the two engineering roles, Alice's all three.
 		expect((await jobs.opportunities("bob")).map((role) => role.role).sort()).toEqual([
 			"Senior / Staff Fullstack Engineer",
 			"Senior / Staff Fullstack Engineer",
@@ -256,7 +249,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 		expect(roles.map((role) => role.role)).toContain("Staff Engineer");
 		expect(roles.map((role) => role.url)).not.toContain(gone?.jobUrl);
 		expect(roles).toHaveLength(3);
-		// The closed role is closed for Bob too; his run hasn't happened, but the shared posting closed.
 		expect((await jobs.opportunities("bob")).map((role) => role.url)).not.toContain(gone?.jobUrl);
 		const notices = await jobs.notifications("alice");
 		expect(notices).toMatchObject([
@@ -294,7 +286,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			source: "posting",
 		});
 		const details = () => calls.filter((url) => url.includes("/jobs/"));
-		// Two engineering roles pass the title screen; the third ("AI Transformation Owner") is never read.
 		expect(details()).toHaveLength(2);
 		const roles = await jobs.opportunities("alice");
 		expect(roles).toHaveLength(2);
@@ -353,7 +344,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			board: { ats: "ashby", slug: "linear" },
 			openRoles: 3,
 		});
-		// Nothing was watched by suggesting it.
 		expect(await getDb().select().from(tables.companyBoard)).toEqual([]);
 		expect((await boards.company("alice", "alice-linear")).detected).toMatchObject([{ slug: "linear" }]);
 		await watchLinear("alice");
@@ -371,7 +361,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			savedLink: WORKDAY,
 		});
 		expect(await careersUrl("alice-linear")).toBe(WORKDAY);
-		// A page that can't be opened at all (Workday often blocks or times out) is saved too, replacing the last one.
 		page.read.mockRejectedValue(new Error("timeout"));
 		const blocked = "https://careers.example.com/jobs";
 		await expect(boards.fromLink("alice", "alice-linear", blocked)).resolves.toEqual({
@@ -379,7 +368,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			savedLink: blocked,
 		});
 		expect(await careersUrl("alice-linear")).toBe(blocked);
-		// Another account's company is out of reach.
 		await expect(boards.fromLink("bob", "alice-linear", WORKDAY)).rejects.toMatchObject({ code: "NOT_FOUND" });
 	});
 
@@ -397,7 +385,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 		expect(result).toMatchObject({ boards: [{ ats: "greenhouse", slug: "gitlab", name: "GitLab" }], savedLink: null });
 		expect(page.read).not.toHaveBeenCalled();
 		expect(await careersUrl("alice-gitlab")).toBeNull();
-		// A careers page that embeds one leads to it.
 		page.read.mockResolvedValue({
 			html: '<iframe src="https://boards.greenhouse.io/embed/job_board?for=gitlab"></iframe>',
 			resolvedUrl: "https://about.gitlab.example/jobs",
@@ -406,7 +393,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			boards: [{ slug: "gitlab" }],
 			savedLink: null,
 		});
-		// One that points at a board that can't be read is an error, and nothing is saved.
 		await expect(
 			boards.fromLink("alice", "alice-gitlab", "https://job-boards.greenhouse.io/nobody-here"),
 		).rejects.toMatchObject({ code: "BAD_REQUEST" });
@@ -440,7 +426,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 		await getDb()
 			.insert(tables.company)
 			.values({ id: "alice-lumen", userId: "alice", name: "Lumen", normalizedKey: "lumen", careersUrl: WORKDAY });
-		// Linear's page was never read: no count yet, and listing doesn't read it.
 		const before = calls.length;
 		const unread = await directoryService.companies({ userId: "alice" });
 		expect(calls.length).toBe(before);
@@ -451,7 +436,6 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			url: "https://jobs.ashbyhq.com/linear",
 			jobCount: null,
 		});
-		// Bob watching it stores the shared board, so Alice's list shows its count.
 		await watchLinear("bob");
 		const rows = await directoryService.companies({ userId: "alice" });
 		const byId = new Map(rows.map((row) => [row.id, row]));

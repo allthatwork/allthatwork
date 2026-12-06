@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { root } from "./source";
 
-/** Runs the repository's commitlint, as lefthook's commit-msg hook does, and returns its exit code and output. */
 function commitlint(message: string) {
 	const result = spawnSync(join(root, "node_modules/.bin/commitlint"), [], {
 		cwd: root,

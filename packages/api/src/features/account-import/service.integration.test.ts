@@ -30,7 +30,6 @@ function getDb() {
 
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL ?? process.env.COVER_LETTER_TEST_DATABASE_URL;
 
-// Records shaped like an "Export everything" archive, with the old ids the import must replace.
 const archive = {
 	resume: {
 		id: "old-resume",
@@ -356,7 +355,6 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			profile: { targetRoles: ["Platform lead"] },
 		});
 		expect(settings.added).toEqual({ preferences: 1, aiLimits: 1, profile: 1 });
-		// An export from before the application action sizes existed: what it has is kept, the rest is the defaults.
 		const [profile] = await getDb()
 			.select({ aiLimits: tables.careerProfile.aiLimits })
 			.from(tables.careerProfile)
@@ -433,7 +431,6 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 		const after = await service.preview(userId);
 		expect(after.applications).toEqual({ applications: 1, linked: 0, views: 0 });
-		// The scoped fact went with its application; the shared one stays.
 		expect(after.knowledge.facts).toBe(1);
 
 		await service.run(userId, {
@@ -457,7 +454,6 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			normalizedKey: "lumen freight",
 			careersUrl: "https://lumenfreight.wd5.myworkdayjobs.com/careers",
 		});
-		// Through JSON, as directory.json in the zip.
 		const exported = JSON.parse(JSON.stringify(await directoryService.exportData(otherId))) as {
 			companies: Record<string, unknown>[];
 		};
@@ -497,7 +493,6 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			isDefault: true,
 		});
 		await applicationViewService.create({ userId: otherId, name: "In flight", filters: parse({}), layout });
-		// Through JSON, as application-views.json in the zip, plus a record a later version might write.
 		const exported = JSON.parse(
 			JSON.stringify((await authService.exportData({ userId: otherId })).applicationViews),
 		) as Record<string, unknown>[];
@@ -553,7 +548,6 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			["In flight", false, 1],
 		]);
 
-		// An archive from before saved views (no key) imports as before.
 		const old = await service.run(userId, {
 			area: "applications",
 			mode: "append",
@@ -593,7 +587,6 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			letterLinks: [],
 		});
 		expect(result.added.applications).toBe(2);
-		// The list goes through the same output check the API runs.
 		const list = applicationDto.list.output.parse((await applicationService.list({ userId: longId })).items);
 		const postings = list.map((application) => application.jobDescription);
 		expect(postings).toContain("Short.");

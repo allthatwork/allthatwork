@@ -338,7 +338,6 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	return (
 		<Page>
 			{/* The grid's cards and the table end the page themselves; the margin keeps the selection bar's anchor at the window's edge. */}
-			{/* Full width (fork): the library uses big monitors instead of stopping at --content-max. */}
 			<PageBody className="mb-12 max-w-none pb-0">
 				<RootHeader
 					title={<Trans>Documents</Trans>}
@@ -747,8 +746,6 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 const VIEW_KEY = "documents-view";
 // Longest stagger (150ms) plus the D2 entrance (200ms), with room to spare: then the intro classes come off.
 const INTRO_MS = 400;
-// Two to a row on phones; from 640 as many as fit at 200px or more, since the page uses the full width (fork). Cards
-// span four rows of the grid.
 const GRID_CLASS = "mt-5 grid grid-cols-2 gap-x-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-6";
 
 // The last view picked on this device; storage can be unavailable, and then it's the grid.

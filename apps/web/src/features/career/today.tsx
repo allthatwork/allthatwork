@@ -86,7 +86,6 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	useShortcutsPage(t`Today`);
 	const { session } = useRouteContext({ strict: false });
 	const now = useNow();
-	// Settings → Preferences → Reminders can hide the next-interview card.
 	const interviewReminders = session?.user.interviewReminders ?? true;
 	const queryClient = useQueryClient();
 	const notifications = useQuery(orpc.career.notifications.queryOptions({ input: {} }));
@@ -389,7 +388,6 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 					{attention.map(({ application, step }) => {
 						const { title, subtitle } = line(application, step, compact);
 						const leading = <StageDot status={application.status}>{null}</StageDot>;
-						// A closing posting asks for the application itself: no follow-up to log or note to draft.
 						if (step.kind === "offer" || step.kind === "closing" || compact || phone)
 							return (
 								<ListRow
@@ -649,7 +647,6 @@ const initialsOf = (name: string) => getInitials(name.replace(/[^\p{L}\p{N}\s]/g
 
 const companyOf = (row: Opportunity) => row.company || new URL(row.url).hostname.replace(/^www\./, "");
 
-/** "From Greenhouse": where a watched company's role was found, by the platform's name. */
 const foundOn = (url: string) => {
 	const ref = boardFromUrl(url);
 	return ref ? t`From ${BOARD_ATS_NAMES[ref.ats]}` : t`From its careers page`;
@@ -657,7 +654,6 @@ const foundOn = (url: string) => {
 
 type NewRolesProps = {
 	now: Date;
-	/** Opens a schedule's sheet, or a new one ("new:discovery", "new:boards"). */
 	onOpenSchedule: (schedule: string) => void;
 	/** Every role, with a checkbox each: after the morning runs. Resting Today shows two. */
 	selecting: boolean;
@@ -720,7 +716,6 @@ function NewRoles({ now, selecting: selectingByDefault, accent, onOpenSchedule }
 		.filter((row) => !hidden.includes(row.id) && !row.trackedApplicationId)
 		.sort((a, b) => new Date(b.firstSeenAt).getTime() - new Date(a.firstSeenAt).getTime() || a.id.localeCompare(b.id));
 	const shown = selecting ? visible : visible.slice(0, 2);
-	// Role discovery or the watched companies' board check: the next of them to run says when new roles may come.
 	const discovery = schedules.data
 		.filter((row) => (row.kind === "discovery" || row.kind === "boards") && row.enabled)
 		.sort((a, b) => new Date(a.nextRunAt).getTime() - new Date(b.nextRunAt).getTime())[0];
@@ -931,7 +926,6 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 	const { locale } = useCareerTime();
 	const company = companyOf(row);
 	const pay = formatBoardPay(row.pay, locale);
-	// A board's listed pay answers "salary not listed".
 	const why = row.matches.length
 		? t`matches ${row.matches.join(", ")}`
 		: row.unknowns.includes("salary") && !pay
@@ -948,7 +942,6 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 			<ListRow
 				interactive
 				selected={selected}
-				// On a phone the role keeps its own line: the actions wrap onto a line of their own under the text.
 				className={cn("max-sm:flex-wrap", selecting && "min-h-[52px]", open && "border-transparent")}
 				leading={
 					<>
@@ -985,7 +978,6 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 					</button>
 					<span className="truncate text-[13px]/[18px] text-ink-3">
 						{[isolate(company), row.location && isolate(row.location)].filter(Boolean).join(" · ")}
-						{/* Where it was found and its pay: on the same line from 640px, on the line below on a phone. */}
 						{about && <span className="max-sm:hidden">{` · ${about}`}</span>}
 					</span>
 					{about && <span className="truncate text-[13px]/[18px] text-ink-3 sm:hidden">{about}</span>}

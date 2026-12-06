@@ -94,7 +94,6 @@ describe("what a coach message shares", () => {
 		expect(rota.facts.map((item) => item.id)).toEqual(["rota"]);
 		expect(rota.stories.map((item) => item.id)).toEqual(["s-rota"]);
 
-		// No overlap with the message: the shared posting decides.
 		const posting = result.current.sharedFor("What should I ask them?", true);
 		expect(posting.facts.map((item) => item.id)).toEqual(["k8s"]);
 		expect(result.current.sharedFor("What should I ask them?", false).facts.map((item) => item.id)).toEqual(["newest"]);
@@ -108,7 +107,6 @@ describe("what a coach message shares", () => {
 			data: { title: id, situation: "", task: "", action: "", result: "", reflection: "", factIds: [factId], tags: [] },
 		});
 		data.facts = [
-			// Corrected before the story was saved, then switched off and on after it: only updatedAt moved.
 			{
 				...fact("toggled", "I run the on-call rota."),
 				revisions: [{ text: "I ran the rota.", at: "2026-10-16T00:00:00.000Z" }],

@@ -414,10 +414,7 @@ export const savedItemDataSchema = z.discriminatedUnion("kind", [
 		kind: z.literal("fit"),
 		headline: text(200),
 		summary: text(600),
-		requirements: z
-			.array(fitRequirementSchema)
-			// The most "Requirements Fit scores" allows, so a saved Fit still loads after that limit is lowered.
-			.max(100),
+		requirements: z.array(fitRequirementSchema).max(100),
 		/** Checks against Preferences: salary, office days, location. `met: null` is "needs confirming". */
 		checks: z.array(z.object({ label: text(60), met: z.boolean().nullable(), text: text(300) })).max(5),
 		ask: z.object({ person: text(100), text: text(400) }).nullable(),

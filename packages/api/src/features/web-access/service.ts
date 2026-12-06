@@ -35,7 +35,6 @@ async function consume(userId: string, signal: AbortSignal) {
 	if (!success) throw new WebAccessError("rate-limit");
 }
 
-// Settings → AI & developer → Web access.
 const deadline = (timeoutMs: number, signal?: AbortSignal) =>
 	AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeoutMs)]);
 const serviceTimeout = (timeoutMs: number) => Math.max(MIN_SERVICE_TIMEOUT_MS, timeoutMs - SERVICE_TIMEOUT_MARGIN_MS);
@@ -110,7 +109,6 @@ type WebLimits = Awaited<ReturnType<typeof webLimits>>;
 
 type SearchBackend = {
 	name: string;
-	/** Regions run one after another with a gap instead of in parallel. */
 	paced?: boolean;
 	search: (query: string, region?: string) => Promise<SearchResults>;
 };
@@ -167,10 +165,6 @@ function pause(ms: number, signal: AbortSignal) {
 	});
 }
 
-/**
- * Region searches one after another with a gap between them. Once one is blocked (`rate-limit`) the rest are
- * skipped, since they would be blocked too.
- */
 async function inSequence<T>(tasks: (() => Promise<T>)[], gapMs: number, signal: AbortSignal) {
 	const settled: PromiseSettledResult<T>[] = [];
 	for (const [index, task] of tasks.entries()) {
@@ -194,7 +188,6 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 	const limits = await webLimits(context.userId);
 	const signal = deadline(limits.timeoutMs, context.signal);
 	const started = Date.now();
-	// Chosen inside the try below: finding out whether the built-in search applies reads the database.
 	let provider = context.connection?.provider ?? "builtin";
 	let usedFallback = false;
 	let failureRecorded: Promise<void> | undefined;
@@ -248,7 +241,6 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 				: await Promise.allSettled(tasks.map((task) => task()));
 			const lists = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
 			if (lists.length === 0) throw (settled[0] as PromiseRejectedResult).reason;
-			// A paced search stops at a block, so the regions it skipped count as failed.
 			const failed = searches.length - lists.length;
 			if (failed) partial = `${failed}/${searches.length}-regions-failed`;
 			results = interleave(lists, limits.searchResults);

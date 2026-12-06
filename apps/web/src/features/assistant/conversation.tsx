@@ -1007,7 +1007,6 @@ function StillOverflows() {
 	const rendered = useEditorStore((state) => state.fitRendered);
 	const data = useResumeStore((state) => state.resume?.data);
 	const [fitting, setFitting] = useState(false);
-	// The resume's own length, or the account's (Settings → Preferences), can allow more pages than the layout has.
 	const resumePages = useEffectiveResumePages();
 	const overflow = data && rendered.pageCount > 0 ? measureOverflow(data, rendered, resumePages) : null;
 	if (!overflow) return null;

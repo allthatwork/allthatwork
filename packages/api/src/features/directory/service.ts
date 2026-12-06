@@ -15,7 +15,6 @@ const stripOwner = <T extends { userId: string }>(row: T) => {
 	const { userId: _owner, ...rest } = row;
 	return rest;
 };
-/** A contact needs a first or last name, and the full name built from them keeps the 200-character limit. */
 const checkedNames = <T extends { name: string }>(names: T | null): T => {
 	if (!names?.name) throw new ORPCError("BAD_REQUEST", { message: "Enter a first or last name." });
 	if (names.name.length > 200) throw new ORPCError("BAD_REQUEST", { message: "Keep the full name to 200 characters." });
@@ -24,7 +23,6 @@ const checkedNames = <T extends { name: string }>(names: T | null): T => {
 const literalLike = (value: string) => `%${value.replace(/[\\%_]/g, "\\$&")}%`;
 
 export const directoryService = {
-	/** Companies with their contact and application counts and their Jobs state, for the list in one request. */
 	companies: async ({ userId, query }: Input<"companies">) => {
 		const [rows, jobs] = await Promise.all([
 			db
@@ -77,7 +75,6 @@ export const directoryService = {
 					at: schema.application.appliedAt,
 				})
 				.from(schema.application)
-				// Trashed applications stay out of the Directory until they're restored.
 				.where(and(activeApplications(userId), eq(schema.application.companyId, id)))
 				.orderBy(desc(schema.application.updatedAt)),
 		]);
@@ -87,7 +84,6 @@ export const directoryService = {
 		db.transaction(async (tx) => {
 			await lockDirectoryOwner(tx, userId);
 			const existing = await ensureCompany(tx, userId, fields.name);
-			// Reusing a normalized name never overwrites an existing company's notes or website.
 			if (existing.website || existing.notes || existing.sources.length) return stripOwner(existing);
 			const [row] = await tx.update(schema.company).set(fields).where(eq(schema.company.id, existing.id)).returning();
 			if (!row) throw new ORPCError("NOT_FOUND");
@@ -276,7 +272,6 @@ export const directoryService = {
 			contacts: contacts.map(stripOwner),
 			employment: employment.map(stripOwner),
 			notes: notes.map(stripOwner),
-			/** Watched job boards; shared board data isn't the account's and stays out. */
 			boards,
 		};
 	},

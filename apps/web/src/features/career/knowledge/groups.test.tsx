@@ -86,7 +86,6 @@ describe("groupTree", () => {
 		expect(node("experience/pre-2017/initech")).toMatchObject({ status: null, startsAs: "excluded" });
 		expect(node("experience/globex")).toMatchObject({ startsAs: "active" });
 		expect(node("clearance")).toMatchObject({ private: true, privateThrough: null, privateFromParent: false });
-		// The nearest private group above it, not the topmost.
 		expect(node("clearance/renewals/old")).toMatchObject({
 			privateThrough: "clearance/renewals",
 			privateFromParent: true,
@@ -124,7 +123,6 @@ describe("groupMeta", () => {
 	});
 });
 
-/** A row's line under its name, matched whole: the default's on/off word is its own button inside it. */
 const metaLine = (text: string) => (_: string, element: Element | null) =>
 	element?.tagName === "P" && element.textContent === text;
 
@@ -158,7 +156,6 @@ describe("GroupsCard", () => {
 		const experience = screen.getByRole("switch", { name: "Switch experience on" });
 		expect(experience.getAttribute("aria-checked")).toBe("true");
 		expect(screen.getByRole("switch", { name: "Switch clearance on" }).getAttribute("aria-checked")).toBe("false");
-		// Nothing to switch in a group with no facts.
 		expect(screen.getByRole("switch", { name: "Switch empty on" }).getAttribute("aria-disabled")).toBe("true");
 
 		fireEvent.click(experience);
@@ -223,7 +220,6 @@ describe("new facts default", () => {
 		renderCard();
 		expect(await screen.findByText(metaLine("52 on · 15 off · 5,200 characters · new facts default: on"))).toBeTruthy();
 		expect(screen.getByText(metaLine("15 facts · nothing sent · new facts default: off"))).toBeTruthy();
-		// No setting of its own: it takes its parent's, and says so even though it matches the switch.
 		expect(screen.getByText(metaLine("2 facts · nothing sent · new facts default: off"))).toBeTruthy();
 		expect(screen.getByText(metaLine("8 facts · private · new facts default: on"))).toBeTruthy();
 		expect(screen.getByText(metaLine("2 facts · private through clearance · new facts default: on"))).toBeTruthy();
@@ -252,7 +248,6 @@ describe("new facts default", () => {
 		await waitFor(() => expect(api.savePrivacy).toHaveBeenCalledTimes(2));
 		expect(api.savePrivacy.mock.calls[1]?.[0]).toEqual({ group: "experience/pre-2017/initech", status: "active" });
 
-		// Still clickable through a private parent: the default matters when an application includes the group.
 		const renewals = defaultOf("clearance/renewals", "on");
 		expect(renewals.hasAttribute("disabled")).toBe(false);
 		fireEvent.click(renewals);

@@ -4,16 +4,13 @@ import { APP_NAME } from "@reactive-resume/utils/brand";
 
 type Rows = Record<string, unknown>[];
 
-/** An "Export everything" zip, read in the browser. Records stay as exported; the server reads them one by one. */
 export type AccountArchive = {
-	/** All That Work exports carry fact groups, overrides and the Knowledge review; upstream's don't. */
 	source: "allthatwork" | "reactive-resume";
 	exportedAt: string | null;
 	user: Record<string, unknown>;
 	resumes: Rows;
 	letters: Rows;
 	applications: Rows;
-	/** Saved views of the Applications screen; exports from before them, and upstream's, have none. */
 	applicationViews: Rows;
 	directory?: { companies: Rows; contacts: Rows; employment: Rows; notes: Rows };
 	career: {
@@ -34,7 +31,6 @@ export type AccountArchive = {
 	};
 };
 
-// Coach conversations make career.json the biggest file; real exports are a few megabytes.
 const MAX_ENTRY_BYTES = 200 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 500 * 1024 * 1024;
 const MAX_ENTRIES = 20_000;
@@ -139,7 +135,6 @@ export type ImportListArea = (typeof IMPORT_AREAS)[number];
 
 const live = (list: Rows) => list.filter((row) => !row.deletedAt && row.status !== "deleted");
 
-/** What each area of the archive holds, as shown before importing. */
 export function archiveCounts(archive: AccountArchive) {
 	const { career } = archive;
 	return {
@@ -161,7 +156,6 @@ export function archiveCounts(archive: AccountArchive) {
 
 const PREFERENCE_KEYS = ["resumePages", "noReplyDays", "interviewReminders", "applicationsLayout"];
 
-/** The single settings the archive has; each is either kept as the account has it or taken from the file. */
 export function archiveSettings(archive: AccountArchive) {
 	return {
 		preferences: PREFERENCE_KEYS.some((key) => key in archive.user),

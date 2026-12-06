@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
-// The real lookup query, run against a stand-in `pg` client that records the SQL and returns `rows`.
 const pg = vi.hoisted(() => ({ queries: [] as { text: string; params: unknown[] }[], rows: [] as unknown[][] }));
 vi.mock("@reactive-resume/db/client", async () => {
 	const { drizzle } = await import("drizzle-orm/node-postgres");
@@ -16,8 +15,6 @@ vi.mock("@reactive-resume/db/client", async () => {
 
 const { loadPublicWebPage } = await import("./web-page");
 
-// Columns in select order: id, userId, username, slug, data, updatedAt, isPrimary, passwordHash, showDownloadButtons,
-// showInSearchEngines, hideContactDetails, customDomain.
 const row = (username: string, slug: string) => [
 	"r1",
 	"u1",

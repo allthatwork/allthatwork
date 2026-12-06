@@ -75,7 +75,6 @@ export function ProviderFieldsForm({
 		Boolean(!compatible && keyOptional && value.baseURL.trim() && value.baseURL.trim() !== defaults.baseURL),
 	);
 	const [taskModels, setTaskModels] = useState(Boolean(value.fastModel.trim() || value.capableModel.trim()));
-	// models.dev suggests the newest model in the provider's family as a placeholder, never a value.
 	const { data: catalog } = useQuery({ ...modelSuggestionsQuery, enabled: modelsDevProviderIds[provider] !== null });
 	const keyURL = AI_PROVIDER_KEY_URLS[provider];
 	const problem = getAIProviderSetupProblem(provider, value, Boolean(keyOptional && !keyAgain));

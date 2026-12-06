@@ -4,7 +4,6 @@ import remarkGfm from "remark-gfm";
 
 type MarkdownNode = { type: string; children?: MarkdownNode[] };
 
-/** Reads raw HTML as text, so `<tool>` placeholders in a note show as written instead of vanishing as tags. */
 function remarkHtmlAsText() {
 	const walk = (node: MarkdownNode) => {
 		if (node.type === "html") node.type = "text";

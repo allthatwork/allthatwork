@@ -571,7 +571,6 @@ export const documentsService = {
 					locale: source.data.metadata.page.locale as never,
 					data: source.data,
 					aiOperationIds: source.aiOperationIds,
-					// A copy keeps the source's own page length; null follows the account's.
 					resumePages: source.resumePages,
 					...(created || newJob
 						? {

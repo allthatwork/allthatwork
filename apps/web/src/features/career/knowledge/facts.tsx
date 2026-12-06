@@ -50,7 +50,6 @@ const categoryOf = (fact: Fact): FactCategory => factCategorySchema.catch("exper
 
 const FACTS_INPUT = { applicationId: null, all: true };
 
-/** The group filter: every fact, facts in no group, or one group with its subgroups. */
 type GroupFilter = { kind: "all" } | { kind: "none" } | { kind: "group"; path: string };
 const filterValue = (filter: GroupFilter) =>
 	filter.kind === "group" ? `group:${filter.path}` : filter.kind === "none" ? "none" : "all";
@@ -61,7 +60,6 @@ const parseFilter = (value: string): GroupFilter =>
 			? { kind: "none" }
 			: { kind: "all" };
 
-/** Every group the facts use, with the groups above them, in path order. */
 const groupPaths = (facts: readonly Fact[]) =>
 	[...new Set(facts.flatMap((fact) => (fact.group ? groupAncestors(fact.group) : [])))].sort((a, b) =>
 		a.localeCompare(b),
@@ -85,7 +83,6 @@ export function FactsPage({ highlight }: FactsPageProps) {
 	const [search, setSearch] = useState("");
 	const [type, setType] = useState<FactCategory | null>(null);
 	const [group, setGroup] = useState<GroupFilter>({ kind: "all" });
-	// Archived facts are kept out of the list until asked for, and then shown on their own.
 	const [archived, setArchived] = useState(false);
 	const [hidden, setHidden] = useState<string[]>([]);
 	const [adding, setAdding] = useState(false);
@@ -134,7 +131,6 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		flash(listRef.current?.querySelector(`[data-fact="${CSS.escape(highlight)}"]`) ?? null);
 	}, [highlight, facts]);
 
-	// Archived facts are their own list, shown only when asked for.
 	const shown = (facts ?? []).filter(
 		(fact) => fact.status !== "forgotten" && !hidden.includes(fact.id) && (fact.status === "archived") === archived,
 	);
@@ -644,7 +640,6 @@ type FactRowProps = {
 	onShare: (fact: Fact) => void;
 	onForget: (fact: Fact) => void;
 	onArchive: (fact: Fact) => void;
-	/** Every group in use, offered when choosing one. */
 	groups: string[];
 	onGroup: (fact: Fact, group: string | null) => void;
 };
@@ -844,7 +839,6 @@ type GroupEditorProps = {
 	onCancel: () => void;
 };
 
-/** Puts a fact in a group, typed as a path such as experience/acme, or takes it out of any. */
 function GroupEditor({ group, groups, onSave, onCancel }: GroupEditorProps) {
 	const listId = useId();
 	const [draft, setDraft] = useState(group ?? "");

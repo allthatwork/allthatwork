@@ -94,24 +94,20 @@ const ownedFact = (id: string, userId: string) =>
 		eq(tables.careerFact.id, id),
 		and(eq(tables.careerFact.userId, userId), availableApplicationContext(userId, tables.careerFact.applicationId)),
 	);
-/** Facts in a group, and with `subgroups` in every group under it too. */
 const inFactGroup = (group: string, subgroups = true) =>
 	subgroups
 		? or(eq(tables.careerFact.group, group), sql`starts_with(${tables.careerFact.group}, ${`${group}/`})`)
 		: eq(tables.careerFact.group, group);
-/** Facts a switch can change: neither forgotten nor archived. */
 const switchable = inArray(tables.careerFact.status, ["active", "excluded"]);
 const notForgotten = ne(tables.careerFact.status, "forgotten");
 type FactSwitch = "active" | "excluded";
 type FactStatus = FactSwitch | "archived";
 type OverrideRow = typeof tables.careerFactOverride.$inferSelect;
-/** Rows hold include or exclude; anything else reads as exclude, the safe side. */
 const overrideOf = (row: OverrideRow) => ({
 	...row,
 	mode: row.mode === "include" ? ("include" as const) : ("exclude" as const),
 });
 
-/** How a new fact in this group starts: as the group, or its nearest parent, was last switched. */
 async function groupStatus(tx: DbOrTx, userId: string, group: string): Promise<FactSwitch> {
 	const rows = await tx
 		.select({ group: tables.careerFactGroup.group, status: tables.careerFactGroup.status })
@@ -123,7 +119,6 @@ async function groupStatus(tx: DbOrTx, userId: string, group: string): Promise<F
 	return nearestGroupSetting(group, settings) === "excluded" ? "excluded" : "active";
 }
 
-/** Private groups, and in an application, its overrides: what decides reach beyond each fact's own switch. */
 async function knowledgeRules(
 	userId: string,
 	applicationId: string | null | undefined,
@@ -279,7 +274,6 @@ async function requireFacts(input: Owned, ids: string[], reader: DbOrTx = db) {
 			),
 		knowledgeRules(input.userId, input.applicationId, reader),
 	]);
-	// A story can only rest on facts that reach the AI where it's used.
 	const rows = found.filter((row) => reachesAi(row, rules));
 	if (new Set(rows.map((row) => row.id)).size !== new Set(ids).size)
 		throw new ORPCError("BAD_REQUEST", {
@@ -322,8 +316,6 @@ async function memoryVersion(userId: string, reader: DbOrTx = db) {
 			),
 		)
 		.orderBy(tables.careerFact.id);
-	// Making a group private, or moving a fact into one, hides it everywhere, like an exclusion. An application's own
-	// overrides only change that application's Knowledge, which knowledgeVersion covers.
 	const groups = await reader
 		.select({ group: tables.careerFactGroup.group })
 		.from(tables.careerFactGroup)
@@ -368,7 +360,6 @@ function knowledgeSignature(
 					revisions,
 					source,
 					updatedAt,
-					// Only when set, so Knowledge without groups keeps the signature it had before groups existed.
 					...(group ? { group } : {}),
 				}))
 				.sort((a, b) => a.id.localeCompare(b.id)),
@@ -455,10 +446,6 @@ async function invalidateMemory(userId: string, id: string, tx: DbOrTx, forgotte
 
 type FactRow = typeof tables.careerFact.$inferSelect;
 
-/**
- * A copy private to an application reached that application's AI: make sure the fact it's folded into still does
- * there, with an include override when the shared fact is switched off or private. Returns whether one was added.
- */
 async function keepReach(
 	tx: DbOrTx,
 	userId: string,
@@ -478,7 +465,6 @@ async function keepReach(
 	return true;
 }
 
-/** Folds `from` into `into`: stories, saved items and overrides point at `into`, and `from` is archived, not erased. */
 async function mergeFacts(tx: DbOrTx, userId: string, from: FactRow, into: FactRow) {
 	const swap = (ids: readonly string[]) => [...new Set(ids.map((id) => (id === from.id ? into.id : id)))];
 	const stories = await tx
@@ -679,11 +665,6 @@ async function submitAnswerSnapshot(
 const factSourceKey = (source: CareerSource) =>
 	hash(`${source.kind}:${source.id}:${source.quote.trim().toLocaleLowerCase()}`);
 
-/**
- * Called under the account lock; all fact entry points share suppression and deduplication, and only an explicit
- * selection of the current tombstone can re-add it. A fact in a group starts as the group was last switched, and an
- * application's word-for-word copy of a shared fact folds into the shared one.
- */
 async function storeFact(tx: DbOrTx, userId: string, fact: FactInput, restorations?: ReadonlySet<string>) {
 	const { source } = fact;
 	const sourceKey = factSourceKey(source);
@@ -725,8 +706,6 @@ async function storeFact(tx: DbOrTx, userId: string, fact: FactInput, restoratio
 	}
 	const status = fact.group ? await groupStatus(tx, userId, fact.group) : "active";
 	if (fact.applicationId) {
-		// A word-for-word copy of a shared fact adds nothing: the shared one already reaches this application, or
-		// is included for it now, and a later correction to it applies here too.
 		const key = normalizeFactText(fact.text);
 		const shared = await tx
 			.select()
@@ -739,7 +718,6 @@ async function storeFact(tx: DbOrTx, userId: string, fact: FactInput, restoratio
 			return twin;
 		}
 	}
-	// A forgotten source key remains a content-free tombstone; retries cannot recreate the fact.
 	const [row] = await tx
 		.insert(tables.careerFact)
 		.values({ userId, ...fact, group: fact.group ?? null, status, sourceKey })
@@ -800,7 +778,6 @@ export const careerService = {
 			)
 			.orderBy(desc(tables.careerFact.updatedAt))
 			.limit(1);
-		// Making a group private, or moving a fact into one, also keeps older messages out of replays.
 		const groups = await db
 			.select({ group: tables.careerFactGroup.group, at: tables.careerFactGroup.updatedAt })
 			.from(tables.careerFactGroup)
@@ -862,7 +839,6 @@ export const careerService = {
 			.where(eq(tables.careerProfile.userId, userId));
 		return aiLimitsSchema.parse(row?.aiLimits ?? {});
 	},
-	/** Limits are settings, not preferences: saving them never touches `data` or the Knowledge versions. */
 	saveAiLimits: async (userId: string, limits: AiLimits) => {
 		await db.transaction(async (tx) => {
 			await lockUser(tx, userId);
@@ -903,7 +879,6 @@ export const careerService = {
 			usedBy: { stories, savedItems },
 		}));
 	},
-	/** User-reviewed file facts are shared, atomic, and never overwrite or reactivate existing Knowledge. */
 	importFacts: (
 		userId: string,
 		input: z.infer<typeof careerImportFactsInputSchema>,
@@ -1061,10 +1036,8 @@ export const careerService = {
 			category?: CareerFactCorrection["category"];
 			applicationId?: string | null | undefined;
 			before?: CareerFactCorrection["before"] | undefined;
-			/** Archived facts never reach the AI and are hidden by default; switching one on or off restores it. */
 			status?: FactStatus | undefined;
 			share?: boolean | undefined;
-			/** Moves the fact to a group, or out of any with null. Its switch stays as it is. */
 			group?: string | null | undefined;
 		},
 	) => {
@@ -1096,7 +1069,6 @@ export const careerService = {
 			const applicationId =
 				input.applicationId !== undefined ? input.applicationId : input.share ? null : row.applicationId;
 			const corrected = text !== row.text || category !== row.category || applicationId !== row.applicationId;
-			// A move to another group is a change on its own, even when nothing else is.
 			const regrouped = input.group !== undefined && input.group !== row.group;
 			if (!corrected && !regrouped && (input.status === undefined || input.status === row.status)) return row;
 			const [latestStory] = await tx
@@ -1165,7 +1137,6 @@ export const careerService = {
 			await invalidateMemory(userId, id, tx, true);
 		});
 	},
-	/** Switches or regroups many facts at once; forgotten ones are skipped. Returns how many changed. */
 	updateFacts: (
 		userId: string,
 		input: { ids: string[]; status?: FactStatus | undefined; group?: string | null | undefined },
@@ -1184,10 +1155,6 @@ export const careerService = {
 			if (rows[0]) await invalidateMemory(userId, rows[0].id, tx);
 			return { updated: rows.length };
 		}),
-	/**
-	 * Every group with facts or settings, plus ungrouped facts (group null): how many facts are switched on and off, the
-	 * size of the shared switched-on ones as actions measure it, and how the group was last switched.
-	 */
 	factGroups: async (userId: string) => {
 		const [facts, settings] = await Promise.all([
 			db
@@ -1245,14 +1212,9 @@ export const careerService = {
 			a.group === null ? 1 : b.group === null ? -1 : a.group.localeCompare(b.group),
 		);
 	},
-	/**
-	 * Switches every fact in a group on or off (with `subgroups`, every group under it too) and remembers it, so facts
-	 * added to the group later start the same way. Subgroups switched with it drop their own setting and follow it.
-	 */
 	setFactGroupStatus: (userId: string, input: { group: string; status: FactSwitch; subgroups: boolean }) =>
 		db.transaction(async (tx) => {
 			await lockUser(tx, userId);
-			// Facts already in that state keep their updatedAt, so nothing else counts them as changed.
 			const rows = await tx
 				.update(tables.careerFact)
 				.set({ status: input.status })
@@ -1285,11 +1247,6 @@ export const careerService = {
 			if (rows[0]) await invalidateMemory(userId, rows[0].id, tx);
 			return { updated: rows.length };
 		}),
-	/**
-	 * Marks a group private, so none of its facts (subgroups included) reach the AI unless an application includes it, or
-	 * makes it ordinary again. With `status`, sets how facts added to the group later start, without switching any fact
-	 * it holds; subgroups with their own setting keep it.
-	 */
 	saveFactGroup: (
 		userId: string,
 		input: { group: string; private?: boolean | undefined; status?: FactSwitch | undefined },
@@ -1312,13 +1269,11 @@ export const careerService = {
 					private: tables.careerFactGroup.private,
 					status: tables.careerFactGroup.status,
 				});
-			// Privacy changes what the AI reads; a default for later facts doesn't.
 			if (input.private !== undefined) await invalidateMemory(userId, "", tx);
 			if (!row) throw new ORPCError("INTERNAL_SERVER_ERROR");
 			const status: FactSwitch | null = row.status === "active" || row.status === "excluded" ? row.status : null;
 			return { group: row.group, private: row.private, status };
 		}),
-	/** Facts the AI can read in this scope: switched on or brought in by the application, and not private. */
 	aiFacts: async (input: Owned & { query?: string | undefined }) => {
 		const [facts, rules] = await Promise.all([
 			careerService.facts(input),
@@ -1326,7 +1281,6 @@ export const careerService = {
 		]);
 		return facts.filter((fact) => reachesAi(fact, rules));
 	},
-	/** An application's overrides: groups or facts it includes or excludes on top of the global switches. */
 	overrides: async (userId: string, applicationId: string) => {
 		await requireCareerApplication({ userId, applicationId });
 		const rows = await db
@@ -1338,7 +1292,6 @@ export const careerService = {
 			.orderBy(tables.careerFactOverride.createdAt);
 		return rows.map(overrideOf);
 	},
-	/** Includes or excludes a group or a fact for one application, replacing any earlier choice for the same target. */
 	saveOverride: async (
 		userId: string,
 		input: {
@@ -1395,10 +1348,6 @@ export const careerService = {
 				.where(and(eq(tables.careerFactOverride.id, id), eq(tables.careerFactOverride.userId, userId)));
 			await invalidateMemory(userId, "", tx);
 		}),
-	/**
-	 * Exact and near duplicates among facts in use, with the one to keep for each exact set (shared over private, switched
-	 * on over off, then the oldest) and the texts involved.
-	 */
 	duplicates: async (userId: string) => {
 		const facts = await db
 			.select({
@@ -1439,11 +1388,6 @@ export const careerService = {
 			})),
 		};
 	},
-	/**
-	 * Folds one fact into another: its stories, saved items and overrides move to the one kept, and it's archived. When
-	 * the one kept is private to an application and the other reached more of them, the one kept becomes shared, so no
-	 * application loses the fact; it also takes the other's group if it has none.
-	 */
 	mergeFact: (userId: string, input: { id: string; into: string }) =>
 		db.transaction(async (tx) => {
 			await lockUser(tx, userId);
@@ -1473,10 +1417,6 @@ export const careerService = {
 			await invalidateMemory(userId, from.id, tx);
 			return { updated: 1 };
 		}),
-	/**
-	 * Removes word-for-word copies of shared facts that sit in applications: each is folded into the shared fact, which
-	 * is included for that application when it wouldn't reach it otherwise. Copies among shared facts are left to you.
-	 */
 	cleanDuplicates: (userId: string) =>
 		db.transaction(async (tx) => {
 			await lockUser(tx, userId);
@@ -1593,7 +1533,6 @@ export const careerService = {
 		// The coach reads times in the user's timezone (Settings → Preferences) with the rest of their preferences.
 		const profile = { ...preferences, timezone: owner?.timezone ?? "UTC" };
 		const knowledgeRevision = knowledgeSignature(preferences, facts, stories, profile.timezone, rules);
-		// Switched on, or brought in by this application, and not in a private group it didn't include.
 		const active = facts.filter((fact) => reachesAi(fact, rules));
 		let resume: { text: string; version: string; submitted: boolean; source: { kind: string; id: string } } | null =
 			null;
@@ -1686,7 +1625,6 @@ export const careerService = {
 						),
 					),
 				)),
-			// A document a private fact quotes stays out too, or the AI would read the fact in it.
 			...facts.filter((fact) => !reachesAi(fact, rules)).map(({ source }) => ({ source })),
 		];
 		if (
@@ -1709,7 +1647,6 @@ export const careerService = {
 			? (application?.activity.find((entry) => entry.type === "interview" && entry.id === input.interviewId) ?? null)
 			: null;
 		const activeFacts = active.map(modelFact);
-		// A story needs every fact behind it reaching the AI and not corrected since; switching one off and on is no change.
 		const usable = new Map(active.map((fact) => [fact.id, fact]));
 		const usableStories = stories.filter((story) => storyHolds(story, usable));
 		if (memoryRevision !== (await memoryVersion(input.userId)) || knowledgeRevision !== (await knowledgeVersion(input)))
@@ -2545,7 +2482,6 @@ export const careerService = {
 			const applicationId = duplicate?.id ?? generateId();
 			const board = opportunity.source === "board";
 			const { values } = await applicationTransitionValues(tx, userId, { status: "saved" });
-			// A posting already tracked is the application this role becomes, as the duplicate posting guard has it.
 			const [created] = duplicate
 				? []
 				: await tx
@@ -2562,7 +2498,6 @@ export const careerService = {
 							...values,
 							foundBy: FOUND_BY_IN_APP_SEARCH,
 							...(matches.length ? { searchNotes: `Matched: ${matches.join(" · ")}`, searchAt: new Date() } : {}),
-							// A board find carries its pay, its company in the Directory and the board it came from.
 							...(board
 								? {
 										companyId: opportunity.companyId,

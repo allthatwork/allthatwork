@@ -25,7 +25,6 @@ const readColumns = (value: unknown): ListColumnId[] | null =>
 		? [...new Set(value.filter((id): id is ListColumnId => (LIST_COLUMN_IDS as readonly unknown[]).includes(id)))]
 		: null;
 
-/** The tab's state; before saved views it was the filter params alone, which still read as no view. */
 export function readTabState(storage: Storage | null): TabState | null {
 	try {
 		const raw = storage?.getItem(REMEMBERED_FILTERS_KEY);
@@ -47,23 +46,16 @@ export function readTabState(storage: Storage | null): TabState | null {
 function write(storage: Storage | null, state: TabState) {
 	try {
 		storage?.setItem(REMEMBERED_FILTERS_KEY, JSON.stringify({ v: 2, ...state }));
-	} catch {
-		// Without storage the tab doesn't remember its filters; the address still holds them.
-	}
+	} catch {}
 }
 
 const SORT_KEYS = ["sort", "dir"] as const;
 
-/**
- * The params a tab keeps, without the undefined ones: the filters, and the sort only while a view is on (without one
- * the sort is the account's).
- */
 function pickParams(search: FilterSearch, withSort: boolean): FilterSearch {
 	const keys = withSort ? [...REMEMBERED_SEARCH_KEYS, ...SORT_KEYS] : REMEMBERED_SEARCH_KEYS;
 	return Object.fromEntries(keys.flatMap((key) => (search[key] === undefined ? [] : [[key, search[key]]])));
 }
 
-/** Every filter and sort param, set to these (the rest cleared), for the router to merge into the address. */
 const fullSearch = (search: FilterSearch): FilterSearch => ({
 	...Object.fromEntries(FILTER_SEARCH_KEYS.map((key) => [key, undefined])),
 	...search,
@@ -74,25 +66,14 @@ export type TabView = { viewId: string | null; viewColumns: ListColumnId[] | nul
 const NO_VIEW: TabView = { viewId: null, viewColumns: null };
 
 type RememberedFiltersOptions = {
-	/** The filter and sort params in the address now. */
 	search: FilterSearch;
-	/** The account's saved views; undefined while they load. */
 	views: readonly ApplicationView[] | undefined;
-	/** Puts these filter and sort params into the address (with `replace: true`); the others are undefined. */
 	onRestore: (search: FilterSearch) => void;
-	/** For tests; the tab's sessionStorage by default. */
 	storage?: Storage | null;
 };
 
-/**
- * The tab remembers its filters, the view that's on and the view's unsaved columns: every change is saved to
- * sessionStorage. Opening Applications brings back this tab's last state (with no filters in the address, or with the
- * same ones after a reload); a new tab opens the default view, or All applications; a link with filters opens those,
- * with no view.
- */
 export function useRememberedFilters({ search, views, onRestore, storage }: RememberedFiltersOptions) {
 	const store = storage === undefined ? getStorage() : storage;
-	// A restored view is on from the first render, so its columns don't flash the account's.
 	const [tabView, setTabView] = useState<TabView>(() => {
 		const opening = openingFor({ address: search, stored: readTabState(store), views: undefined });
 		return opening.kind === "restore" ? { viewId: opening.tab.viewId, viewColumns: opening.tab.viewColumns } : NO_VIEW;
@@ -112,7 +93,6 @@ export function useRememberedFilters({ search, views, onRestore, storage }: Reme
 			if (opening.kind === "wait") return;
 			opened.current = true;
 			if (opening.kind === "restore") {
-				// The view is already on (the state starts from the same decision).
 				restore(fullSearch(opening.tab.search));
 				return;
 			}

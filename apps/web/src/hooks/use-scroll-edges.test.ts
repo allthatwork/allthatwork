@@ -7,7 +7,6 @@ describe("getScrollEdges", () => {
 			left: false,
 			right: false,
 		});
-		// Subpixel leftovers don't count as more.
 		expect(getScrollEdges({ scrollLeft: 0, scrollWidth: 1200.6, clientWidth: 1200 })).toEqual({
 			left: false,
 			right: false,

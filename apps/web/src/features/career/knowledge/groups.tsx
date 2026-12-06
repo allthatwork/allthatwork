@@ -18,10 +18,6 @@ import { orpc } from "@/libs/orpc/client";
 
 export type FactGroup = RouterOutput["career"]["factGroups"][number];
 
-/**
- * Private groups, and in an application its overrides: with each fact's switch, what decides whether the AI reads it.
- * Same rules as the server's career context (`reachesAi`).
- */
 export function useKnowledgeRules(applicationId: string | null) {
 	const groups = useQuery(orpc.career.factGroups.queryOptions());
 	const overrides = useQuery({
@@ -47,22 +43,15 @@ export type GroupNode = {
 	path: string;
 	name: string;
 	depth: number;
-	/** How this group itself was last switched; null when it follows its parent or was never switched. */
 	status: FactGroup["status"];
-	/** How facts added to it later start: its own setting, else its nearest parent's, else on (the server's rule). */
 	startsAs: "active" | "excluded";
-	/** Marked private itself. */
 	private: boolean;
-	/** Private because a group above it is. */
 	privateFromParent: boolean;
-	/** The nearest group above it that's private, when there is one. */
 	privateThrough: string | null;
-	/** Its own facts and every subgroup's. */
 	facts: { active: number; excluded: number };
 	activeChars: number;
 };
 
-/** Groups as a tree in path order, each with its subgroups' facts counted in, including parents with no facts of their own. */
 export function groupTree(groups: readonly FactGroup[]): GroupNode[] {
 	const nodes = new Map<string, GroupNode>();
 	for (const entry of groups) {
@@ -107,7 +96,6 @@ export function groupTree(groups: readonly FactGroup[]): GroupNode[] {
 				.find((path) => nodes.get(path)?.private === true) ?? null;
 		node.privateFromParent = node.privateThrough !== null;
 	}
-	// Siblings sort by name under their parent: "a/b" before "a b", which plain string order would swap.
 	return [...nodes.values()].sort((a, b) => {
 		const left = a.path.split("/");
 		const right = b.path.split("/");
@@ -119,7 +107,6 @@ export function groupTree(groups: readonly FactGroup[]): GroupNode[] {
 	});
 }
 
-/** The line under a group's name, before its new-facts default: its count, and whether it's private or what it adds. */
 export function groupMeta(node: GroupNode, number: Intl.NumberFormat): string {
 	const { active, excluded } = node.facts;
 	const total = active + excluded;
@@ -140,7 +127,6 @@ export function groupMeta(node: GroupNode, number: Intl.NumberFormat): string {
 	].join(" · ");
 }
 
-/** Curate: switch whole groups of facts on or off, with how much each one adds to the budget. */
 export function GroupsCard() {
 	const { i18n } = useLingui();
 	const id = useId();
@@ -225,13 +211,11 @@ export function GroupsCard() {
 					{tree.map((node) => {
 						const total = node.facts.active + node.facts.excluded;
 						const switching = toggle.isPending && toggle.variables?.group === node.path;
-						// While a switch is saving, show where it's going rather than flicking back until the list reloads.
 						const on = switching ? toggle.variables?.status === "active" : node.facts.active > 0;
 						return (
 							<li
 								key={node.path}
 								className="flex min-h-16 items-center gap-2 border-b border-line py-2.5 sm:min-h-(--row)"
-								// Subgroups step in under their parent, as a tree.
 								style={{ paddingInlineStart: `${node.depth * 20}px` }}
 							>
 								<div className="flex min-w-0 flex-1 flex-col gap-px">
@@ -279,12 +263,10 @@ export function GroupsCard() {
 type NewFactsDefaultProps = {
 	node: GroupNode;
 	pending: boolean;
-	/** The value being saved, shown while `pending` so the word doesn't flick back until the list reloads. */
 	saving: GroupNode["startsAs"] | undefined;
 	onChange: (status: GroupNode["startsAs"]) => void;
 };
 
-/** How facts added to the group later start, green "on" or red "off"; a click flips it without switching any fact. */
 function NewFactsDefault({ node, pending, saving, onChange }: NewFactsDefaultProps) {
 	const value = pending && saving ? saving : node.startsAs;
 	const on = value === "active";
@@ -306,7 +288,6 @@ function NewFactsDefault({ node, pending, saving, onChange }: NewFactsDefaultPro
 
 type PrivateLockProps = { node: GroupNode; pending: boolean; onChange: (locked: boolean) => void };
 
-/** Private as a lock: open outline when not, solid in the accent when it is, dimmed when a parent makes it private. */
 function PrivateLock({ node, pending, onChange }: PrivateLockProps) {
 	const locked = node.private || node.privateFromParent;
 	const tooltip =

@@ -13,14 +13,11 @@ import { useCareerTime, useNow } from "@/features/career/shared";
 
 type ApplicationCardProps = {
 	application: ApplicationSummary;
-	/** Opens the application's details sheet. */
 	onClick?: () => void;
-	/** A tag chip filters the page's existing search. */
 	onTagSelect?: ((tag: string) => void) | undefined;
 	/** The ⋯ menu (Move to…, Close…, Move to Trash); cards dragged in the overlay go without. */
 	withMenu?: boolean;
 	dragging?: boolean;
-	/** Changed since the last filter change and no longer matching: shown faded until the filters change. */
 	stale?: boolean;
 };
 
@@ -90,11 +87,9 @@ export function ApplicationCard({
 				<span dir="auto" className="line-clamp-2 text-[13px]/[18px] text-ink-3">
 					{application.role}
 				</span>
-				{/* Above the open button's stretched target, so filtering never opens the card. */}
 				<TagChips tags={application.tags} onSelect={onTagSelect} className="relative z-10 ms-0" />
 				<span className="mt-1.5 truncate text-[13px]/[18px] font-medium text-ink">{next.title}</span>
 				{next.sub && <span className="truncate text-[13px]/[18px] text-ink-3">{next.sub}</span>}
-				{/* The build control always shows (it queues a build), so this line is always there. */}
 				<span className="mt-1 flex flex-wrap items-center gap-2 pe-8">
 					{next.needsYou && (
 						<Badge variant="warn">
@@ -127,7 +122,6 @@ export function ApplicationCard({
 	);
 }
 
-/** The line on a card or row that changed and no longer matches the filters. */
 export function StaleNote() {
 	return (
 		<span className="flex items-center gap-1.5 text-xs text-ink-3">

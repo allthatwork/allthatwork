@@ -25,17 +25,11 @@ const bounds = (field: Field) => {
 	return { min: shape.minValue ?? 0, max: shape.maxValue ?? Number.MAX_SAFE_INTEGER };
 };
 
-/** A field that may be left blank: what the empty input shows, and what blank means in place of "Default …". */
 type Blank = { placeholder: string; hint: string };
 
-/**
- * One limit in a group: its field, its label and the unit after the input. Only a field whose default is blank (null
- * in the schema) has `blank`; every other field refuses an empty value.
- */
 type LimitSpec = { name: Field; label: ReactNode; unit: string; blank?: Blank };
 type LimitGroup = { legend: ReactNode; description?: ReactNode; limits: LimitSpec[] };
 
-/** How much Knowledge goes with each AI request and how long it may run. Larger limits suit larger, slower models. */
 export function AiLimitsSection() {
 	const characters = t`characters`;
 	const seconds = t`seconds`;
@@ -231,10 +225,6 @@ export function AiLimitsSection() {
 
 type AiLimitsFormProps = { groups: LimitGroup[] };
 
-/**
- * Edits some of the AI limits. Each section owns only its own fields: a save sends the latest saved copy with this
- * section's fields replaced, so two sections never undo each other's changes.
- */
 export function AiLimitsForm({ groups }: AiLimitsFormProps) {
 	const query = useQuery(orpc.career.aiLimits.queryOptions());
 	if (query.data) return <LimitsForm initial={query.data} groups={groups} />;
@@ -263,7 +253,6 @@ function LimitsForm({ initial, groups }: LimitsFormProps) {
 	const specs = groups.flatMap((group) => group.limits);
 	const fields = specs.map((limit) => limit.name);
 	const blankable = new Set(specs.filter((limit) => limit.blank).map((limit) => limit.name));
-	/** What the user is typing, per field; an empty or partial number stays editable until it's valid. Blank is "". */
 	const toDraft = (limits: AiLimits) =>
 		Object.fromEntries(fields.map((field) => [field, String(limits[field] ?? "")])) as Partial<Record<Field, string>>;
 	const [draft, setDraft] = useState(() => toDraft(initial));
@@ -285,7 +274,6 @@ function LimitsForm({ initial, groups }: LimitsFormProps) {
 	);
 
 	const value = (field: Field) => draft[field] ?? "";
-	/** What a field saves as: its number, or null when a field that may be blank is left empty. */
 	const parsed = (field: Field) => (value(field).trim() === "" && blankable.has(field) ? null : Number(value(field)));
 	const invalid = (field: Field) => {
 		const number = parsed(field);
@@ -361,7 +349,6 @@ type LimitFieldProps = {
 	unit: string;
 	value: string;
 	invalid: boolean;
-	/** Shown in an empty field that may be left blank. */
 	placeholder?: string | undefined;
 	hint: string;
 	onChange: (value: string) => void;
@@ -372,8 +359,6 @@ function LimitField({ name, label, unit, value, invalid, placeholder, hint, onCh
 	const { min, max } = bounds(name);
 
 	return (
-		// One settings row: the label and its hint at the start, the number and its unit at the end. On a phone the field
-		// goes under the label, so a long label keeps its width.
 		<div className="grid gap-x-3.5 gap-y-2 border-b border-line py-3 sm:min-h-(--row) sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:py-2.5">
 			<div className="flex min-w-0 flex-col gap-px">
 				<label htmlFor={id} className="text-[15px]/[22px] font-medium [overflow-wrap:anywhere] text-ink">

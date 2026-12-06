@@ -32,7 +32,6 @@ function decodeText(text: string) {
 	});
 }
 
-/** Read rich text without a DOM. List items stay separate; ordinary paragraphs form one description. */
 function textBlocks(html: string): string[] {
 	const boundary = /<li\b/i.test(html) ? "\u0001" : "\n";
 	const text = decodeText(
@@ -51,7 +50,6 @@ function textBlocks(html: string): string[] {
 const plain = (value: unknown) => (typeof value === "string" ? decodeText(value).replace(/\s+/g, " ").trim() : "");
 const join = (values: unknown[], separator = ", ") => values.map(plain).filter(Boolean).join(separator);
 
-/** Split at sentences or words, retaining every non-whitespace character and respecting the fact cap. */
 function chunks(text: string, max: number): string[] {
 	const result: string[] = [];
 	let remaining = text.trim();
@@ -82,7 +80,6 @@ const groupSlug = (text: string) =>
 type Entry = Record<string, unknown>;
 type Section = { title: string; hidden: boolean; items: readonly unknown[] };
 
-/** Every file reader returns ResumeData; this conversion never creates or stores a resume document. */
 export function resumeToFactCandidates(data: ResumeData, fileDigest: string): ImportFactCandidate[] {
 	if (!/^[a-f0-9]{64}$/.test(fileDigest)) throw new Error("A SHA-256 file digest is required.");
 	const facts: ImportFactCandidate[] = [];
@@ -200,7 +197,6 @@ export function resumeToFactCandidates(data: ResumeData, fileDigest: string): Im
 				references: ["name", "position"],
 			};
 			const header = join((fields[type] ?? ["name", "title", "period"]).map((field) => entry[field]));
-			// Keep section details (certification expiry, activities, etc.) with their header, without inventing a claim.
 			const description = textBlocks(typeof entry.description === "string" ? entry.description : "").join(" ");
 			const combined = join([header, description], ": ");
 			if (combined.length <= 2000) add(key, combined, "experience", baseGroup, section.title, selected);

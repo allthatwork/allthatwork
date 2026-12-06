@@ -67,7 +67,6 @@ vi.mock("@/libs/orpc/client", () => ({
 				}),
 			},
 		},
-		// The interview editor picks people from the Directory.
 		directory: { contacts: { queryOptions: () => ({ queryKey: ["contacts"], queryFn: () => [] }) } },
 	},
 }));

@@ -90,7 +90,6 @@ export function exportApplicationsCsv(
 			lane?.closedReason ?? "",
 			currentStage && !currentStage.dateUnknown ? dateOnly(currentStage.at) : "",
 			sent ? dateOnly(application.appliedAt) : "",
-			// The full time: a posting can close at a given hour, and the import reads it back exactly.
 			application.closesAt ? new Date(application.closesAt).toISOString() : "",
 			application.location ?? "",
 			application.salary ?? "",

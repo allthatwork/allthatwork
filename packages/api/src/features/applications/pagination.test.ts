@@ -51,7 +51,6 @@ function row(id: string, { list = false } = {}) {
 		createdAt: "2026-07-01T12:00:00.000Z",
 		updatedAt: "2026-07-02T12:00:00.000Z",
 	};
-	// The list leaves out the targeting note (the fork's `listColumns`).
 	return Object.keys(getTableColumns(application))
 		.filter((key) => !list || key !== "targetingNotes")
 		.map((key) => values[key] ?? null);
@@ -102,7 +101,6 @@ function summaryRow(id: string) {
 		"2026-07-01T12:00:00.000Z",
 		"2026-07-02T12:00:00.000Z",
 		null, // optional lane metadata follows the legacy summary projection
-		// The fork's fields follow: company, search and targeting (upstream's list now has the attached files).
 		null,
 		"Search agent",
 		81,

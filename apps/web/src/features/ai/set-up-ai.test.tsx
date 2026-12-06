@@ -11,7 +11,6 @@ vi.mock("@/libs/orpc/client", () => ({
 	client: { aiProviders: { create: vi.fn(), update: vi.fn(), test: vi.fn() } },
 	orpc: { aiProviders: { list: { key: () => ["aiProviders"] } } },
 }));
-// No saved connections yet.
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
 	useHasUsableAiProvider: () => ({
 		isUnavailable: false,

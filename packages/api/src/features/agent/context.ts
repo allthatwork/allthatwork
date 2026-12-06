@@ -18,10 +18,6 @@ import { translationView } from "./translation";
 // step. Tier 0 always runs (a stale resume snapshot is actively harmful — shifted array indexes);
 // the remaining tiers only fire once the estimated token count exceeds the budget.
 
-/**
- * "Conversation kept in view" (Settings → AI limits): the number set, or when it's blank, a share of the connection's
- * context window (the one saved with the AI connection), never less than the default budget.
- */
 export function replyContextBudget(setting: number | null, contextWindow: number | null | undefined) {
 	if (setting !== null) return setting;
 	if (!contextWindow) return AGENT_CONTEXT_TOKEN_BUDGET;
@@ -47,7 +43,6 @@ function byteSize(data: unknown) {
 	return 0;
 }
 
-// Message parts that carry an attachment's content: images and files in a message, media in a tool result.
 const FILE_PART_TYPES = new Set(["file", "file-data", "image-data", "media"]);
 
 function attachmentTokens(part: Record<string, unknown>): number | null {

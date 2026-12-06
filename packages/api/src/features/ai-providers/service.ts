@@ -104,7 +104,6 @@ function toResponse(row: AiProviderRecord): AiProviderResponse {
 	};
 }
 
-/** An unknown stored value (say, a level a later version dropped) falls back to sending nothing. */
 const storedReasoning = (value: string | null) => aiReasoningSchema.nullable().catch(null).parse(value);
 const normalizeTaskModel = (model: string | null | undefined) => model?.trim() || null;
 
@@ -372,7 +371,6 @@ export const aiProvidersService = {
 					...(input.capableModel !== undefined ? { capableModel: normalizeTaskModel(input.capableModel) } : {}),
 					...(input.baseURL !== undefined || providerChanged ? { baseUrl: nextBaseUrl } : {}),
 					...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
-					// Only the budget meter reads it, so changing it needs no new connection test.
 					...(input.contextTokens !== undefined ? { contextTokens: input.contextTokens } : {}),
 					...(input.enabled !== undefined ? { userDisabled: !input.enabled } : {}),
 					...(input.enabled !== undefined && !runtimeChanged ? { enabled: input.enabled } : {}),

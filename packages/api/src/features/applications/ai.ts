@@ -332,7 +332,6 @@ export const aiRouter = {
 				await aiProvidersService.authorize({ userId: context.user.id, id: provider.id });
 				signal?.throwIfAborted();
 				const limits = await careerService.aiLimits(context.user.id);
-				// Past "Time limit for other AI requests" this falls back like any AI failure: the posting still loads.
 				const fields = await withRequestLimits(
 					limits,
 					(options) =>
@@ -364,7 +363,6 @@ export const aiRouter = {
 							? { language: pageLanguage || canonicalLanguage(fields.language) }
 							: {}),
 					},
-					// Only the page's own data gives a deadline; the AI never guesses one.
 					closesAt: fromPage.closesAt,
 					enrichmentWarning: null,
 					filledBy: "ai" as const,

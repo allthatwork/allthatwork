@@ -4,13 +4,8 @@ import { and, eq, inArray, notLike, sql } from "drizzle-orm";
 import * as schema from "@reactive-resume/db/schema";
 import { careerWorkspaceSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
 
-/** Source keys of the content-free history rows a re-added forgotten fact leaves behind (career service). */
 export const retiredFactKey = "readded:";
 
-/**
- * The account's own facts among those workspace answers cite. Answers are a draft the client saves, so a saved item
- * records only facts that belong to the account (a deleted or foreign id is dropped).
- */
 export async function ownedFactIds(reader: DbOrTx, userId: string, answers: { factIds: string[] }[]) {
 	const ids = [...new Set(answers.flatMap((answer) => answer.factIds))];
 	if (!ids.length) return [];
@@ -28,12 +23,6 @@ export async function ownedFactIds(reader: DbOrTx, userId: string, answers: { fa
 	return ids.filter((id) => owned.has(id));
 }
 
-/**
- * Copies the workspace's written answers into Saved as an "Application answers" item: what was sent with it. Skips
- * when none are written or when the application already has one. Callers hold the application row in the same
- * transaction and decide when it was sent; call it after `recordSentResume`, so the submission review it records
- * links to these answers.
- */
 export async function snapshotSentAnswers(
 	client: DbOrTx,
 	userId: string,
@@ -71,7 +60,6 @@ export async function snapshotSentAnswers(
 			inputVersion: createHash("sha256").update(JSON.stringify(answers)).digest("hex"),
 		})
 		.returning({ id: schema.careerArtifact.id });
-	// The submission review recorded for this send points at these answers, as an explicit submission's does.
 	if (linkReview && snapshot && workspace?.submissionReview && !workspace.submissionReview.answerVersionId)
 		await client
 			.update(schema.careerWorkspace)

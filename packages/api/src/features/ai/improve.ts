@@ -22,7 +22,6 @@ export const improveInputSchema = z.object({
 	request: z.string().trim().max(500).optional(),
 	/** Where the line sits, e.g. "Description · Fieldnote". */
 	where: z.string().trim().max(200).default(""),
-	/** The whole field, so a result can come from the lines around it. Cut around the line before the model reads it. */
 	context: z.string().max(IMPROVE_FIELD_CHARS).default(""),
 	/** The application whose job posting "Tie to the posting" works from (a cover letter's linked application). */
 	applicationId: z.string().optional(),
@@ -52,10 +51,6 @@ type ImproveServiceInput = ImproveInput & {
 	contextTokens?: Parameters<typeof getModel>[0]["contextTokens"];
 };
 
-/**
- * At most `max` characters of the field around the line: the line in the middle, whole lines around it where the cut
- * allows. A line the field doesn't contain (edited meanwhile) gets the start of the field.
- */
 export function contextAround(context: string, line: string, max = IMPROVE_CONTEXT_CHARS): string {
 	if (context.length <= max) return context;
 	const at = Math.max(0, context.indexOf(line));
@@ -66,7 +61,6 @@ export function contextAround(context: string, line: string, max = IMPROVE_CONTE
 	);
 	let from = start;
 	let to = start + max;
-	// Drop the part lines at the edges, but never into the line itself.
 	if (from > 0) {
 		const newline = context.indexOf("\n", from);
 		if (newline !== -1 && newline < at) from = newline + 1;

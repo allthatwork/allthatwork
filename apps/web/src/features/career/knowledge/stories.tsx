@@ -751,7 +751,6 @@ export function StoryEditor({ story, facts, onSaved, onCancel, onDelete, proposa
 						<Trans>No facts to link yet. Add them in Facts.</Trans>
 					</p>
 				)}
-				{/* The coach and Practice send only backed stories: say so before saving one without a fact. */}
 				{!draft.factIds.some((id) => usable.has(id)) && (
 					<p role="status" className="flex items-start gap-1.5 t-small text-warn-text">
 						<Icon name="warning" size={16} className="mt-px shrink-0" />

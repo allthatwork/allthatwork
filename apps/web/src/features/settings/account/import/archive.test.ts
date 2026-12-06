@@ -58,7 +58,6 @@ describe("readAccountArchive", () => {
 		expect(archive.applicationViews).toEqual([{ id: "v1", name: "Ready to apply" }]);
 
 		expect(readAccountArchive(exportZip({})).source).toBe("reactive-resume");
-		// Exports from before saved views have no file for them.
 		const old = readAccountArchive(
 			zipSync({ "account.json": strToU8("{}"), "career.json": strToU8("{}"), "applications.json": strToU8("[]") }),
 		);

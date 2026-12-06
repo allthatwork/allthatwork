@@ -44,16 +44,13 @@ export type FilterPanelProps = {
 	onChange: FiltersChange;
 	applications: readonly ApplicationSummary[];
 	context: FilterContext;
-	/** The lanes from Preferences. */
 	lanes: readonly string[];
-	/** Closes the popover (Enter in a number field). */
 	onDone?: () => void;
 };
 
 export const documentLabel = (value: (typeof DOCUMENT_FILTER_VALUES)[number]) =>
 	({ any: t`Any`, linked: t`Linked`, none: t`None` })[value];
 
-/** The Fit and Dates fields' labels for screen readers; the rows show "≥" and "In the last … days". */
 export const numberFieldLabel = (key: "fit" | "tfit" | "added" | "updated") =>
 	({
 		fit: t`Lowest search fit`,
@@ -62,12 +59,10 @@ export const numberFieldLabel = (key: "fit" | "tfit" | "added" | "updated") =>
 		updated: t`Days since updated`,
 	})[key];
 
-/** A reviewer's fit field label for screen readers. */
 export const reviewerFieldLabel = (slot: string) => t`Lowest fit from reviewer ${slot}`;
 
 type ReviewerLabelProps = { slot: string; model: string };
 
-/** A reviewer row's label: the slot ("B"), then the model it used last ("GPT"). */
 export function ReviewerLabel({ slot, model }: ReviewerLabelProps) {
 	return (
 		<span className="flex min-w-0 items-baseline gap-2">
@@ -79,20 +74,14 @@ export function ReviewerLabel({ slot, model }: ReviewerLabelProps) {
 
 type NumberRowProps = {
 	label: ReactNode;
-	/** A line under the label. */
 	hint?: ReactNode;
-	/** Set in under the row above (the reviewers under Targeting fit). */
 	indent?: boolean;
-	/** Shows ≥ before the field (the fits). */
 	sign?: boolean;
 	field: ReactNode;
-	/** After the field ("days"). */
 	unit?: ReactNode;
-	/** How many show; null leaves the place empty. */
 	count: number | null;
 };
 
-/** One Fit or Dates row: the label, ≥ for a fit, the field, its unit, then how many show once the field holds a number. */
 function NumberRow({ label, hint, indent, sign, field, unit, count }: NumberRowProps) {
 	return (
 		<div className={cn("flex min-h-11 items-center gap-2 py-1 pe-2.5", indent ? "ps-6" : "ps-2.5")}>
@@ -114,7 +103,6 @@ function NumberRow({ label, hint, indent, sign, field, unit, count }: NumberRowP
 
 type BuildMarkProps = { value: BuildFilterValue; label: string };
 
-/** Build statuses with the cards' icons and colors; no second checkbox for Not queued and Queued, a ring instead. */
 export function BuildMark({ value, label }: BuildMarkProps) {
 	switch (value) {
 		case "none":
@@ -236,11 +224,9 @@ const LinkButton = ({ onClick, children }: LinkButtonProps) => (
 	</button>
 );
 
-/** One filter's popover body, as drawn in the mockup: checkbox lists with counts, segmented rows, or the tag list. */
 export function FilterPanel({ facet, filters, onChange, applications, context, lanes, onDone }: FilterPanelProps) {
 	const options = (list: ListFacet) => facetOptions(list, { applications, filters, context, lanes });
 	const clear = () => onChange(clearFacet(filters, facet));
-	/** How many show with these filters, changed by `patch`. */
 	const countWith = (patch: Partial<ApplicationFilters>) => {
 		const next = { ...filters, ...patch };
 		return applications.filter((application) => matchesFilters(application, next, context)).length;
@@ -258,7 +244,6 @@ export function FilterPanel({ facet, filters, onChange, applications, context, l
 			{...(onDone ? { onDone } : {})}
 		/>
 	);
-	/** How many show, once the row's field holds a number. */
 	const filledCount = (value: string) => (numberFieldText(value) ? countWith({}) : null);
 
 	const dayRow = (key: "added" | "updated", label: ReactNode) => (
@@ -283,7 +268,6 @@ export function FilterPanel({ facet, filters, onChange, applications, context, l
 		case "stage":
 			return (
 				<>
-					{/* toggleStage keeps the last ticked stage, so Stage is never empty. */}
 					{options("stage").map((option) => {
 						const stage = option.value as ApplicationStatus;
 						const checked = filters.stage.includes(stage);

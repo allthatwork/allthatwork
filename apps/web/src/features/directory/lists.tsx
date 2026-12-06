@@ -19,16 +19,11 @@ const groupLabel = (key: DirectoryGroupKey) => (key === "none" ? t`No last name`
 type GroupedListProps<T> = {
 	label: string;
 	groups: DirectoryGroup<T>[];
-	/** Column headings, shown above the first group at desktop width. */
 	head?: ReactNode;
 	rowKey: (item: T) => string;
 	renderRow: (item: T) => ReactNode;
 };
 
-/**
- * A Directory list: rows under letter headers that stay pinned while scrolling, with an A to Z rail beside it. A click
- * on a letter scrolls to its group; letters with nobody are greyed out. Contacts with no last name come last.
- */
 export function GroupedList<T>({ label, groups, head, rowKey, renderRow }: GroupedListProps<T>) {
 	const id = useId();
 	const present = new Set(groups.map((group) => group.key));
@@ -45,7 +40,6 @@ export function GroupedList<T>({ label, groups, head, rowKey, renderRow }: Group
 						aria-labelledby={`${id}-${group.key}-label`}
 						className="scroll-mt-2"
 					>
-						{/* The letter, like the Applications List's stage groups; it stays pinned, on the page's own ground. */}
 						<h3
 							id={`${id}-${group.key}-label`}
 							className="sticky top-0 z-10 flex h-9 items-center gap-2 border-b border-line bg-bg px-2.5 pt-1 text-sm font-semibold"
@@ -89,7 +83,6 @@ export function GroupedList<T>({ label, groups, head, rowKey, renderRow }: Group
 	);
 }
 
-/** Up to two initials: first and last name's, or the first and last word's of a one-part name. */
 export function initials(contact: Pick<Contact, "firstName" | "lastName" | "name">) {
 	const letter = (value: string) => /\p{L}|\p{N}/u.exec(value)?.[0]?.toUpperCase() ?? "";
 	const last = contactSortKey(contact.lastName);
@@ -99,7 +92,6 @@ export function initials(contact: Pick<Contact, "firstName" | "lastName" | "name
 }
 
 type ContactNameProps = { contact: Pick<Contact, "firstName" | "lastName" | "name"> };
-/** The name as written, with the part it sorts by in bold ("Priya **Menon**, PMP"). */
 export function ContactName({ contact }: ContactNameProps) {
 	const last = contact.lastName.trim();
 	if (!last) return <>{contact.name}</>;
@@ -122,10 +114,8 @@ function LookingForWork() {
 	);
 }
 
-/** "Oct 9", with the year when it isn't this year. */
 function useShortDate() {
 	const { format } = useCareerTime();
-	// This year, read once: dates in it leave the year out.
 	const [year] = useState(() => new Date().getFullYear());
 	return (value: Date | string | null) =>
 		value
@@ -177,15 +167,10 @@ export function ContactsHead() {
 
 type ContactRowProps = {
 	contact: Contact;
-	/** Shown and linked in its own column; left out on a company's page. */
 	company?: { id: string; name: string } | null | undefined;
 	showCompany?: boolean;
 };
 
-/**
- * One contact: initials, the name, the position with "Looking for work" at its start, the company, and the last
- * contact date. The whole row opens the contact; the company opens the company. Two short lines on a phone.
- */
 export function ContactRow({ contact, company, showCompany = true }: ContactRowProps) {
 	const shortDate = useShortDate();
 	const position = (
@@ -216,7 +201,6 @@ export function ContactRow({ contact, company, showCompany = true }: ContactRowP
 					<ContactName contact={contact} />
 				</Link>
 			</span>
-			{/* Phone: position and company on one muted line. */}
 			<span className="truncate text-ink-2 sm:hidden">
 				{position}
 				{showCompany && company && (contact.position ? ` · ${company.name}` : company.name)}
@@ -277,11 +261,6 @@ const hostname = (website: string | null) => {
 
 type CompanyRowProps = { company: Company };
 
-/**
- * One company: logo, name and domain, contact and application counts, Jobs (the open count and Jobs ↗) and the Watch
- * box. The row opens the company; Jobs ↗ and the box don't. On a phone, two lines with the box at the right: the open
- * count and Jobs ↗ first, then the counts, leaving out zeros.
- */
 export function CompanyRow({ company }: CompanyRowProps) {
 	const domain = hostname(company.website);
 	const jobs = jobsLink(company);
@@ -364,7 +343,6 @@ const LOGO_SIZES = {
 	lg: { box: "size-10 rounded-md", px: 40 },
 };
 
-/** The company's favicon, or its first letter while there's none. */
 export function CompanyLogo({ name, website, size = "lg" }: CompanyLogoProps) {
 	const [failed, setFailed] = useState<string | null>(null);
 	const { box, px } = LOGO_SIZES[size];

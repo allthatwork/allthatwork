@@ -34,7 +34,6 @@ const optionalId = id.nullable().catch(null).default(null);
 const stamp = z.coerce.date().optional().catch(undefined);
 const nullableStamp = z.preprocess((value) => value ?? null, z.coerce.date().nullable()).catch(null);
 const nullableText = (max: number) => z.string().max(max).nullable().catch(null).default(null);
-// Read at any length: the import cuts it to what the API returns (CAPPED_APPLICATION_FIELDS in the service).
 const cappedText = z.string().nullable().catch(null).default(null);
 const fileUrl = z
 	.string()
@@ -53,7 +52,6 @@ export const resumeRecord = z.object({
 	tags,
 	isPublic: z.boolean().catch(false).default(false),
 	showDownloadButtons: z.boolean().catch(true).default(true),
-	// The resume's own page length; a missing or invalid value means the account's resume length.
 	resumePages: resumePagesSchema.nullable().catch(null).optional(),
 	isLocked: z.boolean().catch(false).default(false),
 	data: z.unknown(),
@@ -106,7 +104,6 @@ export const applicationRecord = z.object({
 	targetingPrimaryLane: nullableText(100),
 	targetingSecondaryLane: nullableText(100),
 	targetingAt: nullableStamp,
-	// Fact ids don't survive the import (Knowledge comes in after applications), so the links are dropped.
 	targetingQuestions: z
 		.array(targetingQuestionSchema)
 		.max(50)
@@ -127,7 +124,6 @@ export const applicationRecord = z.object({
 	updatedAt: stamp,
 	// The first recorded submission (upstream v6.1.0); older exports leave it out.
 	submittedAt: nullableStamp,
-	// An application in Trash comes back in Trash with its deleted time, as the export kept it, never as live.
 	trashedAt: nullableStamp,
 });
 
@@ -262,7 +258,6 @@ export const transcriptRecord = z.object({
 	updatedAt: stamp,
 });
 
-/** A saved view of the Applications screen. Its filters and layout are read leniently, field by field. */
 export const applicationViewRecord = z.object({
 	name: z.string().trim().min(1).max(APPLICATION_VIEW_NAME_MAX),
 	filters: z.unknown().transform(readApplicationViewFilters),

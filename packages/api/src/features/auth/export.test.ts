@@ -132,14 +132,12 @@ describe("account backup", () => {
 			}
 			const exported = await authService.exportData({ userId: "owner" });
 			expect(exported).toMatchObject({ coverLetters: [resolved], resumes: [{ id: "resume", resumePages: 3 }] });
-			// The export reads the resume's own page length beside the share settings.
 			const resumeColumns = Object.values(mocks.select.mock.calls[1]?.[0] ?? {});
 			expect(resumeColumns).toContain("resume_pages");
 			// Applications come along, without the owner's id.
 			expect(exported.applications).toEqual([{ id: "application", company: "Lumen", role: "Designer" }]);
 			expect(mocks.predicates).toContainEqual({ column: "coverLetter.userId", value: "owner" });
 			expect(mocks.exportCareer).toHaveBeenCalledExactlyOnceWith("owner");
-			// Saved views come along beside the applications.
 			expect(mocks.listViews).toHaveBeenCalledExactlyOnceWith("owner");
 			expect(exported.applicationViews).toEqual([view]);
 			expect(exported.career).toEqual({ ...career, aiRequests, writingReviews });
@@ -163,7 +161,6 @@ describe("account backup", () => {
 			expect(mocks.getPipeline).toHaveBeenCalledExactlyOnceWith("owner");
 			expect(exported.aiContentReports).toEqual([{ id: "report", userId: "owner", content: "Reported output" }]);
 			expect(mocks.predicates).toContainEqual({ column: "aiContentReport.userId", value: "owner" });
-			// The fork's own settings come along, so an import can restore them.
 			expect(Object.keys(mocks.select.mock.calls[0]?.[0] ?? {})).toEqual(
 				expect.arrayContaining(["resumePages", "noReplyDays", "interviewReminders"]),
 			);

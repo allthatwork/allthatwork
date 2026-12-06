@@ -982,7 +982,6 @@ describe("built-in DuckDuckGo search when no search service is set up", () => {
 		await expect(searchWeb("designer", context("tavily"))).rejects.toMatchObject({ reason: "unreachable" });
 		expect(fixtures.direct).not.toHaveBeenCalled();
 
-		// The server's connection is set up, but this search has none to use.
 		fixtures.env.WEB_ACCESS_PROVIDER = "tavily";
 		await expect(searchWeb("designer", { userId: "user", connection: null })).rejects.toMatchObject({
 			reason: "unavailable",

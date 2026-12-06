@@ -47,7 +47,6 @@ describe("web app fallback classification", () => {
 		vi.mocked(fs.readFile).mockResolvedValue("<html>app</html>");
 	});
 
-	// The fork strips upstream's Context7 search beacon: no Link header, verification tag or hidden note for agents.
 	it.each(["/", "/?locale=de-DE", "/ats-checker", "/resume-templates", "/dashboard", "/index.html"])(
 		"serves %s and its HEAD response without the Context7 beacon",
 		async (path) => {
@@ -64,7 +63,6 @@ describe("web app fallback classification", () => {
 	);
 
 	it("names this instance's product in the homepage's fallback title and structured data", async () => {
-		// Without a prerendered page, the shell gets the English title.
 		vi.mocked(fs.readFile).mockImplementation((path) =>
 			String(path).includes("dist-prerender")
 				? Promise.reject(new Error("not built"))

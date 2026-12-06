@@ -40,23 +40,17 @@ function applyStep(metadata: WritableDraft<ResumeData["metadata"]>, step: FitSte
 const densityLabel = () => ({ compact: t`Compact`, normal: t`Normal`, roomy: t`Roomy` });
 const marginsLabel = () => ({ narrow: t`narrow margins`, normal: t`normal margins`, wide: t`wide margins` });
 
-/** The account's resume length (Settings → Preferences): how many pages a resume may run to. */
 export function useResumePages() {
 	const { session } = useRouteContext({ strict: false });
 	return session?.user.resumePages ?? RESUME_PAGES.default;
 }
 
-/**
- * How many pages the open resume may run to: its own number (Design → Page → Resume length) when it has one, or the
- * account's resume length otherwise. The layout's own page count still wins when it's more.
- */
 export function useEffectiveResumePages() {
 	const accountPages = useResumePages();
 	const ownPages = useBuilderResumeSelector((resume) => resume.resumePages);
 	return ownPages ?? accountPages;
 }
 
-/** The pages a resume should fit on: its authored layout pages, or the account's resume length if that's more. */
 export function targetPages(data: ResumeData, resumePages: number) {
 	return Math.max(1, data.metadata.layout.pages.length, resumePages);
 }
@@ -108,7 +102,6 @@ async function fitOnce(resumePages: number) {
 	const { resume, updateResumeData } = useResumeStore.getState();
 	if (!resume) return;
 	const { metadata } = resume.data;
-	// Named for the translated message ids, which predate the account's resume length.
 	const authored = targetPages(resume.data, resumePages);
 	const key = `design.fit:${Date.now()}`;
 	let version = useEditorStore.getState().rendered.version;

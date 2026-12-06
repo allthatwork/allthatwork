@@ -18,7 +18,6 @@ const withPages = (count: number): ResumeData => ({
 	},
 });
 
-// Every node here belongs to authored page 1, as the renderer keys it.
 const node = (page: number, y: number, height: number) => ({
 	key: "page-1/region-main/section-experience",
 	page,

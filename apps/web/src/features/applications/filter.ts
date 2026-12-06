@@ -21,30 +21,24 @@ import { suggestValues } from "./suggestions";
 
 const DAY_MS = 86_400_000;
 
-/** The filter buttons in the order they show: these six always, then the "More filters" ones once picked or set. */
 export const PRIMARY_FACETS = ["stage", "build", "foundBy", "lane", "fit", "dates"] as const;
 export const EXTRA_FACETS = ["source", "documents", "attention", "tags"] as const;
 export type FilterFacet = (typeof PRIMARY_FACETS)[number] | (typeof EXTRA_FACETS)[number];
 export const FACETS: readonly FilterFacet[] = [...PRIMARY_FACETS, ...EXTRA_FACETS];
 
-/** Facets whose options are a list of values, each with a count. */
 export type ListFacet = "stage" | "build" | "foundBy" | "lane" | "source" | "attention" | "tags";
 
 export type BuildFilterValue = (typeof BUILD_FILTER_VALUES)[number];
 export type AttentionKind = (typeof ATTENTION_FILTER_VALUES)[number];
 
-/** Applies new filters; `replace` updates the address in place (while typing a number) instead of adding a step. */
 export type FiltersChange = (filters: ApplicationFilters, options?: { replace?: boolean }) => void;
 
 export type FilterContext = {
 	now: Date;
-	/** Days at Applied before "no reply"; 0 never flags it. Pass `useNoReplyDays()`. */
 	noReplyDays: number;
-	/** The account's timezone, for date-only follow-ups. */
 	timeZone?: string;
 };
 
-/** Free-text values (Found by, Found on, lanes, tags) match ignoring case and outer spaces. */
 const keyOf = (value: string) => value.trim().toLocaleLowerCase();
 const keySet = (values: readonly string[]) => new Set(values.map(keyOf));
 
@@ -59,10 +53,6 @@ export const resumeLinked = (application: ApplicationSummary) =>
 export const letterLinked = (application: ApplicationSummary) =>
 	Boolean(application.coverLetterId || application.coverLetterUrl);
 
-/**
- * What needs the user on this application: a reply that's late, a follow-up that's due, an interview, open questions, a
- * saved job whose posting closes soon.
- */
 export function attentionOf(
 	application: ApplicationSummary,
 	{ now, noReplyDays, timeZone }: FilterContext,
@@ -77,7 +67,6 @@ export function attentionOf(
 	return kinds;
 }
 
-/** The values an application holds for a list facet; "none" stands for not set. */
 function valuesOf(
 	application: ApplicationSummary,
 	facet: ListFacet,
@@ -96,7 +85,6 @@ function valuesOf(
 		case "lane": {
 			const primary = application.targetingPrimaryLane?.trim() || null;
 			const secondary = application.targetingSecondaryLane?.trim() || null;
-			// "No lane" means no primary lane, in either mode.
 			if (filters.laneMode === "primary") return [primary ?? NOT_SET];
 			return [primary ?? NOT_SET, ...(secondary ? [secondary] : [])];
 		}
@@ -107,10 +95,8 @@ function valuesOf(
 	}
 }
 
-/** `wanted` is "any" or a number: that fit and up (75 keeps 75); with a number, no fit doesn't match. */
 const fitOk = (fit: number | null, wanted: string) => wanted === "any" || (fit !== null && fit >= Number(wanted));
 
-/** A reviewer's fit in the application's latest review round, or null when it didn't run there or gave none. */
 export function reviewerFitOf(application: Pick<ApplicationSummary, "targetingReviews">, slot: string): number | null {
 	const reviews = application.targetingReviews;
 	if (reviews.length === 0) return null;
@@ -120,25 +106,21 @@ export function reviewerFitOf(application: Pick<ApplicationSummary, "targetingRe
 	return review?.status === "ran" ? review.fit : null;
 }
 
-/** The reviewer fit filters as slot and value ("B:80" is B and "80"). */
 export const reviewerFits = (filters: ApplicationFilters) =>
 	filters.rfit.map((entry) => {
 		const at = entry.lastIndexOf(":");
 		return { slot: entry.slice(0, at), fit: entry.slice(at + 1) };
 	});
 
-/** A reviewer's fit filter value: a number, or "any" when that reviewer isn't filtered. */
 export const reviewerFitValue = (filters: ApplicationFilters, slot: string) =>
 	reviewerFits(filters).find((entry) => keyOf(entry.slot) === keyOf(slot))?.fit ?? "any";
 
-/** The filters with one reviewer's fit set to `value` ("any" removes it), kept in slot order. */
 export function withReviewerFit(filters: ApplicationFilters, slot: string, value: string): ApplicationFilters {
 	const others = filters.rfit.filter((entry) => keyOf(entry.slice(0, entry.lastIndexOf(":"))) !== keyOf(slot));
 	const rfit = value === "any" ? others : [...others, `${slot}:${value}`];
 	return { ...filters, rfit: rfit.sort((a, b) => a.localeCompare(b)) };
 }
 
-/** The model families a reviewer's free-text model name is shortened to, first match wins. */
 const MODEL_FAMILIES: readonly [RegExp, string][] = [
 	[/opus/i, "Opus"],
 	[/sonnet/i, "Sonnet"],
@@ -154,7 +136,6 @@ const MODEL_FAMILIES: readonly [RegExp, string][] = [
 	[/mistral/i, "Mistral"],
 ];
 
-/** A short name for a reviewer's model: its family ("Opus", "GPT"), or the name without provider and notes. */
 export function modelLabel(model: string): string {
 	const family = MODEL_FAMILIES.find(([pattern]) => pattern.test(model));
 	if (family) return family[1];
@@ -166,10 +147,6 @@ export function modelLabel(model: string): string {
 
 export type ReviewerSlot = { slot: string; model: string };
 
-/**
- * The reviewer slots in the applications' latest review rounds, A to Z, each with the model it used most recently (by
- * when the application was targeted). A new slot shows up as soon as one application has it.
- */
 export function reviewerSlots(applications: readonly ApplicationSummary[]): ReviewerSlot[] {
 	const newest = new Map<string, { slot: string; model: string; at: number }>();
 	for (const application of applications) {
@@ -193,11 +170,9 @@ export function reviewerSlots(applications: readonly ApplicationSummary[]): Revi
 const documentOk = (linked: boolean, wanted: ApplicationFilters["resume"]) =>
 	wanted === "any" ? true : wanted === "linked" ? linked : !linked;
 
-/** Within the last `days` days, counted back from now: 10 keeps one added exactly 10 days ago, not 10 days and a bit. */
 const withinDays = (date: Date | string, days: string, now: Date) =>
 	days === "any" || now.getTime() - new Date(date).getTime() <= Number(days) * DAY_MS;
 
-/** Search reads role, company, location, contacts and tags. */
 export function matchesSearch(application: ApplicationSummary, query: string) {
 	const text = query.trim().toLocaleLowerCase();
 	if (!text) return true;
@@ -215,7 +190,6 @@ export function matchesSearch(application: ApplicationSummary, query: string) {
 
 function matchesTags(application: ApplicationSummary, filters: ApplicationFilters) {
 	const tags = keySet(application.tags);
-	// Exclusion wins.
 	if (filters.notTag.some((tag) => tags.has(keyOf(tag)))) return false;
 	if (filters.tag.length === 0) return true;
 	return filters.tagMode === "all"
@@ -262,7 +236,6 @@ export function matchesFacet(
 	}
 }
 
-/** Whether an application passes every filter, the search included; `skip` leaves one facet out (for its counts). */
 export function matchesFilters(
 	application: ApplicationSummary,
 	filters: ApplicationFilters,
@@ -279,10 +252,6 @@ export const filterApplications = (
 	context: FilterContext,
 ) => applications.filter((application) => matchesFilters(application, filters, context));
 
-/**
- * Each option's count for a list facet: how many would show if only that option were picked, with every other filter
- * (the search included) applied. Look a value up with the returned function; unknown values count 0.
- */
 export function optionCounts(
 	applications: readonly ApplicationSummary[],
 	filters: ApplicationFilters,
@@ -305,15 +274,12 @@ type InUseField = "foundBy" | "source" | "tags";
 const pickField = (field: InUseField) => (application: ApplicationSummary) =>
 	field === "tags" ? application.tags : [application[field]];
 
-/** The values in use for Found by, Found on or tags: most used first, then by name (case-insensitive, as first spelled). */
 export const valuesInUse = (applications: readonly ApplicationSummary[], field: InUseField) =>
 	suggestValues([...applications], pickField(field));
 
-/** Whether any application has no value for Found by or Found on, so "Not set" is worth listing. */
 export const anyUnset = (applications: readonly ApplicationSummary[], field: "foundBy" | "source") =>
 	applications.some((application) => !application[field]?.trim());
 
-/** Values the filters hold that aren't in `values` (say, from an old link), so they can still be unticked. */
 export const withSelected = (values: readonly string[], selected: readonly string[]) => {
 	const keys = keySet(values);
 	return [...values, ...selected.filter((value) => !keys.has(keyOf(value)))];
@@ -341,11 +307,9 @@ export function isFacetSet(filters: ApplicationFilters, facet: FilterFacet): boo
 	}
 }
 
-/** How many filters are set (the search text not counted); the phone's Filters button shows it. */
 export const activeFilterCount = (filters: ApplicationFilters) =>
 	FACETS.filter((facet) => isFacetSet(filters, facet)).length;
 
-/** The same filters, whatever the order of their values (and ignoring case in free-text values). */
 export function sameFilters(a: ApplicationFilters, b: ApplicationFilters) {
 	return (Object.keys(DEFAULT_APPLICATION_FILTERS) as (keyof ApplicationFilters)[]).every((key) => {
 		const left = a[key];
@@ -356,10 +320,8 @@ export function sameFilters(a: ApplicationFilters, b: ApplicationFilters) {
 	});
 }
 
-/** Nothing filtered beyond the default (the five open stages), and no search text. */
 export const isDefaultFilters = (filters: ApplicationFilters) => sameFilters(filters, DEFAULT_APPLICATION_FILTERS);
 
-/** The filters with one facet back at its default. */
 export function clearFacet(filters: ApplicationFilters, facet: FilterFacet): ApplicationFilters {
 	const d = DEFAULT_APPLICATION_FILTERS;
 	switch (facet) {
@@ -380,10 +342,8 @@ export function clearFacet(filters: ApplicationFilters, facet: FilterFacet): App
 	}
 }
 
-/** Every filter back at its default, the search included. */
 export const clearAll = (): ApplicationFilters => ({ ...DEFAULT_APPLICATION_FILTERS, stage: [...OPEN_STAGES] });
 
-/** Adds or removes one value; stages stay in pipeline order and the last one can't be removed. */
 export function toggleValue<T extends string>(values: readonly T[], value: T): T[] {
 	const key = keyOf(value);
 	return values.some((item) => keyOf(item) === key) ? values.filter((item) => keyOf(item) !== key) : [...values, value];
@@ -395,7 +355,6 @@ export function toggleStage(stages: readonly ApplicationStatus[], stage: Applica
 	return APPLICATION_STATUSES.filter((status) => next.includes(status));
 }
 
-/** Tags: + must have, − must not; picking the same mark again clears it. */
 export function markTag(filters: ApplicationFilters, tag: string, mark: "in" | "out"): ApplicationFilters {
 	const key = keyOf(tag);
 	const wasIn = filters.tag.some((item) => keyOf(item) === key);
@@ -413,8 +372,6 @@ export const tagMark = (filters: ApplicationFilters, tag: string): "in" | "out" 
 	if (filters.notTag.some((item) => keyOf(item) === key)) return "out";
 	return null;
 };
-
-// Labels
 
 export const getFacetLabel = (facet: FilterFacet) =>
 	({
@@ -448,21 +405,15 @@ export const getAttentionLabel = (kind: AttentionKind, noReplyDays: number = NO_
 		closing: t`Posting closes soon`,
 	})[kind];
 
-/** "Not set" for Found by and Found on; the value itself otherwise. */
 export const notSetLabel = (value: string) => (value === NOT_SET ? t`Not set` : value);
 export const laneLabel = (value: string) => (value === NOT_SET ? t`No lane` : value);
 
-/** One or two values by name, three or more as a count. */
 const listValue = (labels: readonly string[]) => (labels.length <= 2 ? labels.join(", ") : String(labels.length));
 
 const IN_FLIGHT: readonly ApplicationStatus[] = ["applied", "screening", "interview", "offer"];
 
 type SummaryOptions = { noReplyDays?: number };
 
-/**
- * What a filter button says after its label ("Build: Built", "Found by: Dorel, Muse", "Fit: Search ≥ 85"), or null when
- * the filter isn't set. Stage always has one ("Open" by default).
- */
 export function summary(
 	filters: ApplicationFilters,
 	facet: FilterFacet,
@@ -513,54 +464,37 @@ export function summary(
 	}
 }
 
-// The Fit and Dates number fields
-
-/** Fit fields take 0 to 100, day fields 1 to 365. */
 export type NumberFilterKind = "fit" | "days";
 
 const isNumberValue = (value: string) => /^\d+$/.test(value);
 
-/** What a number field shows for a filter value: the number, or nothing for any. */
 export const numberFieldText = (value: string) => (isNumberValue(value) ? value : "");
 
-/** The filter value for what's typed in a number field: its digits, clamped; nothing (or 0 days) is any. */
 export function typedNumberValue(text: string, kind: NumberFilterKind): string {
 	const digits = text.replace(/\D/g, "");
 	return kind === "fit" ? normalizeFitFilter(digits) : normalizeDaysFilter(digits);
 }
 
-/** Where Up and Down start from an empty field. */
 const STEP_START: Record<NumberFilterKind, number> = { fit: 80, days: 7 };
 const STEP_RANGE: Record<NumberFilterKind, [number, number]> = { fit: [0, FIT_FILTER_MAX], days: [1, DAYS_FILTER_MAX] };
 
-/** Up and Down in a number field: `delta` from the number (kept in range), or the starting number from empty. */
 export function steppedNumberValue(value: string, kind: NumberFilterKind, delta: number): string {
 	if (!isNumberValue(value)) return String(STEP_START[kind]);
 	const [min, max] = STEP_RANGE[kind];
 	return String(Math.min(max, Math.max(min, Number(value) + delta)));
 }
 
-// Cards changed while filtered
-
-/** Where each application showed at the last filter change: its id and the stage it was under. */
 export type ShownSnapshot = ReadonlyMap<string, ApplicationStatus>;
 
 export const snapshotOf = (applications: readonly ApplicationSummary[]): ShownSnapshot =>
 	new Map(applications.map((application) => [application.id, application.status]));
 
 type HeldResult = {
-	/** What the filters match: the count and Export use these. */
 	matching: ApplicationSummary[];
-	/** What's on screen: the matching ones plus those shown at the last filter change that stopped matching. */
 	shown: ApplicationSummary[];
-	/** The shown ones that no longer match, with the stage they showed under. */
 	stale: Map<string, ApplicationStatus>;
 };
 
-/**
- * A card changed while filtered stays where it was until the filters change: everything shown at the last filter change
- * stays on screen, marked, even when it no longer matches.
- */
 export function withHeld(
 	applications: readonly ApplicationSummary[],
 	isMatch: (application: ApplicationSummary) => boolean,
@@ -580,18 +514,13 @@ export function withHeld(
 		shown.push(application);
 		stale.set(application.id, was);
 	}
-	// Cards keep the order they had in the snapshot, so a card that's just changed (and so updated most recently)
-	// doesn't jump to the top of its column. Anything not in it yet goes first, as the newest.
 	const order = new Map([...snapshot.keys()].map((id, index) => [id, index]));
 	shown.sort((a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1));
 	return { matching, shown, stale };
 }
 
-// Options
-
 export type FilterOption = { value: string; label: string; count: number };
 
-/** Lanes from Preferences first, then lanes in use that aren't there (most used first). */
 function laneValues(applications: readonly ApplicationSummary[], preferenceLanes: readonly string[]) {
 	const used = suggestValues([...applications], (application) => [
 		application.targetingPrimaryLane,
@@ -604,14 +533,9 @@ type FacetOptionsInput = {
 	applications: readonly ApplicationSummary[];
 	filters: ApplicationFilters;
 	context: FilterContext;
-	/** The lanes from Preferences. */
 	lanes?: readonly string[];
 };
 
-/**
- * The options a list facet offers, in order, each with its count given the other filters. Values the filters hold but
- * nobody uses any more stay listed so they can be unticked; options at 0 stay too, so the list doesn't jump.
- */
 export function facetOptions(facet: ListFacet, { applications, filters, context, lanes = [] }: FacetOptionsInput) {
 	const count = optionCounts(applications, filters, facet, context);
 	const option = (value: string, label: string): FilterOption => ({ value, label, count: count(value) });
@@ -644,11 +568,6 @@ export function facetOptions(facet: ListFacet, { applications, filters, context,
 	}
 }
 
-/**
- * The snapshot with every matching application in it (at its current stage), or null when nothing changed. Ones new to
- * it go first, as the newest; the rest keep their place, so one that stops matching later stays where it was, under
- * the stage it last matched in.
- */
 export function mergeSnapshot(snapshot: ShownSnapshot, matching: readonly ApplicationSummary[]): ShownSnapshot | null {
 	if (matching.every((application) => snapshot.get(application.id) === application.status)) return null;
 	const added = matching.filter((application) => !snapshot.has(application.id));

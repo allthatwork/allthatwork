@@ -134,7 +134,6 @@ export function LandingFooter({ story = true }: LandingFooterProps) {
 				))}
 			</div>
 
-			{/* It fades in by sliding up out of the mask's faded bottom; an opacity fade would fail contrast checks. */}
 			<div aria-hidden="true" className="@container mx-auto mt-14 max-w-[1440px] px-(--gutter)">
 				<div className="h-[24cqw] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_35%,transparent_100%)]">
 					<div className="[transform:translateY(calc((1-clamp(0,(var(--p)-.1)/.8,1))*60%))] pt-[2cqw] select-none [transition:transform_.35s_var(--ease)]">

@@ -841,8 +841,6 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			const owner = users[0];
 			if (!owner) throw new Error("Missing fixture user");
 			user = owner;
-			// Fork: model retries are a per-account AI limit (default 2). These cases meter single attempts, as upstream's
-			// fixed 0 did; SDK retries are metered per attempt in the "retry" case above.
 			await db
 				.insert(tables.careerProfile)
 				.values({ userId: owner.id, data: careerProfileDataSchema.parse({}), aiLimits: { modelRetries: 0 } });

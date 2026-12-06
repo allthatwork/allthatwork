@@ -152,7 +152,6 @@ describe("createPublicResumePdf", () => {
 		expect(query?.text).toContain('"resume_slug_redirect"');
 		expect(query?.text).toContain('"resume_slug_redirect"."expires_at" > now()');
 		expect(query?.text).toContain('"resume_slug_redirect"."user_id" = "resume"."user_id"');
-		// A released username matches too; the current username and slug sort first.
 		expect(query?.text).toContain('"released_username"."username" = $4');
 		expect(query?.text).toContain('order by "user"."username" = $5 desc, "resume"."slug" = $6 desc');
 		expect(query?.params[0]).toBe("old-slug");

@@ -25,7 +25,6 @@ export {
 	compareNextStepSortKeys,
 } from "@reactive-resume/schema/applications/next-step";
 
-/** The account's days without a reply before a follow-up is suggested (Settings → Preferences); 0 means never. Pass it to `getNextStep`. */
 export function useNoReplyDays() {
 	const { session } = useRouteContext({ strict: false });
 	return session?.user.noReplyDays ?? NO_REPLY_DAYS.default;
@@ -42,7 +41,6 @@ export const daysInLane = (application: StageSource, now = new Date()) => {
 
 export type NextStepText = { icon: IconName; title: string; sub: string; tone: "normal" | "warn" | "muted" };
 
-/** "Posting closes today", "Posting closes tomorrow", "Posting closes in 3 days". */
 export const closingTitle = (days: number) =>
 	days <= 0
 		? t`Posting closes today`
@@ -202,7 +200,6 @@ export function stepTime(date: Date | string, locale: string, timeZone: string) 
 	);
 }
 
-/** A posting deadline's date: "1 Dec", or "1 Dec 2027" when it isn't this year, in the account's timezone. */
 export function deadlineDate(value: Date | string, locale: string, timeZone: string, now = new Date()) {
 	const year = (date: Date | string) =>
 		new Intl.DateTimeFormat("en", { timeZone, year: "numeric" }).format(new Date(date));

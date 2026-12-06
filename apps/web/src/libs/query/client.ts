@@ -13,7 +13,6 @@ export const invalidateMutationQueries = (queryClient: QueryClient, canonicalKey
 		},
 	});
 
-/** Marks every data query stale after a change; the auth session and flags stay as they are. */
 export const refreshData = (queryClient: QueryClient) => invalidateMutationQueries(queryClient);
 
 export const getQueryClient = () => {

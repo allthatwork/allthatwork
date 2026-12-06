@@ -428,7 +428,6 @@ describe("agentService.messages.send", () => {
 		expect(agent.stopWhen({ steps: Array.from({ length: 60 }) })).toBe(true);
 		expect(vi.mocked(buildAgentTools).mock.calls[0]?.[0]).toMatchObject({ maxWebCalls: 12 });
 
-		// Four turns of about 15,000 tokens each: past the old fixed 40,000, inside half of a 200,000 window.
 		const { estimateTokens } = await import("./context");
 		const turns = Array.from({ length: 4 }, (_, index) => [
 			{ role: "user", content: [{ type: "text", text: `Question ${index} ${"word ".repeat(15_000)}` }] },
@@ -436,7 +435,6 @@ describe("agentService.messages.send", () => {
 		]).flat();
 		expect(estimateTokens(turns)).toBeGreaterThan(50_000);
 		expect(estimateTokens(turns)).toBeLessThan(100_000);
-		// Nothing is dropped or cut: every turn stays (a step may still return its projected copy of the messages).
 		const step = await agent.prepareStep({ messages: turns });
 		expect(step.messages ?? turns).toHaveLength(turns.length);
 		expect(JSON.stringify(step)).not.toContain("pruned to fit");
@@ -1809,7 +1807,6 @@ describe("agentService.messages.stop", () => {
 
 			expect(capturedSignal).toBeDefined();
 			expect(capturedSignal?.aborted).toBe(false);
-			// The step limit comes from the account's AI limits (Settings → AI limits), not the server-wide env value.
 			expect(vi.mocked(ToolLoopAgent)).toHaveBeenCalledWith(expect.objectContaining({ timeout: { stepMs: 120_000 } }));
 
 			if (action === "stop") {
@@ -1980,7 +1977,6 @@ describe("Knowledge the Assistant reads", () => {
 			applicationId: "app-1",
 			query: "payments",
 		});
-		// The plain fact list ignores private groups and per-application overrides; it must not be the source.
 		expect(careerFactsMock.facts).not.toHaveBeenCalled();
 	});
 });

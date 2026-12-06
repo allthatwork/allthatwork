@@ -4,7 +4,6 @@ import { isTestFile, lineAt, read, sourceFiles, walk, type Node } from "./source
 
 const isComponentName = (name: unknown) => typeof name === "string" && /^[A-Z]/.test(name);
 
-/** The props parameter's type when it is written inline: an object type, alone or in an intersection. */
 function inlinePropsType(fn: Node): Node | undefined {
 	const param = (fn.params as Node[] | undefined)?.[0];
 	const type = (param?.typeAnnotation as Node | undefined)?.typeAnnotation as Node | undefined;
@@ -15,7 +14,6 @@ function inlinePropsType(fn: Node): Node | undefined {
 	return undefined;
 }
 
-/** Components (functions with a capitalised name) whose props are typed inline instead of with a named type. */
 export function inlineProps(path: string, source: string): string[] {
 	const found: string[] = [];
 	walk(path, source, (node, ancestors) => {
@@ -26,7 +24,6 @@ export function inlineProps(path: string, source: string): string[] {
 		) {
 			return;
 		}
-		// The name: a function declaration's own, or the variable it is assigned to, through memo() or forwardRef().
 		let name = (node.id as { name?: string } | null)?.name;
 		if (!name) {
 			const declarator = [...ancestors].reverse().find((ancestor) => ancestor.type !== "CallExpression");

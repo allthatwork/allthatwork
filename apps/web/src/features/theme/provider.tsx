@@ -11,7 +11,6 @@ type ThemeContextValue = {
 	resolvedTheme: ResolvedTheme;
 	setTheme: (value: Theme, options?: { playSound?: boolean }) => void;
 	toggleTheme: (options?: { playSound?: boolean }) => void;
-	/** The app's colors, on top of the appearance. */
 	palette: Palette;
 	setPalette: (value: Palette) => void;
 };

@@ -9,21 +9,14 @@ const stop = (event: React.SyntheticEvent) => event.stopPropagation();
 
 type BuildStatusControlProps = {
 	application: Pick<ApplicationSummary, "id" | "role" | "company" | "targetingBuildStatus">;
-	/** `compact` (the default) for list cells and board cards; `default` beside other values, as Calm's 18px checkbox. */
 	size?: "compact" | "default";
 	className?: string;
 };
 
-/**
- * Where building a targeted resume package stands:
- * - `null` or `"build"`: a checkbox labeled Build that queues or unqueues the application in one click.
- * - `"building"`, `"built"`, `"failed"`: a read-only status icon and label.
- */
 export function BuildStatusControl({ application, size = "compact", className }: BuildStatusControlProps) {
 	const { setBuildStatus } = useApplicationActions();
 	const status = application.targetingBuildStatus;
 	const compact = size === "compact";
-	// Compact is the caption size of badges; the default reads like the values around it.
 	const text = compact ? "gap-1 text-xs font-medium" : "gap-1.5 text-sm/5";
 	const iconSize = compact ? 14 : 16;
 

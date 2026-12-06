@@ -8,22 +8,15 @@ import { INITIAL_FOCUS_ATTRIBUTE } from "./number-filter-field";
 
 type FilterButtonProps = {
 	label: string;
-	/** What follows the label ("Built", "Dorel, Muse"); null when the filter isn't set. */
 	value: string | null;
-	/** Set filters turn blue, show their value in bold and get an × that clears them. */
 	active: boolean;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onClear: () => void;
-	/** The popover's width, when not the default. */
 	popoverClassName?: string | undefined;
 	children: ReactNode;
 };
 
-/**
- * A filter's button and its popover. Unset: the label and a caret, plain. Set: "Label: value" on the accent tint,
- * with an × beside the trigger that clears just this filter. Stage's default reads "Stage: Open" in the plain style.
- */
 export function FilterButton({
 	label,
 	value,
@@ -37,7 +30,6 @@ export function FilterButton({
 	const focusTarget = useRef<HTMLDivElement>(null);
 	return (
 		<Popover open={open} onOpenChange={onOpenChange}>
-			{/* Calm's chip (`.chip`): 28px, a quiet outline; a set filter takes the accent tint, like a pressed chip. */}
 			<span
 				data-slot="chip"
 				className={cn(
@@ -74,7 +66,6 @@ export function FilterButton({
 			<PopoverContent
 				align="start"
 				sideOffset={6}
-				// Fit and Dates open with the cursor in their first field; the others focus as before.
 				initialFocus={() => focusTarget.current?.querySelector<HTMLElement>(`[${INITIAL_FOCUS_ATTRIBUTE}]`) ?? true}
 				ref={focusTarget}
 				className={cn("w-[284px] gap-0 p-1", popoverClassName)}

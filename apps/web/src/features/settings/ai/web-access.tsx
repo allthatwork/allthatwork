@@ -518,7 +518,6 @@ export function WebAccessAttention({ failure, operation = "search" }: WebAccessA
 	const failed = status?.testResult && (!status.testResult.search.success || !status.testResult.read.success);
 	if (!failure && !failed) return null;
 	const serverSearch = operation === "search" && failure && status?.searxng;
-	// A search through the built-in DuckDuckGo search, which has no service of its own to fix.
 	const builtInSearch = operation === "search" && failure && status?.builtInSearch;
 	const managedSearch = status?.managed || serverSearch;
 	return (

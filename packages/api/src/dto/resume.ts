@@ -126,7 +126,6 @@ export const resumeDto = {
 		// features/resume/access-policy.ts). Relax the `min(1)` constraint here so
 		// the redacted public response passes output validation.
 		output: resumeSchema
-			// The resume's own length is the owner's editor setting; a viewer's page doesn't need it.
 			.omit({ name: true, password: true, userId: true, createdAt: true, updatedAt: true, resumePages: true })
 			.extend({
 				name: z.string(),

@@ -46,15 +46,11 @@ import { DRAG_SETTLE } from "@/libs/motion";
 
 type BoardProps = {
 	applications: ApplicationSummary[];
-	/** The stages the filters show; a column each, in pipeline order with Closed last. */
 	stages: readonly ApplicationStatus[];
-	/** Cards changed since the last filter change that no longer match, with the column they showed in. */
 	stale?: ReadonlyMap<string, ApplicationStatus>;
 	/** The order of the cards in each column. */
 	sort: ApplicationSort;
-	/** One width for every column once dragged; unset, they share the board evenly. */
 	columnWidth?: number | undefined;
-	/** Saves a dragged width; null goes back to sharing the board evenly. */
 	onColumnWidthChange: (width: number | null) => void;
 	onOpen: (application: ApplicationSummary) => void;
 	onTagSelect?: ((tag: string) => void) | undefined;
@@ -62,7 +58,6 @@ type BoardProps = {
 	onSaveJob?: (() => void) | undefined;
 };
 
-/** The gap between columns (`gap-3`), for the resize line's position. */
 const COLUMN_GAP = 12;
 
 const NO_STALE: ReadonlyMap<string, ApplicationStatus> = new Map();
@@ -94,7 +89,6 @@ export function ApplicationBoard({
 	onSaveJob,
 }: BoardProps) {
 	const { moveTo, close, update } = useApplicationActions();
-	// The board draws the six stages; a move lands in the stage's default lane, as the server does.
 	const { lanes } = useApplicationLanes();
 	const reduceMotion = useReducedMotion();
 	const [activeId, setActiveId] = useState<string | null>(null);
@@ -118,7 +112,6 @@ export function ApplicationBoard({
 		setPendingMove(null);
 	}
 	const stages = APPLICATION_STATUSES.filter((stage) => chosen.includes(stage));
-	// A changed card whose stage is filtered out stays in the column it was in until the filters change.
 	const statusOf = (application: ApplicationSummary) => {
 		if (pendingMove?.id === application.id) return pendingMove.to;
 		if (stages.includes(application.status)) return application.status;
@@ -131,13 +124,11 @@ export function ApplicationBoard({
 	const byStage = new Map<ApplicationStatus, ApplicationSummary[]>(stages.map((stage) => [stage, []]));
 	for (const application of sortApplications(applications, sort)) byStage.get(statusOf(application))?.push(application);
 
-	// The width while the line is dragged; it's saved when the drag ends.
 	const [dragWidth, setDragWidth] = useState<number | null>(null);
 	const width = dragWidth ?? columnWidth;
 
 	const active = activeId ? applications.find((application) => application.id === activeId) : null;
 
-	// A soft fade on the sides with columns past the edge; the Stage filter adds or removes columns.
 	const scrollerRef = useRef<HTMLDivElement>(null);
 	const edges = useScrollEdges(scrollerRef, stages.length);
 
@@ -239,7 +230,6 @@ type ColumnProps = {
 	stage: ApplicationStatus;
 	applications: ApplicationSummary[];
 	stale: ReadonlyMap<string, ApplicationStatus>;
-	/** The set width, or none to share the board evenly. */
 	width: number | undefined;
 	/** The resize line in the gap after the column. */
 	handle: ReactNode;
@@ -353,7 +343,6 @@ function DraggableCard({ application, stale, onOpen, onTagSelect }: DraggableCar
 }
 
 type BoardResizeHandleProps = {
-	/** The column the line follows; it sits in the gap after it. */
 	index: number;
 	scroller: RefObject<HTMLDivElement | null>;
 	width: number | undefined;
@@ -361,15 +350,9 @@ type BoardResizeHandleProps = {
 	onResize: (width: number) => void;
 	onCommit: (width: number) => void;
 	onCancel: () => void;
-	/** Double-click: back to sharing the board evenly. */
 	onReset: () => void;
 };
 
-/**
- * The line in the gap after a column. Dragging it sets one width for every column, worked out from where the line is
- * so it stays under the pointer: past the column there are `index + 1` widths and `index` gaps, plus half a gap. Arrow
- * keys move it 8px (Shift for 32px), and a double-click goes back to the automatic width.
- */
 function BoardResizeHandle({
 	index,
 	scroller,
@@ -380,7 +363,6 @@ function BoardResizeHandle({
 	onCancel,
 	onReset,
 }: BoardResizeHandleProps) {
-	// Where the drag started; it only counts once the pointer moves, so a click (or a double-click) changes nothing.
 	const dragging = useRef<{ x: number; moved: boolean } | null>(null);
 
 	const widthAt = (clientX: number) => {
@@ -435,7 +417,6 @@ function BoardResizeHandle({
 				const column = event.currentTarget.parentElement;
 				const current = width ?? column?.getBoundingClientRect().width ?? BOARD_COLUMN_WIDTH.min;
 				const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-				// The line moves with the arrow; it's on the column's end side, so moving it that way widens the column.
 				const outward = (event.key === "ArrowRight") !== rtl ? 1 : -1;
 				onCommit(clampBoardColumnWidth(current + outward * (event.shiftKey ? 32 : 8)));
 			}}

@@ -9,12 +9,10 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { authClient } from "@/libs/auth/client";
 import { sessionQueryKey } from "@/libs/root-context";
 
-/** A change to the layout; null takes that part back to its default. */
 export type LayoutChange = {
 	sort?: ApplicationSort;
 	listColumns?: ListColumn[] | null;
 	boardColumnWidth?: number | null;
-	/** Widths of columns the account's list doesn't show (set while a saved view showed them). */
 	columnWidths?: ApplicationsLayout["columnWidths"] | null;
 };
 
@@ -32,10 +30,6 @@ export function changeLayout(layout: ApplicationsLayout, change: LayoutChange): 
 	};
 }
 
-/**
- * The change that sets one column's width on the account, whatever list is on screen: in the account's own list when
- * it shows the column, otherwise kept beside it. null takes it back to its starting width.
- */
 export function resizeColumnChange(layout: ApplicationsLayout, id: ListColumnId, width: number | null): LayoutChange {
 	const { [id]: _old, ...otherWidths } = layout.columnWidths ?? {};
 	const columnWidths = width === null ? otherWidths : { ...otherWidths, [id]: width };
@@ -43,19 +37,12 @@ export function resizeColumnChange(layout: ApplicationsLayout, id: ListColumnId,
 	if (!own.some((column) => column.id === id)) return { columnWidths };
 	return {
 		listColumns: own.map((column) => (column.id !== id ? column : width === null ? { id } : { id, width })),
-		// A width set in the list wins; drop any kept one so it can't come back later.
 		columnWidths: otherWidths,
 	};
 }
 
-/** Saves wait this long after the last change, so a run of clicks or arrow keys is one request. */
 const SAVE_DELAY = 400;
 
-/**
- * The account's Applications layout (List columns, Board column width, sort). Changes show at once and are saved to
- * the account shortly after, then the session in the query cache follows, so the next page load starts from them. A
- * save that fails goes back to what was saved, with a toast. A change still waiting is saved when the page closes.
- */
 export function useApplicationsLayout() {
 	const { session } = useRouteContext({ strict: false });
 	const queryClient = useQueryClient();

@@ -89,7 +89,6 @@ const searchSchema = z.object({
 	// Deep links: open Add, or one application.
 	create: z.boolean().default(false).catch(false),
 	applicationId: z.string().optional().catch(undefined),
-	// The filters and the sort; each is left out of the address at its default.
 	...filterSearchShape,
 });
 type Search = z.output<typeof searchSchema>;
@@ -130,11 +129,7 @@ function RouteComponent() {
 	const navigate = useNavigate({ from: Route.fullPath });
 	const phone = useBreakpoint() === "mobile";
 	const { filters: addressFilters } = filtersFromSearch(search);
-	// The account's List columns, Board column width and sort. A sort in the address (a link) wins over the account's.
 	const { layout, update: updateLayout } = useApplicationsLayout();
-	// Saved views: the one that's on and its unsaved columns live in the tab's state, its filters and sort in the
-	// address. With no view on, the sort and columns are the account's; with one on, they're the view's (a copy, so
-	// changing them doesn't touch the account's). Column widths stay the account's either way.
 	const savedViews = useSavedViews();
 	const views = savedViews.views;
 	const { viewId, viewColumns, setTabView } = useRememberedFilters({
@@ -155,7 +150,6 @@ function RouteComponent() {
 	const [query, setQuery] = useState(addressFilters.q);
 	const [addressQuery, setAddressQuery] = useState(addressFilters.q);
 	if (addressFilters.q !== addressQuery) {
-		// The address changed the search (Clear all, back, a restored tab): follow it, unless it's what was typed.
 		setAddressQuery(addressFilters.q);
 		if (addressFilters.q !== query.trim()) setQuery(addressFilters.q);
 	}
@@ -165,7 +159,6 @@ function RouteComponent() {
 	const collectionRef = useRef<HTMLDivElement>(null);
 	const openingControl = useRef<HTMLElement | null>(null);
 	const searchRef = useRef<HTMLInputElement>(null);
-	// A posting shared from the browser opens Add with it.
 	const [capture, setCapture] = useState(takePostingCapture);
 	const [adding, setAdding] = useState(!!capture);
 	const [importing, setImporting] = useState(false);
@@ -201,22 +194,18 @@ function RouteComponent() {
 
 	const setSearch = (patch: Partial<Search>, replace = false) =>
 		void navigate({ replace, resetScroll: false, search: (prev: Search) => ({ ...prev, ...patch }) });
-	// Typing a number in Fit or Dates replaces the address after its first keystroke, so Back skips the digits.
 	const setFilters: FiltersChange = (next, options) => {
 		if (next.q !== query) setQuery(next.q);
 		setSearch(searchFromFilters(next, sort), options?.replace ?? false);
 	};
 	const setSort = (next: ApplicationSort) => {
-		// A view's sort is the view's until Update; the account's changes only with no view on.
 		if (!inView) updateLayout({ sort: next });
 		setSearch(searchFromFilters(filters, next));
 	};
-	// Columns: a view's on-screen copy while one is on, the account's otherwise.
 	const setColumns = (next: ListColumn[]) =>
 		inView ? setTabView({ viewId, viewColumns: next.map((column) => column.id) }) : updateLayout({ listColumns: next });
 	const resetColumns = () =>
 		inView ? setTabView({ viewId, viewColumns: [...DEFAULT_LIST_COLUMNS] }) : updateLayout({ listColumns: null });
-	// Widths are the account's in every view; resizing never makes a view edited.
 	const resizeColumn = (id: ListColumnId, width: number | null) => updateLayout(resizeColumnChange(layout, id, width));
 
 	useEffect(() => {
@@ -233,8 +222,6 @@ function RouteComponent() {
 		return () => window.clearTimeout(timer);
 	}, [query, addressQuery, navigate]);
 
-	// Old links' ?closed=true, and upstream's ?followUp and ?needsYou: the filters already include them; write them out
-	// and drop the old params.
 	const legacyClosed = search.closed !== undefined || search.followUp !== undefined || search.needsYou !== undefined;
 	useEffect(() => {
 		if (!legacyClosed) return;
@@ -254,7 +241,6 @@ function RouteComponent() {
 		});
 	}, [legacyClosed, navigate]);
 
-	// A view deleted elsewhere (another tab) turns off; the filters stay and the sort goes back to the account's.
 	const viewGone = viewId !== null && views !== undefined && activeView === null;
 	useEffect(() => {
 		if (!viewGone) return;
@@ -328,7 +314,6 @@ function RouteComponent() {
 			window.clearTimeout(timer);
 		};
 	}, [prefetch]);
-	// A tag chip adds its tag to the Tags filter.
 	const filterByTag = useCallback(
 		(tag: string) =>
 			void navigate({
@@ -359,8 +344,6 @@ function RouteComponent() {
 		});
 	}, [applicationId, applications, navigate]);
 
-	// A card changed while filtered stays on screen, marked, until the filters change: the snapshot holds what was shown
-	// since the last filter change, and starts again whenever they change.
 	const filtersKey = JSON.stringify(filters);
 	const isMatch = (application: ApplicationSummary) => matchesFilters(application, filters, context);
 	const [snapshot, setSnapshot] = useState<{ key: string; shown: ShownSnapshot } | null>(null);
@@ -378,7 +361,6 @@ function RouteComponent() {
 		matching: matching.length,
 	};
 
-	// Saved views
 	const edited = activeView ? isViewEdited(activeView, { filters, sort, columns: columnIds }) : false;
 	const countOf = (view: ApplicationView | null) =>
 		(applications ?? []).filter((application) =>
@@ -386,18 +368,15 @@ function RouteComponent() {
 		).length;
 	const failed = () => toast.add({ type: "error", description: t`Couldn't save the view. Try again.` });
 
-	/** Picks a view, or All applications (null): its filters, sort and columns, and an empty search box. */
 	const applyView = (next: ApplicationView | null) => {
 		setQuery("");
 		setTabView(next ? { viewId: next.id, viewColumns: null } : NO_VIEW);
-		// All applications leaves the sort out of the address, so the account's applies.
 		setSearch(
 			next
 				? searchFromFilters(filtersOfView(next), next.layout.sort)
 				: searchFromFilters(clearAll(), DEFAULT_APPLICATION_SORT),
 		);
 	};
-	/** Turns the view off and keeps the filters; the sort and columns go back to the account's. */
 	const leaveViewKeepingFilters = () => {
 		setTabView(NO_VIEW);
 		setSearch({ sort: undefined, dir: undefined });
@@ -407,7 +386,6 @@ function RouteComponent() {
 	const saveNewView = async (name: string, isDefault: boolean) => {
 		const created = await savedViews.create({ name, filters: viewFiltersOf(filters), layout: viewLayout(), isDefault });
 		setTabView({ viewId: created.id, viewColumns: null });
-		// With the view on, the sort lives in the address.
 		setSearch(searchFromFilters(filters, sort));
 		const saved = created.name;
 		toast.add({ type: "success", description: t`Saved “${saved}”.` });
@@ -461,7 +439,6 @@ function RouteComponent() {
 					layout: view.layout,
 					isDefault: view.isDefault,
 				});
-				// Back where it was in the list.
 				const ids = savedViews.current().flatMap((item) => (item.id === again.id ? [] : [item.id]));
 				ids.splice(index < 0 ? ids.length : index, 0, again.id);
 				await savedViews.reorder({ ids });
@@ -486,7 +463,6 @@ function RouteComponent() {
 	};
 
 	const selected = applications?.find((application) => application.id === selectedId) ?? null;
-	// The board needs room to drag: phones get the list instead.
 	const shown: View = phone && view === "board" ? "list" : view;
 	const empty = !!applications && applications.length === 0;
 	// Hoisted so the compiler keeps one function; inline, it changes with every keystroke and re-renders each row.
@@ -497,7 +473,6 @@ function RouteComponent() {
 		hydrateApplicationDetail(queryClient, application);
 		setSelectedId(application.id);
 	};
-	// Export reads the full rows (posting, notes, timeline); the list only has summaries.
 	const matchingIds = new Set(matching.map((application) => application.id));
 	const matchingFullApplications = fullApplications?.filter((application) => matchingIds.has(application.id)) ?? [];
 	const openExport = async () => {
@@ -513,12 +488,8 @@ function RouteComponent() {
 		}
 	};
 	const noMatches = !!applications && !empty && visible.length === 0;
-	// In Board view the page is the window's height and the board takes what's left below the header, the nudge and the
-	// toolbar; each column scrolls on its own. The other views scroll the page.
 	const fill = shown === "board" && !empty && !(isError && !applications);
-	// The tabs and the toolbar show once there are applications to look at.
 	const withViews = !empty && !(isError && !applications);
-	// The tabs beside the title go icon only when the title row can't hold their labels (measured).
 	const showViewsButton = withViews && shown !== "insights" && Boolean(viewsMenu);
 	const {
 		labels: tabLabels,
@@ -528,7 +499,6 @@ function RouteComponent() {
 		viewsRef,
 		actionsRef,
 	} = useTabLabels(withViews && !phone, showViewsButton ? `${activeView?.name ?? ""}${edited}` : "");
-	// The toolbar takes two lines when one can't hold it (measured).
 	const { twoLines, toolbarRef, filtersRef, endRef } = useToolbarLines(
 		withViews && !phone && shown !== "insights",
 		shown,
@@ -596,10 +566,8 @@ function RouteComponent() {
 			}}
 			tabIndex={-1}
 			{...(fill ? { [FILL_SCREEN_ATTRIBUTE]: "" } : {})}
-			// Full width: Applications uses the whole content area, so it has no reading width (`PageBody`).
 			className={cn("gap-5 outline-none", fill ? "basis-0 pb-6" : "pb-24")}
 		>
-			{/* The title and, beside it, the views; the CSV menu and Save job on the other side. */}
 			<header ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
 				<div className="flex min-w-0 items-center gap-5">
 					<h1 ref={titleRef} className="shrink-0 t-root-title whitespace-nowrap">
@@ -649,7 +617,6 @@ function RouteComponent() {
 				<FollowUpNudge
 					applications={applications}
 					onOpen={setSelectedId}
-					// Show: the attention filter's late replies and due follow-ups.
 					onShowAll={() => setFilters({ ...clearAll(), attention: ["no-reply", "follow-up"] })}
 				/>
 			)}
@@ -705,12 +672,6 @@ function RouteComponent() {
 				/>
 			) : (
 				<>
-					{/*
-					  The toolbar takes the whole row: search, the filters, then Sort and Columns at the end. When one line can't
-					  hold them (measured, at any width), it's two lines: search with Sort and Columns, then all the filters.
-					  Insights doesn't follow the filters or the sort, so it hides the toolbar. Phones keep the tabs on their own
-					  line above it.
-					*/}
 					{(phone || shown !== "insights") && (
 						<div ref={toolbarRef} className="flex flex-wrap items-center gap-2">
 							{phone && viewTabs}
@@ -816,10 +777,7 @@ function RouteComponent() {
 									onSaveJob={() => setAdding(true)}
 								/>
 							)}
-							{shown === "insights" && (
-								// Insights counts every application: it doesn't follow the filters.
-								<ApplicationInsights applications={applications ?? []} />
-							)}
+							{shown === "insights" && <ApplicationInsights applications={applications ?? []} />}
 							{shown === "calendar" && (
 								<ApplicationCalendar
 									compact={phone}
@@ -933,12 +891,6 @@ type FollowUpNudgeProps = {
 	onShowAll: () => void;
 };
 
-/**
- * The follow-up nudge: applications that owe a follow-up (a due follow-up date, or no reply after the account's
- * no-reply days: 10 by default, set or turned off in Settings → Preferences), from the same next-step rules Career →
- * Today reads. One is named; several are counted with Show to filter the list. Dismissing is remembered on this
- * device; dismissed applications don't come back here.
- */
 function FollowUpNudge({ applications, onOpen, onShowAll }: FollowUpNudgeProps) {
 	const { timeZone } = useCareerTime();
 	const now = useNow();
@@ -952,7 +904,6 @@ function FollowUpNudge({ applications, onOpen, onShowAll }: FollowUpNudgeProps) 
 			const step = getNextStep(application, now, timeZone, undefined, noReplyDays);
 			return needsFollowUp(step, now) ? [{ application, step }] : [];
 		})
-		// The longest silence first; dated follow-ups after it.
 		.sort((a, b) => (b.step.kind === "no-reply" ? b.step.days : -1) - (a.step.kind === "no-reply" ? a.step.days : -1));
 	const first = owed[0];
 	if (!first) return null;
@@ -962,9 +913,7 @@ function FollowUpNudge({ applications, onOpen, onShowAll }: FollowUpNudgeProps) 
 		setDismissed(next);
 		try {
 			window.localStorage.setItem(NUDGE_STORAGE_KEY, JSON.stringify(next));
-		} catch {
-			// Without storage the nudge is dismissed for this visit only.
-		}
+		} catch {}
 	};
 
 	const { company } = first.application;

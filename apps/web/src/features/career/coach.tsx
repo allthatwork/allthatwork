@@ -187,7 +187,6 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 		posting: true,
 		application: chips.application,
 		memory: chips.memory,
-		// Web research is on only when a search service, or the connection's own search, can run it.
 		web: chips.web && web.canSearch,
 		...(offerIds.length > 0 && chips.offers ? { offerIds } : {}),
 	};

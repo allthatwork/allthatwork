@@ -76,7 +76,6 @@ export function readApplicationViewFilters(value: unknown): ApplicationViewFilte
 			continue;
 		}
 		if (!Array.isArray(raw)) continue;
-		// Keep the list's valid values; each is checked on its own, so one bad value doesn't drop the rest.
 		const kept = raw.filter((item) => field.safeParse([item]).success);
 		const list = field.safeParse(kept);
 		if (kept.length > 0 && list.success) Object.assign(filters, { [key]: list.data });

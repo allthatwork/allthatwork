@@ -23,10 +23,6 @@ type SortSource = Pick<
 	| "targetingFit"
 >;
 
-/**
- * When the application was sent. Saved ones have none, and neither do closed ones whose timeline shows they never got
- * past Saved; the rest use the applied date on record.
- */
 export function appliedDate(application: Pick<ApplicationSummary, "status" | "activity" | "appliedAt">): Date | null {
 	if (application.status === "saved") return null;
 	if (application.status === "closed") {
@@ -36,7 +32,6 @@ export function appliedDate(application: Pick<ApplicationSummary, "status" | "ac
 	return new Date(application.appliedAt);
 }
 
-/** The next interview, follow-up or closing posting; the other next steps have no date. */
 function nextStepTime(application: SortSource) {
 	const step = getNextStep(application);
 	return step.kind === "interview" || step.kind === "follow-up" || step.kind === "closing" ? step.at.getTime() : null;
@@ -57,7 +52,6 @@ const byName = (a: SortSource, b: SortSource) =>
 	a.role.localeCompare(b.role, undefined, { sensitivity: "base" }) ||
 	a.company.localeCompare(b.company, undefined, { sensitivity: "base" });
 
-/** Orders applications by the sort. Blanks (no fit, no date) go last either way; ties go by role, then company. */
 export function compareApplications(sort: ApplicationSort) {
 	const value = VALUE[sort.sort];
 	const sign = sort.dir === "asc" ? 1 : -1;
@@ -100,7 +94,6 @@ export const getSortLabel = (key: ApplicationSortKey) => {
 	}
 };
 
-/** The two directions, worded for the field, the one it starts in first. */
 export function getDirectionOptions(key: ApplicationSortKey): { dir: ApplicationSortDirection; label: string }[] {
 	switch (key) {
 		case "updated":

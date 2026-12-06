@@ -42,7 +42,6 @@ export const setThemeCookie = (theme: Theme) => {
 
 const paletteSchema = z.union([z.literal("cobalt"), z.literal("original")]);
 
-/** The app's colors, applied on top of the light or dark appearance. Original is upstream's warm paper, with the brand blue in place of its green. */
 export type Palette = z.infer<typeof paletteSchema>;
 
 const paletteStorageKey = "palette";
@@ -55,11 +54,9 @@ export const paletteMap = {
 
 type PaletteColor = "bg" | "sunken" | "line" | "ink" | "ink-3" | "accent";
 
-/** One of a palette's colors in either appearance, whichever palette is applied (`features/theme/palette-colors.css`). */
 export const paletteColor = (palette: Palette, mode: ResolvedTheme, color: PaletteColor) =>
 	`--palette-${palette}-${mode}-${color}`;
 
-/** The browser bar color for each palette and appearance, its `--bg`. index.html starts with Cobalt's. */
 export const paletteThemeColor = (palette: Palette, mode: ResolvedTheme) =>
 	getComputedStyle(document.documentElement)
 		.getPropertyValue(paletteColor(palette, mode, "bg"))

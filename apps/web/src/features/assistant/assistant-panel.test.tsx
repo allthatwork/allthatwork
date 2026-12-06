@@ -33,7 +33,6 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => mocks.navigate,
 	useSearch: () => ({ applicationId: "application-2" }),
 	useRouteContext: () => ({ session: null }),
-	// The resume's own page length reads the open resume from the route params; the panel tests render it outside a builder route.
 	useParams: () => ({}),
 	Link: () => null,
 }));

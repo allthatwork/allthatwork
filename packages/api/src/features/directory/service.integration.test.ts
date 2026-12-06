@@ -46,7 +46,6 @@ suite("Directory migration and account boundaries", () => {
 		for (const directory of directories) {
 			const sql = await readFile(new URL(`${directory}/migration.sql`, migrations), "utf8");
 			if (directory.endsWith("_directory")) {
-				// Plain SQL with the columns the table had at this point: the schema's insert lists every column added since.
 				await pool.query(
 					`insert into "user" (id, name, email, username, display_username) values
 						($1, 'Owner', 'directory-owner@example.test', 'directory-owner', 'Owner'),
@@ -98,7 +97,6 @@ suite("Directory migration and account boundaries", () => {
 		expect(people).toHaveLength(1);
 		const person = people[0];
 		expect(person).toMatchObject({
-			// The migration keeps the whole name as the first name; no guessing at a last name.
 			name: "Alice Example",
 			firstName: "Alice Example",
 			lastName: "",
@@ -227,7 +225,6 @@ suite("Directory migration and account boundaries", () => {
 			otherId,
 			accountImportDto.run.input.parse({ area: "directory", mode: "append", ...source }),
 		);
-		// The export has no fixed row order: read back the contact that got the note.
 		const oldContact = source.contacts.find((contact) => contact.id === first.id);
 		if (!oldContact) throw new Error("Missing exported contact");
 		const mapped = result.ids.contact?.[oldContact.id];
@@ -251,7 +248,6 @@ suite("Directory migration and account boundaries", () => {
 				(row) => row.id === legacy.id,
 			),
 		).toBe(true);
-		// Forged maps never permit attaching an imported application to a different account's person.
 		const forged = await accountImportService.run(
 			otherId,
 			accountImportDto.run.input.parse({
@@ -452,7 +448,6 @@ suite("Directory migration and account boundaries", () => {
 				rows: [twin("jordan-a"), twin("jordan-b")],
 			}),
 		).toMatchObject({ created: 2 });
-		// The next batch of the same review only knew the Directory from before the first batch.
 		expect(
 			await importLinkedInContacts(userId, { importEmails: false, companies: [], rows: [twin("jordan-c")] }),
 		).toMatchObject({ created: 1 });
@@ -472,12 +467,10 @@ suite("Directory migration and account boundaries", () => {
 		});
 		const renamed = await service.updateContact({ userId, id: created.id, lastName: "Kowalski" });
 		expect(renamed).toMatchObject({ firstName: "Jan", lastName: "Kowalski", name: "Jan Kowalski" });
-		// Updates that don't name the contact keep its names.
 		expect(await service.updateContact({ userId, id: created.id, position: "Architect" })).toMatchObject({
 			name: "Jan Kowalski",
 			lastName: "Kowalski",
 		});
-		// Older clients and MCP send a lone name.
 		expect(await service.updateContact({ userId, id: created.id, name: "Jan Nowak" })).toMatchObject({
 			firstName: "Jan Nowak",
 			lastName: "",
@@ -597,7 +590,6 @@ suite("Directory migration and account boundaries", () => {
 			applicationCount: 1,
 			jobs: { watching: [], found: { ats: "greenhouse", slug: "kestrel" } },
 		});
-		// Another account's watches and counts never show.
 		expect((await service.companies({ userId: otherId })).every((row) => row.jobs.watching.length === 0)).toBe(true);
 	});
 

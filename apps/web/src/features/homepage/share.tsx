@@ -10,13 +10,8 @@ import { Sheet } from "./sheet";
 import { Doodle, labelClass, TypedText } from "./ui";
 import { useShareOrigin } from "@/features/resume/share/use-share-origin";
 
-/** A sample resume's path, in the shape this instance gives a public link: the username, then a random address. */
 const SAMPLE_PATH = "alex-morgan/7k2m9xq4ra3b";
 
-/**
- * This instance's own address, as Settings → Account shows it (its alias when one is set). The homepage is
- * prerendered per locale without one, so the prerendered page shows only the path and the browser fills in the host.
- */
 const useAddress = () => {
 	const origin = useShareOrigin();
 	const host = origin ? new URL(origin).host : "";
@@ -148,7 +143,6 @@ export function Share() {
 				</div>
 
 				<div className="absolute inset-x-(--gutter) top-1/2 flex -translate-y-1/2 flex-col items-center gap-[26px] text-center">
-					{/* The heading reads "Your resume, live at <this host>/…"; this label is its visible first half. */}
 					<span
 						aria-hidden="true"
 						className={cn(labelClass, "tracking-[.1em] text-(--night-label) opacity-[clamp(0,var(--tu)*20,1)]")}

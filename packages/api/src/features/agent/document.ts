@@ -229,7 +229,6 @@ export async function findPosting(
 	const text =
 		application.jobDescription?.trim() ||
 		(application.requirements.length > 0 ? application.requirements.map((item) => `- ${item}`).join("\n") : "");
-	// The job search's assessment used to sit in the notes; it rides along, labelled, now that it has its own field.
 	const searchNotes = application.searchNotes?.trim();
 	const notes = [application.notes?.trim(), searchNotes && `The job search's assessment: ${searchNotes}`]
 		.filter(Boolean)

@@ -41,15 +41,10 @@ function assertPersonalKeysAllowed() {
 		});
 }
 
-/** A search service: the operator's SearXNG or a working web connection. The settings Test needs one. */
 function hasSearchService(hasConnection: boolean) {
 	return hasConnection || !!env.WEB_SEARCH_SEARXNG_URL;
 }
 
-/**
- * The built-in DuckDuckGo search applies only when the server has it on and no search service is set up: no SearXNG,
- * no server connection, no saved one. A saved connection that is failing never falls back to it.
- */
 function builtInSearchFor(configured: boolean) {
 	return !!env.WEB_SEARCH_BUILTIN && !env.WEB_SEARCH_SEARXNG_URL && !configured;
 }
@@ -96,7 +91,6 @@ export const webAccessService = {
 			managed: !!global,
 			canSave: !global && !!env.ENCRYPTION_SECRET,
 			search: hasSearchService(provider !== null && saved?.testResult?.search.success !== false) || builtInSearch,
-			// Searches go to DuckDuckGo: nothing is set up and the server allows it.
 			builtInSearch,
 			testResult: saved?.testResult ?? null,
 			lastTestedAt: saved?.lastTestedAt ?? null,

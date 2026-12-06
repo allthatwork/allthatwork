@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { filterGroupWidth, toolbarFitsOneLine } from "./toolbar-lines";
 
-// Stage, Build, Found by, Lane, Fit, Dates and More filters, unset; then the same with Fit and Dates set and the count.
 const UNSET = [102, 66, 88, 60, 50, 64, 98];
 const SET = [102, 66, 88, 60, 140, 140, 98, 118];
 const SORT_AND_COLUMNS = 210;
@@ -25,10 +24,8 @@ describe("toolbarFitsOneLine", () => {
 
 	it("counts the search box at 300, the gaps, and Sort and Columns only when they show", () => {
 		const filters = [500];
-		// 300 + 8 + 500 + 8 + 200 = 1016
 		expect(toolbarFitsOneLine({ toolbar: 1016, filters, end: 200 })).toBe(true);
 		expect(toolbarFitsOneLine({ toolbar: 1015, filters, end: 200 })).toBe(false);
-		// Calendar: no Sort and Columns, so 300 + 8 + 500.
 		expect(toolbarFitsOneLine({ toolbar: 808, filters, end: 0 })).toBe(true);
 		expect(toolbarFitsOneLine({ toolbar: 807, filters, end: 0 })).toBe(false);
 	});

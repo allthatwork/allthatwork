@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { generateText } from "ai";
 
 vi.mock("@reactive-resume/env/server", () => ({ env: { FLAG_ALLOW_UNSAFE_AI_BASE_URL: false } }));
-// Each provider attempt records an AI usage row first; these tests read request bodies, not the ledger.
 vi.mock("@reactive-resume/db/client", () => {
 	const database = { insert: () => ({ values: async () => undefined }) };
 	return { db: { ...database, transaction: async (run: (tx: typeof database) => Promise<void>) => run(database) } };
@@ -15,7 +14,6 @@ vi.mock("../documents/ownership", async (original) => ({
 	...(await original<typeof import("../documents/ownership")>()),
 	lockUser: async () => undefined,
 }));
-// Provider requests still reach the stubbed global fetch; fetchPublic's own network checks are tested in utils.
 vi.mock("@reactive-resume/utils/url-security.node", async (original) => ({
 	...(await original<typeof import("@reactive-resume/utils/url-security.node")>()),
 	fetchPublic: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
@@ -25,7 +23,6 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-/** Answers every chat-completions call with "1" and keeps the request bodies. */
 function stubChat() {
 	const bodies: Array<Record<string, unknown>> = [];
 	vi.stubGlobal(

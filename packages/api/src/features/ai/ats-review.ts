@@ -92,13 +92,11 @@ const atsReviewOutput = (maxSuggestions: number) =>
 			.catch(null),
 	});
 
-/** What the API returns: up to the most suggestions the setting allows; a review keeps the user's own limit. */
 export const atsReviewOutputSchema = atsReviewOutput(REVIEW_SUGGESTIONS_MAX);
 
 export type AtsReviewOutput = z.infer<typeof atsReviewOutputSchema>;
 
 type AtsReviewServiceInput = AtsReviewInput & {
-	/** "Rewrite suggestions in one review". */
 	maxSuggestions: number;
 	usage: Parameters<typeof getModel>[0]["usage"];
 	provider: Parameters<typeof getModel>[0]["provider"];

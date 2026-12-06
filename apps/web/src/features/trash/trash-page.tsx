@@ -312,7 +312,6 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 
 	return (
 		<Page>
-			{/* Full width (fork), like Documents and Applications. */}
 			<PageBody className="max-w-none">
 				<RootHeader
 					title={<Trans>Trash</Trans>}

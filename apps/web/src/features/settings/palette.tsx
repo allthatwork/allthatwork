@@ -7,7 +7,6 @@ import { paletteColor, paletteMap } from "@/libs/theme";
 
 const PALETTES: Palette[] = ["cobalt", "original"];
 
-/** Cobalt and Original as two tiles with a small preview in the current appearance; the choice applies at once. */
 export function PaletteTiles() {
 	const { i18n } = useLingui();
 	const { palette, setPalette, resolvedTheme } = useTheme();
@@ -22,7 +21,6 @@ export function PaletteTiles() {
 					<label
 						key={option}
 						className={cn(
-							// The theme tiles' look (Calm): a raised tile with an inset hairline, accent-soft with a 2px ring when chosen.
 							"grid cursor-pointer gap-2.5 rounded-lg bg-raised p-3 shadow-[inset_0_0_0_1px_var(--line-2)] transition-[background-color,box-shadow] duration-quick hover:bg-hover has-focus-visible:outline-2 has-focus-visible:outline-accent",
 							checked && "bg-accent-soft shadow-[inset_0_0_0_2px_var(--accent)] hover:bg-accent-soft",
 						)}
@@ -49,7 +47,6 @@ export function PaletteTiles() {
 
 type PalettePreviewProps = { palette: Palette; mode: ResolvedTheme };
 
-/** A sidebar, two lines of text and a button, drawn in the palette's colors. */
 function PalettePreview({ palette, mode }: PalettePreviewProps) {
 	const color = (name: Parameters<typeof paletteColor>[2]) => `var(${paletteColor(palette, mode, name)})`;
 	return (

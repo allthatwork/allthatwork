@@ -58,10 +58,6 @@ const STEP_LABELS = (): Record<ImportStep, string> => ({
 
 type ImportAccountDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
-/**
- * Imports an "Export everything" zip from Reactive Resume or All That Work: choose what to bring in, append it or
- * replace a whole area, then see what came in.
- */
 export function ImportAccountDialog({ open, onOpenChange }: ImportAccountDialogProps) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
@@ -84,7 +80,6 @@ export function ImportAccountDialog({ open, onOpenChange }: ImportAccountDialogP
 					]),
 				),
 			);
-			// Single settings keep the account's own unless chosen here.
 			setSettings({});
 			setStage({ name: "options", archive });
 		} catch (error) {
@@ -121,7 +116,6 @@ export function ImportAccountDialog({ open, onOpenChange }: ImportAccountDialogP
 				message: getReadableErrorMessage(error, t`The import stopped. Try again.`),
 			});
 		} finally {
-			// Whatever came in shows everywhere, preferences included (they're read from the session).
 			await queryClient.invalidateQueries();
 			await router.invalidate();
 		}
@@ -424,7 +418,6 @@ type ReplaceConfirmationProps = {
 	onConfirm: () => void;
 };
 
-/** Names what replacing deletes, including what goes with applications in other areas. */
 function ReplaceConfirmation({ open, onOpenChange, areas, onConfirm }: ReplaceConfirmationProps) {
 	const { data: current } = useQuery({ ...orpc.auth.importPreview.queryOptions(), enabled: open });
 	const replacing = IMPORT_AREAS.filter((area) => areas[area]?.on && areas[area].mode === "replace");
@@ -548,7 +541,6 @@ const KIND_LABELS = (): Record<string, string> => ({
 
 type ImportReportProps = { summary: ImportSummary };
 
-/** One line for text the import cut to fit, such as postings longer than the API keeps. */
 function shortenedLine({ field, max, count }: ImportSummary["shortened"][number], locale: string) {
 	const limit = new Intl.NumberFormat(locale).format(max);
 	switch (field) {

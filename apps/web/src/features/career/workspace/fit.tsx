@@ -51,7 +51,6 @@ export function AiNotice({
 }
 
 /** W1–W3: each requirement from the posting against the user's evidence, with gaps closed in place. */
-/** The search's and the targeting's fits, then this tab's own check against Knowledge. */
 export function FitTab(props: WorkspaceTabProps) {
 	return (
 		<>
@@ -258,7 +257,6 @@ function FitCheck({ application, version, now, go }: WorkspaceTabProps) {
 	const supported = statuses.filter((status) => status === "supported" || status === "added").length;
 	const partial = statuses.filter((status) => status === "partial").length;
 	const missing = statuses.filter((status) => status === "missing").length;
-	// Supported counts 1, partly 0.5, missing 0: how much of the posting your Knowledge covers, not a hiring prediction.
 	const match = statuses.length ? Math.round(((supported + partial / 2) / statuses.length) * 100) : null;
 
 	const workspaceKey = orpc.career.workspace.queryKey({ input: { applicationId: application.id } });

@@ -36,7 +36,6 @@ function useUpdate(id: string) {
 
 type ReadOnlyFactProps = { label: string; children: ReactNode };
 
-/** A fact row of the sheet that only reads (`.kv`): the search's and the targeting's own numbers. */
 function ReadOnlyFact({ label, children }: ReadOnlyFactProps) {
 	return (
 		<div className={factRowClassName}>
@@ -53,7 +52,6 @@ const assessedOn = (at: Date | string | null, locale: string) =>
 
 type SearchSectionProps = { application: Application; locale: string };
 
-/** What the job search made of the posting: its fit (the search's number, not editable here) and its notes. */
 export function SearchSection({ application, locale }: SearchSectionProps) {
 	return (
 		<section aria-labelledby="application-search" className="grid">
@@ -86,7 +84,6 @@ type LaneSelectProps = {
 	onSave: (value: string | null) => void;
 };
 
-/** A lane picked from the Preferences list; a saved lane that isn't on the list stays as an option, marked. */
 function LaneSelect({ label, value, lanes, onSave }: LaneSelectProps) {
 	const id = useId();
 	const unlisted = value !== null && !lanes.includes(value);
@@ -128,7 +125,6 @@ function LaneSelect({ label, value, lanes, onSave }: LaneSelectProps) {
 	);
 }
 
-/** The latest review round as "B 72% · C 78% · A 35% · D skipped", each reviewer's model and verdict on hover. */
 type ReviewsProps = { reviews: Application["targetingReviews"] };
 
 function Reviews({ reviews }: ReviewsProps) {
@@ -165,17 +161,11 @@ function Reviews({ reviews }: ReviewsProps) {
 
 type TargetingSectionProps = {
 	application: Application;
-	/** The whole targeting note; the list leaves it out, so it comes from the full application once loaded. */
 	targetingNotes: string | null | undefined;
-	/** The lanes from Preferences. */
 	lanes: readonly string[];
 	locale: string;
 };
 
-/**
- * What targeting a resume at the posting produced: its fit (the reviewers' median, not editable), each reviewer's
- * score, the lanes it aimed at (picked from Preferences), and the whole targeting note.
- */
 export function TargetingSection({ application, targetingNotes, lanes, locale }: TargetingSectionProps) {
 	const update = useUpdate(application.id);
 	const save = (input: Omit<UpdateInput, "id">) => update.mutate({ id: application.id, ...input });
@@ -238,12 +228,10 @@ export function TargetingSection({ application, targetingNotes, lanes, locale }:
 type TargetingNoteButtonProps = {
 	application: Pick<Application, "role" | "company">;
 	notes: string;
-	/** `link` inside a row's quiet lines; a small secondary button otherwise. */
 	variant?: "secondary" | "link";
 	className?: string;
 };
 
-/** Read the targeting note button and the wide dialog it opens, with the whole note as Markdown. */
 export function TargetingNoteButton({
 	application,
 	notes,

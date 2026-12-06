@@ -1391,9 +1391,6 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			return { beforeRecovery, afterRecovery, afterScheduler: await normalized(upgrade.pool) };
 		};
 		try {
-			// Each history replays the whole migration chain into its own schema and pool, so the three replays run at
-			// once; run in series they took most of this test's time. Delivery stays in series because it swaps the
-			// shared database client. allSettled lets every replay finish before the cleanup below drops the schemas.
 			const replays = await Promise.allSettled([
 				recordedUpgrade("v2", V2_OWNER_SQL),
 				recordedUpgrade("v3", V3_OWNER_SQL),

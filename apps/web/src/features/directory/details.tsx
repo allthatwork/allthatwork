@@ -10,16 +10,13 @@ import { useConfirm } from "@/hooks/use-confirm";
 type Contact = RouterOutput["directory"]["contact"]["contact"];
 
 type DeleteActionProps = {
-	/** The button's label, and the dialog's delete button. */
 	label: string;
 	title: string;
 	description: string;
-	/** The dialog's other button: what it keeps. */
 	keep: string;
 	onDelete: () => Promise<unknown>;
 };
 
-/** A permanent delete: one click asks in a dialog that names what goes, and a failed delete shows under the button. */
 export function DeleteAction({ label, title, description, keep, onDelete }: DeleteActionProps) {
 	const confirm = useConfirm();
 	const mutation = useMutation({ mutationFn: onDelete });
@@ -42,7 +39,6 @@ export function DeleteAction({ label, title, description, keep, onDelete }: Dele
 }
 
 type FactProps = { label: string; children: ReactNode };
-/** A labelled row, as in an application's About the job. Values stack and wrap rather than widen the page. */
 function Fact({ label, children }: FactProps) {
 	return (
 		<div className={cn(factRowClassName, "items-baseline py-1.5")}>
@@ -55,7 +51,6 @@ function Fact({ label, children }: FactProps) {
 const linkClassName = "max-w-full text-accent-text underline-offset-2 hover:underline";
 
 type ContactDetailsProps = { contact: Contact };
-/** A contact's details as labelled rows, named like the Edit contact form's fields. Empty ones are left out. */
 export function ContactDetails({ contact }: ContactDetailsProps) {
 	return (
 		<dl className="grid pt-6">

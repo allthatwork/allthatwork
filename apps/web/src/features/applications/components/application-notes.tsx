@@ -16,7 +16,6 @@ type NotesField = "notes" | "searchNotes";
 
 type ApplicationNotesProps = {
 	application: Pick<Application, "id"> & Partial<Pick<Application, NotesField>>;
-	/** Which text this edits: the user's own notes (the default) or the job search's assessment. */
 	field?: NotesField;
 	label?: string;
 	placeholder?: string;
@@ -25,7 +24,6 @@ type ApplicationNotesProps = {
 	renderLabel?: (label: ReactNode, htmlFor: string) => ReactNode;
 };
 
-// Pending saves are kept per application and per field.
 const saves = new Map<string, Promise<void>>();
 
 export function ApplicationNotes({

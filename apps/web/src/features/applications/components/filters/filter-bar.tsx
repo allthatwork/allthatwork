@@ -30,20 +30,16 @@ import { FilterPanel } from "./filter-panel";
 import { Chip } from "@/components/calm/filter-bar";
 
 export type FilterBarProps = {
-	/** Every application, for the options and their counts. */
 	applications: readonly ApplicationSummary[];
 	filters: ApplicationFilters;
 	onChange: FiltersChange;
 	context: FilterContext;
 	lanes: readonly string[];
-	/** How many match, for "6 of 180". */
 	matching: number;
 	className?: string;
-	/** The group's box, which the toolbar measures to choose one line or two. */
 	ref?: Ref<HTMLDivElement>;
 };
 
-/** Popover widths other than the default: wider for Lane and Tags, sized to their fields for Fit and Dates. */
 const POPOVER_WIDTH: Partial<Record<FilterFacet, string>> = {
 	lane: "w-[340px]",
 	tags: "w-[340px]",
@@ -58,11 +54,6 @@ const EXTRA_ICONS: Record<(typeof EXTRA_FACETS)[number], IconName> = {
 	tags: "tag",
 };
 
-/**
- * The filter buttons after the search box: Stage, Build, Found by, Lane, Fit, Dates, any set "More filters" ones, then More
- * filters, and "6 of 180" with Clear all once anything differs from the default. It's one flex item, so when the toolbar
- * can't hold it on one line it moves to its own line as a group and the search box keeps its width.
- */
 export function FilterBar({
 	applications,
 	filters,
@@ -74,7 +65,6 @@ export function FilterBar({
 	ref,
 }: FilterBarProps) {
 	const [open, setOpen] = useState<FilterFacet | null>(null);
-	// Extra filters picked from More filters; each stays while it's set or open.
 	const [added, setAdded] = useState<FilterFacet[]>([]);
 
 	const extras = EXTRA_FACETS.filter((facet) => isFacetSet(filters, facet) || added.includes(facet));

@@ -46,7 +46,6 @@ const story = {
 	},
 };
 
-/** An application with every text longer than its default limit, as `careerService.context` returns it. */
 const contextWith = (limits: Partial<AiLimits>) => ({
 	application: {
 		id: "a1",
@@ -93,14 +92,12 @@ const fitReply = (rows: number) => ({
 	factIds: [],
 });
 
-/** The prompt of the latest model call. */
 const lastPrompt = () => {
 	const call = mocks.generate.mock.lastCall as [unknown, { prompt: string }] | undefined;
 	if (!call) throw new Error("The model wasn't called.");
 	return call[1].prompt;
 };
 
-/** Runs Fit and returns the context the model was sent. */
 async function promptFor(limits: Partial<AiLimits>) {
 	mocks.context = contextWith(limits);
 	await generateCareer({ userId: "u1", applicationId: "a1", locale: "en-US", task: { task: "fit" } });
@@ -170,7 +167,6 @@ describe("application action sizes", () => {
 		await promptFor({});
 		const saved = mocks.save.mock.calls[0]?.[0] as { data: { requirements: { text: string }[] } };
 		expect(saved.data.requirements.map((row) => row.text)).toEqual(fitRows(20).map((row) => row.text));
-		// The model is told the same limit.
 		expect(lastPrompt()).toContain('"maxItems":20');
 	});
 });
@@ -184,7 +180,6 @@ describe("Fit output", () => {
 	});
 });
 
-/** Each action's task and a reply from the model with one item, or one word, past a cap. */
 const overCap = {
 	fit: {
 		task: { task: "fit" },
@@ -250,7 +245,6 @@ const overCap = {
 
 const facts = Array.from({ length: 25 }, (_, index) => ({ id: `f${index}`, text: `Fact ${index}`, category: null }));
 
-/** Runs one action against a model that returns `reply`, and returns what was saved, or the answer. */
 async function run(task: (typeof overCap)[keyof typeof overCap]["task"], reply: unknown) {
 	mocks.context = {
 		...contextWith({}),
@@ -312,7 +306,6 @@ describe("excerpt", () => {
 		for (const budget of [2, 3, 50, 999, 4321]) {
 			const cut = excerpt(text, budget);
 			expect(JSON.stringify(cut).length).toBeLessThanOrEqual(budget);
-			// One more character would be over.
 			expect(JSON.stringify(text.slice(0, cut.length + 1)).length).toBeGreaterThan(budget);
 		}
 	});
@@ -377,7 +370,6 @@ describe("Practise story", () => {
 		const raised = await sent({ practiceStoryChars: 16_700, actionStoryChars: 20_000 });
 		expect(raised?.action.length).toBeLessThanOrEqual(4798);
 		expect(raised?.action.length).toBeGreaterThan(atDefault?.action.length ?? 0);
-		// Raised past "Stories in each action", the story still goes in, cut to fit.
 		expect(await sent({ practiceStoryChars: 16_700 })).toBeDefined();
 	});
 });

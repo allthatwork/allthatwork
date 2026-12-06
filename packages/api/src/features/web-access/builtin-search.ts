@@ -15,7 +15,6 @@ export type BuiltinSearchOptions = {
 	/** One ISO 3166-1 alpha-2 country, sent as DuckDuckGo's `kl` region. */
 	region?: string | undefined;
 	signal: AbortSignal;
-	/** "Results from one search" (Settings → AI & developer → Web access). */
 	maxResults: number;
 };
 
@@ -89,7 +88,6 @@ export function isBotCheck(html: string) {
 	);
 }
 
-/** Title, link and snippet of each organic result, in page order. Ads are skipped. */
 export function parseDuckDuckGoResults(html: string) {
 	const document = parseDocument(html);
 	return elements(document.children, (node) => node.name === "div" && classes(node).has("result")).flatMap((result) => {

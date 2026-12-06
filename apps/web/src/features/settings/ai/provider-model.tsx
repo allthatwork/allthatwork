@@ -29,7 +29,6 @@ type ProviderModelProps = {
 	label?: string;
 	/** The default/model guidance is only useful on the main field. */
 	hint?: boolean;
-	/** A suggestion shown in the empty box (from models.dev), never a value. */
 	placeholder?: string;
 };
 

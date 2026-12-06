@@ -43,7 +43,6 @@ const extensions = [
 	".webmanifest",
 ];
 
-/** One line per gone string found in a file, with why it went. */
 export function goneStringsIn(path: string, source: string, list = goneStrings): string[] {
 	const found: string[] = [];
 	for (const { text, why, allowedIn } of list) {

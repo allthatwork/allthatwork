@@ -35,7 +35,6 @@ const { dbMock, dbState } = vi.hoisted(() => {
 		update: (table: { id?: unknown }) => ({
 			set: (values: Record<string, unknown>) => ({
 				where: () => {
-					// A changed connection pauses its schedules; this test keeps none, so nothing else changes.
 					if (table.id !== "ai_provider.id") return Object.assign(Promise.resolve([]), { returning: async () => [] });
 					const applied = state.rows.map((row) => Object.assign(row, values));
 					return Object.assign(Promise.resolve(applied), { returning: async () => applied });

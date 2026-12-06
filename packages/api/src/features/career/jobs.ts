@@ -118,7 +118,6 @@ export const careerJobs = {
 			throw new ORPCError("BAD_REQUEST", { message: "Search queries can contain up to 500 characters." });
 		if (input.kind === "discovery" && !input.query.trim())
 			throw new ORPCError("BAD_REQUEST", { message: "Enter a job search query." });
-		// Board checks cover every watched board, so one schedule is enough.
 		if (input.kind === "boards") {
 			Object.assign(input, { query: "", applicationId: null, interviewId: null, lead: null, aiProviderId: null });
 			const [other] = await db
@@ -291,7 +290,6 @@ export const careerJobs = {
 			return row;
 		});
 	},
-	/** Board checks only: queue a run now, beside the schedule's own times. The runner picks it up within a minute. */
 	runNow: async (userId: string, id: string) => {
 		assertRunner();
 		const [schedule] = await db
@@ -722,7 +720,6 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 			.select({ id: tables.careerArtifact.id })
 			.from(tables.careerArtifact)
 			.where(eq(tables.careerArtifact.jobId, job.id));
-		// The action's own time limit (Settings → AI limits) ends it, well inside this job's lease.
 		if (!saved)
 			await generateCareer({
 				userId: job.userId,

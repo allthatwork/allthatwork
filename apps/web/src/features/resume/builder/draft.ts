@@ -41,7 +41,6 @@ export type Resume = {
 	isPublic?: boolean | undefined;
 	showDownloadButtons?: boolean | undefined;
 	allowWordDownload?: boolean | undefined;
-	/** How many pages this resume may run to, overriding the account's resume length; null or unset uses the account's. */
 	resumePages?: number | null | undefined;
 	showInSearchEngines?: boolean | undefined;
 	hideContactDetails?: boolean | undefined;

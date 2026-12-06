@@ -70,8 +70,6 @@ export function normalizeDaysFilter(value: string | number): string {
 	return number === null || number === 0 ? "any" : String(Math.min(number, DAYS_FILTER_MAX));
 }
 
-// Old links and stored views hold the same text ("85", "14"), so they read as before. The router hands numbers over as
-// numbers, so those are taken too.
 const fitFilterSchema = z
 	.union([z.string(), z.number()])
 	.transform(normalizeFitFilter)

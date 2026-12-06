@@ -3,10 +3,6 @@
  * section's progress as --p (0 to 1) and every motion below is derived from it with calc(), so React only re-renders
  * on coarse steps. Imported by index.css, not the route, so a server-prerendered page is styled at first paint.
  */
-/*
- * The landing scenes' own colors: light paper mock-ups and night scenes that keep their look in either appearance and
- * either palette, in the brand blue (upstream's green, recoloured), named by lightness.
- */
 :root {
 	--landing-blue-200: oklch(0.2 0.054 258);
 	--landing-blue-320: oklch(0.32 0.118 258);

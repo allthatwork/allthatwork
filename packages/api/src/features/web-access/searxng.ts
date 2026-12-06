@@ -8,7 +8,6 @@ export type SearxngSearchOptions = {
 	/** One ISO 3166-1 alpha-2 country, sent as the region part of SearXNG's `language`. */
 	region?: string | undefined;
 	signal: AbortSignal;
-	/** "Results from one search" (Settings → AI & developer → Web access). */
 	maxResults: number;
 };
 

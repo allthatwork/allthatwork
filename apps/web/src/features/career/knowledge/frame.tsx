@@ -26,7 +26,6 @@ export function KnowledgeFrame({ current, actions, children }: KnowledgeFramePro
 	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
 	// Stories being deleted (Undo still offered) are already gone from the list: leave them out here too.
 	const removing = useRemoving((state) => state.ids);
-	// Archived facts sit in Curate, out of the count, as in the Facts list.
 	const factCount = facts.data?.filter((fact) => fact.status !== "forgotten" && fact.status !== "archived").length;
 	const storyCount = stories.data?.filter((story) => !removing.has(story.id)).length;
 

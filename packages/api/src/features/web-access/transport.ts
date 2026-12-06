@@ -51,7 +51,6 @@ async function requestJson(url: string, init: RequestInit, signal: AbortSignal) 
 }
 
 const searchItemSchema = z.object({ url: z.string(), title: z.string(), snippet: z.string().optional() });
-/** Public results with a title, the first `maxResults` of them. */
 export function normalizeSearch(items: unknown[], maxResults: number) {
 	return items
 		.flatMap((item) => {
@@ -72,7 +71,6 @@ export function normalizeSearch(items: unknown[], maxResults: number) {
 		.slice(0, maxResults);
 }
 
-/** A page's text, cut at `maxChars` ("Text kept from one page") and marked incomplete when it was. */
 export function pageContent(content: string, maxChars: number) {
 	const text = content.trim();
 	if (!text) throw new WebAccessError("empty");

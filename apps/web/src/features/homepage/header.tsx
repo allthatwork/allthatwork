@@ -39,7 +39,6 @@ export function LandingHeader({ story = true }: LandingHeaderProps) {
 				)}
 			/>
 
-			{/* "allthat" follows the header's night ink; the mark and "work" keep the brand blue. */}
 			<a href={story ? "#top" : "/"} className="flex items-center rounded-md">
 				<Wordmark height={30} className="text-inherit" />
 			</a>

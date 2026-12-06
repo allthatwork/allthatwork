@@ -320,10 +320,8 @@ export function ApplicationOverview({
 									.join(" · ")}
 								caret
 							/>
-							{/* What the job search and the resume targeting made of the posting. */}
 							<AssessmentContext application={application} />
 						</List>
-						{/* What this application sends of Knowledge. */}
 						<div className="pt-6">
 							<ApplicationKnowledge applicationId={application.id} />
 						</div>

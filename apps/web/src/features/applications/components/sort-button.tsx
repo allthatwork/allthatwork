@@ -25,7 +25,6 @@ type SortButtonProps = {
  */
 const directionIcon = (dir: ApplicationSort["dir"]) => (dir === "desc" ? "sort-ascending" : "sort-descending");
 
-/** Picking another field starts it in its own direction; picking the same one keeps the direction. */
 const pick = (sort: ApplicationSort, key: ApplicationSortKey): ApplicationSort => ({
 	sort: key,
 	dir: key === sort.sort ? sort.dir : defaultSortDirection(key),
@@ -33,7 +32,6 @@ const pick = (sort: ApplicationSort, key: ApplicationSortKey): ApplicationSort =
 
 type SortChoicesProps = SortButtonProps & { large?: boolean };
 
-/** The fields as radio rows, then the two directions worded for the field. */
 function SortChoices({ sort, onChange, large = false }: SortChoicesProps) {
 	return (
 		<>
@@ -74,15 +72,10 @@ function SortChoices({ sort, onChange, large = false }: SortChoicesProps) {
 	);
 }
 
-/**
- * "Sort: Updated", with an icon that shows the direction. It sorts the cards in each Board column and the rows in each
- * List group; the List's headings change the same sort.
- */
 export function SortButton({ sort, onChange }: SortButtonProps) {
 	const label = getSortLabel(sort.sort);
 	return (
 		<Popover>
-			{/* Calm's sort control, as on Documents: a ghost button with the field and a caret. */}
 			<PopoverTrigger render={<Button variant="ghost" className="shrink-0 gap-1.5 px-2.5" />}>
 				<Icon name={directionIcon(sort.dir)} size={18} />
 				<Trans>Sort: {label}</Trans>
@@ -101,7 +94,6 @@ export function SortButton({ sort, onChange }: SortButtonProps) {
 	);
 }
 
-/** On phones: an icon button after Filters that opens the same choices in a sheet. */
 export function PhoneSortButton({ sort, onChange }: SortButtonProps) {
 	const [open, setOpen] = useState(false);
 	const label = getSortLabel(sort.sort);

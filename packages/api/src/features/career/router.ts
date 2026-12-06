@@ -768,7 +768,6 @@ export const careerRouter = {
 					.nullable(),
 			}),
 		)
-		// The same request from a second tab joins the run in progress rather than paying for a second one.
 		.handler(({ context, input, signal }) =>
 			joinInFlight(JSON.stringify([context.user.id, input.applicationId, input.locale, input.task]), signal, (shared) =>
 				generateCareer({ userId: context.user.id, ...input, signal: shared }),

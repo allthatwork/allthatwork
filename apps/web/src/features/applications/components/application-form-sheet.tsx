@@ -48,7 +48,6 @@ const emptyForm = () => ({
 	location: "",
 	salary: "",
 	source: "",
-	// Added by hand, so found by the user unless they say otherwise.
 	foundBy: "Me",
 	/** A lane picked in this form; null keeps the current one (Saved for a new application). */
 	laneId: null as string | null,

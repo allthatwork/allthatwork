@@ -95,7 +95,6 @@ suite("Saved views of the Applications screen", () => {
 		await expect(views.delete({ userId: otherId, id: mine.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
 		await views.reorder({ userId: otherId, ids: [mine.id] });
 		expect((await views.list(userId))[0]).toMatchObject({ name: "Mine", position: 0 });
-		// Another account can use the same name.
 		await expect(views.create({ userId: otherId, name: "Mine", filters, layout })).resolves.toMatchObject({
 			name: "Mine",
 		});
@@ -111,7 +110,6 @@ suite("Saved views of the Applications screen", () => {
 		await expect(views.update({ userId, id: other.id, name: "ready to apply" })).rejects.toMatchObject({
 			code: "CONFLICT",
 		});
-		// Renaming a view to its own name in another case is fine.
 		await expect(views.update({ userId, id: ready.id, name: "Ready To Apply" })).resolves.toMatchObject({
 			name: "Ready To Apply",
 		});
@@ -153,7 +151,6 @@ suite("Saved views of the Applications screen", () => {
 			["B", 2],
 		]);
 		expect(b.id).toBeTruthy();
-		// A new view goes at the end.
 		expect((await views.create({ userId, name: "D", filters, layout })).position).toBe(3);
 	});
 
@@ -161,7 +158,6 @@ suite("Saved views of the Applications screen", () => {
 		await fixture.db?.insert(tables.applicationView).values({
 			userId,
 			name: "Old",
-			// Shapes a later change could leave behind.
 			filters: { fit: { min: 80 }, build: ["built", "gone"] } as never,
 			layout: { sort: "nope", listColumns: ["retired", "lane"] } as never,
 		});

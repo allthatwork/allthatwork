@@ -77,9 +77,7 @@ type GetModelInput = {
 	model: string;
 	apiKey: string;
 	baseURL?: string;
-	/** The connection's reasoning setting; null or absent sends nothing (Model default). */
 	reasoning?: AiReasoning | null | undefined;
-	/** The connection's context window in tokens, when it has one. Ollama loads the model with it. */
 	contextTokens?: number | null | undefined;
 	usage: AiUsage;
 };
@@ -356,7 +354,6 @@ export async function testConnection(
 	try {
 		result = await generateText({
 			model,
-			// Thinking spends tokens before the answer, so a connection set to an effort gets room for it.
 			maxOutputTokens:
 				input.reasoning && input.reasoning !== "none"
 					? TEST_CONNECTION_REASONING_MAX_OUTPUT_TOKENS
@@ -434,13 +431,11 @@ function buildResumeParsingTextMessages({ userPrompt, text }: { userPrompt: stri
 	];
 }
 
-/** `options` carries the signal and retries; a resume isn't cut at the structured-answer length. */
 async function parsePdf(input: ParsePdfInput, options?: ModelCallOptions): Promise<ResumeData> {
 	const model = getModel(input);
 
 	const result = await generateText({
 		model,
-		// The user's time limit comes in the signal; the server-wide AI_REQUEST_TIMEOUT_MS only covers a call without one.
 		...sdkCallSettings({ ...options, signal: options?.signal ?? aiDeadline(), maxOutputTokens: null }),
 		system: buildResumeParsingSystemPrompt(pdfParserSystemPrompt),
 		messages: buildResumeParsingMessages({

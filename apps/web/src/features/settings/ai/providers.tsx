@@ -467,7 +467,6 @@ function ProviderRow({ provider, pausedSchedules, isDefault, onMakeDefault, onEd
 	);
 }
 
-/** Ultra doesn't carry over to a provider that can't be sent it; the highest standard effort takes its place. */
 const reasoningFor = (provider: AIProvider, reasoning: AiReasoning | null) =>
 	reasoning && reasoning !== "none" && !effortsFor(provider).includes(reasoning) ? "max" : reasoning;
 
@@ -769,7 +768,6 @@ function EditProviderForm({ provider: opened, onClose }: EditProviderFormProps) 
 						setFields({
 							label: fields.label,
 							apiKey: "",
-							// The model box starts empty with the models.dev suggestion as its placeholder (fork).
 							model: "",
 							fastModel: "",
 							capableModel: "",

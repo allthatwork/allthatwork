@@ -18,7 +18,6 @@ vi.mock("@/libs/orpc/client", () => ({
 		},
 	},
 }));
-// The fork's Web access sizes (AI limits) load their own data; this file tests the connection part.
 vi.mock("./ai-limits", () => ({ AiLimitsForm: () => null }));
 vi.mock("../integrations/hooks/use-has-usable-ai-provider", () => ({
 	useHasUsableAiProvider: () => ({ hasUsableProvider: true, isUnavailable: false }),

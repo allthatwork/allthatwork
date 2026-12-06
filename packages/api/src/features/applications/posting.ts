@@ -135,7 +135,6 @@ export async function readOpenPosting(url: string, context: WebAccessContext) {
 	return {
 		page,
 		text: (page?.description || content).slice(0, MAX_POSTING_CHARS),
-		/** When the posting stops taking applications, if it says. */
 		closesAt,
 		/** The company as its address names it ("simpleclub"), for pages without JobPosting data. */
 		company: address?.[1]?.replaceAll(/[-_]+/g, " ") ?? "",

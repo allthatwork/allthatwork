@@ -97,7 +97,6 @@ describe.skipIf(!databaseUrl)("moving a guest's work into an existing account", 
 			.where(eq(tables.resume.id, id));
 		return row;
 	};
-	// Fork: publishing never makes a resume primary by itself, so these cases choose primary explicitly.
 	const publish = (id: string, userId: string, isPrimary?: boolean) =>
 		resumes.update({ id, userId, isPublic: true, ...(isPrimary === undefined ? {} : { isPrimary }) });
 	const primaryRows = () =>

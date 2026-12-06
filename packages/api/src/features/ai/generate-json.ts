@@ -8,8 +8,6 @@ import { sdkCallSettings } from "./request-limits";
 
 // A provider that stops responding can't hold a standalone request open forever. Streamed chats have their own budgets.
 // Self-hosted local models that need longer (a CPU model reading a long PDF) can raise AI_REQUEST_TIMEOUT_MS.
-// In this fork the user's "Time limit for other AI requests" governs every call that comes with a signal (through
-// withRequestLimits); this server-wide timeout only covers a call that comes without one.
 const AI_REQUEST_TIMEOUT_MS = z.coerce
 	.number()
 	.int()
@@ -44,7 +42,6 @@ export async function generateJson<T>(
 ): Promise<T> {
 	const { text } = await generateText({
 		model,
-		// The user's time limit comes in the signal; the server-wide AI_REQUEST_TIMEOUT_MS only covers a call without one.
 		...sdkCallSettings({ ...options, signal: options?.signal ?? aiDeadline() }),
 		system: `${safetySystemPrompt}\n\n${system ?? ""}`,
 		messages: [{ role: "user", content: prompt }],

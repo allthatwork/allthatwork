@@ -34,7 +34,6 @@ it("names the chosen connection on an explicit native search retry", async () =>
 	expect(
 		await nativeSearchContext(["applications", "ai", "searchPostings"], { aiProviderId: "provider-a" }, searchApi),
 	).toEqual({ aiDestination: JSON.stringify(["provider-a", "recipient-a"]), nativeSearchFallback: true });
-	// A search without a chosen connection goes to the web service only.
 	expect(
 		await nativeSearchContext(["applications", "ai", "searchPostings"], { query: "x" }, searchApi),
 	).toBeUndefined();

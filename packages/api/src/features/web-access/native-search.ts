@@ -44,7 +44,6 @@ export async function nativeSearch(input: NativeSearchInput) {
 		)
 	)
 		throw new WebAccessError("unavailable");
-	// searchWeb, which runs this as its fallback, keeps the user's "Results from one search" of what comes back.
 	return normalizeSearch(
 		result.sources.flatMap((source) => {
 			if (source.sourceType !== "url") return [];

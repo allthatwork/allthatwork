@@ -189,17 +189,10 @@ function appliedAtFromTimeline(activity: ApplicationTimelineEntry[], fallback: D
 	return applied ? timelineDate(applied.at) : fallbackEntry ? timelineDate(fallbackEntry.at) : fallback;
 }
 
-/**
- * Sets the targeting fit from the reviews when they're written, and dates the search and targeting assessments when
- * they're written without a date: saving a search fit or search notes
- * sets `searchAt`, and saving any targeting field sets `targetingAt`. An explicit date (a backfill's) wins, and
- * clearing the fields leaves the date alone.
- */
 export function stampAssessments<T extends EditableFields>(fields: T, now: Date): T & { targetingFit?: number | null } {
 	const written = (...values: unknown[]) => values.some((value) => value !== undefined && value !== null);
 	return {
 		...fields,
-		// The targeting fit follows the reviews; nobody sets it directly.
 		...(fields.targetingReviews !== undefined ? { targetingFit: targetingFitOf(fields.targetingReviews) } : {}),
 		...(fields.searchAt === undefined && written(fields.searchFit, fields.searchNotes) ? { searchAt: now } : {}),
 		...(fields.targetingAt === undefined &&
@@ -218,17 +211,10 @@ export function stampAssessments<T extends EditableFields>(fields: T, now: Date)
 const questionKey = (question: Pick<TargetingQuestion, "question">) =>
 	question.question.trim().replace(/\s+/g, " ").toLowerCase();
 
-/** How a topic was settled on some application: what a question with that topic arriving elsewhere takes over. */
 export type SettledTopic = Pick<TargetingQuestion, "status" | "answer" | "factId" | "answeredAt"> & {
 	answeredOn: NonNullable<TargetingQuestion["answeredOn"]>;
 };
 
-/**
- * A new list of targeting questions over the saved one. Questions the user answered or set aside stay exactly as they
- * are, and an incoming question matching one of them (same id, same text, or same topic) is dropped. Open ones are
- * replaced by the new list. An incoming question whose topic was already settled on another application arrives
- * settled the same way, marked with where.
- */
 export function mergeTargetingQuestions(
 	current: TargetingQuestion[],
 	incoming: TargetingQuestion[],
@@ -252,7 +238,6 @@ export function mergeTargetingQuestions(
 	return [...settled, ...fresh];
 }
 
-/** Topics answered or set aside on the user's other applications, with how. */
 async function settledTopicsElsewhere(client: DbOrTx, userId: string, exceptId?: string) {
 	const rows = await client
 		.select({
@@ -284,8 +269,6 @@ async function settledTopicsElsewhere(client: DbOrTx, userId: string, exceptId?:
 	return settled;
 }
 
-// The list leaves out the targeting note, which can run to tens of kilobytes, and returns null in its place;
-// getById returns it.
 const { targetingNotes: _targetingNotes, ...listColumns } = getTableColumns(schema.application);
 
 // All reads/writes filter on userId — the single ownership guard every route funnels through.
@@ -788,8 +771,6 @@ const applicationSummarySelect = {
 	createdAt: schema.application.createdAt,
 	updatedAt: schema.application.updatedAt,
 	laneId: schema.application.laneId,
-	// What the fork's filters, sort, columns, cards and saved views read. Kept after upstream's columns so its
-	// positional row fixtures still line up. The notes stay out: the detail has them.
 	companyId: schema.application.companyId,
 	foundBy: schema.application.foundBy,
 	searchFit: schema.application.searchFit,
@@ -832,8 +813,6 @@ export const applicationService = {
 			paged ? db.select({ total: count() }).from(schema.application).where(where) : undefined,
 		]);
 
-		// The list leaves out the targeting note (getById has it), so it carries no replyVersion: logReply needs the full
-		// application anyway.
 		return {
 			items: rows.map((row) => {
 				const listed = { ...row, targetingNotes: null };
@@ -1279,7 +1258,6 @@ export const applicationService = {
 				// submission. Later metadata saves and stage advances must not turn a late-linked draft into "sent".
 				const result =
 					!hasSubmitted(current) && isSentStage(updated.status) ? await recordSentResume(linked, tx) : linked;
-				// After the submission review exists, so the copied answers are the ones it records.
 				if (current.status === "saved" && SENT_STAGES.has(updated.status))
 					await snapshotSentAnswers(tx, userId, updated.id);
 				// Every explicit letter-link write reconciles both sides, including an equal-ID save that may be
@@ -1367,11 +1345,6 @@ export const applicationService = {
 			return applicationView(updated);
 		}),
 
-	/**
-	 * Answers, sets aside or reopens one targeting question. Answering or setting it aside does the same to open questions
-	 * with its topic on the user's other applications. Reopening clears the answer here only; a saved fact stays in
-	 * Knowledge.
-	 */
 	updateQuestion: (input: {
 		id: string;
 		userId: string;
@@ -1381,7 +1354,6 @@ export const applicationService = {
 		factId?: string | null | undefined;
 	}) =>
 		db.transaction(async (tx) => {
-			// One user's questions change together, so two answers to the same topic can't cross.
 			await lockUser(tx, input.userId);
 			const [current] = await tx
 				.select()
@@ -1411,7 +1383,6 @@ export const applicationService = {
 				.returning();
 			if (!updated) throw new ORPCError("NOT_FOUND");
 
-			// The same topic on the user's other applications is the same question: close it there too.
 			const closed = targetingQuestions.find((question) => question.id === input.questionId);
 			if (!open && closed?.topic) {
 				const others = await tx
@@ -1852,7 +1823,6 @@ export const applicationService = {
 					.returning();
 				saved(written ?? row);
 				if (written && transition.canonicalTransition && !hasSubmitted(row)) await recordSentResume(written, tx);
-				// Rows leaving Saved for a sent stage get their written answers saved, like a single move.
 				if (written && row.status === "saved" && SENT_STAGES.has(written.status))
 					await snapshotSentAnswers(tx, input.userId, written.id);
 			}

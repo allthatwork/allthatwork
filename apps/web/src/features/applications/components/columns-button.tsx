@@ -22,19 +22,12 @@ import { LIST_COLUMNS } from "./list-columns";
 import { useMediaQuery } from "@/hooks/use-media-query";
 
 type ColumnsButtonProps = {
-	/** The shown columns after Role, in order, with any width that was set. */
 	columns: readonly ListColumn[];
 	onChange: (columns: ListColumn[]) => void;
-	/** Back to the default columns, order and widths. */
 	onReset: () => void;
 };
 
-/**
- * Columns, for the List: the shown columns in order with grips to drag them, More columns to tick, and Reset. Role is
- * always first. Below a 1400px window the button is its icon only.
- */
 export function ColumnsButton({ columns, onChange, onReset }: ColumnsButtonProps) {
-	// The label hides below a 1400px window (`max-[1400px]:sr-only`); the icon alone gets a tooltip.
 	const iconOnly = useMediaQuery("(max-width: 1399.98px)");
 	const sensors = useSensors(
 		useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -53,7 +46,6 @@ export function ColumnsButton({ columns, onChange, onReset }: ColumnsButtonProps
 
 	return (
 		<Popover>
-			{/* A ghost button beside Sort, as Calm's toolbar draws its end controls. */}
 			<PopoverTrigger
 				title={iconOnly ? t`Columns` : undefined}
 				render={<Button variant="ghost" className="min-w-9 shrink-0 gap-1.5 px-2 min-[1400px]:pe-2.5" />}

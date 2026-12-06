@@ -441,11 +441,6 @@ export function PageGroup({ showLanguage = true }: { showLanguage?: boolean } = 
 
 type ResumeLengthFieldProps = { className?: string };
 
-/**
- * The resume's own page length, overriding the account's (Settings → Preferences → Resume length). Empty follows the
- * account's, whose number is the placeholder. Saved like the Share settings, through the resume's revision, not the
- * resume's design data.
- */
 export function ResumeLengthField({ className }: ResumeLengthFieldProps) {
 	const resume = useCurrentResume();
 	const accountPages = useResumePages();
@@ -453,7 +448,6 @@ export function ResumeLengthField({ className }: ResumeLengthFieldProps) {
 	const own = resume.resumePages ?? null;
 	const shown = own === null ? "" : String(own);
 	const [value, setValue] = useState(shown);
-	// A save, or a change from another tab, moves the resume's number: the field follows it.
 	const [seen, setSeen] = useState(own);
 	if (seen !== own) {
 		setSeen(own);
@@ -470,7 +464,6 @@ export function ResumeLengthField({ className }: ResumeLengthFieldProps) {
 				orpc.resume.update.call({ id: resume.id, resumePages: next, expectedUpdatedAt }, options),
 			);
 		} catch (error) {
-			// The store never changed, so the field goes back to what the resume holds.
 			setValue(shown);
 			toast.add({
 				type: "error",

@@ -404,7 +404,6 @@ type ChipFieldProps = {
 	hint?: ReactNode;
 	placeholder: string;
 	value: string[];
-	/** Most chips the field takes; Preferences caps lists at 20. */
 	max?: number;
 	onChange: (value: string[]) => void;
 };

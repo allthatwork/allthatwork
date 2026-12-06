@@ -2,11 +2,6 @@ type Run<T> = { promise: Promise<T>; controller: AbortController; callers: numbe
 
 const running = new Map<string, Run<unknown>>();
 
-/**
- * Runs `work` once per key at a time. An identical request that arrives while one runs (a second tab, another device)
- * waits for the same result instead of starting a second model call. The work is cancelled only when every caller has
- * gone. Per process: replicas would need a shared store such as Redis.
- */
 export function joinInFlight<T>(
 	key: string,
 	signal: AbortSignal | undefined,
@@ -32,7 +27,6 @@ export function joinInFlight<T>(
 		const leave = () => {
 			current.callers--;
 			if (current.callers === 0) {
-				// A new request after everyone left starts fresh rather than joining a cancelled run.
 				if (running.get(key) === current) running.delete(key);
 				current.controller.abort(signal.reason);
 			}

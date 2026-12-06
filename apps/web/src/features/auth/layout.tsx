@@ -18,7 +18,6 @@ export function AuthLayout() {
 					to="/"
 					className="absolute start-5 top-4 flex h-9 items-center gap-2.5 rounded-md px-2 [view-transition-name:auth-brand]"
 				>
-					{/* The wordmark's accessible name, the app name, names the link. */}
 					<Wordmark variant="beside" height={32} />
 				</Link>
 

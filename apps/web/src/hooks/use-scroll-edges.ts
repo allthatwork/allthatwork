@@ -1,7 +1,6 @@
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useState } from "react";
 
-/** Which sides of a sideways scroller have content past the edge. Physical sides, so the fade is right in RTL too. */
 export type ScrollEdges = { left: boolean; right: boolean };
 
 type ScrollMetrics = { scrollLeft: number; scrollWidth: number; clientWidth: number; rtl?: boolean };
@@ -19,7 +18,6 @@ export function getScrollEdges({ scrollLeft, scrollWidth, clientWidth, rtl = fal
 
 const FADE = "48px";
 
-/** A CSS mask that fades the sides with more content, or nothing when everything fits. */
 export function getEdgeFadeStyle({ left, right }: ScrollEdges): CSSProperties | undefined {
 	if (!left && !right) return undefined;
 	const start = left ? `transparent, black ${FADE}` : "black";
@@ -28,10 +26,6 @@ export function getEdgeFadeStyle({ left, right }: ScrollEdges): CSSProperties | 
 	return { maskImage: mask, WebkitMaskImage: mask };
 }
 
-/**
- * Tracks which edges of a sideways scroller hide content: on scroll, on resize, and whenever `contentKey` changes
- * (pass something that changes when items are added or removed).
- */
 export function useScrollEdges(ref: RefObject<HTMLElement | null>, contentKey?: unknown): ScrollEdges {
 	const [edges, setEdges] = useState<ScrollEdges>({ left: false, right: false });
 

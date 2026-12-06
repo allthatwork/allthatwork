@@ -28,7 +28,6 @@ const shape = (kind: SavedItemData["kind"]) =>
 		z.ZodRawShape,
 		z.core.$strip
 	>;
-/** The facts an action cites: the first 20 when the model names more. */
 const factIds = z.array(z.string()).max(20).catch([]);
 
 /**
@@ -55,21 +54,12 @@ const outputs = {
 	}),
 } satisfies Record<GenerateTask["task"], z.ZodType>;
 
-/**
- * Fit's output for a number of requirements ("Requirements Fit scores"): the model is asked for at most that many,
- * and rows past it are dropped rather than failing the action, like anything else over its size.
- */
 export const fitOutput = (rows: number) => {
 	const schema = outputs.fit.extend({ requirements: z.array(fitRequirementSchema).max(rows) });
 	return { schema, parser: tolerant(schema) };
 };
 
-/**
- * The longest start of `text` whose JSON form fits in `budget` characters. JSON size is what's measured, so escaped
- * and control characters can't push a selected item past its budget; a character pair is never split.
- */
 export function excerpt(text: string, budget: number) {
-	// A cut inside a character pair moves back before it, which also keeps the JSON size growing with the cut.
 	const at = (end: number) => (isHighSurrogate(text.charCodeAt(end - 1)) ? end - 1 : end);
 	const size = (end: number) => JSON.stringify(text.slice(0, at(end))).length;
 	if (size(text.length) <= budget) return text;
@@ -78,7 +68,6 @@ export function excerpt(text: string, budget: number) {
 
 const STORY_PART_TOTAL = Object.values(STORY_PARTS).reduce((sum, part) => sum + part, 0);
 
-/** Each part of the Practise story's budget: the title keeps 300, the parts share the rest. */
 export const practiceStoryBudget = (total: number) => {
 	const rest = Math.max(0, total - STORY_TITLE_CHARS);
 	const share = (part: keyof typeof STORY_PARTS) => Math.floor((rest * STORY_PARTS[part]) / STORY_PART_TOTAL);
@@ -165,7 +154,6 @@ type GenerateInput = {
 };
 
 /** One structured AI write for a workspace tab. Saves the result, except a drafted or tightened answer. */
-/** Every string inside a value, for ranking: field names and ids add nothing a fact could match. */
 const textValues = (value: unknown): string[] =>
 	typeof value === "string"
 		? [value]
@@ -246,7 +234,6 @@ export async function generateCareer(input: GenerateInput) {
 	// An explicitly chosen story and every active supporting fact get space before optional context.
 	const { limits } = context;
 	const { actionFactChars, actionStoryChars } = limits;
-	// Knowledge goes in by relevance to the posting and this task, not by age; what doesn't match still fills the rest.
 	const query = [
 		application?.role,
 		application?.jobDescription,
@@ -280,8 +267,6 @@ export async function generateCareer(input: GenerateInput) {
 		actionFactChars,
 	);
 	const includedFacts = new Set(promptFacts.map((fact) => fact.id));
-	// The chosen story goes in with the other stories, so it stays inside "Stories in each action" (less room for its
-	// field names), or it wouldn't fit and would be left out.
 	const storyBudget = practiceStoryBudget(
 		Math.min(limits.practiceStoryChars, actionStoryChars - STORY_FIELD_NAMES_CHARS),
 	);
@@ -330,7 +315,6 @@ export async function generateCareer(input: GenerateInput) {
 					posting: application.jobDescription?.slice(0, limits.actionPostingChars),
 					requirements: take(application.requirements ?? [], limits.actionRequirementChars),
 					notes: application.notes?.slice(0, limits.actionNotesChars),
-					// The job search's and the resume targeting's own assessments; the targeting note's opening carries its summary.
 					search: {
 						fit: application.searchFit,
 						notes: application.searchNotes?.slice(0, limits.actionSearchNotesChars),

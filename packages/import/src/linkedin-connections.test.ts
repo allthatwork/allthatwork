@@ -32,7 +32,6 @@ describe("LinkedIn connections", () => {
 				profileUrl: "https://www.linkedin.com/in/jo",
 				email: "",
 				company: "Example",
-				// Whitespace collapses: a line break inside a cell reads as a space.
 				position: 'Staff "Platform" Engineer',
 				connectedOn: "2026-10-23",
 			},

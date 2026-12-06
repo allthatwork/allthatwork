@@ -72,7 +72,6 @@ export function useSchedules() {
 			toastError(error, t`Couldn't change this schedule. Try again.`, { allowServerMessage: true });
 		},
 	});
-	// The watched companies' board check can run at once instead of waiting for its time.
 	const runNow = useMutation({
 		...orpc.career.runSchedule.mutationOptions(),
 		onSuccess: () =>

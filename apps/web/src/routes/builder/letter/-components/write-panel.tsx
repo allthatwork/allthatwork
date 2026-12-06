@@ -1061,7 +1061,6 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 
 	if (draft.phase === "failed") {
 		const gateway = draft.error instanceof ORPCError && draft.error.code === "BAD_GATEWAY";
-		// Past "Time limit for other AI requests" the server's message names the setting to raise.
 		const timedOut = draft.error instanceof ORPCError && draft.error.code === "GATEWAY_TIMEOUT";
 		return (
 			<div role="alert" className="grid gap-2.5 rounded-xl bg-danger-soft p-3 text-[13px] text-danger-text">

@@ -12,7 +12,6 @@ import { authClient } from "@/libs/auth/client";
 import { getReadableErrorMessage } from "@/libs/error-message";
 import { sessionQueryKey } from "@/libs/root-context";
 
-/** How many pages a resume may run to before the editor flags overflow and Fit tightens it. Saved on blur. */
 export function ResumeLengthSection() {
 	const id = useId();
 	const router = useRouter();

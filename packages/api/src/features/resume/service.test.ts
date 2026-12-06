@@ -402,7 +402,6 @@ describe("update", () => {
 			from: "old-address",
 			to: "new-address",
 		});
-		// An address set by hand is the owner's choice; going public later keeps it.
 		expect(update.set).toHaveBeenCalledWith({ slug: "new-address", slugChosen: true });
 	});
 
@@ -410,7 +409,6 @@ describe("update", () => {
 		const { update, deleteWhere } = updateHarness({ slug: "alexandru-stefan-iordanescu-80" });
 		await resumeService.update({ id: "r1", userId: "u1", isPublic: true });
 		expect(update.set).toHaveBeenCalledWith({ slug: "k3v9x2m7qa4p", slugChosen: false, isPublic: true });
-		// Old redirects to it go too, or a guessable address would still find it.
 		expect(deleteWhere).toHaveBeenCalled();
 		expect(recordSlugChangeMock).not.toHaveBeenCalled();
 	});

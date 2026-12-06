@@ -648,7 +648,6 @@ export const resumeService = {
 			...shareColumns,
 			passwordHash: schema.resume.password,
 			hasPassword: sql<boolean>`${schema.resume.password} IS NOT NULL`,
-			// The current username, so a link with an old one can move to the current address.
 			username: schema.user.username,
 		});
 
@@ -673,7 +672,6 @@ export const resumeService = {
 			await countVisit({ kind: "view", resumeId: resume.id, trustedClient: input.trustedClient });
 
 		const current = { ...resume, data: parseStoredResumeData(resume.data) };
-		// The current username, so a link with an old one can move to the current address.
 		return {
 			...toSharedResumeResponse(redactResumeForViewer(current, isOwner(current, viewer)), resume.hasPassword),
 			username: resume.username,
@@ -690,7 +688,6 @@ export const resumeService = {
 		locale?: Locale;
 		data?: ResumeData;
 		aiOperationIds?: string[];
-		/** The resume's own page length, copied from the source when duplicating; null uses the account's. */
 		resumePages?: number | null;
 		/** The first version in History: "created", or "import" for an imported document. */
 		origin?: "created" | "import";
@@ -708,7 +705,6 @@ export const resumeService = {
 		}
 
 		try {
-			// A random address, since one made from the name could be guessed (fork). It never follows the name.
 			const slug = input.slug ?? (await findFreeRandomSlug(db, input.userId));
 			await db.transaction(async (tx) => {
 				if (input.aiOperationIds?.length) await lockUser(tx, input.userId);
@@ -776,11 +772,9 @@ export const resumeService = {
 		data?: ResumeData;
 		aiOperationIds?: string[];
 		isPublic?: boolean;
-		/** A fresh random address; the old one, and any it redirected from, stop working at once. */
 		randomSlug?: boolean;
 		showDownloadButtons?: boolean;
 		allowWordDownload?: boolean;
-		/** The resume's own page length; null hands it back to the account's setting. Omitted leaves it alone. */
 		resumePages?: number | null;
 		showInSearchEngines?: boolean;
 		hideContactDetails?: boolean;
@@ -824,9 +818,6 @@ export const resumeService = {
 						proposalSafety: input.proposalSafety,
 					});
 
-				// Going public with an address made from a name (not one the owner set) gets a random one, since a name and
-				// a number are easy to guess; so does asking for a fresh one. Neither leaves a redirect, or the old address
-				// would still work.
 				const reroll =
 					input.randomSlug === true ||
 					(input.isPublic === true &&
@@ -875,7 +866,6 @@ export const resumeService = {
 				const nextName = input.name ?? followedName;
 				if (nextName !== undefined && nextName !== existing.name && input.slug === undefined)
 					await followNameWithSlug(tx, { userId: input.userId, resumeId: input.id, name: nextName });
-				// Nothing becomes primary by itself (fork): the short link opens a resume only when the owner picks it.
 				const updateData: Partial<typeof schema.resume.$inferSelect> = {
 					...(input.proposalApplications && Object.keys(input.proposalApplications).length
 						? { updatedAt: new Date() }

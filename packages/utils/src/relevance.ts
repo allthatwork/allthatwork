@@ -1,14 +1,8 @@
-/**
- * Keyword relevance (BM25) for ordering Knowledge against a posting or a question, with no model call. Matches words,
- * not meaning: callers rank with it and keep what doesn't match, so a fact worded differently still has a place.
- */
-
 const K1 = 1.2;
 const B = 0.75;
 /** Saturates repeats in the query, so a term a posting names five times counts more than once, not five times. */
 const K3 = 1.2;
 
-// Common English words, plus posting filler that says nothing about the work itself.
 const STOPWORDS = new Set(
 	`a about above after again against all also am an and any are as at be because been before being below between both
 	but by can could did do does doing down during each etc few for from further had has have having he her here hers him
@@ -30,7 +24,6 @@ export function stem(word: string) {
 		return true;
 	};
 	if (!cut("ies", "y") && !cut("sses", "ss") && !/(ss|us|is)$/.test(w)) cut("s");
-	// The first derivational suffix that applies, then a trailing "e", so "migrate" meets "migration".
 	for (const [suffix, replacement] of [["ation", "at"], ["ment"], ["ing"], ["ed"], ["ly"]] as const)
 		if (cut(suffix, replacement)) break;
 	cut("e");

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { ratchet } from "./ratchet";
 import { isTestFile, lineAt, read, sourceFiles, walk } from "./source";
 
-/** The server's AI paths: what builds prompts, calls models or tools, and caps what goes in or comes out. */
 const aiFolders = [
 	"packages/ai/src",
 	"packages/api/src/features/ai",
@@ -19,10 +18,8 @@ const aiFiles = [
 	"packages/api/src/features/cover-letters/draft.ts",
 ];
 
-/** A `limits.ts` beside a feature holds the numbers that stay fixed on purpose, each with its reason. */
 const isLimitsModule = (path: string) => path.endsWith("/limits.ts");
 
-/** Numbers other than 0 and 1 in code, leaving out types and index access like `parts[2]`. */
 export function fixedNumbers(path: string, source: string): string[] {
 	const found: string[] = [];
 	walk(path, source, (node, ancestors) => {
