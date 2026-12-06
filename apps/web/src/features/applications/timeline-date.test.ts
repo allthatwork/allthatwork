@@ -38,6 +38,19 @@ describe("Edit date on a timeline entry", () => {
 		expect(timelineEditDate(evening, "2026-12-04", LA)).toBe("2026-12-05");
 	});
 
+	it.each([
+		// 23:30 PST on Saturday 7 March, moved past the change to summer time.
+		["2026-03-08T07:30:00Z", "2026-03-09"],
+		// 00:30 PDT on Tuesday 10 March, moved back before it.
+		["2026-03-10T07:30:00Z", "2026-03-07"],
+	])("lands %s on the picked day %s across a daylight saving change", (at, picked) => {
+		const entry = stage(at);
+		const sent = timelineEditDate(entry, picked, LA);
+		// The server keeps the UTC time and takes the sent UTC date.
+		const stored = new Date(`${sent}T${new Date(at).toISOString().slice(11)}`);
+		expect(timelineDay({ ...entry, at: stored }, LA)).toBe(picked);
+	});
+
 	it("sends a whole day as picked", () => {
 		expect(timelineEditDate(stage("2026-12-05T12:00:00Z"), "2026-12-01", LA)).toBe("2026-12-01");
 	});
