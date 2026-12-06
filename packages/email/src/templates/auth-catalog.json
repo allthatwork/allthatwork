@@ -1069,7 +1069,7 @@
 		"We received a request to reset your {appName} password.": "Am primit o cerere de resetare a parolei {appName}.",
 		"The link works for 1 hour. Resetting signs you out on every device and removes your passkeys, API keys and connected apps. If you didn't ask for this, ignore this email; your password stays the same.": "Linkul este valabil 1 oră. Resetarea vă deconectează de pe toate dispozitivele și elimină cheile de acces, cheile API și aplicațiile conectate. Dacă nu ați cerut acest lucru, ignorați acest e-mail; parola rămâne aceeași.",
 		"Create new password": "Creați o parolă nouă",
-		"For security, only use links from emails sent by {appName}.": "For security, only use links from emails sent by {appName}.",
+		"For security, only use links from emails sent by {appName}.": "Pentru siguranță, folosiți doar linkurile din e-mailurile trimise de {appName}.",
 		"Verify your email": "Verificați-vă e-mailul",
 		"Verify your email for {appName}": "Verificați-vă e-mailul pentru {appName}",
 		"Confirm this is your email address for {appName}. The link works for 1 hour.": "Confirmați că aceasta este adresa dvs. de e-mail pentru {appName}. Linkul este valabil 1 oră.",

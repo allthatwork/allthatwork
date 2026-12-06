@@ -39,6 +39,7 @@
 		"db:studio": "dotenvx run --ignore=MISSING_ENV_FILE -f .env.local -- turbo run db:studio --filter=@reactive-resume/db",
 		"lingui:extract": "turbo run lingui:extract --filter=web && pnpm --filter @reactive-resume/tooling locales:english && pnpm pdf:translations",
 		"locales:diff": "node tooling/locales/catalog-diff.mjs",
+		"locales:translate": "pnpm --filter @reactive-resume/tooling locales:translate",
 		"dev": "dotenvx run --ignore=MISSING_ENV_FILE -f .env.local -- turbo run dev",
 		"dev:web": "dotenvx run --ignore=MISSING_ENV_FILE -f .env.local -- turbo run dev --filter=web",
 		"dev:mobile": "pnpm --filter mobile start",

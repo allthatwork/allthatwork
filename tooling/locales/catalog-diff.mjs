@@ -15,7 +15,7 @@ const TAG = /<\/?\d+\s*\/?>/y;
  * ICU arguments and numbered tags of a message, mapped to the innermost plural form they occur in (`<argument>:<key>`,
  * "" = outside any plural), plus each plural argument's forms. Honors ICU apostrophe quoting, so `'{name}'` is literal.
  */
-function signature(text) {
+export function signature(text) {
 	const tokens = new Map();
 	const plurals = new Map();
 	const selects = new Set();

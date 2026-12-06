@@ -9,6 +9,7 @@
 		"typecheck": "tsrs --noEmit",
 		"pdf:translations": "tsx locales/generate.ts",
 		"locales:english": "tsx locales/english.ts",
+		"locales:translate": "tsx locales/translate.ts",
 		"icons:pdf": "tsx icons/phosphor-pdf.ts",
 		"capture:build": "node capture/build.mjs"
 	},
