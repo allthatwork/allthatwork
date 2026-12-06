@@ -114,3 +114,29 @@ it("keeps a day picked by hand on that day, stored at noon UTC, in the Pacific t
 	show(<Activity application={application} onOpenInterview={vi.fn()} />);
 	expect(screen.getByText("Sat 5 Dec", { exact: true })).toBeVisible();
 });
+
+it("shows a day picked by hand on that day on the board and in the timeline, east of the date line too", () => {
+	// Applied and closed on 6 December, picked by hand and stored at noon UTC: 02:00 on 7 December in Kiritimati.
+	account.timeZone = "Pacific/Kiritimati";
+	const day = new Date("2026-12-06T12:00:00Z");
+	const application = {
+		...savedInTheEvening(),
+		status: "closed",
+		appliedAt: day,
+		activity: [
+			{ id: "applied", type: "stage", stage: "applied", at: day },
+			{ id: "closed", type: "stage", stage: "closed", at: day },
+		],
+	} as Application;
+	const { container } = show(
+		<>
+			<ApplicationCard application={application} />
+			<Activity application={application} onOpenInterview={vi.fn()} />
+		</>,
+	);
+	const card = container.querySelector<HTMLElement>("[data-application-id]");
+	if (!card) throw new Error("Missing the board card");
+	expect(within(card).getByText("Applied 6 Dec · closed 6 Dec")).toBeVisible();
+	expect(within(screen.getByRole("list")).getAllByText("Sun 6 Dec", { exact: true })).toHaveLength(2);
+	expect(container.textContent).not.toContain("7 Dec");
+});

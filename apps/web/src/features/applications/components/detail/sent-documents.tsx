@@ -88,7 +88,7 @@ export function SentDocuments({ application, disabled, variant = "detail" }: Sen
 	const resume = documents?.find((document) => document.type === "resume" && document.id === application.resumeId);
 	const letter = documents?.find((document) => document.type === "letter" && document.id === application.coverLetterId);
 	const sentAt = applicationSentAt(application);
-	const date = sentAt ? time.date(sentAt) : "—";
+	const date = sentAt ? time.recordedDate(sentAt) : "—";
 
 	// The New dialog can start from an owned earlier letter; the server fills the recipient from this application.
 	const writeLetter = () =>

@@ -29,7 +29,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { showInterviewCancellation } from "../../calendar";
 import { dayKey, interviewKindOf, interviewTypeLabel } from "../../interviews";
 import { getCategoryLane, getLaneLabel, isCurrentLaneEvent } from "../../lanes";
-import { timelineDay, timelineEditDate, timelineZone } from "../../timeline-date";
+import { timelineZone } from "../../timeline-date";
 import { useInvalidateApplications } from "../../use-application-actions";
 import { useApplicationLanes } from "../../use-application-lanes";
 import { DateColumn } from "@/components/calm/list-row";
@@ -42,9 +42,11 @@ import { orpc } from "@/libs/orpc/client";
 const byNewest = (a: ApplicationTimelineEntry, b: ApplicationTimelineEntry) =>
 	new Date(b.at).getTime() - new Date(a.at).getTime();
 
-/** The entry's day as the timeline shows it, for the Edit date field. */
-const dateInputValue = (entry: ApplicationTimelineEntry, timeZone: string) =>
-	Number.isNaN(new Date(entry.at).getTime()) ? "" : timelineDay(entry, timeZone);
+// Edit date sends the entry's UTC date, which the server replaces while keeping its UTC time.
+const dateInputValue = (value: Date | string) => {
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+};
 
 type ActivityProps = {
 	application: Application;
@@ -274,7 +276,7 @@ export function Activity({
 														setEditing({
 															entry,
 															field: "note",
-															date: dateInputValue(entry, timeZone),
+															date: dateInputValue(entry.at),
 															text: entry.text,
 														})
 													}
@@ -288,7 +290,7 @@ export function Activity({
 													setEditing({
 														entry,
 														field: "date",
-														date: entry.type === "stage" && entry.dateUnknown ? "" : dateInputValue(entry, timeZone),
+														date: entry.type === "stage" && entry.dateUnknown ? "" : dateInputValue(entry.at),
 														text: entry.type === "note" ? entry.text : "",
 													})
 												}
@@ -362,7 +364,7 @@ export function Activity({
 								updateEntry.mutate({
 									id: application.id,
 									entryId: editing.entry.id,
-									date: timelineEditDate(editing.entry, editing.date, timeZone),
+									date: editing.date,
 									...(editing.field === "note" && editing.text.trim() ? { text: editing.text.trim() } : {}),
 								});
 							}}

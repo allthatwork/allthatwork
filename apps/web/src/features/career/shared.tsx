@@ -17,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/com
 import { cn } from "@reactive-resume/utils/style";
 import { pendingCommits } from "./pending-commits";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
+import { recordedZone } from "@/features/applications/timeline-date";
 import { deviceTimeZone } from "@/features/settings/use-save-timezone";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { getOrpcErrorMessage } from "@/libs/error-message";
@@ -74,6 +75,9 @@ export function useCareerTime() {
 		day: (value: Date | string) => format(value, { weekday: "short", day: "numeric", month: "short" }),
 		/** "25 Sep" */
 		date: (value: Date | string) => format(value, { day: "numeric", month: "short" }),
+		/** "25 Sep" for a recorded day (a stage date, when it was applied, sent or closed): a day picked by hand keeps its day. */
+		recordedDate: (value: Date | string) =>
+			format(value, { day: "numeric", month: "short", timeZone: recordedZone(value, timeZone) }),
 		/** "17:58" ("17:58 UTC" when the account's timezone isn't this device's) */
 		time: clock,
 		/** "17:58" with no zone, where space is short and the zone is said once nearby. */
