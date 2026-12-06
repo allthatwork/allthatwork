@@ -241,7 +241,6 @@ export function useDefaultProvider() {
 const generateKey = (applicationId: string | null, scope?: string) =>
 	scope === undefined ? ["career-generate", applicationId] : ["career-generate", applicationId, scope];
 
-/** A drafted answer waiting for Use or Dismiss. The server doesn't save drafts, so it lives here, per question. */
 export const answerProposalKey = (applicationId: string, answerId: string) => [
 	"career-answer-proposal",
 	applicationId,

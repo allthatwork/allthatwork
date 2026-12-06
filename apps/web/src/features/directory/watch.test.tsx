@@ -32,7 +32,6 @@ vi.mock("@reactive-resume/ui/components/toast", () => ({
 	},
 }));
 vi.mock("@tanstack/react-router", () => ({
-	// A stand-in for the router's Link: the click is what's checked.
 	Link: ({ children, className }: { children: ReactNode; className?: string }) => (
 		<a
 			href="/dashboard/directory"
@@ -98,14 +97,12 @@ function renderRow(row: Company) {
 	return screen.getByRole("checkbox", { name: `Watch ${row.name}` });
 }
 const cached = () => (queryClient.getQueryData(["directory", "companies"]) as Company[])[0];
-/** Moves a mouse onto an element, as a tooltip's trigger expects. */
 function hover(element: HTMLElement) {
 	fireEvent.pointerEnter(element, { pointerType: "mouse" });
 	fireEvent.pointerMove(element, { pointerType: "mouse" });
 	fireEvent.mouseEnter(element);
 	fireEvent.mouseMove(element);
 }
-/** The desktop Jobs ↗ button, a link to assistive tech (the phone line has its own link). */
 const jobsButtons = () => screen.getAllByRole("link", { name: "Jobs ↗" });
 
 beforeEach(() => {
@@ -217,7 +214,6 @@ describe("CompanyRow", () => {
 			source: "posting",
 		});
 		await waitFor(() => expect(cached()?.jobs.watching).toHaveLength(1));
-		// Until the refresh brings the new watch's id, it can't be unticked.
 		expect(cached()?.jobs.watching[0]?.id).toBe("");
 		expect(api.toasts.at(-1)).toMatchObject({
 			title: "Watching Heliotrope",
@@ -231,7 +227,6 @@ describe("CompanyRow", () => {
 	it("keeps the ticked box when a refetch was in flight", async () => {
 		const row = company({ jobs: { watching: [], found: { ...FOUND, jobCount: 38 } } });
 		const box = renderRow(row);
-		// A slow refetch of the list (as right after the page loads), cancelled by ticking.
 		void queryClient
 			.fetchQuery({
 				queryKey: ["directory", "companies"],

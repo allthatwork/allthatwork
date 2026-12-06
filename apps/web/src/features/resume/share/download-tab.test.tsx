@@ -30,7 +30,6 @@ vi.mock("@/features/resume/export/use-resume-export", () => ({
 	sanitizeFileName: (value: string) => value,
 }));
 
-// The fork strips upstream's community and donation asks: a finished download shows neither.
 it("downloads without a Discord invite or donation ask, and falls back to PDF after a failure", async () => {
 	i18n.load("en", {});
 	i18n.activate("en");

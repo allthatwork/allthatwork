@@ -23,7 +23,6 @@ vi.mock("../ai-providers/service", () => ({
 		authorize: service.authorize,
 	},
 }));
-// Settings → AI limits: the defaults, as for an account that never changed them.
 vi.mock("../career/service", async () => ({
 	careerService: { aiLimits: async () => (await import("@reactive-resume/schema/career")).aiLimitsSchema.parse({}) },
 }));
@@ -101,7 +100,6 @@ describe("AI task routing", () => {
 		});
 		await api.improve({ aiProviderId: "provider-1", line: "Did the thing", action: "verb" });
 
-		// The second argument carries the user's AI limits (time limit, retries).
 		expect(service.parsePdf.mock.lastCall?.[0]).toMatchObject({ model: "fast-model" });
 		expect(service.improveLine.mock.lastCall?.[0]).toMatchObject({ model: "fast-model" });
 	});

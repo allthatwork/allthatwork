@@ -67,7 +67,6 @@ describe("Ashby", () => {
 			postedAt: new Date("2026-03-04T02:08:44.483+00:00"),
 		});
 		expect(postings[0]?.description.length).toBeGreaterThan(50);
-		// Equity is not base pay; a posting without compensation posts none.
 		expect(postings[1]?.pay).toEqual([]);
 	});
 

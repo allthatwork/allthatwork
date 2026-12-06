@@ -514,7 +514,6 @@ function OverflowChip({ authored: authoredPages, target, spills, pageCount }: Ov
 	const first = spills[0];
 	const lines = first?.lines;
 	const next = authoredPages + 1;
-	// Fit aims at the account's resume length when that's more; named for the translated message ids.
 	const authored = target;
 	const data = useResumeData();
 	const pageMap = useEditorStore((state) => state.rendered.pageMap);

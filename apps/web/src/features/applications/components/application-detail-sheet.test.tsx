@@ -25,7 +25,6 @@ vi.mock("@/libs/orpc/client", () => {
 				getById: endpoint("getById"),
 				list: endpoint("list"),
 				listSummary: endpoint("listSummary"),
-				// No lanes saved: the six standard stages, written as `status`.
 				lanes: { get: endpoint("lanes") },
 				stats: endpoint("stats"),
 				tags: endpoint("tags"),
@@ -45,7 +44,6 @@ vi.mock("@/libs/orpc/client", () => {
 		},
 	};
 });
-// The sections below the header have their own tests; this one is about the stage controls.
 vi.mock("./detail/activity", () => ({ Activity: () => null }));
 vi.mock("./detail/assessments", () => ({ SearchSection: () => null, TargetingSection: () => null }));
 vi.mock("./detail/next-step-card", () => ({ NextStepCard: () => null }));
@@ -156,7 +154,6 @@ it("marks a Saved job applied in one click, without a dialog", async () => {
 	await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
 	expect(api.update.mock.calls[0]?.[0]).toEqual({ id: saved.id, status: "applied" });
 	expect(screen.queryByRole("dialog", { name: "Mark as applied" })).toBeNull();
-	// The answers it saved show in the workspace without waiting for the cache to go stale.
 	await waitFor(() => expect(vi.mocked(clients[0]?.invalidateQueries)).toHaveBeenCalledWith({ queryKey: ["career"] }));
 	expect(screen.queryByText("Confirm applied")).toBeNull();
 });

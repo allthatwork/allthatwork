@@ -112,7 +112,6 @@ describe("Knowledge budget", () => {
 		expect(screen.getByText(/The Coach shares up to 5 of 1 facts/)).toBeTruthy();
 		expect(screen.queryByText(/Over budget/)).toBeNull();
 		expect(await screen.findByText(/claude-small reads up to 8,000 tokens \(from models.dev\)/)).toBeTruthy();
-		// 2,000 + 2,000 + 40,000 characters is about 11,000 tokens, more than 8,000.
 		expect(screen.getByText(/larger than this model's context window/)).toBeTruthy();
 	});
 

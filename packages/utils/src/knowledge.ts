@@ -1,10 +1,5 @@
 import { terms } from "./relevance";
 
-/**
- * Knowledge rules the API and the web app must agree on: how a fact or story is written into an application action,
- * when a story still holds, and how much of the AI limits the switched-on Knowledge uses.
- */
-
 type FactShape = { id: string; text: string; category: string };
 type Revision = { text: string; at: string };
 type StoryData = {
@@ -99,10 +94,8 @@ export function knowledgeBudget(input: {
 }) {
 	const factChars = input.facts.reduce((sum, fact) => sum + factPromptChars(fact), 0);
 	const storyChars = input.stories.reduce((sum, story) => sum + storyPromptChars(story), 0);
-	// The largest prompt an action can send: each budget filled, plus the rest of its context.
 	const contextChars = actionContextChars(input.limits);
 	const actionChars = input.limits.actionFactChars + input.limits.actionStoryChars + contextChars;
-	// What an action actually sends of this Knowledge: all of it, or as much as the budgets hold.
 	const usedChars =
 		Math.min(factChars, input.limits.actionFactChars) +
 		Math.min(storyChars, input.limits.actionStoryChars) +
@@ -210,7 +203,6 @@ export function findDuplicates<T extends DuplicateFact>(facts: readonly T[]) {
 	}
 	const exact: T[][] = [];
 	for (const cluster of byText.values()) {
-		// Split by scope: copies private to two different applications don't reach each other.
 		const shared = cluster.filter((fact) => fact.applicationId === null);
 		const scopes = new Map<string, T[]>();
 		for (const fact of cluster)
@@ -295,7 +287,6 @@ export function storyIssues(
 		if (!reachesAi(fact, rules))
 			return [{ factId, reason: isPrivateGroup(fact.group, rules.privateGroups) ? "private" : "off" }];
 		if (textChangedAt(fact) <= saved) return [];
-		// Its text when the story was saved: the earliest correction made after that holds it.
 		const before = fact.revisions.find((revision) => new Date(revision.at) > saved)?.text ?? "";
 		return [{ factId, reason: "corrected", before, after: fact.text }];
 	});

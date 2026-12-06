@@ -136,7 +136,6 @@ export function getNextStep(
 		.sort((a, b) => a.at.getTime() - b.at.getTime())[0];
 	if (upcoming) return { kind: "interview", ...upcoming };
 
-	// A closing posting comes before a follow-up that isn't due yet; a due one keeps its place.
 	const closing = closingSoon(application, now, timeZone);
 	if (application.followUpAt) {
 		const at = followUpInstant(application, timeZone) ?? new Date(application.followUpAt);
@@ -207,7 +206,6 @@ export function needsAttention(step: NextStep, now = new Date()): boolean {
 		case "follow-up":
 			return step.at.getTime() - now.getTime() <= DAY_MS;
 		case "closing":
-			// Only made inside the closing-soon days; once the deadline passes it no longer needs anything.
 			return step.at.getTime() >= now.getTime();
 		case "no-reply":
 		case "offer":

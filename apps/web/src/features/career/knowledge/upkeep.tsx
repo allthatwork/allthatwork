@@ -19,7 +19,6 @@ import { client, orpc } from "@/libs/orpc/client";
 type Duplicates = RouterOutput["career"]["duplicates"];
 type DuplicateFact = Duplicates["facts"][number];
 
-/** A flat row of the upkeep lists: a hairline under each one, none under the last. */
 const rowClassName = "flex flex-col gap-2.5 border-b border-line py-4 last:border-b-0";
 
 const DISMISSED_KEY = "curate:not-duplicates";
@@ -31,7 +30,6 @@ const readDismissed = () => {
 	}
 };
 
-/** Every query a merge or cleanup changes. */
 function useRefreshKnowledge() {
 	const queryClient = useQueryClient();
 	return () => {
@@ -46,7 +44,6 @@ function useRefreshKnowledge() {
 	};
 }
 
-/** Curate: copies of shared facts in applications, and facts that say the same thing twice. */
 export function DuplicatesCard() {
 	const id = useId();
 	const refresh = useRefreshKnowledge();
@@ -75,7 +72,6 @@ export function DuplicatesCard() {
 
 	if (!query.data) return query.isError ? <CareerLoadError onRetry={() => void query.refetch()} /> : <CareerLoading />;
 	const facts = new Map(query.data.facts.map((fact) => [fact.id, fact]));
-	// Copies private to an application of a shared fact: one click folds them into the shared one.
 	const copies = query.data.exact.flatMap((set) =>
 		facts.get(set.keep)?.applicationId === null
 			? set.copies.filter((factId) => facts.get(factId)?.applicationId !== null)
@@ -93,9 +89,7 @@ export function DuplicatesCard() {
 		setDismissed(next);
 		try {
 			localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next]));
-		} catch {
-			// Without storage the pair is only hidden until the page reloads.
-		}
+		} catch {}
 	};
 	const busy = clean.isPending || merge.isPending;
 
@@ -167,10 +161,8 @@ export function DuplicatesCard() {
 					const key = pair.factIds.join(":");
 					if (!left || !right) return null;
 					const percent = Math.round(pair.similarity * 100);
-					// Keeping a job's own fact over a shared one makes it shared, as the server does, so no job loses it.
 					const becomesShared = (keep: DuplicateFact, other: DuplicateFact) =>
 						keep.applicationId !== null && keep.applicationId !== other.applicationId;
-					// The note row is shared by both sides; without a note on either, it isn't there to add space.
 					const noted = becomesShared(left, right) || becomesShared(right, left);
 					return (
 						<div key={key} className={rowClassName}>
@@ -179,7 +171,6 @@ export function DuplicatesCard() {
 									? t`The longer one says almost everything the shorter one does · ${percent}%`
 									: t`Nearly the same words · ${percent}%`}
 							</p>
-							{/* Both sides share the rows (text, button, note), so the buttons line up whichever side has a note. */}
 							<div className="grid gap-y-4 sm:grid-cols-2">
 								{[
 									[left, right],
@@ -261,10 +252,6 @@ function FactQuote({ fact }: FactQuoteProps) {
 
 type ClampedTextProps = { text: string };
 
-/**
- * A fact's text cut at four lines, so a pair of long facts doesn't make the page very tall. Show more opens it in
- * place; the button appears only when the text runs past four lines.
- */
 export function ClampedText({ text }: ClampedTextProps) {
 	const id = useId();
 	const ref = useRef<HTMLParagraphElement>(null);
@@ -273,7 +260,6 @@ export function ClampedText({ text }: ClampedTextProps) {
 
 	useLayoutEffect(() => {
 		const element = ref.current;
-		// Measured only while cut: open, the text has no limit to run past.
 		if (!element || open) return;
 		const measure = () => setLong(element.scrollHeight > element.clientHeight + 1);
 		measure();
@@ -305,7 +291,6 @@ export function ClampedText({ text }: ClampedTextProps) {
 
 const FACTS_INPUT = { applicationId: null, all: true };
 
-/** Curate: stories the AI can't use, why, and a one-step confirmation when a fact behind one was corrected. */
 export function StoriesCard() {
 	const id = useId();
 	const refresh = useRefreshKnowledge();

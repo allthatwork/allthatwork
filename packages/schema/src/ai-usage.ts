@@ -24,7 +24,6 @@ export const aiActionSchema = z.enum([
 	"career-chat",
 	"transcription",
 	"speech",
-	// Fork: Review Knowledge in Curate (career/review.ts).
 	"knowledge-review",
 ]);
 export type AiAction = z.infer<typeof aiActionSchema>;

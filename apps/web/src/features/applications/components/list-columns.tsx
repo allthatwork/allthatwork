@@ -16,16 +16,13 @@ export type CellContext = { application: ApplicationSummary; next: NextStepText;
 
 type ListColumnDefinition = {
 	label: () => string;
-	/** The sort its heading picks; none for the columns that don't sort. */
 	sort?: ApplicationSortKey;
-	/** Cells with their own controls: a click there doesn't open the row. */
 	interactive?: boolean;
 	cell: (context: CellContext) => ReactNode;
 };
 
 const blank = <span className="text-ink-3">—</span>;
 
-/** "Oct 25", with the year when it isn't this year's. */
 export function formatShortDate(value: Date | string, locale: string) {
 	const date = new Date(value);
 	const sameYear = date.getFullYear() === new Date().getFullYear();
@@ -51,7 +48,6 @@ const date = (value: Date | string | null, locale: string) =>
 		<span className="text-[13px] text-ink-2 tabular-nums">{formatShortDate(value, locale)}</span>
 	);
 
-/** Every column the List can show after Role: its heading, the sort its heading picks and its cell. */
 export const LIST_COLUMNS: Record<ListColumnId, ListColumnDefinition> = {
 	next: {
 		label: () => t`Next step`,

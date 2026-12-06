@@ -43,7 +43,6 @@ const BATCH = 200;
 const chunks = <T>(list: readonly T[], size = BATCH) =>
 	Array.from({ length: Math.ceil(list.length / size) }, (_, index) => list.slice(index * size, (index + 1) * size));
 
-/** What one area added and skipped, plus the new ids later areas need. */
 class Report {
 	ids: IdMaps = {};
 	added: Record<string, number> = {};
@@ -85,15 +84,12 @@ class Report {
 	}
 }
 
-// Text fields the API returns no longer than this. Anything longer fails the API's output check (a posting breaks the
-// whole applications list), so the import cuts them to fit and says so.
 const CAPPED_APPLICATION_FIELDS = {
 	jobDescription: MAX_APPLICATION_JOB_DESCRIPTION_CHARS,
 	searchNotes: MAX_APPLICATION_SEARCH_NOTES_CHARS,
 	targetingNotes: MAX_APPLICATION_TARGETING_NOTES_CHARS,
 } as const;
 
-/** The record with each capped text field cut to the API's limit, counting what was cut. */
 function capApplicationText<T extends Record<keyof typeof CAPPED_APPLICATION_FIELDS, string | null>>(
 	report: Report,
 	application: T,
@@ -110,7 +106,6 @@ function capApplicationText<T extends Record<keyof typeof CAPPED_APPLICATION_FIE
 	return capped;
 }
 
-/** Parses each record, counting the ones that can't be read. */
 function readAll<S extends z.ZodType>(report: Report, kind: string, schemaFor: S, list: readonly unknown[]) {
 	const read: z.infer<S>[] = [];
 	for (const item of list) {
@@ -134,10 +129,6 @@ const OWNED = {
 	thread: { table: schema.agentThread, id: schema.agentThread.id, userId: schema.agentThread.userId },
 } as const;
 
-/**
- * The id maps an earlier area returned, keeping only new ids this user owns: the client sends them back, so a map
- * must never let an import point at someone else's records.
- */
 async function verifiedIds(client: DbOrTx, userId: string, ids: IdMaps, kinds: readonly IdKind[]) {
 	const verified: IdMaps = {};
 	for (const kind of kinds) {
@@ -158,10 +149,6 @@ async function verifiedIds(client: DbOrTx, userId: string, ids: IdMaps, kinds: r
 	return verified;
 }
 
-/**
- * Drops fields the file didn't have, so the database fills in its defaults. Imported times are kept where the file had
- * them, which also keeps stories valid: a story is dropped when a fact behind it looks newer than the story.
- */
 function defined<T extends Record<string, unknown>>(value: T) {
 	return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as {
 		[K in keyof T]: Exclude<T[K], undefined>;
@@ -212,9 +199,7 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 					slug,
 					slugChosen: chosen,
 					tags: resume.tags,
-					// The resume's own page length; the record reader already turned an invalid one into null.
 					resumePages: resume.resumePages ?? null,
-					// Nothing goes public by surprise: the report lists these so they can be shared again.
 					isPublic: false,
 					showDownloadButtons: resume.showDownloadButtons,
 					isLocked: resume.isLocked,
@@ -248,7 +233,6 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 						recipientCompany: letter.recipientCompany,
 						letterDate: letter.letterDate,
 						sourceResumeId,
-						// Linked to its application once Applications are in (see importApplications).
 						sourceApplicationId: null,
 						senderLinked: sourceResumeId ? letter.senderLinked : false,
 						designLinked: sourceResumeId ? letter.designLinked : false,
@@ -266,7 +250,6 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 		}
 	});
 
-	// Like a resume delete: generated files go once the rows are gone (best effort).
 	if (removed.length > 0) {
 		const storage = getStorageService();
 		await Promise.allSettled(
@@ -406,7 +389,6 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 	return report.result();
 }
 
-/** " (2)", " (3)"… after a name the account already has (ignoring case), kept within the name limit. */
 export function freeViewName(name: string, taken: ReadonlySet<string>): string {
 	if (!taken.has(name.toLocaleLowerCase())) return name;
 	for (let n = 2; ; n++) {
@@ -416,10 +398,6 @@ export function freeViewName(name: string, taken: ReadonlySet<string>): string {
 	}
 }
 
-/**
- * Saved views come in after the account's own, in the archive's order. A name the account has gets " (2)"; the
- * imported default stays the default only when the account has none; views past the limit of 50 are skipped.
- */
 async function importApplicationViews(
 	tx: DbOrTx,
 	userId: string,
@@ -440,7 +418,6 @@ async function importApplicationViews(
 	let position = existing.reduce((last, view) => Math.max(last, view.position), -1) + 1;
 	const room = Math.max(0, APPLICATION_VIEWS_MAX - existing.length);
 
-	// The export lists them in menu order.
 	const rows = views.slice(0, room).map((view) => {
 		const name = freeViewName(view.name, taken);
 		taken.add(name.toLocaleLowerCase());
@@ -471,7 +448,6 @@ async function importApplications(userId: string, input: AreaInput<"applications
 
 	await db.transaction(async (tx) => {
 		await lockUser(tx, userId);
-		// Everything tied to an application goes with it (facts, stories, saved items, conversations...).
 		if (input.mode === "replace") {
 			await tx.delete(schema.application).where(eq(schema.application.userId, userId));
 			await tx.delete(schema.applicationView).where(eq(schema.applicationView.userId, userId));
@@ -505,14 +481,12 @@ async function importApplications(userId: string, input: AreaInput<"applications
 				userId,
 				resumeId: resumeId ? (known.get(resumeId) ?? null) : null,
 				coverLetterId: coverLetterId ? (known.get(coverLetterId) ?? null) : null,
-				// Sent versions aren't in the export, so nothing points at one.
 				sentResumeVersionId: null,
 				sentCoverLetterVersionId: null,
 			});
 		});
 		for (const part of chunks(rows)) {
 			const inserted = await tx.insert(schema.application).values(part).returning();
-			// Trashed applications stay out of the Directory, like everywhere else, until they're restored.
 			for (const row of inserted) if (!row.trashedAt) await linkApplicationDirectory(tx, row);
 		}
 		report.add("applications", rows.length);
@@ -524,7 +498,6 @@ async function importApplications(userId: string, input: AreaInput<"applications
 				report.skip("workspaces", "unlinked");
 				return [];
 			}
-			// Facts and saved items it names are rewritten when Knowledge comes in.
 			return [defined({ applicationId, userId, data: workspace.data, updatedAt: workspace.updatedAt })];
 		});
 		for (const part of chunks(workspaceRows)) await tx.insert(schema.careerWorkspace).values(part);
@@ -569,7 +542,6 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 		const verified = await verifiedIds(tx, userId, input.ids, ["resume", "letter", "application"]);
 		const applications = flattenIds({ application: verified.application ?? {} });
 		const documents = flattenIds({ resume: verified.resume ?? {}, letter: verified.letter ?? {} });
-		/** The new application, null for a shared record, or undefined when its application wasn't imported. */
 		const scope = (kind: string, applicationId: string | null) => {
 			if (!applicationId) return null;
 			const mapped = applications.get(applicationId);
@@ -577,8 +549,6 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 			return mapped;
 		};
 
-		// Facts: one the account already has (same source and quote) is skipped, and records that named it use the
-		// existing one.
 		const factRows = facts.flatMap(({ id: oldId, applicationId, source, ...fact }) => {
 			const scoped = scope("facts", applicationId);
 			if (scoped === undefined) return [];
@@ -631,7 +601,6 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 			report.skip("facts", "exists", part.length - inserted.size);
 		}
 
-		// Groups merge by path: a group the account already has keeps its own settings.
 		for (const part of chunks(groups)) {
 			const added = await tx
 				.insert(schema.careerFactGroup)
@@ -701,7 +670,6 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 					applicationId: scoped,
 					data: remapIds(data, linked),
 					evidence: { factIds: mapIdList(evidence.factIds, linked), storyIds: mapIdList(evidence.storyIds, linked) },
-					// Its scheduled job isn't imported.
 					jobId: null,
 				}),
 			];
@@ -709,7 +677,6 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 		for (const part of chunks(artifactRows)) await tx.insert(schema.careerArtifact).values(part);
 		report.add("artifacts", artifactRows.length);
 
-		// The imported applications' workspaces name facts and saved items by their old ids.
 		const newApplications = [...applications.values()];
 		if (newApplications.length > 0 && (factIds.size > 0 || artifactRows.length > 0)) {
 			const all = flattenIds({ ...report.ids });
@@ -746,7 +713,6 @@ async function importJobSearch(userId: string, input: AreaInput<"jobSearch">) {
 		}
 		const applications = flattenIds(await verifiedIds(tx, userId, input.ids, ["application"]));
 
-		// A posting the account already found is skipped (one per address).
 		for (const part of chunks(opportunities)) {
 			const added = await tx
 				.insert(schema.careerOpportunity)
@@ -765,7 +731,6 @@ async function importJobSearch(userId: string, input: AreaInput<"jobSearch">) {
 			report.skip("opportunities", "exists", part.length - added.length);
 		}
 
-		// Switched off, so an import never starts AI work by itself; the user turns them back on.
 		const scheduleRows = schedules.flatMap(({ id: oldId, applicationId, ...schedule }) => {
 			const mapped = applicationId ? applications.get(applicationId) : null;
 			if (mapped === undefined) {
@@ -792,7 +757,6 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 	await db.transaction(async (tx) => {
 		await lockUser(tx, userId);
 		if (input.mode === "replace") {
-			// Deleted the way Coach deletes a conversation: marked deleted, its attachments removed.
 			removed = (
 				await tx
 					.update(schema.agentThread)
@@ -824,7 +788,6 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 					sourceResumeId: relink(thread.sourceResumeId),
 					workingResumeId: relink(thread.workingResumeId),
 					coverLetterId: relink(thread.coverLetterId),
-					// Conversations continue with the account's own provider.
 					aiProviderId: null,
 				}),
 			];
@@ -836,7 +799,6 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 		const messageRows = messages.flatMap(({ threadId, ...message }) => {
 			const mapped = threadIds.get(threadId);
 			if (!mapped) return [];
-			// A reply that was still being written when the export was taken can't resume here.
 			const status = message.status === "completed" || message.status === "error" ? message.status : "completed";
 			return [defined({ ...message, status, threadId: mapped, userId })];
 		});
@@ -900,7 +862,6 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 const total = (rows: Array<{ value: number }>) => rows[0]?.value ?? 0;
 
 export const accountImportService = {
-	/** What the account has now, for the confirmation before an area is replaced. */
 	preview: async (userId: string): Promise<z.infer<typeof accountImportDto.preview.output>> => {
 		const owned = (column: Parameters<typeof eq>[0]) => eq(column, userId);
 		const [resumes, locked, letters, applications, facts, scopedFacts, stories, scopedStories, groups] =

@@ -59,7 +59,6 @@ suite("A posting's deadline on an application", () => {
 		const later = new Date("2026-12-15T17:00:00.000Z");
 		await applications.update({ id: id, userId, closesAt: later });
 		expect((await applications.getById({ id: id, userId })).closesAt).toEqual(later);
-		// An update that leaves it out keeps it.
 		await applications.update({ id: id, userId, salary: "$200k" });
 		expect((await applications.getById({ id: id, userId })).closesAt).toEqual(later);
 		await applications.update({ id: id, userId, closesAt: null });

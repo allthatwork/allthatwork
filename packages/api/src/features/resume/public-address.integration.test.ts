@@ -17,7 +17,6 @@ vi.mock("@reactive-resume/db/client", () => ({
 
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
 
-// Real PostgreSQL, opt-in only, in a schema of its own built from the shipped migrations.
 describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 	let service: typeof import("./service").resumeService;
 	let loadPublicWebPage: typeof import("./web-page").loadPublicWebPage;
@@ -88,7 +87,6 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 
 	it("swaps a name-made address for a random one on going public, leaving nothing that finds it", async () => {
 		const id = await create("Old resume");
-		// A resume from before random addresses, renamed once, with its older address still redirecting.
 		await getDb().update(tables.resume).set({ slug: "alexandru-stefan-iordanescu-80" }).where(eq(tables.resume.id, id));
 		await getDb()
 			.insert(tables.resumeSlugRedirect)
@@ -105,7 +103,6 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 		for (const old of ["alexandru-stefan-iordanescu-80", "alexandru-stefan-iordanescu-79"])
 			await expect(visit("alice", old)).rejects.toMatchObject({ code: "NOT_FOUND" });
 
-		// Off and on again keeps it; a fresh one on request replaces it outright.
 		await service.update({ id, userId: "alice", isPublic: false });
 		expect((await service.update({ id, userId: "alice", isPublic: true })).slug).toBe(updated.slug);
 		const fresh = await service.update({ id, userId: "alice", randomSlug: true });
@@ -149,16 +146,13 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 		const [released] = await getDb().select().from(tables.releasedUsername);
 		expect(released).toMatchObject({ username: "alice", userId: "alice" });
 
-		// Another account can't claim the name while it's reserved.
 		await expect(
 			getDb().update(tables.user).set({ username: "alice" }).where(eq(tables.user.id, "bob")),
 		).rejects.toThrow();
 
-		// Changing back is the owner's right, and their old name is theirs again.
 		await getDb().update(tables.user).set({ username: "alice" }).where(eq(tables.user.id, "alice"));
 		await expect(visit("alice", slug)).resolves.toMatchObject({ id, username: "alice" });
 
-		// After 30 days the old name finds nothing.
 		await getDb()
 			.update(tables.releasedUsername)
 			.set({ releasedAt: new Date(Date.now() - 31 * 86_400_000) })

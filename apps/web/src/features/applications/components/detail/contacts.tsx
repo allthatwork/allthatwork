@@ -185,7 +185,6 @@ function ContactList({
 			editing === null
 				? [...contacts, parsed.data]
 				: contacts.map((contact, index) =>
-						// A Directory link stays with the corrected contact.
 						index === editing.index
 							? { ...parsed.data, ...(contact.contactId ? { contactId: contact.contactId } : {}) }
 							: contact,
@@ -197,7 +196,6 @@ function ContactList({
 	const edit = (index: number) => {
 		const contact = contacts[index];
 		if (!contact) return;
-		// The form edits first and last name; a stored full name splits at its last space.
 		const split = contact.name.trim().lastIndexOf(" ");
 		setDraft({
 			firstName: split > 0 ? contact.name.trim().slice(0, split) : contact.name.trim(),

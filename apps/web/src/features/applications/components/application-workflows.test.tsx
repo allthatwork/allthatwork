@@ -95,8 +95,6 @@ vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () 
 }));
 vi.mock("@/dialogs/store", () => ({ useDialogStore: () => vi.fn() }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
-// The next step reads the account's reminder settings from the router context; these render without a router. Links
-// render as plain anchors to the application's page.
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useNavigate: () => api.navigate,
@@ -709,7 +707,6 @@ it("resizes a List column with the arrow keys and resets it on double-click", ()
 		);
 		const line = screen.getByRole("separator", { name: "Resize Next step" });
 		expect(line.getAttribute("aria-valuenow")).toBe("200");
-		// The line sits on the column's start edge: moving it left widens the column, right narrows it.
 		fireEvent.keyDown(line, { key: "ArrowLeft" });
 		expect(onColumnResize).toHaveBeenLastCalledWith("next", 208);
 		fireEvent.keyDown(line, { key: "ArrowRight", shiftKey: true });
@@ -724,7 +721,6 @@ it("resizes a List column with the arrow keys and resets it on double-click", ()
 it("never resizes a List column past where Role keeps its minimum", () => {
 	const onColumnResize = vi.fn();
 	const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
-	// 900 less 40 for the checkboxes, 240 for Role and 408 for the other default columns leaves Next step 212px at most.
 	Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 900 });
 	try {
 		mount(
@@ -768,7 +764,6 @@ it("sorts the cards in each Board column and resizes every column together", () 
 
 	const [line] = screen.getAllByRole("separator", { name: "Resize the columns" });
 	if (!line) throw new Error("no resize line");
-	// The line is on the column's end side, so moving it right widens every column.
 	fireEvent.keyDown(line, { key: "ArrowRight" });
 	expect(onColumnWidthChange).toHaveBeenLastCalledWith(308);
 	fireEvent.keyDown(line, { key: "ArrowLeft", shiftKey: true });

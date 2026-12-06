@@ -3,7 +3,6 @@ import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Pool } from "pg";
 
-// The fork's username_redirect moves into upstream's released_username (migration drop_username_redirect, v6.1.1 sync).
 const MOVE = "20261115040430_drop_username_redirect";
 
 describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("moving the fork's old usernames", () => {
@@ -24,7 +23,6 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("moving the fork's 
 			max: 1,
 		});
 		names = (await readdir(migrations)).filter((name) => /^\d+_/.test(name)).sort();
-		// Everything before the move, so the fork's table still exists.
 		for (const name of names.slice(0, names.indexOf(MOVE))) await run(name);
 	}, 60_000);
 
@@ -42,8 +40,6 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("moving the fork's 
 		);
 		const day = 86_400_000;
 		const at = (offset: number) => new Date(Date.now() + offset);
-		// alexandru's older name, still live (changed 10 days ago); an expired one; one bob holds now; one the trigger
-		// already recorded earlier, which the redirect's newer change time replaces.
 		await pool.query(
 			`INSERT INTO "username_redirect" (username,user_id,expires_at) VALUES
 			('alice','alice',$1),('ally','alice',$2),('bob','alice',$1),('al','alice',$1)`,
@@ -65,12 +61,10 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("moving the fork's 
 		for (const row of rows) expect(Math.round((Date.now() - row.released_at.getTime()) / day)).toBe(10);
 		await expect(pool.query(`SELECT 1 FROM "username_redirect"`)).rejects.toMatchObject({ code: "42P01" });
 
-		// The moved name is reserved: another account can't claim it.
 		await expect(pool.query(`UPDATE "user" SET username='alice' WHERE id='bob'`)).rejects.toMatchObject({
 			code: "23505",
 		});
 
-		// The rest of the chain still applies on top.
 		for (const name of names.slice(names.indexOf(MOVE) + 1)) await run(name);
 	});
 });

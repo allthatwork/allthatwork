@@ -1,6 +1,7 @@
 import type { ProviderRequest } from "./contracts";
 import z from "zod";
 import { countryName } from "@reactive-resume/utils/region";
+import { msToSeconds } from "@reactive-resume/utils/time";
 import { MAX_PAGE_BYTES, WebAccessError } from "./contracts";
 import { normalizeSearch, parseResponse, postJson } from "./transport";
 
@@ -95,7 +96,7 @@ export async function readTavily(url: string, { connection, signal, serviceTimeo
 				format: "markdown",
 				extract_depth: "advanced",
 				include_images: false,
-				timeout: Math.max(1, Math.round(serviceTimeoutMs / 1000)),
+				timeout: Math.max(1, Math.round(msToSeconds(serviceTimeoutMs))),
 				// Omit query/chunks_per_source: relevance reranking can silently omit posting paragraphs.
 			},
 			signal,

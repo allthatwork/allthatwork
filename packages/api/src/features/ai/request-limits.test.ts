@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { modelCallOptions, sdkCallSettings, withRequestLimits } from "./request-limits";
 
-// Under the setting's 30-second minimum, so the test doesn't wait; the code takes any number.
 const limits = { ...aiLimitsSchema.parse({}), requestTimeoutSeconds: 0.05 };
 const untilAborted = (signal: AbortSignal) =>
 	new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));

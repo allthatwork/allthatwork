@@ -128,7 +128,6 @@ describe("estimateTokens", () => {
 		const image = { role: "user", content: [{ type: "image", image: bytes, mediaType: "image/png" }] };
 		const asFile = { type: "file", data: bytes, mediaType: "image/jpeg" };
 
-		// The message adds a few tokens of structure around the part.
 		expect(estimateTokens(image)).toBeGreaterThanOrEqual(1500);
 		expect(estimateTokens(image)).toBeLessThan(1520);
 		expect(estimateTokens(asFile)).toBe(1500);
@@ -138,7 +137,6 @@ describe("estimateTokens", () => {
 		const small = { type: "file", data: new Uint8Array(40_000), mediaType: "application/pdf" };
 		const big = { type: "file", data: new Uint8Array(1024 * 1024), mediaType: "application/pdf" };
 		const audio = { type: "file", data: new Uint8Array(5 * 1024 * 1024), mediaType: "audio/mpeg" };
-		// Base64 text counts its decoded bytes, without expanding it through the text tokenizer.
 		const base64 = { type: "file", data: "A".repeat(40_000), mediaType: "application/pdf" };
 
 		expect(estimateTokens(small)).toBe(10_000);
@@ -164,7 +162,6 @@ describe("estimateTokens", () => {
 		const messages = [user("first question"), ...readResumeExchange("call-1"), screenshot];
 
 		const pruned = pruneAgentModelContext(messages, 40_000);
-		// Document reads are projected either way (upstream's projection); the screenshot must not prune them further.
 		const withoutScreenshot = pruneAgentModelContext(messages.slice(0, -1), 40_000);
 
 		expect(snapshotValue(pruned[2])).toEqual(snapshotValue(withoutScreenshot[2]));

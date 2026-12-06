@@ -153,7 +153,6 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted }: Detai
 	const time = useCareerTime();
 	const now = useNow();
 	const { i18n } = useLingui();
-	// The pick lists come from the values already used across all applications.
 	const { data: applications = [] } = useQuery(applicationsListQueryOptions());
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const { moveTo, close, remove, logFollowUp } = useApplicationActions();
@@ -521,7 +520,6 @@ function ContactSection({ application }: { application: Application }) {
 
 type FactsProps = { application: Application; now: Date; foundOn: string[]; foundBy: string[] };
 
-/** Posting, its deadline, Found on, Found by, Salary and Tags (`.kv`). All but the posting and deadline edit in place. */
 function Facts({ application, now, foundOn, foundBy }: FactsProps) {
 	const time = useCareerTime();
 	const closes = application.closesAt && deadlineDate(application.closesAt, time.locale, time.timeZone, now);
@@ -597,7 +595,6 @@ type ChoiceFactProps = {
 	onSave: (value: string | null) => void;
 };
 
-/** A fact picked from the values already in use, or typed new; the whole list shows when it opens. */
 function ChoiceFact({ label, value, empty, suggestions, onSave }: ChoiceFactProps) {
 	const id = useId();
 	return (
@@ -754,7 +751,6 @@ function Tags({ application }: { application: Application }) {
 	);
 }
 
-/** Opens the application's workspace on the tab for its stage. */
 function OpenWorkspaceButton({ application }: { application: Application }) {
 	const navigate = useNavigate();
 	return (

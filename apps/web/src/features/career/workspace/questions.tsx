@@ -17,7 +17,6 @@ import { useInvalidateApplications } from "@/features/applications/use-applicati
 import { getOrpcErrorMessage } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
 
-/** The kind of fact an answer makes, from the Knowledge group it goes into. */
 const categoryFor = (group: string | null): FactCategory =>
 	group && /achievement|accomplishment/i.test(group)
 		? "accomplishment"
@@ -25,17 +24,11 @@ const categoryFor = (group: string | null): FactCategory =>
 			? "skill"
 			: "experience";
 
-/**
- * What targeting the resume couldn't find in Knowledge, as questions to answer: each one fills in a proposed fact and
- * saves it to its Knowledge group, so the next build reads it and stops asking. Answered and set-aside questions
- * collect under Done and can be reopened.
- */
 export function QuestionsTab({ application, version }: WorkspaceTabProps) {
 	const questions = application.targetingQuestions;
 	const open = questions.filter((question) => question.status === "open");
 	const done = questions.filter((question) => question.status !== "open");
 	const readOnly = version !== undefined;
-	// Open questions with the same topic on the user's other applications: answering here closes those too.
 	const { data: all = [] } = useQuery(applicationsListQueryOptions());
 	const sharedCount = (topic: string | null) =>
 		topic
@@ -113,7 +106,6 @@ function useQuestionActions(applicationId: string) {
 		onSuccess: () => invalidate(applicationId),
 	});
 
-	/** Saves the text as a shared Knowledge fact in the question's group, then marks the question with it. */
 	const saveAnswer = async (question: TargetingQuestion, text: string, status: "answered" | "dismissed") => {
 		const fact = await saveFact.mutateAsync({
 			applicationId: null,
@@ -144,7 +136,6 @@ type QuestionCardProps = {
 	question: TargetingQuestion;
 	number: number;
 	readOnly: boolean;
-	/** How many other applications ask this same question (same topic). */
 	shared: number;
 };
 

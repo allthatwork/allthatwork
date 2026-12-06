@@ -5,6 +5,7 @@ import { letterDraftSystemPrompt } from "@reactive-resume/ai/prompts";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { initialCoverLetterLocale } from "@reactive-resume/resume/cover-letter";
 import { buildMarkdown } from "@reactive-resume/resume/markdown";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
 import { dataBlock } from "../ai/data-block";
 import { requestTimeoutError, sdkCallSettings } from "../ai/request-limits";
@@ -125,7 +126,7 @@ export async function draftLetterBody(
 		if (application) await assertApplicationVersion(tx, userId, application);
 	});
 	input.signal?.throwIfAborted();
-	const timeout = AbortSignal.timeout(limits.requestTimeoutSeconds * 1000);
+	const timeout = AbortSignal.timeout(secondsToMs(limits.requestTimeoutSeconds));
 	const signal = input.signal ? AbortSignal.any([timeout, input.signal]) : timeout;
 	const timedOut = () => timeout.aborted && !input.signal?.aborted;
 	const result = streamText({

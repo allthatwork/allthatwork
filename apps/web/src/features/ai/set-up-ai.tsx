@@ -34,7 +34,6 @@ import { client, orpc } from "@/libs/orpc/client";
 type SavedProvider = RouterOutput["aiProviders"]["list"][number];
 type Connected = { provider: SavedProvider; milliseconds: number; first: boolean };
 
-// As in Settings, the model box starts empty and models.dev only suggests a placeholder.
 const blank = (provider: AIProvider): ProviderFields => ({
 	label: "",
 	apiKey: "",

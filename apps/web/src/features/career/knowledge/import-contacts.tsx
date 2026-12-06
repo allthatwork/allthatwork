@@ -31,7 +31,6 @@ export const emptyContactsResult = (): ContactsImportResult => ({
 	companiesCreated: 0,
 });
 
-/** Only selected contacts leave the browser. A retried batch cannot create URL duplicates. */
 export async function saveReviewedContacts(
 	selection: ContactsImportSelection,
 	onProgress: (result: ContactsImportResult, completed: string[]) => void,
@@ -60,7 +59,6 @@ type ContactsImportReviewProps = {
 	onChange: (selection: ContactsImportSelection | null) => void;
 };
 
-/** Embedded in Knowledge's one-file review. Merely opening this review never writes contacts. */
 export function ContactsImportReview({ file, disabled, onChange }: ContactsImportReviewProps) {
 	const contacts = useQuery(orpc.directory.contacts.queryOptions({ input: {}, staleTime: 0 }));
 	const companies = useQuery(orpc.directory.companies.queryOptions({ input: {}, staleTime: 0 }));
@@ -152,7 +150,6 @@ export function ContactsImportReview({ file, disabled, onChange }: ContactsImpor
 		.sort(
 			(a, b) =>
 				alphabetical(groupName(a.connection.company), groupName(b.connection.company)) ||
-				// Within a company, by last name like the Directory.
 				compareContacts(nameParts(a.connection), nameParts(b.connection)),
 		);
 	const grouped = new Map<string, { name: string; rows: typeof rows }>();

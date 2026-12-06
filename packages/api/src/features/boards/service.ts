@@ -14,20 +14,28 @@ import {
 	boardSlugGuesses,
 } from "@reactive-resume/schema/boards";
 import { aiLimitsSchema, careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { canonicalOpportunityUrl, plainSnippet } from "../career/scheduling";
 import { lockDirectoryOwner, ownedCompany } from "../directory/links";
 import { readBuiltinPage } from "../web-access/builtin";
 import { BoardError, fetchBoard, fetchGreenhouseDetail, websiteFromPostings } from "./ats";
+import {
+	BOARD_FETCHES_AT_ONCE,
+	BOARD_REUSE_MS,
+	DETAIL_FETCHES_AT_ONCE,
+	DETAILS_ON_CONFIRM,
+	DETAILS_PER_RUN,
+	LINKED_BOARDS_TRIED,
+	OPPORTUNITY_FIELD_CHARS,
+	POSTINGS_PER_INSERT,
+	PROBES_AT_ONCE,
+	SAMPLE_TITLES,
+	SUGGESTED_COMPANIES,
+} from "./limits";
 import { passesPayAndOffice, passesTitleAndPlace } from "./screen";
 
 type Board = typeof tables.jobBoard.$inferSelect;
 type StoredPosting = typeof tables.jobBoardPosting.$inferSelect;
-
-/** A board fetched (or tried) within this long is reused, so accounts and runs close together cost one request. */
-export const BOARD_REUSE_MS = 3_600_000;
-/** Greenhouse job pages read per board and run; the rest wait for the next run. Confirming reads more, once. */
-const DETAILS_PER_RUN = 40;
-const DETAILS_ON_CONFIRM = 200;
 
 const refOf = (board: Pick<Board, "ats" | "host" | "slug">): BoardRef => ({
 	ats: board.ats as BoardRef["ats"],
@@ -35,7 +43,6 @@ const refOf = (board: Pick<Board, "ats" | "host" | "slug">): BoardRef => ({
 	slug: board.slug,
 });
 
-/** Runs `work` over `items`, `limit` at a time. */
 async function pool<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
 	const results: R[] = [];
 	let next = 0;
@@ -55,19 +62,14 @@ async function preferencesOf(userId: string): Promise<ScreenPreferences> {
 	return careerProfileDataSchema.parse(row?.data ?? {});
 }
 
-/**
- * "Reading one job board" (Settings → AI & developer → Web access) for the account the work is for: one board's list
- * of roles, or one of its job pages. A scheduled check uses the limits of the account it runs for.
- */
 export async function boardTimeoutMs(userId: string) {
 	const [row] = await db
 		.select({ aiLimits: tables.careerProfile.aiLimits })
 		.from(tables.careerProfile)
 		.where(eq(tables.careerProfile.userId, userId));
-	return aiLimitsSchema.parse(row?.aiLimits ?? {}).boardFetchTimeoutSeconds * 1000;
+	return secondsToMs(aiLimitsSchema.parse(row?.aiLimits ?? {}).boardFetchTimeoutSeconds);
 }
 
-/** The shared row for a board, created on first use. */
 async function boardRow(ref: BoardRef) {
 	const host = boardApiHost(ref);
 	await db.insert(tables.jobBoard).values({ ats: ref.ats, host, slug: ref.slug }).onConflictDoNothing();
@@ -79,12 +81,6 @@ async function boardRow(ref: BoardRef) {
 	return row;
 }
 
-/**
- * Brings one shared board up to date, unless it was checked within the hour (then what's stored is reused). New
- * postings are first seen now, ones still listed are seen again, and open ones no longer listed are closed, with
- * every account's found role for them. A failed fetch only records its error: the board keeps its postings. The fetch
- * gets `timeoutMs`, the time limit of the account asking.
- */
 export async function refreshBoard(board: Board, timeoutMs: number): Promise<Board> {
 	const now = new Date();
 	const [claimed] = await db
@@ -117,8 +113,8 @@ export async function refreshBoard(board: Board, timeoutMs: number): Promise<Boa
 	const website = websiteFromPostings(unique);
 	const greenhouse = board.ats === "greenhouse";
 	return db.transaction(async (tx) => {
-		for (let i = 0; i < unique.length; i += 400) {
-			const chunk = unique.slice(i, i + 400);
+		for (let i = 0; i < unique.length; i += POSTINGS_PER_INSERT) {
+			const chunk = unique.slice(i, i + POSTINGS_PER_INSERT);
 			await tx
 				.insert(tables.jobBoardPosting)
 				.values(chunk.map((posting) => ({ ...posting, boardId: board.id, firstSeenAt: now, lastSeenAt: now })))
@@ -162,7 +158,6 @@ export async function refreshBoard(board: Board, timeoutMs: number): Promise<Boa
 						isNull(tables.careerOpportunity.closedAt),
 					),
 				);
-		// A posting back on the board is open again, and so is its found role.
 		await tx
 			.update(tables.careerOpportunity)
 			.set({ closedAt: null })
@@ -187,11 +182,10 @@ export async function refreshBoard(board: Board, timeoutMs: number): Promise<Boa
 	});
 }
 
-/** Reads the Greenhouse job pages these postings still lack (once per job), for pay and full text. */
 async function fillGreenhouseDetails(board: Board, postings: StoredPosting[], limit: number, timeoutMs: number) {
 	const missing = postings.filter((posting) => !posting.detailFetchedAt).slice(0, limit);
 	const ref = refOf(board);
-	const filled = await pool(missing, 4, async (posting) => {
+	const filled = await pool(missing, DETAIL_FETCHES_AT_ONCE, async (posting) => {
 		try {
 			const detail = await fetchGreenhouseDetail(ref, posting.externalId, AbortSignal.timeout(timeoutMs));
 			const [row] = await db
@@ -201,7 +195,6 @@ async function fillGreenhouseDetails(board: Board, postings: StoredPosting[], li
 				.returning();
 			return row ?? posting;
 		} catch {
-			// Tried again next run.
 			return posting;
 		}
 	});
@@ -217,11 +210,6 @@ type Watched = {
 
 export type FoundRole = { company: Watched["company"]; posting: StoredPosting };
 
-/**
- * The roles on watched boards that pass the user's screen: every open one (`all`, when a board is confirmed), or only
- * those first seen after the board was confirmed. Greenhouse postings get their job page read before the pay and
- * office checks; one that couldn't be read waits for the next run.
- */
 async function collectRoles(watched: Watched[], preferences: ScreenPreferences, all: boolean, timeoutMs: number) {
 	const found: FoundRole[] = [];
 	for (const { watch, board, company } of watched) {
@@ -245,7 +233,6 @@ async function collectRoles(watched: Watched[], preferences: ScreenPreferences, 
 	return found;
 }
 
-/** Fills a company's empty website from its board; a website the user set is never replaced. */
 async function fillWebsites(watched: Watched[]) {
 	for (const { board, company } of watched)
 		if (!company.website && board.website)
@@ -255,10 +242,6 @@ async function fillWebsites(watched: Watched[]) {
 				.where(and(eq(tables.company.id, company.id), isNull(tables.company.website)));
 }
 
-/**
- * Saves found roles as New roles, each once per account: a role dismissed, tracked or already waiting stays as it is.
- * Returns how many are new.
- */
 export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRole[]) {
 	const rows = found.flatMap(({ company, posting }) => {
 		const url = canonicalOpportunityUrl(posting.url);
@@ -297,16 +280,15 @@ export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRol
 				userId,
 				url,
 				source: "board",
-				role: posting.title.slice(0, 200),
-				company: company.name.slice(0, 200),
-				location: posting.location.slice(0, 200),
+				role: posting.title.slice(0, OPPORTUNITY_FIELD_CHARS),
+				company: company.name.slice(0, OPPORTUNITY_FIELD_CHARS),
+				location: posting.location.slice(0, OPPORTUNITY_FIELD_CHARS),
 				snippet: plainSnippet(posting.description),
 				description: posting.description,
 				...values,
 			})
 			.onConflictDoUpdate({
 				target: [tables.careerOpportunity.userId, tables.careerOpportunity.url],
-				// A web find for the same posting gains the board's details; one dismissed or tracked is left alone.
 				set: { ...values, source: "board", lastSeenAt: new Date() },
 				setWhere: sql`${tables.careerOpportunity.dismissedAt} is null and ${tables.careerOpportunity.trackedApplicationId} is null`,
 			});
@@ -331,15 +313,14 @@ function watchedBy(userId: string, companyId?: string): Promise<Watched[]> {
 		);
 }
 
-/**
- * One scheduled board check for one account: refresh every watched board (shared, reused within the hour), then
- * collect the roles first seen since each was confirmed that pass the screen. Boards that failed are named.
- */
 export async function checkBoards(userId: string) {
 	const [watched, timeoutMs] = await Promise.all([watchedBy(userId), boardTimeoutMs(userId)]);
 	const boards = [...new Map(watched.map((row) => [row.board.id, row.board])).values()];
 	const fresh = new Map(
-		(await pool(boards, 3, (board) => refreshBoard(board, timeoutMs))).map((board) => [board.id, board]),
+		(await pool(boards, BOARD_FETCHES_AT_ONCE, (board) => refreshBoard(board, timeoutMs))).map((board) => [
+			board.id,
+			board,
+		]),
 	);
 	const current = watched.map((row) => ({ ...row, board: fresh.get(row.board.id) ?? row.board }));
 	await fillWebsites(current);
@@ -348,13 +329,9 @@ export async function checkBoards(userId: string) {
 	return { found, failed };
 }
 
-// ---- Directory: finding, confirming and dropping boards ----
-
 export type BoardCandidate = BoardRef & {
-	/** The board's own name, when its API gives one (Greenhouse), to compare with the company's. */
 	name: string | null;
 	jobCount: number;
-	/** A few of its open roles, so a board without a name can still be recognised. */
 	sample: string[];
 	url: string;
 };
@@ -366,7 +343,7 @@ async function candidate(ref: BoardRef, signal: AbortSignal): Promise<BoardCandi
 			...ref,
 			name: listing.name,
 			jobCount: listing.postings.length,
-			sample: [...new Set(listing.postings.map((posting) => posting.title))].slice(0, 3),
+			sample: [...new Set(listing.postings.map((posting) => posting.title))].slice(0, SAMPLE_TITLES),
 			url: boardPageUrl(ref),
 		};
 	} catch {
@@ -376,7 +353,6 @@ async function candidate(ref: BoardRef, signal: AbortSignal): Promise<BoardCandi
 
 const refKey = (ref: BoardRef) => `${ref.ats}:${boardApiHost(ref)}:${ref.slug.toLowerCase()}`;
 
-/** Boards named by the companies' own posting links on file (their applications' posting addresses); all: every company. */
 async function detectedRefs(userId: string, companyIds: string[] | "all") {
 	if (!companyIds.length) return new Map<string, BoardRef[]>();
 	const rows = await db
@@ -385,7 +361,6 @@ async function detectedRefs(userId: string, companyIds: string[] | "all") {
 		.where(
 			and(
 				eq(tables.application.userId, userId),
-				// A trashed application's posting doesn't name a board until it's restored.
 				isNull(tables.application.trashedAt),
 				companyIds === "all"
 					? isNotNull(tables.application.companyId)
@@ -404,7 +379,6 @@ async function detectedRefs(userId: string, companyIds: string[] | "all") {
 	return new Map([...byCompany].map(([id, refs]) => [id, [...refs.values()]]));
 }
 
-/** Open roles on boards already stored (shared), without reading them again: null for one never read. */
 async function storedJobCounts(refs: BoardRef[]) {
 	const counts = new Map<string, number | null>();
 	if (!refs.length) return counts;
@@ -427,17 +401,11 @@ async function storedJobCounts(refs: BoardRef[]) {
 }
 
 export type CompanyJobs = {
-	/** Watched boards, earliest confirmed first, with their open roles at the last check. */
 	watching: (BoardRef & { id: string; source: BoardSource; url: string; jobCount: number | null })[];
-	/** The first board a posting link on file points at that isn't watched, with its stored open roles, to watch. */
 	found: (BoardRef & { url: string; jobCount: number | null }) | null;
 };
 
 export const boardsService = {
-	/**
-	 * Every company's Jobs state for the Directory list, in one go: watched boards and one found to watch. A found
-	 * board's count comes from what's stored; nothing is read live.
-	 */
 	jobsByCompany: async (userId: string) => {
 		const [watched, detected] = await Promise.all([watchedBy(userId), detectedRefs(userId, "all")]);
 		const jobs = new Map<string, CompanyJobs>();
@@ -474,7 +442,6 @@ export const boardsService = {
 		return jobs;
 	},
 
-	/** A company's watched boards, boards its posting links point at that aren't watched yet, and its saved link. */
 	company: async (userId: string, companyId: string) => {
 		const company = await ownedCompany(db, userId, companyId);
 		const [watched, detected] = await Promise.all([watchedBy(userId, companyId), detectedRefs(userId, [companyId])]);
@@ -498,12 +465,6 @@ export const boardsService = {
 		};
 	},
 
-	/**
-	 * The boards a pasted link points at: a board or posting address itself, or a careers page that links to or embeds
-	 * one. Each is read once to show what it is. A link that leads to none (Workday, iCIMS, a careers page without one),
-	 * or a page that can't be opened (such sites often block or time out), is saved as the company's jobs link instead;
-	 * it can't be watched. A link that does lead to one but can't be read is an error, and nothing is saved.
-	 */
 	fromLink: async (userId: string, companyId: string, link: string) => {
 		await ownedCompany(db, userId, companyId);
 		const signal = AbortSignal.timeout(await boardTimeoutMs(userId));
@@ -515,9 +476,7 @@ export const boardsService = {
 				const page = await readBuiltinPage(link, signal);
 				const resolved = boardFromUrl(page.resolvedUrl);
 				refs = resolved ? [resolved] : boardsInHtml(page.html);
-			} catch {
-				// Unreadable: saved below like any other link we can't watch.
-			}
+			} catch {}
 		}
 		if (!refs.length) {
 			const savedLink = link.trim();
@@ -527,7 +486,7 @@ export const boardsService = {
 				.where(and(eq(tables.company.id, companyId), eq(tables.company.userId, userId)));
 			return { boards: [], savedLink };
 		}
-		const boards = (await Promise.all(refs.slice(0, 5).map((ref) => candidate(ref, signal)))).filter(
+		const boards = (await Promise.all(refs.slice(0, LINKED_BOARDS_TRIED).map((ref) => candidate(ref, signal)))).filter(
 			(item): item is BoardCandidate => item !== null,
 		);
 		if (!boards.length)
@@ -537,10 +496,6 @@ export const boardsService = {
 		return { boards, savedLink: null };
 	},
 
-	/**
-	 * Name guesses, read on Greenhouse, Ashby and Lever (EU hosts too). A guess can land on another company's board,
-	 * so these are only shown for confirming.
-	 */
 	guess: async (userId: string, companyId: string) => {
 		const company = await ownedCompany(db, userId, companyId);
 		const signal = AbortSignal.timeout(await boardTimeoutMs(userId));
@@ -551,14 +506,10 @@ export const boardsService = {
 			{ ats: "lever", region: "us", slug },
 			{ ats: "lever", region: "eu", slug },
 		]);
-		const found = await pool(refs, 6, (ref) => candidate(ref, signal));
+		const found = await pool(refs, PROBES_AT_ONCE, (ref) => candidate(ref, signal));
 		return found.filter((item): item is BoardCandidate => item !== null && item.jobCount > 0);
 	},
 
-	/**
-	 * Watches a board for a company. Its open roles that pass the screen land in New roles now, once; later runs bring
-	 * only roles first seen after this. A board that can't be read isn't watched.
-	 */
 	watch: async (userId: string, input: BoardRef & { companyId: string; source: BoardSource }) => {
 		await ownedCompany(db, userId, input.companyId);
 		const timeoutMs = await boardTimeoutMs(userId);
@@ -573,7 +524,6 @@ export const boardsService = {
 				.insert(tables.companyBoard)
 				.values({ userId, companyId: input.companyId, boardId: board.id, source: input.source })
 				.onConflictDoNothing();
-			// A watched page replaces a saved link the company had, so it never shows both.
 			await tx
 				.update(tables.company)
 				.set({ careersUrl: null })
@@ -599,7 +549,6 @@ export const boardsService = {
 		return { id: watched.id, added };
 	},
 
-	/** Stops watching one board. Roles it already found stay in New roles until dismissed or closed. */
 	unwatch: async (userId: string, id: string) => {
 		const rows = await db
 			.delete(tables.companyBoard)
@@ -608,10 +557,6 @@ export const boardsService = {
 		if (!rows.length) throw new ORPCError("NOT_FOUND");
 	},
 
-	/**
-	 * Companies worth watching: those with contacts and no watched board, most contacts first. Where a posting link on
-	 * file names the company's board, it's read (reused within the hour) to count its open roles that match.
-	 */
 	suggestions: async (userId: string) => {
 		const ranked = await db
 			.select({
@@ -633,13 +578,13 @@ export const boardsService = {
 			)
 			.groupBy(tables.company.id)
 			.orderBy(desc(sql`count(${tables.contact.id})`), tables.company.name)
-			.limit(12);
+			.limit(SUGGESTED_COMPANIES);
 		const detected = await detectedRefs(
 			userId,
 			ranked.map((row) => row.id),
 		);
 		const [preferences, timeoutMs] = await Promise.all([preferencesOf(userId), boardTimeoutMs(userId)]);
-		return pool(ranked, 3, async (row) => {
+		return pool(ranked, BOARD_FETCHES_AT_ONCE, async (row) => {
 			const ref = detected.get(row.id)?.[0] ?? null;
 			if (!ref) return { ...row, board: null, openRoles: null };
 			const board = await refreshBoard(await boardRow(ref), timeoutMs);
@@ -656,7 +601,6 @@ export const boardsService = {
 		});
 	},
 
-	/** The account's watched boards for Export everything. Shared board data isn't the account's and stays out. */
 	exportData: async (userId: string) =>
 		(await watchedBy(userId)).map(({ watch, board }) => ({
 			companyId: watch.companyId,

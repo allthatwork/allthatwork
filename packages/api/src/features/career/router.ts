@@ -44,6 +44,7 @@ import { answerRouter } from "./answer-router";
 import { generateCareer } from "./generate";
 import { joinInFlight } from "./in-flight";
 import { careerJobs } from "./jobs";
+import { BULK_FACT_IDS } from "./limits";
 import { knowledgeReview } from "./review";
 import { suggestTargetRoles } from "./role-suggestions";
 import { careerService, hasFitEvidence } from "./service";
@@ -389,7 +390,7 @@ export const careerRouter = {
 		})
 		.input(
 			z.object({
-				ids: z.array(z.string().min(1)).min(1).max(1000),
+				ids: z.array(z.string().min(1)).min(1).max(BULK_FACT_IDS),
 				status: factStatusSchema.optional(),
 				group: factGroupSchema
 					.nullable()
@@ -767,7 +768,6 @@ export const careerRouter = {
 					.nullable(),
 			}),
 		)
-		// The same request from a second tab joins the run in progress rather than paying for a second one.
 		.handler(({ context, input, signal }) =>
 			joinInFlight(JSON.stringify([context.user.id, input.applicationId, input.locale, input.task]), signal, (shared) =>
 				generateCareer({ userId: context.user.id, ...input, signal: shared }),

@@ -24,10 +24,6 @@ const kindLabel = (kind: KnowledgeFinding["kind"]) =>
 		unsupported: t`Nothing to check it by`,
 	})[kind];
 
-/**
- * Curate: an AI read of the shared facts for contradictions, figures a newer fact replaces and claims with nothing
- * behind them. Copies of shared facts are removed first; only judgment calls are listed, for the user to decide.
- */
 export function ReviewCard() {
 	const id = useId();
 	const queryClient = useQueryClient();
@@ -78,7 +74,6 @@ export function ReviewCard() {
 		);
 	const byId = new Map<string, Fact>(facts.data.map((fact) => [fact.id, fact]));
 	const last = review.data;
-	// A finding goes away once it's settled, or once a fact in it is archived or forgotten.
 	const open =
 		last?.findings.filter(
 			(finding) =>
@@ -149,7 +144,6 @@ export function ReviewCard() {
 								<li key={finding.id} className="flex flex-col gap-2.5 border-b border-line py-4 last:border-b-0">
 									<p className="t-small text-ink-3">{kindLabel(finding.kind)}</p>
 									<p className="text-[15px]/[22px] font-medium [overflow-wrap:anywhere] text-ink">{finding.note}</p>
-									{/* The facts in a finding hang under it, as a setting's own rows do (passkeys, devices). */}
 									<ul className="flex flex-col">
 										{finding.factIds.map((factId) => (
 											<li

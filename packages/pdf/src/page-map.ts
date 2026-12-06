@@ -72,7 +72,6 @@ export function measureOverflow(
 	const spills = [...groups]
 		.sort(([a], [b]) => a - b)
 		.flatMap(([authoredPage, pages]) => {
-			// The last authored page may use the pages the resume length allows past the authored ones.
 			const allowed = authoredPage === authored ? target - authored : 0;
 			const ordered = [...pages].sort(([a], [b]) => a - b).slice(1 + allowed);
 			if (ordered.length === 0) return [];

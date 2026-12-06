@@ -24,7 +24,6 @@ import { getDirectionOptions, getSortLabel } from "../../sort";
 import { isNameTaken } from "../../use-saved-views";
 import { LIST_COLUMNS } from "../list-columns";
 
-/** "Fit, highest first". */
 export function sortText(sort: ApplicationSort) {
 	const field = getSortLabel(sort.sort);
 	const direction = getDirectionOptions(sort.sort).find((option) => option.dir === sort.dir)?.label ?? "";
@@ -32,7 +31,6 @@ export function sortText(sort: ApplicationSort) {
 	return t`${field}, ${lower}`;
 }
 
-/** The set filters as "Label: value" chips, in the toolbar's order. */
 export const filterChips = (filters: ApplicationFilters, context: Pick<FilterContext, "noReplyDays">) =>
 	FACETS.filter((facet) => isFacetSet(filters, facet)).map(
 		(facet) => `${getFacetLabel(facet)}: ${summary(filters, facet, { noReplyDays: context.noReplyDays }) ?? ""}`,
@@ -41,26 +39,18 @@ export const filterChips = (filters: ApplicationFilters, context: Pick<FilterCon
 type SaveViewDialogProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** What the view will keep. */
 	filters: ApplicationFilters;
 	sort: ApplicationSort;
 	columns: readonly ListColumnId[];
 	noReplyDays: number;
-	/** Saves it; a taken name rejects with a conflict, which the dialog shows under the name. */
 	onSave: (name: string, isDefault: boolean) => Promise<void>;
-	/** The name of the view that has this name, ignoring case, as the user wrote it. */
 	existingName: (name: string) => string;
 };
 
-/**
- * Save as a view: a name (up to 60 characters, unique ignoring case), a summary of what it keeps, and whether a new
- * tab opens with it.
- */
 export function SaveViewDialog({ open, onOpenChange, ...props }: SaveViewDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent closeLabel={t`Close`}>
-				{/* A fresh form each time it opens. */}
 				{open && <SaveViewForm {...props} onClose={() => onOpenChange(false)} />}
 			</DialogContent>
 		</Dialog>

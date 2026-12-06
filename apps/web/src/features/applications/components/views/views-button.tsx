@@ -12,18 +12,13 @@ import { cn } from "@reactive-resume/utils/style";
 import { VIEWS_LABEL_ATTRIBUTE } from "../../use-tab-labels";
 import { phoneSheetHeaderClassName } from "../phone-sheet";
 
-/** The value the menu's radio uses for All applications; view ids never look like it. */
 const ALL = "__all__";
 
 export type ViewsMenuProps = {
 	views: readonly ApplicationView[];
-	/** The view that's on, or null for All applications. */
 	active: ApplicationView | null;
-	/** The screen differs from the view that's on. */
 	edited: boolean;
-	/** How many applications a view's filters match now; null is All applications. */
 	countOf: (view: ApplicationView | null) => number;
-	/** Picks a view, or All applications (null), which leaves the view. */
 	onPick: (view: ApplicationView | null) => void;
 	onUpdate: () => void;
 	onDiscard: () => void;
@@ -33,13 +28,11 @@ export type ViewsMenuProps = {
 
 type ViewsButtonProps = ViewsMenuProps & {
 	phone: boolean;
-	/** The button's outer box, for the title row's measuring. */
 	ref?: Ref<HTMLSpanElement>;
 };
 
 type MenuItemsProps = ViewsMenuProps & { large?: boolean; close: () => void };
 
-/** All applications and the views as radio rows, with counts and the default's star. */
 function ViewChoices({ views, active, countOf, onPick, large = false, close }: MenuItemsProps) {
 	const row = (value: string, name: string, count: number, isDefault: boolean) => (
 		// oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the radio inside the label is the control
@@ -104,7 +97,6 @@ function Action({ icon, strong = false, large = false, onClick, children }: Acti
 	);
 }
 
-/** Update and Discard when edited, then Save as new view and Manage views (once there are views). */
 function ViewActions({
 	views,
 	active,
@@ -149,11 +141,6 @@ function ViewActions({
 const NO_VIEWS_HINT = () =>
 	t`Save the filters, sort and columns you use often as a view, and come back to them in one click.`;
 
-/**
- * "Views" with a bookmark by the tabs. With a view on it turns blue like a set filter, "View: Ready to apply", adds
- * "(edited)" when the screen differs from the view, and gets an × that leaves the view. It opens the views menu: a
- * popover, or a bottom sheet on phones, where the button shows just the name.
- */
 export function ViewsButton({ phone, ref, ...menu }: ViewsButtonProps) {
 	const [open, setOpen] = useState(false);
 	const close = () => setOpen(false);
@@ -180,7 +167,6 @@ export function ViewsButton({ phone, ref, ...menu }: ViewsButtonProps) {
 		<Trans>Views</Trans>
 	);
 
-	// Calm's secondary button (36px, like the view switch beside it); a view that's on takes the soft accent.
 	const boxClass = cn(
 		"inline-flex h-9 min-w-0 shrink items-center rounded-md text-sm font-medium whitespace-nowrap transition-colors duration-quick pointer-coarse:h-11",
 		active

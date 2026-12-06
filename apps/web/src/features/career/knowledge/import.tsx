@@ -41,7 +41,6 @@ const ACCEPT = ".pdf,.docx,.json,.zip,application/pdf,application/json,applicati
 type Step = "choose" | "options" | "reading" | "review" | "saving" | "done";
 type Draft = ImportFactCandidate & { selected: boolean };
 
-/** One local file supplies reviewed career facts and, optionally, Directory contacts. */
 export function KnowledgeImportPage() {
 	const queryClient = useQueryClient();
 	const provider = useHasUsableAiProvider();
@@ -168,7 +167,6 @@ export function KnowledgeImportPage() {
 						byte.toString(16).padStart(2, "0"),
 					).join("")
 				: "";
-			// Contact-only imports must not depend on Knowledge or read profile files.
 			const known = wantsFacts
 				? await queryClient.fetchQuery({
 						...orpc.career.facts.queryOptions({ input: { applicationId: null } }),

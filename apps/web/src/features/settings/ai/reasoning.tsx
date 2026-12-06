@@ -19,26 +19,21 @@ const effortLabel = (effort: AiReasoningEffort) =>
 		ultra: t`Ultra`,
 	})[effort];
 
-/** "Thinking off" or "Thinking: High", for a connection's row; Model default shows nothing. */
 export const reasoningSummary = (reasoning: AiReasoning) =>
 	reasoning === "none" ? t`Thinking off` : t`Thinking: ${effortLabel(reasoning)}`;
 
-/** The efforts a provider can be sent: Ultra only where it passes through as-is. */
 export const effortsFor = (provider: AIProvider) =>
 	AI_REASONING_EFFORTS.filter((effort) => effort !== "ultra" || acceptsCustomReasoning(provider));
 
 type ReasoningFieldProps = {
 	provider: AIProvider;
-	/** Null is Model default: nothing is sent. */
 	value: AiReasoning | null;
 	onChange: (value: AiReasoning | null) => void;
 };
 
-/** Model default, then thinking on or off, then how hard it thinks; sent with every request on this connection. */
 export function ReasoningField({ provider, value, onChange }: ReasoningFieldProps) {
 	const id = useId();
 	const efforts = effortsFor(provider);
-	// Switching thinking back on returns to the last effort chosen here.
 	const [lastEffort, setLastEffort] = useState<AiReasoningEffort>(
 		value && value !== "none" && efforts.includes(value) ? value : "medium",
 	);
@@ -72,7 +67,6 @@ export function ReasoningField({ provider, value, onChange }: ReasoningFieldProp
 				<Label htmlFor={`${id}-effort`} className={thinking ? undefined : "text-ink-3"}>
 					<Trans>Effort</Trans>
 				</Label>
-				{/* NativeSelect fills its box and puts the chevron at the box's end: the box sets the width. */}
 				<div className="w-40 shrink-0">
 					<NativeSelect
 						id={`${id}-effort`}

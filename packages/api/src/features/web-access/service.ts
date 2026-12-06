@@ -9,13 +9,19 @@ import { env } from "@reactive-resume/env/server";
 import { rateLimitConfig } from "@reactive-resume/utils/rate-limit";
 import { abortable } from "@reactive-resume/utils/url-security.node";
 import { createRateLimiter } from "../../redis";
+import { webLimits } from "./account-limits";
 import { assertPublicTarget, htmlToText, readBuiltinPage } from "./builtin";
-import { BUILTIN_SEARCH_GAP_MS, searchBuiltin } from "./builtin-search";
+import { searchBuiltin } from "./builtin-search";
 import { MAX_SEARCH_QUERY_CHARS, WebAccessError } from "./contracts";
 import { webAccessService } from "./credentials";
 import { readExa, searchExa } from "./exa";
 import { readFirecrawl, searchFirecrawl } from "./firecrawl";
-import { webLimits } from "./limits";
+import {
+	BUILTIN_SEARCH_GAP_MS,
+	DIRECT_READER_RESERVE_MS,
+	MIN_SERVICE_TIMEOUT_MS,
+	SERVICE_TIMEOUT_MARGIN_MS,
+} from "./limits";
 import { searchSearxng } from "./searxng";
 import { readTavily, searchTavily } from "./tavily";
 import { normalizeSearch, pageContent, safeFailure } from "./transport";
@@ -29,10 +35,9 @@ async function consume(userId: string, signal: AbortSignal) {
 	if (!success) throw new WebAccessError("rate-limit");
 }
 
-// Settings → AI & developer → Web access. Search services get 6 seconds less, so their own timeout reports first.
 const deadline = (timeoutMs: number, signal?: AbortSignal) =>
 	AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeoutMs)]);
-const serviceTimeout = (timeoutMs: number) => Math.max(1_000, timeoutMs - 6_000);
+const serviceTimeout = (timeoutMs: number) => Math.max(MIN_SERVICE_TIMEOUT_MS, timeoutMs - SERVICE_TIMEOUT_MARGIN_MS);
 
 async function externalSearch(query: string, options: ProviderRequest) {
 	try {
@@ -104,7 +109,6 @@ type WebLimits = Awaited<ReturnType<typeof webLimits>>;
 
 type SearchBackend = {
 	name: string;
-	/** Regions run one after another with a gap instead of in parallel. */
 	paced?: boolean;
 	search: (query: string, region?: string) => Promise<SearchResults>;
 };
@@ -161,10 +165,6 @@ function pause(ms: number, signal: AbortSignal) {
 	});
 }
 
-/**
- * Region searches one after another with a gap between them. Once one is blocked (`rate-limit`) the rest are
- * skipped, since they would be blocked too.
- */
 async function inSequence<T>(tasks: (() => Promise<T>)[], gapMs: number, signal: AbortSignal) {
 	const settled: PromiseSettledResult<T>[] = [];
 	for (const [index, task] of tasks.entries()) {
@@ -188,7 +188,6 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 	const limits = await webLimits(context.userId);
 	const signal = deadline(limits.timeoutMs, context.signal);
 	const started = Date.now();
-	// Chosen inside the try below: finding out whether the built-in search applies reads the database.
 	let provider = context.connection?.provider ?? "builtin";
 	let usedFallback = false;
 	let failureRecorded: Promise<void> | undefined;
@@ -242,7 +241,6 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 				: await Promise.allSettled(tasks.map((task) => task()));
 			const lists = settled.flatMap((outcome) => (outcome.status === "fulfilled" ? [outcome.value] : []));
 			if (lists.length === 0) throw (settled[0] as PromiseRejectedResult).reason;
-			// A paced search stops at a block, so the regions it skipped count as failed.
 			const failed = searches.length - lists.length;
 			if (failed) partial = `${failed}/${searches.length}-regions-failed`;
 			results = interleave(lists, limits.searchResults);
@@ -273,8 +271,7 @@ export async function readPage(input: string, context: WebAccessContext): Promis
 		await consume(context.userId, signal);
 		const url = await assertPublicTarget(input, signal);
 		if (context.connection) {
-			// Reserve five seconds of the same overall budget for the direct reader.
-			const externalBudget = Math.max(1, timeoutMs - (Date.now() - started) - 5_000);
+			const externalBudget = Math.max(1, timeoutMs - (Date.now() - started) - DIRECT_READER_RESERVE_MS);
 			const externalSignal = AbortSignal.any([signal, AbortSignal.timeout(externalBudget)]);
 			try {
 				// Remote services must independently protect their own redirects and DNS lookups.

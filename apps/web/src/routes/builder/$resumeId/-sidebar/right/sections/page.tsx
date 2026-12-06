@@ -115,7 +115,6 @@ export function PageSectionBuilder() {
 				</SegmentedControl>
 				{numbers(["gapY", "gapX"], [t`Between sections`, t`Between columns`])}
 			</Field>
-			{/* Saved on the resume itself, not in its design data, so it isn't part of a design or an undo step. */}
 			<ResumeLengthField className="mt-3.5" />
 			<DesignHeading>
 				<Trans>Language and dates</Trans>

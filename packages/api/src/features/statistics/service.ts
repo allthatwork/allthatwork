@@ -8,7 +8,6 @@ const GITHUB_API_URL = "https://api.github.com/repos/allthatwork/allthatwork";
 const GITHUB_REQUEST_TIMEOUT_MS = 5_000;
 const GITHUB_REQUEST_MAX_ATTEMPTS = 2;
 
-// Zero, not upstream's rxresu.me totals: a failed count then hides its figure (the homepage skips totals under 100).
 const LAST_KNOWN = {
 	users: 0,
 	resumes: 0,

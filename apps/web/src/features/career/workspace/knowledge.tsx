@@ -15,10 +15,6 @@ import { orpc } from "@/libs/orpc/client";
 
 type ApplicationKnowledgeProps = { applicationId: string };
 
-/**
- * Which groups and facts this application's AI work reads beyond the global switches: private groups it includes, and
- * groups it includes or leaves out. Nothing is copied, so a correction to a fact applies here too.
- */
 export function ApplicationKnowledge({ applicationId }: ApplicationKnowledgeProps) {
 	const id = useId();
 	const queryClient = useQueryClient();
@@ -42,7 +38,6 @@ export function ApplicationKnowledge({ applicationId }: ApplicationKnowledgeProp
 	const tree = groupTree(groups.data);
 	if (tree.length === 0 && overrides.data.length === 0) return null;
 	const byGroup = new Map(overrides.data.flatMap((row) => (row.group ? [[row.group, row] as const] : [])));
-	// Top-level private groups: the ones an application asks for.
 	const privateGroups = tree.filter((node) => node.private && !node.privateFromParent);
 	const others = overrides.data.filter(
 		(row) => row.factId !== null || !privateGroups.some((node) => node.path === row.group && row.mode === "include"),

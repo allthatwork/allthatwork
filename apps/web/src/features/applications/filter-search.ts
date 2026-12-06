@@ -18,7 +18,6 @@ const listParam = z
 	.optional()
 	.catch(undefined);
 
-/** The filter and sort params of the Applications address, spread into the route's search schema. */
 export const filterSearchShape = {
 	q: scalarParam,
 	stage: listParam,
@@ -28,7 +27,6 @@ export const filterSearchShape = {
 	laneMode: scalarParam,
 	fit: scalarParam,
 	tfit: scalarParam,
-	/** Reviewer fits, "B:80" each. */
 	rfit: listParam,
 	source: listParam,
 	resume: scalarParam,
@@ -41,15 +39,11 @@ export const filterSearchShape = {
 	tagMode: scalarParam,
 	sort: scalarParam,
 	dir: scalarParam,
-	/** Old links' Show closed: adds Closed to the stages. */
 	closed: z.boolean().optional().catch(undefined),
-	/** Upstream's follow-up banner (Show): the attention filter's late replies and due follow-ups. */
 	followUp: z.boolean().optional().catch(undefined),
-	/** Upstream's Needs you chip: the attention filter's late replies, due follow-ups and interviews. */
 	needsYou: z.boolean().optional().catch(undefined),
 };
 
-/** The attention values upstream's two Applications params stand for. */
 const LEGACY_ATTENTION = {
 	followUp: ["no-reply", "follow-up"],
 	needsYou: ["no-reply", "follow-up", "interview"],
@@ -61,20 +55,17 @@ type Scalar = z.output<typeof scalar>;
 
 export const FILTER_SEARCH_KEYS = Object.keys(filterSearchShape) as (keyof FilterSearch)[];
 
-/** The params a tab remembers: the filters without the sort, which the account keeps instead. */
 export const REMEMBERED_SEARCH_KEYS = FILTER_SEARCH_KEYS.filter((key) => key !== "sort" && key !== "dir");
 
 const ARRAY_KEYS = new Set(["stage", "build", "foundBy", "lane", "rfit", "source", "attention", "tag", "notTag"]);
 const NUMBER_KEYS = new Set(["fit", "tfit", "added", "updated"]);
 
-/** Whether the address holds any filter param (the sort, view, create and applicationId don't count). */
 export const hasFilterParams = (search: Partial<Record<string, unknown>>) =>
 	REMEMBERED_SEARCH_KEYS.some((key) => search[key] !== undefined);
 
 const asList = (value: Scalar | Scalar[] | undefined) =>
 	value === undefined ? undefined : (Array.isArray(value) ? value : [value]).map(String);
 
-/** Reads the filters and sort from the address; a value that isn't valid falls back to its default. */
 export function filtersFromSearch(search: FilterSearch): { filters: ApplicationFilters; sort: ApplicationSort } {
 	const shape = applicationFiltersSchema.shape;
 	const filters = { ...DEFAULT_APPLICATION_FILTERS, stage: [...DEFAULT_APPLICATION_FILTERS.stage] };
@@ -97,10 +88,6 @@ export function filtersFromSearch(search: FilterSearch): { filters: ApplicationF
 	return { filters, sort: sortFromSearch(search) ?? DEFAULT_APPLICATION_SORT };
 }
 
-/**
- * The sort in the address, or null when it has none, so the account's sort applies. Each half left out is at its
- * default (Updated, descending), as the address has always written it; a value that isn't valid counts as none.
- */
 export function sortFromSearch(search: Pick<FilterSearch, "sort" | "dir">): ApplicationSort | null {
 	if (search.sort === undefined && search.dir === undefined) return null;
 	const sort = applicationSortSchema.safeParse({
@@ -110,10 +97,6 @@ export function sortFromSearch(search: Pick<FilterSearch, "sort" | "dir">): Appl
 	return sort.success ? sort.data : null;
 }
 
-/**
- * The address params for these filters and sort: every key present, undefined at its default so the router leaves it
- * out. One value reads as `stage=saved`, several as a list; the fit and date presets go as numbers (`fit=85`).
- */
 export function searchFromFilters(filters: ApplicationFilters, sort: ApplicationSort): FilterSearch {
 	const search: Record<string, Scalar | Scalar[] | undefined> = {};
 	for (const key of FILTER_SEARCH_KEYS) search[key] = undefined;
@@ -127,7 +110,6 @@ export function searchFromFilters(filters: ApplicationFilters, sort: Application
 		else if (key === "q") search[key] = value.trim();
 		else search[key] = NUMBER_KEYS.has(key) && /^\d+$/.test(value) ? Number(value) : value;
 	}
-	// The default sort stays out of the address; with no sort there, the account's applies.
 	if (sort.sort !== DEFAULT_APPLICATION_SORT.sort) search.sort = sort.sort;
 	if (sort.dir !== DEFAULT_APPLICATION_SORT.dir) search.dir = sort.dir;
 	return search as FilterSearch;

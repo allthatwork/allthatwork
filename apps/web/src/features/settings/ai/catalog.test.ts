@@ -14,7 +14,6 @@ it("formats provider latency in the interface locale", () => {
 	});
 });
 
-// Fork: the model box starts empty and models.dev only suggests a placeholder, so the defaults carry no model.
 it("prefills the base URL offline and never a model", () => {
 	const fetch = vi.spyOn(globalThis, "fetch");
 	expect(providerDefaults("vercel-ai-gateway")).toEqual({ baseURL: "https://ai-gateway.vercel.sh/v3/ai" });
@@ -30,7 +29,6 @@ it("prefills the newest model in the provider's family, the newest overall witho
 		modalities: { input: ["text"], output: ["text"] },
 		limit: { context: 128000, output: 8192 },
 	});
-	// Newest first, as loadModelSuggestions sorts them.
 	const catalog: ModelSuggestions = {
 		cohere: [entry("north-small-translate"), entry("command-a-plus"), entry("command-a")],
 		openrouter: [entry("deepseek/deepseek-flash"), entry("openai/gpt-example")],
@@ -59,10 +57,8 @@ it("finds a model's context window in its provider's catalog, or in any catalog 
 	};
 	expect(contextWindow(catalog, "anthropic", "claude-example")).toBe(200_000);
 	expect(contextWindow(catalog, "openrouter", "anthropic/claude-example")).toBe(180_000);
-	// A gateway that exposes the model under its own or a prefixed id.
 	expect(contextWindow(catalog, "openai-compatible", "claude-example")).toBe(200_000);
 	expect(contextWindow(catalog, "openai-compatible", "vendor/claude-example")).toBe(200_000);
-	// Gateway aliases and unloaded catalogs are unknown.
 	expect(contextWindow(catalog, "openai-compatible", "auto")).toBeNull();
 	expect(contextWindow(catalog, "openai", "claude-example")).toBeNull();
 	expect(contextWindow(undefined, "anthropic", "claude-example")).toBeNull();

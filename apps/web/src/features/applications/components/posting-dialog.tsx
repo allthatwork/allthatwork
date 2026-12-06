@@ -19,11 +19,6 @@ import { useNow } from "@/features/career/shared";
 
 type ViewPostingButtonProps = { application: Application; size?: "default" | "sm"; className?: string };
 
-/**
- * "View posting": opens the saved posting (its text or attached PDF) in a dialog, or the posting's page when only a
- * link was saved. Renders nothing when there is none of them. The detail sheet and the workspace header both use it,
- * so they behave the same.
- */
 export function ViewPostingButton({ application, size = "default", className }: ViewPostingButtonProps) {
 	const [open, setOpen] = useState(false);
 	if (!application.sourceUrl && !application.jobDescription && !application.postingFileUrl) return null;
@@ -56,7 +51,6 @@ export function ViewPostingButton({ application, size = "default", className }: 
 
 type PostingDialogProps = { application: Application; open: boolean; onOpenChange: (open: boolean) => void };
 
-/** The saved posting: its link, attached PDF, what it asks for, and its text. */
 function PostingDialog({ application, open, onOpenChange }: PostingDialogProps) {
 	const now = useNow();
 	const { i18n } = useLingui();

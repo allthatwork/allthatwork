@@ -22,7 +22,6 @@ type Option = { value: string; label: string; create?: boolean };
 
 type SuggestionComboboxProps = {
 	value: string | null;
-	/** Offered in this order: values already in use first, then presets. */
 	suggestions: readonly string[];
 	onChange: (value: string | null) => void;
 	placeholder?: string;
@@ -33,10 +32,6 @@ type SuggestionComboboxProps = {
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/**
- * A free-text field with suggestions that are never hidden: it opens with every suggestion (the current value
- * included), filters as you type, and offers "Add …" for anything new. Clearing sets it to nothing.
- */
 export function SuggestionCombobox({
 	value,
 	suggestions,

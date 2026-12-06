@@ -16,7 +16,6 @@ export type ImportDuplicate = {
 };
 export type ImportDuplicates = Map<string, ImportDuplicate[]>;
 
-/** Compare a file with shared Knowledge using Curate's rules, and compare later file rows with earlier ones. */
 export function findImportDuplicates(
 	imported: readonly Imported[],
 	known: readonly ImportKnownFact[],

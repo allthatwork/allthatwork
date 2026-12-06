@@ -167,7 +167,6 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 	const [leadChosen, setLeadChosen] = useState(false);
 	if (shown && form?.target !== shown && schedules && profile && applications && !providersLoading) {
 		const [head, kind, applicationId] = shown.split(":");
-		// Watched companies (kind boards) is one schedule per account: a new one opens the existing one.
 		const boards = kind === "boards" ? schedules.find((row) => row.kind === "boards") : undefined;
 		const existing = boards ?? (head === "new" ? null : (schedules.find((row) => row.id === shown) ?? null));
 		const at = existing

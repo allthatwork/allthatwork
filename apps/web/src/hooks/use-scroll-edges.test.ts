@@ -7,7 +7,6 @@ describe("getScrollEdges", () => {
 			left: false,
 			right: false,
 		});
-		// Subpixel leftovers don't count as more.
 		expect(getScrollEdges({ scrollLeft: 0, scrollWidth: 1200.6, clientWidth: 1200 })).toEqual({
 			left: false,
 			right: false,
@@ -58,13 +57,13 @@ describe("getEdgeFadeStyle", () => {
 
 	it("fades only the sides with more", () => {
 		expect(getEdgeFadeStyle({ left: false, right: true })?.maskImage).toBe(
-			"linear-gradient(to right, #000, #000 calc(100% - 48px), transparent)",
+			"linear-gradient(to right, black, black calc(100% - 48px), transparent)",
 		);
 		expect(getEdgeFadeStyle({ left: true, right: false })?.maskImage).toBe(
-			"linear-gradient(to right, transparent, #000 48px, #000)",
+			"linear-gradient(to right, transparent, black 48px, black)",
 		);
 		expect(getEdgeFadeStyle({ left: true, right: true })?.maskImage).toBe(
-			"linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent)",
+			"linear-gradient(to right, transparent, black 48px, black calc(100% - 48px), transparent)",
 		);
 	});
 });

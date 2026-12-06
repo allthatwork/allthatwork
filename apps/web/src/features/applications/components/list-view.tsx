@@ -51,22 +51,17 @@ import { orpc } from "@/libs/orpc/client";
 /** "OH" for Orbital Health, "PC" for Parcel & Co., "LU" for Lumen: the one monogram rule people use too. */
 export const companyInitials = getInitials;
 
-/** The checkbox column; Role takes what the others leave. */
 const CHECK_WIDTH = 40;
 
 type ShownColumn = { id: ListColumnId; width: number };
 
 type ListViewProps = {
 	applications: ApplicationSummary[];
-	/** The stages the filters show; a group each. */
 	stages: readonly ApplicationStatus[];
-	/** Rows changed since the last filter change that no longer match, with the group they showed in. */
 	stale?: ReadonlyMap<string, ApplicationStatus>;
 	sort: ApplicationSort;
 	onSortChange: (sort: ApplicationSort) => void;
-	/** The columns after Role, in order, with their widths. */
 	columns: readonly ShownColumn[];
-	/** Saves a column's width; null takes it back to its starting width. */
 	onColumnResize: (id: ListColumnId, width: number | null) => void;
 	selectedId: string | null;
 	onOpen: (application: ApplicationSummary) => void;
@@ -76,7 +71,6 @@ type ListViewProps = {
 
 const NO_STALE: ReadonlyMap<string, ApplicationStatus> = new Map();
 
-/** A changed row whose stage is filtered out stays in the group it was in until the filters change. */
 const groupFor = (
 	application: ApplicationSummary,
 	stages: readonly ApplicationStatus[],
@@ -112,7 +106,6 @@ export function ApplicationList({
 	const [collapsed, setCollapsed] = useState<ReadonlySet<ApplicationStatus>>(new Set());
 	const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
 	const [selectionBarSpace, setSelectionBarSpace] = useState(0);
-	// The column being dragged and its width so far; it's saved when the drag ends.
 	const [resizing, setResizing] = useState<ShownColumn | null>(null);
 	const wrapRef = useRef<HTMLDivElement>(null);
 	const guideRef = useRef<HTMLDivElement>(null);
@@ -139,7 +132,6 @@ export function ApplicationList({
 		[applications, stages, stale, sort],
 	);
 
-	// Keyboard triage walks the rows as shown, skipping collapsed groups.
 	const ordered = groups.flatMap(({ status, rows }) => (collapsed.has(status) ? [] : rows));
 	const rowRef = (id: string, node: HTMLButtonElement | null) => {
 		const previous = rowButtons.current.get(id);
@@ -175,7 +167,6 @@ export function ApplicationList({
 	const shown = columns.map((column) => (resizing?.id === column.id ? resizing : column));
 	const minWidth = CHECK_WIDTH + ROLE_MIN_WIDTH + shown.reduce((total, column) => total + column.width, 0);
 
-	// While dragging, a line runs down the whole table at the column's start edge.
 	useLayoutEffect(() => {
 		const guide = guideRef.current;
 		const heading = resizing && wrapRef.current?.querySelector<HTMLElement>(`th[data-column="${resizing.id}"]`);
@@ -184,7 +175,6 @@ export function ApplicationList({
 		guide.style.left = `${heading.offsetLeft + (rtl ? heading.offsetWidth : 0)}px`;
 	}, [resizing]);
 
-	/** The widest a column can get while Role keeps its minimum. */
 	const maxWidthFor = (id: ListColumnId) => {
 		const available = wrapRef.current?.clientWidth ?? 0;
 		const others = columns.reduce((total, column) => total + (column.id === id ? 0 : column.width), 0);
@@ -242,7 +232,6 @@ export function ApplicationList({
 			style={{ paddingBottom: checkedIds.length ? selectionBarSpace : undefined }}
 		>
 			<div ref={wrapRef} className="relative min-w-0 overflow-x-auto">
-				{/* Phones keep the automatic layout: their rows are one cell, and a fixed layout would split them by the group headings' span. */}
 				<table
 					className={cn("w-full border-collapse text-sm", !phone && "table-fixed")}
 					style={phone ? undefined : { minWidth }}
@@ -385,21 +374,13 @@ type ColumnResizeHandleProps = {
 	width: number;
 	min: number;
 	active: boolean;
-	/** Read when a drag starts or a key is pressed: the widest the column can get while Role keeps its minimum. */
 	maxWidth: () => number;
-	/** The width while dragging. */
 	onResize: (width: number) => void;
-	/** The width to save: at the end of a drag, or on each arrow key. */
 	onCommit: (width: number) => void;
 	onCancel: () => void;
-	/** Double-click: back to the starting width. */
 	onReset: () => void;
 };
 
-/**
- * The line on a heading's start edge. It follows the pointer: the column it starts gets wider or narrower and Role, on
- * the far side, takes up the difference. Arrow keys move it 8px (Shift for 32px), and a double-click resets the column.
- */
 function ColumnResizeHandle({
 	label,
 	width,
@@ -432,7 +413,6 @@ function ColumnResizeHandle({
 				if (event.button !== 0) return;
 				event.preventDefault();
 				event.currentTarget.setPointerCapture(event.pointerId);
-				// A column already wider than the room left (the table scrolls sideways) can still be narrowed, not grown.
 				drag.current = { x: event.clientX, width, sign: sign(event.currentTarget), max: Math.max(width, maxWidth()) };
 				onResize(width);
 			}}
@@ -444,7 +424,6 @@ function ColumnResizeHandle({
 				if (!start) return;
 				const next = widthAt(event.clientX);
 				drag.current = null;
-				// A click without a drag (or the first click of a double-click) changes nothing.
 				if (next === start.width) onCancel();
 				else onCommit(next);
 			}}
@@ -456,7 +435,6 @@ function ColumnResizeHandle({
 			onKeyDown={(event) => {
 				if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
 				event.preventDefault();
-				// The line moves with the arrow, so the column grows when it moves away from it.
 				const toward = event.key === "ArrowLeft" ? 1 : -1;
 				const step = event.shiftKey ? 32 : 8;
 				onCommit(
@@ -473,7 +451,6 @@ function ColumnResizeHandle({
 	);
 }
 
-/** Keeps a click on a cell's own control from opening the row. */
 const stopClick = (event: MouseEvent) => event.stopPropagation();
 
 type ApplicationRowProps = {
@@ -481,7 +458,6 @@ type ApplicationRowProps = {
 	columns: readonly ShownColumn[];
 	phone: boolean;
 	selected: boolean;
-	/** Changed and no longer matching the filters: faded, with a note under the company. */
 	stale: boolean;
 	checked: boolean;
 	rowRef: (id: string, node: HTMLButtonElement | null) => void;
@@ -574,7 +550,6 @@ const ApplicationRow = memo(function ApplicationRow({
 			<span dir="auto" className={cn("truncate text-[15px]/[22px] font-medium text-ink", fade)}>
 				{application.role}
 			</span>
-			{/* The company keeps its own direction; on phones the next step after it is interface text. */}
 			{phone ? (
 				<span className={cn("truncate text-[13px]/[18px] text-ink-3", fade)}>
 					<bdi>{application.company}</bdi> · {next.title}
@@ -665,7 +640,6 @@ type BulkBarProps = {
 	total: number;
 	onSelectAll: () => void;
 	onDone: () => void;
-	/** The bar's height and margin, so the list keeps its last rows clear of it. */
 	onHeight: (height: number) => void;
 };
 

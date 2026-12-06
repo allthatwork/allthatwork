@@ -10,6 +10,7 @@ import { followUpInstant } from "@reactive-resume/schema/applications/follow-up"
 import { directoryKey } from "@reactive-resume/schema/directory";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { generateId } from "@reactive-resume/utils/string";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { STALE_AGENT_RUN_TTL_MS } from "../agent/runs";
 import { aiProvidersService } from "../ai-providers/service";
 import { availableApplicationContext } from "../applications/access";
@@ -24,6 +25,7 @@ import { documentsService } from "../documents/service";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
 import { generateCareer } from "./generate";
+import { CONTACTS_PER_COMPANY } from "./limits";
 import { matchPosting } from "./matching";
 import { noticeText } from "./notices";
 import { isCareerSchedulingEnabled } from "./runner";
@@ -116,7 +118,6 @@ export const careerJobs = {
 			throw new ORPCError("BAD_REQUEST", { message: "Search queries can contain up to 500 characters." });
 		if (input.kind === "discovery" && !input.query.trim())
 			throw new ORPCError("BAD_REQUEST", { message: "Enter a job search query." });
-		// Board checks cover every watched board, so one schedule is enough.
 		if (input.kind === "boards") {
 			Object.assign(input, { query: "", applicationId: null, interviewId: null, lead: null, aiProviderId: null });
 			const [other] = await db
@@ -289,7 +290,6 @@ export const careerJobs = {
 			return row;
 		});
 	},
-	/** Board checks only: queue a run now, beside the schedule's own times. The runner picks it up within a minute. */
 	runNow: async (userId: string, id: string) => {
 		assertRunner();
 		const [schedule] = await db
@@ -417,7 +417,7 @@ export const careerJobs = {
 		for (const { companyId, ...person } of contacts) {
 			if (!companyId) continue;
 			const people = byCompany.get(companyId) ?? [];
-			if (people.length < 5) people.push(person);
+			if (people.length < CONTACTS_PER_COMPANY) people.push(person);
 			byCompany.set(companyId, people);
 		}
 		const contactsOf = (companyId: string | null) => (companyId ? (byCompany.get(companyId) ?? []) : []);
@@ -471,7 +471,7 @@ async function discover(userId: string, query: string) {
 		careerService.aiLimits(userId),
 		searchScope(userId),
 	]);
-	const signal = AbortSignal.timeout(limits.discoveryTimeoutSeconds * 1000);
+	const signal = AbortSignal.timeout(secondsToMs(limits.discoveryTimeoutSeconds));
 	// A background run has no request locale, so the place is named in English.
 	const hits = await searchJobPostings(query, { userId, connection, signal, ...scope });
 	const found = new Map<string, (typeof hits)[number]>();
@@ -720,7 +720,6 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 			.select({ id: tables.careerArtifact.id })
 			.from(tables.careerArtifact)
 			.where(eq(tables.careerArtifact.jobId, job.id));
-		// The action's own time limit (Settings → AI limits) ends it, well inside this job's lease.
 		if (!saved)
 			await generateCareer({
 				userId: job.userId,

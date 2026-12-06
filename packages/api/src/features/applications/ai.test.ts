@@ -19,7 +19,6 @@ vi.mock("../cover-letters/service", () => ({ coverLetterService: { create: vi.fn
 vi.mock("@reactive-resume/env/server", async (importOriginal) => ({
 	env: { ...(await importOriginal<typeof import("@reactive-resume/env/server")>()).env },
 }));
-// With ENCRYPTION_SECRET exported, canSearch reads a saved web access credential from the database; no saved rows here.
 vi.mock("@reactive-resume/db/client", () => ({
 	db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) },
 }));
@@ -304,7 +303,6 @@ describe("posting import", () => {
 			model: "gpt-5",
 			apiKey: "test",
 		} as never);
-		// Under the setting's minimum so the test is quick; the code takes any number.
 		vi.mocked(careerService.aiLimits).mockResolvedValue({
 			...aiLimitsSchema.parse({ modelRetries: 0, jsonOutputTokens: 2048 }),
 			requestTimeoutSeconds: 0.05,

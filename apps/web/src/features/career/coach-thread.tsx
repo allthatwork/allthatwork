@@ -76,8 +76,6 @@ export function useCoachKnowledge(applicationId: string | null) {
 		(fact) => (fact.applicationId === null || fact.applicationId === applicationId) && reachesAi(fact, knowledge.rules),
 	);
 	const activeById = new Map(active.map((fact) => [fact.id, fact]));
-	// A story saved for another application never goes with this one (upstream's scope check), and every fact under it
-	// must still reach the AI unchanged since the story was saved.
 	const usable = (stories.data ?? []).filter(
 		(story) => (!story.applicationId || story.applicationId === applicationId) && storyHolds(story, activeById),
 	);
@@ -101,8 +99,6 @@ export function useCoachKnowledge(applicationId: string | null) {
 		kept,
 		stories: usable,
 		allStories: stories.data ?? [],
-		// What goes with a message up front: the most relevant to it (and to the posting, when the application is
-		// shared), within Settings → AI & developer → AI limits. Same query and ranking as the server (career/tools.ts).
 		sharedFor: (message: string, withApplication: boolean) => {
 			const query = coachQuery(message, withApplication ? application.data : null);
 			return {

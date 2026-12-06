@@ -8,14 +8,12 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Input } from "@reactive-resume/ui/components/input";
 import { orpc } from "@/libs/orpc/client";
 type Contact = RouterOutput["directory"]["contacts"][number];
-// Shared picker keeps agency recruiters and contacts without a company available in every application.
 type ContactPickerProps = { disabled?: boolean; onSelect: (contact: Contact) => void };
 export function ContactPicker({ disabled, onSelect }: ContactPickerProps) {
 	const { i18n } = useLingui();
 	const [search, setSearch] = useState("");
 	const id = useId();
 	const query = useQuery(orpc.directory.contacts.queryOptions({ input: {} }));
-	// A to Z by last name, like the Directory.
 	const results = search.trim()
 		? sortContacts(
 				query.data?.filter((row) => `${row.name} ${row.position}`.toLowerCase().includes(search.toLowerCase())) ?? [],

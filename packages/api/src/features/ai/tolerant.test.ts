@@ -50,7 +50,6 @@ describe("tolerant", () => {
 		expect(parsed.ids).toEqual(["f1", "f2"]);
 		expect(parsed.nested?.items).toEqual([{ text: "one" }]);
 		expect(parsed.changes).toHaveLength(2);
-		// The strict schema still refuses the same output.
 		expect(schema.safeParse({ ...valid, tags: ["a", "b", "c", "d"] }).success).toBe(false);
 	});
 

@@ -51,7 +51,6 @@ describe("DeleteAction", () => {
 		expect(within(dialog).getByText("Delete “Avery Morgan”?")).toBeTruthy();
 		expect(within(dialog).getByText("Their notes and company history go with them.")).toBeTruthy();
 		expect(onDelete).not.toHaveBeenCalled();
-		// The inline two-step sentence is gone.
 		expect(screen.queryByText("This permanently deletes the selected records.")).toBeNull();
 
 		await act(() => fireEvent.click(within(dialog).getByRole("button", { name: "Delete contact" })));
@@ -105,7 +104,6 @@ const contact = (overrides: Partial<Contact> = {}) =>
 		...overrides,
 	}) as Contact;
 
-/** The `<dl>`'s rows as [label, value text]. */
 const rows = (container: HTMLElement) =>
 	[...container.querySelectorAll("dl > div")].map((row) => [
 		row.querySelector("dt")?.textContent,
@@ -140,7 +138,6 @@ describe("ContactDetails", () => {
 			["Connected on", "2024-03-01"],
 			["Last contacted", "2026-10-02"],
 		]);
-		// Several values stay links, one per line.
 		expect(screen.getByRole("link", { name: "avery.morgan@example.org" }).getAttribute("href")).toBe(
 			"mailto:avery.morgan@example.org",
 		);

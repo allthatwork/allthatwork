@@ -3,6 +3,7 @@ import { z } from "zod";
 import { improveSystemPrompt, improveUserPromptTemplate } from "@reactive-resume/ai/prompts";
 import { inertMarkers } from "./data-block";
 import { generateJson } from "./generate-json";
+import { IMPROVE_CONTEXT_BEFORE_SHARE, IMPROVE_CONTEXT_CHARS, IMPROVE_FIELD_CHARS, IMPROVE_LINE_CHARS } from "./limits";
 import { getModel } from "./service";
 
 const REQUESTS = {
@@ -13,10 +14,6 @@ const REQUESTS = {
 	warmer: "Warmer",
 } as const;
 
-/** The most of a line Improve rewrites, and the most of the field around it the model reads. */
-export const IMPROVE_LINE_CHARS = 10_000;
-export const IMPROVE_CONTEXT_CHARS = 10_000;
-
 export const improveInputSchema = z.object({
 	aiProviderId: z.string().optional(),
 	line: z.string().trim().min(1).max(IMPROVE_LINE_CHARS),
@@ -25,8 +22,7 @@ export const improveInputSchema = z.object({
 	request: z.string().trim().max(500).optional(),
 	/** Where the line sits, e.g. "Description · Fieldnote". */
 	where: z.string().trim().max(200).default(""),
-	/** The whole field, so a result can come from the lines around it. Cut around the line before the model reads it. */
-	context: z.string().max(200_000).default(""),
+	context: z.string().max(IMPROVE_FIELD_CHARS).default(""),
 	/** The application whose job posting "Tie to the posting" works from (a cover letter's linked application). */
 	applicationId: z.string().optional(),
 });
@@ -55,18 +51,16 @@ type ImproveServiceInput = ImproveInput & {
 	contextTokens?: Parameters<typeof getModel>[0]["contextTokens"];
 };
 
-/**
- * At most `max` characters of the field around the line: the line in the middle, whole lines around it where the cut
- * allows. A line the field doesn't contain (edited meanwhile) gets the start of the field.
- */
 export function contextAround(context: string, line: string, max = IMPROVE_CONTEXT_CHARS): string {
 	if (context.length <= max) return context;
 	const at = Math.max(0, context.indexOf(line));
 	const length = Math.min(line.length, max);
-	const start = Math.min(Math.max(0, at - Math.floor((max - length) / 2)), context.length - max);
+	const start = Math.min(
+		Math.max(0, at - Math.floor((max - length) * IMPROVE_CONTEXT_BEFORE_SHARE)),
+		context.length - max,
+	);
 	let from = start;
 	let to = start + max;
-	// Drop the part lines at the edges, but never into the line itself.
 	if (from > 0) {
 		const newline = context.indexOf("\n", from);
 		if (newline !== -1 && newline < at) from = newline + 1;

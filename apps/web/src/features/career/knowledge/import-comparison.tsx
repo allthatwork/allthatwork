@@ -29,7 +29,6 @@ type ImportComparisonProps = {
 	onCancel: (id: string) => void;
 };
 
-/** Keep comparisons in place while either side is edited so typing never moves the focused field. */
 export function ImportComparison(props: ImportComparisonProps) {
 	const { row, matches, known, imported, corrections, corrected, privateGroups, busy, included, canInclude } = props;
 	const knowledgeMatches = matches.filter((match) => match.target === "knowledge");

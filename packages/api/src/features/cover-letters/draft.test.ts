@@ -14,7 +14,6 @@ vi.mock("../ai-providers/service", () => ({
 		authorize: service.authorize,
 	},
 }));
-// Settings → AI limits: the defaults, as for an account that never changed them.
 vi.mock("../career/service", async () => ({
 	careerService: { aiLimits: async () => (await import("@reactive-resume/schema/career")).aiLimitsSchema.parse({}) },
 }));

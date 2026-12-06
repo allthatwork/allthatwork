@@ -149,7 +149,6 @@ const base = os.$context<ORPCContext>();
 export const publicProcedure = base
 	.route({ spec: (operation) => ({ ...operation, security: [] }) })
 	.use(async ({ context, next }) => {
-		// A rate-limited API key still reads public content as a visitor; protected procedures answer 429.
 		let apiKeyRateLimit: ORPCError<"TOO_MANY_REQUESTS", { reset: number }> | undefined;
 		const authentication =
 			context.authentication === undefined

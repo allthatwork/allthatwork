@@ -181,9 +181,7 @@ function companyPeriod(positions: Record<string, string>[]): Pick<ExperienceItem
 	for (const position of positions) {
 		const start = toLinkedInIsoDate(position["Started On"]);
 		const end = toLinkedInIsoDate(position["Finished On"]);
-		// Unknown dates cannot establish total tenure. Individual roles still retain every original date.
 		if (!start || (position["Finished On"] && !end)) return { period: "" };
-		// Year-only boundaries are less precise: keep the year rather than implying a known month.
 		if (!earliest || start.padEnd(7, "-00") < earliest.padEnd(7, "-00")) earliest = start;
 		if (end && (!latest || end.padEnd(7, "-99") > latest.padEnd(7, "-99"))) latest = end;
 		if (!end) ongoing = true;
@@ -237,7 +235,6 @@ function readExperience(positions: Record<string, string>[]): ExperienceItem[] {
 				position: role.Title || "[Job title missing]",
 				period: formatLinkedInPeriod(role["Started On"], role["Finished On"]),
 				dates: linkedInPeriodDates(role["Started On"], role["Finished On"]),
-				// Roles have no location field, so preserve differing locations alongside their descriptions.
 				description:
 					(!sameLocation && role.Location ? textToHtml(`Location: ${role.Location}`) : "") +
 					textToHtml(role.Description),

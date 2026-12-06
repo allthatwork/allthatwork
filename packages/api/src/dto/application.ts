@@ -231,7 +231,6 @@ const applicationSummarySchema = applicationSchema.pick({
 	appliedAt: true,
 	createdAt: true,
 	updatedAt: true,
-	// The fork's filters, sort, columns, cards and saved views read these from the list.
 	companyId: true,
 	foundBy: true,
 	searchFit: true,

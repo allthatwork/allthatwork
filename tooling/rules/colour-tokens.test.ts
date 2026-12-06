@@ -5,7 +5,6 @@ import { isTestFile, lineAt, read, sourceFiles, walk } from "./source";
 const colourLiteral =
 	/(?<![\w&/-])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(\s*[\d.][^)]*\)?/i;
 
-/** Colour values written out in strings, templates and JSX text, instead of a token. */
 export function colourLiterals(path: string, source: string): string[] {
 	const found: string[] = [];
 	walk(path, source, (node) => {

@@ -88,7 +88,6 @@ describe("openingFor", () => {
 			view: fallback,
 		});
 		expect(openingFor({ address: {}, stored: null, views: [view()] })).toEqual({ kind: "all" });
-		// The sort alone isn't a filter.
 		expect(openingFor({ address: { sort: "role" }, stored: null, views: [] })).toEqual({ kind: "all" });
 	});
 });

@@ -2,7 +2,7 @@ import type { Palette, ResolvedTheme, Theme } from "@/libs/theme";
 import type { PropsWithChildren } from "react";
 import { useRouter } from "@tanstack/react-router";
 import { createContext, use, useEffect, useSyncExternalStore } from "react";
-import { paletteThemeColors, resolveTheme, setPaletteCookie, setThemeCookie, systemDarkQuery } from "@/libs/theme";
+import { paletteThemeColor, resolveTheme, setPaletteCookie, setThemeCookie, systemDarkQuery } from "@/libs/theme";
 
 type ThemeContextValue = {
 	/** The chosen appearance, including "system". */
@@ -11,7 +11,6 @@ type ThemeContextValue = {
 	resolvedTheme: ResolvedTheme;
 	setTheme: (value: Theme, options?: { playSound?: boolean }) => void;
 	toggleTheme: (options?: { playSound?: boolean }) => void;
-	/** The app's colors, on top of the appearance. */
 	palette: Palette;
 	setPalette: (value: Palette) => void;
 };
@@ -51,7 +50,8 @@ function applyPalette(palette: Palette) {
 
 	for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
 		const mode = meta.getAttribute("media")?.includes("dark") ? "dark" : "light";
-		meta.content = paletteThemeColors[palette][mode];
+		const color = paletteThemeColor(palette, mode);
+		if (color) meta.content = color;
 	}
 }
 

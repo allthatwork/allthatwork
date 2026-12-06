@@ -18,7 +18,6 @@ const upstreamGaps: Record<string, { places: string[]; reason: string }> = {
 	MCP_API_TOOLS: { places: testTasks.map((task) => `turbo.json ${task} env`), reason: "upstream's, no test reads it" },
 };
 
-/** The keys of the `server` object passed to `createEnv`. */
 export function serverEnvKeys(source: string): string[] {
 	const keys: string[] = [];
 	walk(serverEnvFile, source, (node, ancestors) => {
@@ -46,7 +45,6 @@ const matches = (patterns: string[], key: string) =>
 
 type Turbo = { globalPassThroughEnv: string[]; tasks: Record<string, { env?: string[] }> };
 
-/** One line per server variable missing from `.env.example`, turbo's pass-through list or a test task's env. */
 export function missingEnv(keys: string[], envExample: string, turbo: Turbo, gaps = upstreamGaps): string[] {
 	const documented = new Set([...envExample.matchAll(/^#?\s*([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]));
 	const problems: string[] = [];

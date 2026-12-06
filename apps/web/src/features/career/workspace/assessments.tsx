@@ -10,7 +10,6 @@ import { TargetingNoteButton } from "@/features/applications/components/detail/a
 
 type AssessmentsProps = { application: Application };
 
-/** "Search 84% · Targeting 80%" for the workspace header; nothing when neither fit is known. */
 export function FitSummary({ application }: AssessmentsProps) {
 	const fits = [
 		application.searchFit !== null && t`Search ${application.searchFit}%`,
@@ -34,7 +33,6 @@ function FitScore({ label, value, detail }: FitScoreProps) {
 	);
 }
 
-/** The search's and the targeting's fits above the Fit tab's own check, so all three read together. */
 export function FitTabScores({ application }: AssessmentsProps) {
 	const { date } = useCareerTime();
 	if (application.searchFit === null && application.targetingFit === null) return null;
@@ -50,7 +48,6 @@ export function FitTabScores({ application }: AssessmentsProps) {
 	);
 }
 
-/** The latest review round in a line: "Round 2: B 72% · C 78% · A 35% · D skipped". */
 function reviewSummary(reviews: Application["targetingReviews"]) {
 	if (reviews.length === 0) return null;
 	const round = Math.max(...reviews.map((review) => review.round));
@@ -65,10 +62,6 @@ function reviewSummary(reviews: Application["targetingReviews"]) {
 	return t`Round ${round}: ${scores}`;
 }
 
-/**
- * Search and Targeting as rows of the Details list: what the job search and the resume targeting made of the posting.
- * Render inside a `List`.
- */
 export function AssessmentContext({ application }: AssessmentsProps) {
 	const { date } = useCareerTime();
 	const [expanded, setExpanded] = useState(false);

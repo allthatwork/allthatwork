@@ -9,7 +9,6 @@ type SheetSectionProps = {
 	render?: (className: string, content: ReactNode) => ReactNode;
 };
 
-/** A heading inside the details sheet (`.sx`): 14px semibold, a quiet note after it, its one action at the end. */
 export function SheetSection({ id, note, action, children, render }: SheetSectionProps) {
 	const className = "flex shrink-0 flex-wrap items-baseline gap-2 pt-5 pb-1.5 text-sm/5 font-semibold text-ink";
 	const content = (
@@ -27,7 +26,6 @@ export function SheetSection({ id, note, action, children, render }: SheetSectio
 	);
 }
 
-/** The accent text button of a sheet heading or row (`.lk`, `.ttb`). */
 export function TextButton({ className, ...props }: ComponentProps<"button">) {
 	return (
 		<button
@@ -41,7 +39,6 @@ export function TextButton({ className, ...props }: ComponentProps<"button">) {
 	);
 }
 
-/** A row of the sheet's facts (`.kv`): a 104px label, the value, a hairline below. */
 export const factRowClassName =
 	"grid min-h-[33px] grid-cols-[104px_minmax(0,1fr)] items-center gap-3 border-b border-line text-sm/5 last:border-0";
 export const factLabelClassName = "text-[13px] font-normal text-ink-3";

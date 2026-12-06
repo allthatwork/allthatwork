@@ -9,9 +9,7 @@ type Ids = NonNullable<Extract<ImportInput, { area: "applications" }>["ids"]>;
 export type ImportMode = "append" | "replace";
 
 export type ImportChoices = {
-	/** Areas to import, each appended or replacing what the account has. Left out: not imported. */
 	areas: Partial<Record<ImportListArea, ImportMode>>;
-	/** Settings to take from the file; the rest keep the account's own. */
 	settings: Partial<Record<ImportSetting, boolean>>;
 };
 
@@ -21,9 +19,7 @@ export type ImportSummary = {
 	added: Record<string, number>;
 	skipped: ImportResult["skipped"];
 	madePrivate: number;
-	/** Text cut to what the API returns for its field. */
 	shortened: ImportResult["shortened"];
-	/** Conversation attachments: only their names are in the export. */
 	attachments: number;
 };
 
@@ -35,7 +31,6 @@ const mergeIds = (into: Ids, from: Ids) => {
 
 const id = (value: unknown) => (typeof value === "string" ? value : null);
 
-/** The request for one area, built from the archive and the new ids earlier areas returned. */
 function request(archive: AccountArchive, area: ImportStep, mode: ImportMode, ids: Ids): ImportInput {
 	const { career } = archive;
 	switch (area) {
@@ -84,7 +79,6 @@ function request(archive: AccountArchive, area: ImportStep, mode: ImportMode, id
 	}
 }
 
-/** The areas that will run, in the order their records depend on each other. */
 export function importSteps(choices: ImportChoices): ImportStep[] {
 	const order: ImportListArea[] = ["documents", "directory", "applications", "knowledge", "jobSearch", "coach"];
 	const steps: ImportStep[] = order.filter((area) => choices.areas[area]);
@@ -92,10 +86,6 @@ export function importSteps(choices: ImportChoices): ImportStep[] {
 	return steps;
 }
 
-/**
- * Imports the chosen areas one request at a time, each in its own transaction on the server. An area that fails stops
- * the import; the areas before it stay imported.
- */
 export async function runAccountImport(
 	archive: AccountArchive,
 	choices: ImportChoices,

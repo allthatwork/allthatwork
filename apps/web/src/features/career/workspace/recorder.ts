@@ -15,15 +15,10 @@ export function acceptAudioFile(file: File) {
 	return type === file.type ? file : new File([file], file.name, { type });
 }
 
-/**
- * The bitrate a recording asks for: 64 kbps, lowered for a long "Longest recording" so the whole recording still fits
- * the 2 MB upload (64 kbps fills it in about four minutes). A tenth is kept spare for the container and the browser.
- */
 export const recordingBitrate = (maxSeconds: number) =>
 	Math.min(BITS_PER_SECOND, Math.floor((MAX_AUDIO_BYTES * 8 * 0.9) / maxSeconds));
 
 type RecordOptions = {
-	/** "Longest recording" (Settings → AI limits → Voice). */
 	maxSeconds: number;
 	onTick: (seconds: number) => void;
 	/** The audio (null when empty or over 2 MB), its length, and whether the time limit stopped it. */
@@ -120,7 +115,6 @@ export const canSpeakAloud = () => typeof speechSynthesis !== "undefined";
 
 type DictateOptions = {
 	lang: string;
-	/** "Longest recording" (Settings → AI limits → Voice), which also stops dictation. */
 	maxSeconds: number;
 	onTick: (seconds: number) => void;
 	/** Everything heard so far. */

@@ -44,7 +44,6 @@ type PillProps = {
 	children: ReactNode;
 };
 
-/** Calm's chip, at 36px for a thumb: a quiet outline, the accent tint once picked (danger for an excluded tag). */
 function Pill({ on, onClick, count, tone, className, children }: PillProps) {
 	return (
 		<Chip
@@ -65,7 +64,9 @@ function Pill({ on, onClick, count, tone, className, children }: PillProps) {
 	);
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+type SectionProps = { title: string; hint?: string; children: ReactNode };
+
+function Section({ title, hint, children }: SectionProps) {
 	return (
 		<section className="grid gap-2.5 pt-4 pb-1">
 			<h3 className="flex items-baseline justify-between gap-3 t-section-heading">
@@ -77,12 +78,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 	);
 }
 
-/**
- * Phones: the Filters button with the number set, the set filters as chips under it (scrolling sideways, each with ×),
- * and a bottom sheet with every filter as tappable pills. Filters apply as they're tapped; "Show N applications" closes.
- */
 type PhoneFiltersProps = FilterBarProps & {
-	/** Shown right after the Filters button, before the chips (the Sort button). */
 	trailing?: ReactNode;
 };
 
@@ -102,7 +98,6 @@ export function PhoneFilters({
 	const setNumber = (key: "fit" | "tfit" | "added" | "updated", value: string, replace: boolean) =>
 		onChange({ ...filters, [key]: value }, { replace });
 
-	// The same fields as the popovers, sized for touch, with the phone's number keypad.
 	const numberField = (key: "fit" | "tfit" | "added" | "updated") => (
 		<NumberFilterField
 			value={filters[key]}
@@ -113,7 +108,6 @@ export function PhoneFilters({
 		/>
 	);
 
-	/** One Fit or Dates row: the label, ≥ for a fit, the field, its unit. */
 	const numberRow = (
 		label: ReactNode,
 		field: ReactNode,
@@ -261,7 +255,6 @@ export function PhoneFilters({
 									on={mark !== null}
 									{...(mark === "out" ? { tone: "out" as const } : {})}
 									count={option.count}
-									// Off, then must have, then must not, then off again.
 									onClick={() =>
 										onChange(
 											mark === "out"

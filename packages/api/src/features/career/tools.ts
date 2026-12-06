@@ -17,7 +17,6 @@ type CareerToolsInput = {
 	shareMemory: boolean;
 	tab: WorkspaceTab | undefined;
 	sourceMessageId: string | undefined;
-	/** The message being answered; the facts and stories shared up front are the ones most relevant to it. */
 	query?: string | undefined;
 	/** This application's saved work, newest first, when the user shares the application. */
 	items?: Awaited<ReturnType<typeof careerService.savedItems>>;
@@ -44,7 +43,6 @@ const MEMORY = {
 	off: "Don't remember facts; the user switched memory off.",
 };
 
-/** Search results: only items sharing terms with the query, best match first. A query of only stopwords lists all. */
 function search<T>(items: T[], text: (item: T) => string, query: string) {
 	if (terms(query).length === 0) return items;
 	const scores = relevanceScores(items, text, query);
@@ -77,7 +75,6 @@ export function buildCareerInstructions(
 	},
 ) {
 	const { context } = input;
-	// The web app records what a message shared from the same query (coach-thread.tsx), so keep the two in step.
 	const query = coachQuery(input.query ?? "", input.shareApplication ? context.application : null);
 	// The role and company are application data too: name them only when the user shares the application.
 	const application =

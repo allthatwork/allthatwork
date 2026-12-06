@@ -3,14 +3,12 @@ import { isTestFile, lineAt, read, sourceFiles, walk } from "./source";
 
 const brandFile = "packages/utils/src/brand.ts";
 
-/** The product name, read from `APP_NAME` in the tree being checked. */
 export function appName(): string {
 	const name = /export const APP_NAME = "([^"]+)"/.exec(read(brandFile))?.[1];
 	if (!name) throw new Error(`${brandFile} no longer exports APP_NAME as a string literal; update this rule.`);
 	return name;
 }
 
-/** Strings and JSX text that spell out the product name instead of using `APP_NAME`. Comments don't count. */
 export function hardCodedName(path: string, source: string, name: string): string[] {
 	const found: string[] = [];
 	walk(path, source, (node) => {

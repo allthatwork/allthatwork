@@ -835,7 +835,6 @@ it("filters facts by group, subgroups included, and adds new facts to the chosen
 	api.saveFact.mockResolvedValue(null);
 	mount(<FactsPage highlight={undefined} />);
 	const select = await screen.findByRole("combobox", { name: "Group" });
-	// The filter's option, and the group in the row's quiet line.
 	expect(screen.getByRole("option", { name: "experience/acme" })).toBeTruthy();
 	expect(screen.getByText(/· experience\/acme/)).toBeTruthy();
 
@@ -880,7 +879,6 @@ it("keeps archived facts out of the list until asked for, and restores one", asy
 	expect(screen.getByText("I used Perl in 2009.")).toBeTruthy();
 	expect(screen.queryByText("I mentor engineers.")).toBeNull();
 	expect(screen.getByText(/archived, never sent/)).toBeTruthy();
-	// What the server holds once the restore lands, for the refetch that follows it.
 	api.data.facts = [fact("live", "I mentor engineers.", "active"), fact("old", "I used Perl in 2009.", "active")];
 	fireEvent.click(screen.getByRole("button", { name: "Restore" }));
 	await waitFor(() => expect(screen.queryByText("I used Perl in 2009.")).toBeNull());

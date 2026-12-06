@@ -458,7 +458,6 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 				...(location.trim() ? { location: location.trim() } : {}),
 				sourceUrl: sourceLink,
 				...(postingDescription.trim() ? { jobDescription: postingDescription, postingSource } : {}),
-				// The posting's deadline as it reads now; one it doesn't give leaves the saved date alone.
 				...(parsed?.closesAt ? { closesAt: new Date(parsed.closesAt) } : {}),
 			});
 			kept.clear();

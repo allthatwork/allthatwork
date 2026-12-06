@@ -1,21 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { tabLabelsFit } from "./saved-views";
 
-/** The Views button's text, whose full width counts even while it ends in "…". */
 export const VIEWS_LABEL_ATTRIBUTE = "data-views-label";
 
-/** A box's width with its truncated text at full length. */
 function naturalWidth(element: HTMLElement) {
 	const label = element.querySelector<HTMLElement>(`[${VIEWS_LABEL_ATTRIBUTE}]`);
 	return element.offsetWidth + (label ? Math.max(0, label.scrollWidth - label.clientWidth) : 0);
 }
 
-/**
- * Whether the view tabs beside the title keep their labels. The title row is measured whenever it, the tabs or the
- * Views button change size: the tabs go icon only when the title, the tabs with labels, the Views button and the
- * actions can't share one line. `active` false (phones, no tabs) keeps the labels. `watch` changes when the Views
- * button comes or goes, so it gets observed.
- */
 export function useTabLabels(active: boolean, watch: string) {
 	const rowRef = useRef<HTMLElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
@@ -23,7 +15,6 @@ export function useTabLabels(active: boolean, watch: string) {
 	const viewsRef = useRef<HTMLSpanElement>(null);
 	const actionsRef = useRef<HTMLDivElement>(null);
 	const [fits, setFits] = useState(true);
-	// The tabs' width with labels, kept from the last time they showed.
 	const fullTabs = useRef(0);
 
 	useLayoutEffect(() => {

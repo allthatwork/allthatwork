@@ -103,7 +103,6 @@ function ShareHome({ setting, open }: ShareHomeProps) {
 		const updated = await update({ isPublic: checked });
 		if (!updated) return;
 		if (checked) useEditorStore.setState({ publishedResumeId: resume.id });
-		// An address made from the name could be guessed, so publishing gives it a random one.
 		const description = !checked
 			? t`Link turned off. The address is kept`
 			: updated.slug !== resume.slug
@@ -388,7 +387,6 @@ type ShareSettings = {
 	hideContactDetails?: boolean;
 	isPrimary?: boolean;
 	slug?: string;
-	/** A fresh random address; the old one, and any it redirected from, stop working at once. */
 	randomSlug?: boolean;
 };
 
@@ -416,7 +414,6 @@ function useShareSetting() {
 			// Another resume may have handed over its primary role.
 			if (settings.isPrimary || updated.isPrimary !== resume.isPrimary)
 				void queryClient.invalidateQueries({ queryKey: orpc.resume.list.key() });
-			// The saved resume: publishing may have given it a new random address (fork), which the toast names.
 			return updated;
 		} catch (error) {
 			toastShareError(error);
@@ -493,7 +490,6 @@ function DomainPage({ setting, onBack, onNext }: DomainPageProps) {
 
 type ShareSettingProps = { setting: ShareSetting };
 
-/** Swaps the address for a random one; the current link, and any old one it redirected from, stop working at once. */
 function NewAddressButton({ setting: { update, isPending } }: ShareSettingProps) {
 	const resume = useCurrentResume();
 	const confirm = useConfirm();

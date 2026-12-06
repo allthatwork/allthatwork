@@ -14,7 +14,6 @@ vi.mock("./credentials", () => ({
 	webAccessService: {
 		recordTest: vi.fn(),
 		resolve: vi.fn(),
-		// The Test button needs a service to test; the built-in search never counts.
 		hasSearchService: vi.fn((hasConnection: boolean) => hasConnection),
 		canSearch: vi.fn(async () => true),
 	},

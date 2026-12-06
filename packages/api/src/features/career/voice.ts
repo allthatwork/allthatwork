@@ -13,6 +13,7 @@ import z from "zod";
 import { AI_VOICE_MODELS } from "@reactive-resume/ai/types";
 import { db } from "@reactive-resume/db/client";
 import { careerTranscript } from "@reactive-resume/db/schema";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { protectedProcedure } from "../../context";
 import { aiVoiceRateLimit } from "../../middleware/rate-limit";
 import { aiProvidersService } from "../ai-providers/service";
@@ -152,7 +153,7 @@ export const careerVoiceRouter = {
 					audio,
 					maxRetries: 0,
 					abortSignal: AbortSignal.any([
-						AbortSignal.timeout(transcriptionTimeoutSeconds * 1000),
+						AbortSignal.timeout(secondsToMs(transcriptionTimeoutSeconds)),
 						...(signal ? [signal] : []),
 					]),
 					telemetry: { recordInputs: false, recordOutputs: false },
@@ -243,7 +244,10 @@ export const careerVoiceRouter = {
 					// OpenAI's speech models need a voice; the others have a default one.
 					...(connection.provider === "openai" || input.model.startsWith("openai/") ? { voice: "alloy" } : {}),
 					maxRetries: 0,
-					abortSignal: AbortSignal.any([AbortSignal.timeout(speechTimeoutSeconds * 1000), ...(signal ? [signal] : [])]),
+					abortSignal: AbortSignal.any([
+						AbortSignal.timeout(secondsToMs(speechTimeoutSeconds)),
+						...(signal ? [signal] : []),
+					]),
 					telemetry: { recordInputs: false, recordOutputs: false },
 				});
 				return { audio: result.audio.base64, mediaType: result.audio.mediaType };

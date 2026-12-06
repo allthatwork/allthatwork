@@ -110,7 +110,6 @@ describe("knowledgeBudget", () => {
 		const facts = Array.from({ length: 5 }, (_, index) => fact(`f${index}`, "I lead incident reviews every week."));
 		const budget = knowledgeBudget({ facts, stories: [], limits, contextTokens: 8000 });
 		expect(budget.overBudget).toBe(true);
-		// Over budget, an action still sends no more than the budget.
 		expect(budget.tokens.used).toBe(Math.ceil((100 + ACTION_CONTEXT_CHARS) / 4));
 		expect(budget.overContext).toBe(true);
 		expect(knowledgeBudget({ facts, stories: [], limits, contextTokens: null }).overContext).toBe(false);
@@ -171,9 +170,7 @@ describe("reachesAi", () => {
 				{ group: null, factId: "on", mode: "include" as const },
 			],
 		};
-		// Included even though it's switched off and private.
 		expect(reachesAi(off, rules)).toBe(true);
-		// Its group is left out, but the fact itself is included.
 		expect(reachesAi(on, rules)).toBe(true);
 		expect(reachesAi({ id: "other", status: "active", group: "experience/globex" }, rules)).toBe(false);
 	});
@@ -239,7 +236,6 @@ describe("duplicates", () => {
 		expect(pairs).toContain("a+b");
 		expect(pairs).toContain("a+e");
 		expect(pairs).not.toContain("a+c");
-		// a and e match because e holds all of a's words, not because they're mostly the same.
 		expect(
 			near.find(
 				(pair) =>

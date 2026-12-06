@@ -59,7 +59,6 @@ export async function generatePlainText(
 	try {
 		const { text } = await generateText({
 			model,
-			// A letter or a message isn't a structured answer, so the JSON answer length doesn't apply.
 			...sdkCallSettings({ ...options, signal: options?.signal ?? aiDeadline(), maxOutputTokens: null }),
 			system: safetySystemPrompt,
 			messages: [{ role: "user", content: prompt }],

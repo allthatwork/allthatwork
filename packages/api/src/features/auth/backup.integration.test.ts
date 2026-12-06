@@ -240,7 +240,6 @@ it.skipIf(!databaseUrl)(
 				);
 				const archive = buildAccountZip(exported);
 				const full = new Uint8Array(accountBackupLimits.fileBytes);
-				// One more full-size file than the upload budget holds, so the last one is over it whatever the caps are.
 				const budgetFiles = Array.from(
 					{ length: Math.floor(accountBackupLimits.uploadBytes / accountBackupLimits.fileBytes) + 1 },
 					(_, index) => `uploads/${ownerId}/pictures/budget-${index}.pdf`,

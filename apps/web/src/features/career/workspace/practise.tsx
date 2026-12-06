@@ -372,7 +372,6 @@ type SessionProps = {
 
 const DEFAULT_LIMITS = aiLimitsSchema.parse({});
 
-/** "2 minutes", or "90 seconds" for a limit that isn't whole minutes. */
 const durationText = (seconds: number) => {
 	const minutes = seconds / 60;
 	return Number.isInteger(minutes)
@@ -442,7 +441,6 @@ function Session({
 	const { i18n } = useLingui();
 	const fileInput = useRef<HTMLInputElement>(null);
 	const alive = useRef(true);
-	// "Longest recording" (Settings → AI limits → Voice), which also stops dictation.
 	const maxSeconds = (useQuery(orpc.career.aiLimits.queryOptions()).data ?? DEFAULT_LIMITS).recordingSeconds;
 	const limit = durationText(maxSeconds);
 	const transcription = useRef<AbortController | null>(null);

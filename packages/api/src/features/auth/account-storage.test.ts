@@ -12,7 +12,6 @@ const settings = vi.hoisted(() => ({ STORAGE_BACKEND: "local", LOCAL_STORAGE_PAT
 vi.mock("@reactive-resume/env/server", () => ({ env: settings }));
 vi.mock("@reactive-resume/auth/config", () => ({ auth: { $context: { secretConfig: "fixture" } } }));
 vi.mock("../applications/lanes", () => ({ applicationLaneService: {} }));
-// The fork's saved views and Directory, which the account export also reads.
 vi.mock("../applications/views", () => ({ applicationViewService: {} }));
 vi.mock("../directory/service", () => ({ directoryService: {} }));
 vi.mock("../career/service", () => ({ careerService: {} }));

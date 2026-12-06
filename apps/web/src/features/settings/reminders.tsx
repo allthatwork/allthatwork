@@ -16,10 +16,6 @@ import { sessionQueryKey } from "@/libs/root-context";
 
 type ReminderChange = { noReplyDays: number } | { interviewReminders: boolean };
 
-/**
- * Which built-in reminders the account gets: the follow-up nudge for applications with no reply (and after how many
- * days), and the next-interview card on Today. Each change is saved at once.
- */
 export function RemindersSection() {
 	const id = useId();
 	const router = useRouter();
@@ -28,7 +24,6 @@ export function RemindersSection() {
 	const savedDays = useNoReplyDays();
 	const interviewReminders = session?.user.interviewReminders ?? true;
 	const nudging = savedDays > 0;
-	// Switching the nudge back on returns to the last number of days used here.
 	const [lastDays, setLastDays] = useState(nudging ? savedDays : NO_REPLY_DAYS.default);
 	const [value, setValue] = useState(String(lastDays));
 	const parsed = Number(value);

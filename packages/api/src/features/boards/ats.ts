@@ -1,8 +1,9 @@
 import type { BoardAts, BoardPay, BoardRef } from "@reactive-resume/schema/boards";
 import { boardApiHost } from "@reactive-resume/schema/boards";
+import { httpStatus } from "@reactive-resume/utils/http-status";
 import { htmlToText } from "../web-access/builtin";
+import { CENTS_PER_UNIT, HOURLY_PAY_BELOW, MAX_BOARD_BYTES, MAX_TEXT } from "./limits";
 
-/** One posting as a board lists it. */
 export type BoardPosting = {
 	externalId: string;
 	title: string;
@@ -24,10 +25,6 @@ export class BoardError extends Error {
 		super(`Job board ${reason}`);
 	}
 }
-
-/** Ashby boards can send 6 MB; a board several times that size is not one to poll. */
-const MAX_BOARD_BYTES = 24_000_000;
-const MAX_TEXT = 20_000;
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const record = (value: unknown): Record<string, unknown> =>
@@ -55,7 +52,6 @@ const workplaceOf = (value: unknown): BoardPosting["workplace"] => {
 };
 const saysRemote = (location: string) => /\bremote\b/i.test(location);
 
-/** The base path of one board's API. */
 function apiBase({ ats, region, slug }: BoardRef) {
 	const host = boardApiHost({ ats, region });
 	const name = encodeURIComponent(slug);
@@ -66,7 +62,6 @@ function apiBase({ ats, region, slug }: BoardRef) {
 	}[ats];
 }
 
-/** One GET to a board API's fixed host. Error bodies are never kept. */
 async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 	let response: Response;
 	try {
@@ -76,7 +71,7 @@ async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 	}
 	if (!response.ok) {
 		await response.body?.cancel().catch(() => {});
-		throw new BoardError(response.status === 404 ? "not-found" : "unreachable");
+		throw new BoardError(response.status === httpStatus.notFound ? "not-found" : "unreachable");
 	}
 	if (Number(response.headers.get("content-length")) > MAX_BOARD_BYTES) {
 		await response.body?.cancel().catch(() => {});
@@ -108,9 +103,6 @@ async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 	}
 }
 
-// ---- Greenhouse ----
-
-/** Greenhouse pay ranges are in cents with no period; a top under 500 a unit is hourly. */
 export function parseGreenhousePay(ranges: unknown): BoardPay[] {
 	return list(ranges).flatMap((item) => {
 		const range = record(item);
@@ -118,13 +110,13 @@ export function parseGreenhousePay(ranges: unknown): BoardPay[] {
 		const min = number(range.min_cents);
 		const max = number(range.max_cents);
 		if (!code || (min === null && max === null)) return [];
-		const top = (max ?? min ?? 0) / 100;
+		const top = (max ?? min ?? 0) / CENTS_PER_UNIT;
 		return [
 			{
-				min: min === null ? null : min / 100,
-				max: max === null ? null : max / 100,
+				min: min === null ? null : min / CENTS_PER_UNIT,
+				max: max === null ? null : max / CENTS_PER_UNIT,
 				currency: code,
-				period: top < 500 ? ("hour" as const) : ("year" as const),
+				period: top < HOURLY_PAY_BELOW ? ("hour" as const) : ("year" as const),
 			},
 		];
 	});
@@ -153,8 +145,6 @@ export function parseGreenhouseJob(item: unknown): BoardPosting | null {
 export function parseGreenhouse(json: unknown): BoardPosting[] {
 	return list(record(json).jobs).flatMap((item) => parseGreenhouseJob(item) ?? []);
 }
-
-// ---- Ashby ----
 
 const ASHBY_PERIODS: Record<string, BoardPay["period"]> = { "1 YEAR": "year", "1 MONTH": "month", "1 HOUR": "hour" };
 
@@ -198,8 +188,6 @@ export function parseAshby(json: unknown): BoardPosting[] {
 		];
 	});
 }
-
-// ---- Lever ----
 
 const LEVER_PERIODS: Record<string, BoardPay["period"]> = {
 	"per-year-salary": "year",
@@ -276,7 +264,6 @@ export async function fetchBoard(ref: BoardRef, signal: AbortSignal, withName = 
 	return { name: text(record(about).name) || null, postings: PARSERS[ref.ats](json) };
 }
 
-/** A Greenhouse job's own page: its full text and pay, which the board's list leaves out. */
 export async function fetchGreenhouseDetail(ref: BoardRef, externalId: string, signal: AbortSignal) {
 	const json = await getJson(`${apiBase(ref)}/jobs/${encodeURIComponent(externalId)}?pay_transparency=true`, signal);
 	const job = parseGreenhouseJob(json);
@@ -295,12 +282,9 @@ export function websiteFromPostings(postings: Pick<BoardPosting, "url">[]): stri
 		try {
 			const url = new URL(posting.url);
 			if (url.protocol !== "https:" || ATS_HOSTS.test(url.hostname)) continue;
-			// careers.acme.com is the careers site; the company's own is acme.com.
 			const host = url.hostname.toLowerCase().replace(/^(?:careers|jobs|job|work|apply)\.(?=[^.]+\.[^.]+)/, "");
 			return `https://${host}`;
-		} catch {
-			// Not a URL: try the next posting.
-		}
+		} catch {}
 	}
 	return null;
 }

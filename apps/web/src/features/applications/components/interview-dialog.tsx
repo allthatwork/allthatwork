@@ -88,7 +88,6 @@ type Draft = {
 	/** Not shown any more; kept so saving doesn't reset it. */
 	audience: InterviewTimelineEntry["audience"];
 	timezone: string;
-	/** A new person has first and last name; a Directory contact keeps its name, read-only. */
 	participants: {
 		id: string;
 		contactId?: string | undefined;

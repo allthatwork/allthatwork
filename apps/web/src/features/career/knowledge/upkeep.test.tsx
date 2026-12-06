@@ -94,7 +94,6 @@ describe("Duplicates", () => {
 
 		expect(screen.getByText("Nearly the same words · 82%")).toBeTruthy();
 		expect(screen.getByText("Acme only · switched on")).toBeTruthy();
-		// Either side can be kept; keeping the job's own fact makes it shared, and says so on that side only.
 		const [keepShared, keepPrivate] = screen.getAllByRole("button", { name: "Keep this, archive the other" });
 		expect(keepPrivate?.hasAttribute("disabled")).toBe(false);
 		expect(screen.getAllByText("This one becomes shared, so every application gets it.")).toHaveLength(1);
@@ -174,7 +173,6 @@ describe("Stories the AI can't use", () => {
 		expect(screen.queryByText("Mentoring")).toBeNull();
 		expect(screen.getByText("I cut costs by 40 percent.")).toBeTruthy();
 		expect(screen.getByText("Switched off: “I ran the rota.”")).toBeTruthy();
-		// Only the corrected story can be confirmed as it is.
 		const confirm = screen.getAllByRole("button", { name: "Still true, use it" });
 		expect(confirm).toHaveLength(1);
 		fireEvent.click(confirm[0] as HTMLElement);

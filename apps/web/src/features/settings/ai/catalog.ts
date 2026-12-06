@@ -66,7 +66,6 @@ export async function loadModelSuggestions(signal: AbortSignal) {
 
 export type AIProviderOption = ComboboxOption<AIProvider> & {
 	defaultBaseURL: string;
-	/** The ID prefix of the provider's main chat models, so the prefill skips specialised ones (translation, research). */
 	modelFamily?: string;
 };
 
@@ -193,10 +192,6 @@ export const modelSuggestionsQuery = {
 	retry: false,
 } as const;
 
-/**
- * The model to suggest in a new provider's Model box: the newest suggestion in its model family, or the newest of all when the
- * family has none. Empty when the provider has no catalog or the suggestions didn't load.
- */
 export function suggestedModel(catalog: ModelSuggestions | undefined, provider: AIProvider) {
 	const catalogId = modelsDevProviderIds[provider];
 	const models = (catalogId && catalog?.[catalogId]) || [];
@@ -205,10 +200,6 @@ export function suggestedModel(catalog: ModelSuggestions | undefined, provider: 
 	return (inFamily[0] ?? models[0])?.id ?? "";
 }
 
-/**
- * The model's context window in tokens from models.dev, or null when the catalog doesn't list it. A connection without
- * a catalog of its own (OpenAI-compatible) matches the same model id in any catalog, with or without a vendor prefix.
- */
 export function contextWindow(catalog: ModelSuggestions | undefined, provider: AIProvider, model: string) {
 	if (!catalog) return null;
 	const catalogId = modelsDevProviderIds[provider];

@@ -10,13 +10,8 @@ import { Sheet } from "./sheet";
 import { Doodle, labelClass, TypedText } from "./ui";
 import { useShareOrigin } from "@/features/resume/share/use-share-origin";
 
-/** A sample resume's path, in the shape this instance gives a public link: the username, then a random address. */
 const SAMPLE_PATH = "alex-morgan/7k2m9xq4ra3b";
 
-/**
- * This instance's own address, as Settings → Account shows it (its alias when one is set). The homepage is
- * prerendered per locale without one, so the prerendered page shows only the path and the browser fills in the host.
- */
 const useAddress = () => {
 	const origin = useShareOrigin();
 	const host = origin ? new URL(origin).host : "";
@@ -32,10 +27,10 @@ const nightPalette = {
 	"--night-ink": byNight("var(--ink)", "oklch(0.95 0.01 95)"),
 	"--night-ink-2": byNight("var(--ink-2)", "oklch(0.9 0.01 95)"),
 	"--night-on-ink": byNight("var(--bg)", "oklch(0.18 0.02 265)"),
-	"--night-accent": byNight("var(--accent-text)", "oklch(0.8 0.104 252.1)"),
-	"--night-label": byNight("var(--accent-text)", "oklch(0.747 0.104 254.7)"),
-	"--night-chip": byNight("var(--ink-2)", "oklch(0.91 0.044 256.8)"),
-	"--night-chip-line": byNight("var(--line-2)", "oklch(0.8 0.104 252.1)"),
+	"--night-accent": byNight("var(--accent-text)", "var(--landing-blue-800)"),
+	"--night-label": byNight("var(--accent-text)", "var(--landing-blue-747)"),
+	"--night-chip": byNight("var(--ink-2)", "var(--landing-blue-910)"),
+	"--night-chip-line": byNight("var(--line-2)", "var(--landing-blue-800)"),
 	"--night-line": byNight("var(--line)", "oklch(1 0 0 / .14)"),
 	"--night-fill": byNight("var(--hover)", "oklch(1 0 0 / .08)"),
 } as CSSProperties;
@@ -135,7 +130,7 @@ export function Share() {
 						d="M50 50 Q73 50 96 -20"
 						pathLength={1}
 						fill="none"
-						stroke="oklch(0.8 0.104 252.1)"
+						stroke="var(--landing-blue-800)"
 						// Not non-scaling: that measures the dash in screen pixels, which breaks the pathLength-based draw.
 						strokeWidth={0.1}
 						strokeDasharray={1}
@@ -148,7 +143,6 @@ export function Share() {
 				</div>
 
 				<div className="absolute inset-x-(--gutter) top-1/2 flex -translate-y-1/2 flex-col items-center gap-[26px] text-center">
-					{/* The heading reads "Your resume, live at <this host>/…"; this label is its visible first half. */}
 					<span
 						aria-hidden="true"
 						className={cn(labelClass, "tracking-[.1em] text-(--night-label) opacity-[clamp(0,var(--tu)*20,1)]")}

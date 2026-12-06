@@ -20,7 +20,6 @@ import { lockUser } from "../documents/ownership";
 
 type Row = typeof schema.applicationView.$inferSelect;
 
-/** A stored view as the API returns it, its filters and layout read leniently. */
 export const toApplicationView = (row: Row): ApplicationView => ({
 	id: row.id,
 	name: row.name,
@@ -47,7 +46,6 @@ const isUniqueViolation = (error: unknown): boolean => {
 	return "cause" in error && isUniqueViolation(error.cause);
 };
 
-/** Whether the user has another view with this name, ignoring case. */
 async function nameInUse(client: DbOrTx, userId: string, name: string, exceptId?: string) {
 	const [row] = await client
 		.select({ id: schema.applicationView.id })
@@ -70,7 +68,6 @@ async function clearDefault(client: DbOrTx, userId: string) {
 		.where(and(owned(userId), eq(schema.applicationView.isDefault, true)));
 }
 
-/** Runs a write in a transaction that holds the user's row, so counts and names can't race; a name clash is a conflict. */
 async function write<T>(userId: string, name: string | undefined, run: (tx: DbOrTx) => Promise<T>): Promise<T> {
 	try {
 		return await db.transaction(async (tx) => {
@@ -110,7 +107,6 @@ export const applicationViewService = {
 		return rows.map(toApplicationView);
 	},
 
-	/** A new view at the end of the list. Up to 50 per account; names are unique ignoring case. */
 	create: (input: CreateInput): Promise<ApplicationView> =>
 		write(input.userId, input.name, async (tx) => {
 			const [{ total = 0 } = {}] = await tx
@@ -144,7 +140,6 @@ export const applicationViewService = {
 			return toApplicationView(row);
 		}),
 
-	/** Changes what's given. Setting the default clears the old one in the same transaction. */
 	update: (input: UpdateInput): Promise<ApplicationView> =>
 		write(input.userId, input.name, async (tx) => {
 			const [current] = await tx
@@ -171,10 +166,6 @@ export const applicationViewService = {
 			return toApplicationView(row);
 		}),
 
-	/**
-	 * Puts the views in this order. Ids the user doesn't own are ignored; views left out keep their order after the
-	 * listed ones.
-	 */
 	reorder: (input: { userId: string; ids: string[] }): Promise<ApplicationView[]> =>
 		write(input.userId, undefined, async (tx) => {
 			const rows = await tx
@@ -199,7 +190,6 @@ export const applicationViewService = {
 			return updated.map(toApplicationView);
 		}),
 
-	/** Deletes one view and returns it, so the client can offer Undo. */
 	delete: async (input: { userId: string; id: string }): Promise<ApplicationView> => {
 		const [row] = await db
 			.delete(schema.applicationView)

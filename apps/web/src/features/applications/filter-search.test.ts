@@ -78,7 +78,6 @@ describe("searchFromFilters", () => {
 			fit: 85,
 			foundBy: ["Dorel", "Muse"],
 		});
-		// Every key is there, so a cleared filter leaves the address.
 		expect("lane" in search && search.lane === undefined).toBe(true);
 		expect(search.closed).toBeUndefined();
 	});
@@ -97,7 +96,6 @@ describe("searchFromFilters", () => {
 		const search = searchFromFilters(filters, DEFAULT_APPLICATION_SORT);
 		expect([search.fit, search.tfit, search.added, search.updated]).toEqual([75, undefined, 10, 3]);
 		expect(filtersFromSearch(search).filters).toEqual(filters);
-		// The router may hand the numbers back as text; they read the same.
 		expect(filtersFromSearch({ fit: "75", tfit: "none", added: "10", updated: "3" }).filters).toEqual(filters);
 	});
 
@@ -131,7 +129,6 @@ it("knows when the address holds filters", () => {
 	expect(hasFilterParams({ view: "list", applicationId: "a", create: true })).toBe(false);
 	expect(hasFilterParams({ view: "list", stage: "saved" })).toBe(true);
 	expect(hasFilterParams({ closed: true })).toBe(true);
-	// The sort is the account's, so an address with only a sort still opens the tab's remembered filters.
 	expect(hasFilterParams({ sort: "role", dir: "asc" })).toBe(false);
 });
 

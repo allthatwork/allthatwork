@@ -1,9 +1,10 @@
 import type { ModelCallOptions } from "./request-limits";
 import { z } from "zod";
 import { atsReviewSystemPrompt, atsReviewUserPromptTemplate } from "@reactive-resume/ai/prompts";
-import { aiLimitsSchema } from "@reactive-resume/schema/career";
+import { REVIEW_SUGGESTIONS_MAX } from "@reactive-resume/schema/career";
 import { dataBlock, inertMarkers } from "./data-block";
 import { generateJson } from "./generate-json";
+import { MAX_PASSAGE_CHARS, REVIEW_JOB_MATCH_STRENGTHS, REVIEW_MISSING_CONCEPTS, REVIEW_STRENGTHS } from "./limits";
 import { getModel } from "./service";
 
 /** Roughly a very long resume. The client truncates the extracted text to this before sending. */
@@ -13,11 +14,6 @@ const MAX_JOB_DESCRIPTION_CHARS = 20_000;
 const MAX_FINDINGS = 120;
 /** A long resume's bullets and paragraphs. */
 const MAX_PASSAGES = 120;
-/**
- * The longest passage the review may rewrite. A rewrite replaces the whole passage, so a passage is sent whole or not
- * at all: the client leaves longer ones out, and the review only reads them in the resume's text.
- */
-const MAX_PASSAGE_CHARS = 4_000;
 
 export const atsReviewInputSchema = z.object({
 	aiProviderId: z.string().optional(),
@@ -79,30 +75,28 @@ const atsReviewOutput = (maxSuggestions: number) =>
 		strengths: z
 			.array(z.string())
 			.catch([])
-			.transform((entries) => entries.filter(Boolean).slice(0, 8)),
+			.transform((entries) => entries.filter(Boolean).slice(0, REVIEW_STRENGTHS)),
 		jdAlignment: z
 			.object({
 				verdict: z.string().catch(""),
 				missingConcepts: z
 					.array(z.string())
 					.catch([])
-					.transform((entries) => entries.filter(Boolean).slice(0, 15)),
+					.transform((entries) => entries.filter(Boolean).slice(0, REVIEW_MISSING_CONCEPTS)),
 				strengths: z
 					.array(z.string())
 					.catch([])
-					.transform((entries) => entries.filter(Boolean).slice(0, 10)),
+					.transform((entries) => entries.filter(Boolean).slice(0, REVIEW_JOB_MATCH_STRENGTHS)),
 			})
 			.nullable()
 			.catch(null),
 	});
 
-/** What the API returns: up to the most suggestions the setting allows; a review keeps the user's own limit. */
-export const atsReviewOutputSchema = atsReviewOutput(aiLimitsSchema.shape.reviewSuggestions.unwrap().maxValue ?? 30);
+export const atsReviewOutputSchema = atsReviewOutput(REVIEW_SUGGESTIONS_MAX);
 
 export type AtsReviewOutput = z.infer<typeof atsReviewOutputSchema>;
 
 type AtsReviewServiceInput = AtsReviewInput & {
-	/** "Rewrite suggestions in one review". */
 	maxSuggestions: number;
 	usage: Parameters<typeof getModel>[0]["usage"];
 	provider: Parameters<typeof getModel>[0]["provider"];

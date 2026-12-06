@@ -36,6 +36,7 @@ import { withLinkTargets } from "@reactive-resume/import/review";
 import { extractPdf } from "../resume/pdf-analysis";
 import { isDirectOpenAIProvider } from "./capabilities";
 import { aiDeadline } from "./generate-json";
+import { TEST_CONNECTION_REASONING_MAX_OUTPUT_TOKENS } from "./limits";
 import { sdkCallSettings } from "./request-limits";
 import { resolveAiBaseUrl } from "./url-policy";
 import { aiUsageTransport } from "./usage";
@@ -76,9 +77,7 @@ type GetModelInput = {
 	model: string;
 	apiKey: string;
 	baseURL?: string;
-	/** The connection's reasoning setting; null or absent sends nothing (Model default). */
 	reasoning?: AiReasoning | null | undefined;
-	/** The connection's context window in tokens, when it has one. Ollama loads the model with it. */
 	contextTokens?: number | null | undefined;
 	usage: AiUsage;
 };
@@ -86,7 +85,6 @@ type GetModelInput = {
 const MAX_AI_FILE_BYTES = 10 * 1024 * 1024; // 10MB
 const MAX_AI_FILE_BASE64_CHARS = Math.ceil((MAX_AI_FILE_BYTES * 4) / 3) + 4;
 const TEST_CONNECTION_MAX_OUTPUT_TOKENS = 128;
-const TEST_CONNECTION_REASONING_MAX_OUTPUT_TOKENS = 4096;
 
 // AbortSignal.timeout stores the delay as a 32-bit signed integer.
 const MAX_ABORT_SIGNAL_TIMEOUT_MS = 2_147_483_647;
@@ -356,7 +354,6 @@ export async function testConnection(
 	try {
 		result = await generateText({
 			model,
-			// Thinking spends tokens before the answer, so a connection set to an effort gets room for it.
 			maxOutputTokens:
 				input.reasoning && input.reasoning !== "none"
 					? TEST_CONNECTION_REASONING_MAX_OUTPUT_TOKENS
@@ -434,13 +431,11 @@ function buildResumeParsingTextMessages({ userPrompt, text }: { userPrompt: stri
 	];
 }
 
-/** `options` carries the signal and retries; a resume isn't cut at the structured-answer length. */
 async function parsePdf(input: ParsePdfInput, options?: ModelCallOptions): Promise<ResumeData> {
 	const model = getModel(input);
 
 	const result = await generateText({
 		model,
-		// The user's time limit comes in the signal; the server-wide AI_REQUEST_TIMEOUT_MS only covers a call without one.
 		...sdkCallSettings({ ...options, signal: options?.signal ?? aiDeadline(), maxOutputTokens: null }),
 		system: buildResumeParsingSystemPrompt(pdfParserSystemPrompt),
 		messages: buildResumeParsingMessages({

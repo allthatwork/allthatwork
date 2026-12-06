@@ -19,7 +19,6 @@ const changedReview = () =>
 	});
 const unique = (values: string[]) => [...new Set(values)];
 
-/** One reviewed batch is atomic. URL identity makes retries safe, including after a lost response. */
 export function importLinkedInContacts(userId: string, input: LinkedInImport) {
 	return db.transaction(async (tx) => {
 		await lockDirectoryOwner(tx, userId);
@@ -62,13 +61,10 @@ export function importLinkedInContacts(userId: string, input: LinkedInImport) {
 					throw changedReview();
 				updatedIds.add(current.id);
 			} else {
-				// Never overwrite a person created by another import after this review, or by an earlier retry.
 				if (match.kind === "update") {
 					result.skipped++;
 					continue;
 				}
-				// The review decided every same-name contact it saw. Same-name people saved since then with their own LinkedIn
-				// profile (earlier rows or batches of this file) are someone else; anyone else needs the review again.
 				if (
 					match.kind === "duplicate" &&
 					(match.identities.length > 0 ||
@@ -121,7 +117,6 @@ export function importLinkedInContacts(userId: string, input: LinkedInImport) {
 			)
 				? current.sources
 				: [...(current?.sources ?? []), { kind: "linkedin" as const, id: connection.profileUrl }];
-			// A re-import overwrites first and last name, as it overwrites the name.
 			const split = contactNames(connection);
 			const names =
 				split?.name && split.name.length <= 200

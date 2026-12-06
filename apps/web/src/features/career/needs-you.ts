@@ -17,7 +17,6 @@ export function useApplicationsNeedingAttention(now: Date) {
 	const { timeZone } = useCareerTime();
 	const query = useQuery(applicationsListQueryOptions());
 	const hints = useOfferHints();
-	// Settings → Preferences → Reminders: how long without a reply before a follow-up is owed.
 	const noReplyDays = useNoReplyDays();
 	const attention = (query.data ?? [])
 		.flatMap((application) => {

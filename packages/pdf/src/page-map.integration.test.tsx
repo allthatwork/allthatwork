@@ -91,7 +91,6 @@ describe("authored page overflow", () => {
 		});
 	});
 
-	// The fork's resume length (Settings → Preferences): the last authored page may run on to that many pages in all.
 	it("lets the last authored page use the account's resume length", () => {
 		const onePage: ResumeData = {
 			...data,

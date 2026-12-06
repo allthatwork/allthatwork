@@ -8,14 +8,11 @@ type InlineFactProps = {
 	label: string;
 	value: string | null;
 	onSave: (value: string | null) => void;
-	/** Offered while typing; the field still takes anything. */
 	suggestions?: readonly string[];
-	/** How the saved value reads when it isn't being edited. */
 	display?: (value: string) => string;
 	placeholder?: string;
 };
 
-/** A fact row (`.kv`) that edits in place: click to type, Enter or leaving saves, Esc cancels. Sits inside a `<dl>`. */
 export function InlineFact({ label, value, onSave, suggestions, display, placeholder }: InlineFactProps) {
 	const id = useId();
 	const listId = `${id}-suggestions`;

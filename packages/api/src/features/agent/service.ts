@@ -33,6 +33,7 @@ import { env } from "@reactive-resume/env/server";
 import { canApplyTo, withEditedText } from "@reactive-resume/resume/proposals";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
 import { buildConversationTitle, generateId } from "@reactive-resume/utils/string";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
 import { assertAgentEnvironment } from "../ai/credentials";
 import { approvedAiProviderId } from "../ai/destination";
@@ -105,7 +106,6 @@ const isDocxAttachment = (attachment: Pick<AgentAttachmentRecord, "mediaType" | 
 	(attachment.mediaType === "application/octet-stream" && /\.docx$/i.test(attachment.filename));
 
 /** An attachment's text when the server can read it: text files as they are, Word files through their XML. */
-/** `maxTextChars` is "Text read from one attachment" (Settings → AI limits). */
 function attachmentText(
 	attachment: AgentAttachmentRecord,
 	data: Uint8Array,
@@ -398,7 +398,6 @@ function attachmentLabel(attachment: AgentAttachmentRecord) {
 	return `${attachment.filename} (${attachment.mediaType}, ${attachment.size} bytes, attachmentId: ${attachment.id})`;
 }
 
-/** `maxTextChars` is "Text read from one attachment" (Settings → AI limits). Exported for tests. */
 export function buildAttachmentModelParts(
 	input: AttachmentModelInput[],
 	maxTextChars: number,
@@ -957,9 +956,7 @@ function createAgent(input: {
 	fallbackSearch?: WebAccessContext["fallbackSearch"];
 	signal: AbortSignal;
 	stepTimeoutMs: number;
-	/** Settings → AI limits: steps, answer length, retries, attachment text and web calls in one reply. */
 	limits: AiLimits;
-	/** "Conversation kept in view", in estimated tokens (see replyContextBudget). */
 	contextBudget: number;
 }) {
 	// One greppable JSON line per tool execution.
@@ -1575,8 +1572,8 @@ export const agentService = {
 			]);
 			// Settings → AI limits. The default reply limit leaves the last minute of a five-minute serverless request
 			// for persistence and cleanup; one model call never outlasts the whole reply.
-			const runTimeoutMs = limits.replyTimeoutSeconds * 1000;
-			const stepTimeoutMs = Math.min(limits.replyStepTimeoutSeconds * 1000, runTimeoutMs);
+			const runTimeoutMs = secondsToMs(limits.replyTimeoutSeconds);
+			const stepTimeoutMs = Math.min(secondsToMs(limits.replyStepTimeoutSeconds), runTimeoutMs);
 			const capableModel = aiModelForTask(runnableProvider, "capable");
 			const runId = generateId();
 			const streamId = generateId();

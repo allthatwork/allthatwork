@@ -295,7 +295,6 @@ describe("each filter on its own", () => {
 		expect(run(all, f({ attention: ["interview"] }))).toEqual([interview.id]);
 		expect(run(all, f({ attention: ["questions"] }))).toEqual([questions.id]);
 		expect(run(all, f({ attention: ["no-reply", "questions"] }))).toEqual([noReply.id, questions.id]);
-		// Off in Preferences: no application is late.
 		expect(attentionOf(noReply, { now: NOW, noReplyDays: 0 })).toEqual([]);
 	});
 
@@ -318,7 +317,6 @@ describe("each filter on its own", () => {
 		expect(run(all, f({ added: "30" }))).toEqual([fresh.id, older.id]);
 		expect(run(all, f({ updated: "14" }))).toEqual([fresh.id, older.id]);
 		expect(run(all, f({ updated: "30" }))).toEqual([fresh.id, older.id]);
-		// Any number of days: 10 keeps one added 10 days ago and drops one added 11 days ago.
 		const ten = app({ createdAt: daysAgo(10), updatedAt: daysAgo(10) });
 		const eleven = app({ createdAt: daysAgo(11), updatedAt: daysAgo(11) });
 		expect(run([ten, eleven], f({ added: "10" }))).toEqual([ten.id]);
@@ -461,7 +459,6 @@ describe("defaults and comparisons", () => {
 		const minus = markTag(plus, "remote", "out");
 		expect([minus.tag, minus.notTag]).toEqual([[], ["remote"]]);
 		expect(markTag(minus, "remote", "out").notTag).toEqual([]);
-		// All of falls back to Any of once fewer than two + tags are left.
 		const two = { ...markTag(markTag(f(), "a", "in"), "b", "in"), tagMode: "all" as const };
 		expect(markTag(two, "b", "in").tagMode).toBe("any");
 	});
@@ -540,10 +537,8 @@ describe("cards changed while filtered", () => {
 		const notQueued = f({ build: ["none"] });
 		const matches = (application: ApplicationSummary) => application.targetingBuildStatus === null;
 
-		// The filters change: the snapshot starts from what matches.
 		const snapshot = snapshotOf([a, b]);
 
-		// Build is ticked on a, and it's moved to Applied: it no longer matches but stays, under Saved.
 		const changed = { ...a, targetingBuildStatus: "build" as const, status: "applied" as const };
 		const held = withHeld([changed, b], matches, snapshot);
 		expect(ids(held.shown)).toEqual(["a", "b"]);
@@ -551,7 +546,6 @@ describe("cards changed while filtered", () => {
 		expect([...held.stale]).toEqual([["a", "saved"]]);
 		expect(mergeSnapshot(snapshot, held.matching)).toBeNull();
 
-		// The next filter change starts a new snapshot from what matches: a is gone.
 		const fresh = mergeSnapshot(new Map(), filterApplications([changed, b], notQueued, context));
 		expect(fresh && ids(withHeld([changed, b], matches, fresh).shown)).toEqual(["b"]);
 	});
@@ -559,7 +553,6 @@ describe("cards changed while filtered", () => {
 	it("keep their order when a change moves them to the top of the list", () => {
 		const [a, b, c] = [app({ id: "a" }), app({ id: "b" }), app({ id: "c" })];
 		const snapshot = mergeSnapshot(new Map(), [a, b, c]) ?? new Map();
-		// b was just updated, so the list now has it first; a new application d arrives too.
 		const d = app({ id: "d" });
 		const changed = { ...b, targetingBuildStatus: "build" as const };
 		const held = withHeld([d, changed, a, c], (application) => application.targetingBuildStatus === null, snapshot);

@@ -136,12 +136,6 @@
 	--shadow-page: 0 1px 2px oklch(0 0 0 / 0.4), 0 12px 36px -12px oklch(0 0 0 / 0.6);
 }
 
-/*
- * Cobalt palette (All That Work, the default): GitHub's Primer neutrals with a blue accent. The tokens above are
- * the Original palette. `data-palette` on <html> is set before first paint (index.html) and by ThemeProvider.
- * Danger, success, warn, the other stages, motion and Calm's sizes, fonts and corners are shared; Calm's control border,
- * delete fill and warning mark and ink get Cobalt's own values. Info moves to violet so it doesn't read as the accent.
- */
 :root[data-palette="cobalt"] {
 	--stage-saved: oklch(0.64 0.02 255); /* #8D949C */
 }
@@ -203,7 +197,6 @@
 	--info-vivid: #8957e5; /* Primer's dark done emphasis */
 }
 
-/* Rich text follows the palette's ink instead of Tailwind's warm stone greys, in both modes. */
 :root[data-palette="cobalt"] .wysiwyg {
 	--tw-prose-body: var(--ink-2);
 	--tw-prose-lead: var(--ink-2);

@@ -128,7 +128,6 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 		await expect(api("alice", ["delete"]).deleteContact(input)).resolves.toBeUndefined();
 		await expect(api().deleteContact(input)).rejects.toMatchObject({ code: "CONFLICT" });
 		const saved = await api().getById({ id });
-		// Each saved contact carries the fork's Directory link (contactId).
 		expect(saved.contacts).toEqual([
 			{ ...contact, contactId: expect.any(String) },
 			{ ...contacts[2], contactId: expect.any(String) },

@@ -11,29 +11,25 @@ import { isRandomSlug } from "@reactive-resume/utils/string";
 import { isLive } from "../documents/live";
 import { ownerIsNotBanned } from "./access-policy";
 
-/** Lowercase letters and numbers, in groups joined by single dashes. Only new and changed slugs must match. */
 export { SLUG_PATTERN } from "@reactive-resume/schema/resume/slug";
 
 // After a rename the old address keeps working this long.
 const REDIRECT_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 
 const RANDOM_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
+const UNBIASED_BYTES_BELOW = 256 - (256 % RANDOM_ALPHABET.length);
 
-/**
- * A random address, 12 letters and digits with at least two of each, so it can't be guessed from the name and doesn't
- * read as one.
- */
 export function randomSlug() {
 	for (;;) {
 		const bytes = crypto.getRandomValues(new Uint8Array(24));
-		// 252 is the largest multiple of 36 below 256, so every character is equally likely.
-		const chars = [...bytes].filter((byte) => byte < 252).map((byte) => RANDOM_ALPHABET[byte % 36]);
+		const chars = [...bytes]
+			.filter((byte) => byte < UNBIASED_BYTES_BELOW)
+			.map((byte) => RANDOM_ALPHABET[byte % RANDOM_ALPHABET.length]);
 		const slug = chars.slice(0, 12).join("");
 		if (slug.length === 12 && isRandomSlug(slug)) return slug;
 	}
 }
 
-/** A random address none of the user's resumes uses yet. */
 export async function findFreeRandomSlug(client: DbOrTx, userId: string) {
 	for (;;) {
 		const slug = randomSlug();

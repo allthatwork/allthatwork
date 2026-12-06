@@ -328,7 +328,6 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		expect(await service.counts({ userId: "alice" })).toMatchObject({ resume: 1, letter: 1, archive: 0 });
 	});
 
-	// The fork makes a resume primary only when its owner chooses it in Share, so publishing another one moves nothing.
 	it("keeps an archived primary's role when another resume is published", async () => {
 		await getDb().update(tables.resume).set({ isPrimary: true }).where(eq(tables.resume.id, "alice-active"));
 		await service.archive({ userId: "alice", type: "resume", id: "alice-active" });

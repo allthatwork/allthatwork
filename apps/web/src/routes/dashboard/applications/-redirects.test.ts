@@ -38,7 +38,6 @@ async function destination(search: Record<string, unknown>) {
 	return null;
 }
 
-// Upstream sends ?applicationId to the application's page; the fork opens the details sheet on the list instead.
 it("keeps the one-application address on the list, where it opens the details sheet", async () => {
 	expect(await destination({ applicationId: "app-1", view: "board" })).toBeNull();
 });

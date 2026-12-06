@@ -3,10 +3,7 @@
  * and sorting and grouping lists A to Z. Contacts sort by last name, companies by name.
  */
 
-// Emoji and their glue: pictographs, skin-tone modifiers, zero-width joiners, variation selectors, keycaps and the
-// tag characters of subdivision flags.
 const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200D|\uFE0E|\uFE0F|\u20E3|[\u{E0020}-\u{E007F}]/gu;
-// Other symbols (category So: ®, ™, ©, ★, ✓, flags' regional indicators).
 const SYMBOLS = /\p{So}/gu;
 
 /**

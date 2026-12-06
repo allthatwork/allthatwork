@@ -287,7 +287,6 @@ it("uses the account's no-reply days in place of the default ten, and 0 never su
 });
 
 describe("a saved job whose posting closes soon", () => {
-	// 2026-10-31 12:00 UTC is 05:00 in Los Angeles: still the 31st there.
 	const zone = "America/Los_Angeles";
 	const saved = (closesAt: string | null, extra: object = {}) => ({
 		...app("S", "saved", "2026-10-20", "2026-10-20"),
@@ -315,7 +314,6 @@ describe("a saved job whose posting closes soon", () => {
 	});
 
 	it("counts calendar days in the account's time zone", () => {
-		// 23:00 UTC on Nov 1 is still Nov 1 in Los Angeles (today the 31st) but Nov 2 in Tokyo (today the 31st too).
 		const late = saved("2026-11-01T23:00:00Z");
 		expect(getNextStep(late, now, zone)).toMatchObject({ kind: "closing", days: 1 });
 		expect(getNextStep(late, now, "Asia/Tokyo")).toMatchObject({ kind: "closing", days: 2 });
@@ -345,7 +343,6 @@ describe("a saved job whose posting closes soon", () => {
 		expect(getNextStep(due, now, zone).kind).toBe("follow-up");
 		const later = saved("2026-11-01T23:59:59Z", { followUpAt: new Date("2026-11-10T20:00:00Z"), followUpNote: "" });
 		expect(getNextStep(later, now, zone).kind).toBe("closing");
-		// Once the posting has closed, the later follow-up is the next step again.
 		expect(getNextStep(later, new Date("2026-11-02T12:00:00Z"), zone).kind).toBe("follow-up");
 	});
 

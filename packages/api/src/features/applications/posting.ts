@@ -9,13 +9,11 @@ import { countryName } from "@reactive-resume/utils/region";
 import { htmlToText } from "../web-access/builtin";
 import { MAX_SEARCH_QUERY_CHARS, WebAccessError } from "../web-access/contracts";
 import { readPage, searchWeb } from "../web-access/service";
+import { MAX_POSTING_CHARS } from "./limits";
 
 export { htmlToText } from "../web-access/builtin";
 export { decodeEscapedNewlines, postingDeadline } from "@reactive-resume/import/job-posting";
 export { WebAccessError as PostingFetchError } from "../web-access/contracts";
-
-/** The applications feature's cap on a saved posting. Fixed, apart from "Text kept from one page": it's storage. */
-export const MAX_POSTING_CHARS = 20_000;
 
 /** A lone http(s) link, as opposed to pasted posting text. */
 export const isPostingLink = (input: string) => /^https?:\/\/\S+$/i.test(input.trim());
@@ -137,7 +135,6 @@ export async function readOpenPosting(url: string, context: WebAccessContext) {
 	return {
 		page,
 		text: (page?.description || content).slice(0, MAX_POSTING_CHARS),
-		/** When the posting stops taking applications, if it says. */
 		closesAt,
 		/** The company as its address names it ("simpleclub"), for pages without JobPosting data. */
 		company: address?.[1]?.replaceAll(/[-_]+/g, " ") ?? "",

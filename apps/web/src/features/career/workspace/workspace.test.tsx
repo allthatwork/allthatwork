@@ -622,7 +622,7 @@ it("keeps a fit check busy after leaving the tab and coming back while it still 
 	const view = mount(<FitTab {...props} />);
 	fireEvent.click(screen.getByRole("button", { name: "Check fit" }));
 	await waitFor(() => expect(api.generate).toHaveBeenCalledOnce());
-	view.rerender(<div />); // Navigating away unmounts the tab; the request keeps running.
+	view.rerender(<div />);
 	view.rerender(<FitTab {...props} />);
 	expect(screen.getByRole("button")).toHaveAttribute("aria-busy", "true");
 	await act(async () => check.resolve({ item: null, answer: null }));
@@ -661,7 +661,6 @@ it("sums up Fit as a match: supported counts fully, partly half, missing nothing
 const draftButton = (question: string) => {
 	const card = screen.getByRole("textbox", { name: question }).closest("section");
 	if (!card) throw new Error(`No card for ${question}`);
-	// Stop sits after the Draft button while a draft runs (GenerateNotice).
 	return within(card)
 		.getAllByRole("button")
 		.filter((button) => button.textContent !== "Stop")

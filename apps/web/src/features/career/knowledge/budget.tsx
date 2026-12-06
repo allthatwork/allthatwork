@@ -23,10 +23,6 @@ import { orpc } from "@/libs/orpc/client";
 
 const FACTS_INPUT = { applicationId: null, all: true };
 
-/**
- * The shared Knowledge that reaches the AI (switched-on facts, and stories still backed by them) measured against the
- * AI limits and the default connection's context window.
- */
 export function useKnowledgeBudget() {
 	const facts = useQuery(orpc.career.facts.queryOptions({ input: FACTS_INPUT }));
 	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
@@ -34,10 +30,7 @@ export function useKnowledgeBudget() {
 	const knowledge = useKnowledgeRules(null);
 	const { usableProviders } = useHasUsableAiProvider();
 	const catalog = useQuery(modelSuggestionsQuery);
-	// The list is in the server's automatic order, so the first usable connection is the one actions use.
 	const provider = usableProviders[0] ?? null;
-	// Knowledge goes with application actions on the connection's model and with the Coach and Assistant on its capable
-	// model (Task models in AI settings). The meter checks the model with the smaller window, or one models.dev doesn't list.
 	const windows = provider
 		? [...new Set([provider.model, aiModelForTask(provider, "capable")])].map((model) => ({
 				model,
@@ -62,7 +55,6 @@ export function useKnowledgeBudget() {
 				knowledge.retry();
 			},
 		} as const;
-	// Private groups never reach the AI outside an application that includes them.
 	const active = facts.data.filter((fact) => fact.applicationId === null && reachesAi(fact, knowledge.rules));
 	const usable = new Map(active.map((fact) => [fact.id, fact]));
 	return {
@@ -73,9 +65,7 @@ export function useKnowledgeBudget() {
 			contextTokens,
 		}),
 		provider,
-		/** The model the context window belongs to. */
 		model: measured?.model ?? provider?.model ?? null,
-		/** Where the context window came from: set by hand, models.dev, or unknown. */
 		contextSource: provider?.contextTokens ? "manual" : listed ? "catalog" : "unknown",
 		isError: false,
 		retry: () => undefined,
@@ -84,7 +74,6 @@ export function useKnowledgeBudget() {
 
 type BudgetMeterProps = { showSettingsLink?: boolean; bare?: boolean };
 
-/** How much of the AI limits the switched-on Knowledge uses, and whether the limits fit the model. */
 export function BudgetMeter({ showSettingsLink = false, bare = false }: BudgetMeterProps) {
 	const { i18n } = useLingui();
 	const id = useId();
@@ -97,14 +86,12 @@ export function BudgetMeter({ showSettingsLink = false, bare = false }: BudgetMe
 	return (
 		<section aria-labelledby={`${id}-title`} className="flex flex-col gap-3.5">
 			{bare ? (
-				// Inside the AI limits settings group: a subheading like the limit groups under it.
 				<h3 id={`${id}-title`} className="pt-2 t-section-heading text-ink">
 					<Trans>Knowledge budget</Trans>
 				</h3>
 			) : (
 				<SectionHeading
 					id={`${id}-title`}
-					// Under the Knowledge tabs, as the other tabs' first heading.
 					className="pt-6 pb-0"
 					action={
 						showSettingsLink && (
@@ -227,7 +214,6 @@ type ContextLineProps = {
 	source: "manual" | "catalog" | "unknown";
 };
 
-/** The default connection's context window, with a field to set it when models.dev doesn't list the model. */
 function ContextLine({ providerId, managed, model, tokens, source }: ContextLineProps) {
 	const { i18n } = useLingui();
 	const queryClient = useQueryClient();

@@ -69,7 +69,6 @@ export function DirectoryPage({ tab = "companies", company, contact }: Directory
 	const navigate = useNavigate();
 	return (
 		<Page>
-			{/* Full width (fork), like Documents and Applications. */}
 			<PageBody className="grid max-w-none content-start gap-6">
 				<div>
 					<RootHeader
@@ -173,7 +172,6 @@ type ToolbarProps = {
 	count?: string | undefined;
 	children?: ReactNode;
 };
-/** Search, the add button, the total, and (contacts) a ⋯ menu. Shorter labels on a phone. */
 function Toolbar({ search, onSearch, label, placeholder, add, onAdd, count, children }: ToolbarProps) {
 	const mobile = useBreakpoint() === "mobile";
 	return (
@@ -356,7 +354,6 @@ function DeleteAllContacts({ open, total, onClose }: DeleteAllContactsProps) {
 }
 
 type DetailProps = { id: string; onDeleted: () => Promise<void> };
-/** A company's page shows this many contacts before Show more. */
 const COMPANY_CONTACTS_SHOWN = 5;
 
 function CompanyPage({ id, onDeleted }: DetailProps) {
@@ -473,7 +470,6 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 }
 
 type StageProps = { status: string };
-/** The application's stage as Calm writes it: its dot and its name. */
 function Stage({ status }: StageProps) {
 	const stage = (APPLICATION_STATUSES as readonly string[]).includes(status) ? (status as ApplicationStatus) : null;
 	return stage ? <StageDot status={stage} /> : <span>{status}</span>;

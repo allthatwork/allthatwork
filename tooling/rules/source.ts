@@ -11,8 +11,6 @@ export const root = process.env.RULES_ROOT
 	? `${process.env.RULES_ROOT.replace(/\/+$/, "")}/`
 	: fileURLToPath(new URL("../../", import.meta.url));
 
-// Folders no rule reads: dependencies, build output, reports and tool caches (hidden folders are skipped as well),
-// and the native app, which the fork keeps as upstream has it and doesn't build.
 const skippedFolders = new Set([
 	"node_modules",
 	"dist",
@@ -25,7 +23,6 @@ const skippedFolders = new Set([
 ]);
 const skippedPaths = new Set(["apps/mobile"]);
 
-/** Repository-relative paths of the files under `folders` whose names end in one of `extensions`, sorted. */
 export function sourceFiles(folders: string[], extensions: string[]): string[] {
 	const found: string[] = [];
 	const walk = (folder: string) => {
@@ -47,7 +44,6 @@ export const isTestFile = (path: string) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(
 
 export const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-/** The 1-based line of a character offset. */
 export function lineAt(source: string, offset: number): number {
 	let line = 1;
 	for (let index = source.indexOf("\n"); index !== -1 && index < offset; index = source.indexOf("\n", index + 1)) {
@@ -56,16 +52,11 @@ export function lineAt(source: string, offset: number): number {
 	return line;
 }
 
-/** A node of the syntax tree: ESTree with TypeScript and JSX nodes, as the bundled parser returns it. */
 export type Node = { type: string; start: number; end: number; [key: string]: unknown };
 
 const isNode = (value: unknown): value is Node =>
 	typeof value === "object" && value !== null && typeof (value as Node).type === "string";
 
-/**
- * Parses a TypeScript or TSX file and calls `visit` for every node, parents first, with the node's ancestors
- * (nearest last). Throws when the file doesn't parse.
- */
 export function walk(path: string, source: string, visit: (node: Node, ancestors: Node[]) => void) {
 	const { program, errors } = parseSync(path, source);
 	if (errors.length > 0) throw new Error(`${path} doesn't parse: ${errors[0]?.message}`);

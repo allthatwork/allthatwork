@@ -90,7 +90,6 @@ describe("sortApplications", () => {
 	});
 
 	it("sorts a saved job whose posting closes soon by its deadline", () => {
-		// The sort reads the next step at the real time, so these dates count from now.
 		const later = row({ id: "later", status: "screening", followUpAt: new Date(Date.now() + 5 * 86_400_000) });
 		const closing = row({ id: "closing", status: "saved", closesAt: new Date(Date.now() + 2 * 86_400_000) });
 		const saved = row({ id: "saved", status: "saved" });

@@ -60,7 +60,6 @@ describe("review batches", () => {
 			fact("a2", "x".repeat(50), "a"),
 		];
 		const { batches, skipped } = reviewBatches(facts, 220, 8);
-		// Groups in order, ungrouped facts last, packed into as few requests as fit.
 		expect(batches.map((batch) => batch.map((item) => item.id))).toEqual([
 			["a1", "a2"],
 			["b1", "loose"],
@@ -98,7 +97,6 @@ describe("Knowledge review", () => {
 			findings: [
 				{ kind: "superseded", factIds: ["old", "new"], note: "The team grew.", keep: "new" },
 				{ kind: "unsupported", factIds: ["claim"], note: "No date or place.", keep: "claim" },
-				// Invented ids and a contradiction with one real fact are dropped.
 				{ kind: "contradiction", factIds: ["old", "made-up"], note: "?", keep: null },
 				{ kind: "unsupported", factIds: ["private-copy"], note: "Never sent.", keep: null },
 			],
@@ -136,7 +134,6 @@ describe("Knowledge review", () => {
 
 	it("sends as many batches of the set size as the user's limits allow, with their retries", async () => {
 		mocks.generate.mockResolvedValue({ findings: [] });
-		// Each fact is about 80 JSON characters: a 4,000-character batch holds them all, 100 characters holds one.
 		mocks.limits = aiLimitsSchema.parse({ reviewBatchChars: 4000, reviewBatches: 1, modelRetries: 4 });
 		expect(await knowledgeReview.run({ userId: "alice" })).toMatchObject({ reviewed: 3, total: 3 });
 		expect(mocks.generate).toHaveBeenCalledTimes(1);

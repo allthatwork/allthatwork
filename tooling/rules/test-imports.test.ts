@@ -4,7 +4,6 @@ import { lineAt, read, root, sourceFiles, walk } from "./source";
 
 const extensions = [".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs"];
 
-/** Imports of Vitest itself. Tests and their configs run through Vite+ and import from `vite-plus/test`. */
 export function vitestImports(path: string, source: string): string[] {
 	const found: string[] = [];
 	walk(path, source, (node) => {

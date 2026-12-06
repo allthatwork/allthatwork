@@ -13,17 +13,14 @@ vi.mock("@/features/resume/builder/draft", () => ({
 	useResumeData: () => undefined,
 	useUpdateResumeData: () => vi.fn(),
 	useCurrentResume: () => harness.resume,
-	// The real one runs the write through the autosave owner and mirrors the result into the store.
 	saveResumeMetadata: async (_id: string, write: (expectedUpdatedAt: undefined, options: object) => Promise<unknown>) =>
 		write(undefined, {}),
 }));
-// The orpc update returns the saved resume and the store mirrors it, so the mock keeps the resume current.
 harness.update.mockImplementation(async (input: { resumePages: number | null }) => {
 	harness.resume = { ...harness.resume, resumePages: input.resumePages };
 	return harness.resume;
 });
 vi.mock("@/libs/orpc/client", () => ({ orpc: { resume: { update: { call: harness.update } } } }));
-// The account's resume length (Settings → Preferences) for the placeholder.
 vi.mock("./fit", () => ({ useResumePages: () => 2 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
 
@@ -59,8 +56,6 @@ describe("ResumeLengthField", () => {
 		const view = render(field());
 		return {
 			input: screen.getByLabelText("Resume length") as HTMLInputElement,
-			// The real save merges the saved resume into the builder store, which re-renders the field;
-			// the mock store doesn't subscribe, so the test mirrors that re-render after each save.
 			sync: () => view.rerender(field()),
 		};
 	};
@@ -90,7 +85,6 @@ describe("ResumeLengthField", () => {
 		await waitFor(() =>
 			expect(harness.update).toHaveBeenCalledWith({ id: "r1", resumePages: 3, expectedUpdatedAt: undefined }, {}),
 		);
-		// The saved number replaces the hint and offers the way back to the account's.
 		await waitFor(() => {
 			sync();
 			expect(screen.getByRole("button", { name: "Use account setting" })).toBeTruthy();
@@ -113,7 +107,6 @@ describe("ResumeLengthField", () => {
 		await waitFor(() =>
 			expect(harness.update).toHaveBeenCalledWith({ id: "r1", resumePages: null, expectedUpdatedAt: undefined }, {}),
 		);
-		// The field follows the resume: once the store holds no number, it empties and the hint comes back.
 		await waitFor(() => {
 			sync();
 			expect(screen.getByText("Uses your account's resume length.")).toBeTruthy();

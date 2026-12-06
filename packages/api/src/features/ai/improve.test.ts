@@ -34,7 +34,6 @@ describe("improve", () => {
 	});
 });
 
-/** A field of numbered paragraphs, about `chars` long, with `line` in the middle. */
 const fieldWith = (line: string, chars: number) => {
 	const half = Array.from(
 		{ length: Math.ceil(chars / 2 / 40) },
@@ -76,7 +75,6 @@ describe("improve on long text", () => {
 		expect(sent.length).toBeLessThanOrEqual(10_000);
 		expect(sent).toContain(line);
 		expect(sent).toContain("Paragraph");
-		// Whole paragraphs at the edges.
 		expect(sent.startsWith("Paragraph")).toBe(true);
 		expect(sent.endsWith("Later.")).toBe(true);
 		expect(prompt).toContain(sent);

@@ -1,8 +1,6 @@
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 
-// Vector outlines of the All That Work logo, so it renders without fonts. Source files: the brand asset folder.
-// The asterisk sits in a 100-unit box (visible 6..94 vertically); letters sit on a 100-unit line (ascender 0, x-height 30, baseline 100).
 const MARK =
 	"M38.48 8.79Q38.2 6 41 6L59 6Q61.8 6 61.52 8.79L58.93 34.29Q58.9 34.58 59.14 34.41L79.93 19.42Q82.21 17.78 83.61 20.21L92.61 35.79Q94 38.22 91.45 39.37L68.07 49.88Q67.8 50 68.07 50.12L91.45 60.63Q94 61.78 92.61 64.21L83.61 79.79Q82.21 82.22 79.93 80.58L59.14 65.59Q58.9 65.42 58.93 65.71L61.52 91.21Q61.8 94 59 94L41 94Q38.2 94 38.48 91.21L41.07 65.71Q41.1 65.42 40.86 65.59L20.07 80.58Q17.79 82.22 16.39 79.79L7.39 64.21Q6 61.78 8.55 60.63L31.93 50.12Q32.2 50 31.93 49.88L8.55 39.37Q6 38.22 7.39 35.79L16.39 20.21Q17.79 17.78 20.07 19.42L40.86 34.41Q41.1 34.58 41.07 34.29Z";
 
@@ -35,7 +33,6 @@ const WORK: Glyph[] = [
 	[237, K],
 ];
 
-/** Distance from the top of "allthat" to the top of "work" when stacked. */
 const LINE_ADVANCE = 112;
 
 type Placement = { x: number; y: number; size: number };
