@@ -65,7 +65,9 @@ function Pill({ on, onClick, count, tone, className, children }: PillProps) {
 	);
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+type SectionProps = { title: string; hint?: string; children: ReactNode };
+
+function Section({ title, hint, children }: SectionProps) {
 	return (
 		<section className="grid gap-2.5 pt-4 pb-1">
 			<h3 className="flex items-baseline justify-between gap-3 t-section-heading">

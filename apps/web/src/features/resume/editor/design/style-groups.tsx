@@ -439,12 +439,14 @@ export function PageGroup({ showLanguage = true }: { showLanguage?: boolean } = 
 	);
 }
 
+type ResumeLengthFieldProps = { className?: string };
+
 /**
  * The resume's own page length, overriding the account's (Settings → Preferences → Resume length). Empty follows the
  * account's, whose number is the placeholder. Saved like the Share settings, through the resume's revision, not the
  * resume's design data.
  */
-export function ResumeLengthField({ className }: { className?: string }) {
+export function ResumeLengthField({ className }: ResumeLengthFieldProps) {
 	const resume = useCurrentResume();
 	const accountPages = useResumePages();
 	const id = useId();

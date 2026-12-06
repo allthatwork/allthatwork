@@ -112,8 +112,10 @@ function NumberRow({ label, hint, indent, sign, field, unit, count }: NumberRowP
 	);
 }
 
+type BuildMarkProps = { value: BuildFilterValue; label: string };
+
 /** Build statuses with the cards' icons and colors; no second checkbox for Not queued and Queued, a ring instead. */
-export function BuildMark({ value, label }: { value: BuildFilterValue; label: string }) {
+export function BuildMark({ value, label }: BuildMarkProps) {
 	switch (value) {
 		case "none":
 			return (
@@ -172,7 +174,9 @@ function OptionRow({ checked, count, onToggle, children }: OptionRowProps) {
 	);
 }
 
-function Heading({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
+type HeadingProps = { children: ReactNode; hint?: ReactNode };
+
+function Heading({ children, hint }: HeadingProps) {
 	return (
 		<div className={cn(menuLabelClassName, "flex items-baseline justify-between gap-2")}>
 			<span>{children}</span>
@@ -206,7 +210,9 @@ function Segments<T extends string>({ label, value, values, labelOf, onChange }:
 	);
 }
 
-function Footer({ children, onClear }: { children?: ReactNode; onClear?: () => void }) {
+type FooterProps = { children?: ReactNode; onClear?: () => void };
+
+function Footer({ children, onClear }: FooterProps) {
 	return (
 		<>
 			<div className={menuSeparatorClassName} />
@@ -222,7 +228,9 @@ function Footer({ children, onClear }: { children?: ReactNode; onClear?: () => v
 	);
 }
 
-const LinkButton = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+type LinkButtonProps = { onClick: () => void; children: ReactNode };
+
+const LinkButton = ({ onClick, children }: LinkButtonProps) => (
 	<button type="button" onClick={onClick} className="whitespace-nowrap text-accent-text hover:underline">
 		{children}
 	</button>

@@ -460,8 +460,10 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 	);
 }
 
+type HoverActionsProps = { children: ReactNode; className?: string };
+
 /** Row controls that take the caret's place on hover and keyboard focus; touch screens always show them. */
-function HoverActions({ children, className }: { children: ReactNode; className?: string }) {
+function HoverActions({ children, className }: HoverActionsProps) {
 	return (
 		<span
 			className={cn(
@@ -474,7 +476,9 @@ function HoverActions({ children, className }: { children: ReactNode; className?
 	);
 }
 
-function RowCaret({ className }: { className?: string }) {
+type RowCaretProps = { className?: string };
+
+function RowCaret({ className }: RowCaretProps) {
 	return (
 		<Icon
 			name="caret-right"

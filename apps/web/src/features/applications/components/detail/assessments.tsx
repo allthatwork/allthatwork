@@ -129,7 +129,9 @@ function LaneSelect({ label, value, lanes, onSave }: LaneSelectProps) {
 }
 
 /** The latest review round as "B 72% · C 78% · A 35% · D skipped", each reviewer's model and verdict on hover. */
-function Reviews({ reviews }: { reviews: Application["targetingReviews"] }) {
+type ReviewsProps = { reviews: Application["targetingReviews"] };
+
+function Reviews({ reviews }: ReviewsProps) {
 	if (reviews.length === 0) return null;
 	const round = Math.max(...reviews.map((review) => review.round));
 	const latest = reviews.filter((review) => review.round === round);
