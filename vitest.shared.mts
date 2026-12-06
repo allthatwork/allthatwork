@@ -6,6 +6,8 @@ import { defineConfig } from "vite-plus";
 
 const workspaceRoot = fileURLToPath(new URL(".", import.meta.url));
 const setupFile = fileURLToPath(new URL("./vitest.setup.ts", import.meta.url));
+// All That Work: runs first, so no unit test reads the shell's real database URLs or secrets.
+const testEnvFile = fileURLToPath(new URL("./tooling/test-env.ts", import.meta.url));
 
 // Real-database suites skip without their URLs. CI and `pnpm test:db exec` set REQUIRE_DB_TESTS=1 so a
 // missing URL fails the run instead of passing with skipped suites.
@@ -59,7 +61,7 @@ export const createVitestProjectConfig = ({
 					},
 				},
 			},
-			setupFiles: [setupFile],
+			setupFiles: [testEnvFile, setupFile],
 			include: ["src/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
 			exclude: ["node_modules", "dist", ".output", "coverage", "reports"],
 			// Processes, not threads: with several worker threads compiling WebAssembly (Forme, HarfBuzz, PDF.js), V8 on
