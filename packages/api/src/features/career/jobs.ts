@@ -10,6 +10,7 @@ import { followUpInstant } from "@reactive-resume/schema/applications/follow-up"
 import { directoryKey } from "@reactive-resume/schema/directory";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { generateId } from "@reactive-resume/utils/string";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { STALE_AGENT_RUN_TTL_MS } from "../agent/runs";
 import { aiProvidersService } from "../ai-providers/service";
 import { availableApplicationContext } from "../applications/access";
@@ -24,6 +25,7 @@ import { documentsService } from "../documents/service";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
 import { generateCareer } from "./generate";
+import { CONTACTS_PER_COMPANY } from "./limits";
 import { matchPosting } from "./matching";
 import { noticeText } from "./notices";
 import { isCareerSchedulingEnabled } from "./runner";
@@ -417,7 +419,7 @@ export const careerJobs = {
 		for (const { companyId, ...person } of contacts) {
 			if (!companyId) continue;
 			const people = byCompany.get(companyId) ?? [];
-			if (people.length < 5) people.push(person);
+			if (people.length < CONTACTS_PER_COMPANY) people.push(person);
 			byCompany.set(companyId, people);
 		}
 		const contactsOf = (companyId: string | null) => (companyId ? (byCompany.get(companyId) ?? []) : []);
@@ -471,7 +473,7 @@ async function discover(userId: string, query: string) {
 		careerService.aiLimits(userId),
 		searchScope(userId),
 	]);
-	const signal = AbortSignal.timeout(limits.discoveryTimeoutSeconds * 1000);
+	const signal = AbortSignal.timeout(secondsToMs(limits.discoveryTimeoutSeconds));
 	// A background run has no request locale, so the place is named in English.
 	const hits = await searchJobPostings(query, { userId, connection, signal, ...scope });
 	const found = new Map<string, (typeof hits)[number]>();

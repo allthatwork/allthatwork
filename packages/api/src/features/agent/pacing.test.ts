@@ -2,7 +2,7 @@ import type { TextStreamPart, ToolSet } from "ai";
 import { describe, expect, it } from "vite-plus/test";
 import { smoothStream } from "ai";
 import { estimateTokenCount } from "tokenx";
-import { REPLY_WORD_DELAY_MS } from "./pacing";
+import { REPLY_WORD_DELAY_MS } from "./limits";
 
 const SENTENCE =
 	"The platform team moved the warehouse to a new region without downtime, and on-call pages fell by forty percent. ";

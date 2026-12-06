@@ -1,6 +1,8 @@
 import type { BoardAts, BoardPay, BoardRef } from "@reactive-resume/schema/boards";
 import { boardApiHost } from "@reactive-resume/schema/boards";
+import { httpStatus } from "@reactive-resume/utils/http-status";
 import { htmlToText } from "../web-access/builtin";
+import { CENTS_PER_UNIT, HOURLY_PAY_BELOW, MAX_BOARD_BYTES, MAX_TEXT } from "./limits";
 
 /** One posting as a board lists it. */
 export type BoardPosting = {
@@ -24,10 +26,6 @@ export class BoardError extends Error {
 		super(`Job board ${reason}`);
 	}
 }
-
-/** Ashby boards can send 6 MB; a board several times that size is not one to poll. */
-const MAX_BOARD_BYTES = 24_000_000;
-const MAX_TEXT = 20_000;
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 const record = (value: unknown): Record<string, unknown> =>
@@ -76,7 +74,7 @@ async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 	}
 	if (!response.ok) {
 		await response.body?.cancel().catch(() => {});
-		throw new BoardError(response.status === 404 ? "not-found" : "unreachable");
+		throw new BoardError(response.status === httpStatus.notFound ? "not-found" : "unreachable");
 	}
 	if (Number(response.headers.get("content-length")) > MAX_BOARD_BYTES) {
 		await response.body?.cancel().catch(() => {});
@@ -110,7 +108,6 @@ async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 
 // ---- Greenhouse ----
 
-/** Greenhouse pay ranges are in cents with no period; a top under 500 a unit is hourly. */
 export function parseGreenhousePay(ranges: unknown): BoardPay[] {
 	return list(ranges).flatMap((item) => {
 		const range = record(item);
@@ -118,13 +115,13 @@ export function parseGreenhousePay(ranges: unknown): BoardPay[] {
 		const min = number(range.min_cents);
 		const max = number(range.max_cents);
 		if (!code || (min === null && max === null)) return [];
-		const top = (max ?? min ?? 0) / 100;
+		const top = (max ?? min ?? 0) / CENTS_PER_UNIT;
 		return [
 			{
-				min: min === null ? null : min / 100,
-				max: max === null ? null : max / 100,
+				min: min === null ? null : min / CENTS_PER_UNIT,
+				max: max === null ? null : max / CENTS_PER_UNIT,
 				currency: code,
-				period: top < 500 ? ("hour" as const) : ("year" as const),
+				period: top < HOURLY_PAY_BELOW ? ("hour" as const) : ("year" as const),
 			},
 		];
 	});

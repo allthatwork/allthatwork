@@ -14,6 +14,7 @@
 		"./file": "./src/file.ts",
 		"./form-fill": "./src/form-fill.ts",
 		"./http": "./src/http.ts",
+		"./http-status": "./src/http-status.ts",
 		"./knowledge": "./src/knowledge.ts",
 		"./ics": "./src/ics.ts",
 		"./link": "./src/link.ts",
@@ -28,6 +29,8 @@
 		"./slug": "./src/slug.ts",
 		"./string": "./src/string.ts",
 		"./style": "./src/style.ts",
+		"./text": "./src/text.ts",
+		"./time": "./src/time.ts",
 		"./timezone": "./src/timezone.ts",
 		"./url-security.node": "./src/url-security.node.ts"
 	},

@@ -14,20 +14,28 @@ import {
 	boardSlugGuesses,
 } from "@reactive-resume/schema/boards";
 import { aiLimitsSchema, careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { canonicalOpportunityUrl, plainSnippet } from "../career/scheduling";
 import { lockDirectoryOwner, ownedCompany } from "../directory/links";
 import { readBuiltinPage } from "../web-access/builtin";
 import { BoardError, fetchBoard, fetchGreenhouseDetail, websiteFromPostings } from "./ats";
+import {
+	BOARD_FETCHES_AT_ONCE,
+	BOARD_REUSE_MS,
+	DETAIL_FETCHES_AT_ONCE,
+	DETAILS_ON_CONFIRM,
+	DETAILS_PER_RUN,
+	LINKED_BOARDS_TRIED,
+	OPPORTUNITY_FIELD_CHARS,
+	POSTINGS_PER_INSERT,
+	PROBES_AT_ONCE,
+	SAMPLE_TITLES,
+	SUGGESTED_COMPANIES,
+} from "./limits";
 import { passesPayAndOffice, passesTitleAndPlace } from "./screen";
 
 type Board = typeof tables.jobBoard.$inferSelect;
 type StoredPosting = typeof tables.jobBoardPosting.$inferSelect;
-
-/** A board fetched (or tried) within this long is reused, so accounts and runs close together cost one request. */
-export const BOARD_REUSE_MS = 3_600_000;
-/** Greenhouse job pages read per board and run; the rest wait for the next run. Confirming reads more, once. */
-const DETAILS_PER_RUN = 40;
-const DETAILS_ON_CONFIRM = 200;
 
 const refOf = (board: Pick<Board, "ats" | "host" | "slug">): BoardRef => ({
 	ats: board.ats as BoardRef["ats"],
@@ -64,7 +72,7 @@ export async function boardTimeoutMs(userId: string) {
 		.select({ aiLimits: tables.careerProfile.aiLimits })
 		.from(tables.careerProfile)
 		.where(eq(tables.careerProfile.userId, userId));
-	return aiLimitsSchema.parse(row?.aiLimits ?? {}).boardFetchTimeoutSeconds * 1000;
+	return secondsToMs(aiLimitsSchema.parse(row?.aiLimits ?? {}).boardFetchTimeoutSeconds);
 }
 
 /** The shared row for a board, created on first use. */
@@ -117,8 +125,8 @@ export async function refreshBoard(board: Board, timeoutMs: number): Promise<Boa
 	const website = websiteFromPostings(unique);
 	const greenhouse = board.ats === "greenhouse";
 	return db.transaction(async (tx) => {
-		for (let i = 0; i < unique.length; i += 400) {
-			const chunk = unique.slice(i, i + 400);
+		for (let i = 0; i < unique.length; i += POSTINGS_PER_INSERT) {
+			const chunk = unique.slice(i, i + POSTINGS_PER_INSERT);
 			await tx
 				.insert(tables.jobBoardPosting)
 				.values(chunk.map((posting) => ({ ...posting, boardId: board.id, firstSeenAt: now, lastSeenAt: now })))
@@ -191,7 +199,7 @@ export async function refreshBoard(board: Board, timeoutMs: number): Promise<Boa
 async function fillGreenhouseDetails(board: Board, postings: StoredPosting[], limit: number, timeoutMs: number) {
 	const missing = postings.filter((posting) => !posting.detailFetchedAt).slice(0, limit);
 	const ref = refOf(board);
-	const filled = await pool(missing, 4, async (posting) => {
+	const filled = await pool(missing, DETAIL_FETCHES_AT_ONCE, async (posting) => {
 		try {
 			const detail = await fetchGreenhouseDetail(ref, posting.externalId, AbortSignal.timeout(timeoutMs));
 			const [row] = await db
@@ -297,9 +305,9 @@ export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRol
 				userId,
 				url,
 				source: "board",
-				role: posting.title.slice(0, 200),
-				company: company.name.slice(0, 200),
-				location: posting.location.slice(0, 200),
+				role: posting.title.slice(0, OPPORTUNITY_FIELD_CHARS),
+				company: company.name.slice(0, OPPORTUNITY_FIELD_CHARS),
+				location: posting.location.slice(0, OPPORTUNITY_FIELD_CHARS),
 				snippet: plainSnippet(posting.description),
 				description: posting.description,
 				...values,
@@ -339,7 +347,10 @@ export async function checkBoards(userId: string) {
 	const [watched, timeoutMs] = await Promise.all([watchedBy(userId), boardTimeoutMs(userId)]);
 	const boards = [...new Map(watched.map((row) => [row.board.id, row.board])).values()];
 	const fresh = new Map(
-		(await pool(boards, 3, (board) => refreshBoard(board, timeoutMs))).map((board) => [board.id, board]),
+		(await pool(boards, BOARD_FETCHES_AT_ONCE, (board) => refreshBoard(board, timeoutMs))).map((board) => [
+			board.id,
+			board,
+		]),
 	);
 	const current = watched.map((row) => ({ ...row, board: fresh.get(row.board.id) ?? row.board }));
 	await fillWebsites(current);
@@ -366,7 +377,7 @@ async function candidate(ref: BoardRef, signal: AbortSignal): Promise<BoardCandi
 			...ref,
 			name: listing.name,
 			jobCount: listing.postings.length,
-			sample: [...new Set(listing.postings.map((posting) => posting.title))].slice(0, 3),
+			sample: [...new Set(listing.postings.map((posting) => posting.title))].slice(0, SAMPLE_TITLES),
 			url: boardPageUrl(ref),
 		};
 	} catch {
@@ -527,7 +538,7 @@ export const boardsService = {
 				.where(and(eq(tables.company.id, companyId), eq(tables.company.userId, userId)));
 			return { boards: [], savedLink };
 		}
-		const boards = (await Promise.all(refs.slice(0, 5).map((ref) => candidate(ref, signal)))).filter(
+		const boards = (await Promise.all(refs.slice(0, LINKED_BOARDS_TRIED).map((ref) => candidate(ref, signal)))).filter(
 			(item): item is BoardCandidate => item !== null,
 		);
 		if (!boards.length)
@@ -551,7 +562,7 @@ export const boardsService = {
 			{ ats: "lever", region: "us", slug },
 			{ ats: "lever", region: "eu", slug },
 		]);
-		const found = await pool(refs, 6, (ref) => candidate(ref, signal));
+		const found = await pool(refs, PROBES_AT_ONCE, (ref) => candidate(ref, signal));
 		return found.filter((item): item is BoardCandidate => item !== null && item.jobCount > 0);
 	},
 
@@ -633,13 +644,13 @@ export const boardsService = {
 			)
 			.groupBy(tables.company.id)
 			.orderBy(desc(sql`count(${tables.contact.id})`), tables.company.name)
-			.limit(12);
+			.limit(SUGGESTED_COMPANIES);
 		const detected = await detectedRefs(
 			userId,
 			ranked.map((row) => row.id),
 		);
 		const [preferences, timeoutMs] = await Promise.all([preferencesOf(userId), boardTimeoutMs(userId)]);
-		return pool(ranked, 3, async (row) => {
+		return pool(ranked, BOARD_FETCHES_AT_ONCE, async (row) => {
 			const ref = detected.get(row.id)?.[0] ?? null;
 			if (!ref) return { ...row, board: null, openRoles: null };
 			const board = await refreshBoard(await boardRow(ref), timeoutMs);

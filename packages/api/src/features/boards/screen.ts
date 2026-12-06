@@ -1,6 +1,7 @@
 import type { BoardPay } from "@reactive-resume/schema/boards";
 import type { CareerProfileData } from "@reactive-resume/schema/career";
 import { matchOpportunity } from "../career/matching";
+import { ONSITE_OFFICE_DAYS, PERIODS_PER_YEAR, WORD_DAYS } from "./limits";
 
 export type ScreenPreferences = Pick<
 	CareerProfileData,
@@ -33,8 +34,6 @@ export function passesTitleAndPlace(posting: ScreenedPosting, preferences: Scree
 	return matchOpportunity(place, preferences.locations).matches.length > 0;
 }
 
-const YEARLY = { hour: 2080, month: 12, year: 1 } as const;
-
 /**
  * Whether posted pay can reach the minimum base: the top of some range in the same currency, both made yearly, is at
  * least it. Pay the board doesn't post, or posts only in other currencies, can't rule a role out.
@@ -43,11 +42,10 @@ export function payReaches(pay: BoardPay[], minBase: ScreenPreferences["minBase"
 	if (minBase.amount === null || minBase.amount <= 0) return true;
 	const comparable = pay.filter((range) => range.currency === minBase.currency && (range.max ?? range.min) !== null);
 	if (!comparable.length) return true;
-	const floor = minBase.amount * YEARLY[minBase.period];
-	return comparable.some((range) => (range.max ?? range.min ?? 0) * YEARLY[range.period] >= floor);
+	const floor = minBase.amount * PERIODS_PER_YEAR[minBase.period];
+	return comparable.some((range) => (range.max ?? range.min ?? 0) * PERIODS_PER_YEAR[range.period] >= floor);
 }
 
-const WORD_DAYS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5 };
 const DAYS = String.raw`([1-5]|one|two|three|four|five)`;
 const OFFICE_DAYS = [
 	new RegExp(
@@ -68,7 +66,7 @@ export function officeDaysStated(posting: Pick<ScreenedPosting, "workplace" | "d
 		const found = pattern.exec(posting.description)?.[1]?.toLowerCase();
 		if (found) return WORD_DAYS[found] ?? Number(found);
 	}
-	if (posting.workplace === "onsite") return 5;
+	if (posting.workplace === "onsite") return ONSITE_OFFICE_DAYS;
 	if (posting.workplace === "hybrid" || /\bhybrid\b/i.test(posting.location)) return 1;
 	if (posting.workplace === "remote") return 0;
 	return null;

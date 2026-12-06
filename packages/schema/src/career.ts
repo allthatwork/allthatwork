@@ -126,6 +126,9 @@ export type CareerProfileData = z.infer<typeof careerProfileDataSchema>;
  * defaults keep a whole prompt within small-context providers and suit fast hosted models; larger or slower models can
  * be given more. Budgets are JSON characters, counts are items, times are seconds.
  */
+/** Writing review: the most rewrite suggestions one review can keep. */
+export const REVIEW_SUGGESTIONS_MAX = 30;
+
 export const aiLimitsSchema = z.object({
 	/** Coach: switched-on facts shared up front with every message. */
 	coachFacts: z.number().int().min(0).max(1000).default(30),
@@ -197,7 +200,7 @@ export const aiLimitsSchema = z.object({
 	/** Knowledge review: JSON characters in one request. Null uses `actionFactChars + actionStoryChars`. */
 	reviewBatchChars: z.number().int().min(4000).max(2_000_000).nullable().default(null),
 	/** Writing review: rewrite suggestions kept from one review. */
-	reviewSuggestions: z.number().int().min(1).max(30).default(12),
+	reviewSuggestions: z.number().int().min(1).max(REVIEW_SUGGESTIONS_MAX).default(12),
 	/** Voice: the longest recording or dictation in Practise. Read in the browser. */
 	recordingSeconds: z.number().int().min(30).max(600).default(120),
 	/**

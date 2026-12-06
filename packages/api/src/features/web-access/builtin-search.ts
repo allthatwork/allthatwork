@@ -1,4 +1,5 @@
 import { parseDocument } from "htmlparser2";
+import { httpStatus } from "@reactive-resume/utils/http-status";
 import { fetchBuiltinPage } from "./builtin";
 import { WebAccessError } from "./contracts";
 import { normalizeSearch } from "./transport";
@@ -9,9 +10,6 @@ import { normalizeSearch } from "./transport";
  * (`WEB_SEARCH_BUILTIN`), and only when no search service is set up.
  */
 export const BUILTIN_SEARCH_URL = "https://html.duckduckgo.com/html/";
-
-/** Searches over several regions run one after another with this gap, so one discovery run doesn't trip the block. */
-export const BUILTIN_SEARCH_GAP_MS = 1_000;
 
 export type BuiltinSearchOptions = {
 	/** One ISO 3166-1 alpha-2 country, sent as DuckDuckGo's `kl` region. */
@@ -117,6 +115,6 @@ export async function searchBuiltin(query: string, { region, signal, maxResults 
 	url.searchParams.set("q", query);
 	if (region) url.searchParams.set("kl", duckDuckGoRegion(region));
 	const page = await fetchBuiltinPage(url.toString(), signal);
-	if (page.status === 202 || isBotCheck(page.html)) throw new WebAccessError("rate-limit");
+	if (page.status === httpStatus.accepted || isBotCheck(page.html)) throw new WebAccessError("rate-limit");
 	return normalizeSearch(parseDuckDuckGoResults(page.html), maxResults);
 }

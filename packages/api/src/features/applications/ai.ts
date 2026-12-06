@@ -16,6 +16,7 @@ import { generateJson, generatePlainText } from "../ai/application-generation";
 import { dataBlock } from "../ai/data-block";
 import { approvedAiProviderId, isNoAiDestination } from "../ai/destination";
 export { generateJson, generatePlainText } from "../ai/application-generation";
+import { httpStatus } from "@reactive-resume/utils/http-status";
 import { withRequestLimits } from "../ai/request-limits";
 import { getModel } from "../ai/service";
 import { createAiUsage, readAiUsage } from "../ai/usage";
@@ -27,10 +28,10 @@ import { resumeService } from "../resume/service";
 import { webAccessService } from "../web-access/credentials";
 import { nativeSearch } from "../web-access/native-search";
 import { searchScope } from "../web-access/regions";
+import { MAX_POSTING_CHARS } from "./limits";
 import {
 	fetchJobPosting,
 	isPostingLink,
-	MAX_POSTING_CHARS,
 	PostingFetchError,
 	postingDeadline,
 	postingSearchResult,
@@ -192,7 +193,7 @@ export const aiRouter = {
 				searchScope(context.user.id, context.reqHeaders.get("x-client-timezone") ?? undefined),
 			]);
 			if (!(await webAccessService.canSearch(context.user.id, connection !== null)))
-				throw new ORPCError("SEARCH_UNAVAILABLE", { status: 503 });
+				throw new ORPCError("SEARCH_UNAVAILABLE", { status: httpStatus.serviceUnavailable });
 			try {
 				return await searchJobPostings(input.query, {
 					connection,

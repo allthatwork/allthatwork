@@ -33,6 +33,7 @@ import { env } from "@reactive-resume/env/server";
 import { canApplyTo, withEditedText } from "@reactive-resume/resume/proposals";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
 import { buildConversationTitle, generateId } from "@reactive-resume/utils/string";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
 import { assertAgentEnvironment } from "../ai/credentials";
 import { approvedAiProviderId } from "../ai/destination";
@@ -1575,8 +1576,8 @@ export const agentService = {
 			]);
 			// Settings → AI limits. The default reply limit leaves the last minute of a five-minute serverless request
 			// for persistence and cleanup; one model call never outlasts the whole reply.
-			const runTimeoutMs = limits.replyTimeoutSeconds * 1000;
-			const stepTimeoutMs = Math.min(limits.replyStepTimeoutSeconds * 1000, runTimeoutMs);
+			const runTimeoutMs = secondsToMs(limits.replyTimeoutSeconds);
+			const stepTimeoutMs = Math.min(secondsToMs(limits.replyStepTimeoutSeconds), runTimeoutMs);
 			const capableModel = aiModelForTask(runnableProvider, "capable");
 			const runId = generateId();
 			const streamId = generateId();

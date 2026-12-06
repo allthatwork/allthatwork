@@ -5,12 +5,22 @@ import z from "zod";
 import { careerWorkspaceSchema, fitRequirementSchema, savedItemDataSchema } from "@reactive-resume/schema/career";
 import { promptFact, promptStory } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
+import { isHighSurrogate, largestFitting } from "@reactive-resume/utils/text";
+import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
 import { generateJson } from "../ai/application-generation";
 import { modelCallOptions } from "../ai/request-limits";
 import { getModel } from "../ai/service";
 import { tolerant } from "../ai/tolerant";
 import { createAiUsage } from "../ai/usage";
+import {
+	STORY_FACT_FIELD_CHARS,
+	STORY_FACT_MIN_CHARS,
+	STORY_FACTS_SHARE,
+	STORY_FIELD_NAMES_CHARS,
+	STORY_PARTS,
+	STORY_TITLE_CHARS,
+} from "./limits";
 import { careerService, hasFitEvidence } from "./service";
 
 const shape = (kind: SavedItemData["kind"]) =>
@@ -60,26 +70,12 @@ export const fitOutput = (rows: number) => {
  */
 export function excerpt(text: string, budget: number) {
 	// A cut inside a character pair moves back before it, which also keeps the JSON size growing with the cut.
-	const at = (end: number) => {
-		const code = text.charCodeAt(end - 1);
-		return code >= 0xd800 && code <= 0xdbff ? end - 1 : end;
-	};
+	const at = (end: number) => (isHighSurrogate(text.charCodeAt(end - 1)) ? end - 1 : end);
 	const size = (end: number) => JSON.stringify(text.slice(0, at(end))).length;
 	if (size(text.length) <= budget) return text;
-	// The longest cut that fits, found by halving.
-	let low = 0;
-	let high = text.length;
-	while (low < high) {
-		const middle = Math.ceil((low + high) / 2);
-		if (size(middle) <= budget) low = middle;
-		else high = middle - 1;
-	}
-	return text.slice(0, at(low));
+	return text.slice(0, at(largestFitting(text.length, (end) => size(end) <= budget)));
 }
 
-/** The Practise story: its title keeps 300 characters, and its parts share the rest in these proportions. */
-const STORY_TITLE_CHARS = 300;
-const STORY_PARTS = { situation: 1600, task: 1600, action: 2400, result: 1600, reflection: 1000 } as const;
 const STORY_PART_TOTAL = Object.values(STORY_PARTS).reduce((sum, part) => sum + part, 0);
 
 /** Each part of the Practise story's budget: the title keeps 300, the parts share the rest. */
@@ -266,7 +262,13 @@ export async function generateCareer(input: GenerateInput) {
 		[
 			...selectedFacts.map(({ id, text, category }) => ({
 				id,
-				text: excerpt(text, Math.max(100, Math.floor((actionFactChars * 0.9) / selectedFacts.length) - 100)),
+				text: excerpt(
+					text,
+					Math.max(
+						STORY_FACT_MIN_CHARS,
+						Math.floor((actionFactChars * STORY_FACTS_SHARE) / selectedFacts.length) - STORY_FACT_FIELD_CHARS,
+					),
+				),
 				category,
 			})),
 			...rankByRelevance(
@@ -280,7 +282,9 @@ export async function generateCareer(input: GenerateInput) {
 	const includedFacts = new Set(promptFacts.map((fact) => fact.id));
 	// The chosen story goes in with the other stories, so it stays inside "Stories in each action" (less room for its
 	// field names), or it wouldn't fit and would be left out.
-	const storyBudget = practiceStoryBudget(Math.min(limits.practiceStoryChars, actionStoryChars - 200));
+	const storyBudget = practiceStoryBudget(
+		Math.min(limits.practiceStoryChars, actionStoryChars - STORY_FIELD_NAMES_CHARS),
+	);
 	const preferredStory = selectedStory
 		? {
 				id: selectedStory.id,
@@ -348,7 +352,7 @@ export async function generateCareer(input: GenerateInput) {
 		contextMayBeExcerpted: true,
 	});
 	const generationSignal = AbortSignal.any([
-		AbortSignal.timeout(limits.actionTimeoutSeconds * 1000),
+		AbortSignal.timeout(secondsToMs(limits.actionTimeoutSeconds)),
 		...(input.signal ? [input.signal] : []),
 	]);
 	const assertCurrent = (reader?: DbOrTx) =>

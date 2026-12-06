@@ -1,5 +1,6 @@
 import type { AiLimits } from "@reactive-resume/schema/career";
 import { ORPCError } from "@orpc/client";
+import { secondsToMs } from "@reactive-resume/utils/time";
 
 /** What every model call takes from Settings → AI limits → All AI requests. */
 export type ModelCallOptions = {
@@ -39,7 +40,7 @@ export async function withRequestLimits<T>(
 	run: (options: ModelCallOptions & { signal: AbortSignal }) => Promise<T>,
 	signal?: AbortSignal,
 ): Promise<T> {
-	const timeout = AbortSignal.timeout(limits.requestTimeoutSeconds * 1000);
+	const timeout = AbortSignal.timeout(secondsToMs(limits.requestTimeoutSeconds));
 	const combined = signal ? AbortSignal.any([timeout, signal]) : timeout;
 	try {
 		return await run({ ...modelCallOptions(limits), signal: combined });

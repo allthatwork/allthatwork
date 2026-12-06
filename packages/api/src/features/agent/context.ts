@@ -4,24 +4,28 @@ import { estimateTokenCount as estimateTextTokenCount } from "tokenx";
 import { getVisibleResumeStructure } from "@reactive-resume/resume/markdown";
 import { resumeEntryTypeSchema } from "@reactive-resume/resume/structural-proposals";
 import { resumeDataSchema } from "@reactive-resume/schema/resume/data";
+import {
+	AGENT_CONTEXT_TOKEN_BUDGET,
+	BASE64_BYTES_PER_CHAR,
+	BYTES_PER_TOKEN,
+	CONTEXT_WINDOW_SHARE,
+	FILE_ATTACHMENT_TOKEN_CAP,
+	IMAGE_ATTACHMENT_TOKENS,
+} from "./limits";
 import { translationView } from "./translation";
 
 // Pure model-context pruning, wired into the agent loop via prepareStep so it runs before every
 // step. Tier 0 always runs (a stale resume snapshot is actively harmful — shifted array indexes);
 // the remaining tiers only fire once the estimated token count exceeds the budget.
 
-/** The conversation kept in view when the window is unknown, and the least a blank setting ever keeps. */
-export const AGENT_CONTEXT_TOKEN_BUDGET = 40_000;
-
 /**
- * "Conversation kept in view" (Settings → AI limits): the number set, or when it's blank, half the connection's
- * context window (the one saved with the AI connection), never less than 40,000 tokens, and 40,000 when the window
- * isn't known. Half leaves room for the instructions, the Knowledge shared up front and the answer.
+ * "Conversation kept in view" (Settings → AI limits): the number set, or when it's blank, a share of the connection's
+ * context window (the one saved with the AI connection), never less than the default budget.
  */
 export function replyContextBudget(setting: number | null, contextWindow: number | null | undefined) {
 	if (setting !== null) return setting;
 	if (!contextWindow) return AGENT_CONTEXT_TOKEN_BUDGET;
-	return Math.max(AGENT_CONTEXT_TOKEN_BUDGET, Math.floor(contextWindow / 2));
+	return Math.max(AGENT_CONTEXT_TOKEN_BUDGET, Math.floor(contextWindow * CONTEXT_WINDOW_SHARE));
 }
 
 const SNAPSHOT_TOOL_NAMES = new Set(["read_resume", "read_letter", "apply_resume_patch"]);
@@ -37,18 +41,9 @@ function isBinary(value: unknown): value is ArrayBufferView | ArrayBuffer {
 	return ArrayBuffer.isView(value) || value instanceof ArrayBuffer;
 }
 
-/**
- * What an attachment costs the model, roughly. Providers bill an image by its pixels, not its file size, and scale big
- * ones down, so an image counts as a flat 1,500 tokens whatever its bytes: at one token per 4 bytes a phone screenshot
- * would fill the budget alone and prune every earlier tool result. A PDF or audio file counts its bytes / 4, capped.
- */
-export const IMAGE_ATTACHMENT_TOKENS = 1500;
-export const FILE_ATTACHMENT_TOKEN_CAP = 30_000;
-
 function byteSize(data: unknown) {
 	if (isBinary(data)) return data.byteLength;
-	// Base64 (or a data URL): about 3 bytes for every 4 characters.
-	if (typeof data === "string") return Math.ceil((data.length * 3) / 4);
+	if (typeof data === "string") return Math.ceil(data.length * BASE64_BYTES_PER_CHAR);
 	return 0;
 }
 
@@ -61,7 +56,7 @@ function attachmentTokens(part: Record<string, unknown>): number | null {
 	const image =
 		part.type === "image-data" || (typeof part.mediaType === "string" && part.mediaType.startsWith("image/"));
 	if (image) return IMAGE_ATTACHMENT_TOKENS;
-	return Math.min(Math.ceil(byteSize(part.data) / 4), FILE_ATTACHMENT_TOKEN_CAP);
+	return Math.min(Math.ceil(byteSize(part.data) / BYTES_PER_TOKEN), FILE_ATTACHMENT_TOKEN_CAP);
 }
 
 // Manual walk instead of JSON.stringify: a Buffer's toJSON() runs before any stringify replacer,

@@ -31,7 +31,7 @@ vi.mock("../../redis", () => ({
 	createRateLimiter: () => ({ limit: fixtures.limit }),
 }));
 vi.mock("@reactive-resume/env/server", () => ({ env: fixtures.env }));
-vi.mock("./limits", () => ({
+vi.mock("./account-limits", () => ({
 	webLimits: async () => ({
 		timeoutMs: fixtures.webCallTimeoutMs,
 		pageChars: fixtures.pageChars,

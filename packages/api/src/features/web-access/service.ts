@@ -9,13 +9,19 @@ import { env } from "@reactive-resume/env/server";
 import { rateLimitConfig } from "@reactive-resume/utils/rate-limit";
 import { abortable } from "@reactive-resume/utils/url-security.node";
 import { createRateLimiter } from "../../redis";
+import { webLimits } from "./account-limits";
 import { assertPublicTarget, htmlToText, readBuiltinPage } from "./builtin";
-import { BUILTIN_SEARCH_GAP_MS, searchBuiltin } from "./builtin-search";
+import { searchBuiltin } from "./builtin-search";
 import { MAX_SEARCH_QUERY_CHARS, WebAccessError } from "./contracts";
 import { webAccessService } from "./credentials";
 import { readExa, searchExa } from "./exa";
 import { readFirecrawl, searchFirecrawl } from "./firecrawl";
-import { webLimits } from "./limits";
+import {
+	BUILTIN_SEARCH_GAP_MS,
+	DIRECT_READER_RESERVE_MS,
+	MIN_SERVICE_TIMEOUT_MS,
+	SERVICE_TIMEOUT_MARGIN_MS,
+} from "./limits";
 import { searchSearxng } from "./searxng";
 import { readTavily, searchTavily } from "./tavily";
 import { normalizeSearch, pageContent, safeFailure } from "./transport";
@@ -29,10 +35,10 @@ async function consume(userId: string, signal: AbortSignal) {
 	if (!success) throw new WebAccessError("rate-limit");
 }
 
-// Settings → AI & developer → Web access. Search services get 6 seconds less, so their own timeout reports first.
+// Settings → AI & developer → Web access.
 const deadline = (timeoutMs: number, signal?: AbortSignal) =>
 	AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeoutMs)]);
-const serviceTimeout = (timeoutMs: number) => Math.max(1_000, timeoutMs - 6_000);
+const serviceTimeout = (timeoutMs: number) => Math.max(MIN_SERVICE_TIMEOUT_MS, timeoutMs - SERVICE_TIMEOUT_MARGIN_MS);
 
 async function externalSearch(query: string, options: ProviderRequest) {
 	try {
@@ -273,8 +279,7 @@ export async function readPage(input: string, context: WebAccessContext): Promis
 		await consume(context.userId, signal);
 		const url = await assertPublicTarget(input, signal);
 		if (context.connection) {
-			// Reserve five seconds of the same overall budget for the direct reader.
-			const externalBudget = Math.max(1, timeoutMs - (Date.now() - started) - 5_000);
+			const externalBudget = Math.max(1, timeoutMs - (Date.now() - started) - DIRECT_READER_RESERVE_MS);
 			const externalSignal = AbortSignal.any([signal, AbortSignal.timeout(externalBudget)]);
 			try {
 				// Remote services must independently protect their own redirects and DNS lookups.
