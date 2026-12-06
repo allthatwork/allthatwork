@@ -1,0 +1,33 @@
+/*
+ * Each palette's own colors (globals.css), for what shows a palette other than the applied one or can't read a token:
+ * the Palette tiles in Settings, and `<meta name="theme-color">`, which takes a color (the palette's `--bg`).
+ */
+:root {
+	--palette-cobalt-light-bg: #f6f8fa;
+	--palette-cobalt-light-sunken: #eef1f4;
+	--palette-cobalt-light-line: #d1d9e0;
+	--palette-cobalt-light-ink: #1f2328;
+	--palette-cobalt-light-ink-3: #59636e;
+	--palette-cobalt-light-accent: #0969da;
+
+	--palette-cobalt-dark-bg: #0d1117;
+	--palette-cobalt-dark-sunken: #010409;
+	--palette-cobalt-dark-line: #30363d;
+	--palette-cobalt-dark-ink: #f0f6fc;
+	--palette-cobalt-dark-ink-3: #9198a1;
+	--palette-cobalt-dark-accent: #1f6feb;
+
+	--palette-original-light-bg: #f8f7f3;
+	--palette-original-light-sunken: #f0efeb;
+	--palette-original-light-line: #dfdeda;
+	--palette-original-light-ink: #1c1b15;
+	--palette-original-light-ink-3: #6d6c65;
+	--palette-original-light-accent: #0067e0;
+
+	--palette-original-dark-bg: #100f0c;
+	--palette-original-dark-sunken: #0b0a08;
+	--palette-original-dark-line: #2c2b27;
+	--palette-original-dark-ink: #efeeeb;
+	--palette-original-dark-ink-3: #979590;
+	--palette-original-dark-accent: #4d9fff;
+}

@@ -53,11 +53,17 @@ export const paletteMap = {
 	original: { name: msg`Original`, description: msg`Warm paper tones, blue accent` },
 } satisfies Record<Palette, { name: MessageDescriptor; description: MessageDescriptor }>;
 
-/** The browser bar color for each palette and appearance, matching `--bg`. index.html starts with Cobalt's. */
-export const paletteThemeColors = {
-	cobalt: { light: "#F6F8FA", dark: "#0D1117" },
-	original: { light: "#F8F7F3", dark: "#100F0C" },
-} satisfies Record<Palette, Record<ResolvedTheme, string>>;
+type PaletteColor = "bg" | "sunken" | "line" | "ink" | "ink-3" | "accent";
+
+/** One of a palette's colors in either appearance, whichever palette is applied (`features/theme/palette-colors.css`). */
+export const paletteColor = (palette: Palette, mode: ResolvedTheme, color: PaletteColor) =>
+	`--palette-${palette}-${mode}-${color}`;
+
+/** The browser bar color for each palette and appearance, its `--bg`. index.html starts with Cobalt's. */
+export const paletteThemeColor = (palette: Palette, mode: ResolvedTheme) =>
+	getComputedStyle(document.documentElement)
+		.getPropertyValue(paletteColor(palette, mode, "bg"))
+		.trim();
 
 export function isPalette(palette: string): palette is Palette {
 	return paletteSchema.safeParse(palette).success;

@@ -91,7 +91,7 @@ export function Tailor() {
 							d="M0 0"
 							pathLength={1}
 							fill="none"
-							stroke="oklch(0.54 0.201 258.2)"
+							stroke="var(--landing-blue-540)"
 							strokeWidth={1.6}
 							strokeLinecap="round"
 							strokeDasharray={1}
@@ -162,7 +162,7 @@ export function Tailor() {
 						className="@container absolute inset-0 [transform:translate(calc(var(--dir)*var(--cv)*var(--cvx)),calc(var(--cv)*8%))_rotate(calc(var(--dir)*var(--cv)*-8deg))] overflow-hidden rounded-paper bg-[#fbfaf6] shadow-paper [transition:transform_.5s_var(--ease)]"
 					>
 						<div className="flex flex-col gap-[2.6cqw] p-[9cqw] font-display text-[2.2cqw] leading-normal text-[oklch(0.3_0.01_95)]">
-							<span className="font-martian text-[1.6cqw] font-medium text-[oklch(0.48_0.176_258)]">
+							<span className="font-martian text-[1.6cqw] font-medium text-(--landing-blue-480)">
 								{t`Cover letter · Fieldnote`}
 							</span>
 							<span className="text-[3cqw]">{t`Dear Fieldnote team,`}</span>

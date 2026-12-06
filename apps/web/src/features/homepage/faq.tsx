@@ -89,7 +89,7 @@ type FaqItemProps = { item: Question; index: number };
 function FaqItem({ item, index }: FaqItemProps) {
 	const number = i18n.number(index + 1, { minimumIntegerDigits: 2 });
 	const linkClass =
-		"mt-3 inline-flex items-center gap-1 font-medium font-ui text-[14px] text-[oklch(0.42_0.154_258)] underline underline-offset-[3px] transition-colors hover:text-[oklch(0.32_0.118_258)]";
+		"mt-3 inline-flex items-center gap-1 font-medium font-ui text-[14px] text-(--landing-blue-420) underline underline-offset-[3px] transition-colors hover:text-(--landing-blue-320)";
 
 	return (
 		<details name="faq" className="faq-item border-b border-line">

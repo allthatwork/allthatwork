@@ -22,8 +22,8 @@ const FADE = "48px";
 /** A CSS mask that fades the sides with more content, or nothing when everything fits. */
 export function getEdgeFadeStyle({ left, right }: ScrollEdges): CSSProperties | undefined {
 	if (!left && !right) return undefined;
-	const start = left ? `transparent, #000 ${FADE}` : "#000";
-	const end = right ? `#000 calc(100% - ${FADE}), transparent` : "#000";
+	const start = left ? `transparent, black ${FADE}` : "black";
+	const end = right ? `black calc(100% - ${FADE}), transparent` : "black";
 	const mask = `linear-gradient(to right, ${start}, ${end})`;
 	return { maskImage: mask, WebkitMaskImage: mask };
 }
