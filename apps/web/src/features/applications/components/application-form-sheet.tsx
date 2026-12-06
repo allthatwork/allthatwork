@@ -40,8 +40,9 @@ import { orpc } from "@/libs/orpc/client";
 const MAX_JOB_DESCRIPTION_CHARS = 20_000;
 // ponytail: a paste shorter than this is a snippet, not a posting — don't burn an AI call on it.
 const MIN_AUTOFILL_CHARS = 200;
+const todayInputValue = () => new Date().toISOString().slice(0, 10);
 
-const emptyForm = (timeZone: string) => ({
+const emptyForm = () => ({
 	company: "",
 	role: "",
 	location: "",
@@ -54,8 +55,7 @@ const emptyForm = (timeZone: string) => ({
 	coverLetterId: "",
 	tags: [] as string[],
 	sourceUrl: "",
-	// Today in the account's timezone, not UTC, which is already tomorrow in a Pacific evening.
-	stageEnteredAt: dayKey(new Date(), timeZone),
+	stageEnteredAt: todayInputValue(),
 	jobDescription: "",
 	followUpAt: "",
 	followUpTime: "09:00",
@@ -243,9 +243,7 @@ export function ApplicationFormSheet({ open, onOpenChange, application: requeste
 	const [application, onApplicationOpenChangeComplete] = useClosingValue(requested ?? null);
 	const isEditing = !!application;
 
-	const [form, setForm] = useState<FormState>(() =>
-		application ? toForm(application, timeZone) : emptyForm(timeZone),
-	);
+	const [form, setForm] = useState<FormState>(() => (application ? toForm(application, timeZone) : emptyForm()));
 	const { lanes, active, mode } = useApplicationLanes();
 	const currentLane = application ? getDisplayLane(lanes, application) : getCategoryLane(lanes, "saved");
 	const pickedLane = active.find((lane) => lane.id === form.laneId);
@@ -254,7 +252,7 @@ export function ApplicationFormSheet({ open, onOpenChange, application: requeste
 	const [syncedId, setSyncedId] = useState(application?.id ?? null);
 	if ((application?.id ?? null) !== syncedId) {
 		setSyncedId(application?.id ?? null);
-		setForm(application ? toForm(application, timeZone) : emptyForm(timeZone));
+		setForm(application ? toForm(application, timeZone) : emptyForm());
 	}
 
 	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
@@ -331,7 +329,7 @@ export function ApplicationFormSheet({ open, onOpenChange, application: requeste
 				onApplicationOpenChangeComplete(next);
 				// After adding, the fields clear once the sheet has closed; closing without saving keeps the draft.
 				if (!next && create.isSuccess) {
-					setForm(emptyForm(timeZone));
+					setForm(emptyForm());
 					create.reset();
 				}
 			}}
