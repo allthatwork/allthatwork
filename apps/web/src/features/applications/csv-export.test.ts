@@ -66,8 +66,8 @@ const application: Application = {
 	targetingQuestions: [],
 };
 
-function exportedRecord(value: Application) {
-	const [headers = [], values = []] = parseCsv(exportApplicationsCsv([value]));
+function exportedRecord(value: Application, timeZone = "UTC") {
+	const [headers = [], values = []] = parseCsv(exportApplicationsCsv([value], timeZone));
 	return Object.fromEntries(headers.map((header, index) => [header, values[index]]));
 }
 
@@ -82,7 +82,7 @@ describe("application CSV export", () => {
 			completeness: "incomplete" as const,
 		};
 		const value = { ...application, jobDescription: "Job description\nRequirements", postingSource: source };
-		expect(mapCsvToApplications(parseCsv(exportApplicationsCsv([value]))).rows[0]).toMatchObject({
+		expect(mapCsvToApplications(parseCsv(exportApplicationsCsv([value], "UTC"))).rows[0]).toMatchObject({
 			jobDescription: value.jobDescription,
 			postingSource: source,
 		});
@@ -98,7 +98,7 @@ describe("application CSV export", () => {
 			targetingPrimaryLane: "Platform / reliability",
 			targetingSecondaryLane: "AI agents",
 		};
-		expect(mapCsvToApplications(parseCsv(exportApplicationsCsv([value]))).rows[0]).toMatchObject({
+		expect(mapCsvToApplications(parseCsv(exportApplicationsCsv([value], "UTC"))).rows[0]).toMatchObject({
 			source: "Referral",
 			foundBy: "Dorel",
 			searchFit: 88,
@@ -107,18 +107,20 @@ describe("application CSV export", () => {
 			targetingPrimaryLane: "Platform / reliability",
 			targetingSecondaryLane: "AI agents",
 		});
-		expect(exportApplicationsCsv([value])).toContain(',"0",');
+		expect(exportApplicationsCsv([value], "UTC")).toContain(',"0",');
 	});
 
 	it("round-trips the posting deadline with its time", () => {
 		const value = { ...application, closesAt: new Date("2026-12-01T17:00:00.000Z") };
 		expect(exportedRecord(value).Closes).toBe("2026-12-01T17:00:00.000Z");
-		expect(mapCsvToApplications(parseCsv(exportApplicationsCsv([value]))).rows[0]?.closesAt).toEqual(value.closesAt);
+		expect(mapCsvToApplications(parseCsv(exportApplicationsCsv([value], "UTC"))).rows[0]?.closesAt).toEqual(
+			value.closesAt,
+		);
 		expect(exportedRecord(application).Closes).toBe("");
 	});
 
 	it("round-trips quoted Unicode, commas and multiline notes through existing import fields", () => {
-		const csv = exportApplicationsCsv([application]);
+		const csv = exportApplicationsCsv([application], "UTC");
 		expect(csv.startsWith("\uFEFF")).toBe(true);
 		expect(csv).toContain('"Müller, ""Partners"""');
 		expect(csv).toContain("\r\n");
@@ -157,7 +159,7 @@ describe("application CSV export", () => {
 		expect(exportedRecord({ ...application, company }).Company).toBe(`'${company}`);
 		expect(exportedRecord({ ...application, company: value }).Company).toBe(`'${value}`);
 		// The apostrophe is the export's own guard, so re-importing must not keep it.
-		const csv = exportApplicationsCsv([{ ...application, company, notes: company }]);
+		const csv = exportApplicationsCsv([{ ...application, company, notes: company }], "UTC");
 		expect(mapCsvToApplications(parseCsv(csv)).rows[0]).toMatchObject({
 			company: company.trim(),
 			notes: company.trim(),
@@ -172,9 +174,16 @@ describe("application export selection", () => {
 
 	it("applies inclusive UTC date boundaries to selected scope without mutating source rows", () => {
 		expect(
-			selectApplicationsForExport(all, [application], { scope: "all", from: "2026-08-03", to: "2026-08-03" }),
+			selectApplicationsForExport(all, [application], {
+				scope: "all",
+				from: "2026-08-03",
+				to: "2026-08-03",
+				timeZone: "UTC",
+			}),
 		).toEqual([application, late]);
-		expect(selectApplicationsForExport(all, [application], { scope: "all", to: "2026-08-02" })).toEqual([early]);
+		expect(
+			selectApplicationsForExport(all, [application], { scope: "all", to: "2026-08-02", timeZone: "UTC" }),
+		).toEqual([early]);
 		expect(all).toHaveLength(3);
 	});
 });
@@ -195,7 +204,7 @@ describe("application CSV lanes", () => {
 	};
 
 	it("keeps the standard Stage, adds the lane guarded against formulas, and needs an explicit match on import", () => {
-		const csv = exportApplicationsCsv([{ ...application, laneId: takeHome.id }], [...defaults, takeHome]);
+		const csv = exportApplicationsCsv([{ ...application, laneId: takeHome.id }], "UTC", [...defaults, takeHome]);
 		expect(exportedRecord({ ...application })).toMatchObject({ Stage: "interview", Lane: "" });
 		const [headers = [], values = []] = parseCsv(csv);
 		const record = Object.fromEntries(headers.map((header, index) => [header, values[index]]));
@@ -248,5 +257,35 @@ describe("application CSV lanes", () => {
 		);
 		expect(rows).toEqual([]);
 		expect(invalidValues).toEqual([{ row: 2, field: "laneCategory", value: "interview" }]);
+	});
+});
+
+describe("application CSV dates", () => {
+	// Saturday 5 December 2026, 23:30 in Los Angeles: already 6 December in UTC.
+	const evening = new Date("2026-12-06T07:30:00Z");
+	const applied = {
+		...application,
+		status: "applied" as const,
+		activity: [
+			{ id: "note", type: "note" as const, text: "Sent it", at: evening },
+			{ id: "applied", type: "stage" as const, stage: "applied" as const, at: evening },
+		],
+		appliedAt: evening,
+	};
+
+	it("writes the local date of an event at 23:30 Pacific", () => {
+		const record = exportedRecord(applied, "America/Los_Angeles");
+		expect(record).toMatchObject({ "Stage Date": "2026-12-05", "Application Date": "2026-12-05" });
+		expect(record["Stage History"]).toBe("Applied (2026-12-05)");
+		expect(record.Timeline).toBe("2026-12-05: Sent it\n2026-12-05: Applied");
+		expect(record["Created At"]).toBe("2026-08-01T12:00:00.000Z");
+	});
+
+	it("picks the range by the local application date", () => {
+		const range = { scope: "all" as const, from: "2026-12-05", to: "2026-12-05" };
+		expect(selectApplicationsForExport([applied], [], { ...range, timeZone: "America/Los_Angeles" })).toEqual([
+			applied,
+		]);
+		expect(selectApplicationsForExport([applied], [], { ...range, timeZone: "UTC" })).toEqual([]);
 	});
 });

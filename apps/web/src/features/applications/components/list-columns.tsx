@@ -5,6 +5,7 @@ import type { ListColumnId } from "@reactive-resume/schema/applications/layout";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { followUpInstant } from "@reactive-resume/schema/applications/follow-up";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { appliedDate } from "../sort";
@@ -12,7 +13,7 @@ import { getStageColor, getStageLabel } from "../stages";
 import { BuildStatusControl } from "./build-status";
 import { formatRelativeTime } from "@/libs/locale";
 
-export type CellContext = { application: ApplicationSummary; next: NextStepText; locale: string };
+export type CellContext = { application: ApplicationSummary; next: NextStepText; locale: string; timeZone: string };
 
 type ListColumnDefinition = {
 	label: () => string;
@@ -23,10 +24,16 @@ type ListColumnDefinition = {
 
 const blank = <span className="text-ink-3">—</span>;
 
-export function formatShortDate(value: Date | string, locale: string) {
+export function formatShortDate(value: Date | string, locale: string, timeZone: string, now = new Date()) {
+	const year = (date: Date) => new Intl.DateTimeFormat("en", { timeZone, year: "numeric" }).format(date);
 	const date = new Date(value);
-	const sameYear = date.getFullYear() === new Date().getFullYear();
-	return date.toLocaleDateString(locale, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) });
+	const sameYear = year(date) === year(now);
+	return new Intl.DateTimeFormat(locale, {
+		timeZone,
+		month: "short",
+		day: "numeric",
+		...(sameYear ? {} : { year: "numeric" }),
+	}).format(date);
 }
 
 const percent = (value: number | null, title: string) =>
@@ -41,11 +48,11 @@ const percent = (value: number | null, title: string) =>
 const text = (value: string | null | undefined) =>
 	value ? <span className="block truncate text-[13px] text-ink-2">{value}</span> : blank;
 
-const date = (value: Date | string | null, locale: string) =>
+const date = (value: Date | string | null, { locale, timeZone }: CellContext) =>
 	value === null ? (
 		blank
 	) : (
-		<span className="text-[13px] text-ink-2 tabular-nums">{formatShortDate(value, locale)}</span>
+		<span className="text-[13px] text-ink-2 tabular-nums">{formatShortDate(value, locale, timeZone)}</span>
 	);
 
 export const LIST_COLUMNS: Record<ListColumnId, ListColumnDefinition> = {
@@ -140,17 +147,18 @@ export const LIST_COLUMNS: Record<ListColumnId, ListColumnDefinition> = {
 	},
 	followUp: {
 		label: () => t`Follow-up`,
-		cell: ({ application, locale }) => date(application.followUpAt, locale),
+		// A follow-up set for a day only is stored at midnight UTC: show it as that day.
+		cell: (context) => date(followUpInstant(context.application, context.timeZone), context),
 	},
 	applied: {
 		label: () => t`Applied`,
 		sort: "applied",
-		cell: ({ application, locale }) => date(appliedDate(application), locale),
+		cell: (context) => date(appliedDate(context.application), context),
 	},
 	added: {
 		label: () => t`Added`,
 		sort: "added",
-		cell: ({ application, locale }) => date(application.createdAt, locale),
+		cell: (context) => date(context.application.createdAt, context),
 	},
 	updated: {
 		label: () => t`Updated`,

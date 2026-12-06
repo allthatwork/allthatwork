@@ -29,6 +29,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { showInterviewCancellation } from "../../calendar";
 import { dayKey, interviewKindOf, interviewTypeLabel } from "../../interviews";
 import { getCategoryLane, getLaneLabel, isCurrentLaneEvent } from "../../lanes";
+import { timelineDay, timelineEditDate, timelineZone } from "../../timeline-date";
 import { useInvalidateApplications } from "../../use-application-actions";
 import { useApplicationLanes } from "../../use-application-lanes";
 import { DateColumn } from "@/components/calm/list-row";
@@ -41,10 +42,9 @@ import { orpc } from "@/libs/orpc/client";
 const byNewest = (a: ApplicationTimelineEntry, b: ApplicationTimelineEntry) =>
 	new Date(b.at).getTime() - new Date(a.at).getTime();
 
-const dateInputValue = (value: Date | string) => {
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
-};
+/** The entry's day as the timeline shows it, for the Edit date field. */
+const dateInputValue = (entry: ApplicationTimelineEntry, timeZone: string) =>
+	Number.isNaN(new Date(entry.at).getTime()) ? "" : timelineDay(entry, timeZone);
 
 type ActivityProps = {
 	application: Application;
@@ -108,9 +108,11 @@ export function Activity({
 
 	const sorted = [...application.activity].sort(byNewest);
 	const anchorId = sorted.find((entry) => isCurrentLaneEvent(entry, application))?.id;
-	// Stage and note entries are whole days, stored at noon UTC; interviews and follow-ups are instants.
-	const formatDay = (value: Date | string, instant: boolean) =>
-		format(value, { weekday: "short", day: "numeric", month: "short", ...(instant ? {} : { timeZone: "UTC" }) });
+	// Moves, notes and interviews are instants: their day in the account's timezone, as the board and the stage history
+	// show it. A day picked by hand is stored at noon UTC and keeps that day anywhere.
+	const formatDay = (entry: ApplicationTimelineEntry, options: Intl.DateTimeFormatOptions) =>
+		format(entry.at, { ...options, timeZone: timelineZone(entry, timeZone) });
+	const dayLabel = { weekday: "short", day: "numeric", month: "short" } as const;
 	// "in 3 days", for an interview still to come.
 	const fromToday = (value: Date | string) => {
 		const days = Math.round(
@@ -211,8 +213,6 @@ export function Activity({
 			<ol className="grid">
 				{sorted.map((entry) => {
 					const { dot, text } = describe(entry);
-					const dateOptions =
-						entry.type === "interview" || (entry.type === "note" && entry.followedUp) ? {} : { timeZone: "UTC" };
 					return (
 						<li
 							key={entry.id}
@@ -228,17 +228,12 @@ export function Activity({
 							) : dateColumnWhenLogging && logOpen ? (
 								<DateColumn
 									className="w-9 [&>span:last-child]:text-[18px]/[22px]"
-									aria-label={formatDay(
-										entry.at,
-										entry.type === "interview" || (entry.type === "note" && !!entry.followedUp),
-									)}
-									label={format(entry.at, { weekday: "short", ...dateOptions })}
-									day={format(entry.at, { day: "numeric", ...dateOptions })}
+									aria-label={formatDay(entry, dayLabel)}
+									label={formatDay(entry, { weekday: "short" })}
+									day={formatDay(entry, { day: "numeric" })}
 								/>
 							) : (
-								<span className="whitespace-nowrap text-ink-3">
-									{formatDay(entry.at, entry.type === "interview" || (entry.type === "note" && !!entry.followedUp))}
-								</span>
+								<span className="whitespace-nowrap text-ink-3">{formatDay(entry, dayLabel)}</span>
 							)}
 							<span aria-hidden="true" className="size-2 rounded-full" style={{ background: dot }} />
 							{entry.type === "interview" ? (
@@ -276,7 +271,12 @@ export function Activity({
 											{entry.type === "note" && (
 												<DropdownMenuItem
 													onClick={() =>
-														setEditing({ entry, field: "note", date: dateInputValue(entry.at), text: entry.text })
+														setEditing({
+															entry,
+															field: "note",
+															date: dateInputValue(entry, timeZone),
+															text: entry.text,
+														})
 													}
 												>
 													<Icon name="pencil-simple" />
@@ -288,7 +288,7 @@ export function Activity({
 													setEditing({
 														entry,
 														field: "date",
-														date: entry.type === "stage" && entry.dateUnknown ? "" : dateInputValue(entry.at),
+														date: entry.type === "stage" && entry.dateUnknown ? "" : dateInputValue(entry, timeZone),
 														text: entry.type === "note" ? entry.text : "",
 													})
 												}
@@ -362,7 +362,7 @@ export function Activity({
 								updateEntry.mutate({
 									id: application.id,
 									entryId: editing.entry.id,
-									date: editing.date,
+									date: timelineEditDate(editing.entry, editing.date, timeZone),
 									...(editing.field === "note" && editing.text.trim() ? { text: editing.text.trim() } : {}),
 								});
 							}}
