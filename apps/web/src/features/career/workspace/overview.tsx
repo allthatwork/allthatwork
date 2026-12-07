@@ -202,7 +202,7 @@ export function ApplicationOverview({
 					{stagePosition > 0 && (
 						<p className="t-small text-ink-3 sm:hidden">
 							{stageSince && stageSince.type === "stage" && !stageSince.dateUnknown
-								? t`Stage ${stagePosition} of ${PIPELINE.length} · since ${time.date(stageSince.at)}`
+								? t`Stage ${stagePosition} of ${PIPELINE.length} · since ${time.recordedDate(stageSince.at)}`
 								: t`Stage ${stagePosition} of ${PIPELINE.length}`}
 						</p>
 					)}

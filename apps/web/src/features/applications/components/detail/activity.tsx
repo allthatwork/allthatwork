@@ -29,7 +29,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { showInterviewCancellation } from "../../calendar";
 import { dayKey, interviewKindOf, interviewTypeLabel } from "../../interviews";
 import { getCategoryLane, getLaneLabel, isCurrentLaneEvent } from "../../lanes";
-import { timelineDay, timelineEditDate, timelineZone } from "../../timeline-date";
+import { timelineDay, timelineZone } from "../../timeline-date";
 import { useInvalidateApplications } from "../../use-application-actions";
 import { useApplicationLanes } from "../../use-application-lanes";
 import { DateColumn } from "@/components/calm/list-row";
@@ -362,7 +362,9 @@ export function Activity({
 								updateEntry.mutate({
 									id: application.id,
 									entryId: editing.entry.id,
-									date: timelineEditDate(editing.entry, editing.date, timeZone),
+									date: editing.date,
+									// The server keeps the entry's clock time in the account's timezone, so it lands on this day there.
+									timeZone,
 									...(editing.field === "note" && editing.text.trim() ? { text: editing.text.trim() } : {}),
 								});
 							}}

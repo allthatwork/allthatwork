@@ -4,7 +4,6 @@ import { useLingui } from "@lingui/react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { inputBaseClassName } from "@reactive-resume/ui/components/input";
 import { cn } from "@reactive-resume/utils/style";
-import { useNow } from "@/features/career/shared";
 
 type DateFieldProps = Omit<React.ComponentProps<"input">, "type" | "value"> & {
 	type?: "date" | "time";
@@ -12,12 +11,12 @@ type DateFieldProps = Omit<React.ComponentProps<"input">, "type" | "value"> & {
 	value: string;
 	/** Shown when the field is empty ("Any date"). */
 	emptyLabel?: string;
-	/** Today reads "Today, 7 Nov" rather than "Sat 7 Nov 2026". */
-	relative?: boolean;
+	/** Today's date (`YYYY-MM-DD`, in the account's timezone): that value reads "Today, 7 Nov" rather than "Sat 7 Nov 2026". */
+	today?: string;
 };
 
 /** The words a `YYYY-MM-DD` or `HH:mm` value reads as: "Sat 7 Nov 2026" ("Today, 7 Nov" given today), "09:00". */
-function formatFieldValue(type: "date" | "time", value: string, locale: string, today: Date | null = null) {
+function formatFieldValue(type: "date" | "time", value: string, locale: string, today?: string) {
 	if (type === "time") {
 		const [hour, minute] = value.split(":").map(Number);
 		if (hour === undefined || minute === undefined || Number.isNaN(hour) || Number.isNaN(minute)) return value;
@@ -28,12 +27,7 @@ function formatFieldValue(type: "date" | "time", value: string, locale: string, 
 	const [year, month, day] = value.split("-").map(Number);
 	if (!year || !month || !day) return value;
 	const date = new Date(year, month - 1, day);
-	const sameDay =
-		today !== null &&
-		date.getFullYear() === today.getFullYear() &&
-		date.getMonth() === today.getMonth() &&
-		date.getDate() === today.getDate();
-	if (sameDay) {
+	if (value === today) {
 		const short = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date);
 		return t`Today, ${short}`;
 	}
@@ -54,15 +48,14 @@ export function DateField({
 	type = "date",
 	value,
 	emptyLabel,
-	relative = false,
+	today,
 	className,
 	onClick,
 	onKeyDown,
 	...props
 }: DateFieldProps) {
 	const { i18n } = useLingui();
-	const now = useNow();
-	const shown = value ? formatFieldValue(type, value, i18n.locale, relative ? now : null) : (emptyLabel ?? "");
+	const shown = value ? formatFieldValue(type, value, i18n.locale, today) : (emptyLabel ?? "");
 	return (
 		<span
 			className={cn(

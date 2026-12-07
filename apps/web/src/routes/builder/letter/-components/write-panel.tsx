@@ -38,6 +38,7 @@ import { AiResultUsage } from "@/features/ai/usage";
 import { getDisplayLane, getLaneLabel } from "@/features/applications/lanes";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useApplicationLanes } from "@/features/applications/use-application-lanes";
+import { useCareerTime } from "@/features/career/shared";
 import { useLetterWords } from "@/features/letters/compose";
 import { countWords, LETTER_LENGTH, letterLength } from "@/features/letters/length";
 import {
@@ -162,6 +163,7 @@ type LockedLetterProps = { letter: CoverLetter; application: ApplicationSummary 
  */
 function LockedLetter({ letter, application }: LockedLetterProps) {
 	const { i18n } = useLingui();
+	const { recordedDate } = useCareerTime();
 	const { lanes } = useApplicationLanes();
 	const { duplicate, setLocked } = useLetterActions();
 	const [unlocking, setUnlocking] = useState(false);
@@ -172,7 +174,7 @@ function LockedLetter({ letter, application }: LockedLetterProps) {
 	const sentVersion = versions?.find((version) => version.id === sent?.sentCoverLetterVersionId);
 	const resume = resumes?.find((item) => item.id === letter.sourceResumeId);
 	const company = sent?.company ?? "";
-	const sentOn = sent?.appliedAt ? i18n.date(sent.appliedAt, { day: "numeric", month: "short" }) : "";
+	const sentOn = sent?.appliedAt ? recordedDate(sent.appliedAt) : "";
 	const dateLabel = letter.letterDate
 		? i18n.date(new Date(`${letter.letterDate}T00:00:00`), { day: "numeric", month: "long", year: "numeric" })
 		: t`Not set`;
@@ -404,10 +406,9 @@ type ApplicationRowProps = {
 
 /** The job the letter is for: stage dot, company and role, where it stands, and Open (J3). */
 function ApplicationRow({ application, letter, color, stage, change }: ApplicationRowProps) {
-	const { i18n } = useLingui();
+	const { recordedDate } = useCareerTime();
 	const sent = Boolean(application.sentCoverLetterVersionId && application.coverLetterId === letter.id);
-	const sentOn =
-		sent && application.appliedAt ? i18n.date(application.appliedAt, { day: "numeric", month: "short" }) : null;
+	const sentOn = sent && application.appliedAt ? recordedDate(application.appliedAt) : null;
 	const company = application.company;
 	const role = application.role;
 

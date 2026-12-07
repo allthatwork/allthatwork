@@ -240,6 +240,7 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 	const { timeZone } = useCareerTime();
 	// Today in the account's timezone, which may not be this device's.
 	const [stageDate, setStageDate] = useState(() => dayKey(new Date(), timeZone));
+	const today = dayKey(now, timeZone);
 	// What was sent with an application already made; both start empty.
 	const [resumeId, setResumeId] = useState("");
 	const resumes = documents?.filter((document) => document.type === "resume") ?? [];
@@ -877,14 +878,14 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 
 						{stage !== "saved" && (
 							<div className="grid gap-1.5">
-								<div className="grid grid-cols-[150px_1fr_1fr] gap-3 max-sm:grid-cols-1">
+								<div className="grid grid-cols-[minmax(150px,max-content)_minmax(0,1fr)_minmax(0,1fr)] gap-3 max-sm:grid-cols-1">
 									<div className="grid gap-1.5">
 										<Label htmlFor={`${id}-date`}>
 											<Trans>Applied on</Trans>
 										</Label>
 										<DateField
 											id={`${id}-date`}
-											relative
+											today={today}
 											value={stageDate}
 											required
 											onChange={(event) => setStageDate(event.target.value)}
