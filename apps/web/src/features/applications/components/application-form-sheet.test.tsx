@@ -2,7 +2,7 @@
 
 import type { Application } from "../types";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -257,3 +257,22 @@ it("lets a changed follow-up day correct an inherited time skipped by daylight s
 		),
 	);
 });
+
+it("starts the stage date of a new application at the account's day in an evening, and records that day", async () => {
+	// Saturday 5 December 2026, 23:30 in Los Angeles: already Sunday 6 December in UTC.
+	mocks.timeZone = "America/Los_Angeles";
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-06T07:30:00Z"));
+	renderSheet(null);
+	expect(screen.getByLabelText("Stage date")).toHaveValue("2026-12-05");
+	fireEvent.change(screen.getByLabelText(/^Company/), { target: { value: "Harbor Labs" } });
+	fireEvent.change(screen.getByLabelText(/^Role/), { target: { value: "Platform engineer" } });
+	fireEvent.click(screen.getByRole("button", { name: "Add to pipeline" }));
+	await waitFor(() =>
+		expect(mocks.create).toHaveBeenCalledWith(
+			expect.objectContaining({ stageEnteredAt: "2026-12-05" }),
+			expect.anything(),
+		),
+	);
+});
+afterEach(() => vi.useRealTimers());
