@@ -8,6 +8,7 @@ import { Trans } from "@lingui/react/macro";
 import { followUpInstant } from "@reactive-resume/schema/applications/follow-up";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
+import { deadlineDate } from "../next-step";
 import { appliedDate } from "../sort";
 import { getStageColor, getStageLabel } from "../stages";
 import { recordedZone } from "../timeline-date";
@@ -24,18 +25,6 @@ type ListColumnDefinition = {
 };
 
 const blank = <span className="text-ink-3">—</span>;
-
-export function formatShortDate(value: Date | string, locale: string, timeZone: string) {
-	const year = (date: Date) => new Intl.DateTimeFormat("en", { timeZone, year: "numeric" }).format(date);
-	const date = new Date(value);
-	const sameYear = year(date) === year(new Date());
-	return new Intl.DateTimeFormat(locale, {
-		timeZone,
-		month: "short",
-		day: "numeric",
-		...(sameYear ? {} : { year: "numeric" }),
-	}).format(date);
-}
 
 const percent = (value: number | null, title: string) =>
 	value === null ? (
@@ -55,7 +44,7 @@ const date = (value: Date | string | null, { locale, timeZone }: CellContext, re
 		blank
 	) : (
 		<span className="text-[13px] text-ink-2 tabular-nums">
-			{formatShortDate(value, locale, recorded ? recordedZone(value, timeZone) : timeZone)}
+			{deadlineDate(value, locale, timeZone, new Date(), recorded ? recordedZone(value, timeZone) : timeZone)}
 		</span>
 	);
 
