@@ -201,14 +201,24 @@ export function stepTime(date: Date | string, locale: string, timeZone: string) 
 	);
 }
 
-export function deadlineDate(value: Date | string, locale: string, timeZone: string, now = new Date()) {
-	const year = (date: Date | string) =>
-		new Intl.DateTimeFormat("en", { timeZone, year: "numeric" }).format(new Date(date));
+/**
+ * "Dec 5", with the year when it isn't this year's. `valueZone` reads the date in another zone than the account's (a
+ * day picked by hand, in UTC); this year is always the account's.
+ */
+export function deadlineDate(
+	value: Date | string,
+	locale: string,
+	timeZone: string,
+	now = new Date(),
+	valueZone = timeZone,
+) {
+	const year = (date: Date | string, zone: string) =>
+		new Intl.DateTimeFormat("en", { timeZone: zone, year: "numeric" }).format(new Date(date));
 	return new Intl.DateTimeFormat(locale, {
-		timeZone,
+		timeZone: valueZone,
 		day: "numeric",
 		month: "short",
-		...(year(value) === year(now) ? {} : { year: "numeric" }),
+		...(year(value, valueZone) === year(now, timeZone) ? {} : { year: "numeric" }),
 	}).format(new Date(value));
 }
 

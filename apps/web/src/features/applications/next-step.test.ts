@@ -6,6 +6,7 @@ i18n.load("en", {});
 i18n.activate("en");
 import {
 	daysInLane,
+	deadlineDate,
 	describeNextStep,
 	describeNextStepBrief,
 	describeNextStepLine,
@@ -337,5 +338,16 @@ describe("the Split row's next step", () => {
 		expect(
 			line(application({ status: "saved", activity: [{ id: "s", type: "stage", stage: "saved", at: day(-1) }] })),
 		).toBe("Not applied yet");
+	});
+});
+
+describe("deadlineDate", () => {
+	it("leaves out this year by the account's clock, also for a day picked by hand read in UTC", () => {
+		// 18:00 on 31 December 2026 in Los Angeles, already 2027 in UTC.
+		const now = new Date("2027-01-01T02:00:00Z");
+		const LA = "America/Los_Angeles";
+		expect(deadlineDate("2026-12-01T12:00:00Z", "en-US", LA, now, "UTC")).toBe("Dec 1");
+		expect(deadlineDate("2026-12-01T12:00:00Z", "en-US", LA, now)).toBe("Dec 1");
+		expect(deadlineDate("2025-12-01T12:00:00Z", "en-US", LA, now, "UTC")).toBe("Dec 1, 2025");
 	});
 });
