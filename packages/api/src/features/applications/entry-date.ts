@@ -1,10 +1,7 @@
+import { isWholeDay } from "@reactive-resume/schema/applications/recorded-day";
 import { fromZonedDateTime } from "@reactive-resume/utils/timezone";
 
-const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
-
-/** A day picked by hand is stored at noon UTC and means that day in any timezone. */
-const isWholeDay = (at: Date) => at.getTime() % DAY_MS === DAY_MS / 2;
 
 /**
  * An entry moved to `date` (YYYY-MM-DD) as seen in `timeZone`: it keeps its clock time there, so it lands on that day

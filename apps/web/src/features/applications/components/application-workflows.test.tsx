@@ -855,7 +855,7 @@ it("edits a timeline note separately from its date without dropping either value
 	await user.click(screen.getByRole("button", { name: "Save" }));
 	await waitFor(() =>
 		expect(api.updateTimelineEntry).toHaveBeenCalledWith(
-			{ id: "timeline", entryId: "note", date: "2026-11-05", timeZone: "UTC", text: "Confirmed availability" },
+			{ id: "timeline", entryId: "note", date: "2026-11-05", text: "Confirmed availability" },
 			expect.anything(),
 		),
 	);
@@ -867,7 +867,7 @@ it("edits a timeline note separately from its date without dropping either value
 	await user.click(screen.getByRole("button", { name: "Save" }));
 	await waitFor(() =>
 		expect(api.updateTimelineEntry).toHaveBeenLastCalledWith(
-			{ id: "timeline", entryId: "note", date: "2026-11-06", timeZone: "UTC" },
+			{ id: "timeline", entryId: "note", date: "2026-11-06" },
 			expect.anything(),
 		),
 	);
@@ -902,7 +902,7 @@ it("saves the deadline the posting gives with the new job", async () => {
 
 // Saturday 5 December 2026, 23:30 in Los Angeles: already Sunday 6 December in UTC.
 const EVENING = new Date("2026-12-06T07:30:00Z");
-it("opens Edit date on the account's day for an evening entry, and saves that day in the account's timezone", async () => {
+it("opens Edit date on the account's day for an evening entry, and saves that day", async () => {
 	api.timeZone = "America/Los_Angeles";
 	const user = userEvent.setup();
 	api.updateTimelineEntry.mockResolvedValue(undefined);
@@ -914,11 +914,11 @@ it("opens Edit date on the account's day for an evening entry, and saves that da
 	await user.click(await screen.findByRole("menuitem", { name: "Edit date…" }));
 	expect(screen.getByLabelText("Date")).toHaveValue("2026-12-05");
 
-	// The server keeps the entry's clock time in this timezone (entry-date.test.ts), so it stays on 5 December.
+	// The server keeps the entry's clock time in the account's timezone (entry-date.test.ts), so it stays on 5 December.
 	await user.click(screen.getByRole("button", { name: "Save" }));
 	await waitFor(() =>
 		expect(api.updateTimelineEntry).toHaveBeenCalledWith(
-			{ id: "timeline", entryId: "applied", date: "2026-12-05", timeZone: "America/Los_Angeles" },
+			{ id: "timeline", entryId: "applied", date: "2026-12-05" },
 			expect.anything(),
 		),
 	);

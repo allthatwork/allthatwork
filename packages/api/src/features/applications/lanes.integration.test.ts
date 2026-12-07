@@ -995,7 +995,8 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		);
 	});
 
-	it("moves an entry to a day in the caller's timezone, also on a daylight saving day, and keeps UTC time without one", async () => {
+	it("moves an entry to a day in the account's timezone, also on a daylight saving day", async () => {
+		await pool.query(`UPDATE "user" SET timezone = 'America/Denver' WHERE id = 'alice'`);
 		const { applicationsRouter } = await import("./router");
 		const client = createRouterClient(applicationsRouter, {
 			context: {
@@ -1008,34 +1009,46 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		await client.addNote({ id, text: "Logged as it happened" });
 		const note = (await client.getById({ id })).activity.find((entry) => entry.type === "note");
 		if (!note) throw new Error("Expected a note");
-		const day = (at: Date | string, timeZone: string) =>
-			new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(at));
-		const clock = (at: Date | string, timeZone: string) =>
-			new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
-				new Date(at),
-			);
+		const denver = (at: Date | string, options: Intl.DateTimeFormatOptions = {}) =>
+			new Intl.DateTimeFormat("en-CA", { timeZone: "America/Denver", ...options }).format(new Date(at));
+		const clock = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
 
-		// 8 March 2026: Denver springs forward. The note lands on that day there.
-		const moved = await client.updateTimelineEntry({
-			id,
-			entryId: note.id,
-			date: "2026-03-08",
-			timeZone: "America/Denver",
-		});
+		// 8 March 2026: Denver springs forward. The note lands on that day there, at its clock time.
+		const moved = await client.updateTimelineEntry({ id, entryId: note.id, date: "2026-03-08" });
 		const local = moved.activity.find((entry) => entry.id === note.id);
 		if (!local) throw new Error("Expected the note");
-		expect(day(local.at, "America/Denver")).toBe("2026-03-08");
-		if (clock(note.at, "America/Denver").slice(0, 2) !== "02")
-			expect(clock(local.at, "America/Denver")).toBe(clock(note.at, "America/Denver"));
+		expect(denver(local.at)).toBe("2026-03-08");
+		if (denver(note.at, { hour: "2-digit", hourCycle: "h23" }) !== "02")
+			expect(denver(local.at, clock)).toBe(denver(note.at, clock));
+	});
 
-		// Without a timezone the date is the UTC date and the UTC time stays.
-		const utc = await client.updateTimelineEntry({ id, entryId: note.id, date: "2026-11-02" });
-		const kept = utc.activity.find((entry) => entry.id === note.id);
-		expect(new Date(kept?.at ?? 0).toISOString()).toBe(`2026-11-02T${new Date(local.at).toISOString().slice(11)}`);
+	it("checks stage order by the account's days, so an evening stage can move onto the current stage's day", async () => {
+		await pool.query(`UPDATE "user" SET timezone = 'America/Los_Angeles' WHERE id = 'alice'`);
+		const id = await applications.create({
+			userId: "alice",
+			company: "Evening order",
+			role: "Engineer",
+			status: "interview",
+		});
+		// Applied on 4 December at 20:00 and Interview on 5 December at 08:00, both in Los Angeles.
+		const activity = [
+			{ id: "applied", type: "stage", stage: "applied", at: "2026-12-05T04:00:00.000Z" },
+			{ id: "interview", type: "stage", stage: "interview", at: "2026-12-05T16:00:00.000Z" },
+		];
+		await pool.query("UPDATE application SET activity = $1 WHERE id = $2", [JSON.stringify(activity), id]);
 
+		const edited = await applications.updateTimelineEntry({
+			userId: "alice",
+			id,
+			entryId: "applied",
+			date: "2026-12-05",
+		});
+		expect(new Date(edited.activity.find((entry) => entry.id === "applied")?.at ?? 0)).toEqual(
+			new Date("2026-12-06T04:00:00.000Z"),
+		);
 		await expect(
-			client.updateTimelineEntry({ id, entryId: note.id, date: "2026-03-08", timeZone: "Not/AZone" }),
-		).rejects.toThrow();
+			applications.updateTimelineEntry({ userId: "alice", id, entryId: "applied", date: "2026-12-06" }),
+		).rejects.toThrow("Choose a current stage date on or after the other stage dates.");
 	});
 
 	it("distinguishes follow-up dates in retried creation requests through the router", async () => {

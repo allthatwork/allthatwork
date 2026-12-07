@@ -362,9 +362,8 @@ export function Activity({
 								updateEntry.mutate({
 									id: application.id,
 									entryId: editing.entry.id,
-									date: editing.date,
 									// The server keeps the entry's clock time in the account's timezone, so it lands on this day there.
-									timeZone,
+									date: editing.date,
 									...(editing.field === "note" && editing.text.trim() ? { text: editing.text.trim() } : {}),
 								});
 							}}
