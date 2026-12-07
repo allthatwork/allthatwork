@@ -29,7 +29,10 @@ vi.mock("@tanstack/react-query", () => ({
 	useQuery: () => ({ data: [] }),
 	useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => vi.fn(),
+	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
+}));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: mocks.toast } }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => "wide" }));
 vi.mock("@/features/letters/export", () => ({ createLetterFile: vi.fn(), letterFileName: vi.fn() }));

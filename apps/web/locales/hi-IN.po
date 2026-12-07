@@ -4139,7 +4139,7 @@ msgstr "आवेदन किया · {0}"
 msgid "Applied · {0} rules, no errors"
 msgstr "लागू · {0} नियम, कोई त्रुटि नहीं"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { dateStyle: "medium" })
+#. placeholder {0}: appliedOn(application.appliedAt)
 #: src/features/feedback/review-page.tsx
 msgid "applied {0}"
 msgstr "{0} को आवेदन किया"
@@ -20647,7 +20647,7 @@ msgctxt "What went to the AI provider with a message"
 msgid "Sent"
 msgstr "भेजा गया"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: recordedDate(application.appliedAt)
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "{0} को भेजा गया"
@@ -21636,7 +21636,7 @@ msgid "Stage {stagePosition} of {0}"
 msgstr "{0} में से चरण {stagePosition}"
 
 #. placeholder {0}: PIPELINE.length
-#. placeholder {1}: time.date(stageSince.at)
+#. placeholder {1}: time.recordedDate(stageSince.at)
 #: src/features/career/workspace/overview.tsx
 msgid "Stage {stagePosition} of {0} · since {1}"
 msgstr "{0} में से चरण {stagePosition} · {1} से"

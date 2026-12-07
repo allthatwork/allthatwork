@@ -288,7 +288,7 @@ function FitCheck({ application, version, now, go }: WorkspaceTabProps) {
 		time.date(item.createdAt) === time.date(now) ? t`today ${time.time(item.createdAt)}` : time.when(item.createdAt);
 	const factCount = item.evidence.factIds.length;
 	// The resume the check read is the one linked now; "sent" when it is the version that went to the employer.
-	const sent = resume && application.sentResumeVersionId ? time.date(application.appliedAt) : null;
+	const sent = resume && application.sentResumeVersionId ? time.recordedDate(application.appliedAt) : null;
 	const factWords = plural(factCount, { one: "# Knowledge fact", other: "# Knowledge facts" });
 	const provenance = resume ? (
 		<Trans>

@@ -4139,7 +4139,7 @@ msgstr "已投遞 · {0}"
 msgid "Applied · {0} rules, no errors"
 msgstr "已套用 · {0} 條規則，無錯誤"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { dateStyle: "medium" })
+#. placeholder {0}: appliedOn(application.appliedAt)
 #: src/features/feedback/review-page.tsx
 msgid "applied {0}"
 msgstr "投遞於 {0}"
@@ -20647,7 +20647,7 @@ msgctxt "What went to the AI provider with a message"
 msgid "Sent"
 msgstr "已傳送"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: recordedDate(application.appliedAt)
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "寄出於 {0}"
@@ -21636,7 +21636,7 @@ msgid "Stage {stagePosition} of {0}"
 msgstr "第 {stagePosition} 階段，共 {0} 個"
 
 #. placeholder {0}: PIPELINE.length
-#. placeholder {1}: time.date(stageSince.at)
+#. placeholder {1}: time.recordedDate(stageSince.at)
 #: src/features/career/workspace/overview.tsx
 msgid "Stage {stagePosition} of {0} · since {1}"
 msgstr "第 {stagePosition} 階段，共 {0} 個 · 自 {1} 起"

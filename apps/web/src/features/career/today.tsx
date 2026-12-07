@@ -307,11 +307,11 @@ function InterviewHero({ now }: { now: Date }) {
 
 /** What the next step asks of you, in Today's words: "Reply to Parcel & Co." / "Offer · by Friday 13 Nov". */
 function useNeedLine() {
-	const { format } = useCareerTime();
+	const { format, recordedDate } = useCareerTime();
 	return (application: ApplicationSummary, step: NextStep, compact: boolean) => {
 		const company = isolate(application.company);
 		const sentAt = applicationSentAt(application);
-		const sent = sentAt ? format(sentAt, { day: "numeric", month: "short" }) : null;
+		const sent = sentAt ? recordedDate(sentAt) : null;
 		const long = (value: Date) => format(value, { weekday: "long", day: "numeric", month: "short" });
 		if (step.kind === "offer") {
 			const by = step.respondBy ? long(step.respondBy) : null;

@@ -4139,7 +4139,7 @@ msgstr "ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ · {0}"
 msgid "Applied · {0} rules, no errors"
 msgstr "ಅನ್ವಯಿಸಲಾಗಿದೆ · {0} ನಿಯಮಗಳು, ದೋಷಗಳಿಲ್ಲ"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { dateStyle: "medium" })
+#. placeholder {0}: appliedOn(application.appliedAt)
 #: src/features/feedback/review-page.tsx
 msgid "applied {0}"
 msgstr "{0} ರಂದು ಅರ್ಜಿ ಸಲ್ಲಿಸಲಾಗಿದೆ"
@@ -20647,7 +20647,7 @@ msgctxt "What went to the AI provider with a message"
 msgid "Sent"
 msgstr "ಕಳುಹಿಸಿದ್ದು"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: recordedDate(application.appliedAt)
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "{0} ಕಳುಹಿಸಲಾಗಿದೆ"
@@ -21636,7 +21636,7 @@ msgid "Stage {stagePosition} of {0}"
 msgstr "{0} ರಲ್ಲಿ ಹಂತ {stagePosition}"
 
 #. placeholder {0}: PIPELINE.length
-#. placeholder {1}: time.date(stageSince.at)
+#. placeholder {1}: time.recordedDate(stageSince.at)
 #: src/features/career/workspace/overview.tsx
 msgid "Stage {stagePosition} of {0} · since {1}"
 msgstr "{0} ರಲ್ಲಿ ಹಂತ {stagePosition} · {1} ರಿಂದ"

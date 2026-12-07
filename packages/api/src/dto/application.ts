@@ -15,6 +15,7 @@ import {
 	targetingQuestionStatusSchema,
 	targetingReviewSchema,
 } from "@reactive-resume/schema/applications/data";
+import { timezoneSchema } from "@reactive-resume/utils/timezone";
 import { paginationShape } from "../pagination";
 import { agentConversationSchema } from "./agent";
 
@@ -451,6 +452,11 @@ export const applicationDto = {
 				id: z.string(),
 				entryId: z.string(),
 				date: timelineDateSchema.optional(),
+				timeZone: timezoneSchema
+					.optional()
+					.describe(
+						"Read date as a day in this IANA timezone: the entry keeps its clock time there. Without it the entry keeps its UTC time.",
+					),
 				text: z.string().trim().min(1).optional(),
 			})
 			.refine((value) => value.date !== undefined || value.text !== undefined, "Provide date or text to update."),

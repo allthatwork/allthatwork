@@ -995,6 +995,49 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		);
 	});
 
+	it("moves an entry to a day in the caller's timezone, also on a daylight saving day, and keeps UTC time without one", async () => {
+		const { applicationsRouter } = await import("./router");
+		const client = createRouterClient(applicationsRouter, {
+			context: {
+				locale: "en-US",
+				reqHeaders: new Headers(),
+				authentication: { user: { id: "alice" }, method: "session", permissions: ["read", "write", "delete"] },
+			} as never,
+		});
+		const id = await client.create({ company: "Local day", role: "Engineer" });
+		await client.addNote({ id, text: "Logged as it happened" });
+		const note = (await client.getById({ id })).activity.find((entry) => entry.type === "note");
+		if (!note) throw new Error("Expected a note");
+		const day = (at: Date | string, timeZone: string) =>
+			new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(at));
+		const clock = (at: Date | string, timeZone: string) =>
+			new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
+				new Date(at),
+			);
+
+		// 8 March 2026: Denver springs forward. The note lands on that day there.
+		const moved = await client.updateTimelineEntry({
+			id,
+			entryId: note.id,
+			date: "2026-03-08",
+			timeZone: "America/Denver",
+		});
+		const local = moved.activity.find((entry) => entry.id === note.id);
+		if (!local) throw new Error("Expected the note");
+		expect(day(local.at, "America/Denver")).toBe("2026-03-08");
+		if (clock(note.at, "America/Denver").slice(0, 2) !== "02")
+			expect(clock(local.at, "America/Denver")).toBe(clock(note.at, "America/Denver"));
+
+		// Without a timezone the date is the UTC date and the UTC time stays.
+		const utc = await client.updateTimelineEntry({ id, entryId: note.id, date: "2026-11-02" });
+		const kept = utc.activity.find((entry) => entry.id === note.id);
+		expect(new Date(kept?.at ?? 0).toISOString()).toBe(`2026-11-02T${new Date(local.at).toISOString().slice(11)}`);
+
+		await expect(
+			client.updateTimelineEntry({ id, entryId: note.id, date: "2026-03-08", timeZone: "Not/AZone" }),
+		).rejects.toThrow();
+	});
+
 	it("distinguishes follow-up dates in retried creation requests through the router", async () => {
 		const { applicationsRouter } = await import("./router");
 		const client = createRouterClient(applicationsRouter, {

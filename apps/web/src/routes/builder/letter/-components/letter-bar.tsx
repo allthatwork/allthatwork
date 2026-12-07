@@ -1,5 +1,4 @@
 import { ph, plural, t } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -21,6 +20,7 @@ import { isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { LetterDownloadMenu } from "./download-sheet";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useCareerTime } from "@/features/career/shared";
 import { showKeyboardShortcuts } from "@/features/keyboard-shortcuts/store";
 import { createLetterFile, letterFileName } from "@/features/letters/export";
 import { useLetterEditorStore } from "@/features/letters/store";
@@ -263,12 +263,11 @@ function LetterSaveStatus() {
 		enabled: !!letter?.sourceApplicationId,
 	});
 	const application = applications?.find((item) => item.id === letter?.sourceApplicationId);
-	const { i18n } = useLingui();
+	const { recordedDate } = useCareerTime();
 	const company = application?.company ?? "";
 	const sent = Boolean(application?.sentCoverLetterVersionId && application.coverLetterId === letter?.id);
 	// The status keeps both the destination and submission date visible.
-	const sentOn =
-		sent && application?.appliedAt ? i18n.date(application.appliedAt, { day: "numeric", month: "short" }) : null;
+	const sentOn = sent && application?.appliedAt ? recordedDate(application.appliedAt) : null;
 	const standing = sent
 		? sentOn
 			? t`Sent to ${company} ${sentOn}`

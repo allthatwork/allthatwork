@@ -36,6 +36,7 @@ import { getStorageService, uploadFile } from "../storage/service";
 import { activeApplications } from "./access";
 import { snapshotSentAnswers } from "./answers";
 import { assertUntrackedPosting, findTrackedPosting } from "./duplicates";
+import { entryAtOnLocalDay } from "./entry-date";
 import { syncFollowUp } from "./follow-up";
 import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "./lanes";
 
@@ -124,6 +125,12 @@ function atFromDateString(date: string, existing?: Date | string): Date {
 	if (timelineDay(parsed) !== date) throw new ORPCError("BAD_REQUEST", { message: "Enter the date as YYYY-MM-DD." });
 
 	return parsed;
+}
+
+function localDayAt(date: string, existing: Date | string, timeZone: string): Date {
+	const at = entryAtOnLocalDay(date, timelineDate(existing), timeZone);
+	if (!at) throw new ORPCError("BAD_REQUEST", { message: "Enter the date as YYYY-MM-DD." });
+	return at;
 }
 
 function noteEntry(text: string, date?: string): Extract<ApplicationTimelineEntry, { type: "note" }> {
@@ -1552,6 +1559,7 @@ export const applicationService = {
 		userId: string;
 		entryId: string;
 		date?: string | undefined;
+		timeZone?: string | undefined;
 		text?: string | undefined;
 	}) => {
 		return db.transaction(async (tx) => {
@@ -1581,7 +1589,12 @@ export const applicationService = {
 				return {
 					...entry,
 					...(input.date !== undefined
-						? { at: atFromDateString(input.date, entry.at), ...(entry.type === "stage" ? { dateUnknown: false } : {}) }
+						? {
+								at: input.timeZone
+									? localDayAt(input.date, entry.at, input.timeZone)
+									: atFromDateString(input.date, entry.at),
+								...(entry.type === "stage" ? { dateUnknown: false } : {}),
+							}
 						: {}),
 					...(entry.type === "note" && input.text !== undefined ? { text: input.text } : {}),
 				};

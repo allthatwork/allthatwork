@@ -115,7 +115,6 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 import { APPLICATION_STATUSES } from "@reactive-resume/schema/applications/data";
 import { DEFAULT_APPLICATION_SORT, OPEN_STAGES } from "@reactive-resume/schema/applications/filters";
 import { resolveListColumns } from "@reactive-resume/schema/applications/layout";
-import { timelineDay } from "../timeline-date";
 import { AddApplicationDialog } from "./add-application-dialog";
 import { ApplicationBoard } from "./board";
 import { ColumnsButton } from "./columns-button";
@@ -856,7 +855,7 @@ it("edits a timeline note separately from its date without dropping either value
 	await user.click(screen.getByRole("button", { name: "Save" }));
 	await waitFor(() =>
 		expect(api.updateTimelineEntry).toHaveBeenCalledWith(
-			{ id: "timeline", entryId: "note", date: "2026-11-05", text: "Confirmed availability" },
+			{ id: "timeline", entryId: "note", date: "2026-11-05", timeZone: "UTC", text: "Confirmed availability" },
 			expect.anything(),
 		),
 	);
@@ -868,7 +867,7 @@ it("edits a timeline note separately from its date without dropping either value
 	await user.click(screen.getByRole("button", { name: "Save" }));
 	await waitFor(() =>
 		expect(api.updateTimelineEntry).toHaveBeenLastCalledWith(
-			{ id: "timeline", entryId: "note", date: "2026-11-06" },
+			{ id: "timeline", entryId: "note", date: "2026-11-06", timeZone: "UTC" },
 			expect.anything(),
 		),
 	);
@@ -903,10 +902,7 @@ it("saves the deadline the posting gives with the new job", async () => {
 
 // Saturday 5 December 2026, 23:30 in Los Angeles: already Sunday 6 December in UTC.
 const EVENING = new Date("2026-12-06T07:30:00Z");
-// The server's Edit date (atFromDateString): the sent date with the entry's UTC time.
-const editedOnServer = (at: Date, date: string) => new Date(`${date}T${at.toISOString().slice(11)}`);
-
-it("opens Edit date on the account's day for an evening entry, and saving keeps that day", async () => {
+it("opens Edit date on the account's day for an evening entry, and saves that day in the account's timezone", async () => {
 	api.timeZone = "America/Los_Angeles";
 	const user = userEvent.setup();
 	api.updateTimelineEntry.mockResolvedValue(undefined);
@@ -918,23 +914,14 @@ it("opens Edit date on the account's day for an evening entry, and saving keeps 
 	await user.click(await screen.findByRole("menuitem", { name: "Edit date…" }));
 	expect(screen.getByLabelText("Date")).toHaveValue("2026-12-05");
 
-	// Saved as it opened: the entry stays on 5 December.
+	// The server keeps the entry's clock time in this timezone (entry-date.test.ts), so it stays on 5 December.
 	await user.click(screen.getByRole("button", { name: "Save" }));
-	await waitFor(() => expect(api.updateTimelineEntry).toHaveBeenCalled());
-	const kept = api.updateTimelineEntry.mock.calls[0]?.[0] as { date: string };
-	expect(editedOnServer(EVENING, kept.date)).toEqual(EVENING);
-
-	// Moved a day back: it lands on 4 December in Los Angeles, at the same time.
-	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-	await user.click(screen.getByRole("button", { name: "Options for this entry" }));
-	await user.click(await screen.findByRole("menuitem", { name: "Edit date…" }));
-	fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-12-04" } });
-	await user.click(screen.getByRole("button", { name: "Save" }));
-	await waitFor(() => expect(api.updateTimelineEntry).toHaveBeenCalledTimes(2));
-	const moved = api.updateTimelineEntry.mock.calls[1]?.[0] as { date: string };
-	const stored = editedOnServer(EVENING, moved.date);
-	expect(timelineDay({ ...entry, at: stored }, "America/Los_Angeles")).toBe("2026-12-04");
-	expect(EVENING.getTime() - stored.getTime()).toBe(86_400_000);
+	await waitFor(() =>
+		expect(api.updateTimelineEntry).toHaveBeenCalledWith(
+			{ id: "timeline", entryId: "applied", date: "2026-12-05", timeZone: "America/Los_Angeles" },
+			expect.anything(),
+		),
+	);
 });
 
 it("starts Applied on at the account's day in an evening, and records that day", async () => {
@@ -954,6 +941,8 @@ it("starts Applied on at the account's day in an evening, and records that day",
 	fireEvent.change(screen.getByRole("textbox", { name: "Company" }), { target: { value: "Harbor Labs" } });
 	fireEvent.click(screen.getByRole("radio", { name: "Applied" }));
 	expect(await screen.findByLabelText("Applied on")).toHaveValue("2026-12-05");
+	// Named as today by the account's day, not the device's (already 6 December here).
+	expect(screen.getByText("Today, Dec 5")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "Record application" }));
 	await waitFor(() => expect(api.create.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: "2026-12-05" }));
 });
