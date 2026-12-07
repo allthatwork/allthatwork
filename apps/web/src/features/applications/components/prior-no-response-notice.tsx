@@ -1,12 +1,13 @@
 import type { ApplicationClosedReason } from "@reactive-resume/schema/applications/data";
 import { t } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useDeferredValue } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@reactive-resume/ui/components/alert";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { recordedZone } from "../timeline-date";
 import { useApplicationLanes } from "../use-application-lanes";
+import { useCareerTime } from "@/features/career/shared";
 import { orpc } from "@/libs/orpc/client";
 
 type PriorNoResponseNoticeProps = { company: string; excludeId?: string };
@@ -33,7 +34,7 @@ const outcomeText = (reason: ApplicationClosedReason | null) =>
  * servers without the lookup or when it fails.
  */
 export function PriorNoResponseNotice({ company, excludeId }: PriorNoResponseNoticeProps) {
-	const { i18n } = useLingui();
+	const { format, timeZone } = useCareerTime();
 	const { mode } = useApplicationLanes();
 	const name = useDeferredValue(company.trim());
 	const { data } = useQuery({
@@ -56,7 +57,7 @@ export function PriorNoResponseNotice({ company, excludeId }: PriorNoResponseNot
 				<ul className="grid gap-0.5">
 					{data.map((prior) => (
 						<li key={prior.id}>
-							{prior.role} · {new Date(prior.at).toLocaleDateString(i18n.locale, { dateStyle: "medium" })} ·{" "}
+							{prior.role} · {format(prior.at, { dateStyle: "medium", timeZone: recordedZone(prior.at, timeZone) })} ·{" "}
 							{outcomeText(prior.closedReason === undefined ? "no-response" : prior.closedReason)}
 						</li>
 					))}

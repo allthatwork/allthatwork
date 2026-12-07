@@ -844,7 +844,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.day(interview.at)
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -2165,7 +2165,7 @@ msgstr "{sections, plural, =0 {Nu are secțiuni. Anulare readuce pagina.} one {S
 msgid "{sections, plural, one {# section} other {# sections}}"
 msgstr "{sections, plural, one {Secțiunea #} other {# secțiuni}}"
 
-#. placeholder {0}: time.date(application.appliedAt)
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/overview.tsx
 msgid "{sent} sent {0}"
 msgstr "{sent} trimis {0}"
@@ -4257,7 +4257,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "Aplicat"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "Candidatură trimisă · {0}"
@@ -21908,7 +21908,7 @@ msgctxt "Template style tag"
 msgid "Simple"
 msgstr "Simplu"
 
-#. placeholder {0}: time.date(entry.at)
+#. placeholder {0}: time.recordedDate(entry.at)
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "since {0}"
 msgstr "din {0}"

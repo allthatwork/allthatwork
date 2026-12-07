@@ -188,8 +188,7 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted }: Detai
 			moves.findLast((event) => event.type === "stage" && event.laneId === lane.id) ??
 			moves.findLast((event) => event.type === "stage" && event.stage === lane.category);
 		if (!entry) return undefined;
-		const on = time.recordedDate(entry.at);
-		return lane.id === current.id && !closed ? t`since ${on}` : on;
+		return lane.id === current.id && !closed ? t`since ${time.recordedDate(entry.at)}` : time.recordedDate(entry.at);
 	};
 	// One click everywhere, Mark as applied included: a move out of Saved saves the written answers on the server and
 	// records the submission.
