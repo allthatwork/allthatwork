@@ -815,7 +815,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.day(interview.at)
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -2103,7 +2103,7 @@ msgstr "{sections, plural, =0 {它沒有區段。復原可將頁面還原。} ot
 msgid "{sections, plural, one {# section} other {# sections}}"
 msgstr "{sections, plural, one {#款} other {#款}}"
 
-#. placeholder {0}: time.date(application.appliedAt)
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/overview.tsx
 msgid "{sent} sent {0}"
 msgstr "{sent}已於 {0} 寄出"
@@ -4129,7 +4129,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "已套用"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "已投遞 · {0}"
@@ -4139,7 +4139,7 @@ msgstr "已投遞 · {0}"
 msgid "Applied · {0} rules, no errors"
 msgstr "已套用 · {0} 條規則，無錯誤"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { dateStyle: "medium" })
+#. placeholder {0}: appliedOn(application.appliedAt)
 #: src/features/feedback/review-page.tsx
 msgid "applied {0}"
 msgstr "投遞於 {0}"
@@ -20647,7 +20647,7 @@ msgctxt "What went to the AI provider with a message"
 msgid "Sent"
 msgstr "已傳送"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: recordedDate(application.appliedAt)
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "寄出於 {0}"
@@ -21270,7 +21270,7 @@ msgctxt "Template style tag"
 msgid "Simple"
 msgstr "簡單"
 
-#. placeholder {0}: time.date(entry.at)
+#. placeholder {0}: time.recordedDate(entry.at)
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "since {0}"
 msgstr "自 {0} 起"
@@ -21636,7 +21636,7 @@ msgid "Stage {stagePosition} of {0}"
 msgstr "第 {stagePosition} 階段，共 {0} 個"
 
 #. placeholder {0}: PIPELINE.length
-#. placeholder {1}: time.date(stageSince.at)
+#. placeholder {1}: time.recordedDate(stageSince.at)
 #: src/features/career/workspace/overview.tsx
 msgid "Stage {stagePosition} of {0} · since {1}"
 msgstr "第 {stagePosition} 階段，共 {0} 個 · 自 {1} 起"

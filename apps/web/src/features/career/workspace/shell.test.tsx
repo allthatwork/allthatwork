@@ -4,7 +4,7 @@ import type { Application } from "@/features/applications/types";
 import type { CareerWorkspace } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -440,4 +440,44 @@ it("shows the current offer deadline in the rail and clears an older deadline wh
 		client.setQueryData(["saved"], [{ ...dated, id: "newer-offer", data: { ...dated.data, respondBy: null } }, dated]),
 	);
 	await waitFor(() => expect(screen.queryByText(/Offer · reply by/)).toBeNull());
+});
+
+it("shows the day an application was sent in the rail on the account's day", async () => {
+	// 22:30 on 5 December in New York, already 6 December in UTC, where this device is.
+	api.timeZone = "America/New_York";
+	const deviceZone = process.env.TZ;
+	process.env.TZ = "UTC";
+	onTestFinished(() => {
+		if (deviceZone === undefined) delete process.env.TZ;
+		else process.env.TZ = deviceZone;
+	});
+	const sent = new Date("2026-12-06T03:30:00Z");
+	mount(undefined, {
+		application: {
+			status: "applied",
+			appliedAt: sent,
+			activity: [
+				{ id: "saved", type: "stage", stage: "saved", at: new Date("2026-12-01T15:00:00Z") },
+				{ id: "applied", type: "stage", stage: "applied", at: sent },
+			],
+		},
+	});
+	expect(await screen.findByText("Applied · Dec 5")).toBeTruthy();
+	expect(document.body.textContent).not.toContain("Dec 6");
+});
+
+it("shows a day picked by hand on that day in the phone header and the overview, east of UTC too", async () => {
+	// Applied on 7 December, picked by hand and stored at noon UTC: already 01:00 on the 8th in Auckland.
+	api.timeZone = "Pacific/Auckland";
+	const day = new Date("2026-12-07T12:00:00Z");
+	mount(undefined, {
+		overview: true,
+		application: {
+			status: "applied",
+			appliedAt: day,
+			activity: [{ id: "applied", type: "stage", stage: "applied", at: day }],
+		},
+	});
+	expect(await screen.findByText("Stage 2 of 5 · since Dec 7")).toBeTruthy();
+	expect(document.body.textContent).not.toContain("Dec 8");
 });

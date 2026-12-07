@@ -86,6 +86,7 @@ function renderList(
 	breakpoint = "desktop",
 	onOpen = vi.fn(),
 	onTagSelect = vi.fn(),
+	columns = COLUMNS,
 ) {
 	mocks.breakpoint = breakpoint;
 	i18n.load("en", {});
@@ -100,7 +101,7 @@ function renderList(
 					stages={APPLICATION_STATUSES}
 					sort={DEFAULT_APPLICATION_SORT}
 					onSortChange={vi.fn()}
-					columns={COLUMNS}
+					columns={columns}
 					onColumnResize={vi.fn()}
 					selectedId={null}
 					onOpen={onOpen}
@@ -340,4 +341,55 @@ it("ignores repeated, composing and modified row commands and follows changed so
 	expect(screen.getByRole("button", { name: /Beta/ })).toHaveFocus();
 	fireEvent.keyDown(screen.getByRole("button", { name: /Beta/ }), { key: "f", repeat: true });
 	expect(mocks.logFollowUp).not.toHaveBeenCalled();
+});
+
+it("shows Applied, Added and a day-only Follow-up on their dates in the account's timezone", () => {
+	mocks.timeZone = "America/Los_Angeles";
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-06T07:45:00Z"));
+	try {
+		// 23:30 on 5 December in Los Angeles; the follow-up is set for 8 December, a day only.
+		const evening = new Date("2026-12-06T07:30:00Z");
+		const ids = ["applied", "added", "followUp"] as const;
+		const { container } = renderList(
+			[
+				application({
+					appliedAt: evening,
+					createdAt: evening,
+					activity: [{ id: "applied", type: "stage", stage: "applied", at: evening }],
+					followUpAt: new Date("2026-12-08T00:00:00.000Z"),
+					followUpDateOnly: true,
+				} as Partial<ApplicationSummary>),
+			],
+			"desktop",
+			vi.fn(),
+			vi.fn(),
+			ids.map((id) => ({ id, width: LIST_COLUMN_WIDTHS[id].width })),
+		);
+		const cells = [...container.querySelectorAll("tbody tr td")].map((cell) => cell.textContent);
+		// The checkbox and Role come first.
+		expect(cells.slice(2)).toEqual(["Dec 5", "Dec 5", "Dec 8"]);
+	} finally {
+		vi.useRealTimers();
+		mocks.timeZone = "UTC";
+	}
+});
+
+it("shows a day picked by hand in the Applied column on that day, east of the date line too", () => {
+	mocks.timeZone = "Pacific/Kiritimati";
+	try {
+		// Applied on 6 December, stored at noon UTC: 02:00 on 7 December in Kiritimati.
+		const day = new Date("2026-12-06T12:00:00Z");
+		const { container } = renderList(
+			[application({ appliedAt: day, activity: [{ id: "applied", type: "stage", stage: "applied", at: day }] })],
+			"desktop",
+			vi.fn(),
+			vi.fn(),
+			[{ id: "applied", width: LIST_COLUMN_WIDTHS.applied.width }],
+		);
+		const cells = [...container.querySelectorAll("tbody tr td")].map((cell) => cell.textContent);
+		expect(cells.slice(2)).toEqual(["Dec 6"]);
+	} finally {
+		mocks.timeZone = "UTC";
+	}
 });

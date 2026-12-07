@@ -19,6 +19,7 @@ import { List, ListRow } from "@/components/calm/list-row";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
 import { getClosedReasonLabel, getStageLabel } from "@/features/applications/stages";
+import { isWholeDay } from "@/features/applications/timeline-date";
 import { ResumePreview } from "@/features/resume/preview/preview";
 import { toastError } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
@@ -318,6 +319,9 @@ function SharedProgress({ applications }: SharedProgressProps) {
 	const id = useId();
 	const stageName = (stage: { status: FeedbackView["applications"][number]["status"]; stageLabel: string | null }) =>
 		stage.stageLabel ?? getStageLabel(stage.status);
+	// The reviewer's own timezone, except a day picked by hand (stored at noon UTC), which keeps its day.
+	const appliedOn = (at: Date | string) =>
+		i18n.date(at, { dateStyle: "medium", ...(isWholeDay(at) ? { timeZone: "UTC" } : {}) });
 
 	return (
 		<section aria-labelledby={`${id}-title`}>
@@ -343,9 +347,9 @@ function SharedProgress({ applications }: SharedProgressProps) {
 									<>
 										{" · "}
 										{application.status === "applied" ? (
-											i18n.date(application.appliedAt, { dateStyle: "medium" })
+											appliedOn(application.appliedAt)
 										) : (
-											<Trans>applied {i18n.date(application.appliedAt, { dateStyle: "medium" })}</Trans>
+											<Trans>applied {appliedOn(application.appliedAt)}</Trans>
 										)}
 									</>
 								) : null}

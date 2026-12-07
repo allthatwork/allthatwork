@@ -4,7 +4,14 @@ import { i18n } from "@lingui/core";
 
 i18n.load("en", {});
 i18n.activate("en");
-import { daysInLane, describeNextStep, describeNextStepLine, getNextStep, needsAttention } from "./next-step";
+import {
+	daysInLane,
+	deadlineDate,
+	describeNextStep,
+	describeNextStepLine,
+	getNextStep,
+	needsAttention,
+} from "./next-step";
 
 const NOW = new Date("2026-09-28T12:00:00Z");
 const day = (offset: number) => new Date(NOW.getTime() + offset * 86_400_000);
@@ -253,5 +260,16 @@ describe("a posting that closes soon", () => {
 	it("dates the line, and goes back to Not applied yet once the posting has closed", () => {
 		expect(line(new Date("2026-09-30T23:59:59Z")).sub).toBe("Wednesday 30 Sept");
 		expect(line(day(-1))).toMatchObject({ title: "Not applied yet", needsYou: false });
+	});
+});
+
+describe("deadlineDate", () => {
+	it("leaves out this year by the account's clock, also for a day picked by hand read in UTC", () => {
+		// 18:00 on 31 December 2026 in Los Angeles, already 2027 in UTC.
+		const now = new Date("2027-01-01T02:00:00Z");
+		const LA = "America/Los_Angeles";
+		expect(deadlineDate("2026-12-01T12:00:00Z", "en-US", LA, now, "UTC")).toBe("Dec 1");
+		expect(deadlineDate("2026-12-01T12:00:00Z", "en-US", LA, now)).toBe("Dec 1");
+		expect(deadlineDate("2025-12-01T12:00:00Z", "en-US", LA, now, "UTC")).toBe("Dec 1, 2025");
 	});
 });

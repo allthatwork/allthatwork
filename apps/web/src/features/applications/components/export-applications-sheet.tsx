@@ -17,8 +17,10 @@ import { Label } from "@reactive-resume/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@reactive-resume/ui/components/radio-group";
 import { downloadWithAnchor } from "@reactive-resume/utils/file";
 import { exportApplicationsCsv, selectApplicationsForExport } from "../csv";
+import { dayKey } from "../interviews";
 import { useApplicationLanes } from "../use-application-lanes";
 import { DateField } from "./date-field";
+import { useCareerTime } from "@/features/career/shared";
 
 type ExportApplicationsSheetProps = {
 	open: boolean;
@@ -31,18 +33,19 @@ type ExportApplicationsSheetProps = {
 export function ExportApplicationsSheet({ open, onOpenChange, applications, filtered }: ExportApplicationsSheetProps) {
 	const id = useId();
 	const { lanes, mode } = useApplicationLanes();
+	const { timeZone } = useCareerTime();
 	const [scope, setScope] = useState<ApplicationExportOptions["scope"]>("filtered");
 	const [from, setFrom] = useState("");
 	const [to, setTo] = useState("");
 	const validRange = !from || !to || from <= to;
-	const selected = selectApplicationsForExport(applications, filtered, { scope, from, to });
+	const selected = selectApplicationsForExport(applications, filtered, { scope, from, to, timeZone });
 
 	const download = () => {
 		if (!validRange || selected.length === 0) return;
-		const blob = new Blob([exportApplicationsCsv(selected, mode === "lanes" ? lanes : [])], {
+		const blob = new Blob([exportApplicationsCsv(selected, timeZone, mode === "lanes" ? lanes : [])], {
 			type: "text/csv;charset=utf-8",
 		});
-		downloadWithAnchor(blob, `applications-${new Date().toISOString().slice(0, 10)}.csv`);
+		downloadWithAnchor(blob, `applications-${dayKey(new Date(), timeZone)}.csv`);
 		onOpenChange(false);
 	};
 

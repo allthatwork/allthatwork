@@ -12,6 +12,7 @@ import { NO_REPLY_DAYS } from "@reactive-resume/utils/reminders";
 import { interviewKindOf } from "./interviews";
 import { isCurrentLaneEvent } from "./lanes";
 import { getClosedReasonLabel } from "./stages";
+import { recordedZone } from "./timeline-date";
 
 type StageSource = ApplicationStageSource & {
 	laneId?: string | null | undefined;
@@ -200,14 +201,24 @@ export function stepTime(date: Date | string, locale: string, timeZone: string) 
 	);
 }
 
-export function deadlineDate(value: Date | string, locale: string, timeZone: string, now = new Date()) {
-	const year = (date: Date | string) =>
-		new Intl.DateTimeFormat("en", { timeZone, year: "numeric" }).format(new Date(date));
+/**
+ * "Dec 5", with the year when it isn't this year's. `valueZone` reads the date in another zone than the account's (a
+ * day picked by hand, in UTC); this year is always the account's.
+ */
+export function deadlineDate(
+	value: Date | string,
+	locale: string,
+	timeZone: string,
+	now = new Date(),
+	valueZone = timeZone,
+) {
+	const year = (date: Date | string, zone: string) =>
+		new Intl.DateTimeFormat("en", { timeZone: zone, year: "numeric" }).format(new Date(date));
 	return new Intl.DateTimeFormat(locale, {
-		timeZone,
+		timeZone: valueZone,
 		day: "numeric",
 		month: "short",
-		...(year(value) === year(now) ? {} : { year: "numeric" }),
+		...(year(value, valueZone) === year(now, timeZone) ? {} : { year: "numeric" }),
 	}).format(new Date(value));
 }
 
@@ -233,8 +244,10 @@ export function describeNextStepLine(
 	const day = (date: Date | string, withWeekday = false) =>
 		stepDate(date, locale, timeZone, withWeekday ? weekday : undefined);
 	const owed = needsYou(step, now);
+	// Recorded days (applied, closed) keep a day picked by hand, as the timeline and the stage history show them.
+	const recorded = (date: Date | string) => stepDate(date, locale, recordedZone(date, timeZone));
 	const sentAt = applicationSentAt({ ...application, resumeId: null });
-	const sent = sentAt ? day(sentAt) : "";
+	const sent = sentAt ? recorded(sentAt) : "";
 
 	switch (step.kind) {
 		case "interview":
@@ -287,7 +300,7 @@ export function describeNextStepLine(
 			const closedAt = application.activity
 				.filter((entry) => entry.type === "stage" && entry.stage === "closed" && !entry.dateUnknown)
 				.toSorted((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0]?.at;
-			const closed = closedAt ? day(closedAt) : "";
+			const closed = closedAt ? recorded(closedAt) : "";
 			return {
 				title: application.closedReason ? getClosedReasonLabel(application.closedReason) : t`Closed`,
 				sub: sent && closed ? t`Applied ${sent} · closed ${closed}` : closed ? t`Closed ${closed}` : "",
@@ -313,5 +326,5 @@ export function describeSent(
 	const letter = Boolean(application.coverLetterId || application.coverLetterUrl);
 	const what = resume && letter ? t`Resume, letter` : resume ? t`Resume` : letter ? t`Letter` : t`No documents`;
 	const sentAt = applicationSentAt(application);
-	return { text: sentAt ? `${what} · ${stepDate(sentAt, locale, timeZone)}` : what, sent: true };
+	return { text: sentAt ? `${what} · ${stepDate(sentAt, locale, recordedZone(sentAt, timeZone))}` : what, sent: true };
 }

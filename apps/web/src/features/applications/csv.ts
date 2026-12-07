@@ -4,6 +4,7 @@ import { csvCell } from "@reactive-resume/schema/applications/csv";
 import { INTERVIEW_KINDS, STAGES } from "@reactive-resume/schema/applications/data";
 import { getApplicationLane } from "@reactive-resume/schema/applications/lanes";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
+import { calendarDay, timelineDay } from "./timeline-date";
 
 const stageName = (stage: Application["status"]) => STAGES.find((item) => item.value === stage)?.label ?? stage;
 
@@ -11,25 +12,31 @@ export type ApplicationExportOptions = {
 	scope: "filtered" | "all";
 	from?: string;
 	to?: string;
+	/** The account's timezone: the range and the file's dates are days there. */
+	timeZone: string;
 };
 
 export function selectApplicationsForExport(
 	applications: readonly Application[],
 	filtered: readonly Application[],
-	{ scope, from, to }: ApplicationExportOptions,
+	{ scope, from, to, timeZone }: ApplicationExportOptions,
 ): Application[] {
 	return (scope === "all" ? applications : filtered).filter((application) => {
 		if (!from && !to) return true;
 		const sent = applicationSentAt(application);
 		if (!sent) return false;
-		const date = new Date(application.appliedAt).toISOString().slice(0, 10);
+		const date = calendarDay(application.appliedAt, timeZone);
 		return (!from || date >= from) && (!to || date <= to);
 	});
 }
 
-/** `lanes` adds each application's lane; Stage stays the standard step, so older importers keep working. */
+/**
+ * `lanes` adds each application's lane; Stage stays the standard step, so older importers keep working. Dates are the
+ * days the app shows: instants in `timeZone`, the account's, and whole days as stored. Exact times stay ISO instants.
+ */
 export function exportApplicationsCsv(
 	applications: readonly Application[],
+	timeZone: string,
 	lanes: readonly ApplicationLane[] = [],
 ): string {
 	const headers = [
@@ -64,7 +71,6 @@ export function exportApplicationsCsv(
 		"Created At",
 		"Updated At",
 	];
-	const dateOnly = (date: Date) => new Date(date).toISOString().slice(0, 10);
 	const stageLabel = stageName;
 	const timelineText = (entry: Application["activity"][number]) => {
 		if (entry.type === "stage") {
@@ -88,8 +94,8 @@ export function exportApplicationsCsv(
 			lane ? (lane.label ?? stageLabel(lane.category)) : "",
 			lane?.category ?? "",
 			lane?.closedReason ?? "",
-			currentStage && !currentStage.dateUnknown ? dateOnly(currentStage.at) : "",
-			sent ? dateOnly(application.appliedAt) : "",
+			currentStage && !currentStage.dateUnknown ? timelineDay(currentStage, timeZone) : "",
+			sent ? calendarDay(application.appliedAt, timeZone) : "",
 			application.closesAt ? new Date(application.closesAt).toISOString() : "",
 			application.location ?? "",
 			application.salary ?? "",
@@ -117,9 +123,12 @@ export function exportApplicationsCsv(
 			application.notes ?? "",
 			application.closedReason ?? "",
 			stages
-				.map((entry) => `${stageLabel(entry.stage)} (${entry.dateUnknown ? "date not recorded" : dateOnly(entry.at)})`)
+				.map(
+					(entry) =>
+						`${stageLabel(entry.stage)} (${entry.dateUnknown ? "date not recorded" : timelineDay(entry, timeZone)})`,
+				)
 				.join(" → "),
-			timeline.map((entry) => `${dateOnly(entry.at)}: ${timelineText(entry)}`).join("\n"),
+			timeline.map((entry) => `${timelineDay(entry, timeZone)}: ${timelineText(entry)}`).join("\n"),
 			new Date(application.createdAt).toISOString(),
 			new Date(application.updatedAt).toISOString(),
 		];

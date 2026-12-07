@@ -282,7 +282,7 @@ function PrepWithoutAi({ application, interview, now, go }: PrepWithoutAiProps) 
 						<>
 							<SectionHeading
 								className="pt-6"
-								note={application.appliedAt ? time.date(application.appliedAt) : undefined}
+								note={application.appliedAt ? time.recordedDate(application.appliedAt) : undefined}
 							>
 								<Trans>What you sent</Trans>
 							</SectionHeading>

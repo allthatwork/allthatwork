@@ -19,6 +19,7 @@ import { SectionView } from "./section-view";
 import { viewOf } from "./view";
 import { useDialogStore } from "@/dialogs/store";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { recordedZone } from "@/features/applications/timeline-date";
 import { useCurrentBuilderResumeSelector, useIsResumeLocked } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { PanelBody, PanelFoot, PanelHeader } from "@/features/resume/editor/chrome/panel";
@@ -193,7 +194,7 @@ function useLockReason() {
 	const date = i18n.date(application.appliedAt, {
 		day: "numeric",
 		month: "short",
-		timeZone: session?.user.timezone ?? "UTC",
+		timeZone: recordedZone(application.appliedAt, session?.user.timezone ?? "UTC"),
 	});
 
 	return t`Sent to ${company} on ${date}. The version they received stays in History whatever you change.`;

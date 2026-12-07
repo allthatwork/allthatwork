@@ -114,7 +114,7 @@ export function ApplicationOverview({
 				: t`Questions the targeting raised, and your answers`,
 		apply:
 			application.status !== "saved" && sent
-				? t`${sent} sent ${time.date(application.appliedAt)}`
+				? t`${sent} sent ${time.recordedDate(application.appliedAt)}`
 				: t`Choose documents and prepare your form answers`,
 		prepare: briefing ? t`Briefing ready` : t`Plan for your next interview`,
 		practise: practice
@@ -202,7 +202,7 @@ export function ApplicationOverview({
 					{stagePosition > 0 && (
 						<p className="t-small text-ink-3 sm:hidden">
 							{stageSince && stageSince.type === "stage" && !stageSince.dateUnknown
-								? t`Stage ${stagePosition} of ${PIPELINE.length} · since ${time.date(stageSince.at)}`
+								? t`Stage ${stagePosition} of ${PIPELINE.length} · since ${time.recordedDate(stageSince.at)}`
 								: t`Stage ${stagePosition} of ${PIPELINE.length}`}
 						</p>
 					)}
@@ -316,7 +316,7 @@ export function ApplicationOverview({
 									.filter((entry) => entry.type === "stage")
 									.sort((a, b) => +new Date(a.at) - +new Date(b.at))
 									.slice(-2)
-									.map((entry) => `${entry.laneLabel ?? getStageLabel(entry.stage)} ${time.date(entry.at)}`)
+									.map((entry) => `${entry.laneLabel ?? getStageLabel(entry.stage)} ${time.recordedDate(entry.at)}`)
 									.join(" · ")}
 								caret
 							/>

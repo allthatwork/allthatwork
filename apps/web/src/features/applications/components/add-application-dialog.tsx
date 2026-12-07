@@ -38,6 +38,7 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
+import { dayKey } from "../interviews";
 import { getCategoryLane, getLaneLabel, laneMoveInput } from "../lanes";
 import { useInvalidateApplications } from "../use-application-actions";
 import { useApplicationLanes } from "../use-application-lanes";
@@ -49,7 +50,7 @@ import { StageDot } from "@/components/calm/stage-dot";
 import { pageFocusTarget } from "@/components/layout/navigation-focus";
 import { SetUpAiDialog } from "@/features/ai/set-up-ai";
 import { useSessionDraft } from "@/features/career/hooks";
-import { useNow } from "@/features/career/shared";
+import { useCareerTime, useNow } from "@/features/career/shared";
 import { SetUpWebAccess, WebAccessAttention, webSearchFailure } from "@/features/settings/ai/web-access";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
@@ -236,7 +237,10 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 	const [laneId, setLaneId] = useState<string | null>(null);
 	const lane = choices.find((item) => item.id === laneId) ?? getCategoryLane(lanes, "saved");
 	const stage = lane.category;
-	const [stageDate, setStageDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+	const { timeZone } = useCareerTime();
+	// Today in the account's timezone, which may not be this device's.
+	const [stageDate, setStageDate] = useState(() => dayKey(new Date(), timeZone));
+	const today = dayKey(now, timeZone);
 	// What was sent with an application already made; both start empty.
 	const [resumeId, setResumeId] = useState("");
 	const resumes = documents?.filter((document) => document.type === "resume") ?? [];
@@ -874,14 +878,14 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 
 						{stage !== "saved" && (
 							<div className="grid gap-1.5">
-								<div className="grid grid-cols-[150px_1fr_1fr] gap-3 max-sm:grid-cols-1">
+								<div className="grid grid-cols-[minmax(150px,max-content)_minmax(0,1fr)_minmax(0,1fr)] gap-3 max-sm:grid-cols-1">
 									<div className="grid gap-1.5">
 										<Label htmlFor={`${id}-date`}>
 											<Trans>Applied on</Trans>
 										</Label>
 										<DateField
 											id={`${id}-date`}
-											relative
+											today={today}
 											value={stageDate}
 											required
 											onChange={(event) => setStageDate(event.target.value)}
