@@ -326,14 +326,18 @@ export const workingSteps = (task: GenerateTask["task"] | "tighten" | "chat") =>
 		chat: [t`Thinking`, t`Reading what you shared`],
 	})[task];
 
-type WorkingProps = { steps: string[] };
+type WorkingProps = { steps: string[]; shimmer?: boolean };
 
 /**
  * A 10–30 second wait reads as progress: the label moves through the work's steps every 2.2 seconds, then stays on
  * "Still working". Each phrase rises in from below out of a 2px blur as the last one leaves upward; all of them share
  * one grid cell, so a button keeps the width of the longest.
+ *
+ * Never put it inside a shimmering parent (a running `TraceTitle`): `background-clip: text` paints the parent's gradient
+ * through every stacked phrase, faded ones included, so they all show at once. Pass `shimmer` instead, which gives each
+ * phrase its own.
  */
-export function Working({ steps }: WorkingProps) {
+export function Working({ steps, shimmer = false }: WorkingProps) {
 	const phrases = [...steps, t`Still working`];
 	const [tick, setTick] = useState(0);
 	useEffect(() => {
@@ -353,6 +357,7 @@ export function Working({ steps }: WorkingProps) {
 					aria-hidden="true"
 					className={cn(
 						"col-start-1 row-start-1 transition-[opacity,translate,filter] duration-standard ease-enter motion-reduce:translate-y-0 motion-reduce:blur-none",
+						shimmer && "shimmer motion-reduce:shimmer-none",
 						index === shown
 							? ""
 							: index === left

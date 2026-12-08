@@ -561,3 +561,16 @@ it("keeps the coach draft when sending is declined, and clears only after succes
 	await waitFor(() => expect(input).toHaveValue(""));
 	expect(send).toHaveBeenLastCalledWith("My career draft", []);
 });
+
+it("shimmers each working phrase on its own, never through a shimmering parent that would show them all at once", async () => {
+	mocks.resume.mockImplementation(() => new Promise(() => {}));
+	const view = mount([assistant()], null, true);
+	await waitFor(() => expect(mocks.resume).toHaveBeenCalled());
+	const phrases = ["Thinking…", "Reading what you shared…", "Still working…"].map((text) =>
+		Array.from(view.container.querySelectorAll("span[aria-hidden='true']")).find((node) => node.textContent === text),
+	);
+	for (const phrase of phrases) {
+		expect(phrase?.classList.contains("shimmer")).toBe(true);
+		expect(phrase?.parentElement?.closest(".shimmer, [data-slot='trace-title']")).toBeNull();
+	}
+});
