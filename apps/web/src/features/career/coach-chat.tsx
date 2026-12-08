@@ -235,14 +235,20 @@ export function ChatView(props: ChatViewProps) {
 					<TraceIcon>
 						<Spinner decorative className="size-3" />
 					</TraceIcon>
-					<TraceTitle>
-						{/* Until the first words arrive, say what's happening; then the answer itself shows progress. */}
-						{answering ? (
+					{/* Until the first words arrive, say what's happening; then the answer itself shows progress. Working
+					shimmers each phrase itself: inside a shimmering TraceTitle every stacked phrase would show at once. */}
+					{answering ? (
+						<TraceTitle>
 							<Trans>Writing an answer…</Trans>
-						) : (
-							<Working steps={[...workingSteps("chat"), ...(props.context.web ? [t`Searching the web`] : [])]} />
-						)}
-					</TraceTitle>
+						</TraceTitle>
+					) : (
+						<span className="min-w-0">
+							<Working
+								shimmer
+								steps={[...workingSteps("chat"), ...(props.context.web ? [t`Searching the web`] : [])]}
+							/>
+						</span>
+					)}
 				</TraceLine>
 			)}
 
