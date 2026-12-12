@@ -2973,6 +2973,7 @@ msgstr "Aktyvacija išaugo nuo 31 %…"
 msgid "Active"
 msgstr "Aktyvus"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/resume/share/feedback-links.tsx
 msgid "Activity"
 msgstr "Veikla"
@@ -4077,6 +4078,7 @@ msgstr ""
 msgid "applications"
 msgstr ""
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -4624,6 +4626,7 @@ msgstr "Atgal pas {0}"
 msgid "Back to account settings"
 msgstr "Atgal į paskyros nustatymus"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "Back to applications"
 msgstr "Atgal į paraiškas"
@@ -6071,6 +6074,10 @@ msgstr ""
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Code"
 msgstr "Kodas"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Collapse navigation"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
@@ -8659,6 +8666,7 @@ msgstr "Dokumento tipas"
 msgid "Documentation"
 msgstr "Dokumentacija"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/filter.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
@@ -9725,6 +9733,10 @@ msgstr ""
 #: src/features/resume/stylesheet/toolbar.tsx
 msgid "Exit focus mode"
 msgstr "Išeiti iš fokusavimo režimo"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Expand navigation"
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Expected"
@@ -12634,6 +12646,7 @@ msgstr "Išdėstykite tekstą horizontaliai. Pasukti teksto fragmentai dažnai p
 #: src/features/ats-checker/messages.ts
 #: src/features/resume/editor/check/issues.ts
 #: src/libs/resume/section.tsx
+#: src/routes/dashboard/applications/index.tsx
 msgid "Layout"
 msgstr "Išdėstymas"
 
@@ -15444,6 +15457,7 @@ msgstr "Dar neparašyta · negalima įtraukti"
 msgid "Note"
 msgstr "Informacija"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/application-notes.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -17237,6 +17251,7 @@ msgstr "Pageidavimai"
 msgid "Preferences · what you are looking for"
 msgstr "Pageidavimai · ko ieškote"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/today.tsx
 #: src/features/homepage/header.tsx
 #: src/features/homepage/prepare.tsx
@@ -18869,6 +18884,10 @@ msgstr ""
 msgid "Resize panel"
 msgstr "Keisti skydelio dydį"
 
+#: src/components/calm/split-frame.tsx
+msgid "Resize panes"
+msgstr ""
+
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
 msgstr ""
@@ -20479,6 +20498,10 @@ msgstr "Pasirinkti visas matomas paraiškas"
 msgid "Select an AI provider"
 msgstr "Pasirinkite dirbtinio intelekto teikėją"
 
+#: src/features/applications/components/applications-split.tsx
+msgid "Select an application"
+msgstr ""
+
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "Select new and matched contacts"
 msgstr ""
@@ -21578,6 +21601,10 @@ msgstr "Mėnesį rašykite žodžiu, pvz., „Mar 2022“."
 msgid "Spelling, length and what's missing"
 msgstr "Rašyba, ilgis ir ko trūksta"
 
+#: src/routes/dashboard/applications/index.tsx
+msgid "Split"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "spoken"
@@ -22198,6 +22225,10 @@ msgstr "Sistemos ieško patirties skyriaus. Projektai ar savanorystė gali parod
 #: src/features/homepage/remember.tsx
 msgid "T"
 msgstr "U"
+
+#: src/routes/dashboard/applications/index.tsx
+msgid "Table"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 msgid "Tag"
@@ -24007,6 +24038,7 @@ msgid "today"
 msgstr "šiandien"
 
 #: src/features/applications/components/calendar-view.tsx
+#: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/resume/share/share-panel.tsx

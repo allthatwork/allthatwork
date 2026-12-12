@@ -2973,6 +2973,7 @@ msgstr "Activation rose from 31%…"
 msgid "Active"
 msgstr "Active"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/resume/share/feedback-links.tsx
 msgid "Activity"
 msgstr "Activity"
@@ -4077,6 +4078,7 @@ msgstr "Application workspaces"
 msgid "applications"
 msgstr "applications"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -4624,6 +4626,7 @@ msgstr "Back to {0}"
 msgid "Back to account settings"
 msgstr "Back to account settings"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "Back to applications"
 msgstr "Back to applications"
@@ -6071,6 +6074,10 @@ msgstr "Cobalt"
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Code"
 msgstr "Code"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Collapse navigation"
+msgstr "Collapse navigation"
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
@@ -8659,6 +8666,7 @@ msgstr "Document type"
 msgid "Documentation"
 msgstr "Documentation"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/filter.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
@@ -9725,6 +9733,10 @@ msgstr "Existing fact text"
 #: src/features/resume/stylesheet/toolbar.tsx
 msgid "Exit focus mode"
 msgstr "Exit focus mode"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Expand navigation"
+msgstr "Expand navigation"
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Expected"
@@ -12634,6 +12646,7 @@ msgstr "Lay the text out horizontally. Rotated runs are often dropped or misplac
 #: src/features/ats-checker/messages.ts
 #: src/features/resume/editor/check/issues.ts
 #: src/libs/resume/section.tsx
+#: src/routes/dashboard/applications/index.tsx
 msgid "Layout"
 msgstr "Layout"
 
@@ -15444,6 +15457,7 @@ msgstr "Not written yet · can't be included"
 msgid "Note"
 msgstr "Note"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/application-notes.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -17237,6 +17251,7 @@ msgstr "Preferences"
 msgid "Preferences · what you are looking for"
 msgstr "Preferences · what you are looking for"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/today.tsx
 #: src/features/homepage/header.tsx
 #: src/features/homepage/prepare.tsx
@@ -18869,6 +18884,10 @@ msgstr "Resize {label}"
 msgid "Resize panel"
 msgstr "Resize panel"
 
+#: src/components/calm/split-frame.tsx
+msgid "Resize panes"
+msgstr "Resize panes"
+
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
 msgstr "Resize the columns"
@@ -20479,6 +20498,10 @@ msgstr "Select all visible applications"
 msgid "Select an AI provider"
 msgstr "Select an AI provider"
 
+#: src/features/applications/components/applications-split.tsx
+msgid "Select an application"
+msgstr "Select an application"
+
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "Select new and matched contacts"
 msgstr "Select new and matched contacts"
@@ -21578,6 +21601,10 @@ msgstr "Spell the month, as in \"Mar 2022\"."
 msgid "Spelling, length and what's missing"
 msgstr "Spelling, length and what's missing"
 
+#: src/routes/dashboard/applications/index.tsx
+msgid "Split"
+msgstr "Split"
+
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "spoken"
@@ -22198,6 +22225,10 @@ msgstr "Systems look for an experience section. Projects or volunteering can sho
 #: src/features/homepage/remember.tsx
 msgid "T"
 msgstr "T"
+
+#: src/routes/dashboard/applications/index.tsx
+msgid "Table"
+msgstr "Table"
 
 #: src/features/applications/components/list-view.tsx
 msgid "Tag"
@@ -24007,6 +24038,7 @@ msgid "today"
 msgstr "today"
 
 #: src/features/applications/components/calendar-view.tsx
+#: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/resume/share/share-panel.tsx

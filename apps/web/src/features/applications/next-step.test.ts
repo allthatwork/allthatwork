@@ -4,7 +4,14 @@ import { i18n } from "@lingui/core";
 
 i18n.load("en", {});
 i18n.activate("en");
-import { daysInLane, describeNextStep, describeNextStepLine, getNextStep, needsAttention } from "./next-step";
+import {
+	daysInLane,
+	describeNextStep,
+	describeNextStepBrief,
+	describeNextStepLine,
+	getNextStep,
+	needsAttention,
+} from "./next-step";
 
 const NOW = new Date("2026-09-28T12:00:00Z");
 const day = (offset: number) => new Date(NOW.getTime() + offset * 86_400_000);
@@ -253,5 +260,38 @@ describe("a posting that closes soon", () => {
 	it("dates the line, and goes back to Not applied yet once the posting has closed", () => {
 		expect(line(new Date("2026-09-30T23:59:59Z")).sub).toBe("Wednesday 30 Sept");
 		expect(line(day(-1))).toMatchObject({ title: "Not applied yet", needsYou: false });
+	});
+});
+
+describe("the Split row's next step", () => {
+	const line = (source: Source, timeZone = "UTC", now = NOW) =>
+		describeNextStepBrief(
+			getNextStep(source, now, timeZone),
+			{ status: source.status, closedReason: null, createdAt: day(-4), appliedAt: day(-4), activity: source.activity },
+			"en-US",
+			timeZone,
+			now,
+		);
+
+	it("names an interview with Today or its date in the account's timezone, and its time", () => {
+		const today = new Date("2026-09-28T17:30:00Z");
+		expect(line(application({ status: "interview", activity: [interview(today)] }))).toBe(
+			"Onsite interview · Today, 17:30",
+		);
+		// The same moment is already the next day in Tokyo.
+		expect(line(application({ status: "interview", activity: [interview(today)] }), "Asia/Tokyo")).toBe(
+			"Onsite interview · Sep 29, 02:30",
+		);
+		expect(line(application({ status: "interview", activity: [interview(day(2))] }))).toBe(
+			"Onsite interview · Sep 30, 12:00",
+		);
+	});
+
+	it("dates a follow-up without a time, and leaves undated steps undated", () => {
+		expect(line(application({ followUpAt: day(3), followUpNote: "Email Priya" }))).toBe("Email Priya · Oct 1");
+		expect(line(application())).toBe("Applied 3 days ago");
+		expect(
+			line(application({ status: "saved", activity: [{ id: "s", type: "stage", stage: "saved", at: day(-1) }] })),
+		).toBe("Not applied yet");
 	});
 });

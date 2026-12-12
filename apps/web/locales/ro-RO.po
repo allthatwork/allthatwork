@@ -3064,6 +3064,7 @@ msgstr "Activarea a crescut de la 31%…"
 msgid "Active"
 msgstr "Activ"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/resume/share/feedback-links.tsx
 msgid "Activity"
 msgstr "Activitate"
@@ -4204,6 +4205,7 @@ msgstr "Spații de lucru pentru candidaturi"
 msgid "applications"
 msgstr "candidaturi"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -4762,6 +4764,7 @@ msgstr "Înapoi la {0}"
 msgid "Back to account settings"
 msgstr "Înapoi la setările contului"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "Back to applications"
 msgstr "Înapoi la candidaturi"
@@ -6252,6 +6255,10 @@ msgstr "Cobalt"
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Code"
 msgstr "Cod"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Collapse navigation"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
@@ -8907,6 +8914,7 @@ msgstr "Tip document"
 msgid "Documentation"
 msgstr "Documentație"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/filter.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
@@ -9996,6 +10004,10 @@ msgstr "Textul faptului existent"
 #: src/features/resume/stylesheet/toolbar.tsx
 msgid "Exit focus mode"
 msgstr "Ieșiți din modul de focalizare"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Expand navigation"
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Expected"
@@ -13021,6 +13033,7 @@ msgstr "Dispuneți textul pe orizontală. Porțiunile rotite sunt adesea elimina
 #: src/features/ats-checker/messages.ts
 #: src/features/resume/editor/check/issues.ts
 #: src/libs/resume/section.tsx
+#: src/routes/dashboard/applications/index.tsx
 msgid "Layout"
 msgstr "Layout"
 
@@ -15923,6 +15936,7 @@ msgstr "Încă nescris · nu poate fi inclus"
 msgid "Note"
 msgstr "Informaţii"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/application-notes.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -17759,6 +17773,7 @@ msgstr "Preferințe"
 msgid "Preferences · what you are looking for"
 msgstr "Preferințe · ce căutați"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/today.tsx
 #: src/features/homepage/header.tsx
 #: src/features/homepage/prepare.tsx
@@ -19436,6 +19451,10 @@ msgstr "Redimensionați {label}"
 msgid "Resize panel"
 msgstr "Redimensionează panoul"
 
+#: src/components/calm/split-frame.tsx
+msgid "Resize panes"
+msgstr ""
+
 # machine-translated
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
@@ -21098,6 +21117,10 @@ msgstr "Selectați toate candidaturile vizibile"
 msgid "Select an AI provider"
 msgstr "Selectați un furnizor de inteligență artificială"
 
+#: src/features/applications/components/applications-split.tsx
+msgid "Select an application"
+msgstr ""
+
 # machine-translated
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "Select new and matched contacts"
@@ -22223,6 +22246,10 @@ msgstr "Scrieți luna în cuvinte, ca în „Mar 2022”."
 msgid "Spelling, length and what's missing"
 msgstr "Ortografie, lungime și ce lipsește"
 
+#: src/routes/dashboard/applications/index.tsx
+msgid "Split"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "spoken"
@@ -22862,6 +22889,10 @@ msgstr "Sistemele caută o secțiune de experiență. Proiectele sau voluntariat
 #: src/features/homepage/remember.tsx
 msgid "T"
 msgstr "T"
+
+#: src/routes/dashboard/applications/index.tsx
+msgid "Table"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 msgid "Tag"
@@ -24722,6 +24753,7 @@ msgid "today"
 msgstr "astăzi"
 
 #: src/features/applications/components/calendar-view.tsx
+#: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/resume/share/share-panel.tsx

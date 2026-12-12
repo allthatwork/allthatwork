@@ -2973,6 +2973,7 @@ msgstr "アクティベーション率が31%から…"
 msgid "Active"
 msgstr "アクティブ"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/resume/share/feedback-links.tsx
 msgid "Activity"
 msgstr "活動"
@@ -4077,6 +4078,7 @@ msgstr ""
 msgid "applications"
 msgstr ""
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -4624,6 +4626,7 @@ msgstr "{0} に戻る"
 msgid "Back to account settings"
 msgstr "アカウント設定に戻る"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "Back to applications"
 msgstr "応募一覧に戻る"
@@ -6071,6 +6074,10 @@ msgstr ""
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Code"
 msgstr "コード"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Collapse navigation"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
@@ -8659,6 +8666,7 @@ msgstr "文書の種類"
 msgid "Documentation"
 msgstr "ドキュメント"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/filter.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
@@ -9725,6 +9733,10 @@ msgstr ""
 #: src/features/resume/stylesheet/toolbar.tsx
 msgid "Exit focus mode"
 msgstr "フォーカスモードを終了する"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Expand navigation"
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Expected"
@@ -12634,6 +12646,7 @@ msgstr "テキストは横書きで配置してください。回転したテキ
 #: src/features/ats-checker/messages.ts
 #: src/features/resume/editor/check/issues.ts
 #: src/libs/resume/section.tsx
+#: src/routes/dashboard/applications/index.tsx
 msgid "Layout"
 msgstr "レイアウト"
 
@@ -15444,6 +15457,7 @@ msgstr "未作成 · 含められません"
 msgid "Note"
 msgstr "情報"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/application-notes.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -17237,6 +17251,7 @@ msgstr "希望条件"
 msgid "Preferences · what you are looking for"
 msgstr "希望条件 · 探している仕事"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/today.tsx
 #: src/features/homepage/header.tsx
 #: src/features/homepage/prepare.tsx
@@ -18869,6 +18884,10 @@ msgstr ""
 msgid "Resize panel"
 msgstr "パネルのサイズを変更"
 
+#: src/components/calm/split-frame.tsx
+msgid "Resize panes"
+msgstr ""
+
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
 msgstr ""
@@ -20479,6 +20498,10 @@ msgstr "表示中のすべての応募を選択"
 msgid "Select an AI provider"
 msgstr "AIプロバイダーを選択してください"
 
+#: src/features/applications/components/applications-split.tsx
+msgid "Select an application"
+msgstr ""
+
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "Select new and matched contacts"
 msgstr ""
@@ -21578,6 +21601,10 @@ msgstr "「Mar 2022」のように、月をアルファベットで表記して�
 msgid "Spelling, length and what's missing"
 msgstr "スペル、長さ、不足している内容"
 
+#: src/routes/dashboard/applications/index.tsx
+msgid "Split"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "spoken"
@@ -22198,6 +22225,10 @@ msgstr "システムはエクスペリエンスセクションを探します。
 #: src/features/homepage/remember.tsx
 msgid "T"
 msgstr "T"
+
+#: src/routes/dashboard/applications/index.tsx
+msgid "Table"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 msgid "Tag"
@@ -24007,6 +24038,7 @@ msgid "today"
 msgstr "今日"
 
 #: src/features/applications/components/calendar-view.tsx
+#: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/resume/share/share-panel.tsx

@@ -19,6 +19,7 @@ import {
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@reactive-resume/ui/components/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
@@ -39,6 +40,7 @@ import { NextStepCard } from "./detail/next-step-card";
 import { SentDocuments } from "./detail/sent-documents";
 import { factLabelClassName, factRowClassName, SheetSection, TextButton } from "./detail/sheet-parts";
 import { InterviewDialog } from "./interview-dialog";
+import { companyInitials } from "./list-view";
 import { ViewPostingButton } from "./posting-dialog";
 import { SuggestionCombobox } from "./suggestion-combobox";
 import { Chip } from "@/components/calm/filter-bar";
@@ -120,6 +122,57 @@ export function ApplicationDetailSheet({ application, onOpenChange, onEditDetail
 	);
 }
 
+type DetailPanelProps = {
+	application: ApplicationSummary;
+	onEditDetails: (application: Application) => void;
+};
+
+// After Move to Trash the list moves the selection on by itself.
+const stay = () => undefined;
+
+/**
+ * The same details without the sheet, for the pane beside the Split list. It loads by the selected id alone, so another
+ * application's details never show while this one loads. Focus stays out until the page moves it to the heading.
+ */
+export function ApplicationDetailPanel({ application, onEditDetails }: DetailPanelProps) {
+	const { data, isError, isFetching, isPending, refetch } = useQuery({
+		...applicationDetailQueryOptions(application.id),
+		initialData: getInitialApplicationDetail(application),
+		initialDataUpdatedAt: 0,
+	});
+	if (data)
+		return (
+			<Detail
+				key={data.id}
+				variant="panel"
+				application={data}
+				targetingNotes={data.targetingNotes}
+				onEditDetails={onEditDetails}
+				onDeleted={stay}
+			/>
+		);
+	return (
+		<div className="grid content-start gap-3 px-5 pt-5 sm:px-8 sm:pt-7">
+			<h2 tabIndex={-1} data-detail-heading className="t-page-title [overflow-wrap:anywhere] outline-none">
+				<bdi>{application.company}</bdi>
+			</h2>
+			<p aria-live="polite" className="text-sm text-ink-3">
+				{isError ? t`Couldn't load this. Your saved data hasn't changed.` : t`Loading…`}
+			</p>
+			{isError && (
+				<Button
+					variant="secondary"
+					className="justify-self-start"
+					disabled={isFetching || isPending}
+					onClick={() => void refetch()}
+				>
+					<Trans>Try again</Trans>
+				</Button>
+			)}
+		</div>
+	);
+}
+
 /** The sheet's header (`.hd`): its title and one quiet line, then ⋯ and Close. */
 function SheetHeading({ title, description, menu }: { title: ReactNode; description?: ReactNode; menu?: ReactNode }) {
 	return (
@@ -147,9 +200,11 @@ type DetailProps = {
 	targetingNotes: string | null | undefined;
 	onEditDetails: (application: Application) => void;
 	onDeleted: () => void;
+	/** The sheet, or the Split pane beside the list (with Activity, Documents and Notes as tabs). */
+	variant?: "sheet" | "panel";
 };
 
-function Detail({ application, targetingNotes, onEditDetails, onDeleted }: DetailProps) {
+function Detail({ application, targetingNotes, onEditDetails, onDeleted, variant = "sheet" }: DetailProps) {
 	const time = useCareerTime();
 	const now = useNow();
 	const { i18n } = useLingui();
@@ -164,6 +219,7 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted }: Detai
 	// Where focus goes back to when the interview form gives the sheet back.
 	const opener = useRef<HTMLElement | null>(null);
 	const [closing, setClosing] = useState(false);
+	const panel = variant === "panel";
 
 	const current = getDisplayLane(lanes, application);
 	const steps = active.filter((lane) => lane.category !== "closed");
@@ -218,242 +274,334 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted }: Detai
 
 	const onDelete = () => remove.mutate({ id: application.id }, { onSuccess: onDeleted });
 
+	const companyName = application.companyId ? (
+		<Link
+			to="/dashboard/directory"
+			search={{ tab: "companies", company: application.companyId }}
+			className="hover:underline"
+		>
+			<bdi>{application.company}</bdi>
+		</Link>
+	) : (
+		<bdi>{application.company}</bdi>
+	);
+	const menu = (
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				render={<Button size="icon" variant="ghost" aria-label={t`Application options`} className="text-ink-2" />}
+			>
+				<Icon name="dots-three" size={20} />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end">
+				<DropdownMenuItem onClick={() => onEditDetails(application)}>
+					<Icon name="pencil-simple" size={18} />
+					<Trans>Edit details…</Trans>
+				</DropdownMenuItem>
+				<DropdownMenuSeparator />
+				<DropdownMenuItem variant="destructive" onClick={onDelete}>
+					<Icon name="trash" size={18} />
+					<Trans>Move to Trash</Trans>
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+
+	const buttons = (
+		<div className="flex flex-wrap items-center gap-2 pb-4">
+			<ViewPostingButton application={application} size="sm" />
+			<OpenWorkspaceButton application={application} />
+		</div>
+	);
+
+	const stageBlock = (
+		<>
+			<div className="flex flex-wrap items-center gap-1 pb-2">
+				<h3 className="me-auto text-sm/5 font-semibold">
+					<Trans>Stage</Trans>
+				</h3>
+				{closed ? (
+					<Button size="sm" variant="secondary" onClick={() => moveTo(application, getCategoryLane(lanes, "applied"))}>
+						<Trans>Reopen</Trans>
+					</Button>
+				) : (
+					<>
+						{next && (
+							<Button size="sm" variant="secondary" onClick={() => goTo(next)}>
+								{application.status === "saved" && next.category === "applied" ? (
+									<Trans>Mark as applied</Trans>
+								) : (
+									<Trans>Move to {getLaneLabel(next)}</Trans>
+								)}
+								<Icon name="arrow-right" size={16} />
+							</Button>
+						)}
+						<Button size="sm" variant="ghost" onClick={() => setClosing(true)}>
+							<Trans>Mark as closed…</Trans>
+						</Button>
+					</>
+				)}
+			</div>
+			{/* Equal columns while they fit (five by default); more lanes scroll sideways. */}
+			<StageStepper
+				aria-label={t`Stage history`}
+				variant="history"
+				current={(!closed || stage.accepted) && reached ? reached : ""}
+				steps={steps.map((lane) => ({
+					id: lane.id,
+					status: lane.category,
+					label: getLaneLabel(lane),
+					date: reachedOn(lane),
+					color: laneDotColor(lane),
+				}))}
+				onSelect={(step) => {
+					const lane = steps.find((item) => item.id === step.id);
+					if (lane) goTo(lane);
+				}}
+				className="auto-cols-[minmax(64px,1fr)] overflow-x-auto"
+			/>
+			{closed && (
+				<p className="flex min-w-0 items-center gap-1.5 pt-3 text-sm">
+					<span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: stage.color }} />
+					{stage.accepted && <Icon name="check" size={16} className="shrink-0 text-accent-text" />}
+					<strong className="truncate font-semibold">{stage.label}</strong>
+					<span className="shrink-0 text-ink-3">
+						{stage.accepted ? null : application.closedReason ? (
+							<>· {getClosedReasonLabel(application.closedReason)}</>
+						) : since === null ? null : (
+							<>
+								· <Plural value={since} _0="since today" one="for # day" other="for # days" />
+							</>
+						)}
+					</span>
+				</p>
+			)}
+		</>
+	);
+
+	const nextBlock = upcoming ? (
+		<List cap className="mt-3.5">
+			<ListRow
+				className="min-h-[46px] py-1.5 sm:min-h-[46px]"
+				title={
+					<span className="block truncate text-sm/5">
+						{t`${interviewKindOf(upcoming.kind)?.label ?? ""} interview`}
+					</span>
+				}
+				subtitle={[time.when(upcoming.at), `${upcoming.durationMinutes} ${t`min`}`, midSentence(upcoming.location)]
+					.filter(Boolean)
+					.join(" · ")}
+				leading={
+					<IconTile className="size-8 rounded-sm">
+						<Icon name="calendar-dot" size={18} />
+					</IconTile>
+				}
+				trailing={
+					<span className="flex items-center gap-3">
+						<TextButton className="text-sm/5" onClick={() => openInterview(upcoming)}>
+							<Trans>Edit interview</Trans>
+						</TextButton>
+						{/* The same preparation page Today's next interview leads to. */}
+						{panel && (
+							<Button
+								size="sm"
+								nativeButton={false}
+								render={
+									<Link
+										to="/dashboard/applications/$applicationId/{-$tab}"
+										params={{ applicationId: application.id, tab: "prepare" }}
+										search={{ round: upcoming.id }}
+									/>
+								}
+							>
+								<Trans>Prepare</Trans>
+								<Icon name="arrow-right" size={16} />
+							</Button>
+						)}
+					</span>
+				}
+			/>
+		</List>
+	) : (
+		<div className="pt-3.5">
+			<NextStepCard application={application} onScheduleInterview={openInterview} />
+		</div>
+	);
+
+	const sent = <SentDocuments application={application} disabled={remove.isPending} />;
+
+	const about = (
+		<>
+			<SheetSection>
+				<Trans>About the job</Trans>
+			</SheetSection>
+			<Facts
+				application={application}
+				now={now}
+				foundOn={foundOnSuggestions(applications)}
+				foundBy={foundBySuggestions(applications)}
+			/>
+			<SearchSection application={application} locale={i18n.locale} />
+			<TargetingSection
+				application={application}
+				targetingNotes={targetingNotes}
+				lanes={profile?.lanes ?? []}
+				locale={i18n.locale}
+			/>
+		</>
+	);
+
+	const notes = (
+		<ApplicationNotes
+			application={application}
+			rows={panel ? 8 : 3}
+			renderLabel={(label, htmlFor) => (
+				<SheetSection
+					note={<Trans>The coach reads these for this application only</Trans>}
+					render={(className, content) => (
+						<label htmlFor={htmlFor} className={className}>
+							{content}
+						</label>
+					)}
+				>
+					{label}
+				</SheetSection>
+			)}
+		/>
+	);
+
+	const followedUp = !closed && application.status !== "saved" && (
+		<TextButton
+			className="text-xs"
+			disabled={logFollowUp.isPending}
+			onClick={() => logFollowUp.mutate({ id: application.id })}
+		>
+			<Trans>Followed up</Trans>
+		</TextButton>
+	);
+	const logButton = (log: { open: boolean; toggle: () => void }) => (
+		<TextButton aria-expanded={log.open} onClick={log.toggle}>
+			<Trans>Log an update</Trans>
+		</TextButton>
+	);
+
+	const laterNextStep = upcoming && (
+		<details className="pt-5">
+			<summary className="cursor-pointer text-[13px] text-ink-2">
+				<Trans>Next step and follow-up</Trans>
+			</summary>
+			<div className="pt-2">
+				<NextStepCard application={application} onScheduleInterview={openInterview} />
+			</div>
+		</details>
+	);
+
+	const sheetBody = (
+		<>
+			<SheetHeading
+				title={application.role}
+				description={
+					<>
+						{companyName}
+						{application.location && ` · ${application.location}`}
+					</>
+				}
+				menu={menu}
+			/>
+			{/* No sticky footer: the sheet scrolls and fades at its edge. */}
+			<div className="relative min-h-0 flex-1">
+				<div className="h-full overflow-y-auto px-6 pb-10">
+					{buttons}
+					{stageBlock}
+					{nextBlock}
+					<div className="pt-5">{sent}</div>
+					{about}
+					<ContactSection application={application} />
+					{notes}
+					<Activity
+						dateColumnWhenLogging
+						application={application}
+						onOpenInterview={openInterview}
+						logActions={followedUp}
+						renderHeader={(log) => (
+							<SheetSection id="application-activity" action={logButton(log)}>
+								<Trans>Timeline</Trans>
+							</SheetSection>
+						)}
+					/>
+					{laterNextStep}
+				</div>
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-b from-transparent to-raised"
+				/>
+			</div>
+		</>
+	);
+
+	// The pane beside the list: the company leads, then the same actions, stage and next step, with what happened,
+	// what was sent and the notes as tabs (Activity first), and every other section below them.
+	const panelBody = (
+		<div className="grid content-start gap-4 px-5 pt-5 pb-10 sm:px-8 sm:pt-7">
+			<header className="flex items-start gap-4">
+				<IconTile aria-hidden="true" className="size-11 text-base">
+					{companyInitials(application.company)}
+				</IconTile>
+				<div className="grid min-w-0 flex-1 gap-1">
+					<h2 tabIndex={-1} data-detail-heading className="t-page-title [overflow-wrap:anywhere] outline-none">
+						{companyName}
+					</h2>
+					<p dir="auto" className="text-sm [overflow-wrap:anywhere] text-ink-2">
+						{[application.role, application.location].filter(Boolean).join(" · ")}
+					</p>
+				</div>
+				{menu}
+			</header>
+			<div>
+				{buttons}
+				{stageBlock}
+				{nextBlock}
+			</div>
+			<Tabs defaultValue="activity" className="gap-3">
+				<TabsList variant="line" className="w-full justify-start">
+					<TabsTrigger value="activity">
+						<Trans>Activity</Trans>
+					</TabsTrigger>
+					<TabsTrigger value="documents">
+						<Trans>Documents</Trans>
+					</TabsTrigger>
+					<TabsTrigger value="notes">
+						<Trans>Notes</Trans>
+					</TabsTrigger>
+				</TabsList>
+				{/* Kept mounted, so a note being typed survives a switch of tab. */}
+				<TabsContent value="activity" keepMounted>
+					<Activity
+						dateColumnWhenLogging
+						application={application}
+						onOpenInterview={openInterview}
+						logActions={followedUp}
+						renderHeader={(log) => <div className="flex justify-end pb-1">{logButton(log)}</div>}
+					/>
+				</TabsContent>
+				<TabsContent value="documents" keepMounted>
+					{sent}
+				</TabsContent>
+				<TabsContent value="notes" keepMounted>
+					{notes}
+				</TabsContent>
+			</Tabs>
+			<div>
+				<ContactSection application={application} />
+				{about}
+				{laterNextStep}
+			</div>
+		</div>
+	);
+
 	return (
 		<>
 			<div hidden={interview.open} className="flex min-h-0 flex-1 flex-col">
-				<SheetHeading
-					title={application.role}
-					description={
-						<>
-							{application.companyId ? (
-								<Link
-									to="/dashboard/directory"
-									search={{ tab: "companies", company: application.companyId }}
-									className="hover:underline"
-								>
-									<bdi>{application.company}</bdi>
-								</Link>
-							) : (
-								<bdi>{application.company}</bdi>
-							)}
-							{application.location && ` · ${application.location}`}
-						</>
-					}
-					menu={
-						<DropdownMenu>
-							<DropdownMenuTrigger
-								render={
-									<Button size="icon" variant="ghost" aria-label={t`Application options`} className="text-ink-2" />
-								}
-							>
-								<Icon name="dots-three" size={20} />
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end">
-								<DropdownMenuItem onClick={() => onEditDetails(application)}>
-									<Icon name="pencil-simple" size={18} />
-									<Trans>Edit details…</Trans>
-								</DropdownMenuItem>
-								<DropdownMenuSeparator />
-								<DropdownMenuItem variant="destructive" onClick={onDelete}>
-									<Icon name="trash" size={18} />
-									<Trans>Move to Trash</Trans>
-								</DropdownMenuItem>
-							</DropdownMenuContent>
-						</DropdownMenu>
-					}
-				/>
-				{/* No sticky footer: the sheet scrolls and fades at its edge. */}
-				<div className="relative min-h-0 flex-1">
-					<div className="h-full overflow-y-auto px-6 pb-10">
-						<div className="flex flex-wrap items-center gap-2 pb-4">
-							<ViewPostingButton application={application} size="sm" />
-							<OpenWorkspaceButton application={application} />
-						</div>
-						<div className="flex flex-wrap items-center gap-1 pb-2">
-							<h3 className="me-auto text-sm/5 font-semibold">
-								<Trans>Stage</Trans>
-							</h3>
-							{closed ? (
-								<Button
-									size="sm"
-									variant="secondary"
-									onClick={() => moveTo(application, getCategoryLane(lanes, "applied"))}
-								>
-									<Trans>Reopen</Trans>
-								</Button>
-							) : (
-								<>
-									{next && (
-										<Button size="sm" variant="secondary" onClick={() => goTo(next)}>
-											{application.status === "saved" && next.category === "applied" ? (
-												<Trans>Mark as applied</Trans>
-											) : (
-												<Trans>Move to {getLaneLabel(next)}</Trans>
-											)}
-											<Icon name="arrow-right" size={16} />
-										</Button>
-									)}
-									<Button size="sm" variant="ghost" onClick={() => setClosing(true)}>
-										<Trans>Mark as closed…</Trans>
-									</Button>
-								</>
-							)}
-						</div>
-						{/* Equal columns while they fit (five by default); more lanes scroll sideways. */}
-						<StageStepper
-							aria-label={t`Stage history`}
-							variant="history"
-							current={(!closed || stage.accepted) && reached ? reached : ""}
-							steps={steps.map((lane) => ({
-								id: lane.id,
-								status: lane.category,
-								label: getLaneLabel(lane),
-								date: reachedOn(lane),
-								color: laneDotColor(lane),
-							}))}
-							onSelect={(step) => {
-								const lane = steps.find((item) => item.id === step.id);
-								if (lane) goTo(lane);
-							}}
-							className="auto-cols-[minmax(64px,1fr)] overflow-x-auto"
-						/>
-						{closed && (
-							<p className="flex min-w-0 items-center gap-1.5 pt-3 text-sm">
-								<span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: stage.color }} />
-								{stage.accepted && <Icon name="check" size={16} className="shrink-0 text-accent-text" />}
-								<strong className="truncate font-semibold">{stage.label}</strong>
-								<span className="shrink-0 text-ink-3">
-									{stage.accepted ? null : application.closedReason ? (
-										<>· {getClosedReasonLabel(application.closedReason)}</>
-									) : since === null ? null : (
-										<>
-											· <Plural value={since} _0="since today" one="for # day" other="for # days" />
-										</>
-									)}
-								</span>
-							</p>
-						)}
-
-						{upcoming ? (
-							<List cap className="mt-3.5">
-								<ListRow
-									className="min-h-[46px] py-1.5 sm:min-h-[46px]"
-									title={
-										<span className="block truncate text-sm/5">
-											{t`${interviewKindOf(upcoming.kind)?.label ?? ""} interview`}
-										</span>
-									}
-									subtitle={[
-										time.when(upcoming.at),
-										`${upcoming.durationMinutes} ${t`min`}`,
-										midSentence(upcoming.location),
-									]
-										.filter(Boolean)
-										.join(" · ")}
-									leading={
-										<IconTile className="size-8 rounded-sm">
-											<Icon name="calendar-dot" size={18} />
-										</IconTile>
-									}
-									trailing={
-										<TextButton className="text-sm/5" onClick={() => openInterview(upcoming)}>
-											<Trans>Edit interview</Trans>
-										</TextButton>
-									}
-								/>
-							</List>
-						) : (
-							<div className="pt-3.5">
-								<NextStepCard application={application} onScheduleInterview={openInterview} />
-							</div>
-						)}
-
-						<div className="pt-5">
-							<SentDocuments application={application} disabled={remove.isPending} />
-						</div>
-
-						<SheetSection>
-							<Trans>About the job</Trans>
-						</SheetSection>
-						<Facts
-							application={application}
-							now={now}
-							foundOn={foundOnSuggestions(applications)}
-							foundBy={foundBySuggestions(applications)}
-						/>
-
-						<SearchSection application={application} locale={i18n.locale} />
-						<TargetingSection
-							application={application}
-							targetingNotes={targetingNotes}
-							lanes={profile?.lanes ?? []}
-							locale={i18n.locale}
-						/>
-
-						<ContactSection application={application} />
-
-						<ApplicationNotes
-							application={application}
-							renderLabel={(label, htmlFor) => (
-								<SheetSection
-									note={<Trans>The coach reads these for this application only</Trans>}
-									render={(className, content) => (
-										<label htmlFor={htmlFor} className={className}>
-											{content}
-										</label>
-									)}
-								>
-									{label}
-								</SheetSection>
-							)}
-						/>
-
-						<Activity
-							dateColumnWhenLogging
-							application={application}
-							onOpenInterview={openInterview}
-							logActions={
-								!closed &&
-								application.status !== "saved" && (
-									<TextButton
-										className="text-xs"
-										disabled={logFollowUp.isPending}
-										onClick={() => logFollowUp.mutate({ id: application.id })}
-									>
-										<Trans>Followed up</Trans>
-									</TextButton>
-								)
-							}
-							renderHeader={(log) => (
-								<SheetSection
-									id="application-activity"
-									action={
-										<TextButton aria-expanded={log.open} onClick={log.toggle}>
-											<Trans>Log an update</Trans>
-										</TextButton>
-									}
-								>
-									<Trans>Timeline</Trans>
-								</SheetSection>
-							)}
-						/>
-
-						{upcoming && (
-							<details className="pt-5">
-								<summary className="cursor-pointer text-[13px] text-ink-2">
-									<Trans>Next step and follow-up</Trans>
-								</summary>
-								<div className="pt-2">
-									<NextStepCard application={application} onScheduleInterview={openInterview} />
-								</div>
-							</details>
-						)}
-					</div>
-					<div
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-b from-transparent to-raised"
-					/>
-				</div>
+				{panel ? panelBody : sheetBody}
 			</div>
 
 			<InterviewDialog

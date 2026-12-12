@@ -60,7 +60,22 @@ Use the tabs beside the **Applications** title to switch views. Your choice is k
 
   </Tab>
   <Tab title="List">
-    Applications are grouped by stage in the order that usually needs you first: **Interview**, **Offer**, **Screening**, **Applied**, **Saved**, then **Closed** when the **Stage** filter includes it. Only the stages the filter shows get a group.
+    List has two layouts, **Table** and **Split**, picked at the end of the toolbar (on phones, beside the tabs). It opens on **Split** until you pick one; your pick is kept for your account in this browser.
+
+    **Split** shows your applications in one column beside the details of the one you select, so you can work down a queue without opening and closing a sheet:
+
+    - Each row shows the company, its stage, the role and one next step. A dated step shows the day in your timezone, or **Today**, with the time for an interview.
+    - The rows follow the current **Sort** across every stage (ties go by role). Filters, search, **Views**, **Export to CSV** and the follow-up reminder work as they do in Table.
+    - On a wide window the first row is selected, and the details sit beside the list: the stage, next step and **Open workspace**, then **Activity**, **Documents** and **Notes** as tabs, then **Contacts** and **About the job**. An upcoming interview has **Prepare**, which opens its preparation in the workspace.
+    - Select another row, or press the arrow keys or <kbd>j</kbd> / <kbd>k</kbd> on a focused row, and the details follow. <kbd>Enter</kbd> moves into the details and <kbd>Esc</kbd> brings you back to the row. Typing in Notes or any field never changes the row, and a change of row never loses what you typed.
+    - Drag the line between the two panes to resize them, or focus it and press the arrow keys (2% a step); double-click it or press <kbd>Home</kbd> to go back to the starting width. The width is kept for your account in this browser.
+    - When nothing matches the filters, the details clear and **Clear filters** brings the list back. When the selected application is deleted or filtered out, the next one is selected.
+    - On a narrow window or a phone, the list fills the page and a role opens only when you tap it, with **Applications** (back) at the top to return to the same place in the list.
+    - Leaving for a workspace and coming back in the same tab returns to the same application.
+
+    On wide windows, Split also collapses the sidebar to a dark rail of icons. **Collapse navigation** (the arrow beside the logo) and **Expand navigation** (under the logo on the rail) choose for every page, for your account in this browser.
+
+    **Table** is the grouped table, with **Columns** and bulk actions. Applications are grouped by stage in the order that usually needs you first: **Interview**, **Offer**, **Screening**, **Applied**, **Saved**, then **Closed** when the **Stage** filter includes it. Only the stages the filter shows get a group.
 
     - Select a group heading to collapse or expand it.
     - Select a column heading to sort within each group by that column (Role, Next step, Fit, Targeting fit, Applied, Added and Updated sort). Select it again to reverse the order. It's the same sort as the **Sort** button.
@@ -68,7 +83,7 @@ Use the tabs beside the **Applications** title to switch views. Your choice is k
     - Drag the line between two headings to make the column after it wider or narrower; **Role** takes whatever width is left. Double-click the line to put that column back to its starting width. Your columns, their order and their widths are saved to your account, so they're the same in any browser.
     - The **Next step** column shows the next interview, the follow-up you set, or how long you've been waiting. A saved job whose posting closes within 3 days shows "Posting closes in 3 days", "Posting closes tomorrow" or "Posting closes today" (the deadline comes from the posting when you save it from a link, or from a tool through the API). It turns amber when something is overdue or you've had no reply for 10 days or more (you can change the number of days or turn this off in **Settings → Preferences → Reminders**).
     - The **Sent** column shows an icon for a linked resume and a linked letter. It says **None** in amber when an application was sent without a linked document.
-    - Select a row to open its details.
+    - Select a row to open its details in a sheet.
 
   </Tab>
   <Tab title="Insights">
@@ -89,7 +104,7 @@ On phones, the page shows **List**, **Insights** and **Calendar** (it opens on L
 
 ## Keyboard triage in List
 
-In the web app, use <kbd>Tab</kbd> to focus an application's role button. Its outline shows which application receives shortcuts. Moving focus outside the row stops bare-key triage.
+In the web app, use <kbd>Tab</kbd> to focus an application's role button (in Split, its row). In Split, the arrow keys step too, the details follow the focused row, and <kbd>x</kbd> isn't used, as Split has no bulk selection. Its outline shows which application receives shortcuts. Moving focus outside the row stops bare-key triage.
 
 | Key                         | Action                                                                                                                                                                                               |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
