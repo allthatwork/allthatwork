@@ -7,7 +7,7 @@ import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import z from "zod";
 import { DEFAULT_APPLICATION_SORT } from "@reactive-resume/schema/applications/filters";
@@ -56,6 +56,7 @@ import { clearAll, matchesFilters, mergeSnapshot, sameFilters, withHeld } from "
 import {
 	filterSearchShape,
 	filtersFromSearch,
+	hasFilterParams,
 	searchFromFilters,
 	sortFromSearch,
 } from "@/features/applications/filter-search";
@@ -70,6 +71,7 @@ import { filtersOfView, isViewEdited, viewFiltersOf } from "@/features/applicati
 import { applicationLanesQueryOptions, useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { resizeColumnChange, useApplicationsLayout } from "@/features/applications/use-applications-layout";
 import { useRememberedFilters } from "@/features/applications/use-remembered-filters";
+import { useReturnPlace } from "@/features/applications/use-return-place";
 import { isNameTaken, useSavedViews } from "@/features/applications/use-saved-views";
 import { useTabLabels } from "@/features/applications/use-tab-labels";
 import { useToolbarLines } from "@/features/applications/use-toolbar-lines";
@@ -194,6 +196,27 @@ function RouteComponent() {
 
 	const setSearch = (patch: Partial<Search>, replace = false) =>
 		void navigate({ replace, resetScroll: false, search: (prev: Search) => ({ ...prev, ...patch }) });
+	const { session } = useRouteContext({ strict: false });
+	// What the address asked for on arrival: a view, filters or a posting to save are destinations of their own.
+	const [explicit] = useState(
+		() => new URLSearchParams(window.location.search).has("view") || hasFilterParams(search) || !!capture,
+	);
+	const returnPlace = useReturnPlace({
+		account: session?.user.id,
+		applicationId,
+		create,
+		explicit,
+		view,
+		signature: JSON.stringify([addressFilters, sort]),
+		selectedId,
+		ready: Boolean(applications) && !isFetching,
+		refetch,
+		phone,
+		collectionRef,
+		pageRef,
+		onView: (next) => setSearch({ view: next }, true),
+		onReopen: setSelectedId,
+	});
 	const setFilters: FiltersChange = (next, options) => {
 		if (next.q !== query) setQuery(next.q);
 		setSearch(searchFromFilters(next, sort), options?.replace ?? false);
@@ -759,7 +782,8 @@ function RouteComponent() {
 									onSortChange={setSort}
 									columns={inView ? resolveColumnsWithWidths(layout, columnIds) : resolveListColumns(layout)}
 									onColumnResize={resizeColumn}
-									selectedId={selectedId}
+									selectedId={selectedId ?? returnPlace.landedId}
+									defaultCollapsed={returnPlace.collapsed}
 									onOpen={openApplication}
 									onTagSelect={filterByTag}
 								/>

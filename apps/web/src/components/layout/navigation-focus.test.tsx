@@ -14,7 +14,7 @@ import {
 import { AlertDialog, AlertDialogContent, AlertDialogTitle } from "@reactive-resume/ui/components/alert-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@reactive-resume/ui/components/dialog";
 import { Toaster } from "@reactive-resume/ui/components/toast";
-import { NavigationFocus } from "./navigation-focus";
+import { NavigationFocus, RESTORED_FOCUS_ATTRIBUTE } from "./navigation-focus";
 import { getPageTitle } from "@/libs/seo";
 
 it.each(["dialog", "alertdialog"] as const)("retains initial %s focus when its route opens", async (role) => {
@@ -171,4 +171,36 @@ it("focuses the primary verification field instead of its heading", async () => 
 	await act(() => router.navigate({ to: "/ordinary" }));
 	await waitFor(() => expect(screen.getByRole("heading", { name: "Ordinary" })).toHaveFocus());
 	expect(screen.getByRole("heading", { name: "Ordinary" })).toHaveAttribute("tabindex", "-1");
+});
+
+it("keeps a focus the page restored for itself on arrival", async () => {
+	const root = createRootRoute({
+		component: () => (
+			<>
+				<NavigationFocus />
+				<main>
+					<h1>Applications</h1>
+					<button
+						type="button"
+						ref={(node) => {
+							if (!node) return;
+							node.setAttribute(RESTORED_FOCUS_ATTRIBUTE, "");
+							node.focus();
+						}}
+					>
+						Willow
+					</button>
+				</main>
+			</>
+		),
+	});
+	const route = createRoute({ getParentRoute: () => root, path: "/applications" });
+	const router = createRouter({
+		routeTree: root.addChildren([route]),
+		history: createMemoryHistory({ initialEntries: ["/applications"] }),
+	});
+	render(<RouterProvider router={router} />);
+	await waitFor(() => expect(screen.getByRole("button", { name: "Willow" })).toBeVisible());
+	await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+	expect(screen.getByRole("button", { name: "Willow" })).toHaveFocus();
 });

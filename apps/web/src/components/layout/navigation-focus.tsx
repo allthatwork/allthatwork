@@ -1,6 +1,8 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+export const RESTORED_FOCUS_ATTRIBUTE = "data-restored-focus";
+
 /** Where a page's focus starts: its route-focus input, else its heading, else main; made focusable by script. */
 export function pageFocusTarget() {
 	const target =
@@ -23,6 +25,8 @@ export function NavigationFocus() {
 				)
 			)
 				return;
+			// A page that brought back its own place (Applications after a trip away) keeps the focus it restored.
+			if (document.activeElement?.hasAttribute(RESTORED_FOCUS_ATTRIBUTE)) return;
 			pageFocusTarget()?.focus({ preventScroll: true });
 		});
 		return () => cancelAnimationFrame(frame);

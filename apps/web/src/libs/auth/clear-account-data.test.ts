@@ -15,6 +15,8 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 		"career-story:user",
 		"career:debrief:application",
 		"new-documents",
+		"applications-return:last",
+		"applications-return:entry:abc",
 	];
 	for (const storage of [localStorage, sessionStorage]) {
 		for (const key of privateKeys) storage.setItem(key, "private");

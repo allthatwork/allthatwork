@@ -86,6 +86,7 @@ function renderList(
 	breakpoint = "desktop",
 	onOpen = vi.fn(),
 	onTagSelect = vi.fn(),
+	defaultCollapsed?: string[],
 ) {
 	mocks.breakpoint = breakpoint;
 	i18n.load("en", {});
@@ -103,6 +104,7 @@ function renderList(
 					columns={COLUMNS}
 					onColumnResize={vi.fn()}
 					selectedId={null}
+					defaultCollapsed={defaultCollapsed}
 					onOpen={onOpen}
 					onTagSelect={onTagSelect}
 				/>
@@ -340,4 +342,18 @@ it("ignores repeated, composing and modified row commands and follows changed so
 	expect(screen.getByRole("button", { name: /Beta/ })).toHaveFocus();
 	fireEvent.keyDown(screen.getByRole("button", { name: /Beta/ }), { key: "f", repeat: true });
 	expect(mocks.logFollowUp).not.toHaveBeenCalled();
+});
+
+it("opens with the groups that were folded when the page was left", () => {
+	const { container } = renderList(
+		[application(), application({ id: "app-2", status: "saved", company: "Initech" })],
+		"desktop",
+		vi.fn(),
+		vi.fn(),
+		["applied"],
+	);
+	expect(container.querySelector("#applications-group-applied")?.getAttribute("aria-expanded")).toBe("false");
+	expect(container.querySelector("#applications-group-saved")?.getAttribute("aria-expanded")).toBe("true");
+	expect(screen.queryByText(/Globex/)).toBeNull();
+	expect(screen.getByText(/Initech/)).toBeTruthy();
 });

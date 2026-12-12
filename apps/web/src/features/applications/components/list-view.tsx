@@ -64,6 +64,8 @@ type ListViewProps = {
 	columns: readonly ShownColumn[];
 	onColumnResize: (id: ListColumnId, width: number | null) => void;
 	selectedId: string | null;
+	/** Groups folded shut on arrival: the ones folded when the page was left in this tab. */
+	defaultCollapsed?: readonly string[] | undefined;
 	onOpen: (application: ApplicationSummary) => void;
 	/** A tag chip filters the page's existing search, rather than starting a second filter state. */
 	onTagSelect?: ((tag: string) => void) | undefined;
@@ -94,6 +96,7 @@ export function ApplicationList({
 	columns,
 	onColumnResize,
 	selectedId,
+	defaultCollapsed,
 	onOpen,
 	onTagSelect,
 }: ListViewProps) {
@@ -103,7 +106,9 @@ export function ApplicationList({
 	const { logFollowUp } = useApplicationActions();
 	const rowButtons = useRef(new Map<string, HTMLButtonElement>());
 	const restoreFocus = useRef<string | null>(null);
-	const [collapsed, setCollapsed] = useState<ReadonlySet<ApplicationStatus>>(new Set());
+	const [collapsed, setCollapsed] = useState<ReadonlySet<ApplicationStatus>>(
+		() => new Set(LIST_ORDER.filter((status) => defaultCollapsed?.includes(status))),
+	);
 	const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
 	const [selectionBarSpace, setSelectionBarSpace] = useState(0);
 	const [resizing, setResizing] = useState<ShownColumn | null>(null);
