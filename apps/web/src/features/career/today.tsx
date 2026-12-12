@@ -74,23 +74,34 @@ function useStamp() {
 	};
 }
 
+/**
+ * Every dated step ahead on open applications, for the count line, Next up and Coming up alike. `ready` once the
+ * applications and the saved offers (or their error) are in: offers add reply deadlines and change what's due.
+ */
+function useUpcomingEvents(now: Date) {
+	const { timeZone } = useCareerTime();
+	const applications = useQuery(applicationsListQueryOptions());
+	const offers = useQuery(savedOffersQueryOptions());
+	const events = upcomingApplicationEvents(
+		applications.data ?? [],
+		offers.data ? latestOfferHints(offers.data) : undefined,
+		now,
+		timeZone,
+	);
+	return { events, ready: Boolean(applications.data) && !offers.isPending };
+}
+
 /** Today's interviews, Needs you and the unread schedule results, counted for the line under the date. */
 function useBriefCounts(now: Date) {
 	const { session } = useRouteContext({ strict: false });
 	const { timeZone } = useCareerTime();
 	const reminders = session?.user.interviewReminders ?? true;
 	const notifications = useQuery(orpc.career.notifications.queryOptions({ input: {} }));
-	const offers = useQuery(savedOffersQueryOptions());
-	const { query: applications, attention } = useApplicationsNeedingAttention(now);
+	const { attention } = useApplicationsNeedingAttention(now);
+	const { events, ready } = useUpcomingEvents(now);
 	// Nothing until every count is in: the line never shows a zero that's only loading. Saved offers decide whether an
-	// application at Offer needs a reply now, so the count waits for them too (or for their error).
-	if (!applications.data || !notifications.data || offers.isPending) return undefined;
-	const events = upcomingApplicationEvents(
-		applications.data,
-		offers.data ? latestOfferHints(offers.data) : undefined,
-		now,
-		timeZone,
-	);
+	// application at Offer needs a reply now, so the count waits for them too.
+	if (!ready || !notifications.data) return undefined;
 	return {
 		interviews: reminders ? interviewsToday(events, now, timeZone) : 0,
 		attention: attention.length,
@@ -284,7 +295,7 @@ function Brief({ main, aside }: BriefProps) {
 }
 
 /** "times in Lisbon · this device is on Berlin time · Use Berlin time": said once, under the date, when they differ. */
-export function TodayTimezoneNote() {
+function TodayTimezoneNote() {
 	const { timeZone, deviceTimeZone } = useCareerTime();
 	const save = useSaveTimezone();
 	const [saving, setSaving] = useState(false);
@@ -321,15 +332,8 @@ const LG = "leading-5";
 /** The interview Next up shows: within a week, the one with a briefing leads, else the soonest. */
 function useFeaturedInterview(now: Date) {
 	const { timeZone } = useCareerTime();
-	const applications = useQuery(applicationsListQueryOptions());
-	const offers = useQuery(savedOffersQueryOptions());
+	const { events } = useUpcomingEvents(now);
 	const briefings = useQuery(orpc.career.savedItems.queryOptions({ input: { kind: "briefing" } }));
-	const events = upcomingApplicationEvents(
-		applications.data ?? [],
-		offers.data ? latestOfferHints(offers.data) : undefined,
-		now,
-		timeZone,
-	);
 	const ready = (id: string) => briefings.data?.some((item) => item.interviewId === id) ?? false;
 	const next = featuredInterview(events, now, timeZone, ready);
 	return next ? { ...next, hasBriefing: ready(next.interview.id) } : undefined;
@@ -1212,15 +1216,9 @@ function PickUp({ documents }: { documents: DocumentSummary[] }) {
 type ComingUpProps = { now: Date; /** The interview Next up already shows. */ omit?: string | undefined };
 
 function ComingUp({ now, omit }: ComingUpProps) {
-	const { format, plainTime, timeZone } = useCareerTime();
-	const applications = useQuery(applicationsListQueryOptions());
-	const offers = useQuery(savedOffersQueryOptions());
-	const agenda = upcomingApplicationEvents(
-		applications.data ?? [],
-		offers.data ? latestOfferHints(offers.data) : undefined,
-		now,
-		timeZone,
-	)
+	const { format, plainTime } = useCareerTime();
+	const agenda = useUpcomingEvents(now)
+		.events
 		// Follow-ups that are due already sit in Needs you; the agenda holds calls, interviews and offer deadlines.
 		.filter((event) => event.kind !== "follow-up");
 	// The interview in Next up isn't listed twice; with nothing else coming, the heading and Calendar stay, no list.

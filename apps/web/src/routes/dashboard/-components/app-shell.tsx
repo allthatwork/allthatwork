@@ -372,7 +372,7 @@ const topButton =
  * Today on desktops: the sidebar's places along the top, in the same order with the same counts, then search, More
  * (Archive, Trash and Shortcuts) and the account, which opens Settings.
  */
-export function TopNav() {
+function TopNav() {
 	const { t } = useLingui();
 	const { session } = useRouteContext({ from: "/dashboard" });
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
