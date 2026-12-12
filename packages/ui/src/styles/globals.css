@@ -74,6 +74,19 @@
 	--stage-offer: oklch(0.64 0.11 150); /* #579F68 */
 	--stage-closed: oklch(0.64 0.11 27); /* #C67067 */
 
+	/*
+	 * Lane marks: a targeting lane's swatch behind a white glyph. The same in both themes and palettes, so a lane's mark
+	 * stays recognizable wherever it shows; each holds at least 4.5:1 against the glyph.
+	 */
+	--lane-blue: #205cc5;
+	--lane-purple: #7643bd;
+	--lane-teal: #007765;
+	--lane-orange: #b74a19;
+	--lane-rose: #a33266;
+	--lane-slate: #485a70;
+	--lane-none: #687588; /* an application without a primary lane */
+	--lane-glyph: #ffffff;
+
 	/* Motion: quick for hover and toggles, standard for menus and expand, emphasized for sheets and toasts. */
 	--d1: 120ms;
 	--d2: 200ms;
@@ -283,6 +296,14 @@
 	--color-stage-interview: var(--stage-interview);
 	--color-stage-offer: var(--stage-offer);
 	--color-stage-closed: var(--stage-closed);
+	--color-lane-blue: var(--lane-blue);
+	--color-lane-purple: var(--lane-purple);
+	--color-lane-teal: var(--lane-teal);
+	--color-lane-orange: var(--lane-orange);
+	--color-lane-rose: var(--lane-rose);
+	--color-lane-slate: var(--lane-slate);
+	--color-lane-none: var(--lane-none);
+	--color-lane-glyph: var(--lane-glyph);
 
 	--shadow-e1: var(--shadow-1);
 	--shadow-e2: var(--shadow-2);

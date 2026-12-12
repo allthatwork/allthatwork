@@ -20,6 +20,7 @@ import { CareerLoadError, CareerLoading } from "../load-state";
 import { RoleSuggestions } from "../role-suggestions";
 import { useCareerTime, useNow } from "../shared";
 import { KnowledgeFrame } from "./frame";
+import { LaneMarksEditor } from "./lane-marks-editor";
 import {
 	chipFieldClassName,
 	fieldChipClassName,
@@ -281,6 +282,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 									secondary lane are picked from these.
 								</Trans>
 							</p>
+							<LaneMarksEditor lanes={saved.lanes} />
 						</div>
 						<div className="grid gap-1.5">
 							<Label htmlFor={`${id}-priorities`}>
