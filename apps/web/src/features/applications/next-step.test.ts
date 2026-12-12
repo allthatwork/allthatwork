@@ -294,9 +294,36 @@ describe("the Split row's next step", () => {
 	});
 
 	it("keeps the words that say a step is late", () => {
+		// The due day, not the day applied, even once the application was sent.
 		expect(line(application({ followUpAt: day(-3), followUpNote: "" }))).toBe(
-			"Send a follow-up · Overdue · applied Sep 25",
+			"Send a follow-up · Overdue · was due Sep 25",
 		);
+		expect(
+			line(
+				application({
+					followUpAt: new Date("2026-09-26T02:00:00Z"),
+					followUpNote: "",
+					appliedAt: day(-10),
+					activity: [{ id: "s1", type: "stage", stage: "applied", at: day(-10) }],
+				}),
+				"America/Los_Angeles",
+			),
+		).toBe("Send a follow-up · Overdue · was due Sep 25");
+		const offer = getNextStep(
+			application({ status: "offer", activity: [{ id: "s2", type: "stage", stage: "offer", at: day(-5) }] }),
+			NOW,
+			"UTC",
+			{ respondBy: day(-2).toISOString() },
+		);
+		expect(
+			describeNextStepBrief(
+				offer,
+				{ status: "offer", closedReason: null, createdAt: day(-9), appliedAt: day(-9), activity: [] },
+				"en-US",
+				"UTC",
+				NOW,
+			),
+		).toBe("Reply to the offer · Overdue · was due Sep 26");
 		const quiet = application({
 			activity: [{ id: "s1", type: "stage", stage: "applied", at: day(-12) }],
 			appliedAt: day(-12),

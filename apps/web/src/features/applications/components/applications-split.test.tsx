@@ -198,6 +198,38 @@ it("moves focus into the details only on Enter, and Esc brings it back to the ro
 	expect(document.activeElement).toBe(row("Bloom"));
 });
 
+it("opens the details with Enter on the row already shown beside them", () => {
+	mount();
+	expect(shownDetail()).toEqual(["Cairn"]);
+	row("Cairn").focus();
+	fireEvent.keyDown(row("Cairn"), { key: "Enter" });
+	expect(document.activeElement?.tagName).toBe("H2");
+	expect(document.activeElement?.textContent).toBe("Cairn");
+	fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+	expect(document.activeElement).toBe(row("Cairn"));
+	// Again, after a click has only selected it.
+	fireEvent.click(row("Bloom"));
+	row("Bloom").focus();
+	fireEvent.keyDown(row("Bloom"), { key: "Enter" });
+	expect(document.activeElement?.textContent).toBe("Bloom");
+});
+
+it("starts each role's details at the top, whatever the last one was scrolled to", () => {
+	mount();
+	detailPane().scrollTop = 480;
+	fireEvent.click(row("Bloom"));
+	expect(detailPane().scrollTop).toBe(0);
+	detailPane().scrollTop = 300;
+	row("Bloom").focus();
+	fireEvent.keyDown(row("Bloom"), { key: "ArrowUp" });
+	expect(shownDetail()).toEqual(["Arcwell"]);
+	expect(detailPane().scrollTop).toBe(0);
+	// The same role chosen again keeps its place.
+	detailPane().scrollTop = 200;
+	fireEvent.click(row("Arcwell"));
+	expect(detailPane().scrollTop).toBe(200);
+});
+
 it("opens an explicitly requested role over the one remembered for the tab", () => {
 	sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: false }));
 	const { update } = mount();

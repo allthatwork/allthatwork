@@ -32,6 +32,8 @@ type SplitFrameProps = {
 	detailLabel: string;
 	/** With one pane, the detail shows while this is set and the list otherwise. */
 	detailOpen: boolean;
+	/** Whose detail shows: when it changes, the detail pane starts again at its top. */
+	detailKey?: string | null;
 	/** Tells the page whether both panes show. */
 	onWideChange?: (wide: boolean) => void;
 	className?: string;
@@ -39,7 +41,7 @@ type SplitFrameProps = {
 
 /**
  * Calm split frame: a list beside its detail, each scrolling on its own, with a named separator that drags, steps 2% with
- * the arrow keys and resets with Home or a double click. The width is kept per account, browser and section (in memory
+ * the arrow keys and resets with Home or a double click. The detail starts at its top for each item. The width is kept per account, browser and section (in memory
  * when storage is blocked). With less than 880px, one pane shows at a time and the page offers Back.
  */
 export function SplitFrame({
@@ -49,10 +51,12 @@ export function SplitFrame({
 	listLabel,
 	detailLabel,
 	detailOpen,
+	detailKey,
 	onWideChange,
 	className,
 }: SplitFrameProps) {
 	const ref = useRef<HTMLDivElement>(null);
+	const detailRef = useRef<HTMLElement>(null);
 	const [box, setBox] = useState<{ width: number; height: number } | null>(null);
 	const [dragging, setDragging] = useState<number | null>(null);
 	const stored = Number.parseFloat(usePreference(storageKey) ?? "");
@@ -86,6 +90,10 @@ export function SplitFrame({
 	useLayoutEffect(() => {
 		if (box) onWide.current?.(box.width >= SPLIT_MIN_WIDTH);
 	}, [box]);
+	// Another item's detail opens at its heading, never where the last one was scrolled.
+	useLayoutEffect(() => {
+		if (detailRef.current) detailRef.current.scrollTop = 0;
+	}, [detailKey]);
 
 	const commit = (next: number | null) => {
 		setDragging(null);
@@ -166,6 +174,7 @@ export function SplitFrame({
 				/>
 			)}
 			<section
+				ref={detailRef}
 				aria-label={detailLabel}
 				hidden={!wide && !detailOpen}
 				className={cn("min-w-0", wide && "overflow-y-auto overscroll-contain")}

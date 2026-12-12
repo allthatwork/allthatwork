@@ -302,7 +302,8 @@ export function describeNextStepLine(
 
 /**
  * One line for a Split row: the step, then its account-local day ("Today" or "Dec 14") when it has one, and the time
- * for an interview. "Recruiter call · Today, 10:30".
+ * for an interview. "Recruiter call · Today, 10:30". A late follow-up or offer reply keeps its due day: "Send a
+ * follow-up · Overdue · was due Dec 10".
  */
 export function describeNextStepBrief(
 	step: NextStep,
@@ -312,9 +313,15 @@ export function describeNextStepBrief(
 	now = new Date(),
 ) {
 	const { title, sub } = describeNextStepLine(step, application, locale, timeZone, now);
-	// Late steps keep the line's own words ("Overdue · was due Dec 3", "No reply in 12 days").
-	if (step.kind === "no-reply" || ((step.kind === "follow-up" || step.kind === "offer") && step.overdue))
-		return `${title} · ${sub}`;
+	// A quiet role says how long it has been ("No reply in 12 days").
+	if (step.kind === "no-reply") return `${title} · ${sub}`;
+	// A late step says so, with the day it was due ("Overdue · was due Dec 3").
+	const late =
+		step.kind === "follow-up" ? step.overdue && step.at : step.kind === "offer" && step.overdue && step.respondBy;
+	if (late) {
+		const due = stepDate(late, locale, timeZone);
+		return `${title} · ${t`Overdue · was due ${due}`}`;
+	}
 	const at =
 		step.kind === "interview" || step.kind === "follow-up" || step.kind === "closing"
 			? step.at

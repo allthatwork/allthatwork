@@ -130,6 +130,11 @@ export function ApplicationsSplit({
 	});
 
 	const pick = (application: ApplicationSummary, how: SplitPick) => {
+		// Enter on the row already shown beside it: nothing re-renders, so focus goes in now.
+		if (how === "enter" && wide === true && application.id === selectedId) {
+			heading()?.focus();
+			return;
+		}
 		setSelectedId(application.id);
 		if (wide === false && how !== "step") {
 			listScroll.current = window.scrollY;
@@ -160,6 +165,7 @@ export function ApplicationsSplit({
 				listLabel={t`Applications`}
 				detailLabel={selected ? `${selected.company} · ${selected.role}` : t`Select an application`}
 				detailOpen={detailOpen && Boolean(selected)}
+				detailKey={selectedId}
 				onWideChange={setWide}
 				list={
 					ordered.length > 0 ? (
