@@ -40,9 +40,9 @@ import {
 import { useApplicationLanes } from "../use-application-lanes";
 import { ClosedLaneItems, LaneDot } from "./application-actions-menu";
 import { StaleNote } from "./application-card";
+import { LaneIcon } from "./lane-icon";
 import { LIST_COLUMNS } from "./list-columns";
 import { TagChips } from "./tag-chips";
-import { IconTile } from "@/components/calm/list-row";
 import { SelectionBar } from "@/components/calm/selection-bar";
 import { StageDot } from "@/components/calm/stage-dot";
 import { useCareerTime } from "@/features/career/shared";
@@ -530,11 +530,8 @@ const ApplicationRow = memo(function ApplicationRow({
 	);
 
 	const fade = stale && "opacity-55";
-	const initial = (
-		<IconTile aria-hidden="true" className={cn("shrink-0", fade)}>
-			{companyInitials(application.company)}
-		</IconTile>
-	);
+	// The primary lane's mark, the same at every stage; it names the lane for assistive tech and in a tooltip.
+	const mark = <LaneIcon lane={application.targetingPrimaryLane} size={32} className={cn(fade)} />;
 
 	const openButton = (
 		<button
@@ -572,7 +569,7 @@ const ApplicationRow = memo(function ApplicationRow({
 			>
 				<td className="py-2.5 ps-1">
 					<div className="flex items-center gap-3">
-						{initial}
+						{mark}
 						<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 							{openButton}
 							<TagChips tags={application.tags} onSelect={onTagSelect} className="ms-0" />
@@ -604,7 +601,7 @@ const ApplicationRow = memo(function ApplicationRow({
 			</td>
 			<td className="py-2 pe-2">
 				<div className="flex min-w-0 items-center gap-3">
-					{initial}
+					{mark}
 					<div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5">
 						<div className="col-start-1 row-span-2 min-w-0">{openButton}</div>
 						<TagChips

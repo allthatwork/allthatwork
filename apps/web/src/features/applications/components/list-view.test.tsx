@@ -341,3 +341,36 @@ it("ignores repeated, composing and modified row commands and follows changed so
 	fireEvent.keyDown(screen.getByRole("button", { name: /Beta/ }), { key: "f", repeat: true });
 	expect(mocks.logFollowUp).not.toHaveBeenCalled();
 });
+
+it("leads each row with its primary lane's mark, the same at every stage, and No lane for a secondary alone", () => {
+	const mark = (id: string) => {
+		const node = document.querySelector(`tr[data-application-id="${id}"] [data-lane-mark]`);
+		return {
+			mark: node?.getAttribute("data-lane-mark"),
+			name: node?.getAttribute("aria-label"),
+			role: node?.getAttribute("role"),
+		};
+	};
+	const agents = application({
+		id: "agents",
+		targetingPrimaryLane: "AI agents",
+		targetingSecondaryLane: "Platform + reliability",
+	});
+	const secondaryOnly = application({
+		id: "secondary",
+		role: "Platform Engineer",
+		targetingSecondaryLane: "AI agents",
+	});
+	const { container, update } = renderList([agents, secondaryOnly]);
+
+	expect(mark("agents")).toEqual({ mark: "nodes purple", name: "AI agents", role: "img" });
+	expect(container.querySelector('tr[data-application-id="agents"] [data-lane-mark]')?.getAttribute("title")).toBe(
+		"AI agents",
+	);
+	expect(mark("secondary")).toEqual({ mark: "none", name: "No lane", role: "img" });
+	// The company and role stay on the row.
+	expect(screen.getByRole("button", { name: /Senior Frontend Engineer/ }).textContent).toContain("Globex");
+
+	update([{ ...agents, status: "interview" }, secondaryOnly]);
+	expect(mark("agents")).toEqual({ mark: "nodes purple", name: "AI agents", role: "img" });
+});
