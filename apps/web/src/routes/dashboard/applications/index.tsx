@@ -495,6 +495,10 @@ function RouteComponent() {
 	const fill = shown === "board" && !empty && !(isError && !applications);
 	const withViews = !empty && !(isError && !applications);
 	const showViewsButton = withViews && shown !== "insights" && Boolean(viewsMenu);
+	const pinStrip =
+		showViewsButton && viewsMenu && applications && views?.some((item) => pins.pinned.includes(item.id))
+			? { ...viewsMenu, pinned: pins.pinned }
+			: null;
 	const {
 		labels: tabLabels,
 		rowRef,
@@ -676,7 +680,7 @@ function RouteComponent() {
 				/>
 			) : (
 				<>
-					{showViewsButton && viewsMenu && applications && <PinnedViews {...viewsMenu} pinned={pins.pinned} />}
+					{!phone && pinStrip && <PinnedViews {...pinStrip} className="-mb-2" />}
 					{(phone || shown !== "insights") && (
 						<div ref={toolbarRef} className="flex flex-wrap items-center gap-2">
 							{phone && viewTabs}
@@ -687,7 +691,9 @@ function RouteComponent() {
 							)}
 							{shown !== "insights" && (
 								<>
-									{phone && <span className="basis-full" />}
+									{/* On phones the tabs and Views lead the toolbar, so the pins follow them, above the search. */}
+									{phone &&
+										(pinStrip ? <PinnedViews {...pinStrip} className="basis-full" /> : <span className="basis-full" />)}
 									<FilterField
 										ref={searchRef}
 										label={t`Filter applications`}

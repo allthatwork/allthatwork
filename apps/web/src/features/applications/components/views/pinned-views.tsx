@@ -8,17 +8,20 @@ import { cn } from "@reactive-resume/utils/style";
 
 type PinnedViewsProps = Pick<ViewsMenuProps, "views" | "active" | "countOf" | "onPick"> & {
 	pinned: readonly string[];
+	className?: string;
 };
 
 /** All applications and the pinned views, in the order Manage views keeps, above the results. Nothing without pins. */
-export function PinnedViews({ views, pinned, active, countOf, onPick }: PinnedViewsProps) {
+export function PinnedViews({ views, pinned, active, countOf, onPick, className }: PinnedViewsProps) {
 	const shown = views.filter((view) => pinned.includes(view.id));
 	const activeRef = useRef<HTMLButtonElement>(null);
 	const activeId = active?.id ?? null;
 
-	// The chosen pin scrolls into sight when the strip is wider than the screen.
+	// The chosen pin scrolls into sight when the strip is wider than the screen, again once the web font has widened it.
 	useEffect(() => {
-		activeRef.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+		const reveal = () => activeRef.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+		reveal();
+		void document.fonts?.ready.then(reveal);
 	}, [activeId]);
 
 	if (shown.length === 0) return null;
@@ -33,18 +36,22 @@ export function PinnedViews({ views, pinned, active, countOf, onPick }: PinnedVi
 				aria-pressed={on}
 				onClick={() => !on && onPick(view)}
 				className={cn(
-					"inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset pointer-coarse:h-11",
+					"inline-flex min-h-9 max-w-[80%] shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-start text-sm/5 font-medium break-words transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset pointer-coarse:min-h-11",
 					on ? "bg-accent-soft text-accent-text" : "text-ink hover:bg-hover",
 				)}
 			>
-				{name}
-				<span className="font-mono text-xs tabular-nums">{countOf(view)}</span>
+				<span className="min-w-0">{name}</span>
+				<span className="shrink-0 font-mono text-xs tabular-nums">{countOf(view)}</span>
 			</button>
 		);
 	};
 
 	return (
-		<div role="group" aria-label={t`Pinned views`} className="-mb-2 flex max-w-full min-w-0 gap-1 overflow-x-auto">
+		<div
+			role="group"
+			aria-label={t`Pinned views`}
+			className={cn("flex max-w-full min-w-0 gap-1 overflow-x-auto", className)}
+		>
 			{chip(null, <Trans>All applications</Trans>)}
 			{shown.map((view) => chip(view, view.name))}
 		</div>
