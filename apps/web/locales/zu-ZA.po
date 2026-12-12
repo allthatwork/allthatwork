@@ -6040,6 +6040,10 @@ msgstr ""
 msgid "Closing {company} · {role}. "
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "Closing soon"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "CN/JP/KR"
@@ -14648,6 +14652,10 @@ msgstr ""
 msgid "No applications at this company yet."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "No applications need your attention."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "No applications yet"
 msgstr ""
@@ -18071,6 +18079,7 @@ msgid "Reads the job links you save, and searches for the coach, the assistant a
 msgstr ""
 
 #: src/features/applications/components/views/save-view-dialog.tsx
+#: src/features/career/today.tsx
 msgid "Ready to apply"
 msgstr ""
 
@@ -19106,6 +19115,7 @@ msgid "Resume options"
 msgstr ""
 
 #: src/features/applications/components/build-status.tsx
+#: src/features/career/today.tsx
 msgid "Resume package built"
 msgstr ""
 
@@ -21046,6 +21056,7 @@ msgstr ""
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show less"
