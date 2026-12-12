@@ -1,14 +1,27 @@
 import type { ApplicationView } from "@reactive-resume/schema/applications/views";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { orpc } from "@/libs/orpc/client";
 
 export const isNameTaken = (error: unknown) => error instanceof ORPCError && error.code === "CONFLICT";
+
+/** Calls `onRead` with each list the server sends for `queryKey`; the cache writes mutations make (`manual`) don't count. */
+export function onServerRead<T>(queryClient: QueryClient, queryKey: QueryKey, onRead: (data: T) => void) {
+	const hash = hashKey(queryKey);
+	return queryClient.getQueryCache().subscribe((event) => {
+		if (event.type !== "updated" || event.query.queryHash !== hash) return;
+		if (event.action.type === "success" && !event.action.manual) onRead(event.action.data as T);
+	});
+}
 
 export function useSavedViews() {
 	const queryClient = useQueryClient();
 	const listKey = orpc.applications.views.list.queryKey({});
 	const { data, isError } = useQuery(orpc.applications.views.list.queryOptions({}));
+	const [read, setRead] = useState<ApplicationView[]>();
+	useEffect(() => onServerRead(queryClient, orpc.applications.views.list.queryKey({}), setRead), [queryClient]);
 	const settled = { onSettled: () => queryClient.invalidateQueries({ queryKey: orpc.applications.views.key() }) };
 
 	const setList = (change: (views: ApplicationView[]) => ApplicationView[]) =>
@@ -57,6 +70,8 @@ export function useSavedViews() {
 
 	return {
 		views: data ?? (isError ? [] : undefined),
+		// The last full list the server sent since the page opened; never a cached copy or a mutation's local update.
+		loaded: read,
 		current: () => queryClient.getQueryData<ApplicationView[]>(listKey) ?? [],
 		create: create.mutateAsync,
 		update: update.mutateAsync,
