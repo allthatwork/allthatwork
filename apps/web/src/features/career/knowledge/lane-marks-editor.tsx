@@ -73,7 +73,17 @@ export function LaneMarksEditor({ lanes }: LaneMarksEditorProps) {
 					const mark: LaneMark = editing && saved.kind === "lane" ? { ...saved, ...editing.draft } : saved;
 					const panelId = `${id}-lane-${index}`;
 					return (
-						<div key={key} className="border-b border-line last:border-b-0">
+						// Escape cancels from the row as well as from inside the picker.
+						// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the key handler only catches Escape from the controls inside
+						<div
+							key={key}
+							onKeyDown={(event: KeyboardEvent) => {
+								if (!editing || event.key !== "Escape") return;
+								event.stopPropagation();
+								close(key);
+							}}
+							className="border-b border-line last:border-b-0"
+						>
 							<button
 								type="button"
 								ref={(node) => {
@@ -82,9 +92,11 @@ export function LaneMarksEditor({ lanes }: LaneMarksEditorProps) {
 								}}
 								aria-expanded={Boolean(editing)}
 								aria-controls={editing ? panelId : undefined}
-								onClick={() =>
-									setOpen(editing ? null : { key, draft: mark.kind === "lane" ? pick(mark) : defaultLaneChoice(lane) })
-								}
+								onClick={(event) => {
+									// Safari doesn't focus a clicked button; Escape needs focus inside the row.
+									event.currentTarget.focus();
+									setOpen(editing ? null : { key, draft: mark.kind === "lane" ? pick(mark) : defaultLaneChoice(lane) });
+								}}
 								className="group/row flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-md py-2 text-start outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
 							>
 								<LaneMarkTile mark={mark} size={32} decorative />
@@ -108,7 +120,6 @@ export function LaneMarksEditor({ lanes }: LaneMarksEditorProps) {
 									lane={lane}
 									draft={editing.draft}
 									onDraft={(draft) => setOpen({ key, draft })}
-									onCancel={() => close(key)}
 									onDone={() => {
 										save(lane, editing.draft);
 										close(key);
@@ -136,26 +147,18 @@ type LanePickerProps = {
 	lane: string;
 	draft: LaneMarkChoice;
 	onDraft: (draft: LaneMarkChoice) => void;
-	onCancel: () => void;
 	onDone: () => void;
 };
 
-function LanePicker({ id, lane, draft, onDraft, onCancel, onDone }: LanePickerProps) {
+function LanePicker({ id, lane, draft, onDraft, onDone }: LanePickerProps) {
 	const iconId = `${id}-icon`;
 	const colorId = `${id}-color`;
-	const onKeyDown = (event: KeyboardEvent) => {
-		if (event.key !== "Escape") return;
-		event.stopPropagation();
-		onCancel();
-	};
 
 	return (
-		// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape from any control inside cancels the picker
 		<div
 			id={id}
 			role="group"
 			aria-label={t`Icon and color for ${lane}`}
-			onKeyDown={onKeyDown}
 			className="mb-3 grid gap-3 rounded-lg bg-sunken p-4 sm:p-5"
 		>
 			<div className="grid gap-2">
@@ -201,10 +204,7 @@ function LanePicker({ id, lane, draft, onDraft, onCancel, onDone }: LanePickerPr
 							value={swatch}
 							aria-label={laneSwatchLabel(swatch)}
 							title={laneSwatchLabel(swatch)}
-							className={cn(
-								"size-8 cursor-pointer rounded-full ring-offset-2 ring-offset-sunken transition-shadow duration-quick outline-none focus-visible:ring-2 focus-visible:ring-accent data-checked:ring-2 data-checked:ring-ink",
-								LANE_SWATCH_CLASS[swatch],
-							)}
+							className={cn(optionRing, "size-8 cursor-pointer rounded-full", LANE_SWATCH_CLASS[swatch])}
 						/>
 					))}
 				</RadioGroup>

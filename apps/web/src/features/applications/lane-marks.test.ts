@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import {
 	defaultLaneChoice,
 	distinctSecondaryLane,
@@ -29,6 +29,14 @@ describe("resolveLaneMark", () => {
 			swatch: "purple",
 			custom: false,
 		});
+	});
+
+	it("keeps the named defaults whatever the browser's locale (Turkish lowercases I to a dotless ı)", () => {
+		const turkish = vi.spyOn(String.prototype, "toLocaleLowerCase").mockImplementation(function (this: string) {
+			return this.replaceAll("I", "ı").toLowerCase();
+		});
+		expect(resolveLaneMark("AI agents")).toMatchObject({ shape: "nodes", swatch: "purple" });
+		turkish.mockRestore();
 	});
 
 	it("gives an application without a primary lane the neutral mark", () => {
