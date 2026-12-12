@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { DEFAULT_APPLICATION_VIEW_FILTERS } from "@reactive-resume/schema/applications/views";
-import { PinnedViews } from "./pinned-views";
+import { PinnedViews, revealInRow } from "./pinned-views";
 
 beforeAll(() => {
 	i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -96,18 +96,16 @@ describe("PinnedViews", () => {
 		expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
 	});
 
-	it("scrolls the active pin into sight, so a long strip keeps it visible", () => {
-		const scrolled: string[] = [];
-		const original = HTMLElement.prototype.scrollIntoView;
-		HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
-			scrolled.push(this.textContent ?? "");
-		};
-		try {
-			strip({ active: follow });
-		} finally {
-			HTMLElement.prototype.scrollIntoView = original;
-		}
-		expect(scrolled[0]).toBe("Follow-ups0");
+	it("scrolls only the strip sideways to show the active pin", () => {
+		const element = (left: number, right: number, scrollLeft = 0) =>
+			({ scrollLeft, getBoundingClientRect: () => ({ left, right }) }) as unknown as HTMLElement;
+		const row = element(16, 374, 100);
+		revealInRow(row, element(300, 450));
+		expect(row.scrollLeft).toBe(176);
+		revealInRow(row, element(-40, 60));
+		expect(row.scrollLeft).toBe(120);
+		revealInRow(row, element(40, 200));
+		expect(row.scrollLeft).toBe(120);
 	});
 
 	it("leaves the active view alone when its chip is pressed again, so unsaved changes stay", () => {

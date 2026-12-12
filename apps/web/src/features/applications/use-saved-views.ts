@@ -8,7 +8,7 @@ export const isNameTaken = (error: unknown) => error instanceof ORPCError && err
 export function useSavedViews() {
 	const queryClient = useQueryClient();
 	const listKey = orpc.applications.views.list.queryKey({});
-	const { data, isError } = useQuery(orpc.applications.views.list.queryOptions({}));
+	const { data, isError, isFetchedAfterMount } = useQuery(orpc.applications.views.list.queryOptions({}));
 	const settled = { onSettled: () => queryClient.invalidateQueries({ queryKey: orpc.applications.views.key() }) };
 
 	const setList = (change: (views: ApplicationView[]) => ApplicationView[]) =>
@@ -57,8 +57,8 @@ export function useSavedViews() {
 
 	return {
 		views: data ?? (isError ? [] : undefined),
-		// The list as the server last returned it; absent while loading or when no read has succeeded.
-		loaded: data,
+		// The list once read since the page opened (a cached copy may be minutes old); absent while loading or after an error.
+		loaded: isFetchedAfterMount && !isError ? data : undefined,
 		current: () => queryClient.getQueryData<ApplicationView[]>(listKey) ?? [],
 		create: create.mutateAsync,
 		update: update.mutateAsync,

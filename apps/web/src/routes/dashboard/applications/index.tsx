@@ -428,6 +428,7 @@ function RouteComponent() {
 
 	const deleteView = async (view: ApplicationView) => {
 		const index = (views ?? []).findIndex((item) => item.id === view.id);
+		const wasPinned = pins.pinned.includes(view.id);
 		try {
 			await savedViews.remove({ id: view.id });
 		} catch {
@@ -443,6 +444,7 @@ function RouteComponent() {
 					layout: view.layout,
 					isDefault: view.isDefault,
 				});
+				if (wasPinned) pins.toggle(again.id);
 				const ids = savedViews.current().flatMap((item) => (item.id === again.id ? [] : [item.id]));
 				ids.splice(index < 0 ? ids.length : index, 0, again.id);
 				await savedViews.reorder({ ids });
