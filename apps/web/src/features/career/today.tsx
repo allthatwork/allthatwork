@@ -604,13 +604,18 @@ type ClosingTask = ReturnType<typeof quietTasks<ApplicationSummary>>["closing"][
 type QuietTasksProps = {
 	closing: ClosingTask[];
 	ready: ApplicationSummary[];
-	/** With neither group, the caught-up block offers the read schedule results back. */
+	/** Read schedule results to offer back, with or without task groups: a quiet day hides Needs you, which offered them. */
 	readCount: number;
 	onShowRead: () => void;
 };
 
 /** What a quiet day can still move forward: postings about to close, then resume packages built and not sent. */
 function QuietTasks({ closing, ready, readCount, onShowRead }: QuietTasksProps) {
+	const showRead = readCount > 0 && (
+		<Button variant="ghost" className="-ms-2.5 mt-2" onClick={onShowRead}>
+			<Trans>Show {i18n.number(readCount)} read</Trans>
+		</Button>
+	);
 	if (closing.length === 0 && ready.length === 0)
 		return (
 			<section aria-labelledby="up-to-date">
@@ -620,11 +625,7 @@ function QuietTasks({ closing, ready, readCount, onShowRead }: QuietTasksProps) 
 				<p className="pt-1 text-[13px]/[18px] text-ink-3">
 					<Trans>No applications need your attention.</Trans>
 				</p>
-				{readCount > 0 && (
-					<Button variant="ghost" className="-ms-2.5 mt-2" onClick={onShowRead}>
-						<Trans>Show {i18n.number(readCount)} read</Trans>
-					</Button>
-				)}
+				{showRead}
 			</section>
 		);
 	return (
@@ -647,6 +648,7 @@ function QuietTasks({ closing, ready, readCount, onShowRead }: QuietTasksProps) 
 					<Trans>Ready to apply</Trans>
 				</TaskGroup>
 			)}
+			{showRead}
 		</>
 	);
 }
