@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "ಎಲ್ಲಾ ಅರ್ಜಿಗಳು"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "ನಿಮ್ಮ ಕಥೆಗಳನ್ನು ಆರಿಸಲಾಗುತ�
 msgid "Picture"
 msgstr "ಚಿತ್ರ"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "ಸ್ಥಳ ಹೇಳಲಾಗಿಲ್ಲ"
@@ -23428,6 +23445,10 @@ msgstr "ಈ ಬ್ರೌಸರ್ ಧ್ವನಿ-ಬರವಣಿಗೆಯನ್
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "ಈ ಬ್ರೌಸರ್ ಚೇತರಿಸಿಕೊಳ್ಳುವ ನಕಲನ್ನು ಹೊಂದಿರಲಿಲ್ಲ. ಹೊರಟುಹೋಗುವ ಮೊದಲು ಉಳಿಸುವಿಕೆ ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "ಇದು ಈ ವಿಳಾಸ ನಿಮ್ಮದೇ ಎಂದು ದೃಢೀಕರಿಸುತ್ತದೆ, ಇದರಿಂದ ನಿಮ್ಮ ಖಾತೆ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತದೆ."
@@ -24607,6 +24628,14 @@ msgstr "ಹೆಸರಿಲ್ಲದ ಕೀ"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "ಹೆಸರಿಡದ ಪಾಸ್‌ಕೀ"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "բոլոր դիմումները"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "Ընտրելով ձեր պատմությունները"
 msgid "Picture"
 msgstr "Նկար"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "Տեղը նշված չէ"
@@ -23428,6 +23445,10 @@ msgstr "Այս դիտարկիչը չի կարող թելադրել, և ձեր AI
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "Այս դիտարկիչը չի կարող վերականգնել վերականգնման պատճենը: Նախքան մեկնելը սպասեք պահման ավարտին:"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Սա հաստատում է, որ հասցեն պատկանում է ձեզ, ինչը պաշտպանում է ձեր հաշիվը:"
@@ -24607,6 +24628,14 @@ msgstr "անանուն բանալի"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "Անանուն passkey"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

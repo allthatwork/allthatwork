@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "tất cả hồ sơ ứng tuyển"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "Đang chọn câu chuyện của bạn"
 msgid "Picture"
 msgstr "Hình ảnh"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "Không nêu địa điểm"
@@ -23428,6 +23445,10 @@ msgstr "Trình duyệt này không hỗ trợ đọc chính tả, và không k�
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "Trình duyệt này không thể giữ bản sao khôi phục. Hãy đợi lưu xong trước khi rời đi."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Điều này xác nhận địa chỉ thuộc về bạn, giúp giữ an toàn cho tài khoản của bạn."
@@ -24607,6 +24628,14 @@ msgstr "khóa không có tên"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "Khóa truy cập không có tên"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

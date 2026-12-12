@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "totes les candidatures"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "Triant les vostres històries"
 msgid "Picture"
 msgstr "Fotografia"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "Lloc no indicat"
@@ -23428,6 +23445,10 @@ msgstr "Aquest navegador no pot prendre dictat i cap de les teves connexions d'I
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "Aquest navegador no ha pogut conservar una còpia de recuperació. Espera que la desada acabi abans de sortir."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Això confirma que l'adreça és teva, cosa que manté el teu compte segur."
@@ -24607,6 +24628,14 @@ msgstr "clau sense nom"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "Clau d'accés sense nom"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

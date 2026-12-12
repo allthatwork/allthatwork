@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "എല്ലാ അപേക്ഷകളും"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "നിങ്ങളുടെ കഥകൾ തിരഞ്ഞെടുക�
 msgid "Picture"
 msgstr "ചിത്രം"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "സ്ഥലം പറഞ്ഞിട്ടില്ല"
@@ -23428,6 +23445,10 @@ msgstr "ഈ ബ്രൗസറിന് ഡിക്റ്റേഷൻ എടു
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "ഈ ബ്രൗസറിന് ഒരു റിക്കവറി കോപ്പി സൂക്ഷിക്കാനായില്ല. പുറത്തുപോകും മുമ്പ് സേവ് പൂർത്തിയാകാൻ കാത്തിരിക്കുക."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "ഇത് ഈ വിലാസം നിങ്ങളുടേതാണെന്ന് ഉറപ്പാക്കുന്നു; അത് നിങ്ങളുടെ അക്കൗൺ്റ്റ് സുരക്ഷിതമാക്കുന്നു."
@@ -24607,6 +24628,14 @@ msgstr "പേരില്ലാത്ത കീ"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "പേരില്ലാത്ത പാസ്‌കീ"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

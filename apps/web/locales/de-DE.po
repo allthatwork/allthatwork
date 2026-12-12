@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "alle Bewerbungen"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "Ihre Geschichten werden ausgewählt"
 msgid "Picture"
 msgstr "Bild"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "Ort nicht angegeben"
@@ -23428,6 +23445,10 @@ msgstr "Dieser Browser kann Diktate nicht aufnehmen, und keine Ihrer KI-Verbindu
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "Dieser Browser konnte keine Wiederherstellungskopie speichern. Warte, bis das Speichern abgeschlossen ist, bevor du die Seite verlässt."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Dies bestätigt, dass die Adresse Ihnen gehört, und hält Ihr Konto sicher."
@@ -24607,6 +24628,14 @@ msgstr "unbenannter Schlüssel"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "Unbenannter Passkey"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

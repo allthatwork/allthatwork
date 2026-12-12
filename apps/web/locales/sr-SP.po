@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "све пријаве"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "Бирање ваших прича"
 msgid "Picture"
 msgstr "Слика"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "Место није наведено"
@@ -23428,6 +23445,10 @@ msgstr "Овај прегледач не подржава диктирање, а
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "Овај прегледач није могао да сачува копију за опоравак. Сачекајте да се чување заврши пре изласка."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Ово потврђује да адреса припада вама, чиме се чува безбедност вашег налога."
@@ -24607,6 +24628,14 @@ msgstr "неименовани кључ"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "Неименовани кључ за приступ"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

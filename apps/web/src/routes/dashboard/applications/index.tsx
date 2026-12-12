@@ -7,7 +7,7 @@ import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import z from "zod";
 import { DEFAULT_APPLICATION_SORT } from "@reactive-resume/schema/applications/filters";
@@ -50,6 +50,7 @@ import { ApplicationInsights, InsightsSkeleton } from "@/features/applications/c
 import { ApplicationList } from "@/features/applications/components/list-view";
 import { PhoneSortButton, SortButton } from "@/features/applications/components/sort-button";
 import { ManageViewsSheet } from "@/features/applications/components/views/manage-views-sheet";
+import { PinnedViews } from "@/features/applications/components/views/pinned-views";
 import { SaveViewDialog } from "@/features/applications/components/views/save-view-dialog";
 import { ViewsButton } from "@/features/applications/components/views/views-button";
 import { clearAll, matchesFilters, mergeSnapshot, sameFilters, withHeld } from "@/features/applications/filter";
@@ -69,6 +70,7 @@ import {
 import { filtersOfView, isViewEdited, viewFiltersOf } from "@/features/applications/saved-views";
 import { applicationLanesQueryOptions, useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { resizeColumnChange, useApplicationsLayout } from "@/features/applications/use-applications-layout";
+import { usePinnedViews } from "@/features/applications/use-pinned-views";
 import { useRememberedFilters } from "@/features/applications/use-remembered-filters";
 import { isNameTaken, useSavedViews } from "@/features/applications/use-saved-views";
 import { useTabLabels } from "@/features/applications/use-tab-labels";
@@ -132,6 +134,8 @@ function RouteComponent() {
 	const { layout, update: updateLayout } = useApplicationsLayout();
 	const savedViews = useSavedViews();
 	const views = savedViews.views;
+	const { session } = useRouteContext({ from: "/dashboard" });
+	const pins = usePinnedViews(session.user.id, savedViews.loaded);
 	const { viewId, viewColumns, setTabView } = useRememberedFilters({
 		search,
 		views,
@@ -424,6 +428,7 @@ function RouteComponent() {
 
 	const deleteView = async (view: ApplicationView) => {
 		const index = (views ?? []).findIndex((item) => item.id === view.id);
+		const wasPinned = pins.pinned.includes(view.id);
 		try {
 			await savedViews.remove({ id: view.id });
 		} catch {
@@ -439,6 +444,7 @@ function RouteComponent() {
 					layout: view.layout,
 					isDefault: view.isDefault,
 				});
+				if (wasPinned) pins.toggle(again.id);
 				const ids = savedViews.current().flatMap((item) => (item.id === again.id ? [] : [item.id]));
 				ids.splice(index < 0 ? ids.length : index, 0, again.id);
 				await savedViews.reorder({ ids });
@@ -491,6 +497,10 @@ function RouteComponent() {
 	const fill = shown === "board" && !empty && !(isError && !applications);
 	const withViews = !empty && !(isError && !applications);
 	const showViewsButton = withViews && shown !== "insights" && Boolean(viewsMenu);
+	const pinStrip =
+		showViewsButton && viewsMenu && applications && views?.some((item) => pins.pinned.includes(item.id))
+			? { ...viewsMenu, pinned: pins.pinned }
+			: null;
 	const {
 		labels: tabLabels,
 		rowRef,
@@ -672,6 +682,7 @@ function RouteComponent() {
 				/>
 			) : (
 				<>
+					{!phone && pinStrip && <PinnedViews {...pinStrip} className="-mb-2" />}
 					{(phone || shown !== "insights") && (
 						<div ref={toolbarRef} className="flex flex-wrap items-center gap-2">
 							{phone && viewTabs}
@@ -682,7 +693,9 @@ function RouteComponent() {
 							)}
 							{shown !== "insights" && (
 								<>
-									{phone && <span className="basis-full" />}
+									{/* On phones the tabs and Views lead the toolbar, so the pins follow them, above the search. */}
+									{phone &&
+										(pinStrip ? <PinnedViews {...pinStrip} className="basis-full" /> : <span className="basis-full" />)}
 									<FilterField
 										ref={searchRef}
 										label={t`Filter applications`}
@@ -813,6 +826,9 @@ function RouteComponent() {
 				onRename={renameView}
 				onToggleDefault={(view) => void savedViews.update({ id: view.id, isDefault: !view.isDefault }).catch(failed)}
 				onDelete={(view) => void deleteView(view)}
+				pinned={pins.pinned}
+				pinsUnsaved={pins.unsaved}
+				onTogglePin={(view) => pins.toggle(view.id)}
 			/>
 			<HotkeysProvider
 				scope={overlayScope}

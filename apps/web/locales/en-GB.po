@@ -3665,6 +3665,7 @@ msgstr "All AI requests"
 msgid "all applications"
 msgstr "all applications"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "Picking your stories"
 msgid "Picture"
 msgstr "Picture"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr "Pin"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr "Pin {name}"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr "Pin a view on this device to keep it above the results."
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr "Pinned views"
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "Place not stated"
@@ -23428,6 +23445,10 @@ msgstr "This browser can't take dictation, and none of your AI connections can t
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr "This browser couldn't save your pins, so they last until you leave the page."
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "This confirms the address belongs to you, which keeps your account secure."
@@ -24607,6 +24628,14 @@ msgstr "unnamed key"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "Unnamed passkey"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr "Unpin"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr "Unpin {name}"
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."
