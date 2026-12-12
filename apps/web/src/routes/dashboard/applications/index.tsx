@@ -47,6 +47,7 @@ import { FilterBar } from "@/features/applications/components/filters/filter-bar
 import { PhoneFilters } from "@/features/applications/components/filters/filter-sheet";
 import { ImportApplicationsSheet } from "@/features/applications/components/import-applications-sheet";
 import { ApplicationInsights, InsightsSkeleton } from "@/features/applications/components/insights-view";
+import { LaneShortcuts } from "@/features/applications/components/lane-shortcuts";
 import { ApplicationList } from "@/features/applications/components/list-view";
 import { PhoneSortButton, SortButton } from "@/features/applications/components/sort-button";
 import { ManageViewsSheet } from "@/features/applications/components/views/manage-views-sheet";
@@ -725,6 +726,8 @@ function RouteComponent() {
 							)}
 						</div>
 					)}
+
+					{shown === "list" && !isPending && <LaneShortcuts {...filterProps} />}
 
 					{isPending ? (
 						<ViewSkeleton view={shown} />

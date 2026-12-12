@@ -1,6 +1,6 @@
 {
 	"apps/web/src/features/applications/components/application-actions-menu.tsx": 1,
-	"apps/web/src/features/applications/components/application-detail-sheet.tsx": 4,
+	"apps/web/src/features/applications/components/application-detail-sheet.tsx": 3,
 	"apps/web/src/features/applications/components/calendar-view.tsx": 2,
 	"apps/web/src/features/applications/components/detail/contacts.tsx": 1,
 	"apps/web/src/features/applications/components/insights-view.tsx": 1,

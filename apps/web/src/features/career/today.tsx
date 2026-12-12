@@ -38,7 +38,7 @@ import { DateColumn, IconTile, List, ListRow, rowLinkClassName } from "@/compone
 import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { interviewCalendarAction } from "@/features/applications/calendar";
-import { companyInitials } from "@/features/applications/components/list-view";
+import { LaneIcon } from "@/features/applications/components/lane-icon";
 import { closingTitle, interviewStepTitle } from "@/features/applications/next-step";
 import { applicationsListQueryOptions, savedOffersQueryOptions } from "@/features/applications/queries";
 import { useApplicationActions } from "@/features/applications/use-application-actions";
@@ -361,9 +361,8 @@ function NextUp({ next, now }: NextUpProps) {
 				<Trans>Next up</Trans>
 			</SectionHeading>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-2">
-				<IconTile aria-hidden="true" className="size-12 text-base">
-					{companyInitials(application.company)}
-				</IconTile>
+				{/* The primary lane's mark, as at the head of the application's details. */}
+				<LaneIcon lane={application.targetingPrimaryLane} size={44} />
 				<div className="flex min-w-[10em] flex-1 flex-col gap-0.5">
 					<span className="text-[17px]/[24px] font-semibold [overflow-wrap:anywhere]">
 						{isolate(application.company)}
@@ -483,8 +482,8 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 				<List>
 					{attention.map(({ application, step }) => {
 						const { title, subtitle } = line(application, step, compact);
-						// The application's mark: its initials, as in Applications.
-						const leading = <IconTile aria-hidden="true">{companyInitials(application.company)}</IconTile>;
+						// The primary lane's mark, as in the Applications List.
+						const leading = <LaneIcon lane={application.targetingPrimaryLane} size={32} />;
 						if (step.kind === "offer" || step.kind === "closing" || compact || phone)
 							return (
 								<ListRow
@@ -516,11 +515,12 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 									<Link
 										to="/dashboard/applications/$applicationId/{-$tab}"
 										params={{ applicationId: application.id, tab: "messages" }}
-										className={cn("truncate t-row-title", rowLinkClassName)}
+										className={cn("t-row-title [overflow-wrap:anywhere]", rowLinkClassName)}
 									>
 										{title}
 									</Link>
-									<span className="truncate text-[13px]/[18px] text-ink-3">{subtitle}</span>
+									{/* Long company names wrap beside the mark instead of being cut. */}
+									<span className="text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-3">{subtitle}</span>
 								</span>
 								<HoverActions>
 									<Button
@@ -1258,13 +1258,19 @@ function ComingUp({ now, omit }: ComingUpProps) {
 								key={event.key}
 								// calm: request to lead — DateColumn draws the day over the label; the boards put the weekday on top.
 								leading={
-									<DateColumn
-										day={format(event.at, { day: "numeric" })}
-										label={format(event.at, { weekday: "short" })}
-									/>
+									// The date, then the application's primary lane mark, as on its other rows.
+									<span className="flex shrink-0 items-center gap-2.5">
+										<DateColumn
+											day={format(event.at, { day: "numeric" })}
+											label={format(event.at, { weekday: "short" })}
+										/>
+										<LaneIcon lane={event.application.targetingPrimaryLane} size={32} />
+									</span>
 								}
 								title={isolate(event.application.company)}
 								subtitle={subtitle}
+								// The aside is narrow: the step and its time wrap rather than being cut.
+								wrap
 								render={
 									event.kind === "offer" ? (
 										<Link to="/dashboard/career/offers" />

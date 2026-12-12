@@ -20,6 +20,7 @@ import { CareerLoadError, CareerLoading } from "../load-state";
 import { RoleSuggestions } from "../role-suggestions";
 import { useCareerTime, useNow } from "../shared";
 import { KnowledgeFrame } from "./frame";
+import { LaneMarksEditor } from "./lane-marks-editor";
 import {
 	chipFieldClassName,
 	fieldChipClassName,
@@ -29,6 +30,7 @@ import {
 import { List, ListRow } from "@/components/calm/list-row";
 import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
+import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { getAccountGeneration } from "@/libs/auth/clear-account-data";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
@@ -96,6 +98,8 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 	);
 	const { value: draft, setValue: setDraft } = kept;
 	const [saved, setSaved] = useState(initial);
+	// For the lane marks' preview: two of the account's applications as Applications draws them.
+	const applications = useQuery(applicationsListQueryOptions());
 	const generation = useRef(getAccountGeneration());
 	const saves = useRef<Promise<unknown>>(Promise.resolve());
 	const [status, setStatus] = useState<{ saving: boolean; failed: boolean; at: number | null }>({
@@ -281,6 +285,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 									secondary lane are picked from these.
 								</Trans>
 							</p>
+							<LaneMarksEditor lanes={saved.lanes} applications={applications.data} />
 						</div>
 						<div className="grid gap-1.5">
 							<Label htmlFor={`${id}-priorities`}>
