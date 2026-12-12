@@ -88,7 +88,7 @@ beforeEach(() => {
 	sessionStorage.clear();
 	setAccountScope("alice");
 	scrollY = 0;
-	window.history.replaceState({ __TSR_key: "entry-1" }, "");
+	window.history.replaceState({ __TSR_key: "entry-1" }, "", "/dashboard/applications");
 	vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
 	vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
 	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
@@ -112,20 +112,20 @@ const ids = Array.from({ length: 20 }, (_, index) => `job${index}`);
 
 /** Leave the page from row 12, scrolled so it sits 300px from the top, with group Saved folded. */
 function leaveFrom(selectedId: string | null, entry = "entry-1") {
-	window.history.replaceState({ __TSR_key: entry }, "");
+	window.history.replaceState({ __TSR_key: entry }, "", "/dashboard/applications");
 	scrollY = 900;
 	const page = render(<Harness ids={ids} selectedId={selectedId} />);
 	page.container.querySelector("#applications-group-saved")?.setAttribute("aria-expanded", "false");
 	if (!selectedId) page.getByText("job12").focus();
 	page.unmount();
-	window.history.replaceState({ __TSR_key: "elsewhere" }, "");
+	window.history.replaceState({ __TSR_key: "elsewhere" }, "", "/dashboard/applications");
 	scrollY = 0;
 }
 
 describe("useReturnPlace", () => {
 	it("Back brings the row under review to its old offset by id after a reorder, focused, without opening it", async () => {
 		leaveFrom(null);
-		window.history.replaceState({ __TSR_key: "entry-1" }, "");
+		window.history.replaceState({ __TSR_key: "entry-1" }, "", "/dashboard/applications");
 		const reordered = ["job12", ...ids.filter((id) => id !== "job12")];
 		const onReopen = vi.fn();
 		const landed = vi.fn();
@@ -228,8 +228,19 @@ describe("useReturnPlace", () => {
 		expect(document.activeElement).toBe(page.getByText("job13"));
 	});
 
+	it("Back that renders the page once more under the next address still keeps the place under its own entry", async () => {
+		window.history.replaceState({ __TSR_key: "entry-1" }, "", "/dashboard/applications");
+		const page = render(<Harness ids={ids} selectedId="job12" />);
+		page.rerender(<Harness ids={ids} selectedId={null} />);
+		window.history.replaceState({ __TSR_key: "today" }, "", "/dashboard");
+		page.rerender(<Harness ids={ids} selectedId={null} />);
+		page.unmount();
+		expect(sessionStorage.getItem("applications-return:entry:today")).toBeNull();
+		expect(JSON.parse(sessionStorage.getItem("applications-return:entry:entry-1") ?? "{}").detail).toBe(false);
+	});
+
 	it("keeps nothing when the page goes because the account signed out", async () => {
-		window.history.replaceState({ __TSR_key: "entry-1" }, "");
+		window.history.replaceState({ __TSR_key: "entry-1" }, "", "/dashboard/applications");
 		const page = render(<Harness ids={ids} selectedId="job12" />);
 		invalidateAccountScope();
 		page.unmount();

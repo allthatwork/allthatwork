@@ -20,6 +20,7 @@ const historyKey = (): string | null => {
 };
 
 const GROUP_PREFIX = "applications-group-";
+const PAGE_PATH = /^\/dashboard\/applications\/?$/;
 
 const shownRows = (collection: HTMLElement | null) =>
 	Array.from(collection?.querySelectorAll<HTMLElement>("[data-application-id]") ?? []).filter(
@@ -96,6 +97,8 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 		selectedId: string | null;
 	}>(null);
 	useLayoutEffect(() => {
+		// Back and Forward can render this page once more under the next page's address before it goes.
+		if (!PAGE_PATH.test(window.location.pathname)) return;
 		leaving.current = { key: historyKey(), view, signature, selectedId: options.selectedId };
 	});
 	const leave = useEffectEvent(() => {
