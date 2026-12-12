@@ -94,15 +94,17 @@ export function parseLaneMarks(raw: string | null): LaneMarkMap {
 	if (typeof parsed !== "object" || parsed === null) return {};
 	const { v, marks } = parsed as { v?: unknown; marks?: unknown };
 	if (v !== LANE_MARKS_VERSION || typeof marks !== "object" || marks === null || Array.isArray(marks)) return {};
-	const result: Record<string, LaneMarkChoice> = {};
+	// Collected as entries, not assigned: `result[key] = ...` with a lane named __proto__ would set the prototype and
+	// lose the choice. Object.fromEntries keeps every lane name as an own key.
+	const entries: [string, LaneMarkChoice][] = [];
 	for (const [key, value] of Object.entries(marks)) {
-		if (Object.keys(result).length >= LANE_MARKS_MAX) break;
+		if (entries.length >= LANE_MARKS_MAX) break;
 		if (!key || key.length > LANE_KEY_MAX || key !== laneKey(key)) continue;
 		if (typeof value !== "object" || value === null) continue;
 		const { shape, swatch } = value as { shape?: unknown; swatch?: unknown };
-		if (isShape(shape) && isSwatch(swatch)) result[key] = { shape, swatch };
+		if (isShape(shape) && isSwatch(swatch)) entries.push([key, { shape, swatch }]);
 	}
-	return result;
+	return Object.fromEntries(entries);
 }
 
 export const serializeLaneMarks = (marks: LaneMarkMap) => JSON.stringify({ v: LANE_MARKS_VERSION, marks });

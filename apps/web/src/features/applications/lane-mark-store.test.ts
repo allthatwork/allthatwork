@@ -34,6 +34,13 @@ describe("lane marks on this device", () => {
 		});
 	});
 
+	it("reads back a lane named __proto__ after a reload", () => {
+		expect(saveLaneChoice("account-a", "__proto__", { shape: "bookmark", swatch: "orange" })).toBe(true);
+		forgetLaneMarks();
+		expect(readLaneMarks("account-a").marks).toEqual({ ["__proto__"]: { shape: "bookmark", swatch: "orange" } });
+		expect(Object.hasOwn(readLaneMarks("account-a").marks, "__proto__")).toBe(true);
+	});
+
 	it("falls back to the defaults when storage can't be read", () => {
 		saveLaneChoice("account-a", "AI agents", { shape: "peaks", swatch: "rose" });
 		forgetLaneMarks();

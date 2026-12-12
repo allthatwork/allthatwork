@@ -37,6 +37,7 @@ import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
 import { interviewCalendarAction } from "@/features/applications/calendar";
+import { LaneIcon } from "@/features/applications/components/lane-icon";
 import { closingTitle, interviewStepTitle } from "@/features/applications/next-step";
 import { applicationsListQueryOptions, savedOffersQueryOptions } from "@/features/applications/queries";
 import { useApplicationActions } from "@/features/applications/use-application-actions";
@@ -387,7 +388,13 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 				<List>
 					{attention.map(({ application, step }) => {
 						const { title, subtitle } = line(application, step, compact);
-						const leading = <StageDot status={application.status}>{null}</StageDot>;
+						// The stage dot, then the primary lane's mark: two separate signals, as on the List.
+						const leading = (
+							<span className="flex shrink-0 items-center gap-2.5">
+								<StageDot status={application.status}>{null}</StageDot>
+								<LaneIcon lane={application.targetingPrimaryLane} size={32} />
+							</span>
+						);
 						if (step.kind === "offer" || step.kind === "closing" || compact || phone)
 							return (
 								<ListRow
