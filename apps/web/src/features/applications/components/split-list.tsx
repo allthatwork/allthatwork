@@ -56,6 +56,7 @@ type SplitListProps = {
  */
 export function SplitList({ applications, selectedId, characterShortcuts, onPick }: SplitListProps) {
 	const buttons = useRef(new Map<string, HTMLButtonElement>());
+	const triage = useRowTriage();
 
 	// The selected row stays in view as selection moves, without moving focus.
 	useEffect(() => {
@@ -78,6 +79,7 @@ export function SplitList({ applications, selectedId, characterShortcuts, onPick
 					application={application}
 					selected={application.id === selectedId}
 					characterShortcuts={characterShortcuts}
+					triage={triage}
 					buttonRef={(node) => {
 						if (node) buttons.current.set(application.id, node);
 						else buttons.current.delete(application.id);
@@ -94,18 +96,18 @@ type SplitRowProps = {
 	application: ApplicationSummary;
 	selected: boolean;
 	characterShortcuts: boolean;
+	triage: ReturnType<typeof useRowTriage>;
 	buttonRef: (node: HTMLButtonElement | null) => void;
 	onStep: (direction: number) => void;
 	onPick: (how: SplitPick) => void;
 };
 
-function SplitRow({ application, selected, characterShortcuts, buttonRef, onStep, onPick }: SplitRowProps) {
+function SplitRow({ application, selected, characterShortcuts, triage, buttonRef, onStep, onPick }: SplitRowProps) {
 	const { i18n } = useLingui();
 	const { timeZone } = useCareerTime();
 	const noReplyDays = useNoReplyDays();
 	const { lanes } = useApplicationLanes();
 	const hints = useOfferHints(application.status === "offer");
-	const triage = useRowTriage();
 	const ref = useRef<HTMLButtonElement>(null);
 	useRowKeys(
 		ref,

@@ -66,7 +66,8 @@ export function SplitFrame({
 	});
 	useLayoutEffect(() => {
 		const frame = ref.current;
-		const page = frame?.parentElement;
+		// The page's main region: it changes size with the window, the navigation and anything shown above the frame.
+		const page = frame?.closest("main") ?? frame?.parentElement;
 		if (!frame || !page) return;
 		const measure = () => {
 			const top = frame.getBoundingClientRect().top + window.scrollY;

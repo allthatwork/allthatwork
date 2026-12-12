@@ -71,6 +71,7 @@ import {
 import { filtersOfView, isViewEdited, viewFiltersOf } from "@/features/applications/saved-views";
 import { applicationLanesQueryOptions, useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { resizeColumnChange, useApplicationsLayout } from "@/features/applications/use-applications-layout";
+import { useOpenApplication } from "@/features/applications/use-open-application";
 import { useRememberedFilters } from "@/features/applications/use-remembered-filters";
 import { isNameTaken, useSavedViews } from "@/features/applications/use-saved-views";
 import { useTabLabels } from "@/features/applications/use-tab-labels";
@@ -175,7 +176,6 @@ function RouteComponent() {
 	const lanes = useApplicationLanes();
 	const [editing, setEditing] = useState<Application | null>(null);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
-	const [splitRequest, setSplitRequest] = useState<{ id: string } | null>(null);
 	// Views animate in only after a switch, never on the page's first render.
 	const [viewSwitched, setViewSwitched] = useState(false);
 	const [savingView, setSavingView] = useState(false);
@@ -464,11 +464,11 @@ function RouteComponent() {
 	const shown: View = phone && view === "board" ? "list" : view;
 	const split = shown === "list" && listLayout === "split";
 	useMarkSplitScreen(split);
-	// A role the Split list shows opens beside it; anything else (filtered out, or on another view) in the sheet.
-	const openById = (id: string) => {
-		if (split && visible.some((application) => application.id === id)) setSplitRequest({ id });
-		else setSelectedId(id);
-	};
+	const {
+		request: splitRequest,
+		open: openById,
+		openWhenListed,
+	} = useOpenApplication({ split, visible, applications, openSheet: setSelectedId });
 	const openRequested = useEffectEvent((id: string) => openById(id));
 	useEffect(() => {
 		if (!applicationId || !applications) return;
@@ -881,7 +881,7 @@ function RouteComponent() {
 						setAdding(open);
 						if (!open) setCapture(null);
 					}}
-					onAdded={openById}
+					onAdded={openWhenListed}
 				/>
 				<ApplicationFormSheet
 					open={Boolean(editing)}

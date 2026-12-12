@@ -267,7 +267,13 @@ describe("the Split row's next step", () => {
 	const line = (source: Source, timeZone = "UTC", now = NOW) =>
 		describeNextStepBrief(
 			getNextStep(source, now, timeZone),
-			{ status: source.status, closedReason: null, createdAt: day(-4), appliedAt: day(-4), activity: source.activity },
+			{
+				status: source.status,
+				closedReason: null,
+				createdAt: day(-4),
+				appliedAt: day(-4),
+				activity: [...source.activity],
+			},
 			"en-US",
 			timeZone,
 			now,
