@@ -1,4 +1,5 @@
 import type { Application, ApplicationSummary } from "../types";
+import type { DetailSection } from "./application-detail-sheet";
 import type { SplitPick } from "./split-list";
 import type { ApplicationSort } from "@reactive-resume/schema/applications/filters";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -7,30 +8,44 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
-import { ApplicationDetailPanel } from "./application-detail-sheet";
+import { ApplicationDetailPanel, DETAIL_SECTIONS } from "./application-detail-sheet";
 import { nextSelection, SplitList, splitOrder } from "./split-list";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
+import { getAccountId } from "@/libs/auth/account-scope";
 import { readPreference, writePreference } from "@/libs/device-preference";
 
-/** The selected role, whether it was open (phones), and where the list was scrolled when it opened. */
-type Remembered = { id: string | null; open: boolean; top: number };
+/**
+ * The selected role, whether it was open (phones), where the page was scrolled when it opened (phones), the section
+ * open in its details, and where the list pane was scrolled (both panes showing). Ids and offsets only.
+ */
+type Remembered = { id: string | null; open: boolean; top: number; section: DetailSection; listTop: number };
 
 const tabKey = (accountId: string) => `applications-split:${accountId}`;
 
+const FRESH: Remembered = { id: null, open: false, top: 0, section: "activity", listTop: 0 };
+const offset = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0);
+
 function readRemembered(accountId: string): Remembered {
 	try {
-		const value = JSON.parse(
-			readPreference(tabKey(accountId), "sessionStorage") ?? "null",
-		) as Partial<Remembered> | null;
+		const value = JSON.parse(readPreference(tabKey(accountId), "sessionStorage") ?? "null") as Partial<
+			Record<keyof Remembered, unknown>
+		> | null;
+		const id = typeof value?.id === "string" ? value.id : null;
 		return {
-			id: typeof value?.id === "string" ? value.id : null,
+			id,
 			open: value?.open === true,
-			top: typeof value?.top === "number" && value.top >= 0 ? value.top : 0,
+			top: offset(value?.top),
+			// A section belongs to its role: without one, a remembered section means nothing.
+			section:
+				id && (DETAIL_SECTIONS as readonly unknown[]).includes(value?.section)
+					? (value?.section as DetailSection)
+					: "activity",
+			listTop: offset(value?.listTop),
 		};
 	} catch {
-		return { id: null, open: false, top: 0 };
+		return FRESH;
 	}
 }
 
@@ -51,8 +66,9 @@ type ApplicationsSplitProps = {
 /**
  * Applications in Split: the filtered roles beside the selected one's details, in the shared split frame. Wide screens
  * select the first match and keep a selection through reorders, moving to the next row (else the previous) when it
- * goes; phones open a role only when it's tapped and come back with Back. The selected id and whether it was open are
- * kept for this tab and account, so returning from a workspace lands on the same role.
+ * goes; phones open a role only when it's tapped and come back with Back. The selected id, whether it was open, the
+ * section open in its details and the list's scroll are kept for this tab and account, so returning from a workspace or
+ * editor lands on the same role, section and place in the list. Another role, or a requested one, opens on Activity.
  */
 export function ApplicationsSplit({
 	accountId,
@@ -64,8 +80,14 @@ export function ApplicationsSplit({
 	onEditDetails,
 }: ApplicationsSplitProps) {
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
-	const [remembered] = useState(() => (request ? { id: request.id, open: true, top: 0 } : readRemembered(accountId)));
+	const [remembered] = useState<Remembered>(() =>
+		request ? { ...FRESH, id: request.id, open: true } : readRemembered(accountId),
+	);
 	const [selectedId, setSelectedId] = useState(remembered.id);
+	// The section open for the selected role: each other role, and the same one chosen again later, starts on Activity.
+	const [kept, setKept] = useState({ id: remembered.id, section: remembered.section });
+	if (kept.id !== selectedId) setKept({ id: selectedId, section: "activity" });
+	const section: DetailSection = kept.id === selectedId ? kept.section : "activity";
 	const [detailOpen, setDetailOpen] = useState(remembered.open);
 	// Unknown until the frame has measured itself: nothing is selected for the reader before then.
 	const [wide, setWide] = useState<boolean | null>(null);
@@ -73,6 +95,9 @@ export function ApplicationsSplit({
 	const [touched, setTouched] = useState<readonly string[]>([]);
 	const frameRef = useRef<HTMLDivElement>(null);
 	const listScroll = useRef(remembered.top);
+	const listRef = useRef<HTMLElement>(null);
+	const listTop = useRef(remembered.listTop);
+	const listRestored = useRef(false);
 	const wasOpen = useRef(detailOpen && wide === false);
 	const enterDetail = useRef(false);
 
@@ -95,13 +120,43 @@ export function ApplicationsSplit({
 		}
 	} else if (wide === true && selectedId === null && ids[0]) setSelectedId(ids[0]);
 
+	const record = useRef<() => void>(() => undefined);
+	useLayoutEffect(() => {
+		record.current = () =>
+			writePreference(
+				tabKey(accountId),
+				JSON.stringify({
+					id: selectedId,
+					open: detailOpen,
+					top: listScroll.current,
+					section,
+					listTop: listTop.current,
+				} satisfies Remembered),
+				"sessionStorage",
+			);
+	});
+	useEffect(() => record.current(), [accountId, selectedId, detailOpen, section]);
+	// The list pane's scroll is kept as it moves and written when the page goes (another page, a reload, the tab closing).
 	useEffect(() => {
-		writePreference(
-			tabKey(accountId),
-			JSON.stringify({ id: selectedId, open: detailOpen, top: listScroll.current }),
-			"sessionStorage",
-		);
-	}, [accountId, selectedId, detailOpen]);
+		// Signing out leaves the page too: nothing is written for an account that is no longer the tab's.
+		const save = () => {
+			if (getAccountId() === accountId) record.current();
+		};
+		window.addEventListener("pagehide", save);
+		return () => {
+			window.removeEventListener("pagehide", save);
+			save();
+		};
+	}, [accountId]);
+	useLayoutEffect(() => {
+		const pane = listRef.current;
+		if (!wide || !pane) return;
+		const onScroll = () => {
+			listTop.current = pane.scrollTop;
+		};
+		pane.addEventListener("scroll", onScroll, { passive: true });
+		return () => pane.removeEventListener("scroll", onScroll);
+	}, [wide]);
 
 	const row = (id: string | null) =>
 		id
@@ -111,6 +166,22 @@ export function ApplicationsSplit({
 			: null;
 	const heading = () =>
 		frameRef.current?.querySelector<HTMLElement>("[data-split-detail]:not([hidden]) [data-detail-heading]");
+
+	// Once the frame knows its width: with both panes showing, the list pane scrolls back to where it was left, and the
+	// selected row stays in view (rows may have moved meanwhile). A phone's list is the page's, which the page restores.
+	useLayoutEffect(() => {
+		if (listRestored.current || wide === null) return;
+		listRestored.current = true;
+		const pane = listRef.current;
+		if (!wide || !pane || ordered.length === 0 || remembered.listTop === 0) return;
+		pane.scrollTop = remembered.listTop;
+		listTop.current = pane.scrollTop;
+		const open = row(selectedId);
+		if (!open) return;
+		const box = open.getBoundingClientRect();
+		const frame = pane.getBoundingClientRect();
+		if (box.top < frame.top || box.bottom > frame.bottom) open.scrollIntoView?.({ block: "nearest" });
+	});
 
 	// Into the details once they show (Enter, or a tap on a phone). Back to the list on a phone (Back, Esc, or the role
 	// gone): the list where it was, and focus on the selected row.
@@ -167,6 +238,7 @@ export function ApplicationsSplit({
 				detailOpen={detailOpen && Boolean(selected)}
 				detailKey={selectedId}
 				onWideChange={setWide}
+				listRef={listRef}
 				list={
 					ordered.length > 0 ? (
 						<SplitList
@@ -209,6 +281,8 @@ export function ApplicationsSplit({
 										application={application}
 										onEditDetails={onEditDetails}
 										shown={id === selectedId}
+										section={id === selectedId ? section : "activity"}
+										onSectionChange={(next) => setKept({ id, section: next })}
 									/>
 								</div>
 							) : null;

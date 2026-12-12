@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { ApplicationsSplit } from "./applications-split";
 import { providers, summary } from "./split-test-setup";
 
-const mocks = vi.hoisted(() => ({ width: 1200, characterShortcuts: true }));
+const mocks = vi.hoisted(() => ({ width: 1200, characterShortcuts: true, account: "account-1" as string | null }));
+vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));
 vi.mock("@tanstack/react-router", () => ({
 	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
 }));
@@ -32,14 +33,31 @@ vi.mock("@/features/keyboard-shortcuts/settings", () => ({
 	useShortcutSettings: (select: (state: { characterShortcuts: boolean }) => boolean) =>
 		select({ characterShortcuts: mocks.characterShortcuts }),
 }));
-// The details themselves are the sheet's (tested there); here, a stand-in that shows whose they are and holds a field.
+// The details themselves are the sheet's (tested there); here, a stand-in that shows whose they are, its sections and a field.
 vi.mock("./application-detail-sheet", () => ({
-	ApplicationDetailPanel: ({ application, shown }: { application: ApplicationSummary; shown?: boolean }) => (
-		<div data-shown={String(shown)}>
+	DETAIL_SECTIONS: ["activity", "documents", "notes"],
+	ApplicationDetailPanel: ({
+		application,
+		shown,
+		section,
+		onSectionChange,
+	}: {
+		application: ApplicationSummary;
+		shown?: boolean;
+		section?: string;
+		onSectionChange?: (section: "activity" | "documents" | "notes") => void;
+	}) => (
+		<div data-shown={String(shown)} data-section={section}>
 			<h2 tabIndex={-1} data-detail-heading>
 				{application.company}
 			</h2>
 			<p>Stage {application.status}</p>
+			<button type="button" onClick={() => onSectionChange?.("documents")}>
+				Documents tab
+			</button>
+			<button type="button" onClick={() => onSectionChange?.("notes")}>
+				Notes tab
+			</button>
 			<label>
 				Notes
 				<textarea />
@@ -51,6 +69,7 @@ vi.mock("./application-detail-sheet", () => ({
 beforeEach(() => {
 	mocks.width = 1200;
 	mocks.characterShortcuts = true;
+	mocks.account = "account-1";
 	vi.stubGlobal(
 		"ResizeObserver",
 		class {
@@ -97,6 +116,11 @@ function mount(props: Partial<Parameters<typeof ApplicationsSplit>[0]> = {}) {
 const row = (company: string) => screen.getByRole("button", { name: new RegExp(`^${company}`) });
 const listPane = () => document.querySelector<HTMLElement>('section[aria-label="Applications"]') as HTMLElement;
 const detailPane = () => document.querySelectorAll<HTMLElement>("[data-design=split] > section")[1] as HTMLElement;
+const shownSection = () =>
+	[...document.querySelectorAll<HTMLElement>("[data-split-detail]")]
+		.filter((panel) => !panel.hidden)
+		.map((panel) => panel.querySelector<HTMLElement>("[data-section]")?.dataset.section);
+const kept = (account = "account-1") => JSON.parse(sessionStorage.getItem(`applications-split:${account}`) ?? "null");
 const shownDetail = () =>
 	[...document.querySelectorAll<HTMLElement>("[data-split-detail]")]
 		.filter((panel) => !panel.hidden)
@@ -236,11 +260,7 @@ it("opens an explicitly requested role over the one remembered for the tab", () 
 	expect(shownDetail()).toEqual(["Bloom"]);
 	update({ request: { id: "a" } });
 	expect(shownDetail()).toEqual(["Arcwell"]);
-	expect(JSON.parse(sessionStorage.getItem("applications-split:account-1") ?? "")).toEqual({
-		id: "a",
-		open: true,
-		top: 0,
-	});
+	expect(kept()).toEqual({ id: "a", open: true, top: 0, section: "activity", listTop: 0 });
 	cleanup();
 	// Another account in the same tab starts fresh.
 	mount({ accountId: "account-2" });
@@ -299,11 +319,7 @@ it("comes back from a workspace in the same tab to the list where it was, the ro
 	// Opening another role remembers the list's place for the next return.
 	Object.defineProperty(window, "scrollY", { value: 480, configurable: true });
 	fireEvent.click(row("Cairn"));
-	expect(JSON.parse(sessionStorage.getItem("applications-split:account-1") ?? "")).toEqual({
-		id: "c",
-		open: true,
-		top: 480,
-	});
+	expect(kept()).toEqual({ id: "c", open: true, top: 480, section: "activity", listTop: 0 });
 });
 
 it("on a phone goes back to the list when the open role is deleted, with the next one selected but not opened", () => {
@@ -328,4 +344,94 @@ it("on a phone keeps the list when the remembered role is filtered out, and a st
 	expect(row("Arcwell").getAttribute("aria-current")).toBe("true");
 	expect(listPane().hidden).toBe(false);
 	expect(detailPane().hidden).toBe(true);
+});
+
+it("comes back from a workspace or editor in the same tab to the same role, its section and the list pane's scroll", () => {
+	const first = mount();
+	fireEvent.click(row("Bloom"));
+	fireEvent.click(screen.getByRole("button", { name: "Notes tab" }));
+	expect(shownSection()).toEqual(["notes"]);
+	listPane().scrollTop = 340;
+	fireEvent.scroll(listPane());
+	// Off to the workspace: the page goes.
+	first.unmount();
+	expect(kept()).toMatchObject({ id: "b", section: "notes", listTop: 340 });
+
+	mount();
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(shownSection()).toEqual(["notes"]);
+	expect(listPane().scrollTop).toBe(340);
+	expect(row("Bloom").getAttribute("aria-current")).toBe("true");
+});
+
+it("opens another role on Activity, and the role left on Notes on Activity again when chosen after it", () => {
+	mount();
+	fireEvent.click(row("Bloom"));
+	fireEvent.click(screen.getByRole("button", { name: "Documents tab" }));
+	expect(shownSection()).toEqual(["documents"]);
+	fireEvent.click(row("Arcwell"));
+	expect(shownSection()).toEqual(["activity"]);
+	expect(kept()).toMatchObject({ id: "a", section: "activity" });
+	fireEvent.click(row("Bloom"));
+	expect(shownSection()).toEqual(["activity"]);
+});
+
+it("a link to a role opens it on Activity and at the top of the list, over the place kept for the tab", () => {
+	sessionStorage.setItem(
+		"applications-split:account-1",
+		JSON.stringify({ id: "b", open: false, top: 0, section: "notes", listTop: 340 }),
+	);
+	mount({ request: { id: "b" } });
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(shownSection()).toEqual(["activity"]);
+	expect(listPane().scrollTop).toBe(0);
+});
+
+it("a role removed while away isn't reopened: the next one shows on Activity", () => {
+	sessionStorage.setItem(
+		"applications-split:account-1",
+		JSON.stringify({ id: "a", open: false, top: 0, section: "notes", listTop: 0 }),
+	);
+	// Sorted by role: Cairn, Arcwell, Bloom. Arcwell went; the first row is selected, on Activity.
+	mount({ applications: [B, C], all: [B, C] });
+	expect(shownDetail()).toEqual(["Cairn"]);
+	expect(shownSection()).toEqual(["activity"]);
+});
+
+it("keeps sections apart per account, and ignores a malformed record", () => {
+	sessionStorage.setItem(
+		"applications-split:account-1",
+		JSON.stringify({ id: "b", open: false, top: 0, section: "notes", listTop: 340 }),
+	);
+	mount({ accountId: "account-2" });
+	expect(shownDetail()).toEqual(["Cairn"]);
+	expect(shownSection()).toEqual(["activity"]);
+	cleanup();
+	sessionStorage.setItem(
+		"applications-split:account-1",
+		JSON.stringify({ id: "b", open: false, top: "x", section: "<script>", listTop: -5 }),
+	);
+	mount();
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(shownSection()).toEqual(["activity"]);
+	expect(listPane().scrollTop).toBe(0);
+});
+
+it("writes nothing when the page goes because the account signed out", () => {
+	const view = mount();
+	fireEvent.click(row("Bloom"));
+	sessionStorage.clear();
+	mocks.account = null;
+	listPane().scrollTop = 120;
+	fireEvent.scroll(listPane());
+	view.unmount();
+	expect(kept()).toBeNull();
+});
+
+it("keeps the list pane's scroll when the page is reloaded", () => {
+	mount();
+	listPane().scrollTop = 220;
+	fireEvent.scroll(listPane());
+	window.dispatchEvent(new Event("pagehide"));
+	expect(kept()).toMatchObject({ listTop: 220 });
 });

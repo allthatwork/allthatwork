@@ -123,11 +123,18 @@ export function ApplicationDetailSheet({ application, onOpenChange, onEditDetail
 	);
 }
 
+/** The Split pane's sections, as tabs under the next step. */
+export const DETAIL_SECTIONS = ["activity", "documents", "notes"] as const;
+export type DetailSection = (typeof DETAIL_SECTIONS)[number];
+
 type DetailPanelProps = {
 	application: ApplicationSummary;
 	onEditDetails: (application: Application) => void;
 	/** Whether this pane is the one showing; a pane kept for its drafts opens on Activity again when it comes back. */
 	shown?: boolean;
+	/** The open section, when the page keeps it (so a return to Applications opens the same one); else Activity per selection. */
+	section?: DetailSection;
+	onSectionChange?: (section: DetailSection) => void;
 };
 
 // After Move to Trash the list moves the selection on by itself.
@@ -137,7 +144,13 @@ const stay = () => undefined;
  * The same details without the sheet, for the pane beside the Split list. It loads by the selected id alone, so another
  * application's details never show while this one loads. Focus stays out until the page moves it to the heading.
  */
-export function ApplicationDetailPanel({ application, onEditDetails, shown = true }: DetailPanelProps) {
+export function ApplicationDetailPanel({
+	application,
+	onEditDetails,
+	shown = true,
+	section,
+	onSectionChange,
+}: DetailPanelProps) {
 	const { data, isError, isFetching, isPending, refetch } = useQuery({
 		...applicationDetailQueryOptions(application.id),
 		initialData: getInitialApplicationDetail(application),
@@ -149,6 +162,8 @@ export function ApplicationDetailPanel({ application, onEditDetails, shown = tru
 				key={data.id}
 				variant="panel"
 				shown={shown}
+				section={section}
+				onSectionChange={onSectionChange}
 				application={data}
 				targetingNotes={data.targetingNotes}
 				onEditDetails={onEditDetails}
@@ -243,6 +258,8 @@ type DetailProps = {
 	/** The sheet, or the Split pane beside the list (with Activity, Documents and Notes as tabs). */
 	variant?: "sheet" | "panel";
 	shown?: boolean;
+	section?: DetailSection | undefined;
+	onSectionChange?: ((section: DetailSection) => void) | undefined;
 };
 
 function Detail({
@@ -252,6 +269,8 @@ function Detail({
 	onDeleted,
 	variant = "sheet",
 	shown = true,
+	section,
+	onSectionChange,
 }: DetailProps) {
 	const time = useCareerTime();
 	const now = useNow();
@@ -269,12 +288,18 @@ function Detail({
 	const [closing, setClosing] = useState(false);
 	const panel = variant === "panel";
 	// Each selection starts on Activity; the tabs stay mounted, so a note being typed survives either way.
-	const [tab, setTab] = useState("activity");
+	// A page that keeps the section (Split) decides it; otherwise it's held here.
+	const [ownTab, setOwnTab] = useState<DetailSection>("activity");
 	const [wasShown, setWasShown] = useState(shown);
 	if (shown !== wasShown) {
 		setWasShown(shown);
-		if (shown) setTab("activity");
+		if (shown) setOwnTab("activity");
 	}
+	const tab = section ?? ownTab;
+	const setTab = (value: DetailSection) => {
+		setOwnTab(value);
+		onSectionChange?.(value);
+	};
 
 	const current = getDisplayLane(lanes, application);
 	const steps = active.filter((lane) => lane.category !== "closed");
@@ -618,7 +643,7 @@ function Detail({
 				{stageBlock}
 				{nextBlock}
 			</div>
-			<Tabs value={tab} onValueChange={(value) => setTab(value as string)} className="gap-3">
+			<Tabs value={tab} onValueChange={(value) => setTab(value as DetailSection)} className="gap-3">
 				<TabsList variant="line" className="w-full justify-start">
 					<TabsTrigger value="activity">
 						<Trans>Activity</Trans>

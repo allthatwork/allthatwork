@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { t } from "@lingui/core/macro";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@reactive-resume/utils/style";
@@ -36,6 +36,8 @@ type SplitFrameProps = {
 	detailKey?: string | null;
 	/** Tells the page whether both panes show. */
 	onWideChange?: (wide: boolean) => void;
+	/** The list pane, which scrolls on its own while both panes show. */
+	listRef?: RefObject<HTMLElement | null>;
 	className?: string;
 };
 
@@ -53,6 +55,7 @@ export function SplitFrame({
 	detailOpen,
 	detailKey,
 	onWideChange,
+	listRef,
 	className,
 }: SplitFrameProps) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -135,6 +138,7 @@ export function SplitFrame({
 			}
 		>
 			<section
+				ref={listRef}
 				aria-label={listLabel}
 				hidden={!wide && detailOpen}
 				className={cn("min-w-0", wide && "overflow-y-auto overscroll-contain bg-sunken")}

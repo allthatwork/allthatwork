@@ -272,7 +272,7 @@ describe("the Split pane", () => {
 			.filter((panel) => !panel.hidden)
 			.map((panel) => panel.textContent)
 			.join();
-	const mountPanel = (application: Application) => {
+	const mountPanel = (application: Application, props: Partial<Parameters<typeof ApplicationDetailPanel>[0]> = {}) => {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 		clients.push(client);
 		const wrapper = ({ children }: { children: ReactNode }) => (
@@ -280,7 +280,9 @@ describe("the Split pane", () => {
 				<I18nProvider i18n={i18n}>{children}</I18nProvider>
 			</QueryClientProvider>
 		);
-		return render(<ApplicationDetailPanel application={application} onEditDetails={vi.fn()} />, { wrapper });
+		return render(<ApplicationDetailPanel application={application} onEditDetails={vi.fn()} {...props} />, {
+			wrapper,
+		});
 	};
 	const harbor = { ...saved, status: "applied" as const };
 	const lumen: Application = { ...saved, id: "lumen-application", company: "Lumen", role: "Staff Engineer" };
@@ -334,6 +336,24 @@ describe("the Split pane", () => {
 		expect(screen.getByRole("tab", { name: "Activity" }).getAttribute("aria-selected")).toBe("true");
 		await waitFor(() => expect(shownTab()).toContain("Timeline of Harbor"));
 		expect(screen.getByText("Notes on saved-application", { selector: "p" })).toBeTruthy();
+	});
+
+	it("opens the section the page keeps, and tells it when another is chosen", async () => {
+		api.current = harbor;
+		const onSectionChange = vi.fn();
+		const view = mountPanel(harbor, { section: "notes", onSectionChange });
+		expect((await screen.findByRole("tab", { name: "Notes" })).getAttribute("aria-selected")).toBe("true");
+		fireEvent.click(screen.getByRole("tab", { name: "Documents" }));
+		expect(onSectionChange).toHaveBeenCalledWith("documents");
+		view.rerender(
+			<ApplicationDetailPanel
+				application={harbor}
+				onEditDetails={vi.fn()}
+				section="documents"
+				onSectionChange={onSectionChange}
+			/>,
+		);
+		expect(screen.getByRole("tab", { name: "Documents" }).getAttribute("aria-selected")).toBe("true");
 	});
 
 	it("leads an interview to the same preparation page Today does", async () => {
