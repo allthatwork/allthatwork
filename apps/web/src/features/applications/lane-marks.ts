@@ -17,12 +17,13 @@ export type LaneMark =
 	| { kind: "none" };
 
 /** The longest lane name a profile holds; longer keys can't be a lane's and aren't stored. */
-export const LANE_KEY_MAX = 100;
+const LANE_KEY_MAX = 100;
 /** The most choices kept on a device. A profile holds 20 lanes, so this leaves room for renamed and older ones. */
 export const LANE_MARKS_MAX = 100;
 
 /** How a lane name matches for its mark: trimmed and case-insensitive, like the Lane filter. */
-export const laneKey = (name: string) => name.trim().toLocaleLowerCase();
+// Not the browser's locale: in Turkish, "AI agents" would lower to a dotless ı and miss its default.
+export const laneKey = (name: string) => name.trim().toLowerCase();
 
 const DEFAULTS: ReadonlyMap<string, LaneMarkChoice> = new Map([
 	["platform + reliability", { shape: "layers", swatch: "blue" }],
@@ -55,7 +56,7 @@ export function defaultLaneChoice(name: string): LaneMarkChoice {
 
 export type LaneMarkMap = Readonly<Record<string, LaneMarkChoice>>;
 
-export const sameChoice = (a: LaneMarkChoice, b: LaneMarkChoice) => a.shape === b.shape && a.swatch === b.swatch;
+const sameChoice = (a: LaneMarkChoice, b: LaneMarkChoice) => a.shape === b.shape && a.swatch === b.swatch;
 
 /** An application's mark from its primary lane: the device's choice for that lane, else its default. */
 export function resolveLaneMark(primary: string | null | undefined, choices: LaneMarkMap = {}): LaneMark {
@@ -76,7 +77,7 @@ export function distinctSecondaryLane(primary: string | null | undefined, second
 const isShape = (value: unknown): value is LaneShape => (LANE_SHAPES as readonly unknown[]).includes(value);
 const isSwatch = (value: unknown): value is LaneSwatch => (LANE_SWATCHES as readonly unknown[]).includes(value);
 
-export const LANE_MARKS_VERSION = 1;
+const LANE_MARKS_VERSION = 1;
 
 /**
  * Reads what a device stored. Anything unreadable is an empty map (every lane at its default); an entry with an

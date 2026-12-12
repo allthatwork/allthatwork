@@ -110,6 +110,16 @@ describe("lane marks in Preferences", () => {
 		expect(readLaneMarks("account-a").marks).toEqual({});
 	});
 
+	it("Escape cancels with focus still on the lane's row", async () => {
+		const user = userEvent.setup();
+		renderEditor();
+		await user.click(row("AI agents"));
+		expect(document.activeElement).toBe(row("AI agents"));
+		await user.keyboard("{Escape}");
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+		expect(row("AI agents").getAttribute("aria-expanded")).toBe("false");
+	});
+
 	it("keeps one picker open at a time", async () => {
 		const user = userEvent.setup();
 		renderEditor();

@@ -78,10 +78,10 @@ export const laneSwatchLabel = (swatch: LaneSwatch) =>
 	})[swatch];
 
 /** A lane's name as it reads beside its mark: the lane itself, or "No lane". */
-export const laneMarkName = (mark: LaneMark) => (mark.kind === "lane" ? mark.name : t`No lane`);
+const laneMarkName = (mark: LaneMark) => (mark.kind === "lane" ? mark.name : t`No lane`);
 
-export const LANE_MARK_SIZES = { 24: "size-6", 32: "size-8", 44: "size-11" } as const;
-export type LaneMarkSize = keyof typeof LANE_MARK_SIZES;
+const LANE_MARK_SIZES = { 24: "size-6", 32: "size-8", 44: "size-11" } as const;
+type LaneMarkSize = keyof typeof LANE_MARK_SIZES;
 
 type LaneMarkTileProps = {
 	mark: LaneMark;

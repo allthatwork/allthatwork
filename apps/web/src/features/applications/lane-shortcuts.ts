@@ -5,7 +5,7 @@ import { DEFAULT_APPLICATION_FILTERS, NOT_SET } from "@reactive-resume/schema/ap
 import { laneKey } from "./lane-marks";
 
 /** How many named lanes get a shortcut; the rest stay in the Lane filter. */
-export const LANE_SHORTCUT_COUNT = 3;
+const LANE_SHORTCUT_COUNT = 3;
 
 const hasPrimary = (application: ApplicationSummary) => Boolean(application.targetingPrimaryLane?.trim());
 
