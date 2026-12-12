@@ -3663,6 +3663,7 @@ msgstr ""
 msgid "all applications"
 msgstr ""
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16934,6 +16935,22 @@ msgstr ""
 msgid "Picture"
 msgstr ""
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr ""
@@ -23425,6 +23442,10 @@ msgstr ""
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr ""
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr ""
@@ -24603,6 +24624,14 @@ msgstr ""
 
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
 msgstr ""
 
 #: src/features/career/workspace/debrief.tsx

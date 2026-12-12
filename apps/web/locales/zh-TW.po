@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "所有應徵紀錄"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "正在挑選您的故事"
 msgid "Picture"
 msgstr "圖片"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "未說明地點"
@@ -23428,6 +23445,10 @@ msgstr "此瀏覽器無法聽寫，您的 AI 連線也都無法轉錄語音（Op
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "此瀏覽器無法保留復原副本。離開前請等待儲存完成。"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "這可確認該地址屬於您，以保護您的帳戶安全。"
@@ -24607,6 +24628,14 @@ msgstr "未命名金鑰"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "未命名通行金鑰"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

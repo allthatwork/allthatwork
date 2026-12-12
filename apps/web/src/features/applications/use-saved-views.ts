@@ -57,6 +57,8 @@ export function useSavedViews() {
 
 	return {
 		views: data ?? (isError ? [] : undefined),
+		// The list as the server last returned it; absent while loading or when no read has succeeded.
+		loaded: data,
 		current: () => queryClient.getQueryData<ApplicationView[]>(listKey) ?? [],
 		create: create.mutateAsync,
 		update: update.mutateAsync,

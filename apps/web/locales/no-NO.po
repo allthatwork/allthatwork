@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "alle søknader"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "Velger historiene dine"
 msgid "Picture"
 msgstr "Bilde"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "Sted ikke oppgitt"
@@ -23428,6 +23445,10 @@ msgstr "Denne nettleseren kan ikke ta imot diktering, og ingen av KI-tilkoblinge
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "Denne nettleseren kunne ikke beholde en gjenopprettingskopi. Vent til lagringen er ferdig før du forlater."
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Dette bekrefter at adressen tilhører deg, og holder kontoen din sikker."
@@ -24607,6 +24628,14 @@ msgstr "Nøkkel uten navn"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "Navnløs passnøkkel"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."

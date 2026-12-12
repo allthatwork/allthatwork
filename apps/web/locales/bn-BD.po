@@ -3665,6 +3665,7 @@ msgstr ""
 msgid "all applications"
 msgstr "সব আবেদন"
 
+#: src/features/applications/components/views/pinned-views.tsx
 #: src/features/applications/components/views/views-button.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -16937,6 +16938,22 @@ msgstr "আপনার গল্পগুলো বাছাই করা হ�
 msgid "Picture"
 msgstr "ছবি"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin {name}"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Pin a view on this device to keep it above the results."
+msgstr ""
+
+#: src/features/applications/components/views/pinned-views.tsx
+msgid "Pinned views"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Place not stated"
 msgstr "জায়গা উল্লেখ নেই"
@@ -23428,6 +23445,10 @@ msgstr "এই ব্রাউজারে ডিক্টেশন নেওয
 msgid "This browser could not keep a recovery copy. Wait for saving to finish before leaving."
 msgstr "এই ব্রাউজার একটি রিকভারি কপি রাখতে পারেনি। চলে যাওয়ার আগে সেভ শেষ হওয়ার অপেক্ষা করুন।"
 
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "এতে নিশ্চিত হয় ঠিকানাটি আপনার, যা আপনার অ্যাকাউন্ট নিরাপদ রাখে।"
@@ -24607,6 +24628,14 @@ msgstr "নামহীন কী"
 #: src/features/settings/account/security.tsx
 msgid "Unnamed passkey"
 msgstr "অনামকৃত পাসকি"
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin"
+msgstr ""
+
+#: src/features/applications/components/views/manage-views-sheet.tsx
+msgid "Unpin {name}"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."
