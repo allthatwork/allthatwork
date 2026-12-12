@@ -17,6 +17,8 @@ import { phoneSheetFooterClassName, phoneSheetHeaderClassName } from "./phone-sh
 type SortButtonProps = {
 	sort: ApplicationSort;
 	onChange: (sort: ApplicationSort) => void;
+	/** Says the order holds within each stage; off where one list runs across stages (Split). */
+	grouped?: boolean;
 };
 
 /**
@@ -72,7 +74,7 @@ function SortChoices({ sort, onChange, large = false }: SortChoicesProps) {
 	);
 }
 
-export function SortButton({ sort, onChange }: SortButtonProps) {
+export function SortButton({ sort, onChange, grouped = true }: SortButtonProps) {
 	const label = getSortLabel(sort.sort);
 	return (
 		<Popover>
@@ -84,9 +86,11 @@ export function SortButton({ sort, onChange }: SortButtonProps) {
 			<PopoverContent align="end" sideOffset={6} className="w-[250px] gap-0 p-1">
 				<div className={cn(menuLabelClassName, "flex items-baseline justify-between gap-2")}>
 					<Trans>Sort by</Trans>
-					<span className="font-normal">
-						<Trans>in each stage</Trans>
-					</span>
+					{grouped && (
+						<span className="font-normal">
+							<Trans>in each stage</Trans>
+						</span>
+					)}
 				</div>
 				<SortChoices sort={sort} onChange={onChange} />
 			</PopoverContent>
@@ -94,7 +98,7 @@ export function SortButton({ sort, onChange }: SortButtonProps) {
 	);
 }
 
-export function PhoneSortButton({ sort, onChange }: SortButtonProps) {
+export function PhoneSortButton({ sort, onChange, grouped = true }: SortButtonProps) {
 	const [open, setOpen] = useState(false);
 	const label = getSortLabel(sort.sort);
 	return (
@@ -114,9 +118,11 @@ export function PhoneSortButton({ sort, onChange }: SortButtonProps) {
 						<SheetTitle>
 							<Trans>Sort</Trans>
 						</SheetTitle>
-						<span className="text-[13px] text-ink-3">
-							<Trans>in each stage</Trans>
-						</span>
+						{grouped && (
+							<span className="text-[13px] text-ink-3">
+								<Trans>in each stage</Trans>
+							</span>
+						)}
 					</div>
 					<div className="px-2.5 pb-2">
 						<SortChoices sort={sort} onChange={onChange} large />

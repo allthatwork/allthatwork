@@ -2981,6 +2981,7 @@ msgstr "ஆக்டிவேஷன் 31%-இலிருந்து…"
 msgid "Active"
 msgstr "செயலில்"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/resume/share/feedback-links.tsx
 msgid "Activity"
 msgstr "செயல்பாடு"
@@ -4093,6 +4094,7 @@ msgstr ""
 msgid "applications"
 msgstr ""
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -4640,6 +4642,7 @@ msgstr "{0}-க்குத் திரும்பு"
 msgid "Back to account settings"
 msgstr "கணக்கு அமைப்புகளுக்குத் திரும்பு"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "Back to applications"
 msgstr "விண்ணப்பங்களுக்குத் திரும்பு"
@@ -6096,6 +6099,10 @@ msgstr ""
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Code"
 msgstr "குறியீடு"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Collapse navigation"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
@@ -8693,6 +8700,7 @@ msgstr "ஆவண வகை"
 msgid "Documentation"
 msgstr "ஆவணங்கள்"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/filter.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
@@ -9760,6 +9768,10 @@ msgstr ""
 #: src/features/resume/stylesheet/toolbar.tsx
 msgid "Exit focus mode"
 msgstr "கவனப் பயன்முறையிலிருந்து வெளியேறு"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Expand navigation"
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Expected"
@@ -12678,6 +12690,7 @@ msgstr ""
 #: src/features/ats-checker/messages.ts
 #: src/features/resume/editor/check/issues.ts
 #: src/libs/resume/section.tsx
+#: src/routes/dashboard/applications/index.tsx
 msgid "Layout"
 msgstr "லேயவுட்"
 
@@ -15500,6 +15513,7 @@ msgstr "இன்னும் எழுதப்படவில்லை · ச�
 msgid "Note"
 msgstr "தகவல்"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/application-notes.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -17298,6 +17312,7 @@ msgstr "விருப்பங்கள்"
 msgid "Preferences · what you are looking for"
 msgstr "விருப்பங்கள் · நீங்கள் தேடுவது"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/today.tsx
 #: src/features/homepage/header.tsx
 #: src/features/homepage/prepare.tsx
@@ -18935,6 +18950,10 @@ msgstr ""
 msgid "Resize panel"
 msgstr "பேனலின் அளவை மாற்று"
 
+#: src/components/calm/split-frame.tsx
+msgid "Resize panes"
+msgstr ""
+
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
 msgstr ""
@@ -20549,6 +20568,10 @@ msgstr "தெரியும் அனைத்து விண்ணப்ப�
 msgid "Select an AI provider"
 msgstr "ஒரு AI வழங்குநரைத் தேர்ந்தெடுக்கவும்"
 
+#: src/features/applications/components/applications-split.tsx
+msgid "Select an application"
+msgstr ""
+
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "Select new and matched contacts"
 msgstr ""
@@ -21652,6 +21675,10 @@ msgstr "\"Mar 2022\" போன்று மாதத்தை எழுத்த
 msgid "Spelling, length and what's missing"
 msgstr "எழுத்துப்பிழை, நீளம் மற்றும் விடுபட்டவை"
 
+#: src/routes/dashboard/applications/index.tsx
+msgid "Split"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "spoken"
@@ -22272,6 +22299,10 @@ msgstr "அமைப்புகள் அனுபவப் பிரிவை�
 #: src/features/homepage/remember.tsx
 msgid "T"
 msgstr "T"
+
+#: src/routes/dashboard/applications/index.tsx
+msgid "Table"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 msgid "Tag"
@@ -24086,6 +24117,7 @@ msgid "today"
 msgstr "இன்று"
 
 #: src/features/applications/components/calendar-view.tsx
+#: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/resume/share/share-panel.tsx

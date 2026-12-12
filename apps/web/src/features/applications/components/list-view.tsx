@@ -2,7 +2,7 @@ import type { ApplicationSummary } from "../types";
 import type { ApplicationStatus } from "@reactive-resume/schema/applications/data";
 import type { ApplicationSort, ApplicationSortKey } from "@reactive-resume/schema/applications/filters";
 import type { ListColumnId } from "@reactive-resume/schema/applications/layout";
-import type { MouseEvent } from "react";
+import type { MouseEvent, RefObject } from "react";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
@@ -98,9 +98,6 @@ export function ApplicationList({
 	onTagSelect,
 }: ListViewProps) {
 	const phone = useBreakpoint() === "mobile";
-	const { lanes, isPending: lanesPending, error: lanesError } = useApplicationLanes();
-	const moveWithUndo = useMoveWithUndo();
-	const { logFollowUp } = useApplicationActions();
 	const rowButtons = useRef(new Map<string, HTMLButtonElement>());
 	const restoreFocus = useRef<string | null>(null);
 	const [collapsed, setCollapsed] = useState<ReadonlySet<ApplicationStatus>>(new Set());
@@ -150,19 +147,13 @@ export function ApplicationList({
 		const next = ordered[Math.max(0, Math.min(ordered.length - 1, index + direction))];
 		if (next) rowButtons.current.get(next.id)?.focus();
 	};
-	const move = (id: string, status: ApplicationStatus) => {
-		const application = ordered.find((row) => row.id === id);
-		if (!application || lanesPending || lanesError) return;
-		const lane = getCategoryLane(lanes, status);
-		if (getDisplayLane(lanes, application).id === lane.id) return;
-		moveWithUndo({ applications: [application], lane, description: t`Moved to ${getLaneLabel(lane)}` });
-	};
-	const followedUp = (id: string) => {
-		const application = ordered.find((row) => row.id === id);
-		if (!application || application.status === "saved" || application.status === "closed" || logFollowUp.isPending)
-			return;
-		logFollowUp.mutate({ id });
-	};
+	const triage = useRowTriage();
+	const move = (id: string, status: ApplicationStatus) =>
+		triage.move(
+			ordered.find((row) => row.id === id),
+			status,
+		);
+	const followedUp = (id: string) => triage.followedUp(ordered.find((row) => row.id === id));
 
 	const shown = columns.map((column) => (resizing?.id === column.id ? resizing : column));
 	const minWidth = CHECK_WIDTH + ROLE_MIN_WIDTH + shown.reduce((total, column) => total + column.width, 0);
@@ -369,6 +360,74 @@ export function ApplicationList({
 	);
 }
 
+/** Moves to a stage (1 to 5) and Followed up (F) from a focused row, each with Undo or a toast, as the board does. */
+export function useRowTriage() {
+	const { lanes, isPending, error } = useApplicationLanes();
+	const moveWithUndo = useMoveWithUndo();
+	const { logFollowUp } = useApplicationActions();
+	return {
+		move: (application: ApplicationSummary | undefined, status: ApplicationStatus) => {
+			if (!application || isPending || error) return;
+			const lane = getCategoryLane(lanes, status);
+			if (getDisplayLane(lanes, application).id === lane.id) return;
+			moveWithUndo({ applications: [application], lane, description: t`Moved to ${getLaneLabel(lane)}` });
+		},
+		followedUp: (application: ApplicationSummary | undefined) => {
+			if (!application || application.status === "saved" || application.status === "closed" || logFollowUp.isPending)
+				return;
+			logFollowUp.mutate({ id: application.id });
+		},
+	};
+}
+
+type RowKeyHandlers = {
+	onStep: (direction: number) => void;
+	/** Enter: left out where the row handles Enter itself. */
+	onOpen?: () => void;
+	onFollowUp: () => void;
+	onMove: (status: ApplicationStatus) => void;
+	/** X: only where rows have a bulk checkbox. */
+	onCheck?: () => void;
+};
+
+/** A focused row's triage keys: J and K to step, Enter to open, 1 to 5 to move, F for followed up, X to select. */
+export function useRowKeys(
+	target: RefObject<HTMLElement | null>,
+	{ onStep, onOpen, onFollowUp, onMove, onCheck }: RowKeyHandlers,
+	enabled = true,
+) {
+	useHotkeys(
+		[
+			{ hotkey: "J" as const, callback: () => onStep(1), meta: { name: t`Next application` } },
+			{ hotkey: "K" as const, callback: () => onStep(-1), meta: { name: t`Previous application` } },
+			...(onOpen ? [{ hotkey: "Enter" as const, callback: onOpen, meta: { name: t`Open application` } }] : []),
+			...(onCheck ? [{ hotkey: "X" as const, callback: onCheck, meta: { name: t`Toggle selection` } }] : []),
+			{ hotkey: "F" as const, callback: onFollowUp, meta: { name: t`Followed up` } },
+			...PIPELINE.map((status, index) => ({
+				hotkey: `${index + 1}` as "1" | "2" | "3" | "4" | "5",
+				callback: () => onMove(status),
+				meta: { name: t`Moved to ${getStageLabel(status)}` },
+			})),
+		].map(({ callback, meta, ...binding }) => ({
+			...binding,
+			options: { meta },
+			callback: (event: KeyboardEvent) => {
+				if (
+					!event.repeat &&
+					!event.isComposing &&
+					event.keyCode !== 229 &&
+					!event.ctrlKey &&
+					!event.metaKey &&
+					!event.altKey &&
+					!event.shiftKey
+				)
+					callback();
+			},
+		})),
+		{ target, requireReset: true, ignoreInputs: true, enabled },
+	);
+}
+
 type ColumnResizeHandleProps = {
 	label: string;
 	width: number;
@@ -488,36 +547,13 @@ const ApplicationRow = memo(function ApplicationRow({
 	onTagSelect,
 }: ApplicationRowProps) {
 	const openRef = useRef<HTMLButtonElement>(null);
-	useHotkeys(
-		[
-			{ hotkey: "J" as const, callback: () => onStep(application.id, 1), meta: { name: t`Next application` } },
-			{ hotkey: "K" as const, callback: () => onStep(application.id, -1), meta: { name: t`Previous application` } },
-			{ hotkey: "Enter" as const, callback: () => onOpen(application), meta: { name: t`Open application` } },
-			{ hotkey: "X" as const, callback: () => onCheck(application.id), meta: { name: t`Toggle selection` } },
-			{ hotkey: "F" as const, callback: () => onFollowUp(application.id), meta: { name: t`Followed up` } },
-			...PIPELINE.map((status, index) => ({
-				hotkey: `${index + 1}` as "1" | "2" | "3" | "4" | "5",
-				callback: () => onMove(application.id, status),
-				meta: { name: t`Moved to ${getStageLabel(status)}` },
-			})),
-		].map(({ callback, meta, ...binding }) => ({
-			...binding,
-			options: { meta },
-			callback: (event: KeyboardEvent) => {
-				if (
-					!event.repeat &&
-					!event.isComposing &&
-					event.keyCode !== 229 &&
-					!event.ctrlKey &&
-					!event.metaKey &&
-					!event.altKey &&
-					!event.shiftKey
-				)
-					callback();
-			},
-		})),
-		{ target: openRef, requireReset: true, ignoreInputs: true },
-	);
+	useRowKeys(openRef, {
+		onStep: (direction) => onStep(application.id, direction),
+		onOpen: () => onOpen(application),
+		onCheck: () => onCheck(application.id),
+		onFollowUp: () => onFollowUp(application.id),
+		onMove: (status) => onMove(application.id, status),
+	});
 	const { i18n } = useLingui();
 	const { timeZone } = useCareerTime();
 	const noReplyDays = useNoReplyDays();

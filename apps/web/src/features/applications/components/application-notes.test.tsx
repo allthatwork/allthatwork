@@ -45,6 +45,17 @@ function open(id: string, client = new QueryClient({ defaultOptions: { mutations
 	);
 }
 
+it("renders recovery without passing the draft storage key as a React key", () => {
+	const errors = vi.spyOn(console, "error");
+	try {
+		const view = open("note-key");
+		expect(errors.mock.calls.flat().join(" ")).not.toMatch(/key.*spread/i);
+		view.unmount();
+	} finally {
+		errors.mockRestore();
+	}
+});
+
 it("retains a failed note across closing and reopening, then retries it", async () => {
 	mocks.update.mockRejectedValue(new Error("offline"));
 	const view = open("failed-notes");

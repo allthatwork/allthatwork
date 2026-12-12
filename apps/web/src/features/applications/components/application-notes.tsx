@@ -81,7 +81,12 @@ export function ApplicationNotes({
 	const flush = useDebouncedSave(draft.restored ? saved : draft.value, saved, save, 800);
 	return (
 		<section className={renderLabel ? "grid" : "grid gap-2"}>
-			<DraftRecovery {...draft} />
+			<DraftRecovery
+				restored={draft.restored}
+				accept={draft.accept}
+				reset={draft.reset}
+				storageFailed={draft.storageFailed}
+			/>
 			{renderLabel ? (
 				renderLabel(label ?? <Trans>Notes</Trans>, id)
 			) : (
