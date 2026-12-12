@@ -293,6 +293,17 @@ describe("the Split row's next step", () => {
 		);
 	});
 
+	it("keeps the words that say a step is late", () => {
+		expect(line(application({ followUpAt: day(-3), followUpNote: "" }))).toBe(
+			"Send a follow-up · Overdue · applied Sep 25",
+		);
+		const quiet = application({
+			activity: [{ id: "s1", type: "stage", stage: "applied", at: day(-12) }],
+			appliedAt: day(-12),
+		});
+		expect(line(quiet)).toBe("Send a follow-up · No reply in 12 days");
+	});
+
 	it("dates a follow-up without a time, and leaves undated steps undated", () => {
 		expect(line(application({ followUpAt: day(3), followUpNote: "Email Priya" }))).toBe("Email Priya · Oct 1");
 		expect(line(application())).toBe("Applied 3 days ago");
