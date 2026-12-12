@@ -556,6 +556,24 @@ describe("Today on a quiet day", () => {
 		expect(headings()).toEqual(["You're up to date", "New roles", "Recent documents"]);
 	});
 
+	it("keeps Show read on a quiet day with task groups, and it brings the read results back", async () => {
+		api.applications = [savedJob("vale", "Vale")];
+		api.notifications = [notification("n1", new Date())];
+		open();
+		await waitFor(() => expect(screen.getByRole("heading", { name: "Ready to apply" })).toBeTruthy());
+		screen.getByRole("button", { name: "Show 1 read" }).click();
+		await waitFor(() => expect(screen.getByRole("heading", { name: /From your schedules/ })).toBeTruthy());
+		expect(screen.queryByRole("heading", { name: "Ready to apply" })).toBeNull();
+	});
+
+	it("keeps Show read with nothing to apply for too", async () => {
+		api.applications = [savedJob("draft", "Draft", { targetingBuildStatus: null })];
+		api.notifications = [notification("n1", new Date())];
+		open();
+		await waitFor(() => expect(screen.getByRole("heading", { name: "You're up to date" })).toBeTruthy());
+		expect(screen.getByRole("button", { name: "Show 1 read" })).toBeTruthy();
+	});
+
 	it("hides the empty side column when there are no documents and nothing is coming", async () => {
 		api.applications = [savedJob("vale", "Vale")];
 		open();
