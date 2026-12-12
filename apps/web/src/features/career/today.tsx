@@ -28,6 +28,7 @@ import { getInitials, isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
+import { isQuietDay, quietTasks, rankRolesByLanes } from "./quiet-today";
 import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
 import { CollapseRow, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { briefSummary, dayDistance, dayPeriod, featuredInterview, interviewsToday } from "./today-brief";
@@ -161,6 +162,9 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	const notifications = useQuery(orpc.career.notifications.queryOptions({ input: {} }));
 	const documents = useQuery(orpc.documents.list.queryOptions({ input: { sort: "edited", limit: 2 } }));
 	const applications = useQuery(applicationsListQueryOptions());
+	const { timeZone } = useCareerTime();
+	const { attention } = useApplicationsNeedingAttention(now);
+	const upcoming = useUpcomingEvents(now);
 	const [showRead, setShowRead] = useState(false);
 	const [pending, setPending] = useState<string[]>([]);
 	// Deleted schedules stay hidden locally until the Undo toast closes; any mutation refetches every query.
@@ -225,6 +229,43 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	const resultsLead = results.length > 0;
 	// The featured interview leads the left column, so Coming up doesn't list it again.
 	const next = !resultsLead && interviewReminders ? featured : undefined;
+	// Once saved offers are in too (they decide what's owed): nothing to read, no interview near, only postings closing.
+	const quiet =
+		upcoming.ready &&
+		isQuietDay({
+			resultsLead,
+			interviewsToday: interviewsToday(upcoming.events, now, timeZone),
+			hasFeaturedInterview: Boolean(featured),
+			attention,
+		});
+
+	if (quiet) {
+		const tasks = quietTasks(applications.data, attention, now);
+		return (
+			<>
+				<Brief
+					main={
+						<>
+							<QuietTasks
+								closing={tasks.closing}
+								ready={tasks.ready}
+								readCount={readCount}
+								onShowRead={() => setShowRead(true)}
+							/>
+							<NewRoles now={now} selecting={false} accent={false} byLanes onOpenSchedule={onScheduleChange} />
+						</>
+					}
+					aside={
+						<>
+							<PickUp documents={documents.data} first />
+							<ComingUp now={now} first={documents.data.length === 0} hideEmpty />
+						</>
+					}
+				/>
+				{sheet}
+			</>
+		);
+	}
 
 	return (
 		<>
@@ -555,6 +596,116 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 	);
 }
 
+// ---- A quiet day: Closing soon and Ready to apply ----
+
+type ClosingTask = ReturnType<typeof quietTasks<ApplicationSummary>>["closing"][number];
+
+type QuietTasksProps = {
+	closing: ClosingTask[];
+	ready: ApplicationSummary[];
+	/** With neither group, the caught-up block offers the read schedule results back. */
+	readCount: number;
+	onShowRead: () => void;
+};
+
+/** What a quiet day can still move forward: postings about to close, then resume packages built and not sent. */
+function QuietTasks({ closing, ready, readCount, onShowRead }: QuietTasksProps) {
+	if (closing.length === 0 && ready.length === 0)
+		return (
+			<section aria-labelledby="up-to-date">
+				<SectionHeading id="up-to-date" first>
+					<Trans>You're up to date</Trans>
+				</SectionHeading>
+				<p className="pt-1 text-[13px]/[18px] text-ink-3">
+					<Trans>No applications need your attention.</Trans>
+				</p>
+				{readCount > 0 && (
+					<Button variant="ghost" className="-ms-2.5 mt-2" onClick={onShowRead}>
+						<Trans>Show {i18n.number(readCount)} read</Trans>
+					</Button>
+				)}
+			</section>
+		);
+	return (
+		<>
+			{closing.length > 0 && (
+				<TaskGroup
+					id="closing-soon"
+					first
+					rows={closing.map(({ application, step }) => ({ application, subtitle: closingTitle(step.days) }))}
+				>
+					<Trans>Closing soon</Trans>
+				</TaskGroup>
+			)}
+			{ready.length > 0 && (
+				<TaskGroup
+					id="ready-to-apply"
+					first={closing.length === 0}
+					rows={ready.map((application) => ({ application, subtitle: t`Resume package built` }))}
+				>
+					<Trans>Ready to apply</Trans>
+				</TaskGroup>
+			)}
+		</>
+	);
+}
+
+/** A task group shows three rows at first. */
+const TASKS_SHOWN = 3;
+
+type TaskGroupProps = {
+	id: string;
+	first: boolean;
+	rows: { application: ApplicationSummary; subtitle: string }[];
+	children: ReactNode;
+};
+
+/** One quiet-day group: up to three rows, See all opening the rest in place and Show less folding them again. */
+function TaskGroup({ id, first, rows, children }: TaskGroupProps) {
+	const [expanded, setExpanded] = useState(false);
+	const shown = expanded ? rows : rows.slice(0, TASKS_SHOWN);
+	const listId = `${id}-list`;
+	return (
+		<section aria-labelledby={id}>
+			<SectionHeading
+				id={id}
+				first={first}
+				action={
+					rows.length > TASKS_SHOWN && (
+						<button
+							type="button"
+							aria-expanded={expanded}
+							aria-controls={listId}
+							className="hover:underline"
+							onClick={() => setExpanded((current) => !current)}
+						>
+							{expanded ? <Trans>Show less</Trans> : <Trans>See all</Trans>}
+						</button>
+					)
+				}
+			>
+				{children}
+			</SectionHeading>
+			<List id={listId}>
+				{shown.map(({ application, subtitle }) => (
+					<ListRow
+						key={application.id}
+						leading={<IconTile aria-hidden="true">{companyInitials(application.company)}</IconTile>}
+						title={[isolate(application.company), application.role && isolate(application.role)]
+							.filter(Boolean)
+							.join(" · ")}
+						subtitle={subtitle}
+						caret
+						render={
+							<Link to="/dashboard/applications/$applicationId/{-$tab}" params={{ applicationId: application.id }} />
+						}
+					/>
+				))}
+			</List>
+		</section>
+	);
+}
+
 type HoverActionsProps = { children: ReactNode; className?: string };
 
 /** Row controls that take the caret's place on hover and keyboard focus; touch screens always show them. */
@@ -756,14 +907,18 @@ type NewRolesProps = {
 	selecting: boolean;
 	/** No hero above: the selection's Track is the page's accent. */
 	accent: boolean;
+	/** A quiet day: roles matching more of the saved profile lanes come first. */
+	byLanes?: boolean;
 };
 
-function NewRoles({ now, selecting: selectingByDefault, accent, onOpenSchedule }: NewRolesProps) {
+function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false, onOpenSchedule }: NewRolesProps) {
 	const queryClient = useQueryClient();
 	const { time, day } = useCareerTime();
 	const distance = useDayDistance();
 	const { data: rows, isError, refetch } = useQuery(orpc.career.opportunities.queryOptions({ input: {} }));
 	const schedules = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
+	// Only for the lane order; until it loads (or if it fails) the roles keep the usual order.
+	const profile = useQuery({ ...orpc.career.profile.queryOptions(), enabled: byLanes });
 	const [hidden, setHidden] = useState<string[]>([]);
 	const [expanded, setExpanded] = useState(false);
 	const [open, setOpen] = useState<string | null>(null);
@@ -809,9 +964,12 @@ function NewRoles({ now, selecting: selectingByDefault, accent, onOpenSchedule }
 		);
 	if (!rows || !schedules.data) return <Skeleton className="mt-8 h-40 rounded-xl" />;
 
-	const visible = rows
-		.filter((row) => !hidden.includes(row.id) && !row.trackedApplicationId)
-		.sort((a, b) => new Date(b.firstSeenAt).getTime() - new Date(a.firstSeenAt).getTime() || a.id.localeCompare(b.id));
+	const unhidden = rows.filter((row) => !hidden.includes(row.id) && !row.trackedApplicationId);
+	const visible = byLanes
+		? rankRolesByLanes(unhidden, profile.data?.lanes ?? [])
+		: unhidden.sort(
+				(a, b) => new Date(b.firstSeenAt).getTime() - new Date(a.firstSeenAt).getTime() || a.id.localeCompare(b.id),
+			);
 	const shown = selecting ? visible : visible.slice(0, 2);
 	const discovery = schedules.data
 		.filter((row) => (row.kind === "discovery" || row.kind === "boards") && row.enabled)
@@ -1178,11 +1336,17 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 
 type DocumentSummary = RouterOutput["documents"]["list"][number];
 
-function PickUp({ documents }: { documents: DocumentSummary[] }) {
+type PickUpProps = {
+	documents: DocumentSummary[];
+	/** It opens the aside (a quiet day): its heading sits at the top once the columns are side by side. */
+	first?: boolean;
+};
+
+function PickUp({ documents, first = false }: PickUpProps) {
 	if (documents.length === 0) return null;
 	return (
 		<section aria-labelledby="pick-up">
-			<SectionHeading id="pick-up">
+			<SectionHeading id="pick-up" className={first ? ASIDE_FIRST : undefined}>
 				<Trans>Recent documents</Trans>
 			</SectionHeading>
 			<List>
@@ -1213,9 +1377,17 @@ function PickUp({ documents }: { documents: DocumentSummary[] }) {
 
 // ---- Coming up ----
 
-type ComingUpProps = { now: Date; /** The interview Next up already shows. */ omit?: string | undefined };
+type ComingUpProps = {
+	now: Date;
+	/** The interview Next up already shows. */
+	omit?: string | undefined;
+	/** It opens the aside; false when Recent documents comes first (a quiet day). */
+	first?: boolean;
+	/** A quiet day: nothing at all, rather than the placeholder, while nothing is coming. */
+	hideEmpty?: boolean;
+};
 
-function ComingUp({ now, omit }: ComingUpProps) {
+function ComingUp({ now, omit, first = true, hideEmpty = false }: ComingUpProps) {
 	const { format, plainTime } = useCareerTime();
 	const agenda = useUpcomingEvents(now)
 		.events
@@ -1223,12 +1395,13 @@ function ComingUp({ now, omit }: ComingUpProps) {
 		.filter((event) => event.kind !== "follow-up");
 	// The interview in Next up isn't listed twice; with nothing else coming, the heading and Calendar stay, no list.
 	const events = agenda.filter((event) => event.key !== omit).slice(0, 4);
+	if (hideEmpty && events.length === 0) return null;
 
 	return (
 		<section aria-labelledby="coming-up">
 			<SectionHeading
 				id="coming-up"
-				className={ASIDE_FIRST}
+				className={first ? ASIDE_FIRST : undefined}
 				action={
 					agenda.length > 0 && (
 						<Link to="/dashboard/applications" search={{ view: "calendar" }} className="inline-block hover:underline">
