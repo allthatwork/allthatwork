@@ -445,6 +445,10 @@ describe("Today on a quiet day", () => {
 		expect(within(ready).getByText(/Vale.* · .*Vale role/)).toBeTruthy();
 		expect(within(ready).getByText("Resume package built")).toBeTruthy();
 		expect(hrefs(ready)).toEqual(["/dashboard/applications/vale/{-$tab}"]);
+		// Long company names, roles and translated lines wrap instead of being cut.
+		for (const text of ["Posting closes tomorrow", "Resume package built"])
+			expect(screen.getByText(text).className).not.toContain("truncate");
+		expect(within(ready).getByText(/Vale.* · .*Vale role/).className).toContain("[overflow-wrap:anywhere]");
 		// Once on the page: Needs you, which counts it, isn't shown on a quiet day.
 		expect(screen.getAllByText(/Willow/)).toHaveLength(1);
 		expect(screen.queryByRole("heading", { name: /Needs you/ })).toBeNull();

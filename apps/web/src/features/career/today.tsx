@@ -696,6 +696,8 @@ function TaskGroup({ id, first, rows, children }: TaskGroupProps) {
 							.filter(Boolean)
 							.join(" · ")}
 						subtitle={subtitle}
+						// A long translation wraps rather than losing its end.
+						wrap
 						caret
 						render={
 							<Link to="/dashboard/applications/$applicationId/{-$tab}" params={{ applicationId: application.id }} />
