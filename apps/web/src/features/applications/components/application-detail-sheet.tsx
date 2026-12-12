@@ -125,6 +125,8 @@ export function ApplicationDetailSheet({ application, onOpenChange, onEditDetail
 type DetailPanelProps = {
 	application: ApplicationSummary;
 	onEditDetails: (application: Application) => void;
+	/** Whether this pane is the one showing; a pane kept for its drafts opens on Activity again when it comes back. */
+	shown?: boolean;
 };
 
 // After Move to Trash the list moves the selection on by itself.
@@ -134,7 +136,7 @@ const stay = () => undefined;
  * The same details without the sheet, for the pane beside the Split list. It loads by the selected id alone, so another
  * application's details never show while this one loads. Focus stays out until the page moves it to the heading.
  */
-export function ApplicationDetailPanel({ application, onEditDetails }: DetailPanelProps) {
+export function ApplicationDetailPanel({ application, onEditDetails, shown = true }: DetailPanelProps) {
 	const { data, isError, isFetching, isPending, refetch } = useQuery({
 		...applicationDetailQueryOptions(application.id),
 		initialData: getInitialApplicationDetail(application),
@@ -145,6 +147,7 @@ export function ApplicationDetailPanel({ application, onEditDetails }: DetailPan
 			<Detail
 				key={data.id}
 				variant="panel"
+				shown={shown}
 				application={data}
 				targetingNotes={data.targetingNotes}
 				onEditDetails={onEditDetails}
@@ -202,9 +205,17 @@ type DetailProps = {
 	onDeleted: () => void;
 	/** The sheet, or the Split pane beside the list (with Activity, Documents and Notes as tabs). */
 	variant?: "sheet" | "panel";
+	shown?: boolean;
 };
 
-function Detail({ application, targetingNotes, onEditDetails, onDeleted, variant = "sheet" }: DetailProps) {
+function Detail({
+	application,
+	targetingNotes,
+	onEditDetails,
+	onDeleted,
+	variant = "sheet",
+	shown = true,
+}: DetailProps) {
 	const time = useCareerTime();
 	const now = useNow();
 	const { i18n } = useLingui();
@@ -220,6 +231,13 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted, variant
 	const opener = useRef<HTMLElement | null>(null);
 	const [closing, setClosing] = useState(false);
 	const panel = variant === "panel";
+	// Each selection starts on Activity; the tabs stay mounted, so a note being typed survives either way.
+	const [tab, setTab] = useState("activity");
+	const [wasShown, setWasShown] = useState(shown);
+	if (shown !== wasShown) {
+		setWasShown(shown);
+		if (shown) setTab("activity");
+	}
 
 	const current = getDisplayLane(lanes, application);
 	const steps = active.filter((lane) => lane.category !== "closed");
@@ -562,7 +580,7 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted, variant
 				{stageBlock}
 				{nextBlock}
 			</div>
-			<Tabs defaultValue="activity" className="gap-3">
+			<Tabs value={tab} onValueChange={(value) => setTab(value as string)} className="gap-3">
 				<TabsList variant="line" className="w-full justify-start">
 					<TabsTrigger value="activity">
 						<Trans>Activity</Trans>

@@ -129,3 +129,16 @@ it("moves a focused row's stage with 1 to 5 and logs a follow-up with F, as the 
 	fireEvent.keyDown(row("Arcwell"), { key: "f", code: "KeyF" });
 	expect(mocks.logFollowUp).toHaveBeenCalledWith({ id: "one" });
 });
+
+it("keeps the selected row in view when the order changes", () => {
+	const intoView = vi.fn();
+	HTMLElement.prototype.scrollIntoView = intoView;
+	const { rerender } = render(
+		<SplitList applications={rows} selectedId="three" characterShortcuts onPick={vi.fn()} />,
+		{ wrapper: providers() },
+	);
+	intoView.mockClear();
+	rerender(<SplitList applications={rows.toReversed()} selectedId="three" characterShortcuts onPick={vi.fn()} />);
+	expect(intoView).toHaveBeenCalledTimes(1);
+	expect(intoView.mock.contexts[0]).toBe(row("Cairn"));
+});

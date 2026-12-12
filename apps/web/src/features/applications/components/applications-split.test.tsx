@@ -34,8 +34,8 @@ vi.mock("@/features/keyboard-shortcuts/settings", () => ({
 }));
 // The details themselves are the sheet's (tested there); here, a stand-in that shows whose they are and holds a field.
 vi.mock("./application-detail-sheet", () => ({
-	ApplicationDetailPanel: ({ application }: { application: ApplicationSummary }) => (
-		<div>
+	ApplicationDetailPanel: ({ application, shown }: { application: ApplicationSummary; shown?: boolean }) => (
+		<div data-shown={String(shown)}>
 			<h2 tabIndex={-1} data-detail-heading>
 				{application.company}
 			</h2>
@@ -168,6 +168,22 @@ it("keeps typed details when another row is chosen, and shows them again on retu
 	fireEvent.click(row("Cairn"));
 	expect(shownDetail()).toEqual(["Cairn"]);
 	expect(notes().find((field) => !field.closest("[hidden]"))?.value).toBe("Ask about on-call");
+	// Only the pane on screen counts as shown, so a pane coming back opens on Activity.
+	const shown = [...document.querySelectorAll<HTMLElement>("[data-shown]")].map((pane) => [
+		pane.querySelector("h2")?.textContent,
+		pane.dataset.shown,
+	]);
+	expect(shown).toEqual([["Cairn", "true"]]);
+	fireEvent.click(row("Bloom"));
+	expect(
+		[...document.querySelectorAll<HTMLElement>("[data-shown]")].map((pane) => [
+			pane.querySelector("h2")?.textContent,
+			pane.dataset.shown,
+		]),
+	).toEqual([
+		["Cairn", "false"],
+		["Bloom", "true"],
+	]);
 });
 
 it("moves focus into the details only on Enter, and Esc brings it back to the row", () => {
@@ -187,7 +203,11 @@ it("opens an explicitly requested role over the one remembered for the tab", () 
 	expect(shownDetail()).toEqual(["Bloom"]);
 	update({ request: { id: "a" } });
 	expect(shownDetail()).toEqual(["Arcwell"]);
-	expect(JSON.parse(sessionStorage.getItem("applications-split:account-1") ?? "")).toEqual({ id: "a", open: true });
+	expect(JSON.parse(sessionStorage.getItem("applications-split:account-1") ?? "")).toEqual({
+		id: "a",
+		open: true,
+		top: 0,
+	});
 	cleanup();
 	// Another account in the same tab starts fresh.
 	mount({ accountId: "account-2" });
@@ -229,4 +249,26 @@ it("stays usable when the tab's storage is blocked", async () => {
 	await waitFor(() => expect(shownDetail()).toEqual(["Bloom"]));
 	act(() => row("Arcwell").click());
 	expect(shownDetail()).toEqual(["Arcwell"]);
+});
+
+it("comes back from a workspace in the same tab to the list where it was, the role open and its row in view", () => {
+	mocks.width = 600;
+	sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: true, top: 620 }));
+	const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+	const intoView = vi.fn();
+	HTMLElement.prototype.scrollIntoView = intoView;
+	mount();
+	expect(shownDetail()).toEqual(["Bloom"]);
+	fireEvent.click(screen.getByRole("button", { name: "Back to applications" }));
+	expect(scrollTo).toHaveBeenLastCalledWith(0, 620);
+	expect(document.activeElement).toBe(row("Bloom"));
+	expect(intoView.mock.contexts.at(-1)).toBe(row("Bloom"));
+	// Opening another role remembers the list's place for the next return.
+	Object.defineProperty(window, "scrollY", { value: 480, configurable: true });
+	fireEvent.click(row("Cairn"));
+	expect(JSON.parse(sessionStorage.getItem("applications-split:account-1") ?? "")).toEqual({
+		id: "c",
+		open: true,
+		top: 480,
+	});
 });

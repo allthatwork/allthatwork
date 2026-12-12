@@ -384,6 +384,11 @@
  * Touch screens: a control's hit area grows to at least 44×44, centred on it, without changing how it looks
  * (README §4.7). The control needs `position: relative`.
  */
+/* Phones: keyboard focus and in-page jumps stop clear of the bottom tab bar instead of behind it. */
+html:has([data-tabbar]) {
+	scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom) + 8px);
+}
+
 @utility touch-target {
 	@media (pointer: coarse) {
 		&::after {

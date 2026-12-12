@@ -14,7 +14,8 @@ import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
 import { readPreference, writePreference } from "@/libs/device-preference";
 
-type Remembered = { id: string | null; open: boolean };
+/** The selected role, whether it was open (phones), and where the list was scrolled when it opened. */
+type Remembered = { id: string | null; open: boolean; top: number };
 
 const tabKey = (accountId: string) => `applications-split:${accountId}`;
 
@@ -23,9 +24,13 @@ function readRemembered(accountId: string): Remembered {
 		const value = JSON.parse(
 			readPreference(tabKey(accountId), "sessionStorage") ?? "null",
 		) as Partial<Remembered> | null;
-		return { id: typeof value?.id === "string" ? value.id : null, open: value?.open === true };
+		return {
+			id: typeof value?.id === "string" ? value.id : null,
+			open: value?.open === true,
+			top: typeof value?.top === "number" && value.top >= 0 ? value.top : 0,
+		};
 	} catch {
-		return { id: null, open: false };
+		return { id: null, open: false, top: 0 };
 	}
 }
 
@@ -59,7 +64,7 @@ export function ApplicationsSplit({
 	onEditDetails,
 }: ApplicationsSplitProps) {
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
-	const [remembered] = useState(() => (request ? { id: request.id, open: true } : readRemembered(accountId)));
+	const [remembered] = useState(() => (request ? { id: request.id, open: true, top: 0 } : readRemembered(accountId)));
 	const [selectedId, setSelectedId] = useState(remembered.id);
 	const [detailOpen, setDetailOpen] = useState(remembered.open);
 	// Unknown until the frame has measured itself: nothing is selected for the reader before then.
@@ -67,7 +72,7 @@ export function ApplicationsSplit({
 	// Details typed into stay mounted (hidden) after moving on, so no unsaved edit is lost to a change of row.
 	const [touched, setTouched] = useState<readonly string[]>([]);
 	const frameRef = useRef<HTMLDivElement>(null);
-	const listScroll = useRef(0);
+	const listScroll = useRef(remembered.top);
 	const restoreRow = useRef(false);
 	const enterDetail = useRef(false);
 
@@ -87,7 +92,11 @@ export function ApplicationsSplit({
 	} else if (wide === true && selectedId === null && ids[0]) setSelectedId(ids[0]);
 
 	useEffect(() => {
-		writePreference(tabKey(accountId), JSON.stringify({ id: selectedId, open: detailOpen }), "sessionStorage");
+		writePreference(
+			tabKey(accountId),
+			JSON.stringify({ id: selectedId, open: detailOpen, top: listScroll.current }),
+			"sessionStorage",
+		);
 	}, [accountId, selectedId, detailOpen]);
 
 	const row = (id: string | null) =>
@@ -109,7 +118,10 @@ export function ApplicationsSplit({
 		if (!restoreRow.current || detailOpen) return;
 		restoreRow.current = false;
 		window.scrollTo(0, listScroll.current);
-		row(selectedId)?.focus({ preventScroll: true });
+		const open = row(selectedId);
+		open?.focus({ preventScroll: true });
+		// The list may have changed since: the row comes into view, clear of the phone's bottom bar.
+		open?.scrollIntoView?.({ block: "nearest" });
 	});
 
 	const pick = (application: ApplicationSummary, how: SplitPick) => {
@@ -184,7 +196,11 @@ export function ApplicationsSplit({
 									hidden={id !== selectedId}
 									onInput={() => setTouched((current) => (current.includes(id) ? current : [...current, id]))}
 								>
-									<ApplicationDetailPanel application={application} onEditDetails={onEditDetails} />
+									<ApplicationDetailPanel
+										application={application}
+										onEditDetails={onEditDetails}
+										shown={id === selectedId}
+									/>
 								</div>
 							) : null;
 						})}

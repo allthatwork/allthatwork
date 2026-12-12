@@ -560,6 +560,7 @@ function MobileTabs() {
 	return (
 		<nav
 			aria-label={t`Main`}
+			data-tabbar
 			className="sticky bottom-0 z-30 grid min-h-16 grid-cols-5 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] [view-transition-name:app-nav]"
 		>
 			{items.map(({ to, icon, label, badge: waiting }) => {

@@ -279,6 +279,18 @@ describe("the Split pane", () => {
 		expect(shownTab()).toContain("Timeline of Lumen");
 	});
 
+	it("opens on Activity again when a pane kept for its drafts comes back, keeping the drafts mounted", async () => {
+		api.current = harbor;
+		const view = mountPanel(harbor);
+		fireEvent.click(await screen.findByRole("tab", { name: "Notes" }));
+		await waitFor(() => expect(shownTab()).toBe("Notes on saved-application"));
+		view.rerender(<ApplicationDetailPanel application={harbor} onEditDetails={vi.fn()} shown={false} />);
+		view.rerender(<ApplicationDetailPanel application={harbor} onEditDetails={vi.fn()} shown />);
+		expect(screen.getByRole("tab", { name: "Activity" }).getAttribute("aria-selected")).toBe("true");
+		await waitFor(() => expect(shownTab()).toContain("Timeline of Harbor"));
+		expect(screen.getByText("Notes on saved-application", { selector: "p" })).toBeTruthy();
+	});
+
 	it("leads an interview to the same preparation page Today does", async () => {
 		const at = new Date(Date.now() + 86_400_000);
 		const interviewing: Application = {

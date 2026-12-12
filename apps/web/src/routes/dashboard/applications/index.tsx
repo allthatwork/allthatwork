@@ -728,7 +728,10 @@ function RouteComponent() {
 										)}
 									/>
 									{phone ? (
-										<PhoneFilters {...filterProps} trailing={<PhoneSortButton sort={sort} onChange={setSort} />} />
+										<PhoneFilters
+											{...filterProps}
+											trailing={<PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />}
+										/>
 									) : (
 										<>
 											<FilterBar
@@ -741,7 +744,7 @@ function RouteComponent() {
 													ref={endRef}
 													className={cn("ms-auto flex shrink-0 items-center gap-2", twoLines ? "order-1" : "order-2")}
 												>
-													<SortButton sort={sort} onChange={setSort} />
+													<SortButton sort={sort} onChange={setSort} grouped={!split} />
 													{shown === "list" && !split && (
 														<ColumnsButton
 															columns={inView ? columnIds.map((id) => ({ id })) : accountColumns}
