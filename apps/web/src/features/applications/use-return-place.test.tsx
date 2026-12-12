@@ -4,6 +4,7 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { useRef } from "react";
 import { useReturnPlace } from "./use-return-place";
+import { invalidateAccountScope, setAccountScope } from "@/libs/auth/account-scope";
 
 type HarnessProps = {
 	ids: string[];
@@ -17,6 +18,7 @@ type HarnessProps = {
 	empty?: boolean;
 	onView?: (view: string) => void;
 	onReopen?: (id: string) => void;
+	refetch?: () => Promise<unknown>;
 	landed?: (id: string | null) => void;
 };
 
@@ -44,6 +46,7 @@ function Harness({
 		signature,
 		selectedId,
 		ready,
+		refetch: props.refetch ?? (() => Promise.resolve()),
 		phone,
 		collectionRef,
 		pageRef,
@@ -76,10 +79,14 @@ function Harness({
 	);
 }
 
-const flushFrame = () => act(() => vi.runOnlyPendingTimers());
+const flushFrame = async () => {
+	await act(async () => {});
+	act(() => vi.runOnlyPendingTimers());
+};
 
 beforeEach(() => {
 	sessionStorage.clear();
+	setAccountScope("alice");
 	scrollY = 0;
 	window.history.replaceState({ __TSR_key: "entry-1" }, "");
 	vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
@@ -116,14 +123,14 @@ function leaveFrom(selectedId: string | null, entry = "entry-1") {
 }
 
 describe("useReturnPlace", () => {
-	it("Back brings the row under review to its old offset by id after a reorder, focused, without opening it", () => {
+	it("Back brings the row under review to its old offset by id after a reorder, focused, without opening it", async () => {
 		leaveFrom(null);
 		window.history.replaceState({ __TSR_key: "entry-1" }, "");
 		const reordered = ["job12", ...ids.filter((id) => id !== "job12")];
 		const onReopen = vi.fn();
 		const landed = vi.fn();
 		const page = render(<Harness ids={reordered} onReopen={onReopen} landed={landed} />);
-		flushFrame();
+		await flushFrame();
 		const row = page.container.querySelector<HTMLElement>('[data-application-id="job12"]');
 		expect(row?.getBoundingClientRect().top).toBe(300);
 		expect(document.activeElement).toBe(page.getByText("job12"));
@@ -132,64 +139,64 @@ describe("useReturnPlace", () => {
 		expect(page.container.querySelector("#applications-group-saved")?.getAttribute("aria-expanded")).toBe("false");
 	});
 
-	it("a plain return in the tab gets the last list back, including its view", () => {
+	it("a plain return in the tab gets the last list back, including its view", async () => {
 		leaveFrom(null);
 		const onView = vi.fn();
 		const page = render(<Harness ids={ids} view="board" onView={onView} />);
 		expect(onView).toHaveBeenCalledWith("list");
-		flushFrame();
+		await flushFrame();
 		expect(document.activeElement).not.toBe(page.getByText("job12"));
 		page.rerender(<Harness ids={ids} view="list" onView={onView} />);
-		flushFrame();
+		await flushFrame();
 		expect(document.activeElement).toBe(page.getByText("job12"));
 	});
 
-	it("waits for the rows and the same filters, and lands only once", () => {
+	it("waits for the rows and the same filters, and lands only once", async () => {
 		leaveFrom(null);
 		const page = render(<Harness ids={ids} ready={false} signature="other" />);
-		flushFrame();
+		await flushFrame();
 		page.rerender(<Harness ids={ids} ready signature="other" />);
-		flushFrame();
+		await flushFrame();
 		expect(document.activeElement).not.toBe(page.getByText("job12"));
 		page.rerender(<Harness ids={ids} ready signature="s" />);
-		flushFrame();
+		await flushFrame();
 		expect(document.activeElement).toBe(page.getByText("job12"));
 		page.getByText("job3").focus();
 		page.rerender(<Harness ids={[...ids].reverse()} ready signature="s" />);
-		flushFrame();
+		await flushFrame();
 		expect(document.activeElement).toBe(page.getByText("job3"));
 	});
 
-	it("a removed row never reopens: a phone lands on the next surviving neighbour without opening it", () => {
+	it("a removed row never reopens: a phone lands on the next surviving neighbour without opening it", async () => {
 		leaveFrom("job12");
 		const onReopen = vi.fn();
 		const page = render(<Harness ids={ids.filter((id) => id !== "job12")} phone onReopen={onReopen} />);
-		flushFrame();
+		await flushFrame();
 		expect(onReopen).not.toHaveBeenCalled();
 		expect(document.activeElement).toBe(page.getByText("job13"));
 	});
 
-	it("a phone that left from the open sheet comes back to it", () => {
+	it("a phone that left from the open sheet comes back to it", async () => {
 		leaveFrom("job12");
 		const onReopen = vi.fn();
 		render(<Harness ids={ids} phone onReopen={onReopen} />);
-		flushFrame();
+		await flushFrame();
 		expect(onReopen).toHaveBeenCalledWith("job12");
 	});
 
-	it("with no rows left, focus goes to the empty state", () => {
+	it("with no rows left, focus goes to the empty state", async () => {
 		leaveFrom("job12");
 		const page = render(<Harness ids={[]} empty />);
-		flushFrame();
+		await flushFrame();
 		expect(document.activeElement).toBe(page.getByText("No matching applications"));
 	});
 
-	it("never fights a scroll that started before the rows arrived, nor steals focus while typing", () => {
+	it("never fights a scroll that started before the rows arrived, nor steals focus while typing", async () => {
 		leaveFrom(null);
 		const page = render(<Harness ids={ids} ready={false} />);
 		window.dispatchEvent(new WheelEvent("wheel"));
 		page.rerender(<Harness ids={ids} ready />);
-		flushFrame();
+		await flushFrame();
 		expect(window.scrollBy).not.toHaveBeenCalled();
 		page.unmount();
 
@@ -197,20 +204,42 @@ describe("useReturnPlace", () => {
 		const typing = render(<Harness ids={ids} ready={false} />);
 		typing.getByLabelText("search").focus();
 		typing.rerender(<Harness ids={ids} ready />);
-		flushFrame();
+		await flushFrame();
 		expect(document.activeElement).toBe(typing.getByLabelText("search"));
 	});
 
-	it("a link to a different job or with its own filters leaves the place alone", () => {
+	it("reads the list again before landing, so a job removed elsewhere is already gone", async () => {
+		leaveFrom(null);
+		let done = () => {};
+		const refetch = vi.fn(() => new Promise<void>((resolve) => (done = resolve)));
+		const page = render(<Harness ids={ids} refetch={refetch} />);
+		await flushFrame();
+		expect(refetch).toHaveBeenCalledOnce();
+		expect(document.activeElement).not.toBe(page.getByText("job12"));
+		page.rerender(<Harness ids={ids.filter((id) => id !== "job12")} refetch={refetch} />);
+		done();
+		await flushFrame();
+		expect(document.activeElement).toBe(page.getByText("job13"));
+	});
+
+	it("keeps nothing when the page goes because the account signed out", async () => {
+		window.history.replaceState({ __TSR_key: "entry-1" }, "");
+		const page = render(<Harness ids={ids} selectedId="job12" />);
+		invalidateAccountScope();
+		page.unmount();
+		expect(Object.keys(sessionStorage)).toEqual([]);
+	});
+
+	it("a link to a different job or with its own filters leaves the place alone", async () => {
 		leaveFrom(null);
 		const onView = vi.fn();
 		const page = render(<Harness ids={ids} view="board" applicationId="job3" onView={onView} />);
-		flushFrame();
+		await flushFrame();
 		expect(onView).not.toHaveBeenCalled();
 		page.unmount();
 		leaveFrom(null);
 		render(<Harness ids={ids} view="board" explicit onView={onView} />);
-		flushFrame();
+		await flushFrame();
 		expect(onView).not.toHaveBeenCalled();
 	});
 });

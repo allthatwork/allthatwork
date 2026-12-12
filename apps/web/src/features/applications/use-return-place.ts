@@ -2,6 +2,8 @@ import type { Arrival, ReturnPlace } from "./return-place";
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { landingRow, orderAround, placeFor, savePlace } from "./return-place";
+import { RESTORED_FOCUS_ATTRIBUTE } from "@/components/layout/navigation-focus";
+import { getAccountId } from "@/libs/auth/account-scope";
 
 const getStorage = () => {
 	try {
@@ -56,8 +58,10 @@ type ReturnPlaceOptions = Omit<Arrival, "historyKey"> & {
 	/** The filters, search text and sort in effect; the place comes back only once they match. */
 	signature: string;
 	selectedId: string | null;
-	/** The rows are loaded and no refetch is on its way, so a job removed meanwhile is already gone. */
+	/** The rows are loaded and no request is on its way. */
 	ready: boolean;
+	/** Reads the list again on a return, so a job removed or changed elsewhere meanwhile is already gone or moved. */
+	refetch: () => Promise<unknown>;
 	phone: boolean;
 	collectionRef: RefObject<HTMLElement | null>;
 	pageRef: RefObject<HTMLElement | null>;
@@ -79,6 +83,7 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 	);
 	const pending = useRef(place);
 	const [landedId, setLandedId] = useState<string | null>(null);
+	const [fresh, setFresh] = useState(!place);
 
 	const leaving = useRef<{
 		key: string | null;
@@ -91,7 +96,8 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 	});
 	const leave = useEffectEvent(() => {
 		const last = leaving.current;
-		if (!account || !last) return;
+		// Signing out leaves this page too: nothing is kept for an account that is no longer the tab's.
+		if (!account || !last || getAccountId() !== account) return;
 		savePlace(store, last.key, {
 			account,
 			view: last.view,
@@ -106,7 +112,11 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 	const showView = useEffectEvent(() => {
 		if (place && place.view !== view) options.onView(place.view);
 	});
-	useEffect(() => showView(), []);
+	const refetch = useEffectEvent(() => void options.refetch().finally(() => setFresh(true)));
+	useEffect(() => {
+		showView();
+		if (place) refetch();
+	}, [place]);
 
 	// Scrolling, typing or a click before the rows arrive means the user has moved on.
 	useEffect(() => {
@@ -138,9 +148,12 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 		if (options.selectedId === null && !isTyping(document.activeElement)) {
 			const empty = options.pageRef.current?.querySelector<HTMLElement>('[data-slot="empty-state"] h2');
 			if (!row && empty) empty.tabIndex = -1;
-			(row?.querySelector<HTMLElement>("[data-application-open]") ?? (row ? null : empty))?.focus({
-				preventScroll: true,
-			});
+			const focus = row?.querySelector<HTMLElement>("[data-application-open]") ?? (row ? null : empty);
+			if (focus) {
+				focus.setAttribute(RESTORED_FOCUS_ATTRIBUTE, "");
+				focus.addEventListener("blur", () => focus.removeAttribute(RESTORED_FOCUS_ATTRIBUTE), { once: true });
+				focus.focus({ preventScroll: true });
+			}
 		}
 		if (!id) return;
 		if (options.phone && target.detail && id === target.selectedId) options.onReopen(id);
@@ -148,7 +161,7 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 	});
 	useEffect(() => {
 		const target = pending.current;
-		if (!target || !ready || view !== target.view || signature !== target.search) return;
+		if (!target || !ready || !fresh || view !== target.view || signature !== target.search) return;
 		// After the router's own scroll restoration, which runs once the route has rendered.
 		const frame = requestAnimationFrame(() => {
 			if (pending.current !== target) return;
@@ -156,7 +169,7 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 			land(target);
 		});
 		return () => cancelAnimationFrame(frame);
-	}, [ready, view, signature]);
+	}, [ready, fresh, view, signature]);
 
 	return { collapsed: place?.collapsed, landedId, clearLanded: () => setLandedId(null) };
 }

@@ -210,6 +210,7 @@ function RouteComponent() {
 		signature: JSON.stringify([addressFilters, sort]),
 		selectedId,
 		ready: Boolean(applications) && !isFetching,
+		refetch,
 		phone,
 		collectionRef,
 		pageRef,
