@@ -6,7 +6,7 @@ import type { IconName } from "@reactive-resume/ui/components/icon";
 import type { ReactElement, ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { ph, plural, t } from "@lingui/core/macro";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
 import { AnimatePresence } from "motion/react";
@@ -30,13 +30,15 @@ import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
 import { CollapseRow, useCareerTime, useNow, withQueryUndo } from "./shared";
+import { briefSummary, dayDistance, dayPeriod, featuredInterview, interviewsToday } from "./today-brief";
+import { TodayScene } from "./today-scene";
 import { DocumentThumb } from "@/components/calm/document-thumb";
 import { HeroCard } from "@/components/calm/hero-card";
 import { DateColumn, IconTile, List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
-import { StageDot } from "@/components/calm/stage-dot";
 import { interviewCalendarAction } from "@/features/applications/calendar";
+import { companyInitials } from "@/features/applications/components/list-view";
 import { closingTitle, interviewStepTitle } from "@/features/applications/next-step";
 import { applicationsListQueryOptions, savedOffersQueryOptions } from "@/features/applications/queries";
 import { useApplicationActions } from "@/features/applications/use-application-actions";
@@ -58,12 +60,7 @@ type TodayPageProps = { schedule: string | undefined; onScheduleChange: (schedul
 /** Calendar days from `now` to `value` in the account's timezone: 0 today, 1 tomorrow, -1 yesterday. */
 function useDayDistance() {
 	const { timeZone } = useCareerTime();
-	// en-CA writes the calendar date as YYYY-MM-DD, which parses as that day's UTC midnight.
-	const ymd = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-	return (value: Date | string, now: Date) => {
-		const key = (date: Date | string) => Date.parse(ymd.format(new Date(date)));
-		return Math.round((key(value) - key(now)) / 86_400_000);
-	};
+	return (value: Date | string, now: Date) => dayDistance(value, now, timeZone);
 }
 
 /** "today, 07:00", "yesterday, 18:02", else "Wed 4 Nov": when a schedule's result arrived. */
@@ -77,16 +74,72 @@ function useStamp() {
 	};
 }
 
+/** Today's interviews, Needs you and the unread schedule results, counted for the line under the date. */
+function useBriefCounts(now: Date) {
+	const { session } = useRouteContext({ strict: false });
+	const { timeZone } = useCareerTime();
+	const reminders = session?.user.interviewReminders ?? true;
+	const notifications = useQuery(orpc.career.notifications.queryOptions({ input: {} }));
+	const offers = useQuery(savedOffersQueryOptions());
+	const { query: applications, attention } = useApplicationsNeedingAttention(now);
+	// Nothing until every count is in: the line never shows a zero that's only loading.
+	if (!applications.data || !notifications.data) return undefined;
+	const events = upcomingApplicationEvents(
+		applications.data,
+		offers.data ? latestOfferHints(offers.data) : undefined,
+		now,
+		timeZone,
+	);
+	return {
+		interviews: reminders ? interviewsToday(events, now, timeZone) : 0,
+		attention: attention.length,
+		unread: notifications.data.filter((row) => !row.readAt).length,
+	};
+}
+
+type TodayHeroProps = { now: Date };
+
 /**
- * Today, the home page. Resting (T1): the next interview leads as the hero; Needs you, New roles and the last documents
- * on the left, Coming up on the right. When schedules have produced something unread (C11), those results lead
- * instead, with Needs you and the schedules beside them. A new account (E1) gets the first-run hero.
+ * The top of the daily brief: the date and what's due on the account's day, beside a landscape that follows the time
+ * of day there (beside the text from 640px, below it on phones). The page's `h1` (Today) comes before it.
+ */
+export function TodayHero({ now }: TodayHeroProps) {
+	const { i18n } = useLingui();
+	const { timeZone } = useCareerTime();
+	const period = dayPeriod(now, timeZone);
+	const summary = briefSummary(useBriefCounts(now));
+
+	return (
+		<section
+			aria-label={t`Daily brief`}
+			data-today-period={period}
+			className="relative isolate overflow-hidden bg-(--scene-wash) text-(--scene-ink)"
+		>
+			<div className="relative z-10 flex flex-col justify-center gap-2 px-4 py-4 sm:min-h-[clamp(140px,15vw,190px)] sm:max-w-[62%] sm:px-8 lg:px-10">
+				<p className="font-display text-[33px]/[1.05] tracking-[-0.015em] [overflow-wrap:anywhere] sm:text-[clamp(38px,5vw,69px)]">
+					{i18n.date(now, { weekday: "long", month: "long", day: "numeric", timeZone })}
+				</p>
+				<p className="min-h-[22px] text-[15px]/[22px] font-medium text-(--scene-ink-2)">{summary}</p>
+				<TodayTimezoneNote />
+			</div>
+			<TodayScene period={period} placement="beside" className="absolute inset-y-0 end-0 w-[70%] max-sm:hidden" />
+			<TodayScene period={period} placement="below" className="relative h-28 sm:hidden" />
+		</section>
+	);
+}
+
+/**
+ * Today, the home page, under the brief. Resting (T1): Next up (the next interview), Needs you and New roles on the
+ * left; Coming up and Recent documents on the right. When schedules have produced something unread (C11), those
+ * results lead instead, with Needs you and the schedules beside them. A new account (E1) gets the first-run hero.
+ * Two columns, about 63/37, once the page is 1024px wide; one under that, left then right.
  */
 export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	useShortcutsPage(t`Today`);
 	const { session } = useRouteContext({ strict: false });
 	const now = useNow();
 	const interviewReminders = session?.user.interviewReminders ?? true;
+	const featured = useFeaturedInterview(now);
 	const queryClient = useQueryClient();
 	const notifications = useQuery(orpc.career.notifications.queryOptions({ input: {} }));
 	const documents = useQuery(orpc.documents.list.queryOptions({ input: { sort: "edited", limit: 2 } }));
@@ -153,49 +206,74 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 		);
 
 	const resultsLead = results.length > 0;
+	// The featured interview leads the left column, so Coming up doesn't list it again.
+	const next = !resultsLead && interviewReminders ? featured : undefined;
 
 	return (
 		<>
-			{!resultsLead && interviewReminders && <InterviewHero now={now} />}
-			{resultsLead ? (
-				<Columns
-					className="mt-1"
-					aside={
+			<Brief
+				main={
+					resultsLead ? (
 						<>
-							<NeedsYou now={now} compact first />
+							<ScheduleResults
+								rows={results}
+								unread={unread.length}
+								readCount={readCount}
+								showRead={showRead}
+								onShowRead={setShowRead}
+								isUnread={isUnread}
+								now={now}
+								onHide={(id) => setPending((current) => [...current, id])}
+								onRestore={(id) => setPending((current) => current.filter((item) => item !== id))}
+							/>
+							<NewRoles now={now} selecting accent onOpenSchedule={onScheduleChange} />
+						</>
+					) : (
+						<>
+							{next && <NextUp next={next} now={now} />}
+							<NeedsYou now={now} first={!next} readCount={readCount} onShowRead={() => setShowRead(true)} />
+							<NewRoles now={now} selecting={false} accent={false} onOpenSchedule={onScheduleChange} />
+						</>
+					)
+				}
+				aside={
+					resultsLead ? (
+						<>
+							<NeedsYou now={now} compact first="aside" />
 							<SchedulesPanel deleted={deleted} onOpenSchedule={onScheduleChange} />
 						</>
-					}
-				>
-					<ScheduleResults
-						rows={results}
-						unread={unread.length}
-						readCount={readCount}
-						showRead={showRead}
-						onShowRead={setShowRead}
-						isUnread={isUnread}
-						now={now}
-						onHide={(id) => setPending((current) => [...current, id])}
-						onRestore={(id) => setPending((current) => current.filter((item) => item !== id))}
-					/>
-					<NewRoles now={now} selecting accent onOpenSchedule={onScheduleChange} />
-				</Columns>
-			) : (
-				<div className="grid items-start gap-x-12 xl:grid-cols-[minmax(0,1fr)_360px]">
-					<div className="min-w-0">
-						<NeedsYou now={now} readCount={readCount} onShowRead={() => setShowRead(true)} />
-					</div>
-					<aside className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-						<ComingUp now={now} />
-					</aside>
-					<div className="min-w-0 xl:col-start-1">
-						<NewRoles now={now} selecting={false} accent={false} onOpenSchedule={onScheduleChange} />
-						<PickUp documents={documents.data} />
-					</div>
-				</div>
-			)}
+					) : (
+						<>
+							<ComingUp now={now} omit={next?.key} />
+							<PickUp documents={documents.data} />
+						</>
+					)
+				}
+			/>
 			{sheet}
 		</>
+	);
+}
+
+/** The aside's first heading sits at the top once the columns are side by side, and after the main column before. */
+const ASIDE_FIRST = "@min-[1024px]/today:pt-2";
+
+type BriefProps = { main: ReactNode; aside: ReactNode };
+
+/** The brief's two columns: about 63/37 with a rule between them once the page is 1024px wide, stacked below that. */
+function Brief({ main, aside }: BriefProps) {
+	return (
+		<div className="grid items-start gap-x-16 @min-[1024px]/today:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+			<div data-brief="main" className="min-w-0">
+				{main}
+			</div>
+			<aside
+				data-brief="aside"
+				className="min-w-0 @min-[1024px]/today:min-h-full @min-[1024px]/today:border-s @min-[1024px]/today:border-line @min-[1024px]/today:ps-12"
+			>
+				{aside}
+			</aside>
+		</div>
 	);
 }
 
@@ -209,15 +287,15 @@ export function TodayTimezoneNote() {
 	const account = city(timeZone);
 	const device = city(deviceTimeZone);
 	return (
-		<>
-			{" · "}
+		<p className="text-[13px]/[18px] text-(--scene-ink-2)">
 			<Trans>
 				times in {account} · this device is on {device} time
-			</Trans>{" "}
+			</Trans>
+			{" · "}
 			<button
 				type="button"
 				disabled={saving}
-				className="touch-target relative font-medium text-accent-text hover:underline disabled:opacity-50"
+				className="touch-target relative font-medium text-(--scene-ink) underline underline-offset-2 hover:no-underline disabled:opacity-50"
 				onClick={() => {
 					setSaving(true);
 					void save(deviceTimeZone).finally(() => setSaving(false));
@@ -225,56 +303,67 @@ export function TodayTimezoneNote() {
 			>
 				<Trans>Use {device} time</Trans>
 			</button>
-		</>
+		</p>
 	);
 }
 
-// ---- Hero: the next interview ----
+// ---- Next up: the next interview ----
 
 // calm: request to lead — Button size="lg" sets no line height; the boards draw its label on a 20px line.
 const LG = "leading-5";
 
-function InterviewHero({ now }: { now: Date }) {
-	const { format, plainTime, locale, timeZone } = useCareerTime();
-	const distance = useDayDistance();
+/** The interview Next up shows: within a week, the one with a briefing leads, else the soonest. */
+function useFeaturedInterview(now: Date) {
+	const { timeZone } = useCareerTime();
 	const applications = useQuery(applicationsListQueryOptions());
 	const offers = useQuery(savedOffersQueryOptions());
 	const briefings = useQuery(orpc.career.savedItems.queryOptions({ input: { kind: "briefing" } }));
-	const interviews = upcomingApplicationEvents(
+	const events = upcomingApplicationEvents(
 		applications.data ?? [],
 		offers.data ? latestOfferHints(offers.data) : undefined,
 		now,
 		timeZone,
-	).flatMap((event) => (event.kind === "interview" && distance(event.at, now) <= 7 ? [event] : []));
+	);
 	const ready = (id: string) => briefings.data?.some((item) => item.interviewId === id) ?? false;
-	// The interview you're ready for leads; otherwise the soonest one.
-	const next = interviews.find((event) => ready(event.interview.id)) ?? interviews[0];
-	if (!next) return null;
+	const next = featuredInterview(events, now, timeZone, ready);
+	return next ? { ...next, hasBriefing: ready(next.interview.id) } : undefined;
+}
 
-	const { application, interview, at } = next;
-	const hasBriefing = ready(interview.id);
+type NextUpProps = { next: NonNullable<ReturnType<typeof useFeaturedInterview>>; now: Date };
+
+function NextUp({ next, now }: NextUpProps) {
+	const { format, plainTime, locale } = useCareerTime();
+	const distance = useDayDistance();
+	const { application, interview, at, hasBriefing } = next;
 	const days = distance(at, now);
-	const when = `${format(at, { weekday: "long", day: "numeric", month: "short" })}, ${plainTime(at)}`;
-	const inDays = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
-	const calendar = interviewCalendarAction(application, interview, "PUBLISH", getAccountGeneration());
-	// Isolated, so a name keeps its own direction and punctuation inside a translated sentence (Arabic: "Parcel & Co.").
-	const company = isolate(application.company);
 	const kind = interviewStepTitle(interview.kind);
+	const inDays = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+	// Today needs only the time; a later day says which, and how far off it is.
+	const when =
+		days === 0
+			? plainTime(at)
+			: `${format(at, { weekday: "long", day: "numeric", month: "short" })}, ${plainTime(at)} · ${inDays}`;
+	const calendar = interviewCalendarAction(application, interview, "PUBLISH", getAccountGeneration());
 
 	return (
-		<HeroCard
-			className="mt-5"
-			kicker={
-				<StageDot status={application.status} className="flex w-full gap-2">
-					{t`Interview · ${when} · ${inDays}`}
-				</StageDot>
-			}
-			title={t`${kind} at ${company}`}
-			actions={
-				<>
+		<section aria-labelledby="next-up">
+			<SectionHeading id="next-up" first>
+				<Trans>Next up</Trans>
+			</SectionHeading>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-3 py-2">
+				<IconTile aria-hidden="true" className="size-12 text-base">
+					{companyInitials(application.company)}
+				</IconTile>
+				<div className="flex min-w-[10em] flex-1 flex-col gap-0.5">
+					<span className="text-[17px]/[24px] font-semibold [overflow-wrap:anywhere]">
+						{isolate(application.company)}
+					</span>
+					<span className="text-[13px]/[18px] text-ink-3">{`${kind} · ${when}`}</span>
+				</div>
+				{/* The actions share a line while they fit and wrap when they don't (German, M4). */}
+				<div className="flex flex-wrap items-center gap-2">
 					<Button
 						size="lg"
-						// The actions share a line while they fit and wrap when they don't (German, M4).
 						className={LG}
 						nativeButton={false}
 						render={
@@ -286,20 +375,15 @@ function InterviewHero({ now }: { now: Date }) {
 						}
 					>
 						{hasBriefing ? <Trans>Open briefing</Trans> : <Trans>Prepare</Trans>}
+						<Icon name="arrow-right" className="rtl:-scale-x-100" />
 					</Button>
-					<Button size="lg" variant="ghost" className={LG} onClick={calendar.onClick}>
+					<Button size="lg" variant="secondary" className={LG} onClick={calendar.onClick}>
 						<Icon name="calendar-plus" />
 						<Trans>Add to calendar</Trans>
 					</Button>
-				</>
-			}
-		>
-			{hasBriefing ? (
-				<Trans>Your briefing is ready: likely questions, who you'll meet and three stories to tell.</Trans>
-			) : (
-				<Trans>Get ready in the workspace: likely questions, who you'll meet and stories to tell.</Trans>
-			)}
-		</HeroCard>
+				</div>
+			</div>
+		</section>
 	);
 }
 
@@ -342,7 +426,8 @@ function useNeedLine() {
 type NeedsYouProps = {
 	now: Date;
 	compact?: boolean;
-	first?: boolean;
+	/** It opens a column: the main one, or the aside (which follows the main column on narrow pages). */
+	first?: boolean | "aside";
 	/** Resting Today with nothing owed and nothing new: the caught-up block offers the read results back. */
 	readCount?: number;
 	onShowRead?: () => void;
@@ -362,7 +447,8 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 		<section aria-labelledby="needs-you">
 			<SectionHeading
 				id="needs-you"
-				className={first ? "pt-5" : undefined}
+				first={first === true}
+				className={first === "aside" ? ASIDE_FIRST : undefined}
 				note={attention.length ? i18n.number(attention.length) : undefined}
 			>
 				<Trans>Needs you</Trans>
@@ -387,7 +473,8 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 				<List>
 					{attention.map(({ application, step }) => {
 						const { title, subtitle } = line(application, step, compact);
-						const leading = <StageDot status={application.status}>{null}</StageDot>;
+						// The application's mark: its initials, as in Applications.
+						const leading = <IconTile aria-hidden="true">{companyInitials(application.company)}</IconTile>;
 						if (step.kind === "offer" || step.kind === "closing" || compact || phone)
 							return (
 								<ListRow
@@ -582,7 +669,7 @@ function ScheduleResults({
 		<section aria-labelledby="from-schedules">
 			<SectionHeading
 				id="from-schedules"
-				className="pt-5"
+				first
 				note={unread ? t`${i18n.number(unread)} new` : undefined}
 				action={
 					readCount > 0 && (
@@ -1077,7 +1164,7 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 	);
 }
 
-// ---- Pick up where you left off ----
+// ---- Recent documents ----
 
 type DocumentSummary = RouterOutput["documents"]["list"][number];
 
@@ -1086,7 +1173,7 @@ function PickUp({ documents }: { documents: DocumentSummary[] }) {
 	return (
 		<section aria-labelledby="pick-up">
 			<SectionHeading id="pick-up">
-				<Trans>Pick up where you left off</Trans>
+				<Trans>Recent documents</Trans>
 			</SectionHeading>
 			<List>
 				{documents.map((document) => {
@@ -1116,7 +1203,9 @@ function PickUp({ documents }: { documents: DocumentSummary[] }) {
 
 // ---- Coming up ----
 
-function ComingUp({ now }: { now: Date }) {
+type ComingUpProps = { now: Date; /** The interview Next up already shows. */ omit?: string | undefined };
+
+function ComingUp({ now, omit }: ComingUpProps) {
 	const { format, plainTime, timeZone } = useCareerTime();
 	const applications = useQuery(applicationsListQueryOptions());
 	const offers = useQuery(savedOffersQueryOptions());
@@ -1128,12 +1217,14 @@ function ComingUp({ now }: { now: Date }) {
 	)
 		// Follow-ups that are due already sit in Needs you; the agenda holds calls, interviews and offer deadlines.
 		.filter((event) => event.kind !== "follow-up")
+		.filter((event) => event.key !== omit)
 		.slice(0, 4);
 
 	return (
 		<section aria-labelledby="coming-up">
 			<SectionHeading
 				id="coming-up"
+				className={ASIDE_FIRST}
 				action={
 					events.length > 0 && (
 						<Link to="/dashboard/applications" search={{ view: "calendar" }} className="inline-block hover:underline">

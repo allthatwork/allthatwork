@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {មិនអាចដាក់ឲ្យសមនឹងមួយទំព័របានទេ ទោះបីនៅ 9 pt ក៏ដោយ ដូច្នេះការរចនាត្រូវបានត្រឡប់ទៅដូចដើមវិញ។ បន្ថែមទំព័រ ឬកាត់បន្ថយធាតុ។} other {មិនអាចដាក់ឲ្យសមនឹង # ទំព័របានទេ ទោះបីនៅ 9 pt ក៏ដោយ ដូច្នេះការរចនាត្រូវបានត្រឡប់ទៅដូចដើមវិញ។ បន្ថែមទំព័រ ឬកាត់បន្ថយធាតុ។}}"
@@ -1776,6 +1780,10 @@ msgstr "{gap} ខាងក្រោមវា"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· ចន្លោះខ្វះ #} other {· ចន្លោះខ្វះ #}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, other {បញ្ហាមិនទាន់ដោះស្រាយ #}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} ត្រូវបានដាក់នៅកន្លែងដ�
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {ពាក្យសុំការងារ # បានផ្លាស់ប្តូរក្នុងរយៈពេលនេះ ដូច្នេះវារក្សាដំណាក់កាលថ្មីជាងរបស់វា} other {ពាក្យសុំការងារ # បានផ្លាស់ប្តូរក្នុងរយៈពេលនេះ ដូច្នេះពួកវារក្សាដំណាក់កាលថ្មីជាងរបស់ពួកវា}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{kind} នៅ {company}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {ធុងសំរាមមានឯកសា�
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, one {ជ្រើសរើសកន្លែងដាក់ដំណាក់កាលចំនួន # មុនពេលនាំចូល។} other {ជ្រើសរើសកន្លែងដាក់ដំណាក់កាលចំនួន # មុនពេលនាំចូល។}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "Czech"
 msgid "Daily at {clock} · next {next}"
 msgstr "រៀងរាល់ថ្ងៃ ម៉ោង {clock} · បន្ទាប់ {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "Danish"
@@ -10769,10 +10781,6 @@ msgstr "ទទួលមតិកែលម្អ"
 msgid "Get new roles here every morning"
 msgstr "ទទួលតួនាទីថ្មីៗនៅទីនេះរៀងរាល់ព្រឹក"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "ត្រៀមខ្លួនក្នុងកន្លែងធ្វើការ៖ សំណួរដែលទំនងនឹងសួរ អ្នកដែលអ្នកនឹងជួប និងរឿងដើម្បីនិទាន។"
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "ចាប់ផ្តើម"
@@ -11750,10 +11758,6 @@ msgstr "សម្ភាសន៍"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "សម្ភាសន៍ · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "សម្ភាសន៍ · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "មនោ"
 msgid "Month"
 msgstr "ខែ"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "ច្រើនទៀត"
@@ -14605,6 +14610,10 @@ msgstr "គំរូបន្ទាប់"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "លើកក្រោយ ខ្ញុំនឹងព្រមព្រៀងពីរបៀបវាស់ភាពជោគជ័យ មុនគំរូដំបូង។"
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "គ្មានអ្វីត្រូវបានដកស្រង់សម្រាប់ការកែនេះទេ។"
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "ជ្រើសរើសពណ៌អត្ថបទ"
 msgid "Pick two examples"
 msgstr "ជ្រើសរើសឧទាហរណ៍ពីរ"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "បន្តពីកន្លែងដែលអ្នកបានឈប់"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "បានលើក {item}។"
@@ -18095,6 +18104,10 @@ msgstr "ថ្មីៗ"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "ការសន្ទនាថ្មីៗ"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "អត្ថបទរាងកាយរបស់អ្នកតូចណ
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "ឯកសារសង្ខេបរបស់អ្នក"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "ការណែនាំរបស់អ្នករួចរាល់ហើយ៖ សំណួរដែលទំនងនឹងសួរ អ្នកដែលអ្នកនឹងជួប និងរឿងបីដើម្បីនិទាន។"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"

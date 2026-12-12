@@ -11,7 +11,8 @@
 		"locales:english": "tsx locales/english.ts",
 		"locales:translate": "tsx locales/translate.ts",
 		"icons:pdf": "tsx icons/phosphor-pdf.ts",
-		"capture:build": "node capture/build.mjs"
+		"capture:build": "node capture/build.mjs",
+		"today-scene:build": "node today-scene/build.mjs"
 	},
 	"dependencies": {
 		"@reactive-resume/email": "workspace:*",

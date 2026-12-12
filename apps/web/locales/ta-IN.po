@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {ஒரு பக்கத்தில் கூட, 9 pt அளவிலும் பொருந்தவில்லை; எனவே வடிவமைப்பு முன்புபோல் மீட்டமைக்கப்பட்டது. ஒரு பக்கத்தைச் சேர்க்கவும் அல்லது உள்ளீடுகளைச் சுருக்கவும்.} other {# பக்கங்களில் கூட, 9 pt அளவிலும் பொருந்தவில்லை; எனவே வடிவமைப்பு முன்புபோல் மீட்டமைக்கப்பட்டது. ஒரு பக்கத்தைச் சேர்க்கவும் அல்லது உள்ளீடுகளைச் சுருக்கவும்.}}"
@@ -1776,6 +1780,10 @@ msgstr "அதற்குக் கீழே {gap}"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # இடைவெளி} other {· # இடைவெளிகள்}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, one {# தீர்க்கப்படாத சிக்கல்} other {# தீர்க்கப்படாத சிக்கல்கள்}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} தொடங்கிய இடத்திலேயே வைக
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# விண்ணப்பம் இடையில் மாறிவிட்டது; எனவே அது தன் புதிய நிலையையே தக்கவைக்கும்} other {# விண்ணப்பங்கள் இடையில் மாறிவிட்டன; எனவே அவை தம் புதிய நிலையையே தக்கவைக்கும்}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{company}-இல் {kind}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {குப்பையில் # ஆவணம�
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, one {இறக்குமதிக்கு முன் # நிலை எங்கு செல்ல வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.} other {இறக்குமதிக்கு முன் # நிலைகள் எங்கு செல்ல வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "செக்"
 msgid "Daily at {clock} · next {next}"
 msgstr "தினமும் {clock}-க்கு · அடுத்தது {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "டேனிஷ்"
@@ -10769,10 +10781,6 @@ msgstr "கருத்து பெறு"
 msgid "Get new roles here every morning"
 msgstr "ஒவ்வொரு காலையும் புதிய பதவிகளை இங்கே பெறுங்கள்"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "பணியிடத்தில் தயாராகுங்கள்: சாத்தியமான கேள்விகள், நீங்கள் சந்திப்பவர்கள் மற்றும் சொல்ல வேண்டிய கதைகள்."
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "தொடங்குங்கள்"
@@ -11750,10 +11758,6 @@ msgstr "நேர்காணல்"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "நேர்காணல் · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "நேர்காணல் · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "மோனோ"
 msgid "Month"
 msgstr "மாதம்"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "மேலும்"
@@ -14605,6 +14610,10 @@ msgstr "அடுத்த டெம்ப்ளேட்"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "அடுத்த முறை, முதல் முன்மாதிரிக்கு முன்பே வெற்றியை எப்படி அளவிடுவது என்பதில் ஒப்புக்கொள்வேன்."
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "இந்தத் திருத்தத்திற்கு எதுவும் மேற்கோள் காட்டப்படவில்லை."
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "உரை நிறத்தைத் தேர்ந்தெடு"
 msgid "Pick two examples"
 msgstr "இரண்டு எடுத்துக்காட்டுகளைத் தேர்ந்தெடுங்கள்"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "விட்ட இடத்திலிருந்து தொடருங்கள்"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "{item} எடுக்கப்பட்டது."
@@ -18095,6 +18104,10 @@ msgstr "சமீபத்தியவை"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "சமீபத்திய உரையாடல்கள்"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "உங்கள் உடல் உரை மிகவும் சி�
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "உங்கள் சுருக்கக் குறிப்பு"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "உங்கள் சுருக்கக் குறிப்பு தயார்: சாத்தியமான கேள்விகள், நீங்கள் சந்திப்பவர்கள் மற்றும் சொல்ல வேண்டிய மூன்று கதைகள்."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"

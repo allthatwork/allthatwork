@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {Nepodarilo sa zmestiť na jednu stranu ani pri 9 pt, preto sa dizajn vrátil do pôvodného stavu. Pridajte stranu alebo skráťte položky.} few {Nepodarilo sa zmestiť na # strany ani pri 9 pt, preto sa dizajn vrátil do pôvodného stavu. Pridajte stranu alebo skráťte položky.} other {Nepodarilo sa zmestiť na # strán ani pri 9 pt, preto sa dizajn vrátil do pôvodného stavu. Pridajte stranu alebo skráťte položky.}}"
@@ -1776,6 +1780,10 @@ msgstr "o {gap} nižšie"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # medzera} few {· # medzery} other {· # medzier}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, one {# otvorený problém} few {# otvorené problémy} many {# otvoreného problému} other {# otvorených problémov}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} bol umiestnený na pôvodné miesto. Nič sa nepresunulo."
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# žiadosť sa medzitým zmenila, preto si ponecháva novšiu etapu} few {# žiadosti sa medzitým zmenili, preto si ponechávajú novšiu etapu} other {# žiadostí sa medzitým zmenilo, preto si ponechávajú novšiu etapu}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{kind} v {company}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {V koši je # dokument.} few {V koši sú # dok
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, one {Pred importom vyberte, kam patrí # etapa.} few {Pred importom vyberte, kam patria # etapy.} many {Pred importom vyberte, kam patrí # etapy.} other {Pred importom vyberte, kam patrí # etáp.}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "Čeština"
 msgid "Daily at {clock} · next {next}"
 msgstr "Denne o {clock} · ďalej {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "Dánčina"
@@ -10769,10 +10781,6 @@ msgstr "Získať spätnú väzbu"
 msgid "Get new roles here every morning"
 msgstr "Dostávajte sem nové pozície každé ráno"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "Pripravte sa v pracovnom priestore: pravdepodobné otázky, s kým sa stretnete a príbehy na rozpovedanie."
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "Začnite"
@@ -11750,10 +11758,6 @@ msgstr "Pohovor"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "Pohovor · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "Pohovor · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "Mono"
 msgid "Month"
 msgstr "Mesiac"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "Viac"
@@ -14605,6 +14610,10 @@ msgstr "Ďalšia šablóna"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "Nabudúce: ešte pred prvým prototypom sa dohodnúť, ako merať úspech."
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "Pre túto úpravu nie je nič citované."
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "Vybrať farbu textu"
 msgid "Pick two examples"
 msgstr "Vyberte dva príklady"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "Pokračujte tam, kde ste skončili"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "Zdvihnuté: {item}."
@@ -18095,6 +18104,10 @@ msgstr "Nedávne"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "Nedávne konverzácie"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "Text vášho tela je veľmi malý."
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "Váš brífing"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "Váš brífing je pripravený: pravdepodobné otázky, s kým sa stretnete a tri príbehy na rozpovedanie."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"

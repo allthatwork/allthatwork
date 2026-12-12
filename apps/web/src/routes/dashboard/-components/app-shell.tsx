@@ -9,6 +9,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useMatchRoute, useNavigate, useRouteContext, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@reactive-resume/ui/components/avatar";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@reactive-resume/ui/components/dropdown-menu";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { ariaShortcut, formatShortcut, Kbd } from "@reactive-resume/ui/components/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
@@ -148,8 +154,18 @@ function useNewAction() {
 }
 
 /**
- * The app shell for every dashboard page: a 248px sidebar at ≥1024, a 64px icon rail at 640–1023 and a 64px tab
- * bar below 640. An application's workspace is full screen on phones, with its own back link and action bar, so it
+ * Which navigation the shell draws: Today, on its own, swaps the desktop sidebar for a bar along the top (the daily
+ * brief); every other page, and Today on tablets and phones, keeps the sidebar, the rail or the tabs.
+ */
+export function shellNavigation(breakpoint: ReturnType<typeof useBreakpoint>, today: boolean) {
+	if (breakpoint === "mobile") return "tabs";
+	if (breakpoint === "tablet") return "rail";
+	return today ? "top" : "sidebar";
+}
+
+/**
+ * The app shell for every dashboard page: a 248px sidebar at ≥1024 (a bar along the top on Today), a 64px icon rail
+ * at 640–1023 and a 64px tab bar below 640. An application's workspace is full screen on phones, with its own back link and action bar, so it
  * has no tab bar. N opens New anywhere outside a field.
  */
 type AppShellProps = { children: ReactNode };
@@ -168,6 +184,7 @@ export function AppShell({ children }: AppShellProps) {
 	useEffect(() => cancelNew, []);
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const matchRoute = useMatchRoute();
+	const navigation = shellNavigation(breakpoint, Boolean(matchRoute({ to: "/dashboard" })));
 	const tabs =
 		breakpoint === "mobile" &&
 		!matchRoute({ to: "/dashboard/applications/$applicationId/{-$tab}", fuzzy: true }) &&
@@ -228,9 +245,11 @@ export function AppShell({ children }: AppShellProps) {
 						? // The bar's height, for anything a page pins above it.
 							"grid-rows-[minmax(0,1fr)_auto] [--app-tabbar:calc(64px+env(safe-area-inset-bottom))]"
 						: ""
-					: breakpoint === "tablet"
+					: navigation === "rail"
 						? "grid-cols-[64px_minmax(0,1fr)]"
-						: "grid-cols-[var(--app-sidebar)_minmax(0,1fr)]",
+						: navigation === "top"
+							? "grid-rows-[auto_minmax(0,1fr)]"
+							: "grid-cols-[var(--app-sidebar)_minmax(0,1fr)]",
 			)}
 		>
 			<a
@@ -239,7 +258,13 @@ export function AppShell({ children }: AppShellProps) {
 			>
 				<Trans>Skip to main content</Trans>
 			</a>
-			{breakpoint !== "mobile" && (breakpoint === "tablet" ? <Rail /> : <Sidebar />)}
+			{navigation === "rail" ? (
+				<Rail />
+			) : navigation === "top" ? (
+				<TopNav />
+			) : navigation === "sidebar" ? (
+				<Sidebar />
+			) : null}
 			<main id="main-content" data-design="main" className="group/main flex min-w-0 flex-col">
 				<GuestBanner />
 				{/* calm: remove once every page with tabs places PhoneHeaderActions in its own header. */}
@@ -334,6 +359,141 @@ function Sidebar() {
 				</span>
 				<Icon name="gear-six" size={18} className="text-ink-3" />
 			</Link>
+		</nav>
+	);
+}
+
+const topLink =
+	"relative flex h-full items-center gap-2 px-1 text-sm font-medium transition-colors duration-quick after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-full";
+const topButton =
+	"grid size-10 place-items-center rounded-md text-ink-2 transition-[background-color,color,scale] duration-quick ease-enter hover:bg-hover hover:text-ink active:scale-[0.97]";
+
+/**
+ * Today on desktops: the sidebar's places along the top, in the same order with the same counts, then search, More
+ * (Archive, Trash and Shortcuts) and the account, which opens Settings.
+ */
+export function TopNav() {
+	const { t } = useLingui();
+	const { session } = useRouteContext({ from: "/dashboard" });
+	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
+	const { items, archive, trash } = useNavItems();
+	const isCurrent = useIsCurrent();
+	const openPalette = useCommandPaletteStore((state) => state.setOpen);
+	const more = [archive, trash].filter((item): item is NavItem => item !== null);
+
+	return (
+		<nav
+			data-design="top"
+			aria-label={t`Main`}
+			className="flex h-16 min-w-0 items-center gap-x-6 bg-bg px-10 [view-transition-name:app-nav]"
+		>
+			<Link to="/" className="me-4 flex h-9 shrink-0 items-center" aria-label={APP_NAME}>
+				<Wordmark variant="beside" height={32} aria-hidden="true" />
+			</Link>
+			{items.map((item) => {
+				const current = isCurrent(item.to);
+				return (
+					<Link
+						key={item.to}
+						to={item.to}
+						aria-current={current ? "page" : undefined}
+						className={cn(
+							topLink,
+							current ? "font-semibold text-accent-text after:bg-accent" : "text-ink-2 hover:text-ink",
+						)}
+					>
+						{item.label}
+						{item.badge ? (
+							<span className={badge}>{i18n.number(item.badge)}</span>
+						) : item.count ? (
+							<span className={cn("font-mono text-xs font-medium", !current && "text-ink-3")}>
+								{i18n.number(item.count)}
+							</span>
+						) : null}
+					</Link>
+				);
+			})}
+			<div className="ms-auto flex shrink-0 items-center gap-1">
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<button
+								type="button"
+								data-design="srch"
+								aria-label={t`Search or jump to…`}
+								aria-keyshortcuts={ariaShortcut("⌘K")}
+								onClick={() => openPalette(true)}
+								className={topButton}
+							/>
+						}
+					>
+						<Icon name="magnifying-glass" />
+					</TooltipTrigger>
+					<TooltipContent>
+						<Trans>Search or jump to…</Trans>
+						<Kbd className="ms-2">{formatShortcut("⌘K")}</Kbd>
+					</TooltipContent>
+				</Tooltip>
+				<DropdownMenu>
+					<DropdownMenuTrigger
+						render={
+							<button
+								type="button"
+								id="keyboard-shortcuts-trigger"
+								aria-label={t`More`}
+								className={cn(topButton, "data-popup-open:bg-hover data-popup-open:text-ink")}
+							/>
+						}
+					>
+						<Icon name="dots-three" />
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end" className="w-56">
+						{more.map((item) => (
+							<DropdownMenuItem
+								key={item.to}
+								render={<Link to={item.to} aria-current={isCurrent(item.to) ? "page" : undefined} />}
+							>
+								<Icon name={item.icon} />
+								{item.label}
+								{item.count ? (
+									<span className="ms-auto font-mono text-xs text-ink-3">{i18n.number(item.count)}</span>
+								) : null}
+							</DropdownMenuItem>
+						))}
+						<DropdownMenuItem
+							aria-keyshortcuts={characterShortcuts ? "?" : undefined}
+							// The list returns focus to More, which stays on the page once the menu closes.
+							onClick={() => showKeyboardShortcuts(document.getElementById("keyboard-shortcuts-trigger"))}
+						>
+							<Icon name="keyboard" />
+							<Trans>Shortcuts</Trans>
+							{characterShortcuts && <Kbd className="ms-auto">?</Kbd>}
+						</DropdownMenuItem>
+					</DropdownMenuContent>
+				</DropdownMenu>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Link
+								to="/dashboard/settings"
+								data-design="acct"
+								aria-label={t`Settings`}
+								className="ms-1 grid size-10 place-items-center rounded-md"
+							/>
+						}
+					>
+						<Avatar className="after:hidden">
+							<AvatarImage src={session.user.image ?? undefined} alt="" />
+							<AvatarFallback className="bg-accent-soft text-accent-text">
+								<AccountMark name={session.user.name} guest={!!session.user.isAnonymous} />
+							</AvatarFallback>
+						</Avatar>
+					</TooltipTrigger>
+					<TooltipContent>
+						<Trans>Settings</Trans>
+					</TooltipContent>
+				</Tooltip>
+			</div>
 		</nav>
 	);
 }

@@ -1,0 +1,102 @@
+/*
+ * Today's landscape palettes, one per time of day in the account's timezone (card 166). The picture's shapes
+ * (today-scene-shapes.ts) name slots 0 to 9; each period fills them here:
+ * 0 low sky and water, 1 high sky, 2 sun or moon, 3 far ridge, 4 middle ridge, 5 near hills, 6 shore forest,
+ * 7 dark forest and birds, 8 pines and hulls, 9 clouds, snow, ripples and stars.
+ * The wash is the band behind the date, with its text colours. The theme only changes contrast: dark mode keeps the
+ * period's palette, dims the picture and puts the date on a dark wash.
+ */
+[data-today-period] {
+	--scene-sail: #fffdf3;
+	--scene-star: #ffffff;
+	--scene-sun-y: 41.5%;
+}
+
+[data-today-period="morning"] {
+	--scene-0: #fff0e3;
+	--scene-1: #acd8ff;
+	--scene-2: #fff8c4;
+	--scene-3: #eabca3;
+	--scene-4: #92badd;
+	--scene-5: #618fc6;
+	--scene-6: #336da9;
+	--scene-7: #245384;
+	--scene-8: #173763;
+	--scene-9: #ffffff;
+	--scene-sun-y: 41.5%;
+	--scene-wash: #fef1e6;
+	--scene-ink: var(--ink);
+	--scene-ink-2: #334e70;
+}
+
+[data-today-period="afternoon"] {
+	--scene-0: #e6f2ff;
+	--scene-1: #bcdfff;
+	--scene-2: #fff5cd;
+	--scene-3: #b0d2f1;
+	--scene-4: #87b8e6;
+	--scene-5: #538fce;
+	--scene-6: #2f72b5;
+	--scene-7: #175589;
+	--scene-8: #103c6d;
+	--scene-9: #ffffff;
+	--scene-sun-y: 27.5%;
+	--scene-wash: #e6f2ff;
+	--scene-ink: var(--ink);
+	--scene-ink-2: #334e70;
+}
+
+[data-today-period="evening"] {
+	--scene-0: #ffddae;
+	--scene-1: #ee98a2;
+	--scene-2: #fff1aa;
+	--scene-3: #d8837b;
+	--scene-4: #ab7891;
+	--scene-5: #735e91;
+	--scene-6: #484879;
+	--scene-7: #353564;
+	--scene-8: #272654;
+	--scene-9: #fff7dc;
+	--scene-sun-y: 44.5%;
+	--scene-wash: #fff0e2;
+	--scene-ink: var(--ink);
+	--scene-ink-2: #334e70;
+}
+
+[data-today-period="night"] {
+	--scene-0: #162e4a;
+	--scene-1: #152d52;
+	--scene-2: #e3ecff;
+	--scene-3: #628eb9;
+	--scene-4: #406896;
+	--scene-5: #264e7a;
+	--scene-6: #163660;
+	--scene-7: #0d2343;
+	--scene-8: #08192e;
+	--scene-9: #9abfde;
+	--scene-sail: #c9d8ea;
+	--scene-sun-y: 29%;
+}
+
+/* Night, and every period in dark mode: light text on the dark wash. */
+[data-today-period="night"],
+.dark [data-today-period] {
+	--scene-wash: #162e4a;
+	--scene-ink: #edf6ff;
+	--scene-ink-2: #c8dafa;
+}
+
+.dark [data-today-period]:not([data-today-period="night"]) [data-today-scene] {
+	filter: brightness(0.82) saturate(0.9);
+}
+
+/* The picture fades in from the text's side, so the date never sits on it. */
+[data-today-scene="beside"] {
+	mask-image: linear-gradient(to right, transparent, #000 42%);
+}
+[dir="rtl"] [data-today-scene="beside"] {
+	mask-image: linear-gradient(to left, transparent, #000 42%);
+}
+[data-today-scene="below"] {
+	mask-image: linear-gradient(to bottom, transparent, #000 30%);
+}

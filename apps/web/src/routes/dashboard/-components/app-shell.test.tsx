@@ -1,0 +1,165 @@
+// @vitest-environment happy-dom
+import type { ReactNode } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const api = vi.hoisted(() => ({
+	path: "/dashboard",
+	breakpoint: "desktop" as "mobile" | "tablet" | "desktop" | "wide",
+	showShortcuts: vi.fn(),
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({
+		children,
+		to,
+		viewTransition: _viewTransition,
+		...props
+	}: { children?: ReactNode; to: string; viewTransition?: boolean } & Record<string, unknown>) => (
+		<a href={to} {...props}>
+			{children}
+		</a>
+	),
+	useMatchRoute: () => (options: { to: string; fuzzy?: boolean }) =>
+		options.fuzzy ? api.path.startsWith(options.to) : api.path === options.to,
+	useNavigate: () => vi.fn(),
+	useRouteContext: () => ({ session: { user: { id: "u", name: "Sam Rivera", image: null, isAnonymous: false } } }),
+	useRouterState: ({ select }: { select: (state: unknown) => unknown }) =>
+		select({ location: { pathname: api.path, searchStr: "" } }),
+}));
+vi.mock("@tanstack/react-hotkeys", () => ({ useHotkey: () => {} }));
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
+vi.mock("@/libs/orpc/client", () => {
+	const endpoint = (name: string, value: unknown) => ({
+		queryOptions: () => ({ queryKey: [name], queryFn: async () => value, staleTime: Infinity }),
+	});
+	return {
+		orpc: {
+			documents: { counts: endpoint("counts", { resume: 3, letter: 2, trash: 1, archive: 4 }) },
+			applications: { stats: endpoint("stats", { byStage: [{ status: "applied", count: 7 }] }) },
+		},
+	};
+});
+vi.mock("@/features/trash/queries", () => ({
+	trashedApplicationsQueryOptions: () => ({ queryKey: ["trashed"], queryFn: async () => ({ total: 2 }) }),
+}));
+vi.mock("@/features/career/needs-you", () => ({ useNeedsYouCount: () => 2 }));
+vi.mock("@/features/keyboard-shortcuts/store", () => ({ showKeyboardShortcuts: api.showShortcuts }));
+vi.mock("@/features/resume/builder/draft", () => ({ isEditableElementFocused: () => false }));
+vi.mock("@/dialogs/store", () => ({ useDialogStore: () => vi.fn() }));
+vi.mock("@/features/documents/library-session", () => ({
+	DocumentLibraryProvider: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/features/auth/components/guest-banner", () => ({ GuestBanner: () => <div data-testid="guest-banner" /> }));
+
+const { AppShell, shellNavigation } = await import("./app-shell");
+
+function show() {
+	const client = new QueryClient();
+	return render(
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={client}>
+				<AppShell>
+					<h1>Page</h1>
+				</AppShell>
+			</QueryClientProvider>
+		</I18nProvider>,
+	);
+}
+
+const navigation = () => document.querySelector("nav[aria-label=Main]")?.getAttribute("data-design");
+
+beforeAll(() => {
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+});
+beforeEach(() => {
+	api.path = "/dashboard";
+	api.breakpoint = "desktop";
+	api.showShortcuts.mockClear();
+});
+afterEach(cleanup);
+
+describe("shellNavigation", () => {
+	it("draws the top bar on Today at desktop widths only", () => {
+		expect(shellNavigation("desktop", true)).toBe("top");
+		expect(shellNavigation("wide", true)).toBe("top");
+		expect(shellNavigation("desktop", false)).toBe("sidebar");
+		expect(shellNavigation("wide", false)).toBe("sidebar");
+		expect(shellNavigation("tablet", true)).toBe("rail");
+		expect(shellNavigation("mobile", true)).toBe("tabs");
+	});
+});
+
+describe("the shell on Today", () => {
+	it("replaces the sidebar with the top bar on the exact Today route", () => {
+		show();
+		expect(navigation()).toBe("top");
+		api.path = "/dashboard/documents";
+		cleanup();
+		show();
+		expect(navigation()).toBe("side");
+	});
+
+	it("keeps the rail on tablets and the tabs on phones", () => {
+		api.breakpoint = "tablet";
+		show();
+		expect(navigation()).toBe("side");
+		expect(screen.getByRole("link", { name: "Today, 2 waiting" })).toBeTruthy();
+		cleanup();
+		api.breakpoint = "mobile";
+		show();
+		const tabs = screen.getByRole("navigation", { name: "Main" });
+		expect(
+			within(tabs)
+				.getAllByRole("link")
+				.map((link) => link.textContent),
+		).toEqual(["Today2", "Documents", "Applications", "Career", "Directory"]);
+	});
+
+	it("reaches every place from the top bar: the five in order, then More with Archive, Trash and Shortcuts", async () => {
+		show();
+		const nav = screen.getByRole("navigation", { name: "Main" });
+		await waitFor(() => expect(within(nav).getByRole("link", { name: /Documents/ }).textContent).toBe("Documents5"));
+		const places = within(nav)
+			.getAllByRole("link")
+			.map((link) => link.getAttribute("href"));
+		expect(places).toEqual([
+			"/",
+			"/dashboard",
+			"/dashboard/documents",
+			"/dashboard/applications",
+			"/dashboard/career",
+			"/dashboard/directory",
+			"/dashboard/settings",
+		]);
+		// Today is the current page, with its waiting count; Applications keeps its count.
+		expect(within(nav).getByRole("link", { name: /Today/ }).getAttribute("aria-current")).toBe("page");
+		expect(within(nav).getByRole("link", { name: /Applications/ }).textContent).toBe("Applications7");
+		expect(
+			within(nav).getByRole("button", { name: "Search or jump to…" }).getAttribute("aria-keyshortcuts"),
+		).toBeTruthy();
+		expect(within(nav).getByRole("link", { name: "Settings" })).toBeTruthy();
+
+		await act(async () => {
+			fireEvent.click(within(nav).getByRole("button", { name: "More" }));
+		});
+		const menu = await screen.findByRole("menu");
+		const items = within(menu).getAllByRole("menuitem");
+		expect(items.map((item) => item.textContent)).toEqual(["Archive4", "Trash3", "Shortcuts?"]);
+		expect(items[1]?.getAttribute("href")).toBe("/dashboard/trash");
+		const shortcuts = within(menu).getByRole("menuitem", { name: /Shortcuts/ });
+		await act(async () => {
+			fireEvent.click(shortcuts);
+		});
+		expect(api.showShortcuts).toHaveBeenCalled();
+	});
+
+	it("keeps the skip link, the guest banner and the main landmark", () => {
+		show();
+		expect(screen.getByRole("link", { name: "Skip to main content" }).getAttribute("href")).toBe("#main-content");
+		expect(document.getElementById("main-content")?.contains(screen.getByTestId("guest-banner"))).toBe(true);
+	});
+});

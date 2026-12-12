@@ -1,12 +1,12 @@
 import { t } from "@lingui/core/macro";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { legacyDocumentsSearch } from "./-documents-search";
-import { Page, PageBody, RootHeader } from "@/components/calm/page";
+import { Page, RootHeader } from "@/components/calm/page";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useOverlayHistory } from "@/features/career/hooks";
-import { useCareerTime, useNow, ZoneNamedOnPage } from "@/features/career/shared";
-import { TodayPage, TodayTimezoneNote } from "@/features/career/today";
+import { useNow, ZoneNamedOnPage } from "@/features/career/shared";
+import { TodayHero, TodayPage } from "@/features/career/today";
 import { getPageTitle } from "@/libs/seo";
 
 export const Route = createFileRoute("/dashboard/")({
@@ -27,11 +27,9 @@ export const Route = createFileRoute("/dashboard/")({
 });
 
 function RouteComponent() {
-	const { i18n } = useLingui();
 	const { schedule } = Route.useSearch();
 	const navigate = Route.useNavigate();
 	const overlay = useOverlayHistory();
-	const { timeZone } = useCareerTime();
 	const now = useNow();
 	const onScheduleChange = (next: string | undefined) => {
 		if (!next) return overlay.close(() => void navigate({ search: {}, replace: true }));
@@ -39,23 +37,17 @@ function RouteComponent() {
 		void navigate({ search: { schedule: next }, replace: Boolean(schedule) });
 	};
 
+	// The daily brief runs edge to edge: the hero is full width, and the columns below keep the page's side margins.
 	return (
-		<Page>
-			<PageBody>
-				<RootHeader
-					title={<Trans>Today</Trans>}
-					subtitle={
-						<>
-							{i18n.date(now, { weekday: "long", day: "numeric", month: "long", timeZone })}
-							<TodayTimezoneNote />
-						</>
-					}
-					actions={<PhoneHeaderActions />}
-				/>
-				<ZoneNamedOnPage>
+		<Page className="@container/today px-0 pt-0 sm:px-0 sm:pt-0 lg:px-0">
+			{/* Phones show the title with search and the account; wider screens keep it for assistive technology. */}
+			<RootHeader title={<Trans>Today</Trans>} actions={<PhoneHeaderActions />} className="px-4 pt-4 sm:sr-only" />
+			<ZoneNamedOnPage>
+				<TodayHero now={now} />
+				<div className="px-4 pt-4 pb-12 sm:px-8 sm:pt-6 lg:px-10">
 					<TodayPage schedule={schedule} onScheduleChange={onScheduleChange} />
-				</ZoneNamedOnPage>
-			</PageBody>
+				</div>
+			</ZoneNamedOnPage>
 		</Page>
 	);
 }

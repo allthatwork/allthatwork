@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {9 pt వద్దూ కూడా ఒక్క పేజీలో ఇమడలేదు, అందువల్ల డిజైన్ మామూలుగా ఉంది. ఒక పేజీ జోడించండి లేదా ఎంట్రీలను తగ్గించండి.} other {9 pt వద్దూ కూడా # పేజీల్లో ఇమడలేదు, అందువల్ల డిజైన్ మామూలుగా ఉంది. ఒక పేజీ జోడించండి లేదా ఎంట్రీలను తగ్గించండి.}}"
@@ -1776,6 +1780,10 @@ msgstr "దానికంటే {gap} తక్కువ"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # ఖాళీ} other {· # ఖాళీలు}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, one {# పరిష్కరించని సమస్య} other {# పరిష్కరించని సమస్యలు}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} మొదలైన చోటే ఉంచబడింది. ఏ�
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {మధ్యలో # దరఖాస్తు మారింది, కాబట్టి అది తన కొత్త దశనే ఉంచుకుంటుంది} other {మధ్యలో # దరఖాస్తులు మారాయి, కాబట్టి అవి తమ కొత్త దశలనే ఉంచుకుంటాయి}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{company} లో {kind}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {ట్రాష్‌లో # పత్రం 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, one {దిగుమతి చేసే ముందు # దశ ఎక్కడికి వెళ్లాలో ఎంచుకోండి.} other {దిగుమతి చేసే ముందు # దశలు ఎక్కడికి వెళ్లాలో ఎంచుకోండి.}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "చెక్"
 msgid "Daily at {clock} · next {next}"
 msgstr "ప్రతిరోజూ {clock}కి · తదుపరి {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "డానిష్"
@@ -10769,10 +10781,6 @@ msgstr "ఫీడ్‌బ్యాక్ పొందు"
 msgid "Get new roles here every morning"
 msgstr "ప్రతి ఉదయం కొత్త పదవులను ఇక్కడ పొందండి"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "వర్క్‌స్పేస్‌లో సిద్ధం కండి: అడగదగిన ప్రశ్నలు, మీరు కలిసే వ్యక్తులు మరియు చెప్పాల్సిన కథలు."
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "ప్రారంభించండి"
@@ -11750,10 +11758,6 @@ msgstr "ఇంటర్వ్యూ"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "ఇంటర్వ్యూ · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "ఇంటర్వ్యూ · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "మోనో"
 msgid "Month"
 msgstr "నెల"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "మరిన్ని"
@@ -14605,6 +14610,10 @@ msgstr "తదుపరి టెంప్లేట్"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "తదుపరిసారి, మొదటి ప్రోటోటైప్‌కు ముందే విజయాన్ని ఎలా కొలవాలో అంగీకారానికి వస్తాను."
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "ఈ సవరణకు ఏదీ ఉల్లేఖించబడలేదు."
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "టెక్స్ట్ రంగు ఎంచుకోండి"
 msgid "Pick two examples"
 msgstr "రెండు ఉదాహరణలను ఎంచుకోండి"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "మీరు ఆపిన చోట నుండి కొనసాగించండి"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "{item} ఎంచుకోబడింది."
@@ -18095,6 +18104,10 @@ msgstr "ఇటీవలివి"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "ఇటీవలి సంభాషణలు"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "మీ బాడీ టెక్స్ట్ చాలా చిన్�
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "మీ బ్రీఫింగ్"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "మీ బ్రీఫింగ్ సిద్ధంగా ఉంది: అడగదగిన ప్రశ్నలు, మీరు కలిసే వ్యక్తులు మరియు చెప్పడానికి మూడు కథలు."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"
