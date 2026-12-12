@@ -1,5 +1,5 @@
 import type { ApplicationView } from "@reactive-resume/schema/applications/views";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 export const pinnedViewsKey = (userId: string) => `applications-pinned-views:${userId}`;
 
@@ -12,32 +12,43 @@ export function readPinned(key: string): string[] {
 	}
 }
 
-/** Pinned view ids, kept per account on this device only. `loaded` is the server's list, absent until a read succeeds. */
+/**
+ * Pinned view ids, kept per account on this device only. `loaded` is the server's list as read since the page opened,
+ * absent until such a read succeeds.
+ */
 export function usePinnedViews(userId: string, loaded: readonly ApplicationView[] | undefined) {
 	const key = pinnedViewsKey(userId);
 	const [stored, setStored] = useState(() => readPinned(key));
 	const [unsaved, setUnsaved] = useState(false);
-	// Deleted views drop out, but only against a list the server returned: a failed read must not unpin everything.
-	const pinned = loaded ? stored.filter((id) => loaded.some((view) => view.id === id)) : stored;
-	const pruned = pinned.length < stored.length;
+	const known = (ids: readonly string[], list: readonly ApplicationView[]) =>
+		ids.filter((id) => list.some((view) => view.id === id));
+	const pinned = loaded ? known(stored, loaded) : stored;
 
-	useEffect(() => {
-		if (!pruned) return;
-		try {
-			window.localStorage.setItem(key, JSON.stringify(pinned));
-		} catch {}
-	});
-
-	const toggle = (id: string) => {
-		const next = pinned.includes(id) ? pinned.filter((item) => item !== id) : [...pinned, id];
+	const write = (next: string[]) => {
 		setStored(next);
 		try {
 			window.localStorage.setItem(key, JSON.stringify(next));
-			setUnsaved(false);
+			return true;
 		} catch {
 			// Blocked or full storage keeps the pins for this visit only.
-			setUnsaved(true);
+			return false;
 		}
+	};
+
+	// Deleted views drop out on each fresh read of the list, never on a failed one, which would unpin everything.
+	const prune = useEffectEvent((list: readonly ApplicationView[]) => {
+		const kept = known(stored, list);
+		if (kept.length < stored.length) write(kept);
+	});
+	useEffect(() => {
+		// oxlint-disable-next-line react/set-state-in-effect -- writes the pruned pins back to storage when a fresh list arrives
+		if (loaded) prune(loaded);
+	}, [loaded]);
+
+	// Starts from what's stored, so pins made in another tab since this one opened are kept.
+	const toggle = (id: string) => {
+		const base = unsaved ? stored : readPinned(key);
+		setUnsaved(!write(base.includes(id) ? base.filter((item) => item !== id) : [...base, id]));
 	};
 
 	return { pinned, unsaved, toggle };

@@ -49,16 +49,26 @@ describe("usePinnedViews", () => {
 		expect(window.localStorage.getItem(pinnedViewsKey("alex"))).toBe(JSON.stringify(["v2"]));
 	});
 
-	it("drops deleted views only once the server's list has loaded", () => {
+	it("drops deleted views only once the server's list has loaded, and stops writing after", () => {
 		window.localStorage.setItem(pinnedViewsKey("alex"), JSON.stringify(["v1", "gone"]));
 		let loaded: ApplicationView[] | undefined;
 		const { result, rerender } = renderHook(() => usePinnedViews("alex", loaded));
 		expect(result.current.pinned).toEqual(["v1", "gone"]);
 
 		loaded = [view("v1"), view("v2")];
+		const setItem = vi.spyOn(window.localStorage, "setItem");
 		rerender();
 		expect(result.current.pinned).toEqual(["v1"]);
 		expect(window.localStorage.getItem(pinnedViewsKey("alex"))).toBe(JSON.stringify(["v1"]));
+		rerender();
+		expect(setItem).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps a pin another tab saved since this page opened", () => {
+		const { result } = renderHook(() => usePinnedViews("alex", undefined));
+		window.localStorage.setItem(pinnedViewsKey("alex"), JSON.stringify(["other-tab"]));
+		act(() => result.current.toggle("v1"));
+		expect(window.localStorage.getItem(pinnedViewsKey("alex"))).toBe(JSON.stringify(["other-tab", "v1"]));
 	});
 
 	it("keeps pins for this visit and says so when storage can't be written", () => {
