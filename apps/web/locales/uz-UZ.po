@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {Hatto 9 pt o'lchamda ham bir sahifaga sig'madi, shuning uchun dizayn avvalgi holiga qaytdi. Sahifa qo'shing yoki yozuvlarni qisqartiring.} other {Hatto 9 pt o'lchamda ham # sahifaga sig'madi, shuning uchun dizayn avvalgi holiga qaytdi. Sahifa qo'shing yoki yozuvlarni qisqartiring.}}"
@@ -1776,6 +1780,10 @@ msgstr "Undan pastda {gap}"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # ta uzilish} other {· # ta uzilish}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, one {# ochiq muammo} other {# ta ochiq muammo}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} boshlang‘ich joyiga qo‘yildi. Hech narsa ko‘chirilmadi."
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# ariza bu orada o'zgardi, shuning uchun u yangiroq bosqichida qoladi} other {# ariza bu orada o'zgardi, shuning uchun ular yangiroq bosqichlarida qoladi}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{kind} · {company}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {Chiqindida # hujjat bor.} other {Chiqindida # 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, other {Import qilishdan oldin # ta bosqich qayerga o‘tishini tanlang.}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "Chex tili"
 msgid "Daily at {clock} · next {next}"
 msgstr "Har kuni soat {clock} da · keyingisi: {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "Daniya tili"
@@ -10769,10 +10781,6 @@ msgstr "Fikr-mulohaza olish"
 msgid "Get new roles here every morning"
 msgstr "Har kuni ertalab yangi vakansiyalarni shu yerda oling"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "Ish maydonida tayyorlaning: ehtimoliy savollar, kim bilan uchrashasiz va aytib beriladigan hikoyalar."
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "Boshlash"
@@ -11750,10 +11758,6 @@ msgstr "Intervyu bosqichi"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "Intervyu bosqichi · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "Intervyu · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "Mono"
 msgid "Month"
 msgstr "Oy"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "Ko'proq"
@@ -14605,6 +14610,10 @@ msgstr "Keyingi andoza"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "Keyingi safar birinchi prototipdan oldin muvaffaqiyatni qanday o'lchashni kelishib olardim."
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "Bu tahrir uchun hech narsa keltirilmagan."
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "Matn rangini tanlash"
 msgid "Pick two examples"
 msgstr "Ikkita misol tanlang"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "To'xtagan joyingizdan davom eting"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "{item} olindi."
@@ -18095,6 +18104,10 @@ msgstr "So'nggi"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "So'nggi suhbatlar"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "Sizning tana matningiz juda kichik."
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "Brifingingiz"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "Brifingingiz tayyor: ehtimoliy savollar, kim bilan uchrashasiz va aytib berish uchun uchta hikoya."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"

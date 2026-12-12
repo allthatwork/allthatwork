@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {ഒരു പേജിൽ ഒതുങ്ങിയില്ല, 9 pt-ൽ പോലും; അതിനാൽ ഡിസൈൻ പഴയപടിയാക്കി. ഒരു പേജ് ചേർക്കുക അല്ലെങ്കിൽ എൻട്രികൾ ചെറുതാക്കുക.} other {# പേജുകളിൽ ഒതുങ്ങിയില്ല, 9 pt-ൽ പോലും; അതിനാൽ ഡിസൈൻ പഴയപടിയാക്കി. ഒരു പേജ് ചേർക്കുക അല്ലെങ്കിൽ എൻട്രികൾ ചെറുതാക്കുക.}}"
@@ -1776,6 +1780,10 @@ msgstr "അതിന് താഴെ {gap}"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # വിടവ്} other {· # വിടവുകൾ}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, one {# തുറന്ന പ്രശ്നം} other {# തുറന്ന പ്രശ്നങ്ങൾ}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} തുടങ്ങിയ സ്ഥലത്തുതന്നെ 
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {ഇടയ്ക്ക് # അപേക്ഷ മാറി; അതിനാൽ അത് അതിൻ്റെ പുതിയ ഘട്ടം നിലനിർത്തുന്നു} other {ഇടയ്ക്ക് # അപേക്ഷകൾ മാറി; അതിനാൽ അവ അവയുടെ പുതിയ ഘട്ടങ്ങൾ നിലനിർത്തുന്നു}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{company}-ൽ {kind}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {ട്രാഷിൽ # പ്രമാണമ�
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, one {ഇറക്കുമതി ചെയ്യുന്നതിന് മുമ്പ് # ഘട്ടം എവിടെ ഉൾപ്പെടുത്തണമെന്ന് തിരഞ്ഞെടുക്കുക.} other {ഇറക്കുമതി ചെയ്യുന്നതിന് മുമ്പ് # ഘട്ടങ്ങൾ എവിടെ ഉൾപ്പെടുത്തണമെന്ന് തിരഞ്ഞെടുക്കുക.}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "ചെക്ക്"
 msgid "Daily at {clock} · next {next}"
 msgstr "ദിവസവും {clock}-ന് · അടുത്തത് {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "ഡാനിഷ്"
@@ -10769,10 +10781,6 @@ msgstr "ഫീഡ്‌ബാക്ക് നേടുക"
 msgid "Get new roles here every morning"
 msgstr "എല്ലാ ദിവസവും രാവിലെ പുതിയ റോളുകൾ ഇവിടെ നേടുക"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "വർക്ക്‌സ്‌പേസിൽ തയ്യാറാകുക: സാധ്യതയുള്ള ചോദ്യങ്ങൾ, നിങ്ങൾ കാണുന്നവർ, പറയാനുള്ള കഥകൾ."
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "ആരംഭിക്കുക"
@@ -11750,10 +11758,6 @@ msgstr "അഭിമുഖം"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "അഭിമുഖം · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "അഭിമുഖം · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "മോണോ"
 msgid "Month"
 msgstr "മാസം"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "കൂടുതൽ"
@@ -14605,6 +14610,10 @@ msgstr "അടുത്ത ടെംപ്ലേറ്റ്"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "അടുത്ത തവണ, ആദ്യ പ്രോട്ടോടൈപ്പിന് മുമ്പ് വിജയം എങ്ങനെ അളക്കണമെന്ന് ധാരണയിലെത്തും."
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "ഈ തിരുത്തിന് ഉദ്ധരണികളൊന്നുമില്ല."
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "ടെക്സ്റ്റ് നിറം തിരഞ്ഞെടു�
 msgid "Pick two examples"
 msgstr "രണ്ട് ഉദാഹരണങ്ങൾ തിരഞ്ഞെടുക്കുക"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "നിർത്തിയിടത്ത് നിന്ന് തുടരുക"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "{item} എടുത്തു."
@@ -18095,6 +18104,10 @@ msgstr "സമീപകാലം"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "സമീപകാല സംഭാഷണങ്ങൾ"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "നിങ്ങളുടെ ബോഡി ടെക്സ്റ്റ് 
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "നിങ്ങളുടെ ബ്രീഫിംഗ്"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "നിങ്ങളുടെ ബ്രീഫിംഗ് തയ്യാർ: സാധ്യതയുള്ള ചോദ്യങ്ങൾ, നിങ്ങൾ കാണുന്നവർ, പറയാനുള്ള മൂന്ന് കഥകൾ."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"

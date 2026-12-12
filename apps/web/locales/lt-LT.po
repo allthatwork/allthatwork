@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {Nepavyko sutalpinti į vieną puslapį net esant 9 pt, todėl dizainas grąžintas kaip buvo. Pridėkite puslapį arba sutrumpinkite įrašus.} few {Nepavyko sutalpinti į # puslapius net esant 9 pt, todėl dizainas grąžintas kaip buvo. Pridėkite puslapį arba sutrumpinkite įrašus.} many {Nepavyko sutalpinti į # puslapių net esant 9 pt, todėl dizainas grąžintas kaip buvo. Pridėkite puslapį arba sutrumpinkite įrašus.} other {Nepavyko sutalpinti į # puslapių net esant 9 pt, todėl dizainas grąžintas kaip buvo. Pridėkite puslapį arba sutrumpinkite įrašus.}}"
@@ -1776,6 +1780,10 @@ msgstr "{gap} mažiau"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # pertrauka} few {· # pertraukos} many {· # pertraukų} other {· # pertraukų}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, one {# atvira problema} few {# atviros problemos} many {# atviros problemos} other {# atvirų problemų}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} padėtas pradinėje vietoje. Niekas nebuvo perkelta."
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# paraiška per tą laiką pasikeitė, todėl lieka su naujesniu etapu} few {# paraiškos per tą laiką pasikeitė, todėl lieka su naujesniu etapu} many {# paraiškų per tą laiką pasikeitė, todėl lieka su naujesniu etapu} other {# paraiškų per tą laiką pasikeitė, todėl lieka su naujesniu etapu}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{kind} · {company}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {Šiukšliadėžėje yra # dokumentas.} few {Š
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, one {Prieš importuodami pasirinkite, kur perkelti # etapą.} few {Prieš importuodami pasirinkite, kur perkelti # etapus.} many {Prieš importuodami pasirinkite, kur perkelti # etapo.} other {Prieš importuodami pasirinkite, kur perkelti # etapų.}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "Čekų"
 msgid "Daily at {clock} · next {next}"
 msgstr "Kasdien {clock} · kitas {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "Danų"
@@ -10769,10 +10781,6 @@ msgstr "Gauti atsiliepimą"
 msgid "Get new roles here every morning"
 msgstr "Gaukite naujas pozicijas čia kiekvieną rytą"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "Pasiruoškite darbo srityje: galimi klausimai, su kuo susitiksite ir kokias istorijas papasakoti."
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "Pradėkite"
@@ -11750,10 +11758,6 @@ msgstr "Darbo pokalbis"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "Darbo pokalbis · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "Pokalbis · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "Mono"
 msgid "Month"
 msgstr "Mėnuo"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "Daugiau"
@@ -14605,6 +14610,10 @@ msgstr "Kitas šablonas"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "Kitą kartą prieš pirmąjį prototipą susitarčiau, kaip matuoti sėkmę."
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "Šiam pakeitimui niekas necituota."
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "Pasirinkti teksto spalvą"
 msgid "Pick two examples"
 msgstr "Pasirinkite du pavyzdžius"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "Tęskite ten, kur baigėte"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "Paimta: {item}."
@@ -18095,6 +18104,10 @@ msgstr "Naujausi"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "Naujausi pokalbiai"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "Jūsų tekstas labai mažas."
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "Jūsų atmintinė"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "Jūsų atmintinė paruošta: galimi klausimai, su kuo susitiksite ir trys istorijos, kurias verta papasakoti."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"

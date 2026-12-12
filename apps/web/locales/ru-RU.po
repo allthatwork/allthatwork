@@ -1395,6 +1395,10 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/career/today-brief.ts
+msgid "{attention, plural, one {# needs attention} other {# need attention}}"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "{authored, plural, =1 {Couldn't fit on one page, even at 9 pt, so the design is back as it was. Add a page or shorten entries.} other {Couldn't fit on # pages, even at 9 pt, so the design is back as it was. Add a page or shorten entries.}}"
 msgstr "{authored, plural, =1 {Не удалось уместить на одной странице даже при размере 9 pt, поэтому дизайн возвращён к исходному. Добавьте страницу или сократите записи.} one {Не удалось уместить на # странице даже при размере 9 pt, поэтому дизайн возвращён к исходному. Добавьте страницу или сократите записи.} few {Не удалось уместить на # страницах даже при размере 9 pt, поэтому дизайн возвращён к исходному. Добавьте страницу или сократите записи.} many {Не удалось уместить на # страницах даже при размере 9 pt, поэтому дизайн возвращён к исходному. Добавьте страницу или сократите записи.} other {Не удалось уместить на # страницах даже при размере 9 pt, поэтому дизайн возвращён к исходному. Добавьте страницу или сократите записи.}}"
@@ -1776,6 +1780,10 @@ msgstr "На {gap} ниже"
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # пробел} few {· # пробела} many {· # пробелов} other {· # пробела}}"
 
+#: src/features/career/today-brief.ts
+msgid "{interviews, plural, one {# interview} other {# interviews}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 msgid "{issueCount, plural, one {# open issue} other {# open issues}}"
 msgstr "{issueCount, plural, one {# нерешённая проблема} few {# нерешённые проблемы} many {# нерешённых проблем} other {# нерешённой проблемы}}"
@@ -1811,10 +1819,6 @@ msgstr "{item} отпущен на исходном месте. Ничего н�
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# заявка за это время изменилась, поэтому её новый этап сохранён} few {# заявки за это время изменились, поэтому их новый этап сохранён} many {# заявок за это время изменились, поэтому их новый этап сохранён} other {# заявки за это время изменились, поэтому их новый этап сохранён}}"
-
-#: src/features/career/today.tsx
-msgid "{kind} at {company}"
-msgstr "{kind} в {company}"
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2269,6 +2273,10 @@ msgstr "{trashCount, plural, one {В корзине # документ.} few {В
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
 msgstr "{unmatched, plural, one {Перед импортом выберите, куда переместить # этап.} few {Перед импортом выберите, куда переместить # этапа.} many {Перед импортом выберите, куда переместить # этапов.} other {Перед импортом выберите, куда переместить # этапа.}}"
+
+#: src/features/career/today-brief.ts
+msgid "{unread, plural, one {# unread result} other {# unread results}}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
@@ -8084,6 +8092,10 @@ msgstr "Чешский"
 msgid "Daily at {clock} · next {next}"
 msgstr "Ежедневно в {clock} · далее {next}"
 
+#: src/features/career/today.tsx
+msgid "Daily brief"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Danish"
 msgstr "Датский"
@@ -10769,10 +10781,6 @@ msgstr "Получить обратную связь"
 msgid "Get new roles here every morning"
 msgstr "Получайте здесь новые вакансии каждое утро"
 
-#: src/features/career/today.tsx
-msgid "Get ready in the workspace: likely questions, who you'll meet and stories to tell."
-msgstr "Подготовьтесь в рабочей области: вероятные вопросы, с кем вы встретитесь и какие истории рассказать."
-
 #: src/features/homepage/footer.tsx
 msgid "Get started"
 msgstr "Начать"
@@ -11750,10 +11758,6 @@ msgstr "Собеседование"
 #: src/features/applications/calendar.ts
 msgid "Interview · {0}, {1}"
 msgstr "Собеседование · {0}, {1}"
-
-#: src/features/career/today.tsx
-msgid "Interview · {when} · {inDays}"
-msgstr "Собеседование · {when} · {inDays}"
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "Interview {time}"
@@ -13859,6 +13863,7 @@ msgstr "Мононуклеоз"
 msgid "Month"
 msgstr "Месяц"
 
+#: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
 msgstr "Ещё"
@@ -14605,6 +14610,10 @@ msgstr "Следующий шаблон"
 #: src/features/homepage/remember.tsx
 msgid "Next time, I’d agree how to measure success before the first prototype."
 msgstr "В следующий раз стоит договориться, как измерять успех, до первого прототипа."
+
+#: src/features/career/today.tsx
+msgid "Next up"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Next version"
@@ -15475,6 +15484,10 @@ msgstr ""
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Nothing cited for this edit."
 msgstr "Для этой правки источники не указаны."
+
+#: src/features/career/today-brief.ts
+msgid "Nothing due today"
+msgstr ""
 
 #. placeholder {0}: search.trim()
 #: src/features/command-palette/pages/resumes.tsx
@@ -16912,10 +16925,6 @@ msgstr "Выбрать цвет текста"
 msgid "Pick two examples"
 msgstr "Выберите два примера"
 
-#: src/features/career/today.tsx
-msgid "Pick up where you left off"
-msgstr "Продолжите с того места, где остановились"
-
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "Взято: {item}."
@@ -18095,6 +18104,10 @@ msgstr "Недавние"
 #: src/features/career/career-page.tsx
 msgid "Recent conversations"
 msgstr "Недавние разговоры"
+
+#: src/features/career/today.tsx
+msgid "Recent documents"
+msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Recheck matches"
@@ -26495,10 +26508,6 @@ msgstr "Ваш основной текст очень маленький."
 #: src/features/career/workspace/prepare.tsx
 msgid "Your briefing"
 msgstr "Ваш брифинг"
-
-#: src/features/career/today.tsx
-msgid "Your briefing is ready: likely questions, who you'll meet and three stories to tell."
-msgstr "Брифинг готов: вероятные вопросы, с кем вы встретитесь и три истории для рассказа."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Your browser"
