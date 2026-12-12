@@ -461,7 +461,7 @@ describe("Today on a quiet day", () => {
 	it("shows a built role closing tomorrow once, under Closing soon, and another built role under Ready to apply", async () => {
 		api.applications = [
 			savedJob("willow", "Willow", { closesAt: new Date("2026-12-12T17:00:00Z") }),
-			savedJob("vale", "Vale"),
+			savedJob("vale", "Vale", { targetingPrimaryLane: "AI agents" }),
 		];
 		api.documents = [resume];
 		open();
@@ -474,6 +474,8 @@ describe("Today on a quiet day", () => {
 		const ready = section("Ready to apply");
 		expect(within(ready).getByText(/Vale.* · .*Vale role/)).toBeTruthy();
 		expect(within(ready).getByText("Resume package built")).toBeTruthy();
+		expect(within(ready).getByRole("img", { name: "AI agents" }).getAttribute("data-lane-mark")).toBe("nodes purple");
+		expect(within(closing).getByRole("img", { name: "No lane" })).toBeTruthy();
 		expect(hrefs(ready)).toEqual(["/dashboard/applications/vale/{-$tab}"]);
 		// Long company names, roles and translated lines wrap instead of being cut.
 		for (const text of ["Posting closes tomorrow", "Resume package built"])

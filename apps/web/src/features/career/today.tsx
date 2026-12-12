@@ -699,7 +699,7 @@ function TaskGroup({ id, first, rows, children }: TaskGroupProps) {
 				{shown.map(({ application, subtitle }) => (
 					<ListRow
 						key={application.id}
-						leading={<IconTile aria-hidden="true">{companyInitials(application.company)}</IconTile>}
+						leading={<LaneIcon lane={application.targetingPrimaryLane} size={32} />}
 						title={[isolate(application.company), application.role && isolate(application.role)]
 							.filter(Boolean)
 							.join(" · ")}
