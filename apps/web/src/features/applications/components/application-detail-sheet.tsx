@@ -382,8 +382,9 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted, variant
 		<List cap className="mt-3.5">
 			<ListRow
 				className="min-h-[46px] py-1.5 sm:min-h-[46px]"
+				wrap={panel}
 				title={
-					<span className="block truncate text-sm/5">
+					<span className={cn("block text-sm/5", !panel && "truncate")}>
 						{t`${interviewKindOf(upcoming.kind)?.label ?? ""} interview`}
 					</span>
 				}
