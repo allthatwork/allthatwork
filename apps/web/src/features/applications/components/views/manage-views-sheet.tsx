@@ -173,7 +173,7 @@ function ManageRow({
 				<RenameField view={view} onRename={onRename} onDone={onStopRename} />
 			) : (
 				<>
-					<span className="min-w-0 truncate text-sm/5 font-medium">{name}</span>
+					<span className="min-w-0 py-2 text-sm/5 font-medium break-words">{name}</span>
 					<span className="ms-auto shrink-0 pe-1.5 font-mono text-xs text-ink-3 tabular-nums">{count}</span>
 				</>
 			)}
