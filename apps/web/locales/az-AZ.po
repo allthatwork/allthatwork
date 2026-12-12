@@ -2973,6 +2973,7 @@ msgstr "Aktivləşmə 31%-dən yüksəldi…"
 msgid "Active"
 msgstr "Aktiv"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/resume/share/feedback-links.tsx
 msgid "Activity"
 msgstr "Fəaliyyət"
@@ -4077,6 +4078,7 @@ msgstr ""
 msgid "applications"
 msgstr ""
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/coach.tsx
@@ -4624,6 +4626,7 @@ msgstr "{0} şirkətinə qayıt"
 msgid "Back to account settings"
 msgstr "Hesab parametrlərinə qayıt"
 
+#: src/features/applications/components/applications-split.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "Back to applications"
 msgstr "Müraciətlərə qayıt"
@@ -6071,6 +6074,10 @@ msgstr ""
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Code"
 msgstr "Kod"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Collapse navigation"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
@@ -8659,6 +8666,7 @@ msgstr "Sənəd növü"
 msgid "Documentation"
 msgstr "Sənədləşmə"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/filter.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
@@ -9725,6 +9733,10 @@ msgstr ""
 #: src/features/resume/stylesheet/toolbar.tsx
 msgid "Exit focus mode"
 msgstr "Fokus rejimindən çıxın"
+
+#: src/routes/dashboard/-components/app-shell.tsx
+msgid "Expand navigation"
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Expected"
@@ -12634,6 +12646,7 @@ msgstr "Mətni üfüqi şəkildə yerləşdirin. Döndərilmiş sətirlər tez-t
 #: src/features/ats-checker/messages.ts
 #: src/features/resume/editor/check/issues.ts
 #: src/libs/resume/section.tsx
+#: src/routes/dashboard/applications/index.tsx
 msgid "Layout"
 msgstr "Maket"
 
@@ -15444,6 +15457,7 @@ msgstr "Hələ yazılmayıb · daxil edilə bilməz"
 msgid "Note"
 msgstr "Məlumat"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/application-notes.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -17237,6 +17251,7 @@ msgstr "Tərcihlər"
 msgid "Preferences · what you are looking for"
 msgstr "Tərcihlər · nə axtardığınız"
 
+#: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/career/today.tsx
 #: src/features/homepage/header.tsx
 #: src/features/homepage/prepare.tsx
@@ -18869,6 +18884,10 @@ msgstr ""
 msgid "Resize panel"
 msgstr "Panelin ölçüsünü dəyiş"
 
+#: src/components/calm/split-frame.tsx
+msgid "Resize panes"
+msgstr ""
+
 #: src/features/applications/components/board.tsx
 msgid "Resize the columns"
 msgstr ""
@@ -20479,6 +20498,10 @@ msgstr "Görünən bütün müraciətləri seç"
 msgid "Select an AI provider"
 msgstr "Süni intellekt təminatçısını seçin"
 
+#: src/features/applications/components/applications-split.tsx
+msgid "Select an application"
+msgstr ""
+
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "Select new and matched contacts"
 msgstr ""
@@ -21578,6 +21601,10 @@ msgstr "Ayı \"Mar 2022\" kimi hərflərlə yazın."
 msgid "Spelling, length and what's missing"
 msgstr "Orfoqrafiya, uzunluq və çatışmayanlar"
 
+#: src/routes/dashboard/applications/index.tsx
+msgid "Split"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "spoken"
@@ -22198,6 +22225,10 @@ msgstr "Sistemlər təcrübə bölməsi axtarır. Layihələr və ya könüllül
 #: src/features/homepage/remember.tsx
 msgid "T"
 msgstr "T"
+
+#: src/routes/dashboard/applications/index.tsx
+msgid "Table"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 msgid "Tag"
@@ -24007,6 +24038,7 @@ msgid "today"
 msgstr "bu gün"
 
 #: src/features/applications/components/calendar-view.tsx
+#: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/resume/share/share-panel.tsx

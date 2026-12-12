@@ -2,19 +2,24 @@
 import type { Application } from "../types";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const api = vi.hoisted(() => ({ update: vi.fn(), current: null as unknown }));
+const api = vi.hoisted(() => ({ update: vi.fn(), current: null as unknown, byId: {} as Record<string, unknown> }));
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string, mutation = vi.fn()) => ({
 		key: () => [name],
 		queryKey: (options?: unknown) => [name, options],
 		queryOptions: (options?: unknown) => ({
 			queryKey: [name, options],
-			queryFn: async () => (name === "getById" ? api.current : name === "list" || name === "listSummary" ? [] : null),
+			queryFn: async () =>
+				name === "getById"
+					? (api.byId[(options as { input: { id: string } }).input.id] ?? api.current)
+					: name === "list" || name === "listSummary"
+						? []
+						: null,
 		}),
 		mutationOptions: () => ({ mutationFn: mutation }),
 	});
@@ -44,25 +49,50 @@ vi.mock("@/libs/orpc/client", () => {
 		},
 	};
 });
-vi.mock("./detail/activity", () => ({ Activity: () => null }));
+vi.mock("./detail/activity", () => ({
+	Activity: ({
+		application,
+		renderHeader,
+	}: {
+		application: Application;
+		renderHeader?: (log: object) => ReactNode;
+	}) => (
+		<div>
+			{renderHeader?.({ open: false, toggle: () => undefined })}
+			Timeline of {application.company}
+		</div>
+	),
+}));
 vi.mock("./detail/assessments", () => ({ SearchSection: () => null, TargetingSection: () => null }));
 vi.mock("./detail/next-step-card", () => ({ NextStepCard: () => null }));
-vi.mock("./detail/sent-documents", () => ({ SentDocuments: () => null }));
+vi.mock("./detail/sent-documents", () => ({
+	SentDocuments: ({ application }: { application: Application }) => <p>Sent to {application.company}</p>,
+}));
 vi.mock("./detail/contacts", () => ({ Contacts: () => null }));
-vi.mock("./application-notes", () => ({ ApplicationNotes: () => null }));
+vi.mock("./application-notes", () => ({
+	ApplicationNotes: ({ application }: { application: Application }) => <p>Notes on {application.id}</p>,
+}));
 vi.mock("./interview-dialog", () => ({ InterviewDialog: () => null }));
 vi.mock("./posting-dialog", () => ({ ViewPostingButton: () => null }));
 vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => "desktop" }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("@tanstack/react-router", () => ({
-	Link: ({ children }: { children: ReactNode }) => <a href="#test-link">{children}</a>,
+	Link: ({
+		children,
+		params,
+		search,
+	}: {
+		children: ReactNode;
+		params?: { tab?: string };
+		search?: { round?: string };
+	}) => <a href={`#${params?.tab ?? "test-link"}${search?.round ? `?round=${search.round}` : ""}`}>{children}</a>,
 	useNavigate: () => vi.fn(),
 	useRouter: () => ({ navigate: vi.fn() }),
 	useRouteContext: () => ({}),
 }));
 
-import { ApplicationDetailSheet } from "./application-detail-sheet";
+import { ApplicationDetailPanel, ApplicationDetailSheet } from "./application-detail-sheet";
 
 const saved: Application = {
 	id: "saved-application",
@@ -140,6 +170,7 @@ const mount = (application: Application) => {
 };
 beforeEach(() => {
 	vi.clearAllMocks();
+	api.byId = {};
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	api.update.mockResolvedValue(undefined);
 });
@@ -187,4 +218,103 @@ it("shows the posting's deadline under About the job, Closed once it has passed,
 	mount(saved);
 	await screen.findByText("About the job");
 	expect(closesRow()).toBeUndefined();
+});
+
+describe("the Split pane", () => {
+	const shownTab = () =>
+		screen
+			.getAllByRole("tabpanel", { hidden: true })
+			.filter((panel) => !panel.hidden)
+			.map((panel) => panel.textContent)
+			.join();
+	const mountPanel = (application: Application) => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+		clients.push(client);
+		const wrapper = ({ children }: { children: ReactNode }) => (
+			<QueryClientProvider client={client}>
+				<I18nProvider i18n={i18n}>{children}</I18nProvider>
+			</QueryClientProvider>
+		);
+		return render(<ApplicationDetailPanel application={application} onEditDetails={vi.fn()} />, { wrapper });
+	};
+	const harbor = { ...saved, status: "applied" as const };
+	const lumen: Application = { ...saved, id: "lumen-application", company: "Lumen", role: "Staff Engineer" };
+
+	it("shows the details without a sheet, with Activity, Documents and Notes as tabs and Activity first", async () => {
+		api.current = harbor;
+		mountPanel(harbor);
+		await screen.findByRole("tab", { name: "Activity" });
+		expect(screen.getByRole("heading", { level: 2, name: "Harbor" })).toBeTruthy();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+		expect(screen.getByText("Engineer")).toBeTruthy();
+		expect(screen.getByRole("button", { name: /Move to/ })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Application options" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Open workspace" })).toBeTruthy();
+		const tabs = screen.getAllByRole("tab").map((tab) => [tab.textContent, tab.getAttribute("aria-selected")]);
+		expect(tabs).toEqual([
+			["Activity", "true"],
+			["Documents", "false"],
+			["Notes", "false"],
+		]);
+		expect(shownTab()).toContain("Timeline of Harbor");
+		expect(screen.getByRole("button", { name: "Log an update" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("tab", { name: "Documents" }));
+		await waitFor(() => expect(shownTab()).toBe("Sent to Harbor"));
+		fireEvent.click(screen.getByRole("tab", { name: "Notes" }));
+		await waitFor(() => expect(shownTab()).toBe("Notes on saved-application"));
+		// The rest stays below the tabs.
+		expect(screen.getByText("About the job")).toBeTruthy();
+	});
+
+	it("follows the selected id, starting again at Activity, and never shows the last role's details while loading", async () => {
+		api.byId = { [harbor.id]: harbor, [lumen.id]: lumen };
+		const view = mountPanel(harbor);
+		await screen.findByRole("tab", { name: "Notes" });
+		fireEvent.click(screen.getByRole("tab", { name: "Notes" }));
+		view.rerender(<ApplicationDetailPanel application={lumen} onEditDetails={vi.fn()} />);
+		expect(screen.queryByText(/Harbor/)).toBeNull();
+		expect(screen.getByRole("heading", { level: 2, name: "Lumen" })).toBeTruthy();
+		expect((await screen.findByRole("tab", { name: "Activity" })).getAttribute("aria-selected")).toBe("true");
+		expect(shownTab()).toContain("Timeline of Lumen");
+	});
+
+	it("opens on Activity again when a pane kept for its drafts comes back, keeping the drafts mounted", async () => {
+		api.current = harbor;
+		const view = mountPanel(harbor);
+		fireEvent.click(await screen.findByRole("tab", { name: "Notes" }));
+		await waitFor(() => expect(shownTab()).toBe("Notes on saved-application"));
+		view.rerender(<ApplicationDetailPanel application={harbor} onEditDetails={vi.fn()} shown={false} />);
+		view.rerender(<ApplicationDetailPanel application={harbor} onEditDetails={vi.fn()} shown />);
+		expect(screen.getByRole("tab", { name: "Activity" }).getAttribute("aria-selected")).toBe("true");
+		await waitFor(() => expect(shownTab()).toContain("Timeline of Harbor"));
+		expect(screen.getByText("Notes on saved-application", { selector: "p" })).toBeTruthy();
+	});
+
+	it("leads an interview to the same preparation page Today does", async () => {
+		const at = new Date(Date.now() + 86_400_000);
+		const interviewing: Application = {
+			...harbor,
+			status: "interview",
+			activity: [
+				{
+					id: "round-1",
+					type: "interview",
+					at,
+					kind: "technical",
+					durationMinutes: 45,
+					location: "",
+					notes: "",
+					participants: [],
+					audience: "other",
+					timezone: "UTC",
+				},
+			],
+		};
+		api.current = interviewing;
+		mountPanel(interviewing);
+		const prepare = await screen.findByRole("link", { name: "Prepare" });
+		expect(prepare.getAttribute("href")).toBe("#prepare?round=round-1");
+		expect(screen.getByRole("button", { name: "Edit interview" })).toBeTruthy();
+	});
 });

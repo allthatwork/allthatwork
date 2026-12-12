@@ -9,7 +9,7 @@ import { hasApplicationSubmission } from "@reactive-resume/schema/applications/d
 import { needsAttention } from "@reactive-resume/schema/applications/next-step";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
 import { NO_REPLY_DAYS } from "@reactive-resume/utils/reminders";
-import { interviewKindOf } from "./interviews";
+import { dayKey, interviewKindOf } from "./interviews";
 import { isCurrentLaneEvent } from "./lanes";
 import { getClosedReasonLabel } from "./stages";
 
@@ -298,6 +298,32 @@ export function describeNextStepLine(
 	}
 	const text = describeNextStep(step, application, locale, timeZone);
 	return { title: text.title, sub: text.sub, needsYou: owed, muted: text.tone === "muted" };
+}
+
+/**
+ * One line for a Split row: the step, then its account-local day ("Today" or "Dec 14") when it has one, and the time
+ * for an interview. "Recruiter call · Today, 10:30".
+ */
+export function describeNextStepBrief(
+	step: NextStep,
+	application: LineSource,
+	locale: string,
+	timeZone: string,
+	now = new Date(),
+) {
+	const { title, sub } = describeNextStepLine(step, application, locale, timeZone, now);
+	// Late steps keep the line's own words ("Overdue · was due Dec 3", "No reply in 12 days").
+	if (step.kind === "no-reply" || ((step.kind === "follow-up" || step.kind === "offer") && step.overdue))
+		return `${title} · ${sub}`;
+	const at =
+		step.kind === "interview" || step.kind === "follow-up" || step.kind === "closing"
+			? step.at
+			: step.kind === "offer"
+				? step.respondBy
+				: null;
+	if (!at) return title;
+	const day = dayKey(at, timeZone) === dayKey(now, timeZone) ? t`Today` : stepDate(at, locale, timeZone);
+	return step.kind === "interview" ? `${title} · ${day}, ${stepTime(at, locale, timeZone)}` : `${title} · ${day}`;
 }
 
 export type SentLine = { text: string; sent: boolean };

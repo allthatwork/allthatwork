@@ -60,6 +60,11 @@
 	--scrim: oklch(0.2 0.01 95 / 0.32);
 	--scrim-sheet: oklch(0.2 0.01 95 / 0.18);
 	--paper: #ffffff;
+	/* The collapsed navigation rail on desktop: dark in every palette and theme, like the logo's blue. */
+	--rail: oklch(0.261 0.061 257.8); /* #102441 */
+	--rail-ink: oklch(0.882 0.036 261.3); /* #CBD9F1 */
+	--rail-active: oklch(0.396 0.083 253.7); /* #244872 current place, hover */
+	--rail-strong: oklch(1 0 0); /* #FFFFFF */
 
 	--shadow-1: 0 1px 2px oklch(0.2 0.01 95 / 0.07);
 	--shadow-2: 0 1px 2px oklch(0.2 0.01 95 / 0.06), 0 10px 28px -8px oklch(0.2 0.01 95 / 0.18);
@@ -277,6 +282,10 @@
 	--color-scrim: var(--scrim);
 	--color-scrim-sheet: var(--scrim-sheet);
 	--color-paper: var(--paper);
+	--color-rail: var(--rail);
+	--color-rail-ink: var(--rail-ink);
+	--color-rail-active: var(--rail-active);
+	--color-rail-strong: var(--rail-strong);
 	--color-stage-saved: var(--stage-saved);
 	--color-stage-applied: var(--stage-applied);
 	--color-stage-screening: var(--stage-screening);
@@ -369,6 +378,11 @@
 	textarea {
 		font-size: max(16px, 1em);
 	}
+}
+
+/* Phones: keyboard focus and in-page jumps stop clear of the bottom tab bar instead of behind it. */
+html:has([data-tabbar]) {
+	scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom) + 8px);
 }
 
 /*

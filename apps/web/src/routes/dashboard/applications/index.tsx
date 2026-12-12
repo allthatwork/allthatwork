@@ -8,7 +8,7 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import z from "zod";
 import { DEFAULT_APPLICATION_SORT } from "@reactive-resume/schema/applications/filters";
 import {
@@ -33,12 +33,14 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { FilterField } from "@/components/calm/filter-bar";
 import { Page } from "@/components/calm/page";
+import { useMarkSplitScreen } from "@/components/layout/navigation";
 import { FILL_SCREEN_ATTRIBUTE } from "@/components/layout/page";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { takePostingCapture } from "@/features/applications/capture";
 import { AddApplicationDialog } from "@/features/applications/components/add-application-dialog";
 import { ApplicationDetailSheet } from "@/features/applications/components/application-detail-sheet";
 import { ApplicationFormSheet } from "@/features/applications/components/application-form-sheet";
+import { ApplicationsSplit } from "@/features/applications/components/applications-split";
 import { ApplicationBoard } from "@/features/applications/components/board";
 import { ApplicationCalendar } from "@/features/applications/components/calendar-view";
 import { ColumnsButton } from "@/features/applications/components/columns-button";
@@ -69,6 +71,7 @@ import {
 import { filtersOfView, isViewEdited, viewFiltersOf } from "@/features/applications/saved-views";
 import { applicationLanesQueryOptions, useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { resizeColumnChange, useApplicationsLayout } from "@/features/applications/use-applications-layout";
+import { useOpenApplication } from "@/features/applications/use-open-application";
 import { useRememberedFilters } from "@/features/applications/use-remembered-filters";
 import { isNameTaken, useSavedViews } from "@/features/applications/use-saved-views";
 import { useTabLabels } from "@/features/applications/use-tab-labels";
@@ -76,6 +79,7 @@ import { useToolbarLines } from "@/features/applications/use-toolbar-lines";
 import { useCareerTime, useNow } from "@/features/career/shared";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
+import { usePreference, writePreference } from "@/libs/device-preference";
 import { toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
@@ -128,6 +132,11 @@ function RouteComponent() {
 	const { view, create, applicationId } = search;
 	const navigate = useNavigate({ from: Route.fullPath });
 	const phone = useBreakpoint() === "mobile";
+	const { session } = Route.useRouteContext();
+	const accountId = session.user.id;
+	// Inside List, Table or Split: the account's choice on this device, Split until one is made.
+	const layoutKey = `applications-layout:${accountId}`;
+	const listLayout = usePreference(layoutKey) === "table" ? "table" : "split";
 	const { filters: addressFilters } = filtersFromSearch(search);
 	const { layout, update: updateLayout } = useApplicationsLayout();
 	const savedViews = useSavedViews();
@@ -333,17 +342,6 @@ function RouteComponent() {
 		void navigate({ replace: true, resetScroll: false, search: (prev: Search) => ({ ...prev, create: false }) });
 	}, [create, navigate]);
 
-	useEffect(() => {
-		if (!applicationId || !applications) return;
-		// oxlint-disable-next-line react/set-state-in-effect -- takes the one-shot ?applicationId from the address, then clears it
-		setSelectedId(applicationId);
-		void navigate({
-			replace: true,
-			resetScroll: false,
-			search: (prev: Search) => ({ ...prev, applicationId: undefined }),
-		});
-	}, [applicationId, applications, navigate]);
-
 	const filtersKey = JSON.stringify(filters);
 	const isMatch = (application: ApplicationSummary) => matchesFilters(application, filters, context);
 	const [snapshot, setSnapshot] = useState<{ key: string; shown: ShownSnapshot } | null>(null);
@@ -464,6 +462,24 @@ function RouteComponent() {
 
 	const selected = applications?.find((application) => application.id === selectedId) ?? null;
 	const shown: View = phone && view === "board" ? "list" : view;
+	const split = shown === "list" && listLayout === "split";
+	useMarkSplitScreen(split);
+	const {
+		request: splitRequest,
+		open: openById,
+		openWhenListed,
+	} = useOpenApplication({ split, visible, applications, openSheet: setSelectedId });
+	const openRequested = useEffectEvent((id: string) => openById(id));
+	useEffect(() => {
+		if (!applicationId || !applications) return;
+		// oxlint-disable-next-line react/set-state-in-effect -- takes the one-shot ?applicationId from the address, then clears it
+		openRequested(applicationId);
+		void navigate({
+			replace: true,
+			resetScroll: false,
+			search: (prev: Search) => ({ ...prev, applicationId: undefined }),
+		});
+	}, [applicationId, applications, navigate]);
 	const empty = !!applications && applications.length === 0;
 	// Hoisted so the compiler keeps one function; inline, it changes with every keystroke and re-renders each row.
 	const openApplication = (application: ApplicationSummary) => {
@@ -542,6 +558,21 @@ function RouteComponent() {
 		</SegmentedControl>
 	);
 
+	const layoutTabs = (
+		<SegmentedControl
+			aria-label={t`Layout`}
+			value={listLayout}
+			onValueChange={(value) => writePreference(layoutKey, value as string)}
+		>
+			<SegmentedControlItem value="table">
+				<Trans>Table</Trans>
+			</SegmentedControlItem>
+			<SegmentedControlItem value="split">
+				<Trans>Split</Trans>
+			</SegmentedControlItem>
+		</SegmentedControl>
+	);
+
 	const saveJobButton = (
 		<Button
 			variant="primary"
@@ -566,7 +597,7 @@ function RouteComponent() {
 			}}
 			tabIndex={-1}
 			{...(fill ? { [FILL_SCREEN_ATTRIBUTE]: "" } : {})}
-			className={cn("gap-5 outline-none", fill ? "basis-0 pb-6" : "pb-24")}
+			className={cn("gap-5 outline-none", fill ? "basis-0 pb-6" : split && !phone ? "pb-6" : "pb-24")}
 		>
 			<header ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
 				<div className="flex min-w-0 items-center gap-5">
@@ -616,7 +647,7 @@ function RouteComponent() {
 			{applications && (
 				<FollowUpNudge
 					applications={applications}
-					onOpen={setSelectedId}
+					onOpen={openById}
 					onShowAll={() => setFilters({ ...clearAll(), attention: ["no-reply", "follow-up"] })}
 				/>
 			)}
@@ -675,6 +706,7 @@ function RouteComponent() {
 					{(phone || shown !== "insights") && (
 						<div ref={toolbarRef} className="flex flex-wrap items-center gap-2">
 							{phone && viewTabs}
+							{phone && shown === "list" && layoutTabs}
 							{phone && showViewsButton && viewsMenu && (
 								<div className="ms-auto flex min-w-0">
 									<ViewsButton phone {...viewsMenu} />
@@ -696,7 +728,10 @@ function RouteComponent() {
 										)}
 									/>
 									{phone ? (
-										<PhoneFilters {...filterProps} trailing={<PhoneSortButton sort={sort} onChange={setSort} />} />
+										<PhoneFilters
+											{...filterProps}
+											trailing={<PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />}
+										/>
 									) : (
 										<>
 											<FilterBar
@@ -709,14 +744,15 @@ function RouteComponent() {
 													ref={endRef}
 													className={cn("ms-auto flex shrink-0 items-center gap-2", twoLines ? "order-1" : "order-2")}
 												>
-													<SortButton sort={sort} onChange={setSort} />
-													{shown === "list" && (
+													<SortButton sort={sort} onChange={setSort} grouped={!split} />
+													{shown === "list" && !split && (
 														<ColumnsButton
 															columns={inView ? columnIds.map((id) => ({ id })) : accountColumns}
 															onChange={setColumns}
 															onReset={resetColumns}
 														/>
 													)}
+													{shown === "list" && layoutTabs}
 												</div>
 											)}
 										</>
@@ -728,6 +764,28 @@ function RouteComponent() {
 
 					{isPending ? (
 						<ViewSkeleton view={shown} />
+					) : split ? (
+						<div ref={collectionRef} className="flex min-w-0 flex-col">
+							<ApplicationsSplit
+								accountId={accountId}
+								applications={visible}
+								all={applications ?? []}
+								sort={sort}
+								request={splitRequest}
+								onEditDetails={setEditing}
+								noMatches={
+									<EmptyState
+										title={<Trans>No matching applications</Trans>}
+										description={<Trans>Try different words or clear your filters.</Trans>}
+										action={
+											<Button variant="secondary" onClick={() => setFilters(clearAll())}>
+												<Trans>Clear filters</Trans>
+											</Button>
+										}
+									/>
+								}
+							/>
+						</div>
 					) : noMatches && shown !== "insights" ? (
 						<EmptyState
 							title={<Trans>No matching applications</Trans>}
@@ -826,7 +884,7 @@ function RouteComponent() {
 						setAdding(open);
 						if (!open) setCapture(null);
 					}}
-					onAdded={setSelectedId}
+					onAdded={openWhenListed}
 				/>
 				<ApplicationFormSheet
 					open={Boolean(editing)}
