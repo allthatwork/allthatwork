@@ -69,6 +69,14 @@ describe("defaultLaneChoice", () => {
 		expect(defaultLaneChoice(" data PLATFORM")).toEqual(defaultLaneChoice("Data platform"));
 	});
 
+	it("never gives another name one of the three named lanes' marks", () => {
+		const named = ["layers blue", "nodes purple", "hierarchy teal"];
+		for (let index = 0; index < 500; index++) {
+			const choice = defaultLaneChoice(`Lane ${index}`);
+			expect(named).not.toContain(`${choice.shape} ${choice.swatch}`);
+		}
+	});
+
 	it("spreads names over more than one shape and swatch", () => {
 		const choices = Array.from({ length: 40 }, (_, index) => defaultLaneChoice(`Lane ${index}`));
 		expect(new Set(choices.map((choice) => choice.shape)).size).toBeGreaterThan(3);

@@ -13,11 +13,17 @@ const hasPrimary = (application: ApplicationSummary) => Boolean(application.targ
 export const showLaneShortcuts = (applications: readonly ApplicationSummary[]) => applications.some(hasPrimary);
 
 /**
- * The shortcuts: the Lane filter's first three named options, in its order, then No lane when an application has no
- * primary lane. The options are the Lane filter's own, so a shortcut and the filter always name the same lanes.
+ * The shortcuts: the Lane filter's first three named options that some application has as its primary lane, in the
+ * filter's order, then No lane when an application has no primary lane. The options are the Lane filter's own, so a
+ * shortcut and the filter always name the same lanes; a lane nobody uses as primary would only ever show nothing.
  */
 export function laneShortcuts(options: readonly FilterOption[], applications: readonly ApplicationSummary[]) {
-	const named = options.filter((option) => option.value !== NOT_SET).slice(0, LANE_SHORTCUT_COUNT);
+	const primaries = new Set(
+		applications.filter(hasPrimary).map((application) => laneKey(application.targetingPrimaryLane ?? "")),
+	);
+	const named = options
+		.filter((option) => option.value !== NOT_SET && primaries.has(laneKey(option.value)))
+		.slice(0, LANE_SHORTCUT_COUNT);
 	const none = options.find((option) => option.value === NOT_SET);
 	const unassigned = applications.some((application) => !hasPrimary(application));
 	return none && unassigned ? [...named, none] : named;

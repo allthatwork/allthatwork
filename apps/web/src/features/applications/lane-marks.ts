@@ -42,16 +42,19 @@ function hash(key: string) {
 	return value;
 }
 
+const NAMED_CHOICES = [...DEFAULTS.values()];
+
+// Every shape and swatch pair except the named lanes' own, so another lane never starts out looking like AI agents.
+const HASHED_CHOICES: readonly LaneMarkChoice[] = LANE_SWATCHES.flatMap((swatch) =>
+	LANE_SHAPES.map((shape) => ({ shape, swatch })),
+).filter((choice) => !NAMED_CHOICES.some((named) => named.shape === choice.shape && named.swatch === choice.swatch));
+
 /** The mark a lane has before anyone picks one: a known lane's own, else one chosen by its normalized name. */
 export function defaultLaneChoice(name: string): LaneMarkChoice {
 	const key = laneKey(name);
 	const known = DEFAULTS.get(key);
 	if (known) return known;
-	const value = hash(key);
-	return {
-		shape: LANE_SHAPES[value % LANE_SHAPES.length] ?? "layers",
-		swatch: LANE_SWATCHES[Math.floor(value / LANE_SHAPES.length) % LANE_SWATCHES.length] ?? "blue",
-	};
+	return HASHED_CHOICES[hash(key) % HASHED_CHOICES.length] ?? { shape: "target", swatch: "slate" };
 }
 
 export type LaneMarkMap = Readonly<Record<string, LaneMarkChoice>>;
