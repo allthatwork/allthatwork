@@ -22,7 +22,6 @@ export function usePinnedViews(userId: string, loaded: readonly ApplicationView[
 	const [unsaved, setUnsaved] = useState(false);
 	const known = (ids: readonly string[], list: readonly ApplicationView[]) =>
 		ids.filter((id) => list.some((view) => view.id === id));
-	const pinned = loaded ? known(stored, loaded) : stored;
 
 	const write = (next: string[]) => {
 		setStored(next);
@@ -47,11 +46,12 @@ export function usePinnedViews(userId: string, loaded: readonly ApplicationView[
 		if (loaded) prune(loaded);
 	}, [loaded]);
 
-	// Starts from what's stored, so pins made in another tab since this one opened are kept.
+	// Pins or unpins as this tab shows it, applied to what's stored, so other tabs' pins since this one opened are kept.
 	const toggle = (id: string) => {
-		const base = unsaved ? stored : readPinned(key);
-		setUnsaved(!write(base.includes(id) ? base.filter((item) => item !== id) : [...base, id]));
+		const pin = !stored.includes(id);
+		const rest = (unsaved ? stored : readPinned(key)).filter((item) => item !== id);
+		setUnsaved(!write(pin ? [...rest, id] : rest));
 	};
 
-	return { pinned, unsaved, toggle };
+	return { pinned: stored, unsaved, toggle };
 }

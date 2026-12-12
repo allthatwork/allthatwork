@@ -71,6 +71,15 @@ describe("usePinnedViews", () => {
 		expect(window.localStorage.getItem(pinnedViewsKey("alex"))).toBe(JSON.stringify(["other-tab", "v1"]));
 	});
 
+	it("unpins when this tab shows Unpin, even if another tab already unpinned it", () => {
+		window.localStorage.setItem(pinnedViewsKey("alex"), JSON.stringify(["v1"]));
+		const { result } = renderHook(() => usePinnedViews("alex", undefined));
+		window.localStorage.setItem(pinnedViewsKey("alex"), JSON.stringify([]));
+		act(() => result.current.toggle("v1"));
+		expect(result.current.pinned).toEqual([]);
+		expect(window.localStorage.getItem(pinnedViewsKey("alex"))).toBe(JSON.stringify([]));
+	});
+
 	it("prunes from what's stored, so a pin another tab removed isn't written back", () => {
 		window.localStorage.setItem(pinnedViewsKey("alex"), JSON.stringify(["v1", "v2"]));
 		let loaded: ApplicationView[] | undefined;
