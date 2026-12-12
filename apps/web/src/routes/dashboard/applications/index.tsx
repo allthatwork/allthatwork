@@ -7,8 +7,8 @@ import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import { createFileRoute, stripSearchParams, useNavigate, useRouteContext } from "@tanstack/react-router";
 import z from "zod";
 import { DEFAULT_APPLICATION_SORT } from "@reactive-resume/schema/applications/filters";
 import {
@@ -144,8 +144,7 @@ function RouteComponent() {
 	const { layout, update: updateLayout } = useApplicationsLayout();
 	const savedViews = useSavedViews();
 	const views = savedViews.views;
-	const { session } = useRouteContext({ from: "/dashboard" });
-	const pins = usePinnedViews(session.user.id, savedViews.loaded);
+	const pins = usePinnedViews(accountId, savedViews.loaded);
 	const { viewId, viewColumns, setTabView } = useRememberedFilters({
 		search,
 		views,
