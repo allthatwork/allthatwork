@@ -82,8 +82,9 @@ function useBriefCounts(now: Date) {
 	const notifications = useQuery(orpc.career.notifications.queryOptions({ input: {} }));
 	const offers = useQuery(savedOffersQueryOptions());
 	const { query: applications, attention } = useApplicationsNeedingAttention(now);
-	// Nothing until every count is in: the line never shows a zero that's only loading.
-	if (!applications.data || !notifications.data) return undefined;
+	// Nothing until every count is in: the line never shows a zero that's only loading. Saved offers decide whether an
+	// application at Offer needs a reply now, so the count waits for them too (or for their error).
+	if (!applications.data || !notifications.data || offers.isPending) return undefined;
 	const events = upcomingApplicationEvents(
 		applications.data,
 		offers.data ? latestOfferHints(offers.data) : undefined,
@@ -108,6 +109,7 @@ export function TodayHero({ now }: TodayHeroProps) {
 	const { timeZone } = useCareerTime();
 	const period = dayPeriod(now, timeZone);
 	const summary = briefSummary(useBriefCounts(now));
+	const phone = useBreakpoint() === "mobile";
 
 	return (
 		<section
@@ -122,8 +124,12 @@ export function TodayHero({ now }: TodayHeroProps) {
 				<p className="min-h-[22px] text-[15px]/[22px] font-medium text-(--scene-ink-2)">{summary}</p>
 				<TodayTimezoneNote />
 			</div>
-			<TodayScene period={period} placement="beside" className="absolute inset-y-0 end-0 w-[70%] max-sm:hidden" />
-			<TodayScene period={period} placement="below" className="relative h-28 sm:hidden" />
+			{/* One picture per page: beside the date from 640px, under it on phones. */}
+			{phone ? (
+				<TodayScene period={period} placement="below" className="relative h-28" />
+			) : (
+				<TodayScene period={period} placement="beside" className="absolute inset-y-0 end-0 w-[70%]" />
+			)}
 		</section>
 	);
 }

@@ -1,6 +1,6 @@
 /*
  * Today's landscape palettes, one per time of day in the account's timezone (card 166). The picture's shapes
- * (today-scene-shapes.ts) name slots 0 to 9; each period fills them here:
+ * (today-scene.svg) use slots 0 to 9 as var(--scene-N); each period fills them here:
  * 0 low sky and water, 1 high sky, 2 sun or moon, 3 far ridge, 4 middle ridge, 5 near hills, 6 shore forest,
  * 7 dark forest and birds, 8 pines and hulls, 9 clouds, snow, ripples and stars.
  * The wash is the band behind the date, with its text colours. The theme only changes contrast: dark mode keeps the
@@ -9,7 +9,6 @@
 [data-today-period] {
 	--scene-sail: #fffdf3;
 	--scene-star: #ffffff;
-	--scene-sun-y: 41.5%;
 }
 
 [data-today-period="morning"] {
@@ -23,7 +22,6 @@
 	--scene-7: #245384;
 	--scene-8: #173763;
 	--scene-9: #ffffff;
-	--scene-sun-y: 41.5%;
 	--scene-wash: #fef1e6;
 	--scene-ink: var(--ink);
 	--scene-ink-2: #334e70;
@@ -40,7 +38,6 @@
 	--scene-7: #175589;
 	--scene-8: #103c6d;
 	--scene-9: #ffffff;
-	--scene-sun-y: 27.5%;
 	--scene-wash: #e6f2ff;
 	--scene-ink: var(--ink);
 	--scene-ink-2: #334e70;
@@ -57,7 +54,6 @@
 	--scene-7: #353564;
 	--scene-8: #272654;
 	--scene-9: #fff7dc;
-	--scene-sun-y: 44.5%;
 	--scene-wash: #fff0e2;
 	--scene-ink: var(--ink);
 	--scene-ink-2: #334e70;
@@ -75,7 +71,6 @@
 	--scene-8: #08192e;
 	--scene-9: #9abfde;
 	--scene-sail: #c9d8ea;
-	--scene-sun-y: 29%;
 }
 
 /* Night, and every period in dark mode: light text on the dark wash. */
@@ -88,6 +83,22 @@
 
 .dark [data-today-period]:not([data-today-period="night"]) [data-today-scene] {
 	filter: brightness(0.82) saturate(0.9);
+}
+
+/* One sun or moon per period in the SVG; the period shows its own. Stars only at night. */
+[data-today-scene] [data-scene="sun"],
+[data-today-scene] [data-scene="stars"] {
+	display: none;
+}
+[data-today-period="morning"] [data-scene="sun"][data-period="morning"],
+[data-today-period="afternoon"] [data-scene="sun"][data-period="afternoon"],
+[data-today-period="evening"] [data-scene="sun"][data-period="evening"],
+[data-today-period="night"] [data-scene="sun"][data-period="night"],
+[data-today-period="night"] [data-scene="stars"] {
+	display: inline;
+}
+[data-today-scene] > svg {
+	display: block;
 }
 
 /* The picture fades in from the text's side, so the date never sits on it. */

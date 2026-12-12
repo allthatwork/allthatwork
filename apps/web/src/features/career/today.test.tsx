@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import type { ReactNode } from "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
@@ -11,6 +13,10 @@ const api = vi.hoisted(() => ({
 	notifications: [] as unknown[],
 	documents: [] as unknown[],
 	briefings: [] as unknown[],
+	offers: [] as unknown[],
+	/** Holds the saved offers back until resolved, to show the brief while they load. */
+	offersGate: null as Promise<void> | null,
+	breakpoint: "desktop" as "mobile" | "desktop",
 	/** Resolves the application list only when true, to show the brief while it loads. */
 	loaded: true,
 	user: { id: "today-user", timezone: "UTC", interviewReminders: true, noReplyDays: 7 } as Record<string, unknown>,
@@ -40,7 +46,11 @@ vi.mock("@/libs/orpc/client", () => {
 			documents: { list: endpoint("documents", async () => api.documents) },
 			career: {
 				notifications: endpoint("notifications", async () => api.notifications),
-				savedItems: endpoint("saved", async (input) => (input?.kind === "briefing" ? api.briefings : [])),
+				savedItems: endpoint("saved", async (input) => {
+					if (input?.kind === "briefing") return api.briefings;
+					await api.offersGate;
+					return api.offers;
+				}),
 				opportunities: endpoint("opportunities"),
 				schedules: endpoint("schedules"),
 				trackOpportunity: endpoint("track"),
@@ -66,7 +76,7 @@ vi.mock("@tanstack/react-router", () => ({
 	useRouteContext: () => ({ session: { user: api.user } }),
 	useRouter: () => ({ history: { push: vi.fn() } }),
 }));
-vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => "desktop" }));
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
 vi.mock("@/features/applications/components/list-view", () => ({
 	companyInitials: (name: string) => name.slice(0, 2).toUpperCase(),
 }));
@@ -91,6 +101,8 @@ vi.mock("./schedule-sheet", () => ({
 }));
 
 const { TodayHero, TodayPage } = await import("./today");
+// Read from disk: the test runner leaves CSS imports empty.
+const sceneCss = readFileSync(join(import.meta.dirname, "today-scene.css"), "utf8");
 
 // Friday 11 December 2026, 09:00 UTC.
 const NOW = new Date("2026-12-11T09:00:00Z");
@@ -162,6 +174,9 @@ beforeEach(() => {
 	api.notifications = [];
 	api.documents = [];
 	api.briefings = [];
+	api.offers = [];
+	api.offersGate = null;
+	api.breakpoint = "desktop";
 	api.loaded = true;
 	api.user = { id: "today-user", timezone: "UTC", interviewReminders: true, noReplyDays: 7 };
 });
@@ -185,7 +200,7 @@ describe("Today's brief: date, counts and landscape on the account's clock", () 
 		expect(screen.getByText(/times in Tokyo · this device is on Berlin time/)).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Use Berlin time" })).toBeTruthy();
 		expect(container.querySelector("[data-today-period]")?.getAttribute("data-today-period")).toBe("night");
-		expect(container.querySelectorAll("[data-scene=stars]").length).toBeGreaterThan(0);
+		expect(container.querySelector("[data-today-scene]")?.getAttribute("data-period")).toBe("night");
 	});
 
 	it("shows Los Angeles's Friday morning for the same instant, with the interview tomorrow", async () => {
@@ -196,10 +211,10 @@ describe("Today's brief: date, counts and landscape on the account's clock", () 
 		expect(screen.getByText("Friday, December 11")).toBeTruthy();
 		await waitFor(() => expect(screen.getByText("Nothing due today")).toBeTruthy());
 		expect(container.querySelector("[data-today-period]")?.getAttribute("data-today-period")).toBe("morning");
-		expect(container.querySelector("[data-scene=stars]")).toBeNull();
+		expect(container.querySelector("[data-today-scene]")?.getAttribute("data-period")).toBe("morning");
 	});
 
-	it("draws each period's palette with a round sun or moon, and stars only at night", () => {
+	it("draws one static SVG with each period's palette, a round sun or moon, and stars only at night", () => {
 		for (const [clock, period] of [
 			["06:00", "morning"],
 			["13:00", "afternoon"],
@@ -208,14 +223,41 @@ describe("Today's brief: date, counts and landscape on the account's clock", () 
 		] as const) {
 			const { container, unmount } = show(<TodayHero now={new Date(`2026-12-11T${clock}:00Z`)} />);
 			expect(container.querySelector("[data-today-period]")?.getAttribute("data-today-period")).toBe(period);
-			const scene = container.querySelector("[data-today-scene=beside]");
+			// One picture on the page, and it is one SVG.
+			const scenes = container.querySelectorAll("[data-today-scene]");
+			expect(scenes).toHaveLength(1);
+			const scene = scenes[0];
 			expect(scene?.getAttribute("aria-hidden")).toBe("true");
-			expect(scene?.querySelector("[data-scene=sun]")?.className).toContain("aspect-square");
-			expect(scene?.querySelector("[data-scene=stars]") !== null).toBe(period === "night");
-			// A static, local picture: no images or links to fetch.
-			expect(container.querySelector("image, img, use[href^=http]")).toBeNull();
+			expect(scene?.querySelectorAll(":scope > svg")).toHaveLength(1);
+			// The period's sun or moon is a circle in a square viewBox that is fitted, never stretched: round.
+			const sun = scene?.querySelector(`[data-scene=sun][data-period=${period}]`);
+			expect(sun?.getAttribute("viewBox")).toBe("0 0 100 100");
+			expect(sun?.getAttribute("preserveAspectRatio")).toBe("xMidYMid meet");
+			// A static, local picture: no images or links to fetch, and colours only through the scene tokens.
+			expect(container.querySelector("image, img, use")).toBeNull();
+			expect(scene?.innerHTML).not.toMatch(/https?:\/\/(?!www\.w3\.org\/2000\/svg)/);
+			expect(scene?.innerHTML).not.toMatch(/fill="#|stroke="#|fill:#|stroke:#/);
 			unmount();
 		}
+	});
+
+	it("shows only the period's own sun or moon, and stars only at night (today-scene.css)", () => {
+		const rules = sceneCss.replace(/\s+/g, " ");
+		expect(rules).toContain(
+			'[data-today-scene] [data-scene="sun"], [data-today-scene] [data-scene="stars"] { display: none; }',
+		);
+		for (const period of ["morning", "afternoon", "evening", "night"])
+			expect(rules).toContain(`[data-today-period="${period}"] [data-scene="sun"][data-period="${period}"]`);
+		expect(rules).toContain('[data-today-period="night"] [data-scene="stars"] { display: inline; }');
+	});
+
+	it("puts the picture below the text on phones", () => {
+		api.breakpoint = "mobile";
+		const { container } = show(<TodayHero now={NOW} />);
+		const scenes = container.querySelectorAll("[data-today-scene]");
+		expect(scenes).toHaveLength(1);
+		expect(scenes[0]?.getAttribute("data-today-scene")).toBe("below");
+		expect(scenes[0]?.previousElementSibling?.textContent).toContain("Friday, December 11");
 	});
 
 	it("shows no count while the applications load, never a zero", async () => {
@@ -224,6 +266,35 @@ describe("Today's brief: date, counts and landscape on the account's clock", () 
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(screen.queryByText("Nothing due today")).toBeNull();
 		expect(screen.queryByText(/^0 /)).toBeNull();
+	});
+
+	it("waits for saved offers before counting, since an offer's reply date decides whether it needs you", async () => {
+		let release = () => {};
+		api.offersGate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		// At Offer with a follow-up next week: without the offer's reply date it reads as that follow-up, not yet due.
+		api.applications = [
+			{
+				...application("parcel", "Parcel", []),
+				status: "offer",
+				followUpAt: new Date("2026-12-18T09:00:00Z"),
+			},
+		];
+		api.offers = [
+			{
+				id: "o1",
+				applicationId: "parcel",
+				createdAt: new Date("2026-12-10T09:00:00Z"),
+				data: { kind: "offer", respondBy: "2026-12-14T17:00:00Z" },
+			},
+		];
+		show(<TodayHero now={NOW} />);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(screen.queryByText("Nothing due today")).toBeNull();
+		expect(screen.queryByText(/needs? attention/)).toBeNull();
+		release();
+		await waitFor(() => expect(screen.getByText("1 needs attention")).toBeTruthy());
 	});
 
 	it("counts unread schedule results and leaves interviews out when reminders are off", async () => {
