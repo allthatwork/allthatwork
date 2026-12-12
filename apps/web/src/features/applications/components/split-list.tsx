@@ -169,7 +169,6 @@ function SplitRow({ application, selected, characterShortcuts, triage, buttonRef
 					selected && "border-accent/30 bg-accent-soft hover:bg-accent-soft",
 				)}
 			>
-				<LaneIcon lane={application.targetingPrimaryLane} />
 				<span className="grid min-w-0 flex-1 gap-0.5">
 					<span className="flex min-w-0 items-baseline gap-2">
 						<bdi
@@ -193,6 +192,8 @@ function SplitRow({ application, selected, characterShortcuts, triage, buttonRef
 					</span>
 					<span className="text-[13px]/[18px] font-medium [overflow-wrap:anywhere] text-accent-text">{next}</span>
 				</span>
+				{/* Read the company first, then the lane, while keeping the mark on the leading edge. */}
+				<LaneIcon lane={application.targetingPrimaryLane} className="order-first" />
 			</button>
 		</li>
 	);

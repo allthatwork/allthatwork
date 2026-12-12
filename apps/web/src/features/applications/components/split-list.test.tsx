@@ -65,6 +65,7 @@ const rows = [
 	summary({
 		id: "one",
 		company: "Arcwell",
+		targetingPrimaryLane: "AI agents",
 		role: "AI Engineering Manager",
 		followUpAt: new Date("2099-01-05T12:00:00Z"),
 		followUpNote: "Email Leo",
@@ -83,7 +84,9 @@ const row = (company: string) => screen.getByRole("button", { name: new RegExp(`
 
 it("shows the company, its stage, the role and one next step, and highlights one row without a checkbox", () => {
 	list();
-	expect(row("Arcwell").textContent).toMatch(/^ARArcwellAppliedAI Engineering ManagerEmail Leo · Jan 5$/);
+	expect(row("Arcwell").textContent).toMatch(/^ArcwellAppliedAI Engineering ManagerEmail Leo · Jan 5$/);
+	expect(row("Arcwell").querySelector("[data-lane-mark]")?.getAttribute("aria-label")).toBe("AI agents");
+	expect(row("Bloom").querySelector("[data-lane-mark]")?.getAttribute("aria-label")).toBe("No lane");
 	expect(row("Bloom").textContent).toContain("Saved");
 	expect(row("Bloom").textContent).toContain("Not applied yet");
 	expect(row("Arcwell").getAttribute("aria-current")).toBe("true");
