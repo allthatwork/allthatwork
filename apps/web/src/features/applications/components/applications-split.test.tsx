@@ -1,0 +1,232 @@
+// @vitest-environment happy-dom
+import type { ApplicationSummary } from "../types";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { ApplicationsSplit } from "./applications-split";
+import { providers, summary } from "./split-test-setup";
+
+const mocks = vi.hoisted(() => ({ width: 1200, characterShortcuts: true }));
+vi.mock("@tanstack/react-router", () => ({
+	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
+}));
+vi.mock("@/libs/orpc/client", () => ({
+	orpc: {
+		applications: {
+			lanes: {
+				get: {
+					queryOptions: () => ({ queryKey: ["lanes"], queryFn: () => new Promise(() => {}) }),
+					queryKey: () => ["lanes"],
+				},
+			},
+		},
+		career: { savedItems: { queryOptions: () => ({ queryKey: ["offers"], queryFn: async () => [] }) } },
+	},
+}));
+vi.mock("../use-application-actions", () => ({
+	useInvalidateApplications: () => vi.fn(),
+	useMoveWithUndo: () => vi.fn(),
+	useTrashWithUndo: () => vi.fn(),
+	useApplicationActions: () => ({ logFollowUp: { isPending: false, mutate: vi.fn() } }),
+}));
+vi.mock("@/features/keyboard-shortcuts/settings", () => ({
+	useShortcutSettings: (select: (state: { characterShortcuts: boolean }) => boolean) =>
+		select({ characterShortcuts: mocks.characterShortcuts }),
+}));
+// The details themselves are the sheet's (tested there); here, a stand-in that shows whose they are and holds a field.
+vi.mock("./application-detail-sheet", () => ({
+	ApplicationDetailPanel: ({ application }: { application: ApplicationSummary }) => (
+		<div>
+			<h2 tabIndex={-1} data-detail-heading>
+				{application.company}
+			</h2>
+			<p>Stage {application.status}</p>
+			<label>
+				Notes
+				<textarea />
+			</label>
+		</div>
+	),
+}));
+
+beforeEach(() => {
+	mocks.width = 1200;
+	mocks.characterShortcuts = true;
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
+	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+		return this.dataset.design === "split" ? mocks.width : 0;
+	});
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+	sessionStorage.clear();
+});
+
+const A = summary({ id: "a", company: "Arcwell", role: "AI Engineering Manager", status: "applied" });
+const B = summary({ id: "b", company: "Bloom", role: "Solutions Architect", status: "screening" });
+const C = summary({ id: "c", company: "Cairn", role: "Agent Systems Engineer", status: "interview" });
+const ALL = [A, B, C];
+// Sorted by role, A to Z: Cairn's Agent… then Arcwell's AI… then Bloom's Solutions….
+const SORT = { sort: "role", dir: "asc" } as const;
+
+function mount(props: Partial<Parameters<typeof ApplicationsSplit>[0]> = {}) {
+	const wrapper = providers();
+	const element = (more: Partial<Parameters<typeof ApplicationsSplit>[0]> = {}) => (
+		<ApplicationsSplit
+			accountId="account-1"
+			applications={ALL}
+			all={ALL}
+			sort={SORT}
+			noMatches={<p>No matching applications</p>}
+			request={null}
+			onEditDetails={vi.fn()}
+			{...props}
+			{...more}
+		/>
+	);
+	const view = render(element(), { wrapper });
+	return { ...view, update: (more: Partial<Parameters<typeof ApplicationsSplit>[0]>) => view.rerender(element(more)) };
+}
+const row = (company: string) => screen.getByRole("button", { name: new RegExp(`^${company}`) });
+const listPane = () => document.querySelector<HTMLElement>('section[aria-label="Applications"]') as HTMLElement;
+const shownDetail = () =>
+	[...document.querySelectorAll<HTMLElement>("[data-split-detail]")]
+		.filter((panel) => !panel.hidden)
+		.map((panel) => panel.querySelector("h2")?.textContent);
+
+it("selects the first match on wide screens, and the details follow each role chosen, with no overlay", () => {
+	mount();
+	expect(row("Cairn").getAttribute("aria-current")).toBe("true");
+	expect(shownDetail()).toEqual(["Cairn"]);
+	fireEvent.click(row("Bloom"));
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(screen.getByRole("region", { name: "Bloom · Solutions Architect" }).textContent).toContain("Stage screening");
+	fireEvent.click(row("Arcwell"));
+	expect(shownDetail()).toEqual(["Arcwell"]);
+	expect(screen.getByRole("region", { name: "Arcwell · AI Engineering Manager" }).textContent).toContain(
+		"Stage applied",
+	);
+	expect(row("Arcwell").getAttribute("aria-current")).toBe("true");
+	expect(row("Bloom").getAttribute("aria-current")).toBeNull();
+	expect(screen.queryByRole("dialog")).toBeNull();
+	// Clicking selects without moving focus into the details.
+	expect(document.activeElement?.closest("[data-split-detail]")).toBeNull();
+});
+
+it("clears the details when filters leave nothing, and selects again once they're cleared", () => {
+	const { update } = mount();
+	fireEvent.click(row("Bloom"));
+	update({ applications: [] });
+	expect(screen.getByText("No matching applications")).toBeTruthy();
+	expect(shownDetail()).toEqual([]);
+	expect(screen.getByText("Select an application")).toBeTruthy();
+	update({ applications: ALL });
+	expect(shownDetail()).toEqual(["Cairn"]);
+	fireEvent.click(row("Arcwell"));
+	expect(shownDetail()).toEqual(["Arcwell"]);
+});
+
+it("keeps the selection through a reorder, and moves to the next row, else the previous, when it goes", () => {
+	const { update } = mount();
+	fireEvent.click(row("Arcwell"));
+	update({ sort: { sort: "role", dir: "desc" } });
+	expect(shownDetail()).toEqual(["Arcwell"]);
+	update({ sort: SORT });
+	update({ applications: [C, B], all: [C, B] });
+	expect(shownDetail()).toEqual(["Bloom"]);
+	update({ applications: [C], all: [C] });
+	expect(shownDetail()).toEqual(["Cairn"]);
+});
+
+it("steps with J while a row has focus, and typing j in Notes changes nothing", () => {
+	mount();
+	row("Cairn").focus();
+	fireEvent.keyDown(row("Cairn"), { key: "j", code: "KeyJ" });
+	expect(shownDetail()).toEqual(["Arcwell"]);
+	expect(document.activeElement).toBe(row("Arcwell"));
+	const notes = screen.getAllByLabelText("Notes").find((field) => !field.closest("[hidden]")) as HTMLTextAreaElement;
+	notes.focus();
+	fireEvent.keyDown(notes, { key: "j", code: "KeyJ" });
+	fireEvent.keyDown(notes, { key: "ArrowDown" });
+	expect(shownDetail()).toEqual(["Arcwell"]);
+});
+
+it("keeps typed details when another row is chosen, and shows them again on return", () => {
+	mount();
+	const notes = () => screen.getAllByLabelText("Notes") as HTMLTextAreaElement[];
+	fireEvent.input(notes()[0] as HTMLTextAreaElement, { target: { value: "Ask about on-call" } });
+	fireEvent.click(row("Bloom"));
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(notes().map((field) => field.value)).toContain("Ask about on-call");
+	fireEvent.click(row("Cairn"));
+	expect(shownDetail()).toEqual(["Cairn"]);
+	expect(notes().find((field) => !field.closest("[hidden]"))?.value).toBe("Ask about on-call");
+});
+
+it("moves focus into the details only on Enter, and Esc brings it back to the row", () => {
+	mount();
+	row("Bloom").focus();
+	fireEvent.keyDown(row("Bloom"), { key: "Enter" });
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(document.activeElement?.textContent).toBe("Bloom");
+	expect(document.activeElement?.tagName).toBe("H2");
+	fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+	expect(document.activeElement).toBe(row("Bloom"));
+});
+
+it("opens an explicitly requested role over the one remembered for the tab", () => {
+	sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: false }));
+	const { update } = mount();
+	expect(shownDetail()).toEqual(["Bloom"]);
+	update({ request: { id: "a" } });
+	expect(shownDetail()).toEqual(["Arcwell"]);
+	expect(JSON.parse(sessionStorage.getItem("applications-split:account-1") ?? "")).toEqual({ id: "a", open: true });
+	cleanup();
+	// Another account in the same tab starts fresh.
+	mount({ accountId: "account-2" });
+	expect(shownDetail()).toEqual(["Cairn"]);
+});
+
+it("on narrow screens opens a role only when tapped, with Back to the list and the row it came from", () => {
+	mocks.width = 600;
+	mount();
+	expect(screen.queryByRole("button", { name: "Back to applications" })).toBeNull();
+	expect(listPane().hidden).toBe(false);
+	expect(row("Cairn").getAttribute("aria-current")).toBeNull();
+	expect(shownDetail()).toEqual([]);
+
+	fireEvent.click(row("Bloom"));
+	expect(listPane().hidden).toBe(true);
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(document.activeElement?.textContent).toBe("Bloom");
+
+	fireEvent.click(screen.getByRole("button", { name: "Back to applications" }));
+	expect(listPane().hidden).toBe(false);
+	expect(document.activeElement).toBe(row("Bloom"));
+	expect(row("Bloom").getAttribute("aria-current")).toBe("true");
+
+	fireEvent.click(row("Arcwell"));
+	expect(shownDetail()).toEqual(["Arcwell"]);
+	// Esc goes back too.
+	fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+	expect(listPane().hidden).toBe(false);
+	expect(document.activeElement).toBe(row("Arcwell"));
+});
+
+it("stays usable when the tab's storage is blocked", async () => {
+	vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+		throw new DOMException("blocked", "SecurityError");
+	});
+	mount({ accountId: "account-blocked" });
+	fireEvent.click(row("Bloom"));
+	await waitFor(() => expect(shownDetail()).toEqual(["Bloom"]));
+	act(() => row("Arcwell").click());
+	expect(shownDetail()).toEqual(["Arcwell"]);
+});

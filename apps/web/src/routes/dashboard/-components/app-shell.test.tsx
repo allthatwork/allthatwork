@@ -91,6 +91,14 @@ describe("shellNavigation", () => {
 		expect(shellNavigation("tablet", true)).toBe("rail");
 		expect(shellNavigation("mobile", true)).toBe("tabs");
 	});
+
+	it("keeps the top bar on Today when navigation is collapsed, and the dark rail everywhere else on desktop", () => {
+		expect(shellNavigation("desktop", true, true)).toBe("top");
+		expect(shellNavigation("desktop", false, true)).toBe("collapsed");
+		expect(shellNavigation("wide", false, true)).toBe("collapsed");
+		expect(shellNavigation("tablet", false, true)).toBe("rail");
+		expect(shellNavigation("mobile", false, true)).toBe("tabs");
+	});
 });
 
 describe("the shell on Today", () => {

@@ -7,7 +7,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useMatchRoute, useNavigate, useRouteContext, useRouterState } from "@tanstack/react-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@reactive-resume/ui/components/avatar";
 import {
 	DropdownMenu,
@@ -24,6 +24,7 @@ import { APP_NAME } from "@reactive-resume/utils/brand";
 import { getInitials } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
+import { useNavigationCollapsed } from "@/components/layout/navigation";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useDialogStore } from "@/dialogs/store";
 import { GuestBanner } from "@/features/auth/components/guest-banner";
@@ -155,18 +156,22 @@ function useNewAction() {
 
 /**
  * Which navigation the shell draws: Today, on its own, swaps the desktop sidebar for a bar along the top (the daily
- * brief); every other page, and Today on tablets and phones, keeps the sidebar, the rail or the tabs.
+ * brief); every other desktop page keeps the sidebar, or the dark rail once it collapses (by default on Split screens,
+ * or by the account's choice on this device); tablets keep the rail and phones the tabs.
  */
-export function shellNavigation(breakpoint: ReturnType<typeof useBreakpoint>, today: boolean) {
+export function shellNavigation(breakpoint: ReturnType<typeof useBreakpoint>, today: boolean, collapsed = false) {
 	if (breakpoint === "mobile") return "tabs";
 	if (breakpoint === "tablet") return "rail";
-	return today ? "top" : "sidebar";
+	if (today) return "top";
+	return collapsed ? "collapsed" : "sidebar";
 }
 
 /**
  * The app shell for every dashboard page: a 248px sidebar at ≥1024 (a bar along the top on Today), a 64px icon rail
- * at 640–1023 and a 64px tab bar below 640. An application's workspace is full screen on phones, with its own back link and action bar, so it
- * has no tab bar. N opens New anywhere outside a field.
+ * at 640–1023 and a 64px tab bar below 640. On desktop the sidebar collapses to a dark icon rail: by default on Split
+ * screens, and on every screen but Today once the account chooses Collapse or Expand navigation on this device. An
+ * application's workspace is full screen on phones, with its own back link and action bar, so it has no tab bar. N
+ * opens New anywhere outside a field.
  */
 type AppShellProps = { children: ReactNode };
 
@@ -184,7 +189,20 @@ export function AppShell({ children }: AppShellProps) {
 	useEffect(() => cancelNew, []);
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const matchRoute = useMatchRoute();
-	const navigation = shellNavigation(breakpoint, Boolean(matchRoute({ to: "/dashboard" })));
+	const { session } = useRouteContext({ from: "/dashboard" });
+	const [collapsed, setCollapsed] = useNavigationCollapsed(session.user.id);
+	const navigation = shellNavigation(breakpoint, Boolean(matchRoute({ to: "/dashboard" })), collapsed);
+	// The toggle swaps one navigation for the other: focus follows to the button that undoes it.
+	const focusToggle = useRef(false);
+	const toggleNavigation = (next: boolean) => {
+		focusToggle.current = true;
+		setCollapsed(next);
+	};
+	useLayoutEffect(() => {
+		if (!focusToggle.current) return;
+		focusToggle.current = false;
+		document.getElementById("navigation-toggle")?.focus();
+	}, [collapsed]);
 	const tabs =
 		breakpoint === "mobile" &&
 		!matchRoute({ to: "/dashboard/applications/$applicationId/{-$tab}", fuzzy: true }) &&
@@ -245,8 +263,8 @@ export function AppShell({ children }: AppShellProps) {
 						? // The bar's height, for anything a page pins above it.
 							"grid-rows-[minmax(0,1fr)_auto] [--app-tabbar:calc(64px+env(safe-area-inset-bottom))]"
 						: ""
-					: navigation === "rail"
-						? "grid-cols-[64px_minmax(0,1fr)]"
+					: navigation === "rail" || navigation === "collapsed"
+						? "grid-cols-[64px_minmax(0,1fr)] [--app-sidebar:64px]"
 						: navigation === "top"
 							? "grid-rows-[auto_minmax(0,1fr)]"
 							: "grid-cols-[var(--app-sidebar)_minmax(0,1fr)]",
@@ -260,10 +278,12 @@ export function AppShell({ children }: AppShellProps) {
 			</a>
 			{navigation === "rail" ? (
 				<Rail />
+			) : navigation === "collapsed" ? (
+				<Rail dark onExpand={() => toggleNavigation(false)} />
 			) : navigation === "top" ? (
 				<TopNav />
 			) : navigation === "sidebar" ? (
-				<Sidebar />
+				<Sidebar onCollapse={() => toggleNavigation(true)} />
 			) : null}
 			<main id="main-content" data-design="main" className="group/main flex min-w-0 flex-col">
 				<GuestBanner />
@@ -289,7 +309,9 @@ const row =
 	"flex min-h-10 items-center gap-3 rounded-md px-2.5 text-start text-sm font-medium transition-[background-color,color,scale] duration-quick ease-enter active:scale-[0.97]";
 const idle = "text-ink-2 hover:bg-hover hover:text-ink";
 
-function Sidebar() {
+type SidebarProps = { onCollapse: () => void };
+
+function Sidebar({ onCollapse }: SidebarProps) {
 	const { t } = useLingui();
 	const { session } = useRouteContext({ from: "/dashboard" });
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
@@ -304,9 +326,29 @@ function Sidebar() {
 			aria-label={t`Main`}
 			className="sticky top-0 flex h-svh flex-col gap-1 border-e border-line bg-bg px-3 pt-4 pb-3 [view-transition-name:app-nav]"
 		>
-			<Link to="/" className="mb-2 flex h-9 items-center gap-2.5 px-2">
-				<Wordmark variant="beside" height={32} />
-			</Link>
+			<div className="mb-2 flex items-center gap-1">
+				<Link to="/" className="flex h-9 min-w-0 flex-1 items-center gap-2.5 px-2">
+					<Wordmark variant="beside" height={32} />
+				</Link>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<button
+								type="button"
+								id="navigation-toggle"
+								aria-label={t`Collapse navigation`}
+								onClick={onCollapse}
+								className={cn(railButton, idle, "size-9")}
+							/>
+						}
+					>
+						<Icon name="caret-left" />
+					</TooltipTrigger>
+					<TooltipContent side="right">
+						<Trans>Collapse navigation</Trans>
+					</TooltipContent>
+				</Tooltip>
+			</div>
 
 			<button
 				type="button"
@@ -525,13 +567,21 @@ function NavLink({ item, current }: { item: NavItem; current: boolean }) {
 const railButton =
 	"relative grid size-10 place-items-center rounded-md transition-[background-color,color,scale] duration-quick ease-enter active:scale-[0.97]";
 
-/** Tablets: the same places as icons, with their names (and counts) in tooltips. */
-function Rail() {
+type RailProps = {
+	/** The desktop's collapsed navigation: the dark rail, with Expand navigation under the logo. */
+	dark?: boolean;
+	onExpand?: () => void;
+};
+
+/** Tablets, and collapsed desktop navigation: the same places as icons, with their names (and counts) in tooltips. */
+function Rail({ dark = false, onExpand }: RailProps) {
 	const { t } = useLingui();
 	const { session } = useRouteContext({ from: "/dashboard" });
 	const { items, archive, trash } = useNavItems();
 	const isCurrent = useIsCurrent();
 	const openPalette = useCommandPaletteStore((state) => state.setOpen);
+	const quiet = dark ? "text-rail-ink hover:bg-rail-active hover:text-rail-strong" : idle;
+	const here = dark ? "bg-rail-active text-rail-strong" : "bg-accent-soft text-accent-text";
 
 	const place = (item: NavItem) => {
 		const current = isCurrent(item.to);
@@ -554,7 +604,7 @@ function Rail() {
 								: item.label
 					}
 					aria-current={current ? "page" : undefined}
-					className={cn(railButton, current ? "bg-accent-soft text-accent-text" : idle)}
+					className={cn(railButton, current ? here : quiet)}
 				/>
 			</RailTip>
 		);
@@ -564,18 +614,32 @@ function Rail() {
 		<nav
 			data-design="side"
 			aria-label={t`Main`}
-			className="sticky top-0 flex h-svh flex-col items-center gap-1 border-e border-line bg-bg pt-4 pb-3 [view-transition-name:app-nav]"
+			className={cn(
+				"sticky top-0 flex h-svh flex-col items-center gap-1 border-e pt-4 pb-3 [view-transition-name:app-nav]",
+				dark ? "border-rail bg-rail text-rail-ink" : "border-line bg-bg",
+			)}
 		>
 			<Link to="/" aria-label={APP_NAME} className="mb-2 grid size-9 place-items-center rounded-md">
 				<Logomark size={28} aria-hidden="true" />
 			</Link>
+			{onExpand && (
+				<RailTip label={t`Expand navigation`} icon="caret-right">
+					<button
+						type="button"
+						id="navigation-toggle"
+						aria-label={t`Expand navigation`}
+						onClick={onExpand}
+						className={cn(railButton, quiet, "mb-1")}
+					/>
+				</RailTip>
+			)}
 			<RailTip label={t`Search or jump to…`} icon="magnifying-glass">
 				<button
 					type="button"
 					data-design="srch"
 					aria-label={t`Search or jump to…`}
 					onClick={() => openPalette(true)}
-					className={cn(railButton, idle, "mb-1")}
+					className={cn(railButton, quiet, "mb-1")}
 				/>
 			</RailTip>
 			{items.map(place)}
@@ -588,7 +652,7 @@ function Rail() {
 					id="keyboard-shortcuts-trigger"
 					aria-label={t`Shortcuts`}
 					onClick={(event) => showKeyboardShortcuts(event.currentTarget)}
-					className={cn(railButton, idle)}
+					className={cn(railButton, quiet)}
 				/>
 			</RailTip>
 			<Tooltip>
