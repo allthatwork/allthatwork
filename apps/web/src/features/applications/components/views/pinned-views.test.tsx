@@ -96,6 +96,20 @@ describe("PinnedViews", () => {
 		expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
 	});
 
+	it("scrolls the active pin into sight, so a long strip keeps it visible", () => {
+		const scrolled: string[] = [];
+		const original = HTMLElement.prototype.scrollIntoView;
+		HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+			scrolled.push(this.textContent ?? "");
+		};
+		try {
+			strip({ active: follow });
+		} finally {
+			HTMLElement.prototype.scrollIntoView = original;
+		}
+		expect(scrolled[0]).toBe("Follow-ups0");
+	});
+
 	it("leaves the active view alone when its chip is pressed again, so unsaved changes stay", () => {
 		const onPick = vi.fn();
 		strip({ active: ready, onPick });
