@@ -58,10 +58,11 @@ export function SplitList({ applications, selectedId, characterShortcuts, onPick
 	const buttons = useRef(new Map<string, HTMLButtonElement>());
 	const triage = useRowTriage();
 
-	// The selected row stays in view as selection moves, without moving focus.
+	// The selected row stays in view as selection moves or the order changes, without moving focus.
+	const order = applications.map((application) => application.id).join();
 	useEffect(() => {
 		if (selectedId) buttons.current.get(selectedId)?.scrollIntoView?.({ block: "nearest" });
-	}, [selectedId]);
+	}, [selectedId, order]);
 
 	const step = (id: string, direction: number) => {
 		const index = applications.findIndex((row) => row.id === id);
@@ -151,7 +152,7 @@ function SplitRow({ application, selected, characterShortcuts, triage, buttonRef
 				onClick={() => onPick("click")}
 				onKeyDown={onKeyDown}
 				className={cn(
-					"flex w-full items-start gap-3 rounded-lg border border-transparent px-2.5 py-2.5 text-start transition-colors duration-quick",
+					"flex w-full scroll-mb-[calc(var(--app-tabbar,0px)+8px)] items-start gap-3 rounded-lg border border-transparent px-2.5 py-2.5 text-start transition-colors duration-quick",
 					"focus-visible:outline-focus hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2",
 					selected && "border-accent/30 bg-accent-soft hover:bg-accent-soft",
 				)}
