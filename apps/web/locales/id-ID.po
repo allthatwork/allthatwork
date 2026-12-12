@@ -6063,6 +6063,10 @@ msgstr ""
 msgid "Closing {company} · {role}. "
 msgstr "Menutup {company} · {role}. "
 
+#: src/features/career/today.tsx
+msgid "Closing soon"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "CN/JP/KR"
@@ -10282,6 +10286,10 @@ msgstr "Ikuti setiap pekerjaan dari disimpan hingga penawaran"
 #: src/features/career/workspace/overview.tsx
 msgid "Follow up"
 msgstr "Tindak lanjuti"
+
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
 
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
@@ -14705,6 +14713,10 @@ msgstr "Tidak ada lamaran kerja"
 msgid "No applications at this company yet."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "No applications need your attention."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "No applications yet"
 msgstr "Belum ada lamaran kerja"
@@ -18159,6 +18171,7 @@ msgid "Reads the job links you save, and searches for the coach, the assistant a
 msgstr "Membaca tautan pekerjaan yang Anda simpan, dan mencari untuk coach, asisten, dan Temukan posisi."
 
 #: src/features/applications/components/views/save-view-dialog.tsx
+#: src/features/career/today.tsx
 msgid "Ready to apply"
 msgstr ""
 
@@ -19198,6 +19211,7 @@ msgid "Resume options"
 msgstr "Opsi CV"
 
 #: src/features/applications/components/build-status.tsx
+#: src/features/career/today.tsx
 msgid "Resume package built"
 msgstr ""
 
@@ -21146,6 +21160,7 @@ msgstr "Tampilkan lagi"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show less"

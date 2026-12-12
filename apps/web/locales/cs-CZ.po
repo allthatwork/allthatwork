@@ -6063,6 +6063,10 @@ msgstr ""
 msgid "Closing {company} · {role}. "
 msgstr "Uzavírání: {company} · {role}. "
 
+#: src/features/career/today.tsx
+msgid "Closing soon"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "CN/JP/KR"
@@ -10282,6 +10286,10 @@ msgstr "Sledujte každou práci od uložení po nabídku"
 #: src/features/career/workspace/overview.tsx
 msgid "Follow up"
 msgstr "Ozvat se znovu"
+
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
 
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
@@ -14705,6 +14713,10 @@ msgstr "Žádná žádost o zaměstnání"
 msgid "No applications at this company yet."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "No applications need your attention."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "No applications yet"
 msgstr "Zatím žádné žádosti o zaměstnání"
@@ -18159,6 +18171,7 @@ msgid "Reads the job links you save, and searches for the coach, the assistant a
 msgstr "Čte odkazy na pozice, které uložíte, a vyhledává pro kouče, asistenta a Hledání pozic."
 
 #: src/features/applications/components/views/save-view-dialog.tsx
+#: src/features/career/today.tsx
 msgid "Ready to apply"
 msgstr ""
 
@@ -19198,6 +19211,7 @@ msgid "Resume options"
 msgstr "Možnosti životopisu"
 
 #: src/features/applications/components/build-status.tsx
+#: src/features/career/today.tsx
 msgid "Resume package built"
 msgstr ""
 
@@ -21146,6 +21160,7 @@ msgstr "Znovu zobrazit"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show less"
