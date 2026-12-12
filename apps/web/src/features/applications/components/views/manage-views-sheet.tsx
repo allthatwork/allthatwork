@@ -29,6 +29,9 @@ type ManageViewsSheetProps = {
 	onRename: (view: ApplicationView, name: string) => Promise<boolean>;
 	onToggleDefault: (view: ApplicationView) => void;
 	onDelete: (view: ApplicationView) => void;
+	pinned: readonly string[];
+	pinsUnsaved: boolean;
+	onTogglePin: (view: ApplicationView) => void;
 };
 
 export function ManageViewsSheet({
@@ -38,6 +41,8 @@ export function ManageViewsSheet({
 	views,
 	countOf,
 	onReorder,
+	pinned,
+	pinsUnsaved,
 	...row
 }: ManageViewsSheetProps) {
 	const [renaming, setRenaming] = useState<string | null>(null);
@@ -70,8 +75,14 @@ export function ManageViewsSheet({
 						<Trans>Views</Trans>
 					</SheetTitle>
 					<SheetDescription>
-						<Trans>Drag to reorder. The star marks the view a new tab opens with.</Trans>
+						<Trans>Drag to reorder. The star marks the view a new tab opens with.</Trans>{" "}
+						<Trans>Pin a view on this device to keep it above the results.</Trans>
 					</SheetDescription>
+					{pinsUnsaved && (
+						<p role="status" className="text-[13px]/[18px] text-warn-text">
+							<Trans>This browser couldn't save your pins, so they last until you leave the page.</Trans>
+						</p>
+					)}
 				</SheetHeader>
 				<div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", phone ? "px-5" : "px-6")}>
 					{count === 0 ? (
@@ -86,6 +97,7 @@ export function ManageViewsSheet({
 										key={view.id}
 										view={view}
 										count={countOf(view)}
+										pinned={pinned.includes(view.id)}
 										renaming={renaming === view.id}
 										onStartRename={() => setRenaming(view.id)}
 										onStopRename={() => setRenaming(null)}
@@ -111,9 +123,10 @@ export function ManageViewsSheet({
 	);
 }
 
-type ManageRowProps = Pick<ManageViewsSheetProps, "onRename" | "onToggleDefault" | "onDelete"> & {
+type ManageRowProps = Pick<ManageViewsSheetProps, "onRename" | "onToggleDefault" | "onDelete" | "onTogglePin"> & {
 	view: ApplicationView;
 	count: number;
+	pinned: boolean;
 	renaming: boolean;
 	onStartRename: () => void;
 	onStopRename: () => void;
@@ -122,12 +135,14 @@ type ManageRowProps = Pick<ManageViewsSheetProps, "onRename" | "onToggleDefault"
 function ManageRow({
 	view,
 	count,
+	pinned,
 	renaming,
 	onStartRename,
 	onStopRename,
 	onRename,
 	onToggleDefault,
 	onDelete,
+	onTogglePin,
 }: ManageRowProps) {
 	const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
 		id: view.id,
@@ -162,6 +177,18 @@ function ManageRow({
 					<span className="ms-auto shrink-0 pe-1.5 font-mono text-xs text-ink-3 tabular-nums">{count}</span>
 				</>
 			)}
+			<button
+				type="button"
+				aria-label={pinned ? t`Unpin ${name}` : t`Pin ${name}`}
+				onClick={() => onTogglePin(view)}
+				className={cn(
+					"touch-target relative inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent",
+					pinned ? "bg-accent-soft text-accent-text" : "text-ink-2 hover:bg-hover hover:text-ink",
+				)}
+			>
+				<Icon name="bookmark-simple" filled={pinned} size={14} />
+				{pinned ? <Trans>Unpin</Trans> : <Trans>Pin</Trans>}
+			</button>
 			<RowButton label={t`Rename`} onClick={onStartRename}>
 				<Icon name="pencil-simple" size={15} />
 			</RowButton>

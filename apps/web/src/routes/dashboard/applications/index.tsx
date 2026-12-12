@@ -7,8 +7,8 @@ import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { createFileRoute, stripSearchParams, useNavigate, useRouteContext } from "@tanstack/react-router";
 import z from "zod";
 import { DEFAULT_APPLICATION_SORT } from "@reactive-resume/schema/applications/filters";
 import {
@@ -53,6 +53,7 @@ import { LaneShortcuts } from "@/features/applications/components/lane-shortcuts
 import { ApplicationList } from "@/features/applications/components/list-view";
 import { PhoneSortButton, SortButton } from "@/features/applications/components/sort-button";
 import { ManageViewsSheet } from "@/features/applications/components/views/manage-views-sheet";
+import { PinnedViews } from "@/features/applications/components/views/pinned-views";
 import { SaveViewDialog } from "@/features/applications/components/views/save-view-dialog";
 import { ViewsButton } from "@/features/applications/components/views/views-button";
 import { clearAll, matchesFilters, mergeSnapshot, sameFilters, withHeld } from "@/features/applications/filter";
@@ -73,6 +74,7 @@ import { filtersOfView, isViewEdited, viewFiltersOf } from "@/features/applicati
 import { applicationLanesQueryOptions, useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { resizeColumnChange, useApplicationsLayout } from "@/features/applications/use-applications-layout";
 import { useOpenApplication } from "@/features/applications/use-open-application";
+import { usePinnedViews } from "@/features/applications/use-pinned-views";
 import { useRememberedFilters } from "@/features/applications/use-remembered-filters";
 import { isNameTaken, useSavedViews } from "@/features/applications/use-saved-views";
 import { useTabLabels } from "@/features/applications/use-tab-labels";
@@ -142,6 +144,8 @@ function RouteComponent() {
 	const { layout, update: updateLayout } = useApplicationsLayout();
 	const savedViews = useSavedViews();
 	const views = savedViews.views;
+	const { session } = useRouteContext({ from: "/dashboard" });
+	const pins = usePinnedViews(session.user.id, savedViews.loaded);
 	const { viewId, viewColumns, setTabView } = useRememberedFilters({
 		search,
 		views,
@@ -704,6 +708,7 @@ function RouteComponent() {
 				/>
 			) : (
 				<>
+					{showViewsButton && viewsMenu && applications && <PinnedViews {...viewsMenu} pinned={pins.pinned} />}
 					{(phone || shown !== "insights") && (
 						<div ref={toolbarRef} className="flex flex-wrap items-center gap-2">
 							{phone && viewTabs}
@@ -874,6 +879,9 @@ function RouteComponent() {
 				onRename={renameView}
 				onToggleDefault={(view) => void savedViews.update({ id: view.id, isDefault: !view.isDefault }).catch(failed)}
 				onDelete={(view) => void deleteView(view)}
+				pinned={pins.pinned}
+				pinsUnsaved={pins.unsaved}
+				onTogglePin={(view) => pins.toggle(view.id)}
 			/>
 			<HotkeysProvider
 				scope={overlayScope}
