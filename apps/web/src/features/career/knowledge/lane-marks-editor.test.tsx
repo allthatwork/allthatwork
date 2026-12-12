@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import type { ApplicationSummary } from "@/features/applications/types";
+import type { ReactNode } from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -8,15 +10,20 @@ import { LaneMarksEditor } from "./lane-marks-editor";
 import { forgetLaneMarks, laneMarksStorageKey, readLaneMarks } from "@/features/applications/lane-mark-store";
 
 const session = vi.hoisted(() => ({ user: { id: "account-a" } }));
-vi.mock("@tanstack/react-router", () => ({ useRouteContext: () => ({ session }) }));
+vi.mock("@tanstack/react-router", () => ({
+	useRouteContext: () => ({ session }),
+	Link: ({ children, params }: { children?: ReactNode; params?: { applicationId?: string } }) => (
+		<a href={`/dashboard/applications/${params?.applicationId ?? ""}`}>{children}</a>
+	),
+}));
 
 const LANES = ["Platform + reliability", "AI agents", "Solutions architecture"];
 
-function renderEditor(lanes: readonly string[] = LANES) {
+function renderEditor(lanes: readonly string[] = LANES, applications?: readonly ApplicationSummary[]) {
 	i18n.loadAndActivate({ locale: "en", messages: {} });
 	return render(
 		<I18nProvider i18n={i18n}>
-			<LaneMarksEditor lanes={lanes} />
+			<LaneMarksEditor lanes={lanes} applications={applications} />
 		</I18nProvider>,
 	);
 }
@@ -160,5 +167,55 @@ describe("lane marks in Preferences", () => {
 		expect(setItem).toHaveBeenCalled();
 		expect(screen.getByRole("alert").textContent).toBe("Couldn't save on this device");
 		expect(markOf("AI agents")).toBe("peaks purple");
+	});
+
+	it("previews two applications under the lanes, the open lane's with its draft, and one with No lane", async () => {
+		const user = userEvent.setup();
+		const summary = (id: string, company: string, role: string, primary: string | null) =>
+			({ id, company, role, targetingPrimaryLane: primary, targetingSecondaryLane: null }) as ApplicationSummary;
+		const applications = [
+			summary("arcwell", "Arcwell", "AI Engineering Manager", "AI agents"),
+			summary("northstar", "Northstar", "Staff Platform Engineer", " platform + RELIABILITY"),
+			summary("willow", "Willow", "Platform Engineer", null),
+		];
+		renderEditor(LANES, applications);
+		const preview = () => {
+			const heading = screen.getByRole("heading", { name: "Application preview" });
+			return [...(heading.parentElement?.querySelectorAll("a") ?? [])].map((link) => ({
+				text: link.textContent,
+				href: link.getAttribute("href"),
+				mark: link.querySelector("[data-lane-mark]")?.getAttribute("data-lane-mark"),
+			}));
+		};
+		// Closed: the first lane with an application, then one without a primary lane.
+		expect(preview()).toEqual([
+			{ text: "NorthstarStaff Platform Engineer", href: "/dashboard/applications/northstar", mark: "layers blue" },
+			{ text: "WillowNo lane", href: "/dashboard/applications/willow", mark: "none" },
+		]);
+
+		await user.click(row("AI agents"));
+		await user.click(screen.getByRole("radio", { name: "Target" }));
+		expect(preview()[0]).toEqual({
+			text: "ArcwellAI Engineering Manager",
+			href: "/dashboard/applications/arcwell",
+			mark: "target purple",
+		});
+		await user.keyboard("{Escape}");
+		expect(preview()[0]?.mark).toBe("layers blue");
+	});
+
+	it("leaves the preview out without applications", () => {
+		renderEditor(LANES, []);
+		expect(screen.queryByRole("heading", { name: "Application preview" })).toBeNull();
+	});
+
+	it("names each lane's mark in a tooltip, and leaves the icon choices their own", async () => {
+		const user = userEvent.setup();
+		renderEditor();
+		expect(row("AI agents").querySelector("[data-lane-mark]")?.getAttribute("title")).toBe("AI agents");
+		await user.click(row("AI agents"));
+		const peaks = screen.getByRole("radio", { name: "Peaks" });
+		expect(peaks.getAttribute("title")).toBe("Peaks");
+		expect(peaks.querySelector("[data-lane-mark]")?.hasAttribute("title")).toBe(false);
 	});
 });

@@ -134,15 +134,17 @@ type SheetHeadingProps = {
 
 /** The sheet's header (`.hd`): its title and one quiet line, then ⋯ and Close. */
 function SheetHeading({ title, description, leading, detail, menu }: SheetHeadingProps) {
+	// Beside the lane mark the role and company wrap, so a long title stays whole on a phone.
+	const fit = leading ? "[overflow-wrap:anywhere]" : "truncate";
 	return (
 		<header className="flex shrink-0 items-center gap-2 ps-6 pe-4 pt-5 pb-3">
 			{leading && <div className="me-1.5 self-start">{leading}</div>}
 			<div className="flex min-w-0 flex-1 flex-col">
-				<SheetTitle tabIndex={-1} dir="auto" className="truncate outline-none">
+				<SheetTitle tabIndex={-1} dir="auto" className={cn(fit, "outline-none")}>
 					{title}
 				</SheetTitle>
 				{description && (
-					<SheetDescription dir="auto" className="truncate text-[13px]/[18px] text-ink-3">
+					<SheetDescription dir="auto" className={cn(fit, "text-[13px]/[18px] text-ink-3")}>
 						{description}
 					</SheetDescription>
 				)}

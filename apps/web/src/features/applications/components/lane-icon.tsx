@@ -86,17 +86,20 @@ type LaneMarkSize = keyof typeof LANE_MARK_SIZES;
 type LaneMarkTileProps = {
 	mark: LaneMark;
 	size?: LaneMarkSize;
-	/** Inside a control that already says the lane's name: drawn only, nothing for assistive tech or a tooltip. */
+	/** Inside a control that already says the lane's name: nothing for assistive tech, still the tooltip. */
 	decorative?: boolean;
+	/** The lane's name on hover. Off inside a control whose own tooltip names something else. */
+	tooltip?: boolean;
 	className?: string;
 };
 
 /** A lane mark as drawn: a rounded square in the lane's swatch with its white glyph, or the neutral tag for no lane. */
-export function LaneMarkTile({ mark, size = 32, decorative = false, className }: LaneMarkTileProps) {
+export function LaneMarkTile({ mark, size = 32, decorative = false, tooltip = true, className }: LaneMarkTileProps) {
 	const name = laneMarkName(mark);
 	return (
 		<span
-			{...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": name, title: name })}
+			{...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": name })}
+			title={tooltip ? name : undefined}
 			data-lane-mark={mark.kind === "lane" ? `${mark.shape} ${mark.swatch}` : "none"}
 			className={cn(
 				"flex shrink-0 items-center justify-center rounded-[26%] text-lane-glyph",

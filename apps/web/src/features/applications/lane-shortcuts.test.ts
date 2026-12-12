@@ -103,31 +103,39 @@ describe("lane shortcuts", () => {
 		expect(isLaneShortcutOn(f({ lane: ["AI agents", "Security"], laneMode: "primary" }), "AI agents")).toBe(false);
 	});
 
-	it("offers the Lane filter's first three lanes used as a primary lane, in its order, then No lane when one has none", () => {
-		const bloom = app("bloom", { targetingPrimaryLane: "Solutions architecture" });
-		const vale = app("vale", { targetingPrimaryLane: "Data platform" });
-		const quiet = app("quiet", { targetingPrimaryLane: "AI agents", targetingSecondaryLane: "Observability" });
-		const apps = [...all, bloom, vale, quiet];
-		// Security is only in Preferences and Observability only a secondary lane: neither gets a shortcut.
-		const lanes = [
-			"Security",
-			"Solutions architecture",
-			"AI agents",
-			"Observability",
+	it("offers the Lane filter's first three lanes in its order, used or not, then No lane when one has none", () => {
+		const lanes = ["Platform + reliability", "AI agents", "Solutions architecture", "Security"];
+		// Only the first lane is anyone's primary lane: AI agents and Solutions architecture still get a shortcut.
+		const platformOnly = [northstar, orbit, willow];
+		const options = facetOptions("lane", { applications: platformOnly, filters: f(), context, lanes });
+		expect(laneShortcuts(options, platformOnly).map((option) => option.label)).toEqual([
 			"Platform + reliability",
-			"Data platform",
-		];
-		const options = facetOptions("lane", { applications: apps, filters: f(), context, lanes });
-		expect(laneShortcuts(options, apps).map((option) => option.label)).toEqual([
-			"Solutions architecture",
 			"AI agents",
-			"Platform + reliability",
+			"Solutions architecture",
 			"No lane",
 		]);
+		// The fourth lane stays in the Lane filter only.
+		expect(options.map((option) => option.label)).toContain("Security");
+
+		// Lanes in use but not in Preferences follow the profile's lanes, as in the filter.
+		const vale = app("vale", { targetingPrimaryLane: "Data platform" });
+		const withVale = [...platformOnly, vale];
+		const fewer = facetOptions("lane", { applications: withVale, filters: f(), context, lanes: ["AI agents"] });
+		expect(laneShortcuts(fewer, withVale).map((option) => option.value)).toEqual(
+			fewer
+				.filter((option) => option.value !== NOT_SET)
+				.slice(0, 3)
+				.map((option) => option.value)
+				.concat(NOT_SET),
+		);
+		expect(laneShortcuts(fewer, withVale)[0]?.value).toBe("AI agents");
+
+		// Without an application lacking a primary lane, No lane is left to the filter.
 		const assigned = [northstar, orbit, arcwell];
 		expect(laneShortcuts(options, assigned).map((option) => option.value)).toEqual([
-			"AI agents",
 			"Platform + reliability",
+			"AI agents",
+			"Solutions architecture",
 		]);
 	});
 

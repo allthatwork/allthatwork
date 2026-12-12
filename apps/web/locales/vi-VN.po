@@ -4057,6 +4057,10 @@ msgstr "Số điện thoại ứng tuyển"
 msgid "Application preparation"
 msgstr "Chuẩn bị ứng tuyển"
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Application preview"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/profile.tsx
 #: src/features/settings/root.tsx
@@ -14927,6 +14931,7 @@ msgstr ""
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/knowledge/lane-marks-editor.tsx
 msgid "No lane"
 msgstr ""
 

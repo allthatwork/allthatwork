@@ -77,9 +77,6 @@ vi.mock("@tanstack/react-router", () => ({
 	useRouter: () => ({ history: { push: vi.fn() } }),
 }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
-vi.mock("@/features/applications/components/list-view", () => ({
-	companyInitials: (name: string) => name.slice(0, 2).toUpperCase(),
-}));
 vi.mock("@/features/applications/use-application-actions", () => ({
 	useApplicationActions: () => ({ logFollowUp: { isPending: false, mutate: vi.fn() } }),
 }));
@@ -336,6 +333,31 @@ describe("Today's columns", () => {
 		const aside = found(document.querySelector("[data-brief=aside]"));
 		expect(within(main).queryByRole("heading", { name: /Coming up/ })).toBeNull();
 		expect(within(aside).getByRole("heading", { name: "Recent documents" })).toBeTruthy();
+	});
+
+	it("marks the Next up and Coming up applications with their primary lane, and No lane without one", async () => {
+		api.applications = [
+			{
+				...application("northstar", "Northstar", [{ id: "i1", at: "2026-12-11T10:30:00Z" }]),
+				targetingPrimaryLane: "Platform + reliability",
+			},
+			{
+				...application("cairn", "Cairn", [{ id: "i2", at: "2026-12-14T13:00:00Z" }]),
+				targetingPrimaryLane: "AI agents",
+				targetingSecondaryLane: "Platform + reliability",
+			},
+			application("bloom", "Bloom", [{ id: "i3", at: "2026-12-15T13:00:00Z" }]),
+		];
+		show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+		await waitFor(() => expect(screen.getByRole("heading", { name: "Next up" })).toBeTruthy());
+
+		const nextUp = within(section("Next up")).getByRole("img", { name: "Platform + reliability" });
+		expect(nextUp.getAttribute("data-lane-mark")).toBe("layers blue");
+		expect(nextUp.getAttribute("title")).toBe("Platform + reliability");
+		const comingUp = section(/Coming up/);
+		const marks = within(comingUp).getAllByRole("img");
+		expect(marks.map((mark) => mark.getAttribute("aria-label"))).toEqual(["AI agents", "No lane"]);
+		expect(marks.map((mark) => mark.getAttribute("data-lane-mark"))).toEqual(["nodes purple", "none"]);
 	});
 
 	it("keeps Coming up's heading and Calendar when its only event is the interview in Next up", async () => {

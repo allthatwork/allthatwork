@@ -1,13 +1,16 @@
 import type { LaneMark, LaneMarkChoice } from "@/features/applications/lane-marks";
+import type { ApplicationSummary } from "@/features/applications/types";
 import type { KeyboardEvent } from "react";
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { Link } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
+import { List, ListRow } from "@/components/calm/list-row";
 import {
 	LANE_SWATCH_CLASS,
 	LaneMarkTile,
@@ -26,6 +29,8 @@ import {
 type LaneMarksEditorProps = {
 	/** The profile's saved lanes, in its order. */
 	lanes: readonly string[];
+	/** The account's applications, for the preview under the lanes; none while they load. */
+	applications?: readonly ApplicationSummary[] | undefined;
 };
 
 type Open = { key: string; draft: LaneMarkChoice };
@@ -38,7 +43,7 @@ const optionRing =
  * choice live while it's being made; Done keeps it on this device, Escape drops it, Use default goes back to the
  * lane's own mark until Done.
  */
-export function LaneMarksEditor({ lanes }: LaneMarksEditorProps) {
+export function LaneMarksEditor({ lanes, applications = [] }: LaneMarksEditorProps) {
 	const { marks, failed, save } = useLaneMarks();
 	const [open, setOpen] = useState<Open | null>(null);
 	const rows = useRef(new Map<string, HTMLButtonElement>());
@@ -130,12 +135,73 @@ export function LaneMarksEditor({ lanes }: LaneMarksEditorProps) {
 					);
 				})}
 			</div>
+			<LanePreview
+				applications={applications}
+				lanes={shown}
+				open={current}
+				markOf={(lane) => {
+					const saved = resolveLaneMark(lane, marks);
+					return current && current.key === laneKey(lane) && saved.kind === "lane"
+						? { ...saved, ...current.draft }
+						: saved;
+				}}
+			/>
 			{failed && (
 				<p role="alert" className="flex items-center gap-1.5 t-small text-danger-text">
 					<Icon name="warning-circle" size={16} className="shrink-0" />
 					<Trans>Couldn't save on this device</Trans>
 				</p>
 			)}
+		</div>
+	);
+}
+
+type LanePreviewProps = {
+	applications: readonly ApplicationSummary[];
+	/** The rows' lanes, one per name. */
+	lanes: readonly string[];
+	open: Open | null;
+	/** A lane's mark as the rows draw it, the open lane's draft included. */
+	markOf: (lane: string) => LaneMark;
+};
+
+/**
+ * Two of the account's applications as they look in Applications: one in the open lane (or the first lane with an
+ * application), drawn with the draft, and one without a primary lane. Nothing when neither exists.
+ */
+function LanePreview({ applications, lanes, open, markOf }: LanePreviewProps) {
+	const primary = (application: ApplicationSummary) => laneKey(application.targetingPrimaryLane ?? "");
+	const inLaneOf = (key: string) => applications.find((application) => primary(application) === key);
+	const inLane =
+		(open && inLaneOf(open.key)) ??
+		lanes.map((lane) => inLaneOf(laneKey(lane))).find((application) => application !== undefined);
+	const noLane = applications.find((application) => !primary(application));
+	const rows = [inLane, noLane].filter((application) => application !== undefined);
+	if (rows.length === 0) return null;
+
+	return (
+		<div className="mt-2 grid gap-1 border-t border-line pt-4">
+			<h3 className="text-sm/5 font-semibold">
+				<Trans>Application preview</Trans>
+			</h3>
+			<List>
+				{rows.map((application) => {
+					const lane = application.targetingPrimaryLane?.trim();
+					return (
+						<ListRow
+							key={application.id}
+							leading={<LaneMarkTile mark={lane ? markOf(lane) : { kind: "none" }} size={32} />}
+							title={<bdi>{application.company}</bdi>}
+							subtitle={lane ? application.role : t`No lane`}
+							subtitleContent={Boolean(lane)}
+							caret
+							render={
+								<Link to="/dashboard/applications/$applicationId/{-$tab}" params={{ applicationId: application.id }} />
+							}
+						/>
+					);
+				})}
+			</List>
 		</div>
 	);
 }
@@ -183,6 +249,7 @@ function LanePicker({ id, lane, draft, onDraft, onDone }: LanePickerProps) {
 								mark={{ kind: "lane", name: lane, key: laneKey(lane), ...draft, shape, custom: true }}
 								size={32}
 								decorative
+								tooltip={false}
 							/>
 						</Radio.Root>
 					))}

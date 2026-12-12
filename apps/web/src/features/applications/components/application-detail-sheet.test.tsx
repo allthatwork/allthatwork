@@ -217,3 +217,19 @@ it("heads the details with the primary lane's mark and names a different seconda
 	expect(headMark()?.getAttribute("aria-label")).toBe("No lane");
 	expect(document.querySelector("header")?.textContent).toContain("No laneAlso in AI agents");
 });
+
+it("wraps a long role and company beside the lane mark instead of cutting them", async () => {
+	mount({
+		...saved,
+		role: "Distributed infrastructure reliability engineering lead",
+		targetingPrimaryLane: "Platform + reliability",
+	});
+	// The loading header has no mark and keeps one line; the loaded one wraps.
+	await waitFor(() => expect(document.querySelector("header [data-lane-mark]")).toBeTruthy());
+	const header = document.querySelector("header:has([data-lane-mark])");
+	const title = header?.querySelector("[data-slot=sheet-title]");
+	expect(title?.textContent).toBe("Distributed infrastructure reliability engineering lead");
+	expect(title?.className).not.toContain("truncate");
+	expect(title?.className).toContain("[overflow-wrap:anywhere]");
+	expect(header?.querySelector("[data-slot=sheet-description]")?.className).not.toContain("truncate");
+});
