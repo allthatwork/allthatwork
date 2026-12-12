@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vite-plus/test";
-// @vitest-environment happy-dom
 import { QueryClient } from "@tanstack/react-query";
+// @vitest-environment happy-dom
+import { readPreference, writePreference } from "../device-preference";
 import { getAccountGeneration, getAccountId, setAccountScope } from "./account-scope";
 import { clearAccountData, syncAccountDataAcrossTabs } from "./clear-account-data";
 
@@ -13,6 +14,7 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 		"reactive-resume:unsaved:resume",
 		"reactive-resume:unsaved:letter:letter:session",
 		"career-story:user",
+		"applications-split:alice",
 		"career:debrief:application",
 		"new-documents",
 	];
@@ -52,4 +54,19 @@ it("a sign-out in another tab drops this tab's account data and reloads into the
 	expect(getAccountGeneration()).toBeGreaterThan(generation);
 	expect(reload).toHaveBeenCalledOnce();
 	reload.mockRestore();
+});
+
+it("drops the in-memory Split selection even when session storage rejected the save", () => {
+	const key = "applications-split:blocked";
+	const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+		throw new Error("blocked");
+	});
+	try {
+		writePreference(key, "selection", "sessionStorage");
+		expect(readPreference(key, "sessionStorage")).toBe("selection");
+	} finally {
+		blocked.mockRestore();
+	}
+	clearAccountData(new QueryClient());
+	expect(readPreference(key, "sessionStorage")).toBeNull();
 });

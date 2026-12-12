@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { forgetSessionPreferences } from "../device-preference";
 import { broadcastAccountChange, invalidateAccountScope, subscribeAccountChange } from "./account-scope";
 import { useSessionRecovery } from "./session-recovery";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
@@ -40,6 +41,7 @@ export function syncAccountDataAcrossTabs(queryClient: QueryClient) {
 function forgetAccountState(queryClient: QueryClient) {
 	useSessionRecovery.setState({ accountId: null });
 	clearResumeDrafts();
+	forgetSessionPreferences("applications-split:");
 	useLetterEditorStore.getState().reset();
 	queryClient.clear();
 	useNewDocumentsStore.setState({ ids: [] });
@@ -48,7 +50,7 @@ function forgetAccountState(queryClient: QueryClient) {
 			const storage = window[kind];
 			for (const key of Object.keys(storage)) {
 				if (
-					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-follow-up-dismissed$|new-documents$)/.test(
+					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-split:|applications-follow-up-dismissed$|new-documents$)/.test(
 						key,
 					)
 				)

@@ -38,6 +38,11 @@ export function writePreference(key: string, value: string | null, kind: Kind = 
 	for (const listener of listeners) listener();
 }
 
+/** Drop per-tab state kept in memory while browser storage was unavailable. */
+export function forgetSessionPreferences(prefix: string) {
+	for (const key of memory.keys()) if (key.startsWith(`sessionStorage:${prefix}`)) memory.delete(key);
+}
+
 export function usePreference(key: string, kind: Kind = "localStorage") {
 	return useSyncExternalStore(
 		subscribe,
