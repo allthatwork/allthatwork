@@ -10287,6 +10287,10 @@ msgstr "Follow each job from saved to offer"
 msgid "Follow up"
 msgstr "Follow up"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr "Follow up · {date}"
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

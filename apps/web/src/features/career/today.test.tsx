@@ -18,6 +18,10 @@ const api = vi.hoisted(() => ({
 	profile: { lanes: [] as string[] } as Record<string, unknown>,
 	/** Holds the saved offers back until resolved, to show the brief while they load. */
 	offersGate: null as Promise<void> | null,
+	/** Fails the saved offers query when true. */
+	offersFail: false,
+	/** How many times the saved offers were fetched. */
+	offersCalls: 0,
 	breakpoint: "desktop" as "mobile" | "desktop",
 	/** Resolves the application list only when true, to show the brief while it loads. */
 	loaded: true,
@@ -50,7 +54,9 @@ vi.mock("@/libs/orpc/client", () => {
 				notifications: endpoint("notifications", async () => api.notifications),
 				savedItems: endpoint("saved", async (input) => {
 					if (input?.kind === "briefing") return api.briefings;
+					api.offersCalls += 1;
 					await api.offersGate;
+					if (api.offersFail) throw new Error("Saved offers failed");
 					return api.offers;
 				}),
 				opportunities: endpoint("opportunities", async () => api.opportunities),
@@ -178,6 +184,8 @@ beforeEach(() => {
 	api.opportunities = [];
 	api.profile = { lanes: [] };
 	api.offersGate = null;
+	api.offersFail = false;
+	api.offersCalls = 0;
 	api.breakpoint = "desktop";
 	api.loaded = true;
 	api.user = { id: "today-user", timezone: "UTC", interviewReminders: true, noReplyDays: 7 };
@@ -620,6 +628,73 @@ describe("Today on a quiet day", () => {
 			"coming-up",
 		]);
 		expect(within(section(/Coming up/)).getByText(/Parcel/)).toBeTruthy();
+	});
+
+	it("lists a follow-up set for later in Coming up, opening its application", async () => {
+		api.applications = [
+			savedJob("vale", "Vale"),
+			{
+				...application("parcel", "Parcel", []),
+				status: "applied",
+				appliedAt: new Date("2026-12-09T12:00:00Z"),
+				followUpAt: new Date("2026-12-18T00:00:00Z"),
+				followUpDateOnly: true,
+				followUpNote: "Ask about the next round",
+			},
+		];
+		api.documents = [resume];
+		open();
+		await waitFor(() => expect(screen.getByRole("heading", { name: /Coming up/ })).toBeTruthy());
+		expect(screen.getByRole("heading", { name: "Ready to apply" })).toBeTruthy();
+		const comingUp = section(/Coming up/);
+		expect(within(comingUp).getByText(/Parcel/)).toBeTruthy();
+		expect(within(comingUp).getByText("Follow up · Dec 18")).toBeTruthy();
+		expect(hrefs(comingUp)).toContain("/dashboard/applications/parcel/{-$tab}");
+	});
+
+	it("keeps follow-ups set for later out of Coming up on a regular day", async () => {
+		api.applications = [
+			application("northstar", "Northstar", [{ id: "i1", at: "2026-12-15T10:00:00Z" }]),
+			{
+				...application("parcel", "Parcel", []),
+				status: "applied",
+				appliedAt: new Date("2026-12-09T12:00:00Z"),
+				followUpAt: new Date("2026-12-18T00:00:00Z"),
+				followUpDateOnly: true,
+			},
+		];
+		open();
+		await waitFor(() => expect(screen.getByRole("heading", { name: /Next up/ })).toBeTruthy());
+		expect(within(section(/Coming up/)).queryByText(/Parcel/)).toBeNull();
+	});
+
+	it("keeps the regular flow when the saved offers fail to load", async () => {
+		api.applications = [savedJob("willow", "Willow", { closesAt: new Date("2026-12-12T17:00:00Z") })];
+		api.offersFail = true;
+		open();
+		await waitFor(() => expect(api.offersCalls).toBeGreaterThan(0));
+		// A quiet day on a failed load mounted new readers, which fetched the offers again, back and forth for good.
+		const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+		await settle();
+		const calls = api.offersCalls;
+		await settle();
+		expect(api.offersCalls).toBe(calls);
+		expect(screen.getByRole("heading", { name: /Needs you/ })).toBeTruthy();
+		expect(screen.queryByRole("heading", { name: "Closing soon" })).toBeNull();
+		expect(screen.queryByRole("heading", { name: "You're up to date" })).toBeNull();
+	});
+
+	it("waits for the saved offers before showing a quiet day", async () => {
+		api.applications = [savedJob("vale", "Vale")];
+		let release = () => {};
+		api.offersGate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		open();
+		await waitFor(() => expect(screen.getByRole("heading", { name: /Needs you/ })).toBeTruthy());
+		expect(screen.queryByRole("heading", { name: "Ready to apply" })).toBeNull();
+		release();
+		await waitFor(() => expect(screen.getByRole("heading", { name: "Ready to apply" })).toBeTruthy());
 	});
 
 	it("lists roles matching more saved lanes first on a quiet day, and keeps the newest first otherwise", async () => {

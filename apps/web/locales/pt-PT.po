@@ -10287,6 +10287,10 @@ msgstr "Acompanhe cada vaga, de guardada até à oferta"
 msgid "Follow up"
 msgstr "Voltar a contactar"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

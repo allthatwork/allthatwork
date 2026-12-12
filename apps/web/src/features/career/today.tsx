@@ -78,6 +78,7 @@ function useStamp() {
 /**
  * Every dated step ahead on open applications, for the count line, Next up and Coming up alike. `ready` once the
  * applications and the saved offers (or their error) are in: offers add reply deadlines and change what's due.
+ * `loaded` only once both have loaded: a failed offers query leaves what's owed unknown.
  */
 function useUpcomingEvents(now: Date) {
 	const { timeZone } = useCareerTime();
@@ -89,7 +90,11 @@ function useUpcomingEvents(now: Date) {
 		now,
 		timeZone,
 	);
-	return { events, ready: Boolean(applications.data) && !offers.isPending };
+	return {
+		events,
+		ready: Boolean(applications.data) && !offers.isPending,
+		loaded: applications.isSuccess && offers.isSuccess,
+	};
 }
 
 /** Today's interviews, Needs you and the unread schedule results, counted for the line under the date. */
@@ -229,9 +234,10 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	const resultsLead = results.length > 0;
 	// The featured interview leads the left column, so Coming up doesn't list it again.
 	const next = !resultsLead && interviewReminders ? featured : undefined;
-	// Once saved offers are in too (they decide what's owed): nothing to read, no interview near, only postings closing.
+	// Only once saved offers have loaded too (they decide what's owed): nothing to read, no interview near, only postings
+	// closing. A failed load keeps the regular flow.
 	const quiet =
-		upcoming.ready &&
+		upcoming.loaded &&
 		isQuietDay({
 			resultsLead,
 			interviewsToday: interviewsToday(upcoming.events, now, timeZone),
@@ -258,7 +264,7 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 					aside={
 						<>
 							<PickUp documents={documents.data} first />
-							<ComingUp now={now} first={documents.data.length === 0} hideEmpty />
+							<ComingUp now={now} first={documents.data.length === 0} quiet />
 						</>
 					}
 				/>
@@ -1388,19 +1394,22 @@ type ComingUpProps = {
 	omit?: string | undefined;
 	/** It opens the aside; false when Recent documents comes first (a quiet day). */
 	first?: boolean;
-	/** A quiet day: nothing at all, rather than the placeholder, while nothing is coming. */
-	hideEmpty?: boolean;
+	/**
+	 * A quiet day: follow-ups set for later join the agenda (no Needs you lists them), and nothing at all shows, rather
+	 * than the placeholder, while nothing is coming.
+	 */
+	quiet?: boolean;
 };
 
-function ComingUp({ now, omit, first = true, hideEmpty = false }: ComingUpProps) {
+function ComingUp({ now, omit, first = true, quiet = false }: ComingUpProps) {
 	const { format, plainTime } = useCareerTime();
 	const agenda = useUpcomingEvents(now)
 		.events
 		// Follow-ups that are due already sit in Needs you; the agenda holds calls, interviews and offer deadlines.
-		.filter((event) => event.kind !== "follow-up");
+		.filter((event) => quiet || event.kind !== "follow-up");
 	// The interview in Next up isn't listed twice; with nothing else coming, the heading and Calendar stay, no list.
 	const events = agenda.filter((event) => event.key !== omit).slice(0, 4);
-	if (hideEmpty && events.length === 0) return null;
+	if (quiet && events.length === 0) return null;
 
 	return (
 		<section aria-labelledby="coming-up">
@@ -1425,12 +1434,15 @@ function ComingUp({ now, omit, first = true, hideEmpty = false }: ComingUpProps)
 				<List>
 					{events.map((event) => {
 						const clock = plainTime(event.at);
+						const date = format(event.at, { month: "short", day: "numeric" });
 						const subtitle =
 							event.kind === "interview"
 								? `${interviewStepTitle(event.interview.kind)} · ${clock}`
-								: clock === "23:59"
-									? t`Offer deadline · end of day`
-									: t`Offer deadline · ${clock}`;
+								: event.kind === "follow-up"
+									? t`Follow up · ${date}`
+									: clock === "23:59"
+										? t`Offer deadline · end of day`
+										: t`Offer deadline · ${clock}`;
 						return (
 							<ListRow
 								key={event.key}
@@ -1452,6 +1464,11 @@ function ComingUp({ now, omit, first = true, hideEmpty = false }: ComingUpProps)
 								render={
 									event.kind === "offer" ? (
 										<Link to="/dashboard/career/offers" />
+									) : event.kind === "follow-up" ? (
+										<Link
+											to="/dashboard/applications/$applicationId/{-$tab}"
+											params={{ applicationId: event.application.id }}
+										/>
 									) : (
 										<Link
 											to="/dashboard/applications/$applicationId/{-$tab}"

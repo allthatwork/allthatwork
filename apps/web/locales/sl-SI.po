@@ -10287,6 +10287,10 @@ msgstr "Spremljajte vsako delovno mesto od shranitve do ponudbe"
 msgid "Follow up"
 msgstr "Ponovno stopite v stik"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

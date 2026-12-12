@@ -10287,6 +10287,10 @@ msgstr "ഓരോ ജോലിയും സേവ് ചെയ്തത് മ�
 msgid "Follow up"
 msgstr "വീണ്ടും ബന്ധപ്പെടുക"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

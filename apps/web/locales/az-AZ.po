@@ -10287,6 +10287,10 @@ msgstr "Hər işi saxlanılandan təklifə qədər izləyin"
 msgid "Follow up"
 msgstr "Yenidən əlaqə saxla"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

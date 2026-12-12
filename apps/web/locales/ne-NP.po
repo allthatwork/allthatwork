@@ -10287,6 +10287,10 @@ msgstr "प्रत्येक जागिरलाई सुरक्षि�
 msgid "Follow up"
 msgstr "फेरि सम्पर्क गर्नुहोस्"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

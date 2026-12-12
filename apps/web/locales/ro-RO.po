@@ -10575,6 +10575,10 @@ msgstr "Urmăriți fiecare job, de la salvare la ofertă"
 msgid "Follow up"
 msgstr "Contactează din nou"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

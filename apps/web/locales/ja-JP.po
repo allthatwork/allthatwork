@@ -10287,6 +10287,10 @@ msgstr "保存から内定まで、各求人を追跡"
 msgid "Follow up"
 msgstr "再度連絡する"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

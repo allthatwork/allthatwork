@@ -10287,6 +10287,10 @@ msgstr "প্রতিটি চাকরি সংরক্ষণ থেকে
 msgid "Follow up"
 msgstr "আবার যোগাযোগ করুন"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

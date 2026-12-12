@@ -10287,6 +10287,10 @@ msgstr "Kövess minden állást a mentéstől az ajánlatig"
 msgid "Follow up"
 msgstr "Érdeklődj újra"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

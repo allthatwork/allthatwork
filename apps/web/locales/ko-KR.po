@@ -10287,6 +10287,10 @@ msgstr "저장부터 오퍼까지 각 채용 건을 추적하세요"
 msgid "Follow up"
 msgstr "다시 연락하기"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

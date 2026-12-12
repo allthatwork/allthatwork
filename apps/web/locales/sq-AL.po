@@ -10287,6 +10287,10 @@ msgstr "Ndiqni çdo punë nga e ruajtura te oferta"
 msgid "Follow up"
 msgstr "Kontaktoni përsëri"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"

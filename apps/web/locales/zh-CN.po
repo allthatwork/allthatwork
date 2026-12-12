@@ -10287,6 +10287,10 @@ msgstr "跟踪每个职位，从保存到录用"
 msgid "Follow up"
 msgstr "跟进"
 
+#: src/features/career/today.tsx
+msgid "Follow up · {date}"
+msgstr ""
+
 #. placeholder {0}: when(change.at)
 #: src/features/career/workspace/messages.tsx
 msgid "Follow up on {0}"
