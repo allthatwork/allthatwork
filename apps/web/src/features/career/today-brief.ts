@@ -21,11 +21,19 @@ export function dayPeriod(now: Date, timeZone: string): DayPeriod {
 	return "night";
 }
 
+const ymdFormats = new Map<string, Intl.DateTimeFormat>();
+
 /** Calendar days from `now` to `value` in the account's timezone: 0 today, 1 tomorrow, -1 yesterday. */
 export function dayDistance(value: Date | string, now: Date, timeZone: string) {
-	// en-CA writes the calendar date as YYYY-MM-DD, which parses as that day's UTC midnight.
-	const ymd = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-	const key = (date: Date | string) => Date.parse(ymd.format(new Date(date)));
+	// en-CA writes the calendar date as YYYY-MM-DD, which parses as that day's UTC midnight. One formatter per zone:
+	// New roles and the counts ask once per row.
+	let ymd = ymdFormats.get(timeZone);
+	if (!ymd) {
+		ymd = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+		ymdFormats.set(timeZone, ymd);
+	}
+	const format = ymd;
+	const key = (date: Date | string) => Date.parse(format.format(new Date(date)));
 	return Math.round((key(value) - key(now)) / 86_400_000);
 }
 

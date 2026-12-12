@@ -267,6 +267,16 @@ describe("Today's columns", () => {
 		expect(within(aside).getByRole("heading", { name: "Recent documents" })).toBeTruthy();
 	});
 
+	it("keeps Coming up's heading and Calendar when its only event is the interview in Next up", async () => {
+		api.applications = [application("northstar", "Northstar", [{ id: "i1", at: "2026-12-12T10:30:00Z" }])];
+		show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+		await waitFor(() => expect(screen.getByRole("heading", { name: "Next up" })).toBeTruthy());
+		const comingUp = section(/Coming up/);
+		expect(within(comingUp).getByRole("link", { name: "Calendar" })).toBeTruthy();
+		expect(within(comingUp).queryByText(/once you save a job/)).toBeNull();
+		expect(within(comingUp).queryByText(/Northstar/)).toBeNull();
+	});
+
 	it("says Open briefing when the featured interview has one", async () => {
 		api.applications = [application("northstar", "Northstar", [{ id: "i1", at: "2026-12-12T10:30:00Z" }])];
 		api.briefings = [{ id: "b1", interviewId: "i1", applicationId: "northstar", data: {} }];

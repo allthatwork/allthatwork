@@ -1209,16 +1209,16 @@ function ComingUp({ now, omit }: ComingUpProps) {
 	const { format, plainTime, timeZone } = useCareerTime();
 	const applications = useQuery(applicationsListQueryOptions());
 	const offers = useQuery(savedOffersQueryOptions());
-	const events = upcomingApplicationEvents(
+	const agenda = upcomingApplicationEvents(
 		applications.data ?? [],
 		offers.data ? latestOfferHints(offers.data) : undefined,
 		now,
 		timeZone,
 	)
 		// Follow-ups that are due already sit in Needs you; the agenda holds calls, interviews and offer deadlines.
-		.filter((event) => event.kind !== "follow-up")
-		.filter((event) => event.key !== omit)
-		.slice(0, 4);
+		.filter((event) => event.kind !== "follow-up");
+	// The interview in Next up isn't listed twice; with nothing else coming, the heading and Calendar stay, no list.
+	const events = agenda.filter((event) => event.key !== omit).slice(0, 4);
 
 	return (
 		<section aria-labelledby="coming-up">
@@ -1226,7 +1226,7 @@ function ComingUp({ now, omit }: ComingUpProps) {
 				id="coming-up"
 				className={ASIDE_FIRST}
 				action={
-					events.length > 0 && (
+					agenda.length > 0 && (
 						<Link to="/dashboard/applications" search={{ view: "calendar" }} className="inline-block hover:underline">
 							<Trans>Calendar</Trans>
 						</Link>
@@ -1235,11 +1235,11 @@ function ComingUp({ now, omit }: ComingUpProps) {
 			>
 				<Trans>Coming up</Trans>
 			</SectionHeading>
-			{events.length === 0 ? (
+			{agenda.length === 0 ? (
 				<p className="max-w-[36ch] pt-1 text-[13px]/[18px] text-ink-3">
 					<Trans>Interviews, follow-ups and offer deadlines appear here once you save a job.</Trans>
 				</p>
-			) : (
+			) : events.length === 0 ? null : (
 				<List>
 					{events.map((event) => {
 						const clock = plainTime(event.at);
