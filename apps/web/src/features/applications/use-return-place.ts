@@ -38,7 +38,7 @@ const isTyping = (element: Element | null) =>
 	(element.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(element.tagName));
 
 /** The row under review, the rows around it, a row on screen with its offset, and the folded groups. */
-export function measurePlace(collection: HTMLElement | null, selectedId: string | null) {
+function measurePlace(collection: HTMLElement | null, selectedId: string | null) {
 	const rows = shownRows(collection);
 	const ids = rows.map(idOf);
 	const focused = document.activeElement?.closest("[data-application-id]");
@@ -84,6 +84,10 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 	const pending = useRef(place);
 	const [landedId, setLandedId] = useState<string | null>(null);
 	const [fresh, setFresh] = useState(!place);
+	// Handed to the List once: a List rebuilt later in the visit opens its groups as before.
+	const [collapsed, setCollapsed] = useState(place?.collapsed);
+	// Opening any row's sheet (a click, the follow-up nudge, Save a job) moves the mark to it.
+	if (options.selectedId !== null && landedId !== null) setLandedId(null);
 
 	const leaving = useRef<{
 		key: string | null;
@@ -127,6 +131,7 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 		};
 		const cancel = () => {
 			pending.current = null;
+			setCollapsed(undefined);
 			stop();
 		};
 		for (const type of events) window.addEventListener(type, cancel, { capture: true, passive: true });
@@ -166,10 +171,11 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 		const frame = requestAnimationFrame(() => {
 			if (pending.current !== target) return;
 			pending.current = null;
+			setCollapsed(undefined);
 			land(target);
 		});
 		return () => cancelAnimationFrame(frame);
 	}, [ready, fresh, view, signature]);
 
-	return { collapsed: place?.collapsed, landedId, clearLanded: () => setLandedId(null) };
+	return { collapsed, landedId };
 }

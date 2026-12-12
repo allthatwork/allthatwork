@@ -494,7 +494,6 @@ function RouteComponent() {
 		if (!openingControl.current && focused instanceof HTMLElement && pageRef.current?.contains(focused))
 			openingControl.current = focused;
 		hydrateApplicationDetail(queryClient, application);
-		returnPlace.clearLanded();
 		setSelectedId(application.id);
 	};
 	const matchingIds = new Set(matching.map((application) => application.id));

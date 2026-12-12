@@ -1,6 +1,3 @@
-import type { FilterSearch } from "./filter-search";
-import { FILTER_SEARCH_KEYS } from "./filter-search";
-
 /** Every key starts with this; sign-out clears them (`libs/auth/clear-account-data.ts`). */
 export const RETURN_PLACE_PREFIX = "applications-return:";
 const LAST_KEY = `${RETURN_PLACE_PREFIX}last`;
@@ -16,7 +13,7 @@ type View = (typeof VIEWS)[number];
 export type ReturnPlace = {
 	account: string;
 	view: View;
-	/** The address's filters, search and sort when the page was left (see `searchSignature`). */
+	/** The filters, search text and sort in effect when the page was left, as the route writes them. */
 	search: string;
 	/** The row under review: the open sheet's, else the focused row's. */
 	selectedId: string | null;
@@ -29,9 +26,6 @@ export type ReturnPlace = {
 	/** List groups folded shut. */
 	collapsed: string[];
 };
-
-export const searchSignature = (search: FilterSearch) =>
-	JSON.stringify(FILTER_SEARCH_KEYS.map((key) => search[key] ?? null));
 
 const isString = (value: unknown): value is string => typeof value === "string";
 const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every(isString);

@@ -130,13 +130,19 @@ describe("useReturnPlace", () => {
 		const onReopen = vi.fn();
 		const landed = vi.fn();
 		const page = render(<Harness ids={reordered} onReopen={onReopen} landed={landed} />);
+		const group = () => page.container.querySelector("#applications-group-saved")?.getAttribute("aria-expanded");
+		expect(group()).toBe("false");
 		await flushFrame();
 		const row = page.container.querySelector<HTMLElement>('[data-application-id="job12"]');
 		expect(row?.getBoundingClientRect().top).toBe(300);
 		expect(document.activeElement).toBe(page.getByText("job12"));
 		expect(onReopen).not.toHaveBeenCalled();
 		expect(landed).toHaveBeenLastCalledWith("job12");
-		expect(page.container.querySelector("#applications-group-saved")?.getAttribute("aria-expanded")).toBe("false");
+		// The folded groups are handed over once; a List rebuilt later in the visit opens them as before.
+		expect(group()).toBe("true");
+		// Opening another row's sheet moves the mark to it.
+		page.rerender(<Harness ids={reordered} selectedId="job5" landed={landed} />);
+		expect(landed).toHaveBeenLastCalledWith(null);
 	});
 
 	it("a plain return in the tab gets the last list back, including its view", async () => {
