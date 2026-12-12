@@ -103,6 +103,14 @@ export function placeFor(storage: Storage | null, arrival: Arrival): ReturnPlace
 	return place;
 }
 
+/** A place comes back once: a reload or a later visit to the same entry starts from where the page is now. */
+export function forgetPlace(storage: Storage | null, historyKey: string | null) {
+	try {
+		storage?.removeItem(LAST_KEY);
+		if (historyKey) storage?.removeItem(entryKey(historyKey));
+	} catch {}
+}
+
 /** The row to land on: the one under review, else the next surviving neighbour, the previous one, then the first. */
 export function landingRow(place: Pick<ReturnPlace, "selectedId" | "order">, shown: readonly string[]) {
 	const present = new Set(shown);

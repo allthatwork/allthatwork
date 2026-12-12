@@ -1,7 +1,7 @@
 import type { Arrival, ReturnPlace } from "./return-place";
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { landingRow, orderAround, placeFor, savePlace } from "./return-place";
+import { forgetPlace, landingRow, orderAround, placeFor, savePlace } from "./return-place";
 import { RESTORED_FOCUS_ATTRIBUTE } from "@/components/layout/navigation-focus";
 import { getAccountId } from "@/libs/auth/account-scope";
 
@@ -79,9 +79,10 @@ type ReturnPlaceOptions = Omit<Arrival, "historyKey"> & {
 export function useReturnPlace(options: ReturnPlaceOptions) {
 	const { account, applicationId, create, explicit, view, signature, ready, collectionRef } = options;
 	const store = options.storage === undefined ? getStorage() : options.storage;
-	const [place] = useState(() =>
-		placeFor(store, { account, applicationId, create, explicit, historyKey: historyKey() }),
-	);
+	const [{ place, key }] = useState(() => {
+		const key = historyKey();
+		return { key, place: placeFor(store, { account, applicationId, create, explicit, historyKey: key }) };
+	});
 	const pending = useRef(place);
 	const [landedId, setLandedId] = useState<string | null>(null);
 	const [fresh, setFresh] = useState(!place);
@@ -121,9 +122,11 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 	});
 	const refetch = useEffectEvent(() => void options.refetch().finally(() => setFresh(true)));
 	useEffect(() => {
+		if (!place) return;
+		forgetPlace(store, key);
 		showView();
-		if (place) refetch();
-	}, [place]);
+		refetch();
+	}, [place, key, store]);
 
 	// Scrolling, typing or a click before the rows arrive means the user has moved on.
 	useEffect(() => {

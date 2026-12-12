@@ -239,6 +239,19 @@ describe("useReturnPlace", () => {
 		expect(JSON.parse(sessionStorage.getItem("applications-return:entry:entry-1") ?? "{}").detail).toBe(false);
 	});
 
+	it("a place comes back once, so a reload starts from where the page is now", async () => {
+		leaveFrom(null);
+		window.history.replaceState({ __TSR_key: "entry-1" }, "", "/dashboard/applications");
+		render(<Harness ids={ids} />);
+		await flushFrame();
+		expect(sessionStorage.getItem("applications-return:entry:entry-1")).toBeNull();
+		expect(sessionStorage.getItem("applications-return:last")).toBeNull();
+		const onView = vi.fn();
+		render(<Harness ids={ids} view="board" onView={onView} />);
+		await flushFrame();
+		expect(onView).not.toHaveBeenCalled();
+	});
+
 	it("keeps nothing when the page goes because the account signed out", async () => {
 		window.history.replaceState({ __TSR_key: "entry-1" }, "", "/dashboard/applications");
 		const page = render(<Harness ids={ids} selectedId="job12" />);
