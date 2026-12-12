@@ -552,6 +552,15 @@ describe("Today on a quiet day", () => {
 		expect(headings()).toEqual(["You're up to date", "New roles", "Recent documents"]);
 	});
 
+	it("hides the empty side column when there are no documents and nothing is coming", async () => {
+		api.applications = [savedJob("vale", "Vale")];
+		open();
+		await waitFor(() => expect(screen.getByRole("heading", { name: "Ready to apply" })).toBeTruthy());
+		const aside = found(document.querySelector("[data-brief=aside]"));
+		expect(aside.childElementCount).toBe(0);
+		expect(aside.className.split(" ")).toContain("empty:hidden");
+	});
+
 	it("follows Recent documents with Coming up when something is coming", async () => {
 		// An interview ten days out: past Next up's week, so the day stays quiet.
 		api.applications = [

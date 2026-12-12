@@ -325,9 +325,10 @@ function Brief({ main, aside }: BriefProps) {
 			<div data-brief="main" className="min-w-0">
 				{main}
 			</div>
+			{/* A quiet day with no documents and nothing coming leaves the aside empty: no rule beside nothing. */}
 			<aside
 				data-brief="aside"
-				className="min-w-0 @min-[1024px]/today:min-h-full @min-[1024px]/today:border-s @min-[1024px]/today:border-line @min-[1024px]/today:ps-12"
+				className="min-w-0 empty:hidden @min-[1024px]/today:min-h-full @min-[1024px]/today:border-s @min-[1024px]/today:border-line @min-[1024px]/today:ps-12"
 			>
 				{aside}
 			</aside>
