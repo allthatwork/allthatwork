@@ -6042,6 +6042,10 @@ msgstr ""
 msgid "Closing {company} · {role}. "
 msgstr "Bağlanır: {company} · {role}. "
 
+#: src/features/career/today.tsx
+msgid "Closing soon"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "CN/JP/KR"
@@ -14651,6 +14655,10 @@ msgstr "İş müraciəti yoxdur"
 msgid "No applications at this company yet."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "No applications need your attention."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "No applications yet"
 msgstr "Hələ iş müraciəti yoxdur"
@@ -18074,6 +18082,7 @@ msgid "Reads the job links you save, and searches for the coach, the assistant a
 msgstr "Saxladığınız iş keçidlərini oxuyur, kouç, köməkçi və Vəzifə tap üçün axtarış edir."
 
 #: src/features/applications/components/views/save-view-dialog.tsx
+#: src/features/career/today.tsx
 msgid "Ready to apply"
 msgstr ""
 
@@ -19109,6 +19118,7 @@ msgid "Resume options"
 msgstr "CV seçimləri"
 
 #: src/features/applications/components/build-status.tsx
+#: src/features/career/today.tsx
 msgid "Resume package built"
 msgstr ""
 
@@ -21049,6 +21059,7 @@ msgstr "Yenidən göstər"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show less"

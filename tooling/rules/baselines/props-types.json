@@ -20,7 +20,6 @@
 	"apps/web/src/features/career/schedule-sheet.tsx": 2,
 	"apps/web/src/features/career/schedules.tsx": 1,
 	"apps/web/src/features/career/shared.tsx": 3,
-	"apps/web/src/features/career/today.tsx": 1,
 	"apps/web/src/features/career/workspace/application-packet.tsx": 1,
 	"apps/web/src/features/career/workspace/fit-local.tsx": 1,
 	"apps/web/src/features/career/workspace/practise.tsx": 4,
