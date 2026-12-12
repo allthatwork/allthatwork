@@ -47,6 +47,8 @@ type SplitListProps = {
 	selectedId: string | null;
 	/** Character keys (J, K, 1 to 5, F) work only while the account has them on. */
 	characterShortcuts: boolean;
+	/** Both panes show: the selected row also stays in view when the order changes. On a phone that would scroll the page. */
+	followOrder?: boolean;
 	onPick: (application: ApplicationSummary, how: SplitPick) => void;
 };
 
@@ -54,15 +56,25 @@ type SplitListProps = {
  * The Split list: one flat column of roles with the company, its stage, the role and the next step. One row is
  * highlighted (never a checkbox). Arrow keys, or J and K, step through the rows and the detail follows; Enter opens.
  */
-export function SplitList({ applications, selectedId, characterShortcuts, onPick }: SplitListProps) {
+export function SplitList({
+	applications,
+	selectedId,
+	characterShortcuts,
+	followOrder = false,
+	onPick,
+}: SplitListProps) {
 	const buttons = useRef(new Map<string, HTMLButtonElement>());
 	const triage = useRowTriage();
 
-	// The selected row stays in view as selection moves or the order changes, without moving focus.
+	// The selected row stays in view as selection moves (and as the order changes, beside the details), without moving
+	// focus.
 	const order = applications.map((application) => application.id).join();
+	const followed = useRef(selectedId);
 	useEffect(() => {
-		if (selectedId) buttons.current.get(selectedId)?.scrollIntoView?.({ block: "nearest" });
-	}, [selectedId, order]);
+		const moved = followed.current !== selectedId;
+		followed.current = selectedId;
+		if (selectedId && (moved || followOrder)) buttons.current.get(selectedId)?.scrollIntoView?.({ block: "nearest" });
+	}, [selectedId, order, followOrder]);
 
 	const step = (id: string, direction: number) => {
 		const index = applications.findIndex((row) => row.id === id);
@@ -152,7 +164,7 @@ function SplitRow({ application, selected, characterShortcuts, triage, buttonRef
 				onClick={() => onPick("click")}
 				onKeyDown={onKeyDown}
 				className={cn(
-					"flex w-full scroll-mb-[calc(var(--app-tabbar,0px)+8px)] items-start gap-3 rounded-lg border border-transparent px-2.5 py-2.5 text-start transition-colors duration-quick",
+					"flex w-full items-start gap-3 rounded-lg border border-transparent px-2.5 py-2.5 text-start transition-colors duration-quick",
 					"focus-visible:outline-focus hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2",
 					selected && "border-accent/30 bg-accent-soft hover:bg-accent-soft",
 				)}

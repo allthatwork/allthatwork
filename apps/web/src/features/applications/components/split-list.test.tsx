@@ -130,15 +130,28 @@ it("moves a focused row's stage with 1 to 5 and logs a follow-up with F, as the 
 	expect(mocks.logFollowUp).toHaveBeenCalledWith({ id: "one" });
 });
 
-it("keeps the selected row in view when the order changes", () => {
+it("keeps the selected row in view when the order changes beside the details, but doesn't scroll a phone's page", () => {
 	const intoView = vi.fn();
 	HTMLElement.prototype.scrollIntoView = intoView;
-	const { rerender } = render(
-		<SplitList applications={rows} selectedId="three" characterShortcuts onPick={vi.fn()} />,
-		{ wrapper: providers() },
+	const element = (order: typeof rows, followOrder: boolean, selectedId = "three") => (
+		<SplitList
+			applications={order}
+			selectedId={selectedId}
+			characterShortcuts
+			followOrder={followOrder}
+			onPick={vi.fn()}
+		/>
 	);
+	const { rerender } = render(element(rows, true), { wrapper: providers() });
 	intoView.mockClear();
-	rerender(<SplitList applications={rows.toReversed()} selectedId="three" characterShortcuts onPick={vi.fn()} />);
+	rerender(element(rows.toReversed(), true));
 	expect(intoView).toHaveBeenCalledTimes(1);
 	expect(intoView.mock.contexts[0]).toBe(row("Cairn"));
+
+	intoView.mockClear();
+	rerender(element(rows, false));
+	expect(intoView).not.toHaveBeenCalled();
+	// A new selection still comes into view on a phone.
+	rerender(element(rows, false, "two"));
+	expect(intoView.mock.contexts[0]).toBe(row("Bloom"));
 });

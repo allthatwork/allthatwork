@@ -311,7 +311,10 @@ export function describeNextStepBrief(
 	timeZone: string,
 	now = new Date(),
 ) {
-	const { title } = describeNextStepLine(step, application, locale, timeZone, now);
+	const { title, sub } = describeNextStepLine(step, application, locale, timeZone, now);
+	// Late steps keep the line's own words ("Overdue · was due Dec 3", "No reply in 12 days").
+	if (step.kind === "no-reply" || ((step.kind === "follow-up" || step.kind === "offer") && step.overdue))
+		return `${title} · ${sub}`;
 	const at =
 		step.kind === "interview" || step.kind === "follow-up" || step.kind === "closing"
 			? step.at

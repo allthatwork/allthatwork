@@ -73,7 +73,7 @@ export function ApplicationsSplit({
 	const [touched, setTouched] = useState<readonly string[]>([]);
 	const frameRef = useRef<HTMLDivElement>(null);
 	const listScroll = useRef(remembered.top);
-	const restoreRow = useRef(false);
+	const wasOpen = useRef(detailOpen && wide === false);
 	const enterDetail = useRef(false);
 
 	const ordered = splitOrder(applications, sort);
@@ -88,7 +88,11 @@ export function ApplicationsSplit({
 		}
 	} else if (seen.join() !== ids.join()) {
 		setSeen(ids);
-		if (selectedId !== null && !ids.includes(selectedId)) setSelectedId(nextSelection(seen, ids, selectedId));
+		if (selectedId !== null && !ids.includes(selectedId)) {
+			setSelectedId(nextSelection(seen, ids, selectedId));
+			// A phone shows the next role only when it's tapped: back to the list.
+			if (wide !== true) setDetailOpen(false);
+		}
 	} else if (wide === true && selectedId === null && ids[0]) setSelectedId(ids[0]);
 
 	useEffect(() => {
@@ -108,15 +112,16 @@ export function ApplicationsSplit({
 	const heading = () =>
 		frameRef.current?.querySelector<HTMLElement>("[data-split-detail]:not([hidden]) [data-detail-heading]");
 
-	// Into the details once they show (Enter, or a tap on a phone); back on a phone, the list where it was and focus on
-	// the row that was open.
+	// Into the details once they show (Enter, or a tap on a phone). Back to the list on a phone (Back, Esc, or the role
+	// gone): the list where it was, and focus on the selected row.
 	useLayoutEffect(() => {
 		if (enterDetail.current) {
 			enterDetail.current = false;
 			heading()?.focus();
 		}
-		if (!restoreRow.current || detailOpen) return;
-		restoreRow.current = false;
+		const closed = wasOpen.current && !detailOpen;
+		wasOpen.current = detailOpen && wide === false;
+		if (!closed) return;
 		window.scrollTo(0, listScroll.current);
 		const open = row(selectedId);
 		open?.focus({ preventScroll: true });
@@ -132,10 +137,7 @@ export function ApplicationsSplit({
 			enterDetail.current = true;
 		} else if (how === "enter") enterDetail.current = true;
 	};
-	const back = () => {
-		restoreRow.current = true;
-		setDetailOpen(false);
-	};
+	const back = () => setDetailOpen(false);
 	// Esc leaves the details for the list, once whatever is open inside them (a menu, a dialog, a field) has had it.
 	const onDetailKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (event.key !== "Escape" || event.defaultPrevented || isEditableElementFocused()) return;
@@ -165,6 +167,7 @@ export function ApplicationsSplit({
 							applications={ordered}
 							selectedId={selectedId}
 							characterShortcuts={characterShortcuts}
+							followOrder={wide === true}
 							onPick={pick}
 						/>
 					) : (

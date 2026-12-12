@@ -96,6 +96,7 @@ function mount(props: Partial<Parameters<typeof ApplicationsSplit>[0]> = {}) {
 }
 const row = (company: string) => screen.getByRole("button", { name: new RegExp(`^${company}`) });
 const listPane = () => document.querySelector<HTMLElement>('section[aria-label="Applications"]') as HTMLElement;
+const detailPane = () => document.querySelectorAll<HTMLElement>("[data-design=split] > section")[1] as HTMLElement;
 const shownDetail = () =>
 	[...document.querySelectorAll<HTMLElement>("[data-split-detail]")]
 		.filter((panel) => !panel.hidden)
@@ -271,4 +272,28 @@ it("comes back from a workspace in the same tab to the list where it was, the ro
 		open: true,
 		top: 480,
 	});
+});
+
+it("on a phone goes back to the list when the open role is deleted, with the next one selected but not opened", () => {
+	mocks.width = 600;
+	const { update } = mount();
+	fireEvent.click(row("Bloom"));
+	expect(shownDetail()).toEqual(["Bloom"]);
+	update({ applications: [A, C], all: [A, C] });
+	expect(listPane().hidden).toBe(false);
+	expect(detailPane().hidden).toBe(true);
+	expect(row("Arcwell").getAttribute("aria-current")).toBe("true");
+	expect(document.activeElement).toBe(row("Arcwell"));
+});
+
+it("on a phone keeps the list when the remembered role is filtered out, and a step doesn't open one", () => {
+	mocks.width = 600;
+	sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: true, top: 0 }));
+	mount({ applications: [A, C] });
+	expect(listPane().hidden).toBe(false);
+	row("Cairn").focus();
+	fireEvent.keyDown(row("Cairn"), { key: "ArrowDown" });
+	expect(row("Arcwell").getAttribute("aria-current")).toBe("true");
+	expect(listPane().hidden).toBe(false);
+	expect(detailPane().hidden).toBe(true);
 });
