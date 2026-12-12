@@ -3763,6 +3763,10 @@ msgstr "Descargue también la carta de presentación {0}"
 msgid "Also email {0}"
 msgstr "Enviar también por correo a {0}"
 
+#: src/features/applications/components/application-detail-sheet.tsx
+msgid "Also in <0>{other}</0>"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Also on skills, profiles and interests"
 msgstr "También en habilidades, perfiles e intereses"
@@ -4852,6 +4856,7 @@ msgstr ""
 msgid "Blocker"
 msgstr "Bloqueante"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Blue"
 msgstr "Azul"
@@ -4906,6 +4911,10 @@ msgstr "Condiciones de la bonificación"
 #: src/features/career/offer-entry.tsx
 msgid "Bonus takes an amount or a share of base, such as 10%."
 msgstr "El bonus admite una cantidad o un porcentaje del salario base, como 10 %."
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Bookmark"
+msgstr ""
 
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Border color"
@@ -5746,6 +5755,10 @@ msgstr "Elige un archivo de audio · hasta 2 MB"
 msgid "Choose an existing contact to update or create a separate person."
 msgstr ""
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Choose an icon and color for each lane on this device."
+msgstr ""
+
 #: src/features/documents/new-document-dialog.tsx
 msgid "Choose another"
 msgstr "Elegir otro"
@@ -6074,6 +6087,7 @@ msgstr "Código"
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Color"
 msgstr "Color"
@@ -7332,6 +7346,10 @@ msgstr "No se pudo revocar la clave. Inténtalo de nuevo."
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't revoke this connection. Try again."
 msgstr "No se pudo revocar esta conexión. Inténtalo de nuevo."
+
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Couldn't save on this device"
+msgstr ""
 
 #: src/features/career/knowledge/review.tsx
 msgid "Couldn't save that change."
@@ -8726,6 +8744,7 @@ msgstr "completada"
 #: src/features/ai/set-up-ai.tsx
 #: src/features/applications/components/sort-button.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -10058,6 +10077,10 @@ msgstr "Filtrar candidaturas"
 msgid "Filter by {tag}"
 msgstr "Filtrar por {tag}"
 
+#: src/features/applications/components/lane-shortcuts.tsx
+msgid "Filter by primary lane"
+msgstr ""
+
 #: src/features/documents/documents-page.tsx
 msgid "Filter documents"
 msgstr "Filtrar documentos"
@@ -11111,6 +11134,10 @@ msgstr "Ocultar leídos"
 msgid "Hide the photo"
 msgstr "Ocultar la foto"
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Hierarchy"
+msgstr ""
+
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/settings/ai/reasoning.tsx
 msgid "High"
@@ -11310,11 +11337,16 @@ msgstr "Revisé esta respuesta, sus pruebas y el contexto de la candidatura."
 msgid "I withdrew"
 msgstr "me retiré"
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/resume/editor/design/entries-group.tsx
 #: src/features/resume/editor/write/entries.tsx
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Icon"
 msgstr "Icono"
+
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Icon and color for {lane}"
+msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Icon color"
@@ -12629,6 +12661,10 @@ msgstr "Letón"
 #: src/features/ats-checker/messages.ts
 msgid "Lay the text out horizontally. Rotated runs are often dropped or misplaced."
 msgstr "Disponga el texto en horizontal. Los fragmentos girados suelen perderse o desordenarse."
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Layers"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/ats-checker/messages.ts
@@ -14879,6 +14915,8 @@ msgstr "Aún no hay trabajo"
 msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
+#: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 msgid "No lane"
 msgstr ""
@@ -15132,6 +15170,10 @@ msgstr "No se encontró una sección de experiencia laboral."
 #: src/features/homepage/design.tsx
 msgid "No. {number} · {name}"
 msgstr "No. {number} · {name}"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Nodes"
+msgstr ""
 
 #: src/features/assistant/tool-approvals.tsx
 msgid "none"
@@ -16307,6 +16349,7 @@ msgstr "O usa la dirección de una imagen"
 msgid "Or your own label"
 msgstr "O tu propia etiqueta"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Orange"
 msgstr "Naranja"
@@ -16774,6 +16817,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "PDFs use your AI connection when available, or the browser reader otherwise. Word files need an AI connection."
+msgstr ""
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Peaks"
 msgstr ""
 
 #: src/features/career/offer-entry.tsx
@@ -17641,6 +17688,7 @@ msgstr "Extraer hechos de mi currículum"
 msgid "Pull from my resume"
 msgstr "Tomar de mi currículum"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Purple"
 msgstr "Morado"
@@ -19447,6 +19495,10 @@ msgstr "Espacioso"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "roomy density"
 msgstr "densidad amplia"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Rose"
+msgstr ""
 
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
@@ -21398,6 +21450,10 @@ msgstr ""
 msgid "Skipped"
 msgstr "Omitido"
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Slate"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Slovak"
 msgstr "Eslovaco"
@@ -22305,6 +22361,10 @@ msgstr "Tamil"
 msgid "tap: + must have, again: − must not"
 msgstr ""
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Target"
+msgstr ""
+
 #: src/features/career/knowledge/preferences.tsx
 msgid "Target roles"
 msgstr "Puestos objetivo"
@@ -22355,6 +22415,7 @@ msgstr "Tarea"
 msgid "Task models"
 msgstr "Modelos por tarea"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/design/presets.ts
 msgid "Teal"
 msgstr "verde azulado"
@@ -24857,6 +24918,7 @@ msgstr "Utilice entre 6 y 64 caracteres."
 msgid "Use color {color}"
 msgstr "Utilice el color {color}"
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Use default"
 msgstr "Usar predeterminado"

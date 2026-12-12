@@ -3763,6 +3763,10 @@ msgstr "ទាញយកលិខិតគម្រប {0} ផងដែរ។"
 msgid "Also email {0}"
 msgstr "ផ្ញើអ៊ីមែលទៅ {0} ផងដែរ"
 
+#: src/features/applications/components/application-detail-sheet.tsx
+msgid "Also in <0>{other}</0>"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Also on skills, profiles and interests"
 msgstr "ក៏នៅលើជំនាញ ប្រវត្តិបណ្ដាញសង្គម និងចំណាប់អារម្មណ៍ផងដែរ"
@@ -4852,6 +4856,7 @@ msgstr ""
 msgid "Blocker"
 msgstr "ឧបសគ្គធំ"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Blue"
 msgstr "ខៀវ"
@@ -4906,6 +4911,10 @@ msgstr "លក្ខខណ្ឌប្រាក់រង្វាន់"
 #: src/features/career/offer-entry.tsx
 msgid "Bonus takes an amount or a share of base, such as 10%."
 msgstr "ប្រាក់រង្វាន់យកចំនួនទឹកប្រាក់ ឬភាគរយនៃប្រាក់ខែគោល ដូចជា 10%។"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Bookmark"
+msgstr ""
 
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Border color"
@@ -5746,6 +5755,10 @@ msgstr "ជ្រើសរើសឯកសារសំឡេង · រហូត�
 msgid "Choose an existing contact to update or create a separate person."
 msgstr ""
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Choose an icon and color for each lane on this device."
+msgstr ""
+
 #: src/features/documents/new-document-dialog.tsx
 msgid "Choose another"
 msgstr "ជ្រើសរើសមួយផ្សេងទៀត"
@@ -6074,6 +6087,7 @@ msgstr "កូដ"
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Color"
 msgstr "ពណ៌"
@@ -7332,6 +7346,10 @@ msgstr "មិនអាចដកហូតសោបានទេ។ ព្យា�
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't revoke this connection. Try again."
 msgstr "មិនអាចដកហូតការតភ្ជាប់នេះបានទេ។ ព្យាយាមម្តងទៀត។"
+
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Couldn't save on this device"
+msgstr ""
 
 #: src/features/career/knowledge/review.tsx
 msgid "Couldn't save that change."
@@ -8726,6 +8744,7 @@ msgstr "រួចរាល់"
 #: src/features/ai/set-up-ai.tsx
 #: src/features/applications/components/sort-button.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -10058,6 +10077,10 @@ msgstr "ត្រងពាក្យសុំ"
 msgid "Filter by {tag}"
 msgstr "តម្រងតាម {tag}"
 
+#: src/features/applications/components/lane-shortcuts.tsx
+msgid "Filter by primary lane"
+msgstr ""
+
 #: src/features/documents/documents-page.tsx
 msgid "Filter documents"
 msgstr "ត្រងឯកសារ"
@@ -11111,6 +11134,10 @@ msgstr "លាក់ដែលបានអាន"
 msgid "Hide the photo"
 msgstr "លាក់រូបថត"
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Hierarchy"
+msgstr ""
+
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/settings/ai/reasoning.tsx
 msgid "High"
@@ -11310,11 +11337,16 @@ msgstr "ខ្ញុំបានពិនិត្យចម្លើយនេះ
 msgid "I withdrew"
 msgstr "ខ្ញុំបានដកខ្លួនចេញ"
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/resume/editor/design/entries-group.tsx
 #: src/features/resume/editor/write/entries.tsx
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Icon"
 msgstr "រូបតំណាង"
+
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Icon and color for {lane}"
+msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Icon color"
@@ -12629,6 +12661,10 @@ msgstr "Latvian"
 #: src/features/ats-checker/messages.ts
 msgid "Lay the text out horizontally. Rotated runs are often dropped or misplaced."
 msgstr "រៀបចំអត្ថបទតាមផ្ដេក។ អត្ថបទដែលបានបង្វិលច្រើនតែត្រូវបានបាត់ ឬដាក់ខុសកន្លែង។"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Layers"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/ats-checker/messages.ts
@@ -14879,6 +14915,8 @@ msgstr "មិនទាន់មានការងារធ្វើទេ។"
 msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
+#: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 msgid "No lane"
 msgstr ""
@@ -15132,6 +15170,10 @@ msgstr "រកមិនឃើញផ្នែកបទពិសោធន៍កា
 #: src/features/homepage/design.tsx
 msgid "No. {number} · {name}"
 msgstr "លេខ {number} · {name}"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Nodes"
+msgstr ""
 
 #: src/features/assistant/tool-approvals.tsx
 msgid "none"
@@ -16307,6 +16349,7 @@ msgstr "ឬប្រើអាសយដ្ឋានរូបភាព"
 msgid "Or your own label"
 msgstr "ឬស្លាកផ្ទាល់ខ្លួនរបស់អ្នក"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Orange"
 msgstr "ទឹកក្រូច"
@@ -16774,6 +16817,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "PDFs use your AI connection when available, or the browser reader otherwise. Word files need an AI connection."
+msgstr ""
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Peaks"
 msgstr ""
 
 #: src/features/career/offer-entry.tsx
@@ -17641,6 +17688,7 @@ msgstr "យកការពិតពីប្រវត្តិរូបសង្
 msgid "Pull from my resume"
 msgstr "ទាញពីប្រវត្តិរូបសង្ខេបរបស់ខ្ញុំ"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Purple"
 msgstr "ស្វាយ"
@@ -19447,6 +19495,10 @@ msgstr "មានបន្ទប់"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "roomy density"
 msgstr "ដង់ស៊ីតេធូរ"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Rose"
+msgstr ""
 
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
@@ -21398,6 +21450,10 @@ msgstr ""
 msgid "Skipped"
 msgstr "បានរំលង"
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Slate"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Slovak"
 msgstr "Slovak"
@@ -22305,6 +22361,10 @@ msgstr "Tamil"
 msgid "tap: + must have, again: − must not"
 msgstr ""
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Target"
+msgstr ""
+
 #: src/features/career/knowledge/preferences.tsx
 msgid "Target roles"
 msgstr "តួនាទីគោលដៅ"
@@ -22355,6 +22415,7 @@ msgstr "ភារកិច្ច"
 msgid "Task models"
 msgstr "ម៉ូដែលតាមកិច្ចការ"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/design/presets.ts
 msgid "Teal"
 msgstr "ពណ៌ខៀវបៃតង"
@@ -24857,6 +24918,7 @@ msgstr "ប្រើចន្លោះពី ៦ ទៅ ៦៤ តួអក្�
 msgid "Use color {color}"
 msgstr "ប្រើពណ៌ {color}"
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Use default"
 msgstr "ប្រើលំនាំដើម"

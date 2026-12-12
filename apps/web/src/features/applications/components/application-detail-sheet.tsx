@@ -23,6 +23,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { isInterview, interviewKindOf } from "../interviews";
+import { distinctSecondaryLane } from "../lane-marks";
 import { getCategoryLane, getDisplayLane, getLaneLabel, getNextLane, getStageDisplay, laneDotColor } from "../lanes";
 import { daysInLane, deadlineDate } from "../next-step";
 import { applicationDetailQueryOptions, applicationsListQueryOptions, getInitialApplicationDetail } from "../queries";
@@ -39,6 +40,7 @@ import { NextStepCard } from "./detail/next-step-card";
 import { SentDocuments } from "./detail/sent-documents";
 import { factLabelClassName, factRowClassName, SheetSection, TextButton } from "./detail/sheet-parts";
 import { InterviewDialog } from "./interview-dialog";
+import { LaneIcon } from "./lane-icon";
 import { ViewPostingButton } from "./posting-dialog";
 import { SuggestionCombobox } from "./suggestion-combobox";
 import { Chip } from "@/components/calm/filter-bar";
@@ -120,10 +122,21 @@ export function ApplicationDetailSheet({ application, onOpenChange, onEditDetail
 	);
 }
 
+type SheetHeadingProps = {
+	title: ReactNode;
+	description?: ReactNode;
+	/** The application's lane mark, before the title. */
+	leading?: ReactNode;
+	/** A third quiet line: the application's lanes. */
+	detail?: ReactNode;
+	menu?: ReactNode;
+};
+
 /** The sheet's header (`.hd`): its title and one quiet line, then ⋯ and Close. */
-function SheetHeading({ title, description, menu }: { title: ReactNode; description?: ReactNode; menu?: ReactNode }) {
+function SheetHeading({ title, description, leading, detail, menu }: SheetHeadingProps) {
 	return (
 		<header className="flex shrink-0 items-center gap-2 ps-6 pe-4 pt-5 pb-3">
+			{leading && <div className="me-1.5 self-start">{leading}</div>}
 			<div className="flex min-w-0 flex-1 flex-col">
 				<SheetTitle tabIndex={-1} dir="auto" className="truncate outline-none">
 					{title}
@@ -133,12 +146,35 @@ function SheetHeading({ title, description, menu }: { title: ReactNode; descript
 						{description}
 					</SheetDescription>
 				)}
+				{detail}
 			</div>
 			{menu}
 			<SheetClose render={<Button variant="ghost" size="icon" aria-label={t`Close`} className="text-ink-2" />}>
 				<Icon name="x" size={20} />
 			</SheetClose>
 		</header>
+	);
+}
+
+type LaneLineProps = { primary: string | null | undefined; secondary: string | null | undefined };
+
+/** The primary lane's name (or No lane), and the secondary lane when it's a different one. */
+function LaneLine({ primary, secondary }: LaneLineProps) {
+	const name = primary?.trim();
+	const other = distinctSecondaryLane(primary, secondary);
+	return (
+		<p className="flex flex-wrap gap-x-2 text-[13px]/[18px] text-ink-3">
+			<span dir="auto" className="font-medium [overflow-wrap:anywhere] text-ink-2">
+				{name || <Trans>No lane</Trans>}
+			</span>
+			{other && (
+				<span className="[overflow-wrap:anywhere]">
+					<Trans>
+						Also in <bdi>{other}</bdi>
+					</Trans>
+				</span>
+			)}
+		</p>
 	);
 }
 
@@ -223,6 +259,10 @@ function Detail({ application, targetingNotes, onEditDetails, onDeleted }: Detai
 			<div hidden={interview.open} className="flex min-h-0 flex-1 flex-col">
 				<SheetHeading
 					title={application.role}
+					leading={<LaneIcon lane={application.targetingPrimaryLane} size={44} />}
+					detail={
+						<LaneLine primary={application.targetingPrimaryLane} secondary={application.targetingSecondaryLane} />
+					}
 					description={
 						<>
 							{application.companyId ? (

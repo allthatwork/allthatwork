@@ -188,3 +188,32 @@ it("shows the posting's deadline under About the job, Closed once it has passed,
 	await screen.findByText("About the job");
 	expect(closesRow()).toBeUndefined();
 });
+
+it("heads the details with the primary lane's mark and names a different secondary lane under Also in", async () => {
+	const headMark = () => document.querySelector("header [data-lane-mark]");
+	const view = mount({
+		...saved,
+		targetingPrimaryLane: "AI agents",
+		targetingSecondaryLane: "Solutions architecture",
+	});
+	await screen.findByText("Also in");
+	expect(headMark()?.getAttribute("data-lane-mark")).toBe("nodes purple");
+	expect(headMark()?.getAttribute("aria-label")).toBe("AI agents");
+	expect(headMark()?.className).toContain("size-11");
+	expect(document.querySelector("header")?.textContent).toContain("Also in Solutions architecture");
+	view.unmount();
+
+	// The same mark after a stage change.
+	const moved = mount({ ...saved, status: "interview", targetingPrimaryLane: "AI agents" });
+	await screen.findAllByText("AI agents");
+	expect(headMark()?.getAttribute("data-lane-mark")).toBe("nodes purple");
+	expect(screen.queryByText("Also in")).toBeNull();
+	moved.unmount();
+
+	// A secondary lane alone leaves the neutral tag and No lane.
+	mount({ ...saved, targetingSecondaryLane: "AI agents" });
+	await screen.findByText("Also in");
+	expect(headMark()?.getAttribute("data-lane-mark")).toBe("none");
+	expect(headMark()?.getAttribute("aria-label")).toBe("No lane");
+	expect(document.querySelector("header")?.textContent).toContain("No laneAlso in AI agents");
+});

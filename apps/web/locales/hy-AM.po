@@ -3763,6 +3763,10 @@ msgstr "Ներբեռնեք նաև {0} ուղեկցող նամակը"
 msgid "Also email {0}"
 msgstr "Նաև նամակ {0}"
 
+#: src/features/applications/components/application-detail-sheet.tsx
+msgid "Also in <0>{other}</0>"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Also on skills, profiles and interests"
 msgstr "Նաև հմտությունների, պրոֆիլների և հետաքրքրությունների վերաբերյալ"
@@ -4852,6 +4856,7 @@ msgstr ""
 msgid "Blocker"
 msgstr "Արգելափակիչ"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Blue"
 msgstr "Կապույտ"
@@ -4906,6 +4911,10 @@ msgstr "Բոնուսային պայմաններ"
 #: src/features/career/offer-entry.tsx
 msgid "Bonus takes an amount or a share of base, such as 10%."
 msgstr "Բոնուսը վերցնում է բազայի մի գումար կամ մասնաբաժին, օրինակ՝ 10%:"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Bookmark"
+msgstr ""
 
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Border color"
@@ -5746,6 +5755,10 @@ msgstr "Ընտրեք աուդիո ֆայլ · մինչև 2 ՄԲ"
 msgid "Choose an existing contact to update or create a separate person."
 msgstr ""
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Choose an icon and color for each lane on this device."
+msgstr ""
+
 #: src/features/documents/new-document-dialog.tsx
 msgid "Choose another"
 msgstr "Ընտրեք մեկ այլ"
@@ -6074,6 +6087,7 @@ msgstr "Կոդ"
 
 #: src/components/calm/category-strip.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Color"
 msgstr "Գույն"
@@ -7332,6 +7346,10 @@ msgstr "Չհաջողվեց հետ կանչել բանալին: Նորից փոր
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Couldn't revoke this connection. Try again."
 msgstr "Չհաջողվեց չեղարկել այս կապը: Նորից փորձեք:"
+
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Couldn't save on this device"
+msgstr ""
 
 #: src/features/career/knowledge/review.tsx
 msgid "Couldn't save that change."
@@ -8726,6 +8744,7 @@ msgstr "կատարված է"
 #: src/features/ai/set-up-ai.tsx
 #: src/features/applications/components/sort-button.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -10058,6 +10077,10 @@ msgstr "Զտել դիմումները"
 msgid "Filter by {tag}"
 msgstr "Զտել ըստ {tag}-ի"
 
+#: src/features/applications/components/lane-shortcuts.tsx
+msgid "Filter by primary lane"
+msgstr ""
+
 #: src/features/documents/documents-page.tsx
 msgid "Filter documents"
 msgstr "Զտել փաստաթղթերը"
@@ -11111,6 +11134,10 @@ msgstr "Թաքցնել ընթերցվածը"
 msgid "Hide the photo"
 msgstr "Թաքցնել լուսանկարը"
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Hierarchy"
+msgstr ""
+
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/settings/ai/reasoning.tsx
 msgid "High"
@@ -11310,11 +11337,16 @@ msgstr "Ես վերանայեցի այս պատասխանը, դրա ապացու
 msgid "I withdrew"
 msgstr "Ես հետ քաշվեցի"
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/resume/editor/design/entries-group.tsx
 #: src/features/resume/editor/write/entries.tsx
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Icon"
 msgstr "Սրբապատկեր"
+
+#: src/features/career/knowledge/lane-marks-editor.tsx
+msgid "Icon and color for {lane}"
+msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Icon color"
@@ -12629,6 +12661,10 @@ msgstr "լատվիերեն"
 #: src/features/ats-checker/messages.ts
 msgid "Lay the text out horizontally. Rotated runs are often dropped or misplaced."
 msgstr "Տեքստը դրեք հորիզոնական: Պտտվող վազքները հաճախ ընկնում են կամ սխալ տեղակայվում:"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Layers"
+msgstr ""
 
 #: src/components/calm/category-strip.tsx
 #: src/features/ats-checker/messages.ts
@@ -14879,6 +14915,8 @@ msgstr "Դեռ աշխատանք չկա"
 msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
+#: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 msgid "No lane"
 msgstr ""
@@ -15132,6 +15170,10 @@ msgstr "Աշխատանքային փորձ բաժին չի գտնվել։"
 #: src/features/homepage/design.tsx
 msgid "No. {number} · {name}"
 msgstr "Թիվ {number} · {name}"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Nodes"
+msgstr ""
 
 #: src/features/assistant/tool-approvals.tsx
 msgid "none"
@@ -16307,6 +16349,7 @@ msgstr "Կամ օգտագործեք պատկերի հասցե"
 msgid "Or your own label"
 msgstr "Կամ ձեր սեփական պիտակը"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Orange"
 msgstr "Նարնջագույն"
@@ -16774,6 +16817,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "PDFs use your AI connection when available, or the browser reader otherwise. Word files need an AI connection."
+msgstr ""
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Peaks"
 msgstr ""
 
 #: src/features/career/offer-entry.tsx
@@ -17641,6 +17688,7 @@ msgstr "Քաղեք փաստեր իմ ռեզյումեից"
 msgid "Pull from my resume"
 msgstr "Վերցրեք իմ ռեզյումեն"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Purple"
 msgstr "Մանուշակագույն"
@@ -19447,6 +19495,10 @@ msgstr "Ընդարձակ"
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "roomy density"
 msgstr "ընդարձակ խտություն"
+
+#: src/features/applications/components/lane-icon.tsx
+msgid "Rose"
+msgstr ""
 
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
@@ -21398,6 +21450,10 @@ msgstr ""
 msgid "Skipped"
 msgstr "Բաց է թողնված"
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Slate"
+msgstr ""
+
 #: src/libs/locale.ts
 msgid "Slovak"
 msgstr "սլովակերեն"
@@ -22305,6 +22361,10 @@ msgstr "թամիլերեն"
 msgid "tap: + must have, again: − must not"
 msgstr ""
 
+#: src/features/applications/components/lane-icon.tsx
+msgid "Target"
+msgstr ""
+
 #: src/features/career/knowledge/preferences.tsx
 msgid "Target roles"
 msgstr "Թիրախային պաշտոներ"
@@ -22355,6 +22415,7 @@ msgstr "Առաջադրանք"
 msgid "Task models"
 msgstr "Առաջադրանքների մոդելներ"
 
+#: src/features/applications/components/lane-icon.tsx
 #: src/features/resume/editor/design/presets.ts
 msgid "Teal"
 msgstr "Փիրուզագույն"
@@ -24857,6 +24918,7 @@ msgstr "Օգտագործեք 6-ից 64 նիշ:"
 msgid "Use color {color}"
 msgstr "Օգտագործեք գույնը {color}"
 
+#: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Use default"
 msgstr "Օգտագործեք լռելյայն"
