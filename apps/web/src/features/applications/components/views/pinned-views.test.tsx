@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { DEFAULT_APPLICATION_VIEW_FILTERS } from "@reactive-resume/schema/applications/views";
-import { PinnedViews, revealInRow } from "./pinned-views";
+import { isShownInRow, PinnedViews, revealInRow } from "./pinned-views";
 
 beforeAll(() => {
 	i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -130,6 +130,89 @@ describe("PinnedViews", () => {
 		);
 		expect(row.scrollLeft).toBe(300);
 		rect.mockRestore();
+	});
+
+	it("tells whether the whole chip shows in the strip", () => {
+		const element = (left: number, right: number) =>
+			({ getBoundingClientRect: () => ({ left, right }) }) as unknown as HTMLElement;
+		const row = element(16, 374);
+		expect(isShownInRow(row, element(40, 200))).toBe(true);
+		expect(isShownInRow(row, element(15.5, 374.5))).toBe(true);
+		expect(isShownInRow(row, element(300, 450))).toBe(false);
+		expect(isShownInRow(row, element(-40, 60))).toBe(false);
+	});
+
+	describe("when chips change width", () => {
+		// The active chip sits at `place` in content coordinates; the strip shows 0 to 300 of its content.
+		let place = { left: 100, right: 200 };
+		let onResize: () => void = () => {};
+		const observed: Element[] = [];
+		const realObserver = globalThis.ResizeObserver;
+
+		const mount = () => {
+			place = { left: 100, right: 200 };
+			observed.length = 0;
+			globalThis.ResizeObserver = class {
+				constructor(callback: () => void) {
+					onResize = callback;
+				}
+				observe(target: Element) {
+					observed.push(target);
+				}
+				unobserve() {}
+				disconnect() {
+					observed.length = 0;
+				}
+			} as unknown as typeof ResizeObserver;
+			vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+				if (this.getAttribute("role") === "group") return { left: 0, right: 300 } as DOMRect;
+				const row = this.parentElement as HTMLElement;
+				const scrolled = row.scrollLeft;
+				if (this.getAttribute("aria-pressed") === "true")
+					return { left: place.left - scrolled, right: place.right - scrolled } as DOMRect;
+				return { left: -scrolled, right: 50 - scrolled } as DOMRect;
+			});
+			strip({ active: follow, pinned: ["ready", "follow"] });
+			return screen.getByRole("group", { name: "Pinned views" });
+		};
+
+		afterEach(() => {
+			globalThis.ResizeObserver = realObserver;
+			vi.restoreAllMocks();
+		});
+
+		it("watches the strip and every chip", () => {
+			const row = mount();
+			expect(observed).toEqual([row, ...row.children]);
+		});
+
+		it("keeps the active pin in sight when an earlier pin grows, as after a rename", () => {
+			const row = mount();
+			expect(row.scrollLeft).toBe(0);
+			place = { left: 330, right: 430 };
+			onResize();
+			expect(row.scrollLeft).toBe(130);
+		});
+
+		it("leaves the strip where the person scrolled it, away from the active pin", () => {
+			const row = mount();
+			row.scrollLeft = 220;
+			fireEvent.scroll(row);
+			place = { left: 330, right: 430 };
+			onResize();
+			expect(row.scrollLeft).toBe(220);
+		});
+
+		it("follows again once the person scrolls the active pin back into sight", () => {
+			const row = mount();
+			row.scrollLeft = 220;
+			fireEvent.scroll(row);
+			row.scrollLeft = 50;
+			fireEvent.scroll(row);
+			place = { left: 330, right: 430 };
+			onResize();
+			expect(row.scrollLeft).toBe(130);
+		});
 	});
 
 	it("leaves the active view alone when its chip is pressed again, so unsaved changes stay", () => {

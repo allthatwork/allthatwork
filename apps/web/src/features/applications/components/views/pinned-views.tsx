@@ -14,6 +14,13 @@ export function revealInRow(row: HTMLElement, chip: HTMLElement) {
 	else if (rect.right > box.right) row.scrollLeft += rect.right - box.right;
 }
 
+/** Whether the whole chip shows in the row, give or take a pixel of rounding. */
+export function isShownInRow(row: HTMLElement, chip: HTMLElement) {
+	const box = row.getBoundingClientRect();
+	const rect = chip.getBoundingClientRect();
+	return rect.left >= box.left - 1 && rect.right <= box.right + 1;
+}
+
 type PinnedViewsProps = Pick<ViewsMenuProps, "views" | "active" | "countOf" | "onPick"> & {
 	pinned: readonly string[];
 	className?: string;
@@ -26,15 +33,36 @@ export function PinnedViews({ views, pinned, active, countOf, onPick, className 
 	const activeRef = useRef<HTMLButtonElement>(null);
 	const activeId = active?.id ?? null;
 
-	// The chosen pin scrolls into sight when the strip is wider than the screen: when it's chosen, when it appears or moves
-	// (pinned or reordered), and again once the web font has widened the chips.
+	// The chosen pin scrolls into sight when the strip is wider than the screen: when it's chosen and when it appears or
+	// moves (pinned or reordered). After that it stays in sight while chips change width (a rename, a count, the web font,
+	// a narrower screen), unless the person scrolled the strip away from it: then their scroll is left alone.
 	const order = shown.map((view) => view.id).join();
+	const follow = useRef(true);
 	useEffect(() => {
+		const row = rowRef.current;
+		if (!row) return;
 		const reveal = () => {
-			if (rowRef.current && activeRef.current) revealInRow(rowRef.current, activeRef.current);
+			if (activeRef.current) revealInRow(row, activeRef.current);
 		};
+		follow.current = true;
 		reveal();
-		void document.fonts?.ready.then(reveal);
+
+		// Scrolling the strip, by hand or by `reveal`, notes whether the chosen pin is still in sight. Chips changing width
+		// move it without a scroll event, so a resize brings it back only if it was in sight before.
+		const onScroll = () => {
+			if (activeRef.current) follow.current = isShownInRow(row, activeRef.current);
+		};
+		row.addEventListener("scroll", onScroll, { passive: true });
+		if (typeof ResizeObserver === "undefined") return () => row.removeEventListener("scroll", onScroll);
+		const resized = new ResizeObserver(() => {
+			if (follow.current) reveal();
+		});
+		resized.observe(row);
+		for (const item of row.children) resized.observe(item);
+		return () => {
+			row.removeEventListener("scroll", onScroll);
+			resized.disconnect();
+		};
 	}, [activeId, order]);
 
 	if (shown.length === 0) return null;
