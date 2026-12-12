@@ -26,14 +26,16 @@ export function PinnedViews({ views, pinned, active, countOf, onPick, className 
 	const activeRef = useRef<HTMLButtonElement>(null);
 	const activeId = active?.id ?? null;
 
-	// The chosen pin scrolls into sight when the strip is wider than the screen, again once the web font has widened it.
+	// The chosen pin scrolls into sight when the strip is wider than the screen: when it's chosen, when it appears or moves
+	// (pinned or reordered), and again once the web font has widened the chips.
+	const order = shown.map((view) => view.id).join();
 	useEffect(() => {
 		const reveal = () => {
 			if (rowRef.current && activeRef.current) revealInRow(rowRef.current, activeRef.current);
 		};
 		reveal();
 		void document.fonts?.ready.then(reveal);
-	}, [activeId]);
+	}, [activeId, order]);
 
 	if (shown.length === 0) return null;
 

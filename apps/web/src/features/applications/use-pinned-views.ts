@@ -13,8 +13,8 @@ export function readPinned(key: string): string[] {
 }
 
 /**
- * Pinned view ids, kept per account on this device only. `loaded` is the server's list as read since the page opened,
- * absent until such a read succeeds.
+ * Pinned view ids, kept per account on this device only. `loaded` is the last full list the server sent since the page
+ * opened, absent until one arrives.
  */
 export function usePinnedViews(userId: string, loaded: readonly ApplicationView[] | undefined) {
 	const key = pinnedViewsKey(userId);
@@ -35,10 +35,12 @@ export function usePinnedViews(userId: string, loaded: readonly ApplicationView[
 		}
 	};
 
-	// Deleted views drop out on each fresh read of the list, never on a failed one, which would unpin everything.
+	// Deleted views drop out on each full list from the server, never on a failed read, which would unpin everything.
+	// It starts from what's stored, so a pin another tab removed isn't written back.
 	const prune = useEffectEvent((list: readonly ApplicationView[]) => {
-		const kept = known(stored, list);
-		if (kept.length < stored.length) write(kept);
+		const current = unsaved ? stored : readPinned(key);
+		const kept = known(current, list);
+		if (kept.length < current.length) write(kept);
 	});
 	useEffect(() => {
 		// oxlint-disable-next-line react/set-state-in-effect -- writes the pruned pins back to storage when a fresh list arrives

@@ -108,6 +108,30 @@ describe("PinnedViews", () => {
 		expect(row.scrollLeft).toBe(120);
 	});
 
+	it("scrolls to the active pin when it appears, as when the view in use is pinned", () => {
+		const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+			this: HTMLElement,
+		) {
+			return (this.getAttribute("role") === "group" ? { left: 0, right: 300 } : { left: 500, right: 600 }) as DOMRect;
+		});
+		const props = { views: [ready, flight, follow], active: flight, countOf, onPick: () => {} };
+		const { rerender } = render(
+			<I18nProvider i18n={i18n}>
+				<PinnedViews {...props} pinned={["ready"]} />
+			</I18nProvider>,
+		);
+		const row = screen.getByRole("group", { name: "Pinned views" });
+		expect(row.scrollLeft).toBe(0);
+
+		rerender(
+			<I18nProvider i18n={i18n}>
+				<PinnedViews {...props} pinned={["ready", "flight"]} />
+			</I18nProvider>,
+		);
+		expect(row.scrollLeft).toBe(300);
+		rect.mockRestore();
+	});
+
 	it("leaves the active view alone when its chip is pressed again, so unsaved changes stay", () => {
 		const onPick = vi.fn();
 		strip({ active: ready, onPick });
