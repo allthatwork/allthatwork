@@ -118,6 +118,23 @@ describe("stored lane marks", () => {
 		});
 	});
 
+	it("round-trips lane names that are also object property names, __proto__ included", () => {
+		let marks = {};
+		for (const name of ["__proto__", "constructor", "toString"]) {
+			marks = withLaneChoice(marks, name, { shape: "bookmark", swatch: "orange" }) ?? marks;
+		}
+		const read = parseLaneMarks(serializeLaneMarks(marks));
+		expect(Object.keys(read).toSorted()).toEqual(["__proto__", "constructor", "tostring"]);
+		expect(Object.getPrototypeOf(read)).toBe(Object.prototype);
+		for (const name of ["__proto__", "constructor", "toString"]) {
+			expect(resolveLaneMark(name, read)).toMatchObject({ shape: "bookmark", swatch: "orange", custom: true });
+		}
+		// Back to the default removes it, and the others stay.
+		const reset = withLaneChoice(read, "__proto__", defaultLaneChoice("__proto__")) ?? {};
+		expect(resolveLaneMark("__proto__", parseLaneMarks(serializeLaneMarks(reset)))).toMatchObject({ custom: false });
+		expect(resolveLaneMark("constructor", reset)).toMatchObject({ custom: true });
+	});
+
 	it("keeps at most the limit", () => {
 		const marks = Object.fromEntries(
 			Array.from({ length: LANE_MARKS_MAX + 5 }, (_, index) => [`lane ${index}`, { shape: "peaks", swatch: "rose" }]),

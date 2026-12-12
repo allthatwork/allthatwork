@@ -39,6 +39,7 @@ import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { interviewCalendarAction } from "@/features/applications/calendar";
 import { companyInitials } from "@/features/applications/components/list-view";
+import { LaneIcon } from "@/features/applications/components/lane-icon";
 import { closingTitle, interviewStepTitle } from "@/features/applications/next-step";
 import { applicationsListQueryOptions, savedOffersQueryOptions } from "@/features/applications/queries";
 import { useApplicationActions } from "@/features/applications/use-application-actions";
@@ -483,8 +484,8 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 				<List>
 					{attention.map(({ application, step }) => {
 						const { title, subtitle } = line(application, step, compact);
-						// The application's mark: its initials, as in Applications.
-						const leading = <IconTile aria-hidden="true">{companyInitials(application.company)}</IconTile>;
+						// The primary lane's mark, as in the Applications List.
+						const leading = <LaneIcon lane={application.targetingPrimaryLane} size={32} />;
 						if (step.kind === "offer" || step.kind === "closing" || compact || phone)
 							return (
 								<ListRow
