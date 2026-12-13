@@ -256,6 +256,7 @@ export function FactsPage({ highlight }: FactsPageProps) {
 	return (
 		<KnowledgeFrame
 			current="facts"
+			wide={split}
 			actions={
 				<>
 					<ResumeFacts />

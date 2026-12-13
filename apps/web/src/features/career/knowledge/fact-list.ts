@@ -1,10 +1,6 @@
 /** What the Facts split needs from a fact to place it in the list and tell its history. */
 type GroupedFact = { group: string | null };
-type RevisedFact = {
-	text: string;
-	category: string;
-	revisions: readonly { text: string; at: string; category?: string | undefined }[];
-};
+type RevisedFact = { text: string; revisions: readonly { text: string; at: string }[] };
 
 export type FactSection<T> = { path: string | null; facts: T[] };
 
@@ -17,7 +13,11 @@ export function groupFacts<T extends GroupedFact>(facts: readonly T[], locale?: 
 	const loose: T[] = [];
 	for (const fact of facts) {
 		if (!fact.group) loose.push(fact);
-		else byPath.set(fact.group, [...(byPath.get(fact.group) ?? []), fact]);
+		else {
+			const list = byPath.get(fact.group);
+			if (list) list.push(fact);
+			else byPath.set(fact.group, [fact]);
+		}
 	}
 	const collator = new Intl.Collator(locale);
 	const sections: FactSection<T>[] = [...byPath]
@@ -27,7 +27,7 @@ export function groupFacts<T extends GroupedFact>(facts: readonly T[], locale?: 
 	return sections;
 }
 
-export type FactVersion = { text: string; at: string; category: string | undefined; current: boolean };
+export type FactVersion = { text: string; at: string; current: boolean };
 
 /**
  * A fact's wording over time, from what is stored. Each revision holds the wording a correction replaced and when it
@@ -41,9 +41,8 @@ export function factHistory(fact: RevisedFact): { original: string; versions: Fa
 	const later = revisions.slice(1).map((revision, index) => ({
 		text: revision.text,
 		at: revisions[index]?.at ?? first.at,
-		category: revision.category,
 		current: false,
 	}));
-	const current = { text: fact.text, at: revisions.at(-1)?.at ?? first.at, category: fact.category, current: true };
+	const current = { text: fact.text, at: revisions.at(-1)?.at ?? first.at, current: true };
 	return { original: first.text, versions: [...later, current].toReversed() };
 }

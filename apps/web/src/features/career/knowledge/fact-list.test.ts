@@ -32,7 +32,7 @@ describe("groupFacts", () => {
 
 describe("factHistory", () => {
 	it("has no history for a fact never corrected", () => {
-		expect(factHistory({ text: "Led eight engineers.", category: "experience", revisions: [] })).toEqual({
+		expect(factHistory({ text: "Led eight engineers.", revisions: [] })).toEqual({
 			original: "Led eight engineers.",
 			versions: [],
 		});
@@ -41,10 +41,9 @@ describe("factHistory", () => {
 	it("keeps the original for the source and dates each later wording from the correction that brought it in", () => {
 		const history = factHistory({
 			text: "Cut wait time to six minutes.",
-			category: "accomplishment",
 			revisions: [
-				{ text: "Cut wait time to ten minutes.", at: "2026-11-25T10:00:00.000Z", category: "experience" },
-				{ text: "Cut wait time to eight minutes.", at: "2026-12-08T10:00:00.000Z", category: "experience" },
+				{ text: "Cut wait time to ten minutes.", at: "2026-11-25T10:00:00.000Z" },
+				{ text: "Cut wait time to eight minutes.", at: "2026-12-08T10:00:00.000Z" },
 			],
 		});
 		expect(history.original).toBe("Cut wait time to ten minutes.");
@@ -52,13 +51,11 @@ describe("factHistory", () => {
 			{
 				text: "Cut wait time to six minutes.",
 				at: "2026-12-08T10:00:00.000Z",
-				category: "accomplishment",
 				current: true,
 			},
 			{
 				text: "Cut wait time to eight minutes.",
 				at: "2026-11-25T10:00:00.000Z",
-				category: "experience",
 				current: false,
 			},
 		]);
@@ -68,12 +65,9 @@ describe("factHistory", () => {
 	it("shows one corrected version after a single correction", () => {
 		const history = factHistory({
 			text: "Now",
-			category: "skill",
 			revisions: [{ text: "Before", at: "2026-12-01T00:00:00.000Z" }],
 		});
 		expect(history.original).toBe("Before");
-		expect(history.versions).toEqual([
-			{ text: "Now", at: "2026-12-01T00:00:00.000Z", category: "skill", current: true },
-		]);
+		expect(history.versions).toEqual([{ text: "Now", at: "2026-12-01T00:00:00.000Z", current: true }]);
 	});
 });

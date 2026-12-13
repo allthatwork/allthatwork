@@ -389,6 +389,47 @@ describe("desktop", () => {
 	});
 });
 
+describe("same-tab return", () => {
+	it("brings the remembered row back into view after restoring the list's scroll", async () => {
+		api.data.facts = [fact({ id: "a", text: "First fact." }), fact({ id: "b", text: "Second fact." })];
+		sessionStorage.setItem(factsTabKey("facts-test-user"), JSON.stringify({ id: "b", open: false, listTop: 400 }));
+		// The pane sits at 0 to 600; the remembered row has moved below it since.
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+			const top = this.textContent?.startsWith("Second fact.") && this.tagName === "BUTTON" ? 900 : 0;
+			return {
+				top,
+				bottom: top + (top ? 40 : 600),
+				left: 0,
+				right: width,
+				width,
+				height: 600,
+				x: 0,
+				y: top,
+			} as DOMRect;
+		});
+		const scrolled: Element[] = [];
+		HTMLElement.prototype.scrollIntoView = vi.fn(function (this: HTMLElement) {
+			scrolled.push(this);
+		});
+		mount();
+		await waitFor(() => expect(selectedText()).toContain("Second fact."));
+		expect(scrolled).toContain(row(/Second fact/));
+	});
+});
+
+describe("reading width", () => {
+	it("keeps the first-use block at the reading width and lets the split take the full width", async () => {
+		const empty = mount();
+		await screen.findByRole("heading", { name: "No facts yet" });
+		expect(empty.container.querySelector("[data-design=mw]")?.className).not.toContain("max-w-none");
+		cleanup();
+		api.data.facts = [fact({ id: "a", text: "First fact." })];
+		const listed = mount();
+		await screen.findByRole("button", { name: /First fact/ });
+		expect(listed.container.querySelector("[data-design=mw]")?.className).toContain("max-w-none");
+	});
+});
+
 describe("phone", () => {
 	beforeEach(() => {
 		width = 390;

@@ -17,11 +17,13 @@ type KnowledgeFrameProps = {
 	current: KnowledgeSection;
 	/** The sub-page's header actions: its one accent button, or its save status. */
 	actions?: ReactNode;
+	/** The tab lists beside its details (Facts in Split): it takes the full width instead of the reading width. */
+	wide?: boolean;
 	children: ReactNode;
 };
 
 /** Knowledge (C2, C5, C6): one header under a link to Career, the tabs (with counts), then the sub-page. */
-export function KnowledgeFrame({ current, actions, children }: KnowledgeFrameProps) {
+export function KnowledgeFrame({ current, actions, wide = false, children }: KnowledgeFrameProps) {
 	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
 	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
 	// Stories being deleted (Undo still offered) are already gone from the list: leave them out here too.
@@ -31,8 +33,7 @@ export function KnowledgeFrame({ current, actions, children }: KnowledgeFramePro
 
 	return (
 		<Page>
-			{/* Facts lists beside its details, so it takes the full width; the other tabs keep the reading width. */}
-			<PageBody className={current === "facts" ? "max-w-none" : undefined}>
+			<PageBody className={wide ? "max-w-none" : undefined}>
 				<PageHeader
 					crumb={<CareerCrumb />}
 					title={<Trans>Knowledge</Trans>}

@@ -62,7 +62,7 @@ type FactsSplitProps = {
 	namesSource: boolean;
 	subtitle: (fact: Fact, namesSource: boolean) => string;
 	onStatus: (fact: Fact, status: "active" | "excluded") => void;
-	renderDetail: (fact: Fact, shown: boolean) => ReactNode;
+	renderDetail: (fact: Fact) => ReactNode;
 };
 
 type Pick = "click" | "step" | "enter";
@@ -175,6 +175,12 @@ export function FactsSplit({
 		if (!wide || !pane || remembered.listTop === 0) return;
 		pane.scrollTop = remembered.listTop;
 		listTop.current = pane.scrollTop;
+		// Facts may have come or gone meanwhile: the selected row comes back into view.
+		const open = selectedId ? buttons.current.get(selectedId) : undefined;
+		if (!open) return;
+		const box = open.getBoundingClientRect();
+		const frame = pane.getBoundingClientRect();
+		if (box.top < frame.top || box.bottom > frame.bottom) open.scrollIntoView?.({ block: "nearest" });
 	});
 
 	// The selected row stays in view as selection moves, without moving focus. On a phone that would scroll the page.
@@ -299,7 +305,7 @@ export function FactsSplit({
 							const fact = all.get(id);
 							return fact ? (
 								<div key={id} data-split-detail hidden={id !== selected?.id}>
-									{renderDetail(fact, id === selected?.id)}
+									{renderDetail(fact)}
 								</div>
 							) : null;
 						})}
