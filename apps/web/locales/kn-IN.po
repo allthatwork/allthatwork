@@ -5140,6 +5140,10 @@ msgstr "ದಿನದ ಅಂತ್ಯದೊಳಗೆ"
 msgid "by feature."
 msgstr "ವೈಶಿಷ್ಟ್ಯ ಪ್ರಕಾರ."
 
+#: src/features/applications/components/insights-view.tsx
+msgid "By primary lane"
+msgstr ""
+
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
@@ -9079,6 +9083,10 @@ msgstr "ಡಚ್"
 msgid "Each answer you get feedback on is kept here, newest first."
 msgstr "ನೀವು ಪ್ರತಿಕ್ರಿಯೆ ಪಡೆದ ಪ್ರತಿಯೊಂದು ಉತ್ತರವನ್ನು ಇಲ್ಲಿ ಇರಿಸಲಾಗುತ್ತದೆ, ಹೊಸದು ಮೊದಲು."
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Each application counts once, including closed roles."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "ಪ್ರತಿಯೊಂದೂ ತನ್ನ ಪ್ರಶ್ನೆಗಳನ್ನು ನಕಲಿಸಿ ಆ ಅರ್ಜಿಯ ಸಂದೇಶಗಳನ್ನು ತೆರೆಯುತ್ತದೆ. ನೀವು ಕಳುಹಿಸುವವರೆಗೆ ಏನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ."
@@ -12539,6 +12547,7 @@ msgstr "ಲೇಬಲ್"
 msgid "Landscape"
 msgstr "ಲೆಂಡ್ಸ್ಕೇಪ್"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 msgid "Lane"
@@ -14955,6 +14964,7 @@ msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
@@ -17921,6 +17931,10 @@ msgstr "ಫಾಂಟ್‌ಗಳನ್ನು ಎಂಬೆಡ್ ಮಾಡಿ ಮ
 msgid "Re: Senior Product Designer"
 msgstr "Re: Senior Product Designer"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Reached interview"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -20761,6 +20775,7 @@ msgstr "ಸೀನಿಯರ್"
 msgid "Senior Product Designer"
 msgstr "ಹಿರಿಯ ಉತ್ಪನ್ನ ವಿನ್ಯಾಸಕ"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/resume/share/format.ts
 msgid "Sent"
@@ -24236,6 +24251,10 @@ msgstr "ಹಲವಾರು ವಿನಂತಿಗಳು. ನಂತರ ಮತ್�
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"
 msgstr "ಮೇಲೆ ಮತ್ತು ಕೆಳಗೆ"
+
+#: src/features/applications/components/insights-view.tsx
+msgid "Total"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."

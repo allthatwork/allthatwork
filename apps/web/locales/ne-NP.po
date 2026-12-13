@@ -5140,6 +5140,10 @@ msgstr "दिनको अन्त्यसम्म"
 msgid "by feature."
 msgstr "सुविधाअनुसार।"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "By primary lane"
+msgstr ""
+
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
@@ -9079,6 +9083,10 @@ msgstr "डच"
 msgid "Each answer you get feedback on is kept here, newest first."
 msgstr "तपाईंले प्रतिक्रिया पाएका हरेक जवाफ यहाँ राखिन्छन्, नयाँ पहिले।"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Each application counts once, including closed roles."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "प्रत्येकले आफ्ना प्रश्नहरू प्रतिलिपि गरी त्यो आवेदनका सन्देशहरू खोल्छ। तपाईंले नपठाएसम्म केही पठाइँदैन।"
@@ -12539,6 +12547,7 @@ msgstr "लेबल"
 msgid "Landscape"
 msgstr "ल्यान्डस्केप"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 msgid "Lane"
@@ -14955,6 +14964,7 @@ msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
@@ -17921,6 +17931,10 @@ msgstr "फन्ट एम्बेड गरेर पुनः निर्�
 msgid "Re: Senior Product Designer"
 msgstr "Re: वरिष्ठ प्रोडक्ट डिजाइनर"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Reached interview"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -20761,6 +20775,7 @@ msgstr "सिनियर"
 msgid "Senior Product Designer"
 msgstr "वरिष्ठ उत्पादन डिजाइनर"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/resume/share/format.ts
 msgid "Sent"
@@ -24236,6 +24251,10 @@ msgstr "धेरै अनुरोधहरू। पछि फेरि प�
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"
 msgstr "माथि र तल"
+
+#: src/features/applications/components/insights-view.tsx
+msgid "Total"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."

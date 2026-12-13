@@ -1,3 +1,4 @@
+import type { LaneInsight } from "../lane-insights";
 import type { ApplicationSummary } from "../types";
 import type { ApplicationStatus } from "@reactive-resume/schema/applications/data";
 import type { ReactNode } from "react";
@@ -15,9 +16,19 @@ import { fitLabel } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { resolveExportTokens } from "../flow-tokens";
 import { computeOutcomes, computeTimeline, countSources } from "../insights";
+import { computeLaneInsights } from "../lane-insights";
 import { getCategoryLane, getLaneLabel, laneDotColor } from "../lanes";
 import { getStageColor } from "../stages";
 import { useApplicationLanes } from "../use-application-lanes";
+import { LaneIcon } from "./lane-icon";
+import {
+	DataTable,
+	DataTableBody,
+	DataTableCell,
+	DataTableHead,
+	DataTableHeaderCell,
+	DataTableRow,
+} from "@/components/calm/data-table";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
@@ -53,6 +64,7 @@ type ApplicationInsightsProps = {
  */
 export function ApplicationInsights({ applications }: ApplicationInsightsProps) {
 	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
+	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const { lanes } = useApplicationLanes();
 	const now = useNow();
 
@@ -78,6 +90,7 @@ export function ApplicationInsights({ applications }: ApplicationInsightsProps) 
 	const maxWeek = Math.max(1, ...timeline.map((bucket) => bucket.count));
 	const sources = countSources(applications);
 	const compared = outcomes.tailored.sent >= CHARTS_FROM && outcomes.base.sent >= CHARTS_FROM;
+	const byLane = computeLaneInsights(applications, profile?.lanes ?? [], i18n.locale);
 	const flowRef = useRef<SVGSVGElement>(null);
 
 	return (
@@ -111,6 +124,8 @@ export function ApplicationInsights({ applications }: ApplicationInsightsProps) 
 					<Trans>median to first reply</Trans>
 				</Stat>
 			</dl>
+
+			{byLane.length > 0 && <ByPrimaryLane rows={byLane} />}
 
 			{outcomes.sent < CHARTS_FROM ? (
 				<p className="pt-8 text-[13px]/[18px] text-ink-3">
@@ -270,6 +285,59 @@ function Stat({ value, children }: { value: ReactNode; children: ReactNode }) {
 		</div>
 	);
 }
+
+type ByPrimaryLaneProps = { rows: LaneInsight[] };
+
+/** Applications per primary lane, each counted once, with what each lane's applications reached. */
+function ByPrimaryLane({ rows }: ByPrimaryLaneProps) {
+	return (
+		<section aria-labelledby="by-primary-lane" className="mt-10 border-t border-line">
+			<SectionHeading id="by-primary-lane">
+				<Trans>By primary lane</Trans>
+			</SectionHeading>
+			<p className="pb-3 text-[13px]/[18px] text-ink-3">
+				<Trans>Each application counts once, including closed roles.</Trans>
+			</p>
+			<DataTable aria-labelledby="by-primary-lane" columns="minmax(0,1fr) repeat(3,max-content)">
+				<DataTableHead>
+					<DataTableRow variant="header">
+						<DataTableHeaderCell>
+							<Trans>Lane</Trans>
+						</DataTableHeaderCell>
+						<DataTableHeaderCell className="justify-end">
+							<Trans>Total</Trans>
+						</DataTableHeaderCell>
+						<DataTableHeaderCell className="justify-end">
+							<Trans>Sent</Trans>
+						</DataTableHeaderCell>
+						<DataTableHeaderCell className="justify-end">
+							<Trans>Reached interview</Trans>
+						</DataTableHeaderCell>
+					</DataTableRow>
+				</DataTableHead>
+				<DataTableBody>
+					{rows.map((row) => (
+						<DataTableRow key={row.name ?? ""}>
+							<DataTableCell header className="gap-2.5 text-sm font-normal">
+								<LaneIcon lane={row.name} decorative />
+								<span className="min-w-0 break-words">{row.name ?? <Trans>No lane</Trans>}</span>
+							</DataTableCell>
+							<Count value={row.total} />
+							<Count value={row.sent} />
+							<Count value={row.interviewed} />
+						</DataTableRow>
+					))}
+				</DataTableBody>
+			</DataTable>
+		</section>
+	);
+}
+
+type CountProps = { value: number };
+
+const Count = ({ value }: CountProps) => (
+	<DataTableCell className="justify-end text-sm tabular-nums">{i18n.number(value)}</DataTableCell>
+);
 
 type MetersProps = {
 	rows: { key: string; dot?: ReactNode; name: string; count: number }[];

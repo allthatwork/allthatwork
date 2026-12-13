@@ -5140,6 +5140,10 @@ msgstr "দিনের শেষে"
 msgid "by feature."
 msgstr "ফিচার অনুযায়ী।"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "By primary lane"
+msgstr ""
+
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
@@ -9079,6 +9083,10 @@ msgstr "ডাচ"
 msgid "Each answer you get feedback on is kept here, newest first."
 msgstr "যে উত্তরগুলোর ওপর আপনি মতামত পান, সেগুলো এখানে রাখা হয়, নতুনগুলো আগে।"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Each application counts once, including closed roles."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "প্রতিটি তার প্রশ্নগুলো কপি করে এবং সেই আবেদনের বার্তা খোলে। আপনি না পাঠানো পর্যন্ত কিছুই পাঠানো হয় না।"
@@ -12539,6 +12547,7 @@ msgstr "লেবেল"
 msgid "Landscape"
 msgstr "ল্যান্ডস্কেপ"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 msgid "Lane"
@@ -14955,6 +14964,7 @@ msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
@@ -17921,6 +17931,10 @@ msgstr "ফন্ট এমবেড করে পুনরায় এক্�
 msgid "Re: Senior Product Designer"
 msgstr "Re: সিনিয়র প্রোডাক্ট ডিজাইনার"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Reached interview"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -20761,6 +20775,7 @@ msgstr "সিনিয়র"
 msgid "Senior Product Designer"
 msgstr "সিনিয়র প্রোডাক্ট ডিজাইনার"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/resume/share/format.ts
 msgid "Sent"
@@ -24236,6 +24251,10 @@ msgstr "অনেক অনুরোধ. পরে আবার চেষ্ট�
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"
 msgstr "উপরে ও নিচে"
+
+#: src/features/applications/components/insights-view.tsx
+msgid "Total"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
