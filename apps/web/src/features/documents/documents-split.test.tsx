@@ -10,7 +10,7 @@ import { createRef } from "react";
 import { DocumentsSplit } from "./documents-split";
 import { noteDocumentOpened, readDocumentsSplit } from "./split-memory";
 
-const mocks = vi.hoisted(() => ({ width: 1200, account: "account-1" as string | null }));
+const mocks = vi.hoisted(() => ({ width: 1200, account: "account-1" as string | null, retry: vi.fn() }));
 vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, to, params, ...props }: ComponentProps<"a"> & { to: string; params: Record<string, string> }) => (
@@ -36,7 +36,13 @@ vi.mock("./document-actions", () => ({ DocumentMenuContent: () => null, useDocum
 vi.mock("./document-status", () => ({ DocumentStatusBadge: () => null, useDocumentSentAt: () => null }));
 // The page itself is the thumbnail renderer's (tested beside it): here, whose page it is.
 vi.mock("./resume-thumbnail", () => ({
-	ResumeThumbnail: ({ resume }: { resume: { id: string } }) => <div data-page={resume.id} />,
+	ResumeThumbnail: ({
+		resume,
+		unavailable,
+	}: {
+		resume: { id: string };
+		unavailable?: (retry: () => void) => React.ReactNode;
+	}) => (resume.id === "broken" ? unavailable?.(mocks.retry) : <div data-page={resume.id} />),
 }));
 
 beforeEach(() => {
@@ -271,4 +277,16 @@ it("keeps a phone's preview open when the editor was opened from it", () => {
 it("notes nothing for a tab that never showed Split", () => {
 	noteDocumentOpened("account-1", "l1");
 	expect(kept()).toBeNull();
+});
+
+it("offers Try again when a page can't be drawn, with Open editor still there", () => {
+	mount({ documents: [doc("resume", "broken", "Broken resume"), BLOOM] });
+	expect(screen.getByText("Preview unavailable")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+	expect(mocks.retry).toHaveBeenCalledOnce();
+	expect(preview()).toMatchObject({ title: "Broken resume", page: null, editor: "/builder/broken" });
+	// Switching away leaves the failure behind.
+	fireEvent.click(row("Bloom letter"));
+	expect(screen.queryByText("Preview unavailable")).toBeNull();
+	expect(preview().page).toBe("l1");
 });
