@@ -299,20 +299,23 @@ export function FactsPage({ highlight }: FactsPageProps) {
 						</>
 					)}
 					{groups.length > 0 && (
-						<NativeSelect
-							aria-label={t`Group`}
-							value={filterValue(group)}
-							onChange={(event) => setGroup(parseFilter(event.target.value))}
-							className="h-7 max-w-[240px] text-[13px] font-medium"
-						>
-							<option value="all">{t`All groups`}</option>
-							<option value="none">{t`No group`}</option>
-							{groups.map((path) => (
-								<option key={path} value={filterValue({ kind: "group", path })}>
-									{path}
-								</option>
-							))}
-						</NativeSelect>
+						// The select fills its box: a box of its own keeps it, and its caret, beside the chips.
+						<div className="w-60 max-w-full">
+							<NativeSelect
+								aria-label={t`Group`}
+								value={filterValue(group)}
+								onChange={(event) => setGroup(parseFilter(event.target.value))}
+								className="h-7 text-[13px] font-medium"
+							>
+								<option value="all">{t`All groups`}</option>
+								<option value="none">{t`No group`}</option>
+								{groups.map((path) => (
+									<option key={path} value={filterValue({ kind: "group", path })}>
+										{path}
+									</option>
+								))}
+							</NativeSelect>
+						</div>
 					)}
 					{(archivedCount > 0 || archived) && (
 						<Chip pressed={archived} onClick={() => setArchived((current) => !current)}>
