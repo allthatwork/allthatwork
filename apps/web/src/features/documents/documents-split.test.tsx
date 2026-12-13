@@ -335,9 +335,18 @@ it("on a phone, Esc on the options button whose menu just closed goes back to th
 	// Inside the open menu, Esc is the menu's.
 	fireEvent.keyDown(screen.getByRole("button", { name: "Rename" }), { key: "Escape" });
 	expect(listPane().hidden).toBe(true);
-	// Back on its button, even when the button has had the key first, Esc leaves the preview.
+	// On the button while its menu is open, Esc is the menu's too.
 	const options = screen.getByRole("button", { name: "Options for Bloom letter" });
-	options.addEventListener("keydown", (event) => event.preventDefault());
+	options.setAttribute("aria-expanded", "true");
+	fireEvent.keyDown(options, { key: "Escape" });
+	expect(listPane().hidden).toBe(true);
+	// Back on its button once the menu has closed, Esc leaves the preview, even when the button's tooltip keeps the key
+	// to itself (as Base UI's does).
+	options.setAttribute("aria-expanded", "false");
+	options.addEventListener("keydown", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+	});
 	fireEvent.keyDown(options, { key: "Escape" });
 	expect(listPane().hidden).toBe(false);
 	expect(document.activeElement).toBe(row("Bloom letter"));

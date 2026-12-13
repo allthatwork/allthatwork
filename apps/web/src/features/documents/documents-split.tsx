@@ -181,12 +181,12 @@ export function DocumentsSplit({
 		row(documentKey(next))?.focus();
 		pick(next, "step");
 	};
-	// Esc leaves the preview for the list, once whatever is open inside it (a menu, a dialog, a rename) has had it; Esc on
-	// a control whose menu has just closed (its own button) leaves too.
-	const onDetailKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		if (event.key !== "Escape" || isEditableElementFocused()) return;
-		if (event.target instanceof Element && event.target.closest(POPUP)) return;
-		event.preventDefault();
+	// Esc leaves the preview for the list, unless it is closing something open inside it (a menu, from its button or from
+	// within, a dialog, a rename). Seen on the way in: a control's tooltip takes Esc for itself, and nothing above it would
+	// hear it after its menu has closed.
+	const onDetailKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+		if (event.key !== "Escape" || isEditableElementFocused() || !(event.target instanceof Element)) return;
+		if (event.target.closest(POPUP) || event.target.getAttribute("aria-expanded") === "true") return;
 		if (wide === false) setDetailOpen(false);
 		else row(selectedKey)?.focus();
 	};
@@ -230,8 +230,8 @@ export function DocumentsSplit({
 					</ul>
 				}
 				detail={
-					// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- catches Esc as it bubbles from the controls inside the preview
-					<div onKeyDown={onDetailKeyDown} className="min-h-full">
+					// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- hears Esc on its way to the controls inside the preview
+					<div onKeyDownCapture={onDetailKeyDownCapture} className="min-h-full">
 						{wide === false && (
 							<Button
 								variant="ghost"
