@@ -58,9 +58,7 @@ type FactsSplitProps = {
 	keep: readonly string[];
 	/** Every fact still listed somewhere, so details with unsaved typing outlive a filter. */
 	all: ReadonlyMap<string, Fact>;
-	/** The list says each fact's source when the facts don't share one. */
-	namesSource: boolean;
-	subtitle: (fact: Fact, namesSource: boolean) => string;
+	subtitle: (fact: Fact) => string;
 	onStatus: (fact: Fact, status: "active" | "excluded") => void;
 	renderDetail: (fact: Fact) => ReactNode;
 };
@@ -82,7 +80,6 @@ export function FactsSplit({
 	aside,
 	keep,
 	all,
-	namesSource,
 	subtitle,
 	onStatus,
 	renderDetail,
@@ -154,6 +151,28 @@ export function FactsSplit({
 			save();
 		};
 	}, [accountId]);
+	// A phone's list is the page: its offset is kept as it scrolls (the details keep theirs apart, so not while open).
+	useLayoutEffect(() => {
+		if (wide !== false || detailOpen) return;
+		const onScroll = () => {
+			listScroll.current = window.scrollY;
+		};
+		window.addEventListener("scroll", onScroll, { passive: true });
+		return () => window.removeEventListener("scroll", onScroll);
+	}, [wide, detailOpen]);
+	// On a phone, a return in the same tab lands where the list was left. The router puts a new visit at the top once
+	// the page has rendered, so the offset is set again a frame later. Open details keep it for Back instead.
+	const phoneRestored = useRef(false);
+	useLayoutEffect(() => {
+		if (wide !== false || phoneRestored.current) return;
+		phoneRestored.current = true;
+		if (detailOpen || remembered.top === 0) return;
+		const top = remembered.top;
+		window.scrollTo(0, top);
+		const frame = requestAnimationFrame(() => window.scrollTo(0, top));
+		return () => cancelAnimationFrame(frame);
+		// oxlint-disable-next-line react/exhaustive-deps -- once, when the frame first knows it is one pane
+	}, [wide]);
 	useLayoutEffect(() => {
 		const pane = listRef.current;
 		if (!wide || !pane) return;
@@ -266,7 +285,7 @@ export function FactsSplit({
 													key={fact.id}
 													fact={fact}
 													selected={fact.id === selected?.id}
-													subtitle={subtitle(fact, namesSource)}
+													subtitle={subtitle(fact)}
 													buttonRef={(node) => {
 														if (node) buttons.current.set(fact.id, node);
 														else buttons.current.delete(fact.id);

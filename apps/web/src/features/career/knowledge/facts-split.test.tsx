@@ -78,6 +78,7 @@ vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() }
 
 import { FactsPage } from "./facts";
 import { factsTabKey } from "./facts-split";
+import { setAccountScope } from "@/libs/auth/account-scope";
 
 let width = 1300;
 
@@ -138,6 +139,8 @@ beforeEach(() => {
 	});
 	sessionStorage.clear();
 	localStorage.clear();
+	// The tab's account, as a signed-in session sets it: the place is written for it when the page goes.
+	setAccountScope("facts-test-user");
 	vi.stubGlobal(
 		"ResizeObserver",
 		class {
@@ -231,7 +234,7 @@ describe("desktop", () => {
 		// The original stays in the source, not in the history.
 		expect(detail.getByText("“Cut peak wait time to ten minutes.”")).toBeTruthy();
 		expect(detail.getByText("Added by you · 2026-11-18")).toBeTruthy();
-		expect(listPane().getByText("Experience · corrected")).toBeTruthy();
+		expect(listPane().getByText("Experience · Corrected")).toBeTruthy();
 	});
 
 	it("keeps the wording a correction replaced and shows the corrected text once", async () => {
@@ -322,6 +325,52 @@ describe("desktop", () => {
 		expect(api.flash).not.toHaveBeenCalled();
 	});
 
+	it("keeps a fact switched off for coaching listed as before, unticked, so it can be switched back on", async () => {
+		api.data.facts = [fact({ id: "off", text: "Switched off fact.", status: "excluded" })];
+		mount();
+		await screen.findByRole("button", { name: /Switched off fact/ });
+		expect(listPane().getByText("Experience · Added by you · not used in coaching")).toBeTruthy();
+		const tick = listPane().getByRole("checkbox", { name: "Use in coaching: Switched off fact." });
+		expect(tick.getAttribute("aria-checked")).toBe("false");
+		fireEvent.click(tick);
+		await waitFor(() => expect(api.updateFact).toHaveBeenCalledWith({ id: "off", status: "active" }));
+	});
+
+	it.each([
+		["one shared source", [fact({ id: "a", text: "Alpha." })], "Experience · Added by you"],
+		[
+			"a resume source",
+			[
+				fact({ id: "a", text: "Alpha.", source: { kind: "resume", id: "resume-1", quote: "Alpha." } }),
+				fact({ id: "b", text: "Beta." }),
+			],
+			"Experience · From your resume",
+		],
+		[
+			"a corrected fact",
+			[fact({ id: "a", text: "Alpha.", revisions: [{ text: "Alfa.", at: "2026-12-01T00:00:00.000Z" }] })],
+			"Experience · Corrected",
+		],
+		[
+			"a fact for one application",
+			[{ ...fact({ id: "a", text: "Alpha." }), applicationId: "job", company: "Cedar" }],
+			"Experience · Added by you · Cedar only",
+		],
+	])("shows each row's source or corrected mark: %s", async (_, facts, line) => {
+		api.data.facts = facts;
+		mount();
+		await screen.findByRole("button", { name: /Alpha/ });
+		expect(within(row(/Alpha/)).getByText(line)).toBeTruthy();
+	});
+
+	it("shows each archived row's source in the archive", async () => {
+		api.data.facts = [fact({ id: "live", text: "Live." }), fact({ id: "old", text: "Old.", status: "archived" })];
+		mount();
+		await screen.findByRole("button", { name: /Live/ });
+		fireEvent.click(screen.getByRole("button", { name: /Archived 1/ }));
+		expect(within(row(/Old/)).getByText("Experience · Added by you · archived, never sent")).toBeTruthy();
+	});
+
 	it("restores an archived fact from More and leaves the archive", async () => {
 		api.data.facts = [
 			fact({ id: "live", text: "Live fact." }),
@@ -386,6 +435,93 @@ describe("desktop", () => {
 		cleanup();
 		mount("a");
 		await waitFor(() => expect(selectedText()).toContain("First fact."));
+	});
+});
+
+describe("group filter", () => {
+	const groupSelect = () => screen.getByRole("combobox", { name: "Group" }) as HTMLSelectElement;
+	const shownChoice = () =>
+		[...groupSelect().options].find((option) => option.value === groupSelect().value)?.textContent;
+	const emptyGroup = () => [
+		fact({ id: "keep", text: "Stays elsewhere.", group: "Harbor" }),
+		fact({ id: "last", text: "Last in its group.", group: "Harbor/Payments" }),
+	];
+	const leave = {
+		move: async () => {
+			fireEvent.click(detailPane().getByRole("button", { name: "Group" }));
+			fireEvent.change(detailPane().getByRole("combobox", { name: "Group for this fact" }), {
+				target: { value: "Elsewhere" },
+			});
+			fireEvent.click(detailPane().getByRole("button", { name: "Save group" }));
+		},
+		archive: async () => {
+			fireEvent.click(detailPane().getByRole("button", { name: "More" }));
+			fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+		},
+		forget: async () => {
+			fireEvent.click(detailPane().getByRole("button", { name: "More" }));
+			fireEvent.click(await screen.findByRole("menuitem", { name: "Forget" }));
+		},
+	};
+
+	it.each(["move", "archive", "forget"] as const)(
+		"keeps naming the chosen subgroup after its last fact leaves by %s, beside the real empty state",
+		async (how) => {
+			api.data.facts = emptyGroup();
+			mount();
+			await screen.findByRole("button", { name: /Last in its group/ });
+			fireEvent.change(groupSelect(), { target: { value: "group:Harbor/Payments" } });
+			fireEvent.click(row(/Last in its group/));
+			await leave[how]();
+			await waitFor(() => expect(listPane().getByText("No facts match")).toBeTruthy());
+			expect(groupSelect().value).toBe("group:Harbor/Payments");
+			expect(shownChoice()).toBe("Harbor/Payments");
+			expect(detailPane().getByText("Select a fact")).toBeTruthy();
+			fireEvent.click(listPane().getByRole("button", { name: "Show all groups" }));
+			expect(shownChoice()).toBe("All groups");
+			expect(listPane().getByText("Stays elsewhere.")).toBeTruthy();
+		},
+	);
+
+	it("keeps the selector when the only group empties", async () => {
+		api.data.facts = [
+			fact({ id: "solo", text: "Only grouped.", group: "Solo" }),
+			fact({ id: "loose", text: "Loose." }),
+		];
+		mount();
+		await screen.findByRole("button", { name: /Only grouped/ });
+		fireEvent.change(groupSelect(), { target: { value: "group:Solo" } });
+		fireEvent.click(row(/Only grouped/));
+		fireEvent.click(detailPane().getByRole("button", { name: "Group" }));
+		fireEvent.click(detailPane().getByRole("button", { name: "Remove from group" }));
+		await waitFor(() => expect(listPane().getByText("No facts match")).toBeTruthy());
+		expect(shownChoice()).toBe("Solo");
+	});
+
+	it("keeps No group named when its last fact moves into a group", async () => {
+		api.data.facts = [
+			fact({ id: "grouped", text: "Grouped.", group: "Harbor" }),
+			fact({ id: "loose", text: "Loose." }),
+		];
+		mount();
+		await screen.findByRole("button", { name: /Loose/ });
+		fireEvent.change(groupSelect(), { target: { value: "none" } });
+		fireEvent.click(row(/Loose/));
+		await leave.move();
+		await waitFor(() => expect(listPane().getByText("No facts match")).toBeTruthy());
+		expect(shownChoice()).toBe("No group");
+	});
+
+	it("keeps naming the emptied group at phone width", async () => {
+		width = 390;
+		api.data.facts = emptyGroup();
+		mount();
+		await screen.findByRole("button", { name: /Last in its group/ });
+		fireEvent.change(groupSelect(), { target: { value: "group:Harbor/Payments" } });
+		fireEvent.click(row(/Last in its group/));
+		await leave.archive();
+		await waitFor(() => expect(listPane().getByText("No facts match")).toBeTruthy());
+		expect(shownChoice()).toBe("Harbor/Payments");
 	});
 });
 
@@ -460,6 +596,84 @@ describe("phone", () => {
 		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 640);
 		expect(document.activeElement).toBe(row(/Globex/));
 		expect(listPane().queryByText("Mentored engineers.")).toBeNull();
+	});
+
+	const scrollTo = (top: number) => {
+		Object.defineProperty(window, "scrollY", { configurable: true, value: top });
+		window.dispatchEvent(new Event("scroll"));
+	};
+	const frames = () => {
+		const queued: FrameRequestCallback[] = [];
+		vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => queued.push(callback));
+		vi.stubGlobal("cancelAnimationFrame", () => undefined);
+		return () => queued.splice(0).forEach((callback) => callback(0));
+	};
+	const facts3 = () => [
+		fact({ id: "a", text: "Ran the Acme migration." }),
+		fact({ id: "b", text: "Ran Globex incident reviews." }),
+		fact({ id: "c", text: "Mentored engineers." }),
+	];
+
+	it("comes back to where the list was left after visiting another page, even once the router resets the visit", async () => {
+		const runFrames = frames();
+		api.data.facts = facts3();
+		const first = mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		scrollTo(1111);
+		first.unmount();
+		expect(JSON.parse(sessionStorage.getItem(factsTabKey("facts-test-user")) ?? "{}")).toMatchObject({ top: 1111 });
+
+		vi.mocked(window.scrollTo).mockClear();
+		mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1111);
+		// The router's reset for a new visit, then the next frame puts the list back.
+		window.scrollTo(0, 0);
+		runFrames();
+		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1111);
+		expect(document.querySelector('section[aria-label="Fact details"]')).toHaveProperty("hidden", true);
+	});
+
+	it("reopens open details on return, and Back then finds the list where it was", async () => {
+		frames();
+		api.data.facts = facts3();
+		const first = mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		scrollTo(640);
+		fireEvent.click(row(/Globex/));
+		// Scrolling the details doesn't move where the list was.
+		scrollTo(90);
+		first.unmount();
+
+		vi.mocked(window.scrollTo).mockClear();
+		mount();
+		await screen.findByRole("heading", { name: "Fact details" });
+		expect(detailPane().getByText("Ran Globex incident reviews.")).toBeTruthy();
+		expect(window.scrollTo).not.toHaveBeenCalled();
+		await act(async () => fireEvent.click(detailPane().getByRole("button", { name: "Back to Facts" })));
+		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 640);
+		expect(document.activeElement).toBe(row(/Globex/));
+	});
+
+	it("lets a highlight link win over the remembered place, and keeps each account's place apart", async () => {
+		frames();
+		api.data.facts = facts3();
+		sessionStorage.setItem(factsTabKey("facts-test-user"), JSON.stringify({ id: null, open: false, top: 900 }));
+		mount("c");
+		await screen.findByRole("button", { name: /Acme migration/ });
+		expect(window.scrollTo).not.toHaveBeenCalledWith(0, 900);
+		await waitFor(() =>
+			expect(api.flash).toHaveBeenCalledWith(listPane().getByText("Mentored engineers.").closest("li")),
+		);
+		cleanup();
+
+		sessionStorage.clear();
+		sessionStorage.setItem(factsTabKey("someone-else"), JSON.stringify({ id: "b", open: true, top: 700 }));
+		vi.mocked(window.scrollTo).mockClear();
+		mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		expect(window.scrollTo).not.toHaveBeenCalled();
+		expect(document.querySelector('section[aria-label="Fact details"]')).toHaveProperty("hidden", true);
 	});
 
 	it("shows How it's used under the list, and Escape in the details goes back", async () => {

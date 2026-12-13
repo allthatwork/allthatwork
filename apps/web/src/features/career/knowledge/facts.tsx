@@ -142,6 +142,12 @@ export function FactsPage({ highlight }: FactsPageProps) {
 	// The input updates at once; the list filters in a deferred render that typing can interrupt.
 	const query = useDeferredValue(search).trim().toLocaleLowerCase();
 	const groups = groupPaths(facts ?? []);
+	// The chosen group stays a choice after its last fact leaves (moved, archived, forgotten), so the selector keeps
+	// saying what the list is filtered by.
+	const groupOptions =
+		group.kind === "group" && !groups.includes(group.path)
+			? [...groups, group.path].toSorted((a, b) => a.localeCompare(b))
+			: groups;
 	const visible = shown.filter(
 		(fact) =>
 			(type === null || categoryOf(fact) === type) &&
@@ -299,7 +305,7 @@ export function FactsPage({ highlight }: FactsPageProps) {
 							))}
 						</>
 					)}
-					{groups.length > 0 && (
+					{(groupOptions.length > 0 || group.kind !== "all") && (
 						// The select fills its box: a box of its own keeps it, and its caret, beside the chips.
 						<div className="w-60 max-w-full">
 							<NativeSelect
@@ -310,7 +316,7 @@ export function FactsPage({ highlight }: FactsPageProps) {
 							>
 								<option value="all">{t`All groups`}</option>
 								<option value="none">{t`No group`}</option>
-								{groups.map((path) => (
+								{groupOptions.map((path) => (
 									<option key={path} value={filterValue({ kind: "group", path })}>
 										{path}
 									</option>
@@ -352,7 +358,6 @@ export function FactsPage({ highlight }: FactsPageProps) {
 					highlight={highlight}
 					all={new Map(present.map((fact) => [fact.id, fact]))}
 					keep={grouping}
-					namesSource={!oneSource}
 					subtitle={rowSubtitle}
 					onStatus={setStatus}
 					summary={
@@ -415,16 +420,12 @@ export function FactsPage({ highlight }: FactsPageProps) {
 	);
 }
 
-/** A row's second line: its type, then whether it was corrected or (when the list mixes sources) where it came from, its scope and use. */
-function rowSubtitle(fact: Fact, namesSource: boolean) {
+/** A row's second line: its type, then that it was corrected or else where it came from, its scope and use. */
+function rowSubtitle(fact: Fact) {
 	const company = fact.company;
 	return [
 		categoryLabel(categoryOf(fact)),
-		fact.revisions.length > 0
-			? t`Corrected`.toLocaleLowerCase()
-			: namesSource
-				? sourceLabel(fact).toLocaleLowerCase()
-				: null,
+		fact.revisions.length > 0 ? t`Corrected` : sourceLabel(fact),
 		company !== null ? t`${company} only` : null,
 		fact.status === "archived" ? t`archived, never sent` : fact.status === "active" ? null : t`not used in coaching`,
 	]
