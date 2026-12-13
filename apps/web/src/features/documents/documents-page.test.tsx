@@ -653,6 +653,27 @@ describe("Split", () => {
 		expect(screen.getAllByRole("row")).toHaveLength(101);
 	});
 
+	it("counts the room the rail gives back beside a full sidebar, unless the account keeps navigation expanded", () => {
+		// A 1100 px window: 772 px beside the 248 px sidebar, 956 px beside the rail Split brings.
+		room = 772;
+		// The shell sets --app-sidebar; happy-dom doesn't pass custom properties down, so the page reads it here.
+		const real = window.getComputedStyle.bind(window);
+		vi.spyOn(window, "getComputedStyle").mockImplementation(
+			(element) =>
+				new Proxy(real(element), {
+					get: (style, property) =>
+						property === "getPropertyValue"
+							? (name: string) => (name === "--app-sidebar" ? "248px" : style.getPropertyValue(name))
+							: Reflect.get(style, property, style),
+				}),
+		);
+		setup(null);
+		expect(screen.getByRole("radio", { name: "Split" })).toBeChecked();
+		localStorage.setItem("navigation:", "expanded");
+		reload();
+		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+	});
+
 	it("keeps an explicit Grid or Rows choice after a reload, and an address's view wins", () => {
 		setup(null);
 		fireEvent.click(screen.getByRole("radio", { name: "List" }));

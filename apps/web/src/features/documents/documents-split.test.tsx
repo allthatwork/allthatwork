@@ -242,7 +242,7 @@ it("keeps the selection, the open preview and the page of results for this tab a
 	expect(document.activeElement).toBe(row("Platform resume"));
 });
 
-it("comes back to a phone's open preview, and to the list when that document has gone", () => {
+it("comes back to a phone's open preview, and to the list on the next row when that document has gone", () => {
 	mocks.width = 390;
 	const first = mount();
 	fireEvent.click(row("Bloom letter"));
@@ -252,10 +252,19 @@ it("comes back to a phone's open preview, and to the list when that document has
 	expect(listPane().hidden).toBe(true);
 	second.unmount();
 
-	// Trashed from the editor: back on the list, nothing open.
+	// Trashed from the editor: back on the list, the row after it selected and focused.
 	mount({ documents: [NORTHSTAR, PLATFORM] });
-	expect(preview().title).toBeNull();
 	expect(listPane().hidden).toBe(false);
+	expect(row("Platform resume").getAttribute("aria-current")).toBe("true");
+	expect(document.activeElement).toBe(row("Platform resume"));
+});
+
+it("on wide screens, selects the row after a document trashed from its editor, not the first", () => {
+	const first = mount();
+	fireEvent.click(row("Bloom letter"));
+	first.unmount();
+	mount({ documents: [NORTHSTAR, PLATFORM] });
+	expect(preview().title).toBe("Platform resume");
 });
 
 it("writes nothing for an account that has signed out", () => {

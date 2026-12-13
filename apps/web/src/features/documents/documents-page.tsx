@@ -60,6 +60,7 @@ import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
 import { getAccountId } from "@/libs/auth/account-scope";
+import { readPreference } from "@/libs/device-preference";
 import { isImeComposing } from "@/libs/keyboard";
 import { orpc } from "@/libs/orpc/client";
 
@@ -121,12 +122,17 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	useLayoutEffect(() => {
 		const node = roomRef.current;
 		if (!node) return;
-		const measure = () => setRoomy(node.clientWidth >= SPLIT_MIN_WIDTH);
+		// Split itself narrows desktop navigation to the rail, unless the account keeps it expanded: count that room too.
+		const measure = () => {
+			const sidebar = Number.parseFloat(getComputedStyle(node).getPropertyValue("--app-sidebar")) || 0;
+			const expanded = readPreference(`navigation:${accountId}`) === "expanded";
+			setRoomy(node.clientWidth + (expanded ? 0 : Math.max(0, sidebar - RAIL_WIDTH)) >= SPLIT_MIN_WIDTH);
+		};
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(node);
 		return () => observer.disconnect();
-	}, []);
+	}, [accountId]);
 	// An explicit view in the address, else the last one picked on this device, else Split where both panes fit (Rows
 	// otherwise, as on phones).
 	const view = search.view ?? readStoredView() ?? (roomy ? "split" : "list");
@@ -801,6 +807,8 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	);
 }
 
+// The desktop navigation rail's width, as the app shell draws it.
+const RAIL_WIDTH = 64;
 // Longest stagger (150ms) plus the D2 entrance (200ms), with room to spare: then the intro classes come off.
 const INTRO_MS = 400;
 const GRID_CLASS = "mt-5 grid grid-cols-2 gap-x-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-6";

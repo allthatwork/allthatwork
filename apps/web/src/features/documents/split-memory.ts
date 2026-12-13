@@ -8,6 +8,8 @@ import { readPreference, writePreference } from "@/libs/device-preference";
  */
 export type DocumentsSplitMemory = {
 	key: string | null;
+	/** The rows shown (one page at most), so a selection that went while away gives way to the row after it. */
+	keys?: readonly string[] | undefined;
 	/** The document last opened in its editor from this tab, by id: an explicit destination, selected on return. */
 	opened?: string | null | undefined;
 	open: boolean;
@@ -58,6 +60,7 @@ export function readDocumentsSplit(accountId: string, filterKey: string): Docume
 	if (!value || value.filterKey !== filterKey) return null;
 	return {
 		key: typeof value.key === "string" ? value.key : null,
+		keys: Array.isArray(value.keys) ? value.keys.filter((key): key is string => typeof key === "string") : undefined,
 		opened: typeof value.opened === "string" ? value.opened : null,
 		open: value.open === true,
 		top: number(value.top),

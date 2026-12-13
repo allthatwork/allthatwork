@@ -65,7 +65,8 @@ export function DocumentsSplit({
 	const buttons = useRef(new Map<string, HTMLButtonElement>());
 
 	const keys = documents.map(documentKey);
-	const [seen, setSeen] = useState<readonly string[]>(keys);
+	// The rows as they were when this tab left, so a document trashed meanwhile (from its editor) gives way to the next.
+	const [seen, setSeen] = useState<readonly string[]>(() => remembered?.keys ?? keys);
 	if (current && seen.join() !== keys.join()) {
 		setSeen(keys);
 		if (selectedKey !== null && !keys.includes(selectedKey)) {
@@ -73,10 +74,6 @@ export function DocumentsSplit({
 			// A phone shows the next document only when it's tapped: back to the list.
 			if (wide !== true) setDetailOpen(false);
 		}
-	} else if (current && selectedKey !== null && !keys.includes(selectedKey) && !seen.includes(selectedKey)) {
-		// Kept from before but gone since (trashed from the editor): start from the top.
-		setSelectedKey(null);
-		setDetailOpen(false);
 	} else if (wide === true && selectedKey === null && keys[0]) setSelectedKey(keys[0]);
 
 	const record = useRef<() => void>(() => undefined);
@@ -84,6 +81,7 @@ export function DocumentsSplit({
 		record.current = () =>
 			writeDocumentsSplit(accountId, {
 				key: selectedKey,
+				keys,
 				opened: null,
 				open: detailOpen,
 				top: pageTop.current,
