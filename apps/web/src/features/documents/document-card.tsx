@@ -246,6 +246,32 @@ function ForNote({ document, className }: { document: DocumentSummary; className
 	);
 }
 
+/**
+ * What a card, a row and the Split preview share: renaming in place (asked for from the menu, or for a document just
+ * made) and the options menu's actions.
+ */
+function useDocumentItem(
+	document: DocumentSummary,
+	onTags: DocumentItemProps["onTags"],
+	onLink: DocumentItemProps["onLink"],
+) {
+	const openDocument = useOpenDocument();
+	const requestedRename = useNewDocumentsStore((state) => state.renameId === document.id);
+	const [localRenaming, setLocalRenaming] = useState(false);
+	const setRenaming = (value: boolean) => {
+		setLocalRenaming(value);
+		if (!value && requestedRename) useNewDocumentsStore.getState().requestRename(null);
+	};
+	const menuProps = {
+		document,
+		onOpen: () => openDocument(document),
+		onRename: () => setRenaming(true),
+		onTags: () => onTags(document),
+		onLink: () => onLink(document),
+	};
+	return { renaming: localRenaming || requestedRename, setRenaming, menuProps };
+}
+
 /** A card: the real first page, the name in full, "Resume · edited 16 minutes ago", then the status and the job. */
 export function DocumentCard({
 	document,
@@ -257,23 +283,13 @@ export function DocumentCard({
 	selecting = false,
 	disabled = false,
 }: DocumentItemProps) {
-	const openDocument = useOpenDocument();
 	const descriptionId = useId();
-	const requestedRename = useNewDocumentsStore((state) => state.renameId === document.id);
-	const [localRenaming, setLocalRenaming] = useState(false);
-	const renaming = localRenaming || requestedRename;
-	const setRenaming = (value: boolean) => {
-		setLocalRenaming(value);
-		if (!value && requestedRename) useNewDocumentsStore.getState().requestRename(null);
-	};
+	const item = useDocumentItem(document, onTags, onLink);
+	const { renaming, setRenaming } = item;
 	const isNew = useNewDocumentsStore((state) => state.ids.includes(document.id));
 	const meta = useDocumentMeta(document);
 	const menuProps = {
-		document,
-		onOpen: () => openDocument(document),
-		onRename: () => setRenaming(true),
-		onTags: () => onTags(document),
-		onLink: () => onLink(document),
+		...item.menuProps,
 		onSelect: onSelectedChange && !selected ? () => onSelectedChange(true) : undefined,
 	};
 	const longPress = useLongPressSelect(onSelectedChange);
@@ -381,22 +397,8 @@ export function DocumentRow({
 	disabled = false,
 }: DocumentItemProps) {
 	const { i18n } = useLingui();
-	const openDocument = useOpenDocument();
-	const requestedRename = useNewDocumentsStore((state) => state.renameId === document.id);
-	const [localRenaming, setLocalRenaming] = useState(false);
-	const renaming = localRenaming || requestedRename;
-	const setRenaming = (value: boolean) => {
-		setLocalRenaming(value);
-		if (!value && requestedRename) useNewDocumentsStore.getState().requestRename(null);
-	};
+	const { renaming, setRenaming, menuProps } = useDocumentItem(document, onTags, onLink);
 	const isNew = useNewDocumentsStore((state) => state.ids.includes(document.id));
-	const menuProps = {
-		document,
-		onOpen: () => openDocument(document),
-		onRename: () => setRenaming(true),
-		onTags: () => onTags(document),
-		onLink: () => onLink(document),
-	};
 	const longPress = useLongPressSelect(onSelectedChange);
 	// A column value starts its cell: "Yesterday", "Tuesday".
 	const edited = formatEdited(document.editedAt, i18n.locale);
@@ -617,22 +619,8 @@ type DocumentDetailProps = Pick<DocumentItemProps, "document" | "onTags" | "onLi
  * works.
  */
 export function DocumentDetail({ document, onTags, onLink, loading = false }: DocumentDetailProps) {
-	const openDocument = useOpenDocument();
 	const descriptionId = useId();
-	const requestedRename = useNewDocumentsStore((state) => state.renameId === document.id);
-	const [localRenaming, setLocalRenaming] = useState(false);
-	const renaming = localRenaming || requestedRename;
-	const setRenaming = (value: boolean) => {
-		setLocalRenaming(value);
-		if (!value && requestedRename) useNewDocumentsStore.getState().requestRename(null);
-	};
-	const menuProps = {
-		document,
-		onOpen: () => openDocument(document),
-		onRename: () => setRenaming(true),
-		onTags: () => onTags(document),
-		onLink: () => onLink(document),
-	};
+	const { renaming, setRenaming, menuProps } = useDocumentItem(document, onTags, onLink);
 	const unavailable = (retry: () => void) => (
 		<div className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-sunken p-6 text-center">
 			<p className="text-sm text-ink-2">

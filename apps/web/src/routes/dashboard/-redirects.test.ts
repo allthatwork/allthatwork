@@ -35,7 +35,12 @@ type RouteOptions = {
 };
 
 /** Where the route sends an address: the redirect it throws from `beforeLoad`, or null when it renders. */
-async function destination(route: keyof typeof routes, { search = {}, hash = "" }: Address = {}, accountId?: string) {
+async function destination(
+	route: keyof typeof routes,
+	{ search = {}, hash = "" }: Address = {},
+	accountId?: string,
+	cause: "enter" | "stay" = "enter",
+) {
 	const { options } = (await routes[route]()).Route as unknown as { options: RouteOptions };
 	const validated =
 		typeof options.validateSearch === "function"
@@ -46,6 +51,7 @@ async function destination(route: keyof typeof routes, { search = {}, hash = "" 
 			search: validated,
 			location: { hash },
 			context: accountId ? { session: { user: { id: accountId } } } : {},
+			cause,
 		} as never);
 	} catch (thrown) {
 		if (!isRedirect(thrown)) throw thrown;
@@ -149,6 +155,8 @@ it("gives Documents without filters back the filters Split last showed in this t
 	});
 	expect(await destination("documents", { search: { q: "Bloom" } }, "account-1")).toBeNull();
 	expect(await destination("documents", { search: { view: "grid" } }, "account-1")).toBeNull();
+	// Clearing the filters on Documents itself stays cleared.
+	expect(await destination("documents", {}, "account-1", "stay")).toBeNull();
 	// Another account, or Split showing everything, has nothing to restore.
 	expect(await destination("documents", {}, "account-2")).toBeNull();
 	splitTab.set("account-1", { ...documents });
