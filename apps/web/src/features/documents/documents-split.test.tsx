@@ -1,16 +1,21 @@
 import type { DocumentSummary } from "./filter";
 // @vitest-environment happy-dom
 import type { ComponentProps } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRef } from "react";
 import { DocumentsSplit } from "./documents-split";
-import { noteDocumentOpened, readDocumentsSplit } from "./split-memory";
+import { noteDocumentOpened, readDocumentsSplit, rememberedDocumentsSearch } from "./split-memory";
 
-const mocks = vi.hoisted(() => ({ width: 1200, account: "account-1" as string | null, retry: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+	width: 1200,
+	account: "account-1" as string | null,
+	retry: vi.fn(),
+	rename: vi.fn(),
+}));
 vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, to, params, ...props }: ComponentProps<"a"> & { to: string; params: Record<string, string> }) => (
@@ -32,7 +37,18 @@ vi.mock("@/libs/orpc/client", () => ({
 		},
 	},
 }));
-vi.mock("./document-actions", () => ({ DocumentMenuContent: () => null, useDocumentActions: () => ({}) }));
+// The options menu as it is while open: its items, inside role="menu".
+vi.mock("./document-actions", () => ({
+	DocumentMenuContent: ({ onRename }: { onRename: () => void }) => (
+		<div role="menu">
+			<button type="button" onClick={onRename}>
+				Rename
+			</button>
+		</div>
+	),
+	useDocumentActions: () => ({ rename: mocks.rename }),
+}));
+vi.mock("@/libs/error-message", () => ({ toastError: vi.fn() }));
 vi.mock("./document-status", () => ({ DocumentStatusBadge: () => null, useDocumentSentAt: () => null }));
 // The page itself is the thumbnail renderer's (tested beside it): here, whose page it is.
 vi.mock("./resume-thumbnail", () => ({
@@ -64,6 +80,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 	sessionStorage.clear();
+	localStorage.clear();
 });
 
 const doc = (type: "resume" | "letter", id: string, name: string, company?: string): DocumentSummary =>
@@ -122,10 +139,11 @@ function mount(props: Partial<ComponentProps<typeof DocumentsSplit>> = {}) {
 const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 /** What the preview shows: its title, the page it draws and where Open editor goes. */
 const preview = () => ({
-	title: document.querySelector("[data-detail-heading]")?.textContent ?? null,
-	page: document.querySelector<HTMLElement>("[data-page]")?.dataset.page ?? null,
+	title: document.querySelector("[data-split-detail]:not([hidden]) [data-detail-heading]")?.textContent ?? null,
+	page: document.querySelector<HTMLElement>("[data-split-detail]:not([hidden]) [data-page]")?.dataset.page ?? null,
 	editor: screen.queryByRole("link", { name: "Open editor" })?.getAttribute("href") ?? null,
-	loading: document.querySelector("figure [data-slot='skeleton']") !== null,
+	loading: document.querySelector("[aria-busy='true'] [data-slot='skeleton']") !== null,
+	options: screen.queryByRole("button", { name: /^Options for/ }) !== null,
 });
 const listPane = () => document.querySelector<HTMLElement>('section[aria-label="Documents"]') as HTMLElement;
 const kept = () => JSON.parse(sessionStorage.getItem("documents-split:account-1") ?? "null");
@@ -184,9 +202,9 @@ it("moves to the next row when the selected one goes, else the previous, and sta
 	update({ documents: [NORTHSTAR] });
 	expect(preview().title).toBe("Northstar resume");
 
-	// While the next answer loads, the page waits instead of showing what was there.
+	// While the next answer loads, nothing of the old document shows: no name, page, Open editor or options.
 	update({ documents: [NORTHSTAR], current: false });
-	expect(preview()).toMatchObject({ page: null, loading: true });
+	expect(preview()).toMatchObject({ title: null, page: null, editor: null, options: false, loading: true });
 });
 
 it("on a phone, opens a preview only when tapped, and Back returns to the list with focus on its row", () => {
@@ -289,4 +307,47 @@ it("offers Try again when a page can't be drawn, with Open editor still there", 
 	fireEvent.click(row("Bloom letter"));
 	expect(screen.queryByText("Preview unavailable")).toBeNull();
 	expect(preview().page).toBe("l1");
+});
+
+it("brings Split back to an address without one when the device has another view saved, and leaves that view saved", () => {
+	const view = mount({ filterKey: '["resume","North",[],false,"edited"]' });
+	view.unmount();
+	expect(rememberedDocumentsSearch("account-1")).toMatchObject({ type: "resume", q: "North", view: undefined });
+	localStorage.setItem("documents-view", "grid");
+	expect(rememberedDocumentsSearch("account-1")).toMatchObject({ type: "resume", q: "North", view: "split" });
+	expect(localStorage.getItem("documents-view")).toBe("grid");
+	expect(rememberedDocumentsSearch("account-2")).toBeNull();
+});
+
+it("on a phone, Esc on the options button whose menu just closed goes back to the list; Esc inside the menu doesn't", () => {
+	mocks.width = 390;
+	mount();
+	fireEvent.click(row("Bloom letter"));
+	// Inside the open menu, Esc is the menu's.
+	fireEvent.keyDown(screen.getByRole("button", { name: "Rename" }), { key: "Escape" });
+	expect(listPane().hidden).toBe(true);
+	// Back on its button, even when the button has had the key first, Esc leaves the preview.
+	const options = screen.getByRole("button", { name: "Options for Bloom letter" });
+	options.addEventListener("keydown", (event) => event.preventDefault());
+	fireEvent.keyDown(options, { key: "Escape" });
+	expect(listPane().hidden).toBe(false);
+	expect(document.activeElement).toBe(row("Bloom letter"));
+});
+
+it("keeps a typed name the server refused when another row is chosen, and shows it on the way back", async () => {
+	mocks.rename.mockRejectedValue(new Error("That name is taken"));
+	mount();
+	fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+	const field = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+	fireEvent.input(field, { target: { value: "Northstar staff resume" } });
+	// Choosing another row moves focus first: the rename is tried, and refused.
+	fireEvent.blur(field);
+	await waitFor(() => expect(mocks.rename).toHaveBeenCalledOnce());
+	fireEvent.click(row("Bloom letter"));
+	expect(preview().title).toBe("Bloom letter");
+	fireEvent.click(row("Northstar resume"));
+	const back = screen
+		.getAllByRole("textbox", { name: "Name" })
+		.find((input) => !input.closest("[hidden]")) as HTMLInputElement;
+	expect(back.value).toBe("Northstar staff resume");
 });

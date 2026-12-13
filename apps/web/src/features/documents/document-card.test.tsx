@@ -1,11 +1,11 @@
 import type { DocumentSummary } from "./filter";
 // @vitest-environment happy-dom
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { DocumentCard } from "./document-card";
+import { DocumentCard, DocumentDetail } from "./document-card";
 
 const letters = vi.hoisted(() => ({ load: vi.fn() }));
 const viewing = vi.hoisted(() => ({ inView: true }));
@@ -115,4 +115,26 @@ it("fetches a new preview after the letter's content edit", async () => {
 
 	await waitFor(() => expect(description()).toBe("Northwind Labs. Second version."));
 	await waitFor(() => expect(letters.load).toHaveBeenCalledTimes(2));
+});
+
+it("in the Split preview, leaves saying a page can't be drawn to the page itself", async () => {
+	letters.load.mockRejectedValue(new Error("letter text failed"));
+	viewing.inView = true;
+	i18n.load("en", {});
+	i18n.activate("en");
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	render(
+		<QueryClientProvider client={client}>
+			<I18nProvider i18n={i18n}>
+				<DocumentDetail document={letter(new Date("2026-10-19T00:00:00.000Z"))} onTags={() => {}} onLink={() => {}} />
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
+	await waitFor(() => expect(letters.load).toHaveBeenCalled());
+	// Let the failed fetch settle before reading what the figure says.
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
+	const figure = screen.getByRole("figure", { name: "Untitled letter" });
+	expect(document.getElementById(figure.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Northwind Labs.");
 });

@@ -616,15 +616,17 @@ it.each(["list", "grid"] as const)(
 );
 
 describe("Split", () => {
+	let room = 1200;
 	const shownPage = () => document.querySelector<HTMLElement>("[data-page]")?.dataset.page ?? null;
 	const reload = () => {
 		cleanup();
 		return setup(null);
 	};
 	beforeEach(() => {
+		room = 1200;
 		requests.load.mockReset().mockResolvedValue(page(0));
 		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
-			return this.dataset.design === "split" ? 1200 : 0;
+			return this.dataset.design === "split" || this.hasAttribute("data-split-room") ? room : 0;
 		});
 	});
 	afterEach(() => {
@@ -642,6 +644,13 @@ describe("Split", () => {
 		reload();
 		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
 		expect(shownPage()).toBeNull();
+	});
+
+	it("defaults to Rows where both panes don't fit, such as a tablet's 672 px", () => {
+		room = 672;
+		setup(null);
+		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+		expect(screen.getAllByRole("row")).toHaveLength(101);
 	});
 
 	it("keeps an explicit Grid or Rows choice after a reload, and an address's view wins", () => {
@@ -662,6 +671,7 @@ describe("Split", () => {
 	});
 
 	it("keeps Rows as a phone's default and offers Split in its view sheet", async () => {
+		room = 358;
 		vi.stubGlobal("matchMedia", (query: string) => ({
 			matches: false,
 			media: query,
@@ -709,7 +719,7 @@ describe("Split", () => {
 
 it("forgets Split's place in this tab once another view is chosen", () => {
 	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
-		return this.dataset.design === "split" ? 1200 : 0;
+		return this.dataset.design === "split" || this.hasAttribute("data-split-room") ? 1200 : 0;
 	});
 	setup(null);
 	fireEvent.click(screen.getByRole("button", { name: "Document 3" }));

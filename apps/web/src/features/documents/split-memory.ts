@@ -1,4 +1,4 @@
-import type { DocumentsSearch } from "./documents-page";
+import type { DocumentsSearch, DocumentsView } from "./documents-page";
 import { readPreference, writePreference } from "@/libs/device-preference";
 
 /**
@@ -19,6 +19,25 @@ export type DocumentsSplitMemory = {
 };
 
 const tabKey = (accountId: string) => `documents-split:${accountId}`;
+const VIEW_KEY = "documents-view";
+
+/** The last view picked on this device; storage can be unavailable, and then it's the default. */
+export function readStoredView(): DocumentsView | null {
+	try {
+		const stored = window.localStorage.getItem(VIEW_KEY);
+		return stored === "list" || stored === "grid" || stored === "split" ? stored : null;
+	} catch {
+		return null;
+	}
+}
+
+export function storeView(view: DocumentsView) {
+	try {
+		window.localStorage.setItem(VIEW_KEY, view);
+	} catch {
+		// A convenience only.
+	}
+}
 const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0);
 
 function read(accountId: string): Partial<Record<keyof DocumentsSplitMemory, unknown>> | null {
@@ -64,15 +83,18 @@ export function noteDocumentOpened(accountId: string | null, id: string) {
 }
 
 /**
- * The filters Split last showed in this tab, for an address that carries none (the editor's Back to documents, the
- * sidebar). Unchecked: the route validates them.
+ * Where an address that carries nothing (the editor's Back to documents, the sidebar) goes back to when this tab last
+ * showed Split: its filters, and Split itself when this device would otherwise open another view (a saved Grid or Rows,
+ * which stays saved). Null when there is nothing to add. Unchecked: the route validates it.
  */
-export function rememberedDocumentsFilters(accountId: string): Partial<DocumentsSearch> | null {
+export function rememberedDocumentsSearch(accountId: string): Partial<DocumentsSearch> | null {
 	try {
 		const filterKey = read(accountId)?.filterKey;
 		if (typeof filterKey !== "string") return null;
 		const [type, q, tags, isPublic, sort] = JSON.parse(filterKey) as unknown[];
-		return { type, q, tags, public: isPublic, sort } as Partial<DocumentsSearch>;
+		const stored = readStoredView();
+		const view = stored === "grid" || stored === "list" ? ("split" as const) : undefined;
+		return { type, q, tags, public: isPublic, sort, view } as Partial<DocumentsSearch>;
 	} catch {
 		return null;
 	}

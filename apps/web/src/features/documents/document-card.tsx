@@ -143,16 +143,22 @@ function LetterThumbnail({
 	const lines = letter.data ? letterBodyLines(letter.data.content) : [];
 	const empty = letter.isSuccess && !greeting && lines.length === 0;
 	const preview = [greeting, lines[0]].filter(Boolean).join(" ");
-	const status = letter.isError ? t`Preview unavailable` : empty ? t`Empty letter` : "";
+	// In the Split preview the page says when it can't be drawn (and offers Try again); the words here only describe it.
+	const status = letter.isError && !unavailable ? t`Preview unavailable` : empty ? t`Empty letter` : "";
 	const description = [recipient ? `${recipient}.` : "", preview, status].filter(Boolean).join(" ");
 
 	return (
 		<>
 			{/* Hidden from screen readers as a card's page; the preview's Try again stays reachable. */}
-			<div ref={containerRef} aria-hidden={unavailable ? undefined : true} className="size-full">
+			<div
+				ref={containerRef}
+				aria-hidden={unavailable ? undefined : true}
+				className={unavailable ? "w-full" : "size-full"}
+			>
 				<ResumeThumbnail
 					resume={document}
 					unavailable={unavailable}
+					natural={Boolean(unavailable)}
 					renderPdf={async (queryClient) => {
 						const { createLetterFile } = await import("@/features/letters/export");
 						return createLetterFile(await queryClient.fetchQuery(letterQuery), "pdf");
@@ -609,14 +615,14 @@ export function DocumentSplitRow({
 }
 
 type DocumentDetailProps = Pick<DocumentItemProps, "document" | "onTags" | "onLink"> & {
-	/** The rows are still loading: the page waits, so nothing from before shows. */
+	/** The rows are still loading: nothing of this document shows (its name, actions or page) until they answer. */
 	loading?: boolean | undefined;
 };
 
 /**
  * The Split preview: the name, Open editor and the options, above the document's first page as its template draws it,
- * white in both themes. Only this page is rendered at reading size; a failure offers Try again, and Open editor still
- * works.
+ * white in both themes and in the page's own proportions (A4 or US Letter). Only this page is rendered at reading size;
+ * a failure offers Try again, and Open editor still works.
  */
 export function DocumentDetail({ document, onTags, onLink, loading = false }: DocumentDetailProps) {
 	const descriptionId = useId();
@@ -631,14 +637,19 @@ export function DocumentDetail({ document, onTags, onLink, loading = false }: Do
 			</Button>
 		</div>
 	);
+	const paper =
+		"relative mx-auto w-full max-w-[560px] overflow-hidden rounded-paper bg-paper shadow-[var(--shadow-1),0_0_0_1px_var(--line)]";
 
 	return (
 		<div className="grid content-start gap-5 px-5 pt-5 pb-8 sm:px-8 sm:pt-7">
-			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+			<div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
 				{renaming ? (
+					// A name being typed stays, loading or not.
 					<div className="min-w-0 flex-1">
 						<RenameInput document={document} onDone={() => setRenaming(false)} />
 					</div>
+				) : loading ? (
+					<Skeleton className="h-8 w-1/2" />
 				) : (
 					<h2
 						tabIndex={-1}
@@ -649,32 +660,38 @@ export function DocumentDetail({ document, onTags, onLink, loading = false }: Do
 						{document.name}
 					</h2>
 				)}
-				<span className="flex items-center gap-1">
-					<OpenLink document={document} className={buttonVariants()}>
-						<Trans>Open editor</Trans>
-					</OpenLink>
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={<IconButton icon="dots-three" label={t`Options for ${document.name}`} className="text-ink-2" />}
-						/>
-						<DocumentMenuContent {...menuProps} />
-					</DropdownMenu>
-				</span>
-			</div>
-			<figure
-				aria-label={document.name}
-				aria-describedby={document.type === "letter" ? descriptionId : undefined}
-				data-design="paper"
-				className="relative mx-auto aspect-page w-full max-w-[560px] overflow-hidden rounded-paper bg-paper shadow-[var(--shadow-1),0_0_0_1px_var(--line)]"
-			>
-				{loading ? (
-					<Skeleton className="absolute inset-0 rounded-none" />
-				) : document.type === "resume" ? (
-					<ResumeThumbnail resume={document} unavailable={unavailable} />
-				) : (
-					<LetterThumbnail document={document} descriptionId={descriptionId} unavailable={unavailable} />
+				{!loading && (
+					<span className="flex items-center gap-1">
+						<OpenLink document={document} className={buttonVariants()}>
+							<Trans>Open editor</Trans>
+						</OpenLink>
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								render={<IconButton icon="dots-three" label={t`Options for ${document.name}`} className="text-ink-2" />}
+							/>
+							<DocumentMenuContent {...menuProps} />
+						</DropdownMenu>
+					</span>
 				)}
-			</figure>
+			</div>
+			{loading ? (
+				<div aria-busy="true" className={cn(paper, "aspect-page")}>
+					<Skeleton className="absolute inset-0 rounded-none" />
+				</div>
+			) : (
+				<figure
+					aria-label={document.name}
+					aria-describedby={document.type === "letter" ? descriptionId : undefined}
+					data-design="paper"
+					className={paper}
+				>
+					{document.type === "resume" ? (
+						<ResumeThumbnail resume={document} unavailable={unavailable} natural />
+					) : (
+						<LetterThumbnail document={document} descriptionId={descriptionId} unavailable={unavailable} />
+					)}
+				</figure>
+			)}
 		</div>
 	);
 }

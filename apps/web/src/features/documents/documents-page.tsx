@@ -7,7 +7,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useDebounceValue } from "usehooks-ts";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
@@ -40,7 +40,7 @@ import { useDocumentHistory } from "./library-session";
 import { useNewDocumentsStore } from "./new-documents";
 import { PageNavigation } from "./page-navigation";
 import { useDocumentRemovalMotion } from "./removal-motion";
-import { readDocumentsSplit, writeDocumentsSplit } from "./split-memory";
+import { readDocumentsSplit, readStoredView, storeView, writeDocumentsSplit } from "./split-memory";
 import { IMPORT_ACCEPT, useStartDocument } from "./use-start-document";
 import {
 	DataTable,
@@ -52,6 +52,7 @@ import {
 import { Chip, FilterBar, FilterField } from "@/components/calm/filter-bar";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SelectionBar } from "@/components/calm/selection-bar";
+import { SPLIT_MIN_WIDTH } from "@/components/calm/split-frame";
 import { useMarkSplitScreen } from "@/components/layout/navigation";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useDialogStore } from "@/dialogs/store";
@@ -114,8 +115,21 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	const [query, setQuery] = useDebounceValue(searchText, 300);
 	const filterKey = JSON.stringify([search.type, searchText, search.tags, search.public ?? false, search.sort]);
 	const phone = useBreakpoint() === "mobile";
-	// An explicit view in the address, else the last one picked on this device, else Split (a list on phones).
-	const view = search.view ?? readStoredView() ?? (phone ? "list" : "split");
+	// Whether the page has room for both of Split's panes: then Split is the default.
+	const roomRef = useRef<HTMLDivElement>(null);
+	const [roomy, setRoomy] = useState(!phone);
+	useLayoutEffect(() => {
+		const node = roomRef.current;
+		if (!node) return;
+		const measure = () => setRoomy(node.clientWidth >= SPLIT_MIN_WIDTH);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, []);
+	// An explicit view in the address, else the last one picked on this device, else Split where both panes fit (Rows
+	// otherwise, as on phones).
+	const view = search.view ?? readStoredView() ?? (roomy ? "split" : "list");
 	// Split comes back from the editor on the page of results it left.
 	const [page, setPage] = useState(() => ({
 		filterKey,
@@ -361,6 +375,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		<Page>
 			{/* The grid's cards and the table end the page themselves; the margin keeps the selection bar's anchor at the window's edge. */}
 			<PageBody className="mb-12 max-w-none pb-0">
+				<div ref={roomRef} aria-hidden="true" data-split-room />
 				<RootHeader
 					title={<Trans>Documents</Trans>}
 					actions={
@@ -786,28 +801,9 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	);
 }
 
-const VIEW_KEY = "documents-view";
 // Longest stagger (150ms) plus the D2 entrance (200ms), with room to spare: then the intro classes come off.
 const INTRO_MS = 400;
 const GRID_CLASS = "mt-5 grid grid-cols-2 gap-x-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-6";
-
-// The last view picked on this device; storage can be unavailable, and then it's the default.
-function readStoredView(): DocumentsView | null {
-	try {
-		const stored = window.localStorage.getItem(VIEW_KEY);
-		return stored === "list" || stored === "grid" || stored === "split" ? stored : null;
-	} catch {
-		return null;
-	}
-}
-
-function storeView(view: DocumentsView) {
-	try {
-		window.localStorage.setItem(VIEW_KEY, view);
-	} catch {
-		// A convenience only.
-	}
-}
 
 type FirstRunProps = {
 	onFile: (file: File) => void;

@@ -12,7 +12,7 @@ vi.mock("@/components/layout/phone-header-actions", () => ({ PhoneHeaderActions:
 // The filters Split last showed in this tab, per account.
 const splitTab = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 vi.mock("@/features/documents/split-memory", () => ({
-	rememberedDocumentsFilters: (accountId: string) => splitTab.get(accountId) ?? null,
+	rememberedDocumentsSearch: (accountId: string) => splitTab.get(accountId) ?? null,
 }));
 
 const routes = {
@@ -161,4 +161,11 @@ it("gives Documents without filters back the filters Split last showed in this t
 	expect(await destination("documents", {}, "account-2")).toBeNull();
 	splitTab.set("account-1", { ...documents });
 	expect(await destination("documents", {}, "account-1")).toBeNull();
+	// Split opened from the address while Grid is saved on the device: Split comes back, Grid stays saved.
+	splitTab.set("account-1", { ...documents, view: "split" });
+	expect(await destination("documents", {}, "account-1")).toEqual({
+		to: "/dashboard/documents",
+		replace: true,
+		search: { ...documents, view: "split" },
+	});
 });

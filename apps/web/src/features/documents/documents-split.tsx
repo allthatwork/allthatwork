@@ -14,6 +14,9 @@ import { nextSelection } from "@/features/applications/components/split-list";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
 import { getAccountId } from "@/libs/auth/account-scope";
 
+/** Where an Esc belongs to something open inside the preview, not to the preview. */
+const POPUP = '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]';
+
 type DocumentsSplitProps = {
 	accountId: string;
 	/** The documents the filters show, in the library's order. */
@@ -52,6 +55,7 @@ export function DocumentsSplit({
 	const [detailOpen, setDetailOpen] = useState(remembered?.open ?? false);
 	// Unknown until the frame has measured itself: nothing is selected for the reader before then.
 	const [wide, setWide] = useState<boolean | null>(null);
+	const [touched, setTouched] = useState<readonly string[]>([]);
 	const pageTop = useRef(remembered?.top ?? 0);
 	const listRef = useRef<HTMLElement>(null);
 	const listTop = useRef(remembered?.listTop ?? 0);
@@ -121,7 +125,8 @@ export function DocumentsSplit({
 	}, [wide, detailOpen]);
 
 	const row = (key: string | null) => (key ? buttons.current.get(key) : undefined);
-	const heading = () => containerRef.current?.querySelector<HTMLElement>("[data-detail-heading]");
+	const heading = () =>
+		containerRef.current?.querySelector<HTMLElement>("[data-split-detail]:not([hidden]) [data-detail-heading]");
 
 	// Once the frame knows its width, on coming back: the list where it was left, with the selected row in view and
 	// focused, so the keyboard carries on from it.
@@ -178,15 +183,22 @@ export function DocumentsSplit({
 		row(documentKey(next))?.focus();
 		pick(next, "step");
 	};
-	// Esc leaves the preview for the list, once whatever is open inside it (a menu, a dialog, a rename) has had it.
+	// Esc leaves the preview for the list, once whatever is open inside it (a menu, a dialog, a rename) has had it; Esc on
+	// a control whose menu has just closed (its own button) leaves too.
 	const onDetailKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		if (event.key !== "Escape" || event.defaultPrevented || isEditableElementFocused()) return;
+		if (event.key !== "Escape" || isEditableElementFocused()) return;
+		if (event.target instanceof Element && event.target.closest(POPUP)) return;
 		event.preventDefault();
 		if (wide === false) setDetailOpen(false);
 		else row(selectedKey)?.focus();
 	};
 
 	const selected = documents.find((document) => documentKey(document) === selectedKey);
+	// A preview typed into (a rename the server refused) stays mounted, hidden, after moving on: no typed name is lost.
+	const byKey = new Map(documents.map((document) => [documentKey(document), document]));
+	const panels = [...touched.filter((key) => key !== selectedKey), ...(selectedKey ? [selectedKey] : [])].filter(
+		(key) => byKey.has(key),
+	);
 
 	return (
 		<div ref={containerRef} className="mt-3 flex min-w-0 flex-col">
@@ -234,16 +246,24 @@ export function DocumentsSplit({
 								<Trans>Documents</Trans>
 							</Button>
 						)}
-						{selected ? (
+						{panels.map((key) => (
 							// One preview per document: another one starts empty, never with the last one's page.
-							<DocumentDetail
-								key={selectedKey}
-								document={selected}
-								loading={!current}
-								onTags={onTags}
-								onLink={onLink}
-							/>
-						) : (
+							// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- notes typing in the rename field inside, it handles no input itself
+							<div
+								key={key}
+								data-split-detail
+								hidden={key !== selectedKey}
+								onInput={() => setTouched((current) => (current.includes(key) ? current : [...current, key]))}
+							>
+								<DocumentDetail
+									document={byKey.get(key) as DocumentSummary}
+									loading={!current && key === selectedKey}
+									onTags={onTags}
+									onLink={onLink}
+								/>
+							</div>
+						))}
+						{!selected && (
 							<p className="grid min-h-60 place-items-center p-8 text-sm text-ink-3">
 								<Trans>Select a document</Trans>
 							</p>

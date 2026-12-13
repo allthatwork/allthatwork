@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 const resume = (id: string) => ({ id, updatedAt: new Date("2026-12-01T00:00:00.000Z") });
-const page = (name: string) => document.querySelector(`[style*="blob:${name}"]`);
+const page = (name: string) => document.querySelector(`[style*="blob:${name}"], img[src="blob:${name}"]`);
 
 function renderThumbnail(id: string, renderPdf: () => Promise<Blob>) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -100,16 +100,37 @@ it("starts a switched preview empty: the previous document's page never shows wh
 	await waitFor(() => expect(page("B")).not.toBeNull());
 });
 
-it("ignores a late result for the previous document", async () => {
+it("ignores a late result for the previous document, even once its render has started", async () => {
 	const lateA = deferred();
-	const view = renderThumbnail("a", () => lateA.promise);
+	const renderA = vi.fn(() => lateA.promise);
+	const view = renderThumbnail("a", renderA);
+	// A's render is under way before the switch.
+	await waitFor(() => expect(renderA).toHaveBeenCalledOnce());
 	const slowB = deferred();
 	view.update("b", () => slowB.promise);
 
 	await act(async () => lateA.resolve(pdf("A")));
 	expect(page("A")).toBeNull();
+	expect(document.querySelector("[data-slot='skeleton']")).not.toBeNull();
 
 	await act(async () => slowB.resolve(pdf("B")));
 	await waitFor(() => expect(page("B")).not.toBeNull());
 	expect(page("A")).toBeNull();
+});
+
+it("draws the preview page in its own proportions, in an A4 box only until it's drawn", async () => {
+	const later = deferred();
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const { container } = render(
+		<QueryClientProvider client={client}>
+			<ResumeThumbnail resume={resume("letter-size")} renderPdf={() => later.promise} natural />
+		</QueryClientProvider>,
+	);
+	const box = container.firstElementChild as HTMLElement;
+	await waitFor(() => expect(box.className).toContain("aspect-page"));
+	await act(async () => later.resolve(pdf("L")));
+	await waitFor(() => expect(container.querySelector("img")?.getAttribute("src")).toBe("blob:L"));
+	// The image sets the height: no fixed page box around it.
+	expect(box.className).not.toContain("aspect-page");
+	expect(box.className).not.toContain("size-full");
 });

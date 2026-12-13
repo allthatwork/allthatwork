@@ -5,7 +5,7 @@ import { createFileRoute, redirect, stripSearchParams } from "@tanstack/react-ro
 import { useEffect, useEffectEvent, useRef } from "react";
 import { documentsSearchDefaults, documentsSearchSchema } from "./-documents-search";
 import { DocumentsPage } from "@/features/documents/documents-page";
-import { rememberedDocumentsFilters } from "@/features/documents/split-memory";
+import { rememberedDocumentsSearch } from "@/features/documents/split-memory";
 import { useStartDocument } from "@/features/documents/use-start-document";
 import { getPageTitle } from "@/libs/seo";
 
@@ -17,11 +17,11 @@ export const Route = createFileRoute("/dashboard/documents")({
 		if (search.letter) {
 			throw redirect({ to: "/builder/letter/$coverLetterId", params: { coverLetterId: search.letter }, replace: true });
 		}
-		// Arriving with no filters (the editor's Back to documents, the sidebar) gets back the filters Split last showed in
-		// this tab; an address with its own wins. Clearing them on the page itself stays cleared.
+		// Arriving with nothing in the address (the editor's Back to documents, the sidebar) goes back to the Split this tab
+		// last showed, with its filters; an address with its own wins. Clearing them on the page itself stays cleared.
 		const accountId = context.session?.user.id;
 		const plain = cause === "enter" && accountId && JSON.stringify(search) === JSON.stringify(documentsSearchDefaults);
-		const remembered = plain ? documentsSearchSchema.parse(rememberedDocumentsFilters(accountId) ?? {}) : null;
+		const remembered = plain ? documentsSearchSchema.parse(rememberedDocumentsSearch(accountId) ?? {}) : null;
 		if (remembered && JSON.stringify(remembered) !== JSON.stringify(documentsSearchDefaults)) {
 			throw redirect({ to: "/dashboard/documents", search: remembered, replace: true });
 		}
