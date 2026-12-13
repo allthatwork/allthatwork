@@ -719,3 +719,13 @@ it("forgets Split's place in this tab once another view is chosen", () => {
 	vi.restoreAllMocks();
 	localStorage.clear();
 });
+
+it("marks Documents as a Split screen only while Split shows, so desktop navigation starts as the rail", async () => {
+	const { useSplitScreen } = await import("@/components/layout/navigation");
+	setup("split");
+	expect(useSplitScreen.getState().active).toBe(true);
+	fireEvent.click(screen.getByRole("radio", { name: "Grid" }));
+	expect(useSplitScreen.getState().active).toBe(false);
+	localStorage.clear();
+	sessionStorage.clear();
+});

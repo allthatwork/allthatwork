@@ -8,6 +8,8 @@ import { readPreference, writePreference } from "@/libs/device-preference";
  */
 export type DocumentsSplitMemory = {
 	key: string | null;
+	/** The document last opened in its editor from this tab, by id: an explicit destination, selected on return. */
+	opened?: string | null | undefined;
 	open: boolean;
 	top: number;
 	listTop: number;
@@ -37,12 +39,28 @@ export function readDocumentsSplit(accountId: string, filterKey: string): Docume
 	if (!value || value.filterKey !== filterKey) return null;
 	return {
 		key: typeof value.key === "string" ? value.key : null,
+		opened: typeof value.opened === "string" ? value.opened : null,
 		open: value.open === true,
 		top: number(value.top),
 		listTop: number(value.listTop),
 		filterKey,
 		offset: number(value.offset),
 	};
+}
+
+/**
+ * An editor opened a document in this tab (from Split, a search, or one just made): Split selects it on return. Another
+ * document than the selected one comes back to the list, not its preview.
+ */
+export function noteDocumentOpened(accountId: string | null, id: string) {
+	const value = accountId ? read(accountId) : null;
+	if (!accountId || !value) return;
+	const same = typeof value.key === "string" && value.key.endsWith(`:${id}`);
+	writePreference(
+		tabKey(accountId),
+		JSON.stringify({ ...value, opened: id, open: same && value.open === true }),
+		"sessionStorage",
+	);
 }
 
 /**

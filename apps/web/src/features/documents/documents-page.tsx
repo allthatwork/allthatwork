@@ -52,6 +52,7 @@ import {
 import { Chip, FilterBar, FilterField } from "@/components/calm/filter-bar";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SelectionBar } from "@/components/calm/selection-bar";
+import { useMarkSplitScreen } from "@/components/layout/navigation";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useDialogStore } from "@/dialogs/store";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
@@ -165,6 +166,8 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		const timeout = setTimeout(() => setIntro(false), INTRO_MS);
 		return () => clearTimeout(timeout);
 	}, [isPending]);
+	// Desktop navigation starts as the rail beside a Split, as on Applications.
+	useMarkSplitScreen(view === "split");
 	// Split's place in this tab is for coming back to Split; another view forgets it (after Split's own last write).
 	useEffect(() => {
 		if (view !== "split") writeDocumentsSplit(accountId, null);

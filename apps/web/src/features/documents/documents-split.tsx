@@ -44,7 +44,11 @@ export function DocumentsSplit({
 	onLink,
 }: DocumentsSplitProps) {
 	const [remembered] = useState(() => readDocumentsSplit(accountId, filterKey));
-	const [selectedKey, setSelectedKey] = useState(remembered?.key ?? null);
+	// The document just edited wins over the row that was selected before.
+	const [selectedKey, setSelectedKey] = useState(() => {
+		const opened = documents.find((document) => document.id === remembered?.opened);
+		return opened ? documentKey(opened) : (remembered?.key ?? null);
+	});
 	const [detailOpen, setDetailOpen] = useState(remembered?.open ?? false);
 	// Unknown until the frame has measured itself: nothing is selected for the reader before then.
 	const [wide, setWide] = useState<boolean | null>(null);
@@ -76,6 +80,7 @@ export function DocumentsSplit({
 		record.current = () =>
 			writeDocumentsSplit(accountId, {
 				key: selectedKey,
+				opened: null,
 				open: detailOpen,
 				top: pageTop.current,
 				listTop: listTop.current,

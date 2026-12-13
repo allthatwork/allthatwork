@@ -8,7 +8,7 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRef } from "react";
 import { DocumentsSplit } from "./documents-split";
-import { readDocumentsSplit } from "./split-memory";
+import { noteDocumentOpened, readDocumentsSplit } from "./split-memory";
 
 const mocks = vi.hoisted(() => ({ width: 1200, account: "account-1" as string | null }));
 vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));
@@ -240,5 +240,35 @@ it("writes nothing for an account that has signed out", () => {
 	sessionStorage.clear();
 	mocks.account = null;
 	view.unmount();
+	expect(kept()).toBeNull();
+});
+
+it("selects the document just opened in the editor on return, an explicit destination over the row selected before", () => {
+	mocks.width = 390;
+	const first = mount();
+	fireEvent.click(row("Northstar resume"));
+	first.unmount();
+	// A letter made from New document, or found by search, opened in its editor in this tab.
+	noteDocumentOpened("account-1", "l1");
+	mount();
+	expect(row("Bloom letter").getAttribute("aria-current")).toBe("true");
+	// Another document than the one previewed: back on the list, its row focused.
+	expect(listPane().hidden).toBe(false);
+	expect(document.activeElement).toBe(row("Bloom letter"));
+});
+
+it("keeps a phone's preview open when the editor was opened from it", () => {
+	mocks.width = 390;
+	const first = mount();
+	fireEvent.click(row("Bloom letter"));
+	first.unmount();
+	noteDocumentOpened("account-1", "l1");
+	mount();
+	expect(preview().title).toBe("Bloom letter");
+	expect(listPane().hidden).toBe(true);
+});
+
+it("notes nothing for a tab that never showed Split", () => {
+	noteDocumentOpened("account-1", "l1");
 	expect(kept()).toBeNull();
 });
