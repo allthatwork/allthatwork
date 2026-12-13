@@ -721,7 +721,7 @@ function FactDetail({
 	return (
 		<div className="grid content-start gap-2 px-5 pt-5 pb-6 sm:px-8 sm:pt-7">
 			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-4">
-				<h2 tabIndex={-1} data-detail-heading className="min-w-0 flex-1 t-page-title outline-none">
+				<h2 tabIndex={-1} data-detail-heading className="min-w-0 flex-[1_1_auto] t-page-title outline-none">
 					<Trans>Fact details</Trans>
 				</h2>
 				<div className="flex flex-wrap items-center gap-1.5">
