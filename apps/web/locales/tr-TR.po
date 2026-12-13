@@ -5140,6 +5140,10 @@ msgstr "gün sonuna kadar"
 msgid "by feature."
 msgstr "özelliğe göre."
 
+#: src/features/applications/components/insights-view.tsx
+msgid "By primary lane"
+msgstr ""
+
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
@@ -9079,6 +9083,10 @@ msgstr "Felemenkçe"
 msgid "Each answer you get feedback on is kept here, newest first."
 msgstr "Geri bildirim aldığınız her cevap burada saklanır, en yenisi önce."
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Each application counts once, including closed roles."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "Her biri sorularını kopyalar ve o başvurunun Mesajlar bölümünü açar. Siz gönderene kadar hiçbir şey gönderilmez."
@@ -12539,6 +12547,7 @@ msgstr "Etiket"
 msgid "Landscape"
 msgstr "Yatay"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 msgid "Lane"
@@ -14955,6 +14964,7 @@ msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
@@ -17921,6 +17931,10 @@ msgstr "Yazı tiplerini gömerek yeniden dışa aktarın, ardından dosyayı aç
 msgid "Re: Senior Product Designer"
 msgstr "Ynt: Kıdemli Ürün Tasarımcısı"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Reached interview"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -20761,6 +20775,7 @@ msgstr "Kıdemli"
 msgid "Senior Product Designer"
 msgstr "Kıdemli Ürün Tasarımcısı"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/resume/share/format.ts
 msgid "Sent"
@@ -24236,6 +24251,10 @@ msgstr "Çok fazla istek var. Daha sonra tekrar deneyin."
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"
 msgstr "Üst ve alt"
+
+#: src/features/applications/components/insights-view.tsx
+msgid "Total"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."

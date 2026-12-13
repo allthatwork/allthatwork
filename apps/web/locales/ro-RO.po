@@ -5294,6 +5294,10 @@ msgstr "până la sfârșitul zilei"
 msgid "by feature."
 msgstr "după funcție."
 
+#: src/features/applications/components/insights-view.tsx
+msgid "By primary lane"
+msgstr ""
+
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
@@ -9332,6 +9336,10 @@ msgstr "Olandeză"
 msgid "Each answer you get feedback on is kept here, newest first."
 msgstr "Fiecare răspuns pentru care primiți feedback este păstrat aici, cele mai noi primele."
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Each application counts once, including closed roles."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "Fiecare copiază întrebările și deschide Mesaje pentru acea candidatură. Nimic nu este trimis până nu îl trimiteți."
@@ -12919,6 +12927,7 @@ msgid "Landscape"
 msgstr "Landscape"
 
 # machine-translated
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 msgid "Lane"
@@ -15416,6 +15425,7 @@ msgstr "Încă nu se cunoaște pagina de cariere. Deschideți compania pentru a 
 
 # machine-translated
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
@@ -18461,6 +18471,10 @@ msgstr "Exportați din nou cu fonturile încorporate, apoi deschideți fișierul
 msgid "Re: Senior Product Designer"
 msgstr "Re: Senior Product Designer"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Reached interview"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -21385,6 +21399,7 @@ msgstr "Senior"
 msgid "Senior Product Designer"
 msgstr "Designer de produs senior"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/resume/share/format.ts
 msgid "Sent"
@@ -24952,6 +24967,10 @@ msgstr "Prea multe cereri. Încercați din nou mai târziu."
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"
 msgstr "Sus și jos"
+
+#: src/features/applications/components/insights-view.tsx
+msgid "Total"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."

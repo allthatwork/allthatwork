@@ -5140,6 +5140,10 @@ msgstr "終業時まで"
 msgid "by feature."
 msgstr "機能別。"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "By primary lane"
+msgstr ""
+
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
@@ -9079,6 +9083,10 @@ msgstr "オランダ語"
 msgid "Each answer you get feedback on is kept here, newest first."
 msgstr "フィードバックを受けた回答は、新しい順にここに保管されます。"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Each application counts once, including closed roles."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "それぞれ質問をコピーし、その応募のメッセージを開きます。送信するまで何も送られません。"
@@ -12539,6 +12547,7 @@ msgstr "ラベル"
 msgid "Landscape"
 msgstr "横長"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 msgid "Lane"
@@ -14955,6 +14964,7 @@ msgid "No jobs page known yet. Open the company to look one up."
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
@@ -17921,6 +17931,10 @@ msgstr "フォントを埋め込んで再エクスポートしてからファイ
 msgid "Re: Senior Product Designer"
 msgstr "Re: Senior Product Designer"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "Reached interview"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -20761,6 +20775,7 @@ msgstr "シニア"
 msgid "Senior Product Designer"
 msgstr "シニアプロダクトデザイナー"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/resume/share/format.ts
 msgid "Sent"
@@ -24236,6 +24251,10 @@ msgstr "リクエストが多すぎます。後でもう一度試してくださ
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Top and bottom"
 msgstr "上下"
+
+#: src/features/applications/components/insights-view.tsx
+msgid "Total"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
