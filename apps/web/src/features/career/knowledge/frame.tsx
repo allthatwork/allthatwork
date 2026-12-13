@@ -31,7 +31,8 @@ export function KnowledgeFrame({ current, actions, children }: KnowledgeFramePro
 
 	return (
 		<Page>
-			<PageBody>
+			{/* Facts lists beside its details, so it takes the full width; the other tabs keep the reading width. */}
+			<PageBody className={current === "facts" ? "max-w-none" : undefined}>
 				<PageHeader
 					crumb={<CareerCrumb />}
 					title={<Trans>Knowledge</Trans>}

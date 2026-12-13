@@ -219,6 +219,8 @@ it("keeps the complete correction after a failed save and retries its reviewed t
 		.mockRejectedValueOnce(new Error("Older server has no correction route"))
 		.mockResolvedValueOnce(undefined);
 	mount(<FactsPage highlight={undefined} />);
+	// Without a measured width the page shows one pane: choosing the fact opens its details.
+	fireEvent.click(await screen.findByRole("button", { name: /Fictional original/ }));
 	fireEvent.click(await screen.findByRole("button", { name: "Correct" }));
 	const dialog = within(await screen.findByRole("dialog", { name: "Correct this fact" }));
 	fireEvent.change(dialog.getByLabelText("Fact"), { target: { value: "Fictional private correction" } });
@@ -836,7 +838,7 @@ it("filters facts by group, subgroups included, and adds new facts to the chosen
 	mount(<FactsPage highlight={undefined} />);
 	const select = await screen.findByRole("combobox", { name: "Group" });
 	expect(screen.getByRole("option", { name: "experience/acme" })).toBeTruthy();
-	expect(screen.getByText(/· experience\/acme/)).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "experience/acme" })).toBeTruthy();
 
 	fireEvent.change(select, { target: { value: "group:experience" } });
 	expect(screen.getByText("I ran the Acme migration.")).toBeTruthy();
@@ -880,8 +882,10 @@ it("keeps archived facts out of the list until asked for, and restores one", asy
 	expect(screen.queryByText("I mentor engineers.")).toBeNull();
 	expect(screen.getByText(/archived, never sent/)).toBeTruthy();
 	api.data.facts = [fact("live", "I mentor engineers.", "active"), fact("old", "I used Perl in 2009.", "active")];
-	fireEvent.click(screen.getByRole("button", { name: "Restore" }));
-	await waitFor(() => expect(screen.queryByText("I used Perl in 2009.")).toBeNull());
+	fireEvent.click(screen.getByRole("button", { name: /I used Perl in 2009/ }));
+	fireEvent.click(screen.getByRole("button", { name: "More" }));
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Restore" }));
+	await waitFor(() => expect(screen.queryAllByText("I used Perl in 2009.")).toHaveLength(0));
 });
 
 it("validates manual amounts and retains the draft after a failed save", async () => {

@@ -2,14 +2,14 @@ import type { Fact, Story } from "../hooks";
 import type { CareerFactCorrection, FactCategory, MemoryMode } from "@reactive-resume/schema/career";
 import type { KeyboardEvent } from "react";
 import { plural, t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence } from "motion/react";
-import { memo, useDeferredValue, useEffect, useId, useRef, useState } from "react";
+import { useRouteContext } from "@tanstack/react-router";
+import { useDeferredValue, useId, useRef, useState } from "react";
 import { factCategorySchema } from "@reactive-resume/schema/career";
 import { Button } from "@reactive-resume/ui/components/button";
-import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import {
 	Dialog,
 	DialogContent,
@@ -18,9 +18,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@reactive-resume/ui/components/dialog";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@reactive-resume/ui/components/dropdown-menu";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
 import { Icon } from "@reactive-resume/ui/components/icon";
-import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Input } from "@reactive-resume/ui/components/input";
 import { Label } from "@reactive-resume/ui/components/label";
 import { NativeSelect } from "@reactive-resume/ui/components/native-select";
@@ -30,8 +35,10 @@ import { groupAncestors, inGroup } from "@reactive-resume/utils/knowledge";
 import { generateId } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError, CareerLoading } from "../load-state";
-import { CollapseRow, flash, useCareerTime, withQueryUndo, withUndo } from "../shared";
+import { useCareerTime, withQueryUndo, withUndo } from "../shared";
 import { CATEGORIES, categoryLabel } from "./fact-categories";
+import { factHistory, groupFacts } from "./fact-list";
+import { FactsSplit } from "./facts-split";
 import { KnowledgeFrame } from "./frame";
 import { useProfile } from "./preferences";
 import { ResumeFacts } from "./resume-facts";
@@ -39,6 +46,7 @@ import { Chip, FilterBar, FilterField } from "@/components/calm/filter-bar";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
+import { useMarkSplitScreen } from "@/components/layout/navigation";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
@@ -72,9 +80,15 @@ const isResume = (fact: Fact) => fact.source.kind === "resume" || fact.source.ki
 
 type FactsPageProps = { highlight: string | undefined };
 
-/** C2 and C9: facts as flat rows with one tick each; adding is one line above them, and a fact opens in place. */
+/**
+ * C2 and C9: facts in groups beside the selected one's details, with one tick each; adding is one line above them. A
+ * link's highlight selects its fact when it is listed.
+ */
 export function FactsPage({ highlight }: FactsPageProps) {
+	const { i18n } = useLingui();
 	const queryClient = useQueryClient();
+	const context = useRouteContext({ strict: false });
+	const accountId = context.session?.user.id ?? "anonymous";
 	const queryKey = orpc.career.facts.queryKey({ input: FACTS_INPUT });
 	const factQuery = useQuery(orpc.career.facts.queryOptions({ input: FACTS_INPUT }));
 	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
@@ -86,9 +100,9 @@ export function FactsPage({ highlight }: FactsPageProps) {
 	const [archived, setArchived] = useState(false);
 	const [hidden, setHidden] = useState<string[]>([]);
 	const [adding, setAdding] = useState(false);
-	const [opened, setOpened] = useState<string | null>(null);
+	// Facts whose group editor is open: their details stay mounted, typing and all, while another fact shows.
+	const [grouping, setGrouping] = useState<string[]>([]);
 	const [correcting, setCorrecting] = useState<Fact | null>(null);
-	const listRef = useRef<HTMLDivElement>(null);
 	const filterRef = useRef<HTMLInputElement>(null);
 
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
@@ -111,7 +125,7 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		queryClient.setQueryData<Fact[]>(queryKey, (list) =>
 			list?.map((fact) => (fact.id === id ? { ...fact, ...values } : fact)),
 		);
-	// Only the stable `mutate`: the result object is new each render and would re-render every row.
+	// Only the stable `mutate`: the result object is new each render.
 	const { mutate: updateFact } = useMutation({
 		...orpc.career.updateFact.mutationOptions(),
 		onError: (error) => toastError(error, t`Couldn't save that change. Try again.`),
@@ -123,17 +137,8 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		onSettled: refresh,
 	});
 
-	// Scroll to and tint the fact a link pointed at, once its row exists.
-	const flashed = useRef<string | null>(null);
-	useEffect(() => {
-		if (!highlight || !facts || flashed.current === highlight) return;
-		flashed.current = highlight;
-		flash(listRef.current?.querySelector(`[data-fact="${CSS.escape(highlight)}"]`) ?? null);
-	}, [highlight, facts]);
-
-	const shown = (facts ?? []).filter(
-		(fact) => fact.status !== "forgotten" && !hidden.includes(fact.id) && (fact.status === "archived") === archived,
-	);
+	const present = (facts ?? []).filter((fact) => fact.status !== "forgotten" && !hidden.includes(fact.id));
+	const shown = present.filter((fact) => (fact.status === "archived") === archived);
 	// The input updates at once; the list filters in a deferred render that typing can interrupt.
 	const query = useDeferredValue(search).trim().toLocaleLowerCase();
 	const groups = groupPaths(facts ?? []);
@@ -144,6 +149,9 @@ export function FactsPage({ highlight }: FactsPageProps) {
 			(!query || `${fact.text} ${sourceLabel(fact)}`.toLocaleLowerCase().includes(query)),
 	);
 	const types = CATEGORIES.filter((category) => shown.some((fact) => categoryOf(fact) === category));
+	// The split shows once there is a fact to list or an archive to look through; the first-use block stays as it was.
+	const split = facts !== undefined && (shown.length > 0 || archived);
+	useMarkSplitScreen(split);
 
 	// The source is said once above the list when every fact shares it; otherwise each row names its own.
 	const [first] = shown;
@@ -174,6 +182,7 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		patch(fact.id, { group: next });
 		updateFact({ id: fact.id, group: next });
 	};
+	const closeGrouping = (id: string) => setGrouping((current) => current.filter((open) => open !== id));
 
 	const forget = (fact: Fact) => {
 		withQueryUndo({
@@ -220,6 +229,30 @@ export function FactsPage({ highlight }: FactsPageProps) {
 		refresh();
 	};
 
+	const noMatches = (
+		<EmptyState
+			variant="compact"
+			title={t`No facts match`}
+			description={archived ? t`No archived facts match.` : t`Try another word or type.`}
+			action={
+				type !== null || group.kind !== "all" ? (
+					<div className="flex flex-wrap justify-center gap-1">
+						{type !== null && (
+							<Button variant="link" size="sm" onClick={() => setType(null)}>
+								<Trans>Show all types</Trans>
+							</Button>
+						)}
+						{group.kind !== "all" && (
+							<Button variant="link" size="sm" onClick={() => setGroup({ kind: "all" })}>
+								<Trans>Show all groups</Trans>
+							</Button>
+						)}
+					</div>
+				) : undefined
+			}
+		/>
+	);
+
 	return (
 		<KnowledgeFrame
 			current="facts"
@@ -241,137 +274,123 @@ export function FactsPage({ highlight }: FactsPageProps) {
 				</>
 			}
 		>
-			<Columns className="xl:grid-cols-[minmax(0,1fr)_320px]" aside={<FactsAside />}>
-				{adding ? (
-					<AddFact group={group.kind === "group" ? group.path : null} onAdded={added} />
-				) : (
-					<FilterBar>
-						<FilterField
-							ref={filterRef}
-							label={t`Filter facts`}
-							shortcut="/"
-							value={search}
-							onChange={(event) => setSearch(event.target.value)}
-							className="me-2"
-						/>
-						{types.length > 1 && (
-							<>
-								<Chip pressed={type === null} onClick={() => setType(null)}>
-									<Trans>All</Trans>
-								</Chip>
-								{types.map((category) => (
-									<Chip key={category} pressed={type === category} onClick={() => setType(category)}>
-										{categoryLabel(category)}
-									</Chip>
-								))}
-							</>
-						)}
-						{groups.length > 0 && (
-							<NativeSelect
-								aria-label={t`Group`}
-								value={filterValue(group)}
-								onChange={(event) => setGroup(parseFilter(event.target.value))}
-								className="h-7 max-w-[240px] text-[13px] font-medium"
-							>
-								<option value="all">{t`All groups`}</option>
-								<option value="none">{t`No group`}</option>
-								{groups.map((path) => (
-									<option key={path} value={filterValue({ kind: "group", path })}>
-										{path}
-									</option>
-								))}
-							</NativeSelect>
-						)}
-						{(archivedCount > 0 || archived) && (
-							<Chip pressed={archived} onClick={() => setArchived((current) => !current)}>
-								<Icon name="archive" size={14} />
-								{t`Archived ${archivedCount}`}
+			{adding ? (
+				<AddFact group={group.kind === "group" ? group.path : null} onAdded={added} />
+			) : (
+				<FilterBar>
+					<FilterField
+						ref={filterRef}
+						label={t`Filter facts`}
+						shortcut="/"
+						value={search}
+						onChange={(event) => setSearch(event.target.value)}
+						className="me-2"
+					/>
+					{types.length > 1 && (
+						<>
+							<Chip pressed={type === null} onClick={() => setType(null)}>
+								<Trans>All</Trans>
 							</Chip>
-						)}
-					</FilterBar>
-				)}
+							{types.map((category) => (
+								<Chip key={category} pressed={type === category} onClick={() => setType(category)}>
+									{categoryLabel(category)}
+								</Chip>
+							))}
+						</>
+					)}
+					{groups.length > 0 && (
+						<NativeSelect
+							aria-label={t`Group`}
+							value={filterValue(group)}
+							onChange={(event) => setGroup(parseFilter(event.target.value))}
+							className="h-7 max-w-[240px] text-[13px] font-medium"
+						>
+							<option value="all">{t`All groups`}</option>
+							<option value="none">{t`No group`}</option>
+							{groups.map((path) => (
+								<option key={path} value={filterValue({ kind: "group", path })}>
+									{path}
+								</option>
+							))}
+						</NativeSelect>
+					)}
+					{(archivedCount > 0 || archived) && (
+						<Chip pressed={archived} onClick={() => setArchived((current) => !current)}>
+							<Icon name="archive" size={14} />
+							{t`Archived ${archivedCount}`}
+						</Chip>
+					)}
+				</FilterBar>
+			)}
 
-				{!facts &&
-					(factQuery.isError ? <CareerLoadError onRetry={() => void factQuery.refetch()} /> : <CareerLoading />)}
+			{!facts && (factQuery.isError ? <CareerLoadError onRetry={() => void factQuery.refetch()} /> : <CareerLoading />)}
 
-				{facts && (
-					<>
-						{shown.length > 0 && (
-							<div className="flex items-center gap-2 border-b border-line pt-3.5 pb-2 text-[13px]/[18px] text-ink-3">
+			{facts && !split && (
+				<Columns className="xl:grid-cols-[minmax(0,1fr)_320px]" aside={<FactsAside />}>
+					<EmptyState
+						title={t`No facts yet`}
+						description={t`Add things you've done, with numbers when you have them, such as “Cut checkout errors by 30% in 2025”.`}
+						action={
+							!adding && (
+								<Button onClick={() => setAdding(true)}>
+									<Trans>Add a fact</Trans>
+								</Button>
+							)
+						}
+					/>
+				</Columns>
+			)}
+
+			{split && (
+				<FactsSplit
+					accountId={accountId}
+					sections={groupFacts(visible, i18n.locale)}
+					highlight={highlight}
+					all={new Map(present.map((fact) => [fact.id, fact]))}
+					keep={grouping}
+					namesSource={!oneSource}
+					subtitle={rowSubtitle}
+					onStatus={setStatus}
+					summary={
+						shown.length > 0 && (
+							<div className="flex items-center gap-2 border-b border-line px-4.5 pt-3.5 pb-2 text-[13px]/[18px] text-ink-3">
 								<span className="min-w-0 flex-1">{summary}</span>
 								<span className="w-[104px] flex-none text-center max-sm:w-auto">
 									{archived ? <Trans>Never sent</Trans> : <Trans>Used in coaching</Trans>}
 								</span>
 							</div>
-						)}
-						<List ref={listRef}>
-							<AnimatePresence initial={false}>
-								{visible.map((fact) => (
-									<FactRow
-										key={fact.id}
-										fact={fact}
-										open={opened === fact.id}
-										namesSource={!oneSource}
-										story={
-											opened === fact.id
-												? stories.data?.filter((story) => story.data.factIds.includes(fact.id))
-												: undefined
-										}
-										resumeName={
-											opened === fact.id && isResume(fact)
-												? documents.data?.find((row) => row.id === fact.source.id)?.name
-												: undefined
-										}
-										onOpenChange={setOpened}
-										onStatus={setStatus}
-										onCorrect={setCorrecting}
-										onShare={share}
-										onForget={forget}
-										onArchive={archive}
-										groups={groups}
-										onGroup={moveToGroup}
-									/>
-								))}
-							</AnimatePresence>
-						</List>
-						{visible.length === 0 && (
-							<EmptyState
-								variant={shown.length === 0 && !archived ? "default" : "compact"}
-								title={shown.length === 0 && !archived ? t`No facts yet` : t`No facts match`}
-								description={
-									shown.length === 0 && !archived
-										? t`Add things you've done, with numbers when you have them, such as “Cut checkout errors by 30% in 2025”.`
-										: archived
-											? t`No archived facts match.`
-											: t`Try another word or type.`
-								}
-								action={
-									shown.length === 0 && !archived ? (
-										!adding && (
-											<Button onClick={() => setAdding(true)}>
-												<Trans>Add a fact</Trans>
-											</Button>
-										)
-									) : type !== null || group.kind !== "all" ? (
-										<div className="flex flex-wrap justify-center gap-1">
-											{type !== null && (
-												<Button variant="link" size="sm" onClick={() => setType(null)}>
-													<Trans>Show all types</Trans>
-												</Button>
-											)}
-											{group.kind !== "all" && (
-												<Button variant="link" size="sm" onClick={() => setGroup({ kind: "all" })}>
-													<Trans>Show all groups</Trans>
-												</Button>
-											)}
-										</div>
-									) : undefined
-								}
-							/>
-						)}
-					</>
-				)}
-			</Columns>
+						)
+					}
+					noMatches={noMatches}
+					aside={<FactsAside />}
+					renderDetail={(fact) => (
+						<FactDetail
+							fact={fact}
+							stories={stories.data?.filter((story) => story.data.factIds.includes(fact.id))}
+							resumeName={isResume(fact) ? documents.data?.find((row) => row.id === fact.source.id)?.name : undefined}
+							grouping={grouping.includes(fact.id)}
+							onGroupingChange={(open) =>
+								open
+									? setGrouping((current) => (current.includes(fact.id) ? current : [...current, fact.id]))
+									: closeGrouping(fact.id)
+							}
+							onCorrect={setCorrecting}
+							onShare={share}
+							onStatus={setStatus}
+							onForget={(target) => {
+								closeGrouping(target.id);
+								forget(target);
+							}}
+							onArchive={(target) => {
+								closeGrouping(target.id);
+								archive(target);
+							}}
+							groups={groups}
+							onGroup={moveToGroup}
+						/>
+					)}
+				/>
+			)}
 
 			<Dialog open={correcting !== null} onOpenChange={(open) => !open && setCorrecting(null)}>
 				<DialogContent closeLabel={t`Close`}>
@@ -390,6 +409,23 @@ export function FactsPage({ highlight }: FactsPageProps) {
 			</Dialog>
 		</KnowledgeFrame>
 	);
+}
+
+/** A row's second line: its type, then whether it was corrected or (when the list mixes sources) where it came from, its scope and use. */
+function rowSubtitle(fact: Fact, namesSource: boolean) {
+	const company = fact.company;
+	return [
+		categoryLabel(categoryOf(fact)),
+		fact.revisions.length > 0
+			? t`Corrected`.toLocaleLowerCase()
+			: namesSource
+				? sourceLabel(fact).toLocaleLowerCase()
+				: null,
+		company !== null ? t`${company} only` : null,
+		fact.status === "archived" ? t`archived, never sent` : fact.status === "active" ? null : t`not used in coaching`,
+	]
+		.filter(Boolean)
+		.join(" · ");
 }
 
 // ---- Beside the list: what gets sent, remembering, forgotten facts ----
@@ -626,15 +662,13 @@ function sourceLabel(fact: Fact) {
 	}
 }
 
-type FactRowProps = {
+type FactDetailProps = {
 	fact: Fact;
-	open: boolean;
-	/** The list has more than one source, so each row says its own. */
-	namesSource: boolean;
-	/** Stories this fact backs, read only while the row is open. */
-	story: Story[] | undefined;
+	/** Stories this fact backs. */
+	stories: Story[] | undefined;
 	resumeName: string | undefined;
-	onOpenChange: (id: string | null) => void;
+	grouping: boolean;
+	onGroupingChange: (open: boolean) => void;
 	onStatus: (fact: Fact, status: "active" | "excluded") => void;
 	onCorrect: (fact: Fact) => void;
 	onShare: (fact: Fact) => void;
@@ -644,14 +678,17 @@ type FactRowProps = {
 	onGroup: (fact: Fact, group: string | null) => void;
 };
 
-// Memoized with its motion wrapper: one fact's change re-renders (and re-measures) only its own row.
-const FactRow = memo(function FactRow({
+/**
+ * The selected fact: its whole current wording and group, where it came from (with the original wording) and, once
+ * corrected, each later wording with the date it came in, newest first. Correct and Group sit up top; Archive or
+ * Restore and Forget are under More.
+ */
+function FactDetail({
 	fact,
-	open,
-	namesSource,
-	story,
+	stories,
 	resumeName,
-	onOpenChange,
+	grouping,
+	onGroupingChange,
 	onStatus,
 	onCorrect,
 	onShare,
@@ -659,178 +696,151 @@ const FactRow = memo(function FactRow({
 	onArchive,
 	groups,
 	onGroup,
-}: FactRowProps) {
+}: FactDetailProps) {
 	const { date } = useCareerTime();
-	const detailId = useId();
-	const [grouping, setGrouping] = useState(false);
-	const on = fact.status === "active";
 	const isArchived = fact.status === "archived";
-	// Names the tick apart from every other row's.
-	const excerpt = fact.text.length > 60 ? `${fact.text.slice(0, 60)}…` : fact.text;
 	const company = fact.company;
-	const lastRevision = fact.revisions.at(-1);
-	const correctedOn = lastRevision ? date(lastRevision.at) : null;
 	const source = sourceLabel(fact);
-	const subtitle = [
+	const { original, versions } = factHistory(fact);
+	const quote = fact.source.quote.trim();
+	// The source keeps the original wording: its quote when that is the wording, else the first wording as well.
+	const originalWording = versions.length > 0 && original.trim() !== quote ? original : null;
+	const use = [
 		categoryLabel(categoryOf(fact)),
-		company !== null ? t`${company} only` : open ? t`all applications` : null,
-		open ? null : fact.group,
-		namesSource && !open ? source.toLocaleLowerCase() : null,
-		isArchived ? t`archived, never sent` : on ? null : t`not used in coaching`,
+		company !== null ? t`${company} only` : t`all applications`,
+		isArchived ? t`archived, never sent` : fact.status === "active" ? null : t`not used in coaching`,
 	]
 		.filter(Boolean)
 		.join(" · ");
-
-	const actions = (
-		<>
-			<Button variant="ghost" size="sm" onClick={() => onCorrect(fact)}>
-				<Icon name="pencil-simple" />
-				<Trans>Correct</Trans>
-			</Button>
-			{company !== null && (
-				<Button variant="ghost" size="sm" onClick={() => onShare(fact)}>
-					<Icon name="share-network" />
-					<Trans>Use for all applications</Trans>
-				</Button>
-			)}
-			<Button variant="ghost" size="sm" aria-expanded={grouping} onClick={() => setGrouping((current) => !current)}>
-				<Icon name="folder-simple" />
-				<Trans>Group</Trans>
-			</Button>
-			{isArchived ? (
-				<Button variant="ghost" size="sm" onClick={() => onStatus(fact, "active")}>
-					<Icon name="arrow-counter-clockwise" />
-					<Trans>Restore</Trans>
-				</Button>
-			) : (
-				<Button variant="ghost" size="sm" onClick={() => onArchive(fact)}>
-					<Icon name="archive" />
-					<Trans>Archive</Trans>
-				</Button>
-			)}
-			<Button variant="ghost" size="sm" onClick={() => onForget(fact)}>
-				<Icon name="eye-slash" />
-				<Trans>Forget</Trans>
-			</Button>
-		</>
-	);
+	const story = stories?.length === 1 ? stories[0] : undefined;
 
 	return (
-		<CollapseRow className="overflow-visible border-b border-line last:border-b-0">
-			<ListRow
-				data-fact={fact.id}
-				interactive={!open}
-				className={cn("border-b-0", open && "pb-1")}
-				trailing={
-					<span className="flex w-[104px] justify-center max-sm:w-11">
-						{isArchived ? (
-							<Icon name="archive" size={18} className="text-ink-3" aria-label={t`Archived, never sent`} />
-						) : (
-							<Checkbox
-								checked={on}
-								aria-label={t`Use in coaching: ${excerpt}`}
-								onCheckedChange={(checked) => onStatus(fact, checked ? "active" : "excluded")}
-								className="data-checked:border-control-border data-checked:bg-raised data-checked:text-ink"
-							/>
-						)}
-					</span>
-				}
-			>
-				<span className="flex min-w-0 flex-1 flex-col gap-px">
-					<button
-						type="button"
-						aria-expanded={open}
-						aria-controls={open ? detailId : undefined}
-						onClick={() => onOpenChange(open ? null : fact.id)}
-						className="rounded-xs text-start text-[15px]/[22px] font-medium text-pretty text-ink after:absolute after:inset-y-0 after:-inset-s-3 after:inset-e-[104px] max-sm:after:inset-e-11"
-					>
-						{fact.text}
-					</button>
-					<span className="text-[13px]/[18px] text-ink-3">{subtitle}</span>
-				</span>
-				{open ? (
-					<IconButton
-						icon="caret-up"
-						label={t`Close details`}
-						size="icon-sm"
-						className="relative z-10 text-ink-3"
-						onClick={() => onOpenChange(null)}
-					/>
-				) : (
-					// A shortcut for the pointer: the same two actions sit with the detail the row opens.
-					<span className="relative z-10 hidden shrink-0 items-center gap-1 group-hover/row:flex pointer-coarse:hidden">
-						{actions}
-					</span>
-				)}
-			</ListRow>
-			{open && (
-				<div id={detailId} className="pb-3">
-					<dl className="grid max-w-[560px] grid-cols-[84px_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-lg bg-sunken px-3.5 py-2.5 t-small">
-						<dt className="text-ink-3">
-							<Trans>Source</Trans>
-						</dt>
-						<dd className="text-ink-2">
-							{resumeName ? `${source}, ${resumeName}` : source} · {date(fact.createdAt)}
-							{fact.source.quote && <span className="block text-ink-3">“{fact.source.quote}”</span>}
-						</dd>
-						{lastRevision && (
-							<>
-								<dt className="text-ink-3">
-									<Trans>Corrected</Trans>
-								</dt>
-								<dd className="text-ink-2">
-									<Trans>{correctedOn} · the original wording is kept above</Trans>
-									{fact.revisions
-										.slice(0, -1)
-										.toReversed()
-										.map((revision) => (
-											<span key={revision.at} className="block text-ink-3">
-												{date(revision.at)} · {revision.text}
-											</span>
-										))}
-								</dd>
-							</>
-						)}
-						{fact.group && (
-							<>
-								<dt className="text-ink-3">
-									<Trans>Group</Trans>
-								</dt>
-								<dd className="text-ink-2">{fact.group}</dd>
-							</>
-						)}
-						<dt className="text-ink-3">
-							<Trans>Used by</Trans>
-						</dt>
-						<dd className="text-ink-2">
-							{fact.usedBy.stories + fact.usedBy.savedItems === 0
-								? t`Not used in a story or saved item yet`
-								: [
-										plural(fact.usedBy.stories, { one: "# story", other: "# stories" }) +
-											(story?.length === 1 && story[0] ? `, “${story[0].data.title}”` : ""),
-										plural(fact.usedBy.savedItems, { one: "# saved item", other: "# saved items" }),
-									].join(" · ")}
-						</dd>
-					</dl>
-					<div className="-ms-2.5 flex flex-wrap gap-1 pt-3 pb-0.5">{actions}</div>
-					{grouping && (
-						<div className="pt-2">
-							<GroupEditor
-								group={fact.group}
-								groups={groups}
-								onCancel={() => setGrouping(false)}
-								onSave={(next) => {
-									setGrouping(false);
-									if (next !== fact.group) onGroup(fact, next);
-								}}
-							/>
-						</div>
+		<div className="grid content-start gap-2 px-5 pt-5 pb-6 sm:px-8 sm:pt-7">
+			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-4">
+				<h2 tabIndex={-1} data-detail-heading className="min-w-0 flex-1 t-page-title outline-none">
+					<Trans>Fact details</Trans>
+				</h2>
+				<div className="flex flex-wrap items-center gap-1.5">
+					<Button size="sm" onClick={() => onCorrect(fact)}>
+						<Icon name="pencil-simple" />
+						<Trans>Correct</Trans>
+					</Button>
+					<Button size="sm" variant="secondary" aria-expanded={grouping} onClick={() => onGroupingChange(!grouping)}>
+						<Icon name="folder-simple" />
+						<Trans>Group</Trans>
+					</Button>
+					{company !== null && (
+						<Button size="sm" variant="ghost" onClick={() => onShare(fact)}>
+							<Icon name="share-network" />
+							<Trans>Use for all applications</Trans>
+						</Button>
 					)}
+					<DropdownMenu>
+						<DropdownMenuTrigger
+							render={<Button size="icon-sm" variant="ghost" aria-label={t`More`} className="text-ink-2" />}
+						>
+							<Icon name="dots-three" size={20} />
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end">
+							{isArchived ? (
+								<DropdownMenuItem onClick={() => onStatus(fact, "active")}>
+									<Icon name="arrow-counter-clockwise" size={18} />
+									<Trans>Restore</Trans>
+								</DropdownMenuItem>
+							) : (
+								<DropdownMenuItem onClick={() => onArchive(fact)}>
+									<Icon name="archive" size={18} />
+									<Trans>Archive</Trans>
+								</DropdownMenuItem>
+							)}
+							<DropdownMenuItem onClick={() => onForget(fact)}>
+								<Icon name="eye-slash" size={18} />
+								<Trans>Forget</Trans>
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</div>
+			</header>
+			{grouping && (
+				<div className="pt-2">
+					<GroupEditor
+						group={fact.group}
+						groups={groups}
+						onCancel={() => onGroupingChange(false)}
+						onSave={(next) => {
+							onGroupingChange(false);
+							if (next !== fact.group) onGroup(fact, next);
+						}}
+					/>
 				</div>
 			)}
-		</CollapseRow>
+			<p className="pt-3 text-[17px]/[26px] [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">{fact.text}</p>
+			<p className="text-sm [overflow-wrap:anywhere] text-ink-2">{fact.group ?? <Trans>No group</Trans>}</p>
+			<p className="text-[13px]/[18px] text-ink-3">{use}</p>
+			<p className="text-[13px]/[18px] text-ink-3">
+				<Trans>Used by</Trans>
+				{" · "}
+				{fact.usedBy.stories + fact.usedBy.savedItems === 0
+					? t`Not used in a story or saved item yet`
+					: [
+							plural(fact.usedBy.stories, { one: "# story", other: "# stories" }) +
+								(story ? `, “${story.data.title}”` : ""),
+							plural(fact.usedBy.savedItems, { one: "# saved item", other: "# saved items" }),
+						].join(" · ")}
+			</p>
+
+			<h3 className="pt-5 t-section-title">
+				<Trans>Source</Trans>
+			</h3>
+			<p className="text-sm text-ink-2">
+				{resumeName ? `${source}, ${resumeName}` : source} · {date(fact.createdAt)}
+			</p>
+			{quote && <p className="text-sm [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">“{quote}”</p>}
+			{originalWording && (
+				<p className="text-sm text-ink-2">
+					<span className="block text-[13px]/[18px] text-ink-3">
+						<Trans>Original wording</Trans>
+					</span>
+					<span className="[overflow-wrap:anywhere] whitespace-pre-wrap">{originalWording}</span>
+				</p>
+			)}
+
+			{versions.length > 0 && (
+				<>
+					<h3 className="pt-5 t-section-title">
+						<Trans>Correction history</Trans>
+					</h3>
+					<ol>
+						{versions.map((version, index) => {
+							const when = date(version.at);
+							return (
+								<li
+									// A correction can keep the wording (a new type or scope), so the position tells versions apart.
+									key={`${version.at}-${index}`}
+									className="flex items-start gap-3 border-b border-line py-3 last:border-b-0"
+								>
+									<Icon
+										name={version.current ? "check-circle" : "clock-counter-clockwise"}
+										size={18}
+										className="mt-0.5 shrink-0 text-ink-3"
+									/>
+									<span className="grid min-w-0 gap-0.5">
+										<span className="text-[15px]/[22px] font-semibold [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">
+											{version.text}
+										</span>
+										<span className="text-[13px]/[18px] text-ink-3">
+											{version.current ? t`${when} · Current` : when}
+										</span>
+									</span>
+								</li>
+							);
+						})}
+					</ol>
+				</>
+			)}
+		</div>
 	);
-});
+}
 
 type GroupEditorProps = {
 	group: string | null;
@@ -852,9 +862,8 @@ function GroupEditor({ group, groups, onSave, onCancel }: GroupEditorProps) {
 	return (
 		<div className="flex flex-wrap items-center gap-1.5">
 			<input
-				ref={(element) => {
-					if (element && element !== document.activeElement) element.focus();
-				}}
+				// oxlint-disable-next-line jsx-a11y/no-autofocus -- Group was just chosen; typing goes straight into the path
+				autoFocus
 				list={listId}
 				value={draft}
 				maxLength={200}

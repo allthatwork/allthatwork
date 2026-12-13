@@ -25,19 +25,7 @@ export const splitOrder = (applications: readonly ApplicationSummary[], sort: Ap
 	);
 };
 
-/**
- * What to select once the selected row is gone: the row that came after it, else the one before. Ids that stayed keep
- * their selection whatever the order; with no selection, nothing.
- */
-export function nextSelection(before: readonly string[], after: readonly string[], selected: string | null) {
-	if (selected === null || after.includes(selected)) return selected;
-	const index = before.indexOf(selected);
-	if (index < 0) return null;
-	const kept = new Set(after);
-	return (
-		before.slice(index + 1).find((id) => kept.has(id)) ?? before.slice(0, index).findLast((id) => kept.has(id)) ?? null
-	);
-}
+export { nextSelection } from "@/components/calm/split-frame";
 
 export type SplitPick = "click" | "step" | "enter";
 

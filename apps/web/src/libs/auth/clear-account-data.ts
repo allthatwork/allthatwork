@@ -43,6 +43,7 @@ function forgetAccountState(queryClient: QueryClient) {
 	clearResumeDrafts();
 	forgetSessionPreferences("applications-split:");
 	forgetSessionPreferences("documents-split:");
+	forgetSessionPreferences("career-facts-split:");
 	useLetterEditorStore.getState().reset();
 	queryClient.clear();
 	useNewDocumentsStore.setState({ ids: [] });
