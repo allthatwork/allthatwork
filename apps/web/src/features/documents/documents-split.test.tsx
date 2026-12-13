@@ -7,7 +7,8 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRef } from "react";
-import { DocumentsSplit, readDocumentsSplit } from "./documents-split";
+import { DocumentsSplit } from "./documents-split";
+import { readDocumentsSplit } from "./split-memory";
 
 const mocks = vi.hoisted(() => ({ width: 1200, account: "account-1" as string | null }));
 vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));

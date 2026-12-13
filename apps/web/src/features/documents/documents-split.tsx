@@ -8,49 +8,11 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { DocumentDetail, DocumentSplitRow } from "./document-card";
 import { documentKey } from "./filter";
+import { readDocumentsSplit, writeDocumentsSplit } from "./split-memory";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { nextSelection } from "@/features/applications/components/split-list";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
 import { getAccountId } from "@/libs/auth/account-scope";
-import { readPreference, writePreference } from "@/libs/device-preference";
-
-/**
- * What Split keeps for this tab and account, so coming back from the editor lands where it left: the selected document
- * (type and id), whether its preview was open (phones), where the page and the list pane were scrolled, and which
- * filters and page of results they belong to. Keys and offsets only.
- */
-export type DocumentsSplitMemory = {
-	key: string | null;
-	open: boolean;
-	top: number;
-	listTop: number;
-	filterKey: string;
-	offset: number;
-};
-
-export const DOCUMENTS_SPLIT_PREFIX = "documents-split:";
-const tabKey = (accountId: string) => `${DOCUMENTS_SPLIT_PREFIX}${accountId}`;
-const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0);
-
-/** What Split kept for these filters in this tab, or null when it kept nothing for them (another search wins). */
-export function readDocumentsSplit(accountId: string, filterKey: string): DocumentsSplitMemory | null {
-	try {
-		const value = JSON.parse(readPreference(tabKey(accountId), "sessionStorage") ?? "null") as Partial<
-			Record<keyof DocumentsSplitMemory, unknown>
-		> | null;
-		if (!value || value.filterKey !== filterKey) return null;
-		return {
-			key: typeof value.key === "string" ? value.key : null,
-			open: value.open === true,
-			top: number(value.top),
-			listTop: number(value.listTop),
-			filterKey,
-			offset: number(value.offset),
-		};
-	} catch {
-		return null;
-	}
-}
 
 type DocumentsSplitProps = {
 	accountId: string;
@@ -112,18 +74,14 @@ export function DocumentsSplit({
 	const record = useRef<() => void>(() => undefined);
 	useLayoutEffect(() => {
 		record.current = () =>
-			writePreference(
-				tabKey(accountId),
-				JSON.stringify({
-					key: selectedKey,
-					open: detailOpen,
-					top: pageTop.current,
-					listTop: listTop.current,
-					filterKey,
-					offset,
-				} satisfies DocumentsSplitMemory),
-				"sessionStorage",
-			);
+			writeDocumentsSplit(accountId, {
+				key: selectedKey,
+				open: detailOpen,
+				top: pageTop.current,
+				listTop: listTop.current,
+				filterKey,
+				offset,
+			});
 	});
 	useEffect(() => record.current(), [accountId, selectedKey, detailOpen, filterKey, offset]);
 	// Written again when the page goes (the editor, a reload), with the scroll positions as they were then.

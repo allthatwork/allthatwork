@@ -706,3 +706,16 @@ describe("Split", () => {
 		expect(shownPage()).toBeNull();
 	});
 });
+
+it("forgets Split's place in this tab once another view is chosen", () => {
+	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+		return this.dataset.design === "split" ? 1200 : 0;
+	});
+	setup(null);
+	fireEvent.click(screen.getByRole("button", { name: "Document 3" }));
+	expect(sessionStorage.getItem("documents-split:")).toContain("letter:document-3");
+	fireEvent.click(screen.getByRole("radio", { name: "Grid" }));
+	expect(sessionStorage.getItem("documents-split:")).toBeNull();
+	vi.restoreAllMocks();
+	localStorage.clear();
+});

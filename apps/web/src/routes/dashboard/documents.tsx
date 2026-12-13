@@ -5,6 +5,7 @@ import { createFileRoute, redirect, stripSearchParams } from "@tanstack/react-ro
 import { useEffect, useEffectEvent, useRef } from "react";
 import { documentsSearchDefaults, documentsSearchSchema } from "./-documents-search";
 import { DocumentsPage } from "@/features/documents/documents-page";
+import { rememberedDocumentsFilters } from "@/features/documents/split-memory";
 import { useStartDocument } from "@/features/documents/use-start-document";
 import { getPageTitle } from "@/libs/seo";
 
@@ -12,9 +13,17 @@ export const Route = createFileRoute("/dashboard/documents")({
 	head: () => ({ meta: [{ title: getPageTitle(t`Documents`) }] }),
 	validateSearch: documentsSearchSchema,
 	search: { middlewares: [stripSearchParams(documentsSearchDefaults)] },
-	beforeLoad: ({ search }) => {
+	beforeLoad: ({ search, context }) => {
 		if (search.letter) {
 			throw redirect({ to: "/builder/letter/$coverLetterId", params: { coverLetterId: search.letter }, replace: true });
+		}
+		// An address with no filters (the editor's Back to documents, the sidebar) gets back the filters Split last
+		// showed in this tab; an address with its own wins.
+		const accountId = context.session?.user.id;
+		const plain = accountId && JSON.stringify(search) === JSON.stringify(documentsSearchDefaults);
+		const remembered = plain ? documentsSearchSchema.parse(rememberedDocumentsFilters(accountId) ?? {}) : null;
+		if (remembered && JSON.stringify(remembered) !== JSON.stringify(documentsSearchDefaults)) {
+			throw redirect({ to: "/dashboard/documents", search: remembered, replace: true });
 		}
 	},
 	component: RouteComponent,

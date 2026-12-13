@@ -33,13 +33,14 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { LinkApplicationDialog, TagsDialog, useBatchActions } from "./document-actions";
 import { DocumentCard, DocumentRow } from "./document-card";
-import { DocumentsSplit, readDocumentsSplit } from "./documents-split";
+import { DocumentsSplit } from "./documents-split";
 import { documentKey } from "./filter";
 import { LibraryError } from "./library-error";
 import { useDocumentHistory } from "./library-session";
 import { useNewDocumentsStore } from "./new-documents";
 import { PageNavigation } from "./page-navigation";
 import { useDocumentRemovalMotion } from "./removal-motion";
+import { readDocumentsSplit, writeDocumentsSplit } from "./split-memory";
 import { IMPORT_ACCEPT, useStartDocument } from "./use-start-document";
 import {
 	DataTable,
@@ -164,6 +165,10 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		const timeout = setTimeout(() => setIntro(false), INTRO_MS);
 		return () => clearTimeout(timeout);
 	}, [isPending]);
+	// Split's place in this tab is for coming back to Split; another view forgets it (after Split's own last write).
+	useEffect(() => {
+		if (view !== "split") writeDocumentsSplit(accountId, null);
+	}, [accountId, view]);
 	const setView = (next: DocumentsView) => {
 		setViewSwitched(true);
 		// Split selects by highlighting a row, not with checkboxes.
