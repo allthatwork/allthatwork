@@ -49,6 +49,8 @@ export function computeLaneInsights(
 			(a, b) =>
 				Number(a.name === null) - Number(b.name === null) ||
 				b.total - a.total ||
-				(a.name ?? "").localeCompare(b.name ?? "", locale),
+				(a.name ?? "").localeCompare(b.name ?? "", locale) ||
+				// Names the locale calls equal (a pasted soft hyphen) still get one order.
+				Number((a.name ?? "") > (b.name ?? "")) - Number((a.name ?? "") < (b.name ?? "")),
 		);
 }

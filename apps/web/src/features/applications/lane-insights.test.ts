@@ -97,6 +97,12 @@ describe("computeLaneInsights", () => {
 		expect(order(applications.toReversed())).toEqual(["Beta", "Alpha", "Zeta", null]);
 	});
 
+	it("orders names the locale calls equal the same way every time", () => {
+		const applications = [application({ primary: "Plat\u00ADform" }), application({ primary: "Platform" })];
+		const order = (list: typeof applications) => computeLaneInsights(list, [], "en-US").map((row) => row.name);
+		expect(order(applications)).toEqual(order(applications.toReversed()));
+	});
+
 	it("shows a row for applications that are all unassigned, and nothing for none", () => {
 		expect(computeLaneInsights([application({}), application({})], [], "en-US")).toEqual([
 			{ name: null, total: 2, sent: 0, interviewed: 0 },
