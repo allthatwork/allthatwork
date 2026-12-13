@@ -116,10 +116,11 @@ export function FactsSplit({
 		}
 	} else if (wide === true && selectedId === null && ids[0]) setSelectedId(ids[0]);
 
-	// The fact a link asked for is scrolled to and tinted once its row exists, as before the split.
+	// The fact a link asked for is scrolled to and tinted once its row exists, as before the split, and once the frame
+	// knows its width: before that the list isn't yet the pane that scrolls on a wide screen.
 	const flashed = useRef<string | null>(null);
 	useEffect(() => {
-		if (!highlight || flashed.current === highlight || !ids.includes(highlight)) return;
+		if (!highlight || wide === null || flashed.current === highlight || !ids.includes(highlight)) return;
 		flashed.current = highlight;
 		flash(frameRef.current?.querySelector(`[data-fact="${CSS.escape(highlight)}"]`) ?? null);
 	});
@@ -202,13 +203,15 @@ export function FactsSplit({
 		if (box.top < frame.top || box.bottom > frame.bottom) open.scrollIntoView?.({ block: "nearest" });
 	});
 
-	// The selected row stays in view as selection moves, without moving focus. On a phone that would scroll the page.
-	const followed = useRef(selectedId);
+	// The selected row stays in view as selection moves, and when the row itself moves (another group), without moving
+	// focus. On a phone that would scroll the page.
+	const place = selectedId ? `${selectedId}:${ids.indexOf(selectedId)}` : null;
+	const followed = useRef(place);
 	useEffect(() => {
-		const moved = followed.current !== selectedId;
-		followed.current = selectedId;
+		const moved = followed.current !== place;
+		followed.current = place;
 		if (wide === true && selectedId && moved) buttons.current.get(selectedId)?.scrollIntoView?.({ block: "nearest" });
-	}, [selectedId, wide]);
+	}, [place, selectedId, wide]);
 
 	// Into the details once they show (Enter, or a tap on a phone). Back to the list on a phone (Back, Esc, or the fact
 	// gone): the page where it was, and focus on the selected row.

@@ -389,10 +389,40 @@ describe("desktop", () => {
 
 	it("selects and flashes the fact a highlight link names", async () => {
 		api.data.facts = [fact({ id: "a", text: "First fact." }), fact({ id: "b", text: "Linked fact." })];
+		// The flash scrolls the row into view: only once both panes show, so it scrolls the list pane, not the page.
+		const columns: string[] = [];
+		api.flash.mockImplementation(() =>
+			columns.push((document.querySelector("[data-design=split]") as HTMLElement).style.gridTemplateColumns),
+		);
 		mount("b");
 		await waitFor(() => expect(selectedText()).toContain("Linked fact."));
 		expect(detailPane().getByText("Linked fact.")).toBeTruthy();
 		await waitFor(() => expect(api.flash).toHaveBeenCalledWith(listPane().getByText("Linked fact.").closest("li")));
+		expect(api.flash).toHaveBeenCalledOnce();
+		expect(columns).toEqual(["minmax(0, 37%) 6px minmax(0, 1fr)"]);
+	});
+
+	it("keeps the selected row in view when it moves to another group", async () => {
+		api.data.facts = [
+			fact({ id: "a", text: "Alpha fact.", group: "acme" }),
+			fact({ id: "b", text: "Beta fact.", group: "acme" }),
+			fact({ id: "c", text: "Zed fact.", group: "zeta" }),
+		];
+		const scrolled: Element[] = [];
+		HTMLElement.prototype.scrollIntoView = vi.fn(function (this: HTMLElement) {
+			scrolled.push(this);
+		});
+		mount();
+		fireEvent.click(await screen.findByRole("button", { name: /Beta fact/ }));
+		scrolled.length = 0;
+		fireEvent.click(detailPane().getByRole("button", { name: "Group" }));
+		fireEvent.change(detailPane().getByRole("combobox", { name: "Group for this fact" }), {
+			target: { value: "zeta/platform" },
+		});
+		fireEvent.click(detailPane().getByRole("button", { name: "Save group" }));
+		await waitFor(() => expect(sectionNames()).toEqual(["acme", "zeta", "zeta/platform"]));
+		expect(selectedText()).toContain("Beta fact.");
+		expect(scrolled).toContain(row(/Beta fact/));
 	});
 
 	it("steps with the arrow keys in the list only, opens with Enter and comes back with Escape", async () => {
