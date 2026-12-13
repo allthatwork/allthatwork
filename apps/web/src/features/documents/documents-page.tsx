@@ -33,6 +33,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { LinkApplicationDialog, TagsDialog, useBatchActions } from "./document-actions";
 import { DocumentCard, DocumentRow } from "./document-card";
+import { DocumentsSplit, readDocumentsSplit } from "./documents-split";
 import { documentKey } from "./filter";
 import { LibraryError } from "./library-error";
 import { useDocumentHistory } from "./library-session";
@@ -55,6 +56,7 @@ import { useDialogStore } from "@/dialogs/store";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
+import { getAccountId } from "@/libs/auth/account-scope";
 import { isImeComposing } from "@/libs/keyboard";
 import { orpc } from "@/libs/orpc/client";
 
@@ -65,8 +67,10 @@ export type DocumentsSearch = {
 	/** Only resumes whose public link is on. */
 	public?: boolean | undefined;
 	sort: DocumentSort;
-	view?: "grid" | "list" | undefined;
+	view?: DocumentsView | undefined;
 };
+
+export type DocumentsView = "grid" | "list" | "split";
 
 type DocumentsPageProps = {
 	search: DocumentsSearch;
@@ -75,7 +79,8 @@ type DocumentsPageProps = {
 
 /**
  * Documents: every resume and letter in one library, with type tabs, a filter (/), chips from the data, sort, and
- * a grid or a list. A file dropped anywhere on the page opens import confirmation.
+ * a grid, a list or Split (the list beside the selected document's first page). A file dropped anywhere on the page opens
+ * import confirmation.
  */
 export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	const { t } = useLingui();
@@ -95,6 +100,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	);
 	const searchHintId = useId();
 	const navigate = useNavigate();
+	const accountId = getAccountId() ?? "";
 	const markOpened = useNewDocumentsStore((state) => state.markOpened);
 	const [tagsFor, setTagsFor] = useState<DocumentSummary[] | null>(null);
 	const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
@@ -105,7 +111,15 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	const searchText = search.q.slice(0, 500);
 	const [query, setQuery] = useDebounceValue(searchText, 300);
 	const filterKey = JSON.stringify([search.type, searchText, search.tags, search.public ?? false, search.sort]);
-	const [page, setPage] = useState({ filterKey, offset: 0, total: 0 });
+	const phone = useBreakpoint() === "mobile";
+	// An explicit view in the address, else the last one picked on this device, else Split (a list on phones).
+	const view = search.view ?? readStoredView() ?? (phone ? "list" : "split");
+	// Split comes back from the editor on the page of results it left.
+	const [page, setPage] = useState(() => ({
+		filterKey,
+		offset: view === "split" ? (readDocumentsSplit(accountId, filterKey)?.offset ?? 0) : 0,
+		total: 0,
+	}));
 	const offset = page.filterKey === filterKey ? page.offset : 0;
 	const changePage = (next: number) => {
 		setSelected(new Set());
@@ -150,10 +164,10 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		const timeout = setTimeout(() => setIntro(false), INTRO_MS);
 		return () => clearTimeout(timeout);
 	}, [isPending]);
-	const phone = useBreakpoint() === "mobile";
-	const view = search.view ?? readStoredView() ?? (phone ? "list" : "grid");
-	const setView = (next: "grid" | "list") => {
+	const setView = (next: DocumentsView) => {
 		setViewSwitched(true);
+		// Split selects by highlighting a row, not with checkboxes.
+		setSelected(new Set());
 		storeView(next);
 		onSearchChange({ view: next });
 	};
@@ -306,7 +320,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 			setQuery.flush();
 		} else if (event.key === "ArrowDown") {
 			openOnResults.current = null;
-			const first = resultsRef.current?.querySelector<HTMLElement>("a[href]");
+			const first = resultsRef.current?.querySelector<HTMLElement>("a[href], [data-split-row]");
 			if (!first) return;
 			event.preventDefault();
 			first.focus();
@@ -421,12 +435,15 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 												<DropdownMenuLabel>
 													<Trans>View</Trans>
 												</DropdownMenuLabel>
-												<DropdownMenuRadioGroup value={view} onValueChange={(next) => setView(next as "grid" | "list")}>
+												<DropdownMenuRadioGroup value={view} onValueChange={(next) => setView(next as DocumentsView)}>
 													<DropdownMenuRadioItem value="list">
 														<Trans>Rows</Trans>
 													</DropdownMenuRadioItem>
 													<DropdownMenuRadioItem value="grid">
 														<Trans>Grid</Trans>
+													</DropdownMenuRadioItem>
+													<DropdownMenuRadioItem value="split">
+														<Trans>Split</Trans>
 													</DropdownMenuRadioItem>
 												</DropdownMenuRadioGroup>
 											</DropdownMenuGroup>
@@ -505,13 +522,16 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 										className="max-sm:hidden"
 										aria-label={t`View`}
 										value={view}
-										onValueChange={(next) => setView(next as "grid" | "list")}
+										onValueChange={(next) => setView(next as DocumentsView)}
 									>
 										<SegmentedControlItem value="grid" aria-label={t`Grid`} className="px-2.5">
 											<Icon name="squares-four" />
 										</SegmentedControlItem>
 										<SegmentedControlItem value="list" aria-label={t`List`} className="px-2.5">
 											<Icon name="list" />
+										</SegmentedControlItem>
+										<SegmentedControlItem value="split" aria-label={t`Split`} className="px-2.5">
+											<Icon name="square-split-horizontal" />
 										</SegmentedControlItem>
 									</SegmentedControl>
 								</>
@@ -639,6 +659,21 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 							}
 						/>
 					)
+				) : view === "split" ? (
+					<DocumentsSplit
+						accountId={accountId}
+						documents={shown}
+						current={rowsCurrent}
+						filterKey={filterKey}
+						offset={displayedOffset}
+						containerRef={resultsRef}
+						onTags={(document) => {
+							if (rowsCurrent) setTagsFor([document]);
+						}}
+						onLink={(document) => {
+							if (rowsCurrent) setLinkFor(document);
+						}}
+					/>
 				) : view === "list" ? (
 					<DataTable
 						ref={resultsRef}
@@ -748,17 +783,17 @@ const VIEW_KEY = "documents-view";
 const INTRO_MS = 400;
 const GRID_CLASS = "mt-5 grid grid-cols-2 gap-x-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-6";
 
-// The last view picked on this device; storage can be unavailable, and then it's the grid.
-function readStoredView(): "grid" | "list" | null {
+// The last view picked on this device; storage can be unavailable, and then it's the default.
+function readStoredView(): DocumentsView | null {
 	try {
 		const stored = window.localStorage.getItem(VIEW_KEY);
-		return stored === "list" || stored === "grid" ? stored : null;
+		return stored === "list" || stored === "grid" || stored === "split" ? stored : null;
 	} catch {
 		return null;
 	}
 }
 
-function storeView(view: "grid" | "list") {
+function storeView(view: DocumentsView) {
 	try {
 		window.localStorage.setItem(VIEW_KEY, view);
 	} catch {
@@ -1047,8 +1082,8 @@ function DocumentsSelectionBar({ selection, total, onSelectAll, onClear, onTags 
 }
 
 /** The library's shape while it loads: rows or cards at their final size. */
-function LibrarySkeleton({ view }: { view: "grid" | "list" }) {
-	if (view === "list") {
+function LibrarySkeleton({ view }: { view: DocumentsView }) {
+	if (view !== "grid") {
 		// E3 tile 02: 56px rows, a thumb, two text bars and a trailing bar.
 		return (
 			<div className="mt-3 grid" aria-busy="true">

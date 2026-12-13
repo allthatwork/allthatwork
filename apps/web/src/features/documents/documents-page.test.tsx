@@ -1,9 +1,9 @@
 import type { DocumentItemProps } from "./document-card";
 // @vitest-environment happy-dom
-import type { DocumentsSearch } from "./documents-page";
+import type { DocumentsSearch, DocumentsView } from "./documents-page";
 import type { RouterOutput } from "@/libs/orpc/client";
 import { act, fireEvent, render, screen, waitFor, cleanup, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -63,6 +63,16 @@ vi.mock("./document-actions", () => ({
 	useBatchActions: () => ({ trash: requests.trash, restore: requests.restore, purge: requests.purge }),
 }));
 vi.mock("./document-card", () => ({
+	DocumentSplitRow: ({ document, onPick }: { document: { name: string }; onPick: (how: "click") => void }) => (
+		<li>
+			<button type="button" data-split-row onClick={() => onPick("click")}>
+				{document.name}
+			</button>
+		</li>
+	),
+	DocumentDetail: ({ document }: { document: { id: string; name: string } }) => (
+		<div data-page={document.id}>{document.name}</div>
+	),
 	DocumentRow: ({ document, selected, onSelectedChange, disabled }: DocumentItemProps) => (
 		<tr>
 			<td>
@@ -121,7 +131,7 @@ function page(offset: number, total = 19500): Page {
 		hasPublic: false,
 	};
 }
-function setup(view: "grid" | "list" = "list", cacheNext = true, initialQuery = "") {
+function setup(view: DocumentsView | null = "list", cacheNext = true, initialQuery = "") {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
 	const input = {
@@ -141,7 +151,7 @@ function setup(view: "grid" | "list" = "list", cacheNext = true, initialQuery = 
 			q: initialQuery,
 			tags: [],
 			sort: "edited",
-			view,
+			view: view ?? undefined,
 		});
 		return (
 			<DocumentsPage search={search} onSearchChange={(patch) => setSearch((current) => ({ ...current, ...patch }))} />
@@ -604,3 +614,95 @@ it.each(["list", "grid"] as const)(
 		expect(screen.getByText("5 selected")).toBeVisible();
 	},
 );
+
+describe("Split", () => {
+	const shownPage = () => document.querySelector<HTMLElement>("[data-page]")?.dataset.page ?? null;
+	const reload = () => {
+		cleanup();
+		return setup(null);
+	};
+	beforeEach(() => {
+		requests.load.mockReset().mockResolvedValue(page(0));
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+			return this.dataset.design === "split" ? 1200 : 0;
+		});
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+		localStorage.clear();
+		sessionStorage.clear();
+	});
+
+	it("is the wide-screen default only while no view is stored on this device", () => {
+		setup(null);
+		expect(screen.getByRole("radio", { name: "Split" })).toBeChecked();
+		expect(shownPage()).toBe("document-0");
+		localStorage.setItem("documents-view", "grid");
+		reload();
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+		expect(shownPage()).toBeNull();
+	});
+
+	it("keeps an explicit Grid or Rows choice after a reload, and an address's view wins", () => {
+		setup(null);
+		fireEvent.click(screen.getByRole("radio", { name: "List" }));
+		reload();
+		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+		expect(screen.getAllByRole("row")).toHaveLength(101);
+		fireEvent.click(screen.getByRole("radio", { name: "Grid" }));
+		reload();
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+		fireEvent.click(screen.getByRole("radio", { name: "Split" }));
+		reload();
+		expect(shownPage()).toBe("document-0");
+		cleanup();
+		setup("list");
+		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+	});
+
+	it("keeps Rows as a phone's default and offers Split in its view sheet", async () => {
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: false,
+			media: query,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+		setup(null);
+		expect(screen.getAllByRole("row")).toHaveLength(101);
+		fireEvent.click(screen.getByRole("button", { name: "Sort, view and filters" }));
+		fireEvent.click(await screen.findByRole("menuitemradio", { name: "Split" }));
+		await waitFor(() => expect(screen.queryAllByRole("row")).toHaveLength(0));
+		expect(screen.getByRole("button", { name: "Document 0" })).toBeVisible();
+	});
+
+	it("comes back from the editor on the page of results and the document it left", async () => {
+		setup(null);
+		fireEvent.click(screen.getByRole("button", { name: "Next" }));
+		await waitFor(() => expect(shownPage()).toBe("document-100"));
+		fireEvent.click(screen.getByRole("button", { name: "Document 142" }));
+		expect(shownPage()).toBe("document-142");
+		reload();
+		expect(screen.getByText("101–200 of 19,500")).toBeVisible();
+		expect(shownPage()).toBe("document-142");
+	});
+
+	it("leaves no page in sight when nothing matches or the library is empty", async () => {
+		const { client, input } = setup(null);
+		expect(shownPage()).toBe("document-0");
+		client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, q: "zzz", offset: 0 } }), page(0, 0));
+		fireEvent.change(screen.getByRole("searchbox", { name: "Filter documents" }), { target: { value: "zzz" } });
+		expect(await screen.findByText("Nothing matches “zzz”")).toBeVisible();
+		expect(shownPage()).toBeNull();
+		fireEvent.change(screen.getByRole("searchbox", { name: "Filter documents" }), { target: { value: "" } });
+		await waitFor(() => expect(shownPage()).toBe("document-0"));
+		act(() =>
+			client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, offset: 0 } }), {
+				...page(0, 0),
+				counts: { resume: 0, letter: 0 },
+			}),
+		);
+		expect(await screen.findByText("No documents")).toBeVisible();
+		expect(shownPage()).toBeNull();
+	});
+});

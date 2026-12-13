@@ -1,0 +1,243 @@
+import type { DocumentSummary } from "./filter";
+// @vitest-environment happy-dom
+import type { ComponentProps } from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRef } from "react";
+import { DocumentsSplit, readDocumentsSplit } from "./documents-split";
+
+const mocks = vi.hoisted(() => ({ width: 1200, account: "account-1" as string | null }));
+vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children, to, params, ...props }: ComponentProps<"a"> & { to: string; params: Record<string, string> }) => (
+		<a href={to.replace(/\$(\w+)/, (_, name: string) => params[name] ?? "")} {...props}>
+			{children}
+		</a>
+	),
+	useNavigate: () => vi.fn(),
+}));
+vi.mock("@/libs/orpc/client", () => ({
+	orpc: {
+		coverLetters: {
+			getById: {
+				queryOptions: ({ input }: { input: { id: string } }) => ({
+					queryKey: ["letter", input.id],
+					queryFn: async () => ({ greeting: null, content: "" }),
+				}),
+			},
+		},
+	},
+}));
+vi.mock("./document-actions", () => ({ DocumentMenuContent: () => null, useDocumentActions: () => ({}) }));
+vi.mock("./document-status", () => ({ DocumentStatusBadge: () => null, useDocumentSentAt: () => null }));
+// The page itself is the thumbnail renderer's (tested beside it): here, whose page it is.
+vi.mock("./resume-thumbnail", () => ({
+	ResumeThumbnail: ({ resume }: { resume: { id: string } }) => <div data-page={resume.id} />,
+}));
+
+beforeEach(() => {
+	mocks.width = 1200;
+	mocks.account = "account-1";
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
+	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+		return this.dataset.design === "split" ? mocks.width : 0;
+	});
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+	sessionStorage.clear();
+});
+
+const doc = (type: "resume" | "letter", id: string, name: string, company?: string): DocumentSummary =>
+	({
+		type,
+		id,
+		name,
+		tags: [],
+		isLocked: false,
+		isPublic: false,
+		hasPassword: false,
+		slug: null,
+		trashedAt: null,
+		archivedAt: null,
+		createdAt: new Date("2026-12-01T00:00:00.000Z"),
+		updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+		editedAt: new Date("2026-12-01T00:00:00.000Z"),
+		recipient: null,
+		application: company ? { id: `app-${id}`, company, status: "applied" } : null,
+	}) as DocumentSummary;
+
+const NORTHSTAR = doc("resume", "r1", "Northstar resume", "Northstar");
+const BLOOM = doc("letter", "l1", "Bloom letter", "Bloom");
+const PLATFORM = doc("resume", "r2", "Platform resume");
+// A letter sharing a resume's id: selection goes by type and id.
+const TWIN = doc("letter", "r1", "Twin letter");
+const ALL = [NORTHSTAR, BLOOM, PLATFORM];
+const FILTERS = '["all","",[],false,"edited"]';
+
+function mount(props: Partial<ComponentProps<typeof DocumentsSplit>> = {}) {
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const containerRef = createRef<HTMLDivElement>();
+	const element = (more: Partial<ComponentProps<typeof DocumentsSplit>> = {}) => (
+		<QueryClientProvider client={client}>
+			<I18nProvider i18n={i18n}>
+				<DocumentsSplit
+					accountId="account-1"
+					documents={ALL}
+					current
+					filterKey={FILTERS}
+					offset={0}
+					containerRef={containerRef}
+					onTags={vi.fn()}
+					onLink={vi.fn()}
+					{...props}
+					{...more}
+				/>
+			</I18nProvider>
+		</QueryClientProvider>
+	);
+	const view = render(element());
+	return { ...view, update: (more: Partial<ComponentProps<typeof DocumentsSplit>>) => view.rerender(element(more)) };
+}
+
+const row = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
+/** What the preview shows: its title, the page it draws and where Open editor goes. */
+const preview = () => ({
+	title: document.querySelector("[data-detail-heading]")?.textContent ?? null,
+	page: document.querySelector<HTMLElement>("[data-page]")?.dataset.page ?? null,
+	editor: screen.queryByRole("link", { name: "Open editor" })?.getAttribute("href") ?? null,
+	loading: document.querySelector("figure [data-slot='skeleton']") !== null,
+});
+const listPane = () => document.querySelector<HTMLElement>('section[aria-label="Documents"]') as HTMLElement;
+const kept = () => JSON.parse(sessionStorage.getItem("documents-split:account-1") ?? "null");
+
+it("selects the first document on wide screens, and the title, page and editor follow each switch", () => {
+	mount();
+	expect(row("Northstar resume").getAttribute("aria-current")).toBe("true");
+	expect(preview()).toMatchObject({ title: "Northstar resume", page: "r1", editor: "/builder/r1" });
+
+	// Rapid switches between a resume and a letter: the preview is always the last one chosen.
+	fireEvent.click(row("Bloom letter"));
+	fireEvent.click(row("Platform resume"));
+	fireEvent.click(row("Bloom letter"));
+	expect(preview()).toMatchObject({ title: "Bloom letter", page: "l1", editor: "/builder/letter/l1" });
+	expect(row("Bloom letter").getAttribute("aria-current")).toBe("true");
+	expect(row("Northstar resume").getAttribute("aria-current")).toBeNull();
+	expect(document.querySelectorAll("[data-page]")).toHaveLength(1);
+});
+
+it("tells a letter from a resume with the same id", () => {
+	mount({ documents: [NORTHSTAR, TWIN] });
+	fireEvent.click(row("Twin letter"));
+	expect(row("Twin letter").getAttribute("aria-current")).toBe("true");
+	expect(row("Northstar resume").getAttribute("aria-current")).toBeNull();
+	expect(preview()).toMatchObject({ title: "Twin letter", editor: "/builder/letter/r1" });
+});
+
+it("shows each row's type, job when linked, and when it was edited, in the library's order", () => {
+	mount();
+	const names = screen.getAllByRole("button").map((button) => button.textContent);
+	expect(names[0]).toMatch(/^Northstar resumeResume · NorthstarEdited /);
+	expect(names[1]).toMatch(/^Bloom letterCover letter · BloomEdited /);
+	expect(names[2]).toMatch(/^Platform resumeResumeEdited /);
+});
+
+it("steps with the arrow keys in the list, and Enter goes into the preview", () => {
+	mount();
+	row("Northstar resume").focus();
+	fireEvent.keyDown(row("Northstar resume"), { key: "ArrowDown" });
+	expect(preview().title).toBe("Bloom letter");
+	expect(document.activeElement).toBe(row("Bloom letter"));
+	fireEvent.keyDown(row("Bloom letter"), { key: "Enter" });
+	expect(document.activeElement?.hasAttribute("data-detail-heading")).toBe(true);
+	// Esc goes back to the row; arrows in the preview never move the list.
+	fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
+	expect(preview().title).toBe("Bloom letter");
+	fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+	expect(document.activeElement).toBe(row("Bloom letter"));
+});
+
+it("moves to the next row when the selected one goes, else the previous, and starts empty while rows load", () => {
+	const { update } = mount();
+	fireEvent.click(row("Bloom letter"));
+	update({ documents: [NORTHSTAR, PLATFORM] });
+	expect(preview().title).toBe("Platform resume");
+	update({ documents: [NORTHSTAR] });
+	expect(preview().title).toBe("Northstar resume");
+
+	// While the next answer loads, the page waits instead of showing what was there.
+	update({ documents: [NORTHSTAR], current: false });
+	expect(preview()).toMatchObject({ page: null, loading: true });
+});
+
+it("on a phone, opens a preview only when tapped, and Back returns to the list with focus on its row", () => {
+	mocks.width = 390;
+	mount();
+	expect(preview().title).toBeNull();
+	fireEvent.click(row("Bloom letter"));
+	expect(preview()).toMatchObject({ title: "Bloom letter", page: "l1" });
+	expect(listPane().hidden).toBe(true);
+
+	fireEvent.click(screen.getByRole("button", { name: "Back to documents" }));
+	expect(listPane().hidden).toBe(false);
+	expect(document.activeElement).toBe(row("Bloom letter"));
+
+	// Esc from the preview does the same.
+	fireEvent.click(row("Platform resume"));
+	fireEvent.keyDown(document.querySelector("[data-detail-heading]") as HTMLElement, { key: "Escape" });
+	expect(listPane().hidden).toBe(false);
+	expect(document.activeElement).toBe(row("Platform resume"));
+});
+
+it("keeps the selection, the open preview and the page of results for this tab and account", () => {
+	const first = mount({ offset: 100 });
+	fireEvent.click(row("Platform resume"));
+	first.unmount();
+	expect(kept()).toMatchObject({ key: "resume:r2", filterKey: FILTERS, offset: 100 });
+	expect(readDocumentsSplit("account-1", FILTERS)?.offset).toBe(100);
+	// Other filters or another account start fresh.
+	expect(readDocumentsSplit("account-1", '["resume","",[],false,"edited"]')).toBeNull();
+	expect(readDocumentsSplit("account-2", FILTERS)).toBeNull();
+
+	// Back from the editor: the same document is selected and its row has focus.
+	mount();
+	expect(preview().title).toBe("Platform resume");
+	expect(document.activeElement).toBe(row("Platform resume"));
+});
+
+it("comes back to a phone's open preview, and to the list when that document has gone", () => {
+	mocks.width = 390;
+	const first = mount();
+	fireEvent.click(row("Bloom letter"));
+	first.unmount();
+	const second = mount();
+	expect(preview().title).toBe("Bloom letter");
+	expect(listPane().hidden).toBe(true);
+	second.unmount();
+
+	// Trashed from the editor: back on the list, nothing open.
+	mount({ documents: [NORTHSTAR, PLATFORM] });
+	expect(preview().title).toBeNull();
+	expect(listPane().hidden).toBe(false);
+});
+
+it("writes nothing for an account that has signed out", () => {
+	const view = mount();
+	fireEvent.click(row("Platform resume"));
+	sessionStorage.clear();
+	mocks.account = null;
+	view.unmount();
+	expect(kept()).toBeNull();
+});

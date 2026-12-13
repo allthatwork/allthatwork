@@ -1,6 +1,6 @@
 import type { ResumeThumbnailSize } from "@/features/resume/preview/resume-thumbnail.shared";
 import type { QueryClient } from "@tanstack/react-query";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -16,7 +16,7 @@ import {
 } from "@/features/resume/preview/resume-thumbnail.shared";
 import { orpc } from "@/libs/orpc/client";
 
-type ThumbnailState = { status: "error" | "loading" } | { status: "ready"; url: string };
+type ThumbnailState = ({ status: "error" | "loading" } | { status: "ready"; url: string }) & { retry: () => void };
 
 type ThumbnailResume = { id: string; updatedAt: Date };
 
@@ -24,6 +24,8 @@ type ResumeThumbnailProps = {
 	resume: ThumbnailResume;
 	/** The document as a PDF; by default the resume's own. A letter passes its page (D1 draws letters as pages too). */
 	renderPdf?: (queryClient: QueryClient) => Promise<Blob>;
+	/** Shown when the page can't be drawn, in place of the file icon: the Split preview offers Try again there. */
+	unavailable?: ((retry: () => void) => ReactNode) | undefined;
 };
 
 // In a build this chunk's URL is content-hashed, including the PDF renderer it imports (and, through it, the
@@ -106,6 +108,8 @@ function useResumeThumbnail(
 		data: thumbnailData,
 		error: thumbnailError,
 		isError: thumbnailIsError,
+		isFetching,
+		refetch,
 	} = useQuery({
 		queryKey,
 		queryFn: async ({ signal }) => {
@@ -130,7 +134,10 @@ function useResumeThumbnail(
 			}, signal);
 		},
 		enabled: Boolean(enabled && size.width && size.height),
-		placeholderData: (previous) => previous ?? findLatestThumbnail(queryClient, resumePrefix),
+		// Only this resume's own earlier image: a preview switched to another document never shows the last one's page.
+		placeholderData: (previous, previousQuery) =>
+			(String(previousQuery?.queryKey[1]).startsWith(resumePrefix) ? previous : undefined) ??
+			findLatestThumbnail(queryClient, resumePrefix),
 		// Any mutation invalidates every query; this image can't have changed, so never refetch.
 		staleTime: "static",
 	});
@@ -170,13 +177,15 @@ function useResumeThumbnail(
 		previousThumbnailData.current = thumbnailData;
 	}, [queryClient, thumbnailData]);
 
-	if (thumbnailIsError) return { status: "error" };
-	if (thumbnailData) return { status: "ready", url: thumbnailData };
-	return { status: "loading" };
+	const retry = () => void refetch();
+	// A retry shows the page loading again, not the failure it is replacing.
+	if (thumbnailIsError) return { status: isFetching ? "loading" : "error", retry };
+	if (thumbnailData) return { status: "ready", url: thumbnailData, retry };
+	return { status: "loading", retry };
 }
 
 /** The resume's first page, rendered once it scrolls near view and stored on the device until it changes. */
-export function ResumeThumbnail({ resume, renderPdf }: ResumeThumbnailProps) {
+export function ResumeThumbnail({ resume, renderPdf, unavailable }: ResumeThumbnailProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const isInView = useInView(containerRef, { amount: 0.1, margin: "240px" });
 	const size = useThumbnailSize(containerRef, isInView);
@@ -190,6 +199,8 @@ export function ResumeThumbnail({ resume, renderPdf }: ResumeThumbnailProps) {
 					className="absolute inset-0 bg-white bg-contain bg-center bg-no-repeat transition-opacity duration-standard ease-enter starting:opacity-0"
 					style={{ backgroundImage: `url(${thumbnail.url})` }}
 				/>
+			) : thumbnail.status === "error" && unavailable ? (
+				unavailable(thumbnail.retry)
 			) : thumbnail.status === "error" ? (
 				<div className="absolute inset-0 flex items-center justify-center text-ink-3">
 					<Icon name="file-text" size={24} />
