@@ -7,7 +7,7 @@ import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, stripSearchParams, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, stripSearchParams, useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import z from "zod";
 import { DEFAULT_APPLICATION_SORT } from "@reactive-resume/schema/applications/filters";
@@ -60,6 +60,7 @@ import { clearAll, matchesFilters, mergeSnapshot, sameFilters, withHeld } from "
 import {
 	filterSearchShape,
 	filtersFromSearch,
+	hasFilterParams,
 	searchFromFilters,
 	sortFromSearch,
 } from "@/features/applications/filter-search";
@@ -76,6 +77,7 @@ import { resizeColumnChange, useApplicationsLayout } from "@/features/applicatio
 import { useOpenApplication } from "@/features/applications/use-open-application";
 import { usePinnedViews } from "@/features/applications/use-pinned-views";
 import { useRememberedFilters } from "@/features/applications/use-remembered-filters";
+import { useReturnArrival, useReturnPlace } from "@/features/applications/use-return-place";
 import { isNameTaken, useSavedViews } from "@/features/applications/use-saved-views";
 import { useTabLabels } from "@/features/applications/use-tab-labels";
 import { useToolbarLines } from "@/features/applications/use-toolbar-lines";
@@ -145,9 +147,22 @@ function RouteComponent() {
 	const savedViews = useSavedViews();
 	const views = savedViews.views;
 	const pins = usePinnedViews(accountId, savedViews.loaded);
+	const router = useRouter();
+	const returnArrival = useReturnArrival({
+		account: accountId,
+		applicationId,
+		create,
+		// What the address asked for on arrival: a view, filters or a posting to save are destinations of their own.
+		explicit:
+			new URLSearchParams(window.location.search).has("view") ||
+			hasFilterParams(search) ||
+			window.location.hash.startsWith("#posting="),
+		fromEditor: router.state.resolvedLocation?.pathname.startsWith("/builder") ?? false,
+	});
 	const { viewId, viewColumns, setTabView } = useRememberedFilters({
 		search,
 		views,
+		entryTab: returnArrival.found?.back ? returnArrival.found.place.tab : null,
 		onRestore: (stored) =>
 			void navigate({ replace: true, resetScroll: false, search: (prev: Search) => ({ ...prev, ...stored }) }),
 	});
@@ -475,17 +490,35 @@ function RouteComponent() {
 		open: openById,
 		openWhenListed,
 	} = useOpenApplication({ split, visible, applications, openSheet: setSelectedId });
+	const returnPlace = useReturnPlace({
+		arrival: returnArrival,
+		account: accountId,
+		view,
+		tab: { viewId, viewColumns },
+		signature: JSON.stringify([addressFilters, sort]),
+		selectedId,
+		ready: Boolean(applications) && !isFetching,
+		refetch,
+		phone,
+		collectionRef,
+		pageRef,
+		onView: (next) => setSearch({ view: next }, true),
+		split,
+		onReopen: openById,
+		exists: (id) => Boolean(applications?.some((application) => application.id === id)),
+	});
 	const openRequested = useEffectEvent((id: string) => openById(id));
 	useEffect(() => {
 		if (!applicationId || !applications) return;
+		// The editor's back button to the job under review comes back to its place (its row), not to a sheet.
 		// oxlint-disable-next-line react/set-state-in-effect -- takes the one-shot ?applicationId from the address, then clears it
-		openRequested(applicationId);
+		if (!returnArrival.linked) openRequested(applicationId);
 		void navigate({
 			replace: true,
 			resetScroll: false,
 			search: (prev: Search) => ({ ...prev, applicationId: undefined }),
 		});
-	}, [applicationId, applications, navigate]);
+	}, [applicationId, applications, navigate, returnArrival.linked]);
 	const empty = !!applications && applications.length === 0;
 	// Hoisted so the compiler keeps one function; inline, it changes with every keystroke and re-renders each row.
 	const openApplication = (application: ApplicationSummary) => {
@@ -787,6 +820,8 @@ function RouteComponent() {
 								all={applications ?? []}
 								sort={sort}
 								request={splitRequest}
+								settled={returnPlace.settled && !isFetching}
+								restore={!returnPlace.moved}
 								onEditDetails={setEditing}
 								noMatches={
 									<EmptyState
@@ -832,7 +867,8 @@ function RouteComponent() {
 									onSortChange={setSort}
 									columns={inView ? resolveColumnsWithWidths(layout, columnIds) : resolveListColumns(layout)}
 									onColumnResize={resizeColumn}
-									selectedId={selectedId}
+									selectedId={selectedId ?? returnPlace.landedId}
+									defaultCollapsed={returnPlace.collapsed}
 									onOpen={openApplication}
 									onTagSelect={filterByTag}
 								/>

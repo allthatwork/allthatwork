@@ -75,6 +75,17 @@ describe("openingFor", () => {
 		});
 	});
 
+	it("keeps the address's own sort when Back returns to an older entry with the tab's filters", () => {
+		const newer = { search: { stage: "saved", build: "built", sort: "added" }, viewId: "v1", viewColumns: null };
+		const older = { build: "built", stage: "saved", sort: "company", dir: "asc" };
+		expect(openingFor({ address: older, stored: newer, views: undefined })).toEqual({
+			kind: "restore",
+			tab: { ...newer, search: { stage: "saved", build: "built", sort: "company", dir: "asc" } },
+		});
+		const unsorted = openingFor({ address: { build: "built", stage: "saved" }, stored: newer, views: undefined });
+		expect(unsorted.kind === "restore" && unsorted.tab.search.sort).toBeUndefined();
+	});
+
 	it("opens a link's filters with no view", () => {
 		expect(openingFor({ address: { stage: "applied" }, stored, views: [] })).toEqual({ kind: "address" });
 		expect(openingFor({ address: { stage: "applied" }, stored: null, views: undefined })).toEqual({ kind: "address" });

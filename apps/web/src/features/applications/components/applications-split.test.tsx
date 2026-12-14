@@ -260,7 +260,7 @@ it("opens an explicitly requested role over the one remembered for the tab", () 
 	expect(shownDetail()).toEqual(["Bloom"]);
 	update({ request: { id: "a" } });
 	expect(shownDetail()).toEqual(["Arcwell"]);
-	expect(kept()).toEqual({ id: "a", open: true, top: 0, section: "activity", listTop: 0 });
+	expect(kept()).toMatchObject({ id: "a", open: true, top: 0, section: "activity", listTop: 0 });
 	cleanup();
 	// Another account in the same tab starts fresh.
 	mount({ accountId: "account-2" });
@@ -319,7 +319,7 @@ it("comes back from a workspace in the same tab to the list where it was, the ro
 	// Opening another role remembers the list's place for the next return.
 	Object.defineProperty(window, "scrollY", { value: 480, configurable: true });
 	fireEvent.click(row("Cairn"));
-	expect(kept()).toEqual({ id: "c", open: true, top: 480, section: "activity", listTop: 0 });
+	expect(kept()).toMatchObject({ id: "c", open: true, top: 480, section: "activity", listTop: 0 });
 });
 
 it("on a phone goes back to the list when the open role is deleted, with the next one selected but not opened", () => {
@@ -387,15 +387,70 @@ it("a link to a role opens it on Activity and at the top of the list, over the p
 	expect(listPane().scrollTop).toBe(0);
 });
 
-it("a role removed while away isn't reopened: the next one shows on Activity", () => {
+it("a role removed while away isn't reopened: the next surviving row shows, else the previous, on Activity", () => {
+	// Sorted by role: Cairn, Arcwell, Bloom. Arcwell went while away: Bloom, the next row, is selected.
 	sessionStorage.setItem(
 		"applications-split:account-1",
-		JSON.stringify({ id: "a", open: false, top: 0, section: "notes", listTop: 0 }),
+		JSON.stringify({ id: "a", open: false, top: 0, section: "notes", listTop: 0, order: ["c", "a", "b"] }),
 	);
-	// Sorted by role: Cairn, Arcwell, Bloom. Arcwell went; the first row is selected, on Activity.
-	mount({ applications: [B, C], all: [B, C] });
-	expect(shownDetail()).toEqual(["Cairn"]);
+	const next = mount({ applications: [B, C], all: [B, C] });
+	expect(shownDetail()).toEqual(["Bloom"]);
 	expect(shownSection()).toEqual(["activity"]);
+	next.unmount();
+
+	// Bloom, the last row, went: Arcwell, the previous one, is selected.
+	sessionStorage.setItem(
+		"applications-split:account-1",
+		JSON.stringify({ id: "b", open: false, top: 0, section: "notes", listTop: 0, order: ["c", "a", "b"] }),
+	);
+	mount({ applications: [A, C], all: [A, C] });
+	expect(shownDetail()).toEqual(["Arcwell"]);
+});
+
+it("Back to an older list comes back to that list's own role and section, not the tab's newer ones", () => {
+	window.history.replaceState({ __TSR_key: "older" }, "", "/dashboard/applications");
+	const older = mount();
+	fireEvent.click(row("Bloom"));
+	fireEvent.click(screen.getByRole("button", { name: "Notes tab" }));
+	older.unmount();
+	window.history.replaceState({ __TSR_key: "newer" }, "", "/dashboard/applications");
+	const newer = mount();
+	fireEvent.click(row("Arcwell"));
+	newer.unmount();
+
+	// A plain return (a new entry) finds the tab's latest list.
+	window.history.replaceState({ __TSR_key: "plain" }, "", "/dashboard/applications");
+	const plain = mount();
+	expect(shownDetail()).toEqual(["Arcwell"]);
+	plain.unmount();
+
+	window.history.replaceState({ __TSR_key: "older" }, "", "/dashboard/applications");
+	mount();
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(shownSection()).toEqual(["notes"]);
+});
+
+it("coming back puts the keyboard focus on the remembered role's row, once the list has been read again", () => {
+	sessionStorage.setItem(
+		"applications-split:account-1",
+		JSON.stringify({ id: "b", open: false, top: 0, section: "notes", listTop: 0, order: ["c", "a", "b"] }),
+	);
+	const page = mount({ settled: false });
+	expect(document.activeElement).not.toBe(row("Bloom"));
+	page.update({ settled: true });
+	expect(document.activeElement).toBe(row("Bloom"));
+});
+
+it("a scroll, key or click before the list was read again keeps Split where the user is: no jump, no focus", () => {
+	sessionStorage.setItem(
+		"applications-split:account-1",
+		JSON.stringify({ id: "b", open: false, top: 0, section: "notes", listTop: 340, order: ["c", "a", "b"] }),
+	);
+	const page = mount({ settled: false });
+	listPane().scrollTop = 25;
+	page.update({ settled: true, restore: false });
+	expect(listPane().scrollTop).toBe(25);
+	expect(document.activeElement).not.toBe(row("Bloom"));
 });
 
 it("keeps sections apart per account, and ignores a malformed record", () => {

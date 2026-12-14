@@ -69,16 +69,21 @@ type RememberedFiltersOptions = {
 	search: FilterSearch;
 	views: readonly ApplicationView[] | undefined;
 	onRestore: (search: FilterSearch) => void;
+	/** Back to a history entry Applications was left from: that entry's own view and columns, over the tab's newer ones. */
+	entryTab?: { viewId: string | null; viewColumns: readonly string[] | null } | null;
 	storage?: Storage | null;
 };
 
-export function useRememberedFilters({ search, views, onRestore, storage }: RememberedFiltersOptions) {
+export function useRememberedFilters({ search, views, onRestore, entryTab, storage }: RememberedFiltersOptions) {
 	const store = storage === undefined ? getStorage() : storage;
 	const [tabView, setTabView] = useState<TabView>(() => {
+		if (entryTab)
+			return { viewId: entryTab.viewId, viewColumns: entryTab.viewId ? readColumns(entryTab.viewColumns) : null };
 		const opening = openingFor({ address: search, stored: readTabState(store), views: undefined });
 		return opening.kind === "restore" ? { viewId: opening.tab.viewId, viewColumns: opening.tab.viewColumns } : NO_VIEW;
 	});
-	const opened = useRef(false);
+	// The entry's address already holds its own filters and sort.
+	const opened = useRef(Boolean(entryTab));
 	const restore = useEffectEvent(onRestore);
 	const decide = useEffectEvent((): Opening => openingFor({ address: search, stored: readTabState(store), views }));
 

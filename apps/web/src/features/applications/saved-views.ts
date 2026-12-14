@@ -59,8 +59,9 @@ const sameAddressFilters = (a: FilterSearch, b: FilterSearch) =>
 export function openingFor({ address, stored, views }: OpeningInput): Opening {
 	const fromLink = hasFilterParams(address);
 	if (fromLink) {
+		// Back to an older entry of the tab keeps that entry's own sort over the tab's newer one.
 		return stored && sameAddressFilters(stored.search, address)
-			? { kind: "restore", tab: stored }
+			? { kind: "restore", tab: { ...stored, search: { ...stored.search, sort: address.sort, dir: address.dir } } }
 			: { kind: "address" };
 	}
 	if (stored) return { kind: "restore", tab: stored };

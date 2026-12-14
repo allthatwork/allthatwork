@@ -8,9 +8,11 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { currentHistoryKey, keepLatest, onApplicationsPage, orderAround } from "../return-place";
 import { ApplicationDetailPanel, DETAIL_SECTIONS } from "./application-detail-sheet";
 import { nextSelection, SplitList, splitOrder } from "./split-list";
 import { SplitFrame } from "@/components/calm/split-frame";
+import { RESTORED_FOCUS_ATTRIBUTE } from "@/components/layout/navigation-focus";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
 import { getAccountId } from "@/libs/auth/account-scope";
@@ -18,35 +20,73 @@ import { readPreference, writePreference } from "@/libs/device-preference";
 
 /**
  * The selected role, whether it was open (phones), where the page was scrolled when it opened (phones), the section
- * open in its details, and where the list pane was scrolled (both panes showing). Ids and offsets only.
+ * open in its details, where the list pane was scrolled and the selected row's distance from its top (both panes
+ * showing), and the rows around it, to find a surviving neighbour. Ids and offsets only.
  */
-type Remembered = { id: string | null; open: boolean; top: number; section: DetailSection; listTop: number };
+type Remembered = {
+	id: string | null;
+	open: boolean;
+	top: number;
+	section: DetailSection;
+	listTop: number;
+	rowTop: number | null;
+	order: readonly string[];
+};
 
 const tabKey = (accountId: string) => `applications-split:${accountId}`;
+// Each history entry keeps its own copy, so Back to an older list comes back to that list's role and section.
+const entriesKey = (accountId: string) => `applications-split:${accountId}:entries`;
 
-const FRESH: Remembered = { id: null, open: false, top: 0, section: "activity", listTop: 0 };
+const FRESH: Remembered = { id: null, open: false, top: 0, section: "activity", listTop: 0, rowTop: null, order: [] };
 const offset = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0);
 
+function parseRemembered(raw: unknown): Remembered | null {
+	if (!raw || typeof raw !== "object") return null;
+	const value = raw as Partial<Record<keyof Remembered, unknown>>;
+	const id = typeof value.id === "string" ? value.id : null;
+	return {
+		id,
+		open: value.open === true,
+		top: offset(value.top),
+		// A section belongs to its role: without one, a remembered section means nothing.
+		section:
+			id && (DETAIL_SECTIONS as readonly unknown[]).includes(value.section)
+				? (value.section as DetailSection)
+				: "activity",
+		listTop: offset(value.listTop),
+		rowTop: typeof value.rowTop === "number" && Number.isFinite(value.rowTop) ? value.rowTop : null,
+		order: Array.isArray(value.order) ? value.order.filter((item): item is string => typeof item === "string") : [],
+	};
+}
+
+const readEntries = (accountId: string): Record<string, unknown> => {
+	try {
+		const value = JSON.parse(readPreference(entriesKey(accountId), "sessionStorage") ?? "{}") as unknown;
+		return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+	} catch {
+		return {};
+	}
+};
+
+/** Back to an entry Split was left from finds that entry's own state; any other arrival, the tab's latest. */
 function readRemembered(accountId: string): Remembered {
 	try {
-		const value = JSON.parse(readPreference(tabKey(accountId), "sessionStorage") ?? "null") as Partial<
-			Record<keyof Remembered, unknown>
-		> | null;
-		const id = typeof value?.id === "string" ? value.id : null;
-		return {
-			id,
-			open: value?.open === true,
-			top: offset(value?.top),
-			// A section belongs to its role: without one, a remembered section means nothing.
-			section:
-				id && (DETAIL_SECTIONS as readonly unknown[]).includes(value?.section)
-					? (value?.section as DetailSection)
-					: "activity",
-			listTop: offset(value?.listTop),
-		};
+		const key = currentHistoryKey();
+		const own = key ? parseRemembered(readEntries(accountId)[key]) : null;
+		return own ?? parseRemembered(JSON.parse(readPreference(tabKey(accountId), "sessionStorage") ?? "null")) ?? FRESH;
 	} catch {
 		return FRESH;
 	}
+}
+
+function writeRemembered(accountId: string, value: Remembered, entry: string | null) {
+	writePreference(tabKey(accountId), JSON.stringify(value), "sessionStorage");
+	if (!entry) return;
+	writePreference(
+		entriesKey(accountId),
+		JSON.stringify(keepLatest(readEntries(accountId), entry, value)),
+		"sessionStorage",
+	);
 }
 
 type ApplicationsSplitProps = {
@@ -60,6 +100,10 @@ type ApplicationsSplitProps = {
 	noMatches: ReactNode;
 	/** An explicit destination (a link, Open on a reminder, a job just saved): it wins over the remembered row. */
 	request: { id: string } | null;
+	/** The list has been read again after a trip away, so the remembered row is placed among the rows as they are now. */
+	settled?: boolean | undefined;
+	/** False once the user has scrolled, typed or clicked while the list was read again: the page stays where they are. */
+	restore?: boolean | undefined;
 	onEditDetails: (application: Application) => void;
 };
 
@@ -77,6 +121,8 @@ export function ApplicationsSplit({
 	sort,
 	noMatches,
 	request,
+	settled = true,
+	restore = true,
 	onEditDetails,
 }: ApplicationsSplitProps) {
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
@@ -103,7 +149,8 @@ export function ApplicationsSplit({
 
 	const ordered = splitOrder(applications, sort);
 	const ids = ordered.map((application) => application.id);
-	const [seen, setSeen] = useState<readonly string[]>([]);
+	// Starts from the rows around the remembered role, so a role removed while away hands over to its neighbour.
+	const [seen, setSeen] = useState<readonly string[]>(remembered.order);
 	const [handled, setHandled] = useState(request);
 	if (request !== handled) {
 		setHandled(request);
@@ -120,27 +167,47 @@ export function ApplicationsSplit({
 		}
 	} else if (wide === true && selectedId === null && ids[0]) setSelectedId(ids[0]);
 
-	const record = useRef<() => void>(() => undefined);
+	const row = (id: string | null) =>
+		id
+			? frameRef.current?.querySelector<HTMLElement>(
+					`[data-application-id="${CSS.escape(id)}"] [data-application-open]`,
+				)
+			: null;
+	const heading = () =>
+		frameRef.current?.querySelector<HTMLElement>("[data-split-detail]:not([hidden]) [data-detail-heading]");
+
+	const record = useRef<(entry: string | null) => void>(() => undefined);
+	const entry = useRef<string | null>(null);
 	useLayoutEffect(() => {
-		record.current = () =>
-			writePreference(
-				tabKey(accountId),
-				JSON.stringify({
+		// Back and Forward can render the page once more under the next page's address before it goes.
+		if (onApplicationsPage()) entry.current = currentHistoryKey();
+		record.current = (at) => {
+			const open = row(selectedId);
+			const pane = listRef.current;
+			const rowTop =
+				wide && open && pane ? Math.round(open.getBoundingClientRect().top - pane.getBoundingClientRect().top) : null;
+			writeRemembered(
+				accountId,
+				{
 					id: selectedId,
 					open: detailOpen,
 					top: listScroll.current,
 					section,
 					listTop: listTop.current,
-				} satisfies Remembered),
-				"sessionStorage",
+					rowTop,
+					order: orderAround(ids, selectedId),
+				},
+				at,
 			);
+		};
 	});
-	useEffect(() => record.current(), [accountId, selectedId, detailOpen, section]);
-	// The list pane's scroll is kept as it moves and written when the page goes (another page, a reload, the tab closing).
-	useEffect(() => {
+	useEffect(() => record.current(null), [accountId, selectedId, detailOpen, section]);
+	// The list pane's scroll is kept as it moves and written when the page goes (another page, a reload, the tab
+	// closing), for the tab and for this history entry. A layout cleanup runs while the rows are still there to measure.
+	useLayoutEffect(() => {
 		// Signing out leaves the page too: nothing is written for an account that is no longer the tab's.
 		const save = () => {
-			if (getAccountId() === accountId) record.current();
+			if (getAccountId() === accountId) record.current(entry.current);
 		};
 		window.addEventListener("pagehide", save);
 		return () => {
@@ -158,29 +225,29 @@ export function ApplicationsSplit({
 		return () => pane.removeEventListener("scroll", onScroll);
 	}, [wide]);
 
-	const row = (id: string | null) =>
-		id
-			? frameRef.current?.querySelector<HTMLElement>(
-					`[data-application-id="${CSS.escape(id)}"] [data-application-open]`,
-				)
-			: null;
-	const heading = () =>
-		frameRef.current?.querySelector<HTMLElement>("[data-split-detail]:not([hidden]) [data-detail-heading]");
-
-	// Once the frame knows its width: with both panes showing, the list pane scrolls back to where it was left, and the
-	// selected row stays in view (rows may have moved meanwhile). A phone's list is the page's, which the page restores.
+	// Once the frame knows its width and the list has been read again: with both panes showing, the list pane scrolls
+	// back to where it was left, the selected row back to its distance from the top (rows may have moved meanwhile, and
+	// it may be a neighbour now), in view, with the keyboard focus. A phone's list is the page's, which the page restores.
 	useLayoutEffect(() => {
-		if (listRestored.current || wide === null) return;
+		if (listRestored.current || wide === null || (!settled && restore)) return;
 		listRestored.current = true;
+		if (!restore) return;
 		const pane = listRef.current;
-		if (!wide || !pane || ordered.length === 0 || remembered.listTop === 0) return;
+		if (!wide || !pane || ordered.length === 0) return;
 		pane.scrollTop = remembered.listTop;
-		listTop.current = pane.scrollTop;
 		const open = row(selectedId);
+		if (open && remembered.rowTop !== null)
+			pane.scrollTop += open.getBoundingClientRect().top - pane.getBoundingClientRect().top - remembered.rowTop;
+		listTop.current = pane.scrollTop;
 		if (!open) return;
 		const box = open.getBoundingClientRect();
 		const frame = pane.getBoundingClientRect();
 		if (box.top < frame.top || box.bottom > frame.bottom) open.scrollIntoView?.({ block: "nearest" });
+		// A link's role (a destination of its own) and a cursor in a field keep their focus.
+		if (request || remembered.id === null || isEditableElementFocused()) return;
+		open.setAttribute(RESTORED_FOCUS_ATTRIBUTE, "");
+		open.addEventListener("blur", () => open.removeAttribute(RESTORED_FOCUS_ATTRIBUTE), { once: true });
+		open.focus({ preventScroll: true });
 	});
 
 	// Into the details once they show (Enter, or a tap on a phone). Back to the list on a phone (Back, Esc, or the role

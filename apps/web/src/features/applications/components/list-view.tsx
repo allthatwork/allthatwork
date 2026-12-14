@@ -64,6 +64,8 @@ type ListViewProps = {
 	columns: readonly ShownColumn[];
 	onColumnResize: (id: ListColumnId, width: number | null) => void;
 	selectedId: string | null;
+	/** Groups folded shut on arrival: the ones folded when the page was left in this tab. */
+	defaultCollapsed?: readonly string[] | undefined;
 	onOpen: (application: ApplicationSummary) => void;
 	/** A tag chip filters the page's existing search, rather than starting a second filter state. */
 	onTagSelect?: ((tag: string) => void) | undefined;
@@ -94,13 +96,16 @@ export function ApplicationList({
 	columns,
 	onColumnResize,
 	selectedId,
+	defaultCollapsed,
 	onOpen,
 	onTagSelect,
 }: ListViewProps) {
 	const phone = useBreakpoint() === "mobile";
 	const rowButtons = useRef(new Map<string, HTMLButtonElement>());
 	const restoreFocus = useRef<string | null>(null);
-	const [collapsed, setCollapsed] = useState<ReadonlySet<ApplicationStatus>>(new Set());
+	const [collapsed, setCollapsed] = useState<ReadonlySet<ApplicationStatus>>(
+		() => new Set(LIST_ORDER.filter((status) => defaultCollapsed?.includes(status))),
+	);
 	const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
 	const [selectionBarSpace, setSelectionBarSpace] = useState(0);
 	const [resizing, setResizing] = useState<ShownColumn | null>(null);
@@ -580,15 +585,15 @@ const ApplicationRow = memo(function ApplicationRow({
 			aria-keyshortcuts="j k Enter 1 2 3 4 5 x f"
 			className="focus-visible:outline-focus grid min-w-0 cursor-pointer rounded-sm text-start focus-visible:outline-2 focus-visible:outline-offset-4"
 		>
-			<span dir="auto" className={cn("truncate text-[15px]/[22px] font-medium text-ink", fade)}>
+			<span dir="auto" className={cn("text-[15px]/[22px] font-medium [overflow-wrap:anywhere] text-ink", fade)}>
 				{application.role}
 			</span>
 			{phone ? (
-				<span className={cn("truncate text-[13px]/[18px] text-ink-3", fade)}>
+				<span className={cn("text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-3", fade)}>
 					<bdi>{application.company}</bdi> · {next.title}
 				</span>
 			) : (
-				<span dir="auto" className={cn("truncate text-[13px]/[18px] text-ink-3", fade)}>
+				<span dir="auto" className={cn("text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-3", fade)}>
 					{[application.company, application.location].filter(Boolean).join(" · ")}
 				</span>
 			)}
@@ -600,6 +605,7 @@ const ApplicationRow = memo(function ApplicationRow({
 		return (
 			<tr
 				data-application-id={application.id}
+				data-stale={stale || undefined}
 				onClick={() => onOpen(application)}
 				className={cn("h-(--row) cursor-pointer border-b border-line", selected && "bg-accent-soft/50")}
 			>
@@ -622,6 +628,7 @@ const ApplicationRow = memo(function ApplicationRow({
 	return (
 		<tr
 			data-application-id={application.id}
+			data-stale={stale || undefined}
 			onClick={() => onOpen(application)}
 			className={cn(
 				"h-(--row) cursor-pointer border-b border-line transition-colors duration-quick hover:bg-hover",
