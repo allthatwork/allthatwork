@@ -165,15 +165,21 @@ export function FactsSplit({
 		return () => window.removeEventListener("scroll", onScroll);
 	}, [wide, detailOpen]);
 	// On a phone, a return in the same tab lands where the list was left. The router puts a new visit at the top once
-	// the page has rendered, so the offset is set again a frame later. Open details keep it for Back instead.
+	// the page has rendered, so the offset is set again a frame later. The filters start afresh on a return, so the
+	// remembered fact's row then comes into view if the offset no longer shows it. Open details keep it for Back instead.
 	const phoneRestored = useRef(false);
 	useLayoutEffect(() => {
 		if (wide !== false || phoneRestored.current) return;
 		phoneRestored.current = true;
 		if (detailOpen || remembered.top === 0) return;
 		const top = remembered.top;
-		window.scrollTo(0, top);
-		const frame = requestAnimationFrame(() => window.scrollTo(0, top));
+		const land = () => {
+			window.scrollTo(0, top);
+			const row = selectedId ? buttons.current.get(selectedId) : undefined;
+			row?.scrollIntoView?.({ block: "nearest" });
+		};
+		land();
+		const frame = requestAnimationFrame(land);
 		return () => cancelAnimationFrame(frame);
 		// oxlint-disable-next-line react/exhaustive-deps -- once, when the frame first knows it is one pane
 	}, [wide]);

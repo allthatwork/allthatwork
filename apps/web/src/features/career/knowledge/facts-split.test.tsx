@@ -731,6 +731,35 @@ describe("phone", () => {
 		fact({ id: "c", text: "Mentored engineers." }),
 	];
 
+	it("brings the remembered fact's row into view on return, when the filters it had are gone", async () => {
+		const runFrames = frames();
+		api.data.facts = [
+			fact({ id: "a", text: "Ran the Acme migration.", group: "acme" }),
+			fact({ id: "b", text: "Ran Globex incident reviews.", group: "globex" }),
+			fact({ id: "c", text: "Mentored engineers." }),
+		];
+		const first = mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		fireEvent.change(screen.getByRole("combobox", { name: "Group" }), { target: { value: "group:globex" } });
+		scrollTo(1000);
+		fireEvent.click(row(/Globex/));
+		await act(async () => fireEvent.click(detailPane().getByRole("button", { name: "Back to Facts" })));
+		first.unmount();
+
+		const scrolled: Element[] = [];
+		HTMLElement.prototype.scrollIntoView = vi.fn(function (this: HTMLElement) {
+			scrolled.push(this);
+		});
+		mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		// The return shows every fact again: the offset alone could land elsewhere, so the chosen row comes into view.
+		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1000);
+		expect(scrolled).toContain(row(/Globex/));
+		scrolled.length = 0;
+		runFrames();
+		expect(scrolled).toContain(row(/Globex/));
+	});
+
 	it("comes back to where the list was left after visiting another page, even once the router resets the visit", async () => {
 		const runFrames = frames();
 		api.data.facts = facts3();
