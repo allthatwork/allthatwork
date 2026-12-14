@@ -733,33 +733,81 @@ describe("phone", () => {
 		fact({ id: "c", text: "Mentored engineers." }),
 	];
 
-	it("brings the remembered fact's row into view on return, when the filters it had are gone", async () => {
+	// A page where the list starts 200px down and each row is 100px tall, scrolled by window.scrollTo.
+	const pageLayout = () => {
+		vi.mocked(window.scrollTo).mockImplementation(((_: number, top: number) => {
+			Object.defineProperty(window, "scrollY", { configurable: true, value: top });
+		}) as typeof window.scrollTo);
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+			const rows = [...document.querySelectorAll("li[data-fact]")];
+			const index = rows.indexOf(this);
+			const top = index < 0 ? 0 : 200 + index * 100 - window.scrollY;
+			return {
+				top,
+				bottom: top + (index < 0 ? 0 : 90),
+				left: 0,
+				right: 390,
+				width: 390,
+				height: 90,
+				x: 0,
+				y: top,
+			} as DOMRect;
+		});
+	};
+	const grouped = () => [
+		fact({ id: "a", text: "Ran the Acme migration.", group: "acme" }),
+		fact({ id: "b", text: "Ran Globex incident reviews.", group: "globex" }),
+		fact({ id: "e", text: "Ran Globex on-call.", group: "globex" }),
+		fact({ id: "c", text: "Mentored engineers." }),
+	];
+	const rowTop = (id: string) => document.querySelector(`li[data-fact="${id}"]`)?.getBoundingClientRect().top;
+
+	it("lands the list's anchor row where it sat, though the filters it had are gone, and again after the router's reset", async () => {
 		const runFrames = frames();
-		api.data.facts = [
-			fact({ id: "a", text: "Ran the Acme migration.", group: "acme" }),
-			fact({ id: "b", text: "Ran Globex incident reviews.", group: "globex" }),
-			fact({ id: "c", text: "Mentored engineers." }),
-		];
+		pageLayout();
+		api.data.facts = grouped();
 		const first = mount();
 		await screen.findByRole("button", { name: /Acme migration/ });
 		fireEvent.change(screen.getByRole("combobox", { name: "Group" }), { target: { value: "group:globex" } });
-		scrollTo(1000);
-		fireEvent.click(row(/Globex/));
-		await act(async () => fireEvent.click(detailPane().getByRole("button", { name: "Back to Facts" })));
+		window.scrollTo(0, 150);
+		window.dispatchEvent(new Event("scroll"));
+		// Globex incident reviews is the first row in view, 50px from the top of the screen.
+		expect(rowTop("b")).toBe(50);
 		first.unmount();
-
-		const scrolled: Element[] = [];
-		HTMLElement.prototype.scrollIntoView = vi.fn(function (this: HTMLElement) {
-			scrolled.push(this);
+		expect(JSON.parse(sessionStorage.getItem(factsTabKey("facts-test-user")) ?? "{}")).toMatchObject({
+			top: 150,
+			anchor: "b",
+			anchorTop: 50,
 		});
+
 		mount();
 		await screen.findByRole("button", { name: /Acme migration/ });
-		// The return shows every fact again: the offset alone could land elsewhere, so the chosen row comes into view.
-		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 1000);
-		expect(scrolled).toContain(row(/Globex/));
-		scrolled.length = 0;
+		// Every fact shows again (Acme sits above it now), and the same row is back 50px from the top.
+		expect(rowTop("b")).toBe(50);
+		window.scrollTo(0, 0);
 		runFrames();
-		expect(scrolled).toContain(row(/Globex/));
+		expect(rowTop("b")).toBe(50);
+	});
+
+	it("falls back to the offset when the anchor fact is gone", async () => {
+		frames();
+		pageLayout();
+		api.data.facts = grouped();
+		const first = mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		window.scrollTo(0, 350);
+		window.dispatchEvent(new Event("scroll"));
+		first.unmount();
+		expect(JSON.parse(sessionStorage.getItem(factsTabKey("facts-test-user")) ?? "{}")).toMatchObject({
+			anchor: "b",
+			anchorTop: -50,
+		});
+
+		api.data.facts = grouped().filter((row) => row.id !== "b");
+		vi.mocked(window.scrollTo).mockClear();
+		mount();
+		await screen.findByRole("button", { name: /Acme migration/ });
+		expect(window.scrollTo).toHaveBeenLastCalledWith(0, 350);
 	});
 
 	it("comes back to where the list was left after visiting another page, even once the router resets the visit", async () => {

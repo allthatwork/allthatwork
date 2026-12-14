@@ -18,12 +18,20 @@ import { readPreference, writePreference } from "@/libs/device-preference";
  * The selected fact, whether it was open (phones), where the page was scrolled when it opened (phones) and where the
  * list pane was scrolled (both panes showing). Ids and offsets only, never wording.
  */
-type Remembered = { id: string | null; open: boolean; top: number; listTop: number };
+type Remembered = {
+	id: string | null;
+	open: boolean;
+	top: number;
+	listTop: number;
+	/** On a phone, the first row in view and how far from the top of the screen it sat: the list's anchor. */
+	anchor: string | null;
+	anchorTop: number;
+};
 
 /** Kept for this tab and account; `career-` keys are cleared on sign-out. */
 export const factsTabKey = (accountId: string) => `career-facts-split:${accountId}`;
 
-const FRESH: Remembered = { id: null, open: false, top: 0, listTop: 0 };
+const FRESH: Remembered = { id: null, open: false, top: 0, listTop: 0, anchor: null, anchorTop: 0 };
 const offset = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0);
 
 function readRemembered(accountId: string): Remembered {
@@ -36,6 +44,8 @@ function readRemembered(accountId: string): Remembered {
 			open: value?.open === true,
 			top: offset(value?.top),
 			listTop: offset(value?.listTop),
+			anchor: typeof value?.anchor === "string" ? value.anchor : null,
+			anchorTop: typeof value?.anchorTop === "number" && Number.isFinite(value.anchorTop) ? value.anchorTop : 0,
 		};
 	} catch {
 		return FRESH;
@@ -99,6 +109,7 @@ export function FactsSplit({
 	const frameRef = useRef<HTMLDivElement>(null);
 	const listRef = useRef<HTMLElement>(null);
 	const listScroll = useRef(remembered.top);
+	const anchor = useRef({ id: remembered.anchor, top: remembered.anchorTop });
 	const listTop = useRef(remembered.listTop);
 	const listRestored = useRef(false);
 	const wasOpen = useRef(false);
@@ -137,6 +148,8 @@ export function FactsSplit({
 					id: selectedId,
 					open: detailOpen,
 					top: listScroll.current,
+					anchor: anchor.current.id,
+					anchorTop: anchor.current.top,
 					listTop: listTop.current,
 				} satisfies Remembered),
 				"sessionStorage",
@@ -155,28 +168,36 @@ export function FactsSplit({
 			save();
 		};
 	}, [accountId]);
-	// A phone's list is the page: its offset is kept as it scrolls (the details keep theirs apart, so not while open).
+	// A phone's list is the page. The first row in view, and where it sits, is its anchor.
+	const measureAnchor = () => {
+		for (const row of frameRef.current?.querySelectorAll<HTMLElement>("li[data-fact]") ?? []) {
+			const box = row.getBoundingClientRect();
+			if (box.bottom > 0) return { id: row.dataset.fact ?? null, top: box.top };
+		}
+		return { id: null, top: 0 };
+	};
+	// Its offset and anchor are kept as it scrolls (the details keep theirs apart, so not while open).
 	useLayoutEffect(() => {
 		if (wide !== false || detailOpen) return;
 		const onScroll = () => {
 			listScroll.current = window.scrollY;
+			anchor.current = measureAnchor();
 		};
 		window.addEventListener("scroll", onScroll, { passive: true });
 		return () => window.removeEventListener("scroll", onScroll);
 	}, [wide, detailOpen]);
-	// On a phone, a return in the same tab lands where the list was left. The router puts a new visit at the top once
-	// the page has rendered, so the offset is set again a frame later. The filters start afresh on a return, so the
-	// remembered fact's row then comes into view if the offset no longer shows it. Open details keep it for Back instead.
+	// On a phone, a return in the same tab lands where the list was left: its anchor row back where it sat, so the
+	// same facts show even though the filters start afresh (the offset alone, when that row is gone). The router puts a
+	// new visit at the top once the page has rendered, so it lands again a frame later. Open details keep it for Back.
 	const phoneRestored = useRef(false);
 	useLayoutEffect(() => {
 		if (wide !== false || phoneRestored.current) return;
 		phoneRestored.current = true;
 		if (detailOpen || remembered.top === 0) return;
-		const top = remembered.top;
+		const { top, anchor: anchorId, anchorTop } = remembered;
 		const land = () => {
-			window.scrollTo(0, top);
-			const row = selectedId ? buttons.current.get(selectedId) : undefined;
-			row?.scrollIntoView?.({ block: "nearest" });
+			const row = anchorId ? frameRef.current?.querySelector(`li[data-fact="${CSS.escape(anchorId)}"]`) : null;
+			window.scrollTo(0, row ? window.scrollY + row.getBoundingClientRect().top - anchorTop : top);
 		};
 		land();
 		const frame = requestAnimationFrame(land);
@@ -247,6 +268,7 @@ export function FactsSplit({
 		setSelectedId(fact.id);
 		if (wide === false && how !== "step") {
 			listScroll.current = window.scrollY;
+			anchor.current = measureAnchor();
 			setDetailOpen(true);
 			enterDetail.current = true;
 		} else if (how === "enter") enterDetail.current = true;
