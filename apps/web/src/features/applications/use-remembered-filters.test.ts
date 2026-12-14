@@ -66,6 +66,39 @@ describe("useRememberedFilters", () => {
 		expect(result.current).toMatchObject({ viewId: "v1", viewColumns: ["fit"] });
 	});
 
+	it("Back to an older entry with the same filters keeps that entry's sort and the tab's view", () => {
+		// The tab's newer entry sorted by Added inside the view; the older entry it returns to sorted by Company.
+		const storage = memoryStorage({ v: 2, search: { q: "review", sort: "added" }, viewId: "v1", viewColumns: null });
+		const onRestore = vi.fn();
+		const { result } = renderHook(() =>
+			useRememberedFilters({
+				search: { q: "review", sort: "company", dir: "asc" },
+				views: [view({})],
+				onRestore,
+				storage,
+			}),
+		);
+		expect(restored(onRestore)).toEqual({ q: "review", sort: "company", dir: "asc" });
+		expect(result.current.viewId).toBe("v1");
+	});
+
+	it("Back to an older entry brings back that entry's own saved view and columns, over the tab's newer ones", () => {
+		const storage = memoryStorage({ v: 2, search: { q: "review" }, viewId: "later", viewColumns: ["added"] });
+		const onRestore = vi.fn();
+		const { result } = renderHook(() =>
+			useRememberedFilters({
+				search: { q: "review", sort: "company", dir: "asc" },
+				views: [view({ id: "earlier" }), view({ id: "later" })],
+				onRestore,
+				entryTab: { viewId: "earlier", viewColumns: ["fit", "nope"] },
+				storage,
+			}),
+		);
+		expect(onRestore).not.toHaveBeenCalled();
+		expect(result.current).toMatchObject({ viewId: "earlier", viewColumns: ["fit"] });
+		expect(storage.stored()).toMatchObject({ viewId: "earlier", viewColumns: ["fit"] });
+	});
+
 	it("restores the stored filters and view when the address has none", () => {
 		const storage = memoryStorage({ v: 2, search: { build: "built", sort: "fit" }, viewId: "v1", viewColumns: null });
 		const onRestore = vi.fn();

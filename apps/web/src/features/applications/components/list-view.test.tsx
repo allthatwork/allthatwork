@@ -86,6 +86,8 @@ function renderList(
 	breakpoint = "desktop",
 	onOpen = vi.fn(),
 	onTagSelect = vi.fn(),
+	defaultCollapsed?: string[],
+	stale?: ReadonlyMap<string, ApplicationSummary["status"]>,
 ) {
 	mocks.breakpoint = breakpoint;
 	i18n.load("en", {});
@@ -103,6 +105,8 @@ function renderList(
 					columns={COLUMNS}
 					onColumnResize={vi.fn()}
 					selectedId={null}
+					defaultCollapsed={defaultCollapsed}
+					{...(stale ? { stale } : {})}
 					onOpen={onOpen}
 					onTagSelect={onTagSelect}
 				/>
@@ -373,4 +377,46 @@ it("leads each row with its primary lane's mark, the same at every stage, and No
 
 	update([{ ...agents, status: "interview" }, secondaryOnly]);
 	expect(mark("agents")).toEqual({ mark: "nodes purple", name: "AI agents", role: "img" });
+});
+
+it("opens with the groups that were folded when the page was left", () => {
+	const { container } = renderList(
+		[application(), application({ id: "app-2", status: "saved", company: "Initech" })],
+		"desktop",
+		vi.fn(),
+		vi.fn(),
+		["applied"],
+	);
+	expect(container.querySelector("#applications-group-applied")?.getAttribute("aria-expanded")).toBe("false");
+	expect(container.querySelector("#applications-group-saved")?.getAttribute("aria-expanded")).toBe("true");
+	expect(screen.queryByText(/Globex/)).toBeNull();
+	expect(screen.getByText(/Initech/)).toBeTruthy();
+});
+
+it("marks a row held in place after it stopped matching, so a return to the page treats it as gone", () => {
+	mocks.breakpoint = "desktop";
+	const held = application({ id: "app-2", company: "Initech", status: "closed" });
+	const { container } = renderList(
+		[application(), held],
+		"desktop",
+		vi.fn(),
+		vi.fn(),
+		undefined,
+		new Map([["app-2", "applied"]]),
+	);
+	expect(container.querySelector('tr[data-application-id="app-1"]')?.hasAttribute("data-stale")).toBe(false);
+	expect(container.querySelector('tr[data-application-id="app-2"]')?.hasAttribute("data-stale")).toBe(true);
+});
+
+it.each(["desktop", "mobile"])("lets a long role and company wrap instead of cutting them (%s)", (breakpoint) => {
+	const long = application({
+		role: "Principal Platform Reliability Engineer, Developer Experience and Infrastructure",
+		company: "Northwind International Reliability and Platform Engineering Consortium",
+	});
+	renderList([long], breakpoint);
+	const open = screen.getByRole("button", { name: /Principal Platform Reliability Engineer/ });
+	for (const line of open.querySelectorAll(":scope > span")) {
+		expect(line.className).not.toContain("truncate");
+		expect(line.className).toContain("[overflow-wrap:anywhere]");
+	}
 });
