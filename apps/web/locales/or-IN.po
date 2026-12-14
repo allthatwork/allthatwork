@@ -1461,10 +1461,6 @@ msgstr "{connection} ଉତ୍ତର ଦେଲା ନାହିଁ।"
 msgid "{connection} passed its test. Try it on something real:"
 msgstr "{connection} ଏହାର ପରୀକ୍ଷାରେ ପାସ୍ କଲା। କିଛି ପ୍ରକୃତ କାମରେ ଚେଷ୍ଟା କରନ୍ତୁ:"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "{correctedOn} · the original wording is kept above"
-msgstr "{correctedOn} · ମୂଳ ଶବ୍ଦ ଉପରେ ରଖାଯାଇଛି"
-
 #: src/features/resume/share/cv-domain-card.tsx
 msgid "{cost} the first year"
 msgstr "ପ୍ରଥମ ବର୍ଷ ପାଇଁ {cost}"
@@ -2321,6 +2317,10 @@ msgstr "{visible} ବିଭାଗ ଦେଖାଯାଉଛି"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "{visible} ବିଭାଗ ଦେଖାଯାଉଛି, {hidden} ଲୁଚାଯାଇଛି"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{when} · Current"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "{where}, not one of your places"
@@ -4321,7 +4321,7 @@ msgstr "ଆଜି ଆର୍କାଇଭ୍‌କୁ ସରିଲା"
 msgid "archived, never sent"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Archived, never sent"
 msgstr ""
 
@@ -4660,6 +4660,10 @@ msgstr "ବର୍ତ୍ତମାନକୁ ଫେରନ୍ତୁ"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
 msgstr "ଡକ୍ୟୁମେଣ୍ଟକୁ ଫେରନ୍ତୁ |"
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Back to Facts"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Back to now"
@@ -6011,10 +6015,6 @@ msgstr "ବନ୍ଦ କରନ୍ତୁ"
 msgid "Close"
 msgstr "ବନ୍ଦ"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "Close details"
-msgstr "ବିବରଣୀ ବନ୍ଦ କରନ୍ତୁ"
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "ଇତିହାସ ବନ୍ଦ କରି ବର୍ତ୍ତମାନକୁ ଫେରନ୍ତୁ"
@@ -6777,6 +6777,10 @@ msgstr "ସଂଶୋଧିତ"
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Corrected after the story was saved:"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Correction history"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
@@ -9926,6 +9930,11 @@ msgstr "ତଥ୍ୟ · ସଫଳତା"
 msgid "Fact archived"
 msgstr ""
 
+#: src/features/career/knowledge/facts-split.tsx
+#: src/features/career/knowledge/facts.tsx
+msgid "Fact details"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Fact forgotten"
 msgstr "ତଥ୍ୟ ଭୁଲାଗଲା"
@@ -9950,6 +9959,7 @@ msgstr ""
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13941,6 +13951,7 @@ msgstr "ମୋନୋ |"
 msgid "Month"
 msgstr "ମାସ"
 
+#: src/features/career/knowledge/facts.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
@@ -14938,6 +14949,7 @@ msgstr "ହାତରେ ଫାଇଲ୍ ନାହିଁ? <0>ଏକ ନମୁନ�
 msgid "No forgotten facts"
 msgstr "ଭୁଲିଯାଇଥିବା ତଥ୍ୟ ନାହିଁ"
 
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/facts.tsx
 msgid "No group"
 msgstr ""
@@ -16447,6 +16459,10 @@ msgstr "ମୂଳ ଟେବୁଲ୍ ଫର୍ମାଟିଂ ସଂରକ୍ଷ
 
 #: src/features/career/knowledge/import-fact-row.tsx
 msgid "Original text"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Original wording"
 msgstr ""
 
 #: src/features/applications/interviews.ts
@@ -20607,6 +20623,10 @@ msgstr "{1} ରେ {0} ଚୟନ କରନ୍ତୁ |"
 
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"
+msgstr ""
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Select a fact"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -25064,7 +25084,7 @@ msgstr "“{0}” ରୁ ବିବରଣୀ ବ୍ୟବହାର କରନ୍�
 msgid "Use for all applications"
 msgstr "ସମସ୍ତ ଆବେଦନ ପାଇଁ ବ୍ୟବହାର କରନ୍ତୁ"
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Use in coaching: {excerpt}"
 msgstr "କୋଚିଂରେ ବ୍ୟବହାର କରନ୍ତୁ: {excerpt}"
 

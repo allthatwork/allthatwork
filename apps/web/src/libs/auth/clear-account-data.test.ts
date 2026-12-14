@@ -16,6 +16,7 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 		"career-story:user",
 		"applications-split:alice",
 		"documents-split:alice",
+		"career-facts-split:alice",
 		"career:debrief:application",
 		"new-documents",
 	];
@@ -57,7 +58,7 @@ it("a sign-out in another tab drops this tab's account data and reloads into the
 	reload.mockRestore();
 });
 
-it.each(["applications-split:blocked", "documents-split:blocked"])(
+it.each(["applications-split:blocked", "documents-split:blocked", "career-facts-split:blocked"])(
 	"drops the in-memory Split selection even when session storage rejected the save (%s)",
 	(key) => {
 		const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {

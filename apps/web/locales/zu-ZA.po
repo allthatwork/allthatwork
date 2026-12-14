@@ -1461,10 +1461,6 @@ msgstr ""
 msgid "{connection} passed its test. Try it on something real:"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
-msgid "{correctedOn} · the original wording is kept above"
-msgstr ""
-
 #: src/features/resume/share/cv-domain-card.tsx
 msgid "{cost} the first year"
 msgstr ""
@@ -2320,6 +2316,10 @@ msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{visible} sections shown, {hidden} hidden"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{when} · Current"
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -4319,7 +4319,7 @@ msgstr ""
 msgid "archived, never sent"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Archived, never sent"
 msgstr ""
 
@@ -4657,6 +4657,10 @@ msgstr ""
 #: src/features/documents/documents-split.tsx
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
+msgstr ""
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Back to Facts"
 msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
@@ -6009,10 +6013,6 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
-msgid "Close details"
-msgstr ""
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr ""
@@ -6775,6 +6775,10 @@ msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Corrected after the story was saved:"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Correction history"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
@@ -9924,6 +9928,11 @@ msgstr ""
 msgid "Fact archived"
 msgstr ""
 
+#: src/features/career/knowledge/facts-split.tsx
+#: src/features/career/knowledge/facts.tsx
+msgid "Fact details"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Fact forgotten"
 msgstr ""
@@ -9948,6 +9957,7 @@ msgstr ""
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13938,6 +13948,7 @@ msgstr ""
 msgid "Month"
 msgstr ""
 
+#: src/features/career/knowledge/facts.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
@@ -14935,6 +14946,7 @@ msgstr ""
 msgid "No forgotten facts"
 msgstr ""
 
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/facts.tsx
 msgid "No group"
 msgstr ""
@@ -16444,6 +16456,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import-fact-row.tsx
 msgid "Original text"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Original wording"
 msgstr ""
 
 #: src/features/applications/interviews.ts
@@ -20603,6 +20619,10 @@ msgstr ""
 
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"
+msgstr ""
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Select a fact"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -25060,7 +25080,7 @@ msgstr ""
 msgid "Use for all applications"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Use in coaching: {excerpt}"
 msgstr ""
 

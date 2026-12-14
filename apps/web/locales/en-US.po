@@ -1461,10 +1461,6 @@ msgstr "{connection} didn't respond."
 msgid "{connection} passed its test. Try it on something real:"
 msgstr "{connection} passed its test. Try it on something real:"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "{correctedOn} · the original wording is kept above"
-msgstr "{correctedOn} · the original wording is kept above"
-
 #: src/features/resume/share/cv-domain-card.tsx
 msgid "{cost} the first year"
 msgstr "{cost} the first year"
@@ -2321,6 +2317,10 @@ msgstr "{visible} sections shown"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "{visible} sections shown, {hidden} hidden"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{when} · Current"
+msgstr "{when} · Current"
 
 #: src/features/career/offers.tsx
 msgid "{where}, not one of your places"
@@ -4321,7 +4321,7 @@ msgstr "Archived today"
 msgid "archived, never sent"
 msgstr "archived, never sent"
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Archived, never sent"
 msgstr "Archived, never sent"
 
@@ -4660,6 +4660,10 @@ msgstr "Back to current"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
 msgstr "Back to documents"
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Back to Facts"
+msgstr "Back to Facts"
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Back to now"
@@ -6011,10 +6015,6 @@ msgstr "close"
 msgid "Close"
 msgstr "Close"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "Close details"
-msgstr "Close details"
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Close history and go back to now"
@@ -6778,6 +6778,10 @@ msgstr "Corrected"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Corrected after the story was saved:"
 msgstr "Corrected after the story was saved:"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Correction history"
+msgstr "Correction history"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Correction saved"
@@ -9926,6 +9930,11 @@ msgstr "Fact · Accomplishment"
 msgid "Fact archived"
 msgstr "Fact archived"
 
+#: src/features/career/knowledge/facts-split.tsx
+#: src/features/career/knowledge/facts.tsx
+msgid "Fact details"
+msgstr "Fact details"
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Fact forgotten"
 msgstr "Fact forgotten"
@@ -9950,6 +9959,7 @@ msgstr "facts"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13941,6 +13951,7 @@ msgstr "Mono"
 msgid "Month"
 msgstr "Month"
 
+#: src/features/career/knowledge/facts.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
@@ -14938,6 +14949,7 @@ msgstr "No file to hand? <0>Try a sample file</0>"
 msgid "No forgotten facts"
 msgstr "No forgotten facts"
 
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/facts.tsx
 msgid "No group"
 msgstr "No group"
@@ -16448,6 +16460,10 @@ msgstr "Original table formatting is preserved. This content is read-only becaus
 #: src/features/career/knowledge/import-fact-row.tsx
 msgid "Original text"
 msgstr "Original text"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Original wording"
+msgstr "Original wording"
 
 #: src/features/applications/interviews.ts
 #: src/features/career/knowledge/import-fact-row.tsx
@@ -20607,6 +20623,10 @@ msgstr "Select {0} at {1}"
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"
 msgstr "Select a document"
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Select a fact"
+msgstr "Select a fact"
 
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
@@ -25063,7 +25083,7 @@ msgstr "Use details from “{0}”"
 msgid "Use for all applications"
 msgstr "Use for all applications"
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Use in coaching: {excerpt}"
 msgstr "Use in coaching: {excerpt}"
 

@@ -1461,10 +1461,6 @@ msgstr "Ni odziva: {connection}."
 msgid "{connection} passed its test. Try it on something real:"
 msgstr "{connection} je prestal preizkus. Preizkusite ga na nečem resničnem:"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "{correctedOn} · the original wording is kept above"
-msgstr "{correctedOn} · izvirno besedilo je ohranjeno zgoraj"
-
 #: src/features/resume/share/cv-domain-card.tsx
 msgid "{cost} the first year"
 msgstr "{cost} za prvo leto"
@@ -2321,6 +2317,10 @@ msgstr "Prikazani razdelki: {visible}"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "Prikazani razdelki: {visible}, skriti: {hidden}"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{when} · Current"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "{where}, not one of your places"
@@ -4321,7 +4321,7 @@ msgstr "Arhivirano danes"
 msgid "archived, never sent"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Archived, never sent"
 msgstr ""
 
@@ -4660,6 +4660,10 @@ msgstr "Nazaj na trenutno"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
 msgstr "Nazaj na dokumente"
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Back to Facts"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Back to now"
@@ -6011,10 +6015,6 @@ msgstr "zapri"
 msgid "Close"
 msgstr "Zapri"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "Close details"
-msgstr "Zapri podrobnosti"
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Zapri zgodovino in se vrni na zdaj"
@@ -6777,6 +6777,10 @@ msgstr "Popravljeno"
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Corrected after the story was saved:"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Correction history"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
@@ -9926,6 +9930,11 @@ msgstr "Dejstvo · Dosežek"
 msgid "Fact archived"
 msgstr ""
 
+#: src/features/career/knowledge/facts-split.tsx
+#: src/features/career/knowledge/facts.tsx
+msgid "Fact details"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Fact forgotten"
 msgstr "Dejstvo pozabljeno"
@@ -9950,6 +9959,7 @@ msgstr ""
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13941,6 +13951,7 @@ msgstr "Mono"
 msgid "Month"
 msgstr "Mesec"
 
+#: src/features/career/knowledge/facts.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
@@ -14938,6 +14949,7 @@ msgstr "Nimate datoteke pri roki? <0>Preizkusite vzorčno datoteko</0>"
 msgid "No forgotten facts"
 msgstr "Ni pozabljenih dejstev"
 
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/facts.tsx
 msgid "No group"
 msgstr ""
@@ -16447,6 +16459,10 @@ msgstr "Prvotno oblikovanje tabele je ohranjeno. Ta vsebina je samo za branje, k
 
 #: src/features/career/knowledge/import-fact-row.tsx
 msgid "Original text"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Original wording"
 msgstr ""
 
 #: src/features/applications/interviews.ts
@@ -20606,6 +20622,10 @@ msgstr "Izberite {0} pri {1}"
 
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"
+msgstr ""
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Select a fact"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -25063,7 +25083,7 @@ msgstr "Uporabite podrobnosti iz »{0}«"
 msgid "Use for all applications"
 msgstr "Uporabi za vse prijave"
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Use in coaching: {excerpt}"
 msgstr "Uporabi pri svetovanju: {excerpt}"
 

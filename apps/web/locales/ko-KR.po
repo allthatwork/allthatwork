@@ -1461,10 +1461,6 @@ msgstr "{connection}에서 응답이 없습니다."
 msgid "{connection} passed its test. Try it on something real:"
 msgstr "{connection} 테스트를 통과했습니다. 실제 작업에 사용해 보세요:"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "{correctedOn} · the original wording is kept above"
-msgstr "{correctedOn} · 원래 문구는 위에 보관됩니다"
-
 #: src/features/resume/share/cv-domain-card.tsx
 msgid "{cost} the first year"
 msgstr "첫해 {cost}"
@@ -2321,6 +2317,10 @@ msgstr "섹션 {visible}개 표시"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "섹션 {visible}개 표시, {hidden}개 숨김"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{when} · Current"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "{where}, not one of your places"
@@ -4321,7 +4321,7 @@ msgstr "오늘 보관됨"
 msgid "archived, never sent"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Archived, never sent"
 msgstr ""
 
@@ -4660,6 +4660,10 @@ msgstr "현재 버전으로 돌아가기"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
 msgstr "문서로 돌아가기"
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Back to Facts"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Back to now"
@@ -6011,10 +6015,6 @@ msgstr "닫기"
 msgid "Close"
 msgstr "닫기"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "Close details"
-msgstr "세부 정보 닫기"
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "기록을 닫고 현재로 돌아가기"
@@ -6777,6 +6777,10 @@ msgstr "수정됨"
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Corrected after the story was saved:"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Correction history"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
@@ -9926,6 +9930,11 @@ msgstr "사실 · 성과"
 msgid "Fact archived"
 msgstr ""
 
+#: src/features/career/knowledge/facts-split.tsx
+#: src/features/career/knowledge/facts.tsx
+msgid "Fact details"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Fact forgotten"
 msgstr "사실을 잊었습니다"
@@ -9950,6 +9959,7 @@ msgstr ""
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13941,6 +13951,7 @@ msgstr "단핵증"
 msgid "Month"
 msgstr "월"
 
+#: src/features/career/knowledge/facts.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
@@ -14938,6 +14949,7 @@ msgstr "지금 파일이 없나요? <0>샘플 파일로 해 보기</0>"
 msgid "No forgotten facts"
 msgstr "잊은 사실 없음"
 
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/facts.tsx
 msgid "No group"
 msgstr ""
@@ -16447,6 +16459,10 @@ msgstr "원본 표 서식이 유지됩니다. 안전하게 편집할 수 없어 
 
 #: src/features/career/knowledge/import-fact-row.tsx
 msgid "Original text"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Original wording"
 msgstr ""
 
 #: src/features/applications/interviews.ts
@@ -20606,6 +20622,10 @@ msgstr "{1}에서 {0}를 선택하세요."
 
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"
+msgstr ""
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Select a fact"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -25063,7 +25083,7 @@ msgstr "\"{0}\"의 세부정보를 사용하세요."
 msgid "Use for all applications"
 msgstr "모든 지원에 사용"
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Use in coaching: {excerpt}"
 msgstr "코칭에 사용: {excerpt}"
 
