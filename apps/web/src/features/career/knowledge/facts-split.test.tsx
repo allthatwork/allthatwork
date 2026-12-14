@@ -630,6 +630,8 @@ describe("insets and focus", () => {
 		const heading = detailPane().getByRole("heading", { name: "Fact details" });
 		expect(document.activeElement).toBe(heading);
 		for (const name of ring) expect(heading.className).toContain(name);
+		// `outline-none` would set the outline style to none and hide the ring (Tailwind 4).
+		expect(heading.className.split(" ")).not.toContain("outline-none");
 		// Escape brings it back to the row (on a phone, through Back).
 		fireEvent.keyDown(heading, { key: "Escape" });
 		expect(document.activeElement).toBe(row(/Second fact/));

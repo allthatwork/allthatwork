@@ -730,8 +730,9 @@ function FactDetail({
 				<h2
 					tabIndex={-1}
 					data-detail-heading
-					// Enter on a row brings focus here: a keyboard user sees the ring; a tap or click doesn't draw one.
-					className="focus-visible:outline-focus min-w-0 flex-[1_1_auto] rounded-xs t-page-title outline-none focus-visible:outline-2 focus-visible:outline-offset-4"
+					// Enter on a row brings focus here: a keyboard user sees the ring; a tap or click doesn't draw one. No `outline-none`:
+					// in Tailwind 4 it sets the outline style to none, and the ring then never draws.
+					className="focus-visible:outline-focus min-w-0 flex-[1_1_auto] rounded-xs t-page-title focus-visible:outline-2 focus-visible:outline-offset-4"
 				>
 					<Trans>Fact details</Trans>
 				</h2>
