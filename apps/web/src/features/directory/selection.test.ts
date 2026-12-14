@@ -96,6 +96,7 @@ describe("Directory memory", () => {
 			pageTop: 640,
 			anchor: "b",
 			anchorTop: -12,
+			opened: "a",
 			auto: [],
 		});
 		writeDirectoryMemory("account-1", "contacts", { ...FRESH_MEMORY, id: "m", search: "park", auto: ["k1"] });
@@ -106,6 +107,7 @@ describe("Directory memory", () => {
 			pageTop: 640,
 			anchor: "b",
 			anchorTop: -12,
+			opened: "a",
 			auto: [],
 		});
 		expect(readDirectoryMemory("account-1", "contacts").search).toBe("park");

@@ -16,6 +16,8 @@ export type DirectoryMemory = {
 	pageTop: number;
 	anchor: string | null;
 	anchorTop: number;
+	/** The record a phone opened from this list, while it's open: Back from it returns to the list's place. */
+	opened: string | null;
 	auto: string[];
 };
 
@@ -26,6 +28,7 @@ export const FRESH_MEMORY: DirectoryMemory = {
 	pageTop: 0,
 	anchor: null,
 	anchorTop: 0,
+	opened: null,
 	auto: [],
 };
 /** How many selected-for-you history entries a tab remembers. */
@@ -46,6 +49,7 @@ export function readDirectoryMemory(accountId: string, section: DirectorySection
 			pageTop: offset(value?.pageTop),
 			anchor: typeof value?.anchor === "string" ? value.anchor : null,
 			anchorTop: typeof value?.anchorTop === "number" && Number.isFinite(value.anchorTop) ? value.anchorTop : 0,
+			opened: typeof value?.opened === "string" ? value.opened : null,
 			auto: Array.isArray(value?.auto)
 				? value.auto.filter((key): key is string => typeof key === "string").slice(-AUTO_ENTRIES)
 				: [],

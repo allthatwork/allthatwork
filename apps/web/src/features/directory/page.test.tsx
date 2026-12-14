@@ -953,7 +953,17 @@ describe("one pane, between tabs", () => {
 		HTMLElement.prototype.scrollIntoView = intoView;
 		sessionStorage.setItem(
 			"directory-split:account-1:contacts",
-			JSON.stringify({ id: "leo", search: "", listTop: 0, pageTop: 400, anchor: "leo", anchorTop: 0, auto: [] }),
+			// Zoe was the record shown last, but not opened from the list now: the link opens her.
+			JSON.stringify({
+				id: "zoe",
+				search: "",
+				listTop: 0,
+				pageTop: 400,
+				anchor: "leo",
+				anchorTop: 0,
+				opened: null,
+				auto: [],
+			}),
 		);
 		// A contact link pasted into the tab: its details open first.
 		mount({ tab: "contacts", contact: "zoe" });

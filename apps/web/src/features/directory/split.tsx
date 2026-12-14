@@ -90,13 +90,10 @@ export function DirectorySplit({
 	const listRef = useRef<HTMLElement>(null);
 	const kept = useRef<DirectoryMemory>({ ...memory.initial });
 	const openedFromList = useRef(false);
-	// Where a phone's open record came from: a row of this list (Back returns to the list's place), or a link, a direct
-	// visit or a reload (Back brings that record's row into view instead of an older place).
-	// A record this tab opened from the list (its place kept in memory) still counts after a remount: a link away and
-	// Back, or a reload.
-	const openedFrom = useRef<"list" | "link">(
-		urlId !== undefined && memory.initial.id === urlId && memory.initial.anchor !== null ? "list" : "link",
-	);
+	// Where a phone's open record came from: a tap on a row of this list (Back returns to the list's place, also after a
+	// link away and Back, or a reload, since the tap is kept in memory), or anything else, such as a link from another
+	// page or a pasted address (Back brings that record's row into view instead of an older place of the list).
+	const openedFrom = useRef<"list" | "link">(urlId !== undefined && memory.initial.opened === urlId ? "list" : "link");
 	const enterFor = useRef<string | null>(null);
 	const listRestored = useRef(false);
 
@@ -298,6 +295,8 @@ export function DirectorySplit({
 		if (!closed || wide !== false) return;
 		const fromList = openedFrom.current === "list";
 		openedFrom.current = "link";
+		kept.current.opened = null;
+		save.current();
 		if (fromList) restorePage();
 		else holdPlace.current = false;
 		const row = rowLink(remembered);
@@ -329,6 +328,7 @@ export function DirectorySplit({
 				// The row already in the address adds no history entry: this entry is now one the reader chose.
 				if (id === urlId && entry !== null) setAuto((current) => current.filter((item) => item !== entry));
 				capturePage.current();
+				kept.current.opened = id;
 				save.current();
 				// Back goes back in history only to an entry this tap added.
 				openedFromList.current = id !== urlId;
