@@ -11,5 +11,6 @@ export const Route = createFileRoute("/dashboard/directory/")({
 	component: RouteComponent,
 });
 function RouteComponent() {
-	return <DirectoryPage {...Route.useSearch()} />;
+	const { session } = Route.useRouteContext();
+	return <DirectoryPage {...Route.useSearch()} accountId={session.user.id} />;
 }

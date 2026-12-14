@@ -96,7 +96,8 @@ export function ConfirmDialogProvider({ children }: { children: React.ReactNode 
 			<AlertDialog open={state.open} onOpenChange={(open) => !open && answer(null)}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle className="pe-8">{state.title}</AlertDialogTitle>
+						{/* A title naming a record wraps a long name instead of cutting it off. */}
+						<AlertDialogTitle className="pe-8 [overflow-wrap:anywhere]">{state.title}</AlertDialogTitle>
 						{!state.withInput && (
 							<AlertDialogDescription render={<div />} className={cn(!state.description && "sr-only")}>
 								{state.description}

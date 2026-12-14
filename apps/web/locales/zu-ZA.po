@@ -2989,7 +2989,6 @@ msgstr ""
 #: src/features/applications/components/list-view.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
-#: src/features/directory/page.tsx
 #: src/features/resume/editor/write/improve.tsx
 #: src/features/settings/profile.tsx
 msgid "Add"
@@ -4648,6 +4647,14 @@ msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Back to Career"
+msgstr ""
+
+#: src/features/directory/page.tsx
+msgid "Back to companies"
+msgstr ""
+
+#: src/features/directory/page.tsx
+msgid "Back to contacts"
 msgstr ""
 
 #: src/features/career/workspace/shell.tsx
@@ -20615,6 +20622,14 @@ msgstr ""
 #. placeholder {1}: application.company
 #: src/features/applications/components/list-view.tsx
 msgid "Select {0} at {1}"
+msgstr ""
+
+#: src/features/directory/page.tsx
+msgid "Select a company"
+msgstr ""
+
+#: src/features/directory/page.tsx
+msgid "Select a contact"
 msgstr ""
 
 #: src/features/documents/documents-split.tsx

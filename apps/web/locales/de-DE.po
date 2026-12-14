@@ -2989,7 +2989,6 @@ msgstr "Aktivität"
 #: src/features/applications/components/list-view.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
-#: src/features/directory/page.tsx
 #: src/features/resume/editor/write/improve.tsx
 #: src/features/settings/profile.tsx
 msgid "Add"
@@ -4651,6 +4650,14 @@ msgstr "Zurück zu den Bewerbungen"
 #: src/features/career/career-page.tsx
 msgid "Back to Career"
 msgstr "Zurück zu Karriere"
+
+#: src/features/directory/page.tsx
+msgid "Back to companies"
+msgstr ""
+
+#: src/features/directory/page.tsx
+msgid "Back to contacts"
+msgstr ""
 
 #: src/features/career/workspace/shell.tsx
 msgid "Back to current"
@@ -20619,6 +20626,14 @@ msgstr "{0} auswählen"
 #: src/features/applications/components/list-view.tsx
 msgid "Select {0} at {1}"
 msgstr "Wählen Sie {0} unter {1} aus"
+
+#: src/features/directory/page.tsx
+msgid "Select a company"
+msgstr ""
+
+#: src/features/directory/page.tsx
+msgid "Select a contact"
+msgstr ""
 
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"

@@ -17,6 +17,7 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 		"applications-split:alice",
 		"documents-split:alice",
 		"career-facts-split:alice",
+		"directory-split:alice:contacts",
 		"career:debrief:application",
 		"new-documents",
 		"applications-return:last",
@@ -25,6 +26,7 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 	for (const storage of [localStorage, sessionStorage]) {
 		for (const key of privateKeys) storage.setItem(key, "private");
 		storage.setItem("theme", "dark");
+		storage.setItem("directory-split-width:alice", "40");
 	}
 	const queryClient = new QueryClient();
 	queryClient.setQueryData(["resume"], "private");
@@ -32,6 +34,8 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 	for (const storage of [localStorage, sessionStorage]) {
 		for (const key of privateKeys) expect(storage.getItem(key)).toBeNull();
 		expect(storage.getItem("theme")).toBe("dark");
+		// A pane width is a choice for this device, like the theme.
+		expect(storage.getItem("directory-split-width:alice")).toBe("40");
 	}
 	expect(queryClient.getQueryData(["resume"])).toBeUndefined();
 });
@@ -60,7 +64,7 @@ it("a sign-out in another tab drops this tab's account data and reloads into the
 	reload.mockRestore();
 });
 
-it.each(["applications-split:blocked", "documents-split:blocked", "career-facts-split:blocked"])(
+it.each(["applications-split:blocked", "documents-split:blocked", "career-facts-split:blocked", "directory-split:blocked:contacts"])(
 	"drops the in-memory Split selection even when session storage rejected the save (%s)",
 	(key) => {
 		const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {

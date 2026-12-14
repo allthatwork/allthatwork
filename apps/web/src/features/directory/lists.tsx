@@ -1,6 +1,6 @@
 import type { RouterOutput } from "@/libs/orpc/client";
 import type { DirectoryGroup, DirectoryGroupKey } from "@reactive-resume/schema/directory-names";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
@@ -22,9 +22,11 @@ type GroupedListProps<T> = {
 	head?: ReactNode;
 	rowKey: (item: T) => string;
 	renderRow: (item: T) => ReactNode;
+	/** Beside the details: rows are separate, rounded and highlighted when selected, on the pane's sunken ground. */
+	compact?: boolean;
 };
 
-export function GroupedList<T>({ label, groups, head, rowKey, renderRow }: GroupedListProps<T>) {
+export function GroupedList<T>({ label, groups, head, rowKey, renderRow, compact = false }: GroupedListProps<T>) {
 	const id = useId();
 	const present = new Set(groups.map((group) => group.key));
 	const jump = (key: DirectoryGroupKey) =>
@@ -38,18 +40,30 @@ export function GroupedList<T>({ label, groups, head, rowKey, renderRow }: Group
 						key={group.key}
 						id={`${id}-${group.key}`}
 						aria-labelledby={`${id}-${group.key}-label`}
-						className="scroll-mt-2"
+						className={compact ? "scroll-mt-14 pointer-coarse:scroll-mt-16" : "scroll-mt-2"}
 					>
 						<h3
 							id={`${id}-${group.key}-label`}
-							className="sticky top-0 z-10 flex h-9 items-center gap-2 border-b border-line bg-bg px-2.5 pt-1 text-sm font-semibold"
+							className={cn(
+								"sticky z-10 flex h-9 items-center gap-2 border-b border-line px-2.5 pt-1 text-sm font-semibold",
+								// Beside the details the pane's search stays above the letters.
+								compact ? "top-14 bg-sunken pointer-coarse:top-16" : "top-0 bg-bg",
+							)}
 						>
 							{groupLabel(group.key)}
 							<span className="font-mono text-xs font-medium text-ink-3">{group.items.length}</span>
 						</h3>
-						<ul>
+						<ul className={compact ? "grid gap-0.5 py-1" : undefined}>
 							{group.items.map((item) => (
-								<li key={rowKey(item)} className="border-b border-line last:border-b-0">
+								<li
+									key={rowKey(item)}
+									className={cn(
+										"scroll-mb-2",
+										compact
+											? "scroll-mt-24 pointer-coarse:scroll-mt-26"
+											: "scroll-mt-10 border-b border-line last:border-b-0",
+									)}
+								>
 									{renderRow(item)}
 								</li>
 							))}
@@ -59,7 +73,11 @@ export function GroupedList<T>({ label, groups, head, rowKey, renderRow }: Group
 			</div>
 			<nav
 				aria-label={t`Jump to a letter`}
-				className="sticky top-2 grid content-start gap-px pt-0.5 text-center text-[9px] leading-[1.35] font-semibold sm:text-[10px]"
+				className={cn(
+					"sticky grid content-start",
+					compact ? "top-16 pointer-coarse:top-18" : "top-2",
+					"gap-px pt-0.5 text-center text-[9px] leading-[1.35] font-semibold sm:text-[10px]",
+				)}
 			>
 				{DIRECTORY_LETTERS.map((letter) =>
 					present.has(letter) ? (
@@ -127,6 +145,29 @@ function useShortDate() {
 			: "—";
 }
 
+/** What the split view hands a row: its layout, whether it's the selected one, and the props for its link. */
+export type DirectoryRowControls = {
+	/** Beside the details: the compact two-line row. Otherwise the full row, as on a page of its own. */
+	compact: boolean;
+	selected: boolean;
+	link: {
+		"data-directory-row": string;
+		"aria-current": "true" | undefined;
+		resetScroll: boolean;
+		onClick: () => void;
+		onKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
+	};
+};
+
+// A row beside the details: rounded, highlighted when selected, hovered to the surface colour of the pane.
+const compactRowClassName = (selected: boolean) =>
+	cn(
+		"relative grid items-center gap-x-2.5 gap-y-0.5 rounded-lg border px-2.5 py-2 text-sm transition-colors duration-quick",
+		selected ? "border-accent/30 bg-accent-soft" : "border-transparent hover:bg-surface",
+	);
+const rowLinkClassName =
+	"after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-accent";
+
 const CONTACT_COLUMNS = "sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,9rem)_5.5rem]";
 const COMPANY_CONTACT_COLUMNS = "sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5.5rem]";
 const COMPANY_COLUMNS = "sm:grid-cols-[minmax(0,1fr)_4.5rem_6rem_9.5rem_3rem]";
@@ -169,9 +210,11 @@ type ContactRowProps = {
 	contact: Contact;
 	company?: { id: string; name: string } | null | undefined;
 	showCompany?: boolean;
+	/** From the split view; compact beside the details: a two-line row with its mark, name, and position and company. */
+	split?: DirectoryRowControls | undefined;
 };
 
-export function ContactRow({ contact, company, showCompany = true }: ContactRowProps) {
+export function ContactRow({ contact, company, showCompany = true, split }: ContactRowProps) {
 	const shortDate = useShortDate();
 	const position = (
 		<>
@@ -179,6 +222,43 @@ export function ContactRow({ contact, company, showCompany = true }: ContactRowP
 			{contact.position}
 		</>
 	);
+	if (split?.compact)
+		return (
+			<div className={cn(compactRowClassName(split.selected), "grid-cols-[auto_minmax(0,1fr)]")}>
+				<span
+					aria-hidden="true"
+					className="row-span-2 grid size-8 shrink-0 place-items-center rounded-full bg-surface text-[11px] font-semibold text-ink-2"
+				>
+					{initials(contact)}
+				</span>
+				<Link
+					{...split.link}
+					to="/dashboard/directory"
+					search={{ tab: "contacts", contact: contact.id }}
+					className={cn(
+						"min-w-0 [overflow-wrap:anywhere]",
+						split.selected ? "text-accent-text" : "text-ink",
+						rowLinkClassName,
+					)}
+				>
+					<ContactName contact={contact} />
+				</Link>
+				<span className="min-w-0 text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-2">
+					{position}
+					{company && contact.position && " · "}
+					{company && (
+						// Its own link above the row's: the employer opens on the Companies tab.
+						<Link
+							to="/dashboard/directory"
+							search={{ tab: "companies", company: company.id }}
+							className="relative z-1 text-accent-text underline-offset-2 hover:underline"
+						>
+							{company.name}
+						</Link>
+					)}
+				</span>
+			</div>
+		);
 	return (
 		<div
 			className={cn(
@@ -194,25 +274,26 @@ export function ContactRow({ contact, company, showCompany = true }: ContactRowP
 					{initials(contact)}
 				</span>
 				<Link
+					{...split?.link}
 					to="/dashboard/directory"
 					search={{ tab: "contacts", contact: contact.id }}
-					className="truncate text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-accent"
+					className="[overflow-wrap:anywhere] text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-accent"
 				>
 					<ContactName contact={contact} />
 				</Link>
 			</span>
-			<span className="truncate text-ink-2 sm:hidden">
+			<span className="[overflow-wrap:anywhere] text-ink-2 sm:hidden">
 				{position}
 				{showCompany && company && (contact.position ? ` · ${company.name}` : company.name)}
 			</span>
-			<span className="hidden truncate text-ink-2 sm:block">{position}</span>
+			<span className="hidden [overflow-wrap:anywhere] text-ink-2 sm:block">{position}</span>
 			{showCompany && (
 				<span className="hidden min-w-0 sm:block">
 					{company ? (
 						<Link
 							to="/dashboard/directory"
 							search={{ tab: "companies", company: company.id }}
-							className="relative z-1 block truncate text-accent-text hover:underline"
+							className="relative z-1 block [overflow-wrap:anywhere] text-accent-text hover:underline"
 						>
 							{company.name}
 						</Link>
@@ -259,9 +340,13 @@ const hostname = (website: string | null) => {
 	}
 };
 
-type CompanyRowProps = { company: Company };
+type CompanyRowProps = {
+	company: Company;
+	/** From the split view; compact beside the details: its mark, name and counts, then Jobs and Watch. */
+	split?: DirectoryRowControls | undefined;
+};
 
-export function CompanyRow({ company }: CompanyRowProps) {
+export function CompanyRow({ company, split }: CompanyRowProps) {
 	const domain = hostname(company.website);
 	const jobs = jobsLink(company);
 	const open = jobs && jobs.count !== null ? t`${jobs.count} open` : "";
@@ -289,6 +374,35 @@ export function CompanyRow({ company }: CompanyRowProps) {
 			: []),
 		...counts.map((text) => ({ key: text, node: text })),
 	];
+	if (split?.compact)
+		return (
+			<div className={cn(compactRowClassName(split.selected), "grid-cols-[auto_minmax(0,1fr)_auto]")}>
+				<span className="row-span-2">
+					<CompanyLogo name={company.name} website={company.website} size="sm" />
+				</span>
+				<Link
+					{...split.link}
+					to="/dashboard/directory"
+					search={{ tab: "companies", company: company.id }}
+					className={cn(
+						"min-w-0 font-medium [overflow-wrap:anywhere]",
+						split.selected ? "text-accent-text" : "text-ink",
+						rowLinkClassName,
+					)}
+				>
+					{company.name}
+				</Link>
+				<span className="col-start-3 row-span-2 row-start-1 flex items-center gap-2">
+					{jobs && <JobsButton url={jobs.url} />}
+					<WatchBox company={company} />
+				</span>
+				{(open || counts.length > 0) && (
+					<span className="col-start-2 min-w-0 text-[13px]/[18px] text-ink-2">
+						{[open, ...counts].filter(Boolean).join(" · ")}
+					</span>
+				)}
+			</div>
+		);
 	return (
 		<div
 			className={cn(
@@ -299,9 +413,10 @@ export function CompanyRow({ company }: CompanyRowProps) {
 			<span className="flex min-w-0 items-center gap-2">
 				<CompanyLogo name={company.name} website={company.website} size="sm" />
 				<Link
+					{...split?.link}
 					to="/dashboard/directory"
 					search={{ tab: "companies", company: company.id }}
-					className="truncate font-medium text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-accent"
+					className="font-medium [overflow-wrap:anywhere] text-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-accent"
 				>
 					{company.name}
 				</Link>

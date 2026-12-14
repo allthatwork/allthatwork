@@ -280,7 +280,12 @@ function OpenOn({ ats, url }: OpenOnProps) {
 	);
 }
 
-export function WatchSuggestions() {
+type WatchSuggestionsProps = {
+	/** Beside the details, where the line is narrow: the names wrap under the heading instead of being cut off. */
+	stacked?: boolean;
+};
+
+export function WatchSuggestions({ stacked = false }: WatchSuggestionsProps) {
 	const id = useId();
 	const [open, setOpen] = useState(false);
 	const query = useQuery(orpc.boards.suggestions.queryOptions({ input: {} }));
@@ -292,19 +297,26 @@ export function WatchSuggestions() {
 		<Link
 			to="/dashboard/directory"
 			search={{ tab: "companies", company: row.id }}
-			className="text-accent-text underline-offset-2 hover:underline"
+			className="[overflow-wrap:anywhere] text-accent-text underline-offset-2 hover:underline"
 		>
 			{row.name}
 		</Link>
 	);
 	return (
 		<section aria-labelledby={`${id}-watch`} className="grid gap-2 border-y border-line py-1.5 text-sm">
-			<div className="flex min-w-0 items-center gap-2">
+			<div className={cn("flex min-w-0 items-center gap-2", stacked && "flex-wrap gap-y-0.5")}>
 				<h2 id={`${id}-watch`} className="shrink-0 font-semibold">
 					<Trans>Recommended companies to watch</Trans>
 				</h2>
 				{!open && (
-					<p className="min-w-0 flex-1 truncate text-ink-2">
+					<p
+						className={cn(
+							"text-ink-2",
+							stacked
+								? "order-last min-w-0 basis-full [overflow-wrap:anywhere]"
+								: "min-w-0 flex-1 [overflow-wrap:anywhere]",
+						)}
+					>
 						{top.map((row, index) => (
 							<span key={row.id}>
 								{index > 0 && " · "}
@@ -336,7 +348,7 @@ export function WatchSuggestions() {
 					<ul className="grid gap-1.5">
 						{rows.map((row) => (
 							<li key={row.id} className="flex flex-wrap items-baseline gap-x-2">
-								<span className="font-medium">{companyLink(row)}</span>
+								<span className="min-w-0 font-medium [overflow-wrap:anywhere]">{companyLink(row)}</span>
 								<span className="text-ink-2">
 									{row.contacts === 1 ? t`1 contact` : t`${row.contacts} contacts`}
 									{row.openRoles !== null &&
