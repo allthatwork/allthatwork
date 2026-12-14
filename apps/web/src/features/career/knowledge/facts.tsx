@@ -38,7 +38,7 @@ import { CareerLoadError, CareerLoading } from "../load-state";
 import { useCareerTime, withQueryUndo, withUndo } from "../shared";
 import { CATEGORIES, categoryLabel } from "./fact-categories";
 import { factHistory, groupFacts } from "./fact-list";
-import { FactsSplit } from "./facts-split";
+import { FactsSplit, ROW_INSET } from "./facts-split";
 import { KnowledgeFrame } from "./frame";
 import { useProfile } from "./preferences";
 import { ResumeFacts } from "./resume-facts";
@@ -362,7 +362,12 @@ export function FactsPage({ highlight }: FactsPageProps) {
 					onStatus={setStatus}
 					summary={
 						shown.length > 0 && (
-							<div className="flex items-center gap-2 border-b border-line px-4.5 pt-3.5 pb-2 text-[13px]/[18px] text-ink-3">
+							<div
+								className={cn(
+									"flex items-center gap-2 border-b border-line pt-3.5 pb-2 text-[13px]/[18px] text-ink-3",
+									ROW_INSET,
+								)}
+							>
 								<span className="min-w-0 flex-1">{summary}</span>
 								<span className="w-[104px] flex-none text-center max-sm:w-auto">
 									{archived ? <Trans>Never sent</Trans> : <Trans>Used in coaching</Trans>}
@@ -722,7 +727,12 @@ function FactDetail({
 	return (
 		<div className="grid content-start gap-2 px-5 pt-5 pb-6 sm:px-8 sm:pt-7">
 			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-4">
-				<h2 tabIndex={-1} data-detail-heading className="min-w-0 flex-[1_1_auto] t-page-title outline-none">
+				<h2
+					tabIndex={-1}
+					data-detail-heading
+					// Enter on a row brings focus here: a keyboard user sees the ring; a tap or click doesn't draw one.
+					className="focus-visible:outline-focus min-w-0 flex-[1_1_auto] rounded-xs t-page-title outline-none focus-visible:outline-2 focus-visible:outline-offset-4"
+				>
 					<Trans>Fact details</Trans>
 				</h2>
 				<div className="flex flex-wrap items-center gap-1.5">

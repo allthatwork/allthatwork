@@ -555,6 +555,93 @@ describe("group filter", () => {
 	});
 });
 
+describe("insets and focus", () => {
+	const inset = (element: Element | null) => element?.closest('[data-inset="rows"]')?.className ?? "";
+	const ring = ["focus-visible:outline-2", "focus-visible:outline-focus"];
+
+	it.each([1300, 390])(
+		"puts the no-match state at the rows' inset, in the facts and in the archive (%ipx)",
+		async (at) => {
+			width = at;
+			api.data.facts = [
+				fact({ id: "a", text: "Alpha fact." }),
+				fact({ id: "old", text: "Old fact.", status: "archived" }),
+			];
+			mount();
+			await screen.findByRole("button", { name: /Alpha fact/ });
+			const rowInset = listPane().getByText("Alpha fact.").closest("div.p-2");
+			expect(rowInset).toBeTruthy();
+			fireEvent.change(screen.getByLabelText("Filter facts"), { target: { value: "nothing like it" } });
+			await waitFor(() => expect(listPane().getByText("No facts match")).toBeTruthy());
+			expect(inset(listPane().getByText("No facts match"))).toContain("px-4.5");
+			fireEvent.click(screen.getByRole("button", { name: /Archived 1/ }));
+			await waitFor(() => expect(listPane().getByText("No archived facts match.")).toBeTruthy());
+			expect(inset(listPane().getByText("No archived facts match."))).toContain("px-4.5");
+		},
+	);
+
+	it("puts the phone's How it's used, and its loading and error states, at the rows' inset", async () => {
+		width = 390;
+		api.data.facts = [fact({ id: "a", text: "Alpha fact." })];
+		let fail = true;
+		api.data.profile = undefined;
+		const { orpc } = await import("@/libs/orpc/client");
+		vi.spyOn(orpc.career.profile, "queryOptions").mockReturnValue({
+			queryKey: ["profile"],
+			queryFn: async () => {
+				if (fail) throw new Error("Offline");
+				return { memoryMode: "ask" };
+			},
+			retry: false,
+		} as never);
+		mount();
+		await screen.findByRole("button", { name: /Alpha fact/ });
+		expect(inset(listPane().getByRole("heading", { name: "How it's used" }))).toContain("px-4.5");
+		const alert = await listPane().findByRole("alert");
+		expect(inset(alert)).toContain("px-4.5");
+		fail = false;
+		fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+		await waitFor(() => expect(listPane().getByText("Remember facts from my messages")).toBeTruthy());
+		expect(inset(listPane().getByText("Remember facts from my messages"))).toContain("px-4.5");
+	});
+
+	it("keeps the desktop's empty details and How it's used inside the details' own inset", async () => {
+		api.data.facts = [fact({ id: "a", text: "Alpha fact." })];
+		mount();
+		await screen.findByRole("button", { name: /Alpha fact/ });
+		fireEvent.change(screen.getByLabelText("Filter facts"), { target: { value: "nothing like it" } });
+		await waitFor(() => expect(detailPane().getByText("Select a fact")).toBeTruthy());
+		expect(detailPane().getByText("Select a fact").className).toContain("p-8");
+		expect(detailPane().getByRole("heading", { name: "How it's used" }).parentElement?.className).toContain("px-5");
+	});
+
+	it.each([1300, 390])("shows a focus ring wherever it moves keyboard focus (%ipx)", async (at) => {
+		width = at;
+		api.data.facts = [fact({ id: "a", text: "First fact." }), fact({ id: "b", text: "Second fact." })];
+		mount();
+		const first = await screen.findByRole("button", { name: /First fact/ });
+		// The rows: arrows move focus between them.
+		first.focus();
+		fireEvent.keyDown(first, { key: "ArrowDown" });
+		expect(document.activeElement).toBe(row(/Second fact/));
+		for (const name of ring) expect(row(/Second fact/).className).toContain(name);
+		// Enter moves it to the details' heading.
+		fireEvent.keyDown(row(/Second fact/), { key: "Enter" });
+		const heading = detailPane().getByRole("heading", { name: "Fact details" });
+		expect(document.activeElement).toBe(heading);
+		for (const name of ring) expect(heading.className).toContain(name);
+		// Escape brings it back to the row (on a phone, through Back).
+		fireEvent.keyDown(heading, { key: "Escape" });
+		expect(document.activeElement).toBe(row(/Second fact/));
+		// Group moves it into the group field, which draws its own focus border.
+		if (at === 390) fireEvent.click(row(/Second fact/));
+		fireEvent.click(detailPane().getByRole("button", { name: "Group" }));
+		const field = detailPane().getByRole("combobox", { name: "Group for this fact" });
+		expect(document.activeElement).toBe(field);
+		expect(field.className).toContain("focus:border-accent");
+	});
+});
+
 describe("same-tab return", () => {
 	it("brings the remembered row back into view after restoring the list's scroll", async () => {
 		api.data.facts = [fact({ id: "a", text: "First fact." }), fact({ id: "b", text: "Second fact." })];

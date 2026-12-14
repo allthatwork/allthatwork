@@ -65,6 +65,9 @@ type FactsSplitProps = {
 
 type Pick = "click" | "step" | "enter";
 
+/** How far rows sit in from the list pane's edges; the summary, the empty state and the phone's aside match it. */
+export const ROW_INSET = "px-4.5";
+
 /**
  * Facts in the shared split frame: grouped rows beside the selected fact's details. Wide screens select the first
  * fact, keep a selection while it stays listed and move to the next row (else the previous) when it goes; phones open a
@@ -303,9 +306,16 @@ export function FactsSplit({
 								))}
 							</div>
 						) : (
-							noMatches
+							// The rows' inset (8px of list plus 10px of row), so the empty state lines up with them and clears the edges.
+							<div data-inset="rows" className={ROW_INSET}>
+								{noMatches}
+							</div>
 						)}
-						{wide === false && <div className="pt-4">{aside}</div>}
+						{wide === false && (
+							<div data-inset="rows" className={cn("pt-4", ROW_INSET)}>
+								{aside}
+							</div>
+						)}
 					</>
 				}
 				detail={
