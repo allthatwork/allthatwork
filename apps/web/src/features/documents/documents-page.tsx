@@ -133,9 +133,9 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		observer.observe(node);
 		return () => observer.disconnect();
 	}, [accountId]);
-	// An explicit view in the address, else the last one picked on this device, else Split where both panes fit (Rows
-	// otherwise, as on phones).
-	const view = search.view ?? readStoredView() ?? (roomy ? "split" : "list");
+	// An explicit view in the address, else the last one picked on this device, else Split where both panes fit; where
+	// they don't, the defaults from before Split: Rows on phones, Grid elsewhere.
+	const view = search.view ?? readStoredView() ?? (roomy ? "split" : phone ? "list" : "grid");
 	// Split comes back from the editor on the page of results it left.
 	const [page, setPage] = useState(() => ({
 		filterKey,

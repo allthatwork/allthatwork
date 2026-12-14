@@ -318,15 +318,30 @@ it("offers Try again when a page can't be drawn, with Open editor still there", 
 	expect(preview().page).toBe("l1");
 });
 
-it("brings Split back to an address without one when the device has another view saved, and leaves that view saved", () => {
-	const view = mount({ filterKey: '["resume","North",[],false,"edited"]' });
-	view.unmount();
-	expect(rememberedDocumentsSearch("account-1")).toMatchObject({ type: "resume", q: "North", view: undefined });
-	localStorage.setItem("documents-view", "grid");
-	expect(rememberedDocumentsSearch("account-1")).toMatchObject({ type: "resume", q: "North", view: "split" });
-	expect(localStorage.getItem("documents-view")).toBe("grid");
-	expect(rememberedDocumentsSearch("account-2")).toBeNull();
-});
+it.each<[string, string | null, "split" | undefined]>([
+	["nothing saved (a phone's or a narrow window's default isn't Split)", null, "split"],
+	["Grid saved", "grid", "split"],
+	["Rows saved", "list", "split"],
+	["Split saved (the device opens Split anyway)", "split", undefined],
+])(
+	"brings an address without a view back to Split and its filters with %s, leaving the saved choice as it was",
+	(_, saved, view) => {
+		const left = mount({ filterKey: '["resume","North",["lead"],true,"name"]' });
+		left.unmount();
+		if (saved) localStorage.setItem("documents-view", saved);
+		expect(rememberedDocumentsSearch("account-1")).toEqual({
+			type: "resume",
+			q: "North",
+			tags: ["lead"],
+			public: true,
+			sort: "name",
+			view,
+		});
+		expect(localStorage.getItem("documents-view")).toBe(saved);
+		// Another account, or a tab that hasn't shown Split, has nothing to come back to.
+		expect(rememberedDocumentsSearch("account-2")).toBeNull();
+	},
+);
 
 it("on a phone, Esc on the options button whose menu just closed goes back to the list; Esc inside the menu doesn't", () => {
 	mocks.width = 390;

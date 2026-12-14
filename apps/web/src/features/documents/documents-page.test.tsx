@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentsPage } from "./documents-page";
 import { DocumentLibraryProvider } from "./library-session";
+import { rememberedDocumentsSearch } from "./split-memory";
 import { useDialogStore } from "@/dialogs/store";
 import { orpc } from "@/libs/orpc/client";
 
@@ -646,11 +647,44 @@ describe("Split", () => {
 		expect(shownPage()).toBeNull();
 	});
 
-	it("defaults to Rows where both panes don't fit, such as a tablet's 672 px", () => {
-		room = 672;
-		setup(null);
-		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
-		expect(screen.getAllByRole("row")).toHaveLength(101);
+	// Every way the page picks its view: each width, with nothing saved, each saved choice, and an address's own view.
+	const PHONE = 358;
+	const TABLET = 672;
+	const DESKTOP = 1200;
+	const phone = () =>
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: false,
+			media: query,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+	const checkedView = () =>
+		(["Grid", "List", "Split"] as const).find(
+			(name) => screen.getByRole("radio", { name }).getAttribute("aria-checked") === "true",
+		);
+	it.each<[string, number, DocumentsView | null, DocumentsView | null, "Grid" | "List" | "Split"]>([
+		["a desktop with nothing saved", DESKTOP, null, null, "Split"],
+		["a desktop with Grid saved", DESKTOP, "grid", null, "Grid"],
+		["a desktop with Rows saved", DESKTOP, "list", null, "List"],
+		["a desktop with Split saved", DESKTOP, "split", null, "Split"],
+		["a tablet with nothing saved (both panes don't fit)", TABLET, null, null, "Grid"],
+		["a tablet with Rows saved", TABLET, "list", null, "List"],
+		["a tablet with Split saved", TABLET, "split", null, "Split"],
+		["a phone with nothing saved", PHONE, null, null, "List"],
+		["a phone with Grid saved", PHONE, "grid", null, "Grid"],
+		["a phone with Split saved", PHONE, "split", null, "Split"],
+		["an address naming Split over a saved Grid", DESKTOP, "grid", "split", "Split"],
+		["an address naming Split on a phone with nothing saved", PHONE, null, "split", "Split"],
+		["an address naming Rows over a saved Split", DESKTOP, "split", "list", "List"],
+		["an address naming Grid on a tablet", TABLET, null, "grid", "Grid"],
+	])("opens %s in the right view", (_, width, saved, address, expected) => {
+		room = width;
+		if (width === PHONE) phone();
+		if (saved) localStorage.setItem("documents-view", saved);
+		setup(address);
+		expect(checkedView()).toBe(expected);
+		// Choosing a view from the address never saves it.
+		expect(localStorage.getItem("documents-view")).toBe(saved);
 	});
 
 	it("counts the room the rail gives back beside a full sidebar, unless the account keeps navigation expanded", () => {
@@ -671,7 +705,8 @@ describe("Split", () => {
 		expect(screen.getByRole("radio", { name: "Split" })).toBeChecked();
 		localStorage.setItem("navigation:", "expanded");
 		reload();
-		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+		// No room for both panes beside the expanded sidebar: the default from before Split.
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
 	});
 
 	it("keeps an explicit Grid or Rows choice after a reload, and an address's view wins", () => {
@@ -689,6 +724,25 @@ describe("Split", () => {
 		cleanup();
 		setup("list");
 		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+	});
+
+	it("brings a phone back from the editor to Split, its search and the open preview, with nothing saved", async () => {
+		room = PHONE;
+		phone();
+		// Opened from a link: ?view=split&q=a.
+		setup("split", true, "a");
+		fireEvent.click(await screen.findByRole("button", { name: "Document 2" }));
+		expect(shownPage()).toBe("document-2");
+		// Open editor, then the editor's Back to documents, whose address carries nothing.
+		cleanup();
+		const back = rememberedDocumentsSearch("");
+		expect(back).toMatchObject({ q: "a", view: "split" });
+		expect(localStorage.getItem("documents-view")).toBeNull();
+		setup(back?.view ?? null, true, back?.q ?? "");
+		expect(checkedView()).toBe("Split");
+		expect(screen.getByRole("searchbox", { name: "Filter documents" })).toHaveValue("a");
+		await waitFor(() => expect(shownPage()).toBe("document-2"));
+		expect(document.querySelector<HTMLElement>('section[aria-label="Documents"]')?.hidden).toBe(true);
 	});
 
 	it("keeps Rows as a phone's default and offers Split in its view sheet", async () => {

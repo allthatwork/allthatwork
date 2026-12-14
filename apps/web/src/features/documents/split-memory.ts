@@ -87,16 +87,16 @@ export function noteDocumentOpened(accountId: string | null, id: string) {
 
 /**
  * Where an address that carries nothing (the editor's Back to documents, the sidebar) goes back to when this tab last
- * showed Split: its filters, and Split itself when this device would otherwise open another view (a saved Grid or Rows,
- * which stays saved). Null when there is nothing to add. Unchecked: the route validates it.
+ * showed Split: its filters, and Split itself unless Split is the view saved on this device. With another view saved,
+ * or none (then the default depends on the width: Rows on a phone, Grid where both panes don't fit), the address names
+ * Split, and the saved choice stays as it was. Null when this tab hasn't shown Split. Unchecked: the route validates it.
  */
 export function rememberedDocumentsSearch(accountId: string): Partial<DocumentsSearch> | null {
 	try {
 		const filterKey = read(accountId)?.filterKey;
 		if (typeof filterKey !== "string") return null;
 		const [type, q, tags, isPublic, sort] = JSON.parse(filterKey) as unknown[];
-		const stored = readStoredView();
-		const view = stored === "grid" || stored === "list" ? ("split" as const) : undefined;
+		const view = readStoredView() === "split" ? undefined : ("split" as const);
 		return { type, q, tags, public: isPublic, sort, view } as Partial<DocumentsSearch>;
 	} catch {
 		return null;
