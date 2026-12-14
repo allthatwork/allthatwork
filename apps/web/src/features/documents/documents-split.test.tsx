@@ -2,7 +2,7 @@ import type { DocumentSummary } from "./filter";
 // @vitest-environment happy-dom
 import type { ComponentProps } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -126,6 +126,8 @@ function mount(props: Partial<ComponentProps<typeof DocumentsSplit>> = {}) {
 					offset={0}
 					total={ALL.length}
 					onOffsetChange={vi.fn()}
+					filtered={false}
+					onClearFilters={vi.fn()}
 					containerRef={containerRef}
 					onTags={vi.fn()}
 					onLink={vi.fn()}
@@ -401,4 +403,47 @@ it("on a phone, opens a copy's preview with its name field when Duplicate's Rena
 	);
 	expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Platform resume");
 	act(() => useNewDocumentsStore.getState().requestRename(null));
+});
+
+describe("the document just opened in its editor, on return", () => {
+	const RESUMES = '["resume","",[],false,"edited"]';
+	it("clears the filters that hide it (a letter just made from a Resumes tab), then selects it", () => {
+		const left = mount({ filterKey: RESUMES, documents: [NORTHSTAR, PLATFORM], total: 2, filtered: true });
+		left.unmount();
+		noteDocumentOpened("account-1", "l1");
+		const onClearFilters = vi.fn();
+		const back = mount({
+			filterKey: RESUMES,
+			documents: [NORTHSTAR, PLATFORM],
+			total: 2,
+			filtered: true,
+			onClearFilters,
+		});
+		expect(onClearFilters).toHaveBeenCalled();
+		back.update({ filterKey: FILTERS, documents: ALL, total: 3, filtered: false });
+		expect(preview().title).toBe("Bloom letter");
+	});
+
+	it("keeps the filters and selects the next row when it was trashed (one fewer document)", () => {
+		const left = mount({ filtered: true });
+		fireEvent.click(row("Bloom letter"));
+		left.unmount();
+		noteDocumentOpened("account-1", "l1");
+		const onClearFilters = vi.fn();
+		mount({ documents: [NORTHSTAR, PLATFORM], total: 2, filtered: true, onClearFilters });
+		expect(onClearFilters).not.toHaveBeenCalled();
+		expect(preview().title).toBe("Platform resume");
+	});
+
+	it("stays on its page under another sort, where an edit doesn't move it to the top", () => {
+		const NAME = '["all","",[],false,"name"]';
+		const left = mount({ filterKey: NAME, offset: 100 });
+		fireEvent.click(row("Bloom letter"));
+		left.unmount();
+		noteDocumentOpened("account-1", "l1");
+		const onOffsetChange = vi.fn();
+		mount({ filterKey: NAME, offset: 100, documents: [NORTHSTAR, PLATFORM], total: 3, onOffsetChange });
+		expect(onOffsetChange).not.toHaveBeenCalled();
+		expect(preview().title).toBe("Platform resume");
+	});
 });

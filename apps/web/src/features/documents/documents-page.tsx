@@ -697,6 +697,8 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 						offset={displayedOffset}
 						total={displayed?.total ?? 0}
 						onOffsetChange={changePage}
+						filtered={filtered}
+						onClearFilters={clearFilters}
 						containerRef={resultsRef}
 						onTags={(document) => {
 							if (rowsCurrent) setTagsFor([document]);

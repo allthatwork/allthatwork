@@ -30,6 +30,10 @@ type DocumentsSplitProps = {
 	total: number;
 	/** Shows another page of results. */
 	onOffsetChange: (offset: number) => void;
+	/** A type, search, tag or Public filter is on. */
+	filtered: boolean;
+	/** Clears the type, search, tags and Public, keeping the sort. */
+	onClearFilters: () => void;
 	/** Holds the rows, for the removal motion and the search field's Down arrow. */
 	containerRef: RefObject<HTMLDivElement | null>;
 	onTags: (document: DocumentSummary) => void;
@@ -49,6 +53,8 @@ export function DocumentsSplit({
 	offset,
 	total,
 	onOffsetChange,
+	filtered,
+	onClearFilters,
 	containerRef,
 	onTags,
 	onLink,
@@ -74,11 +80,16 @@ export function DocumentsSplit({
 	const keys = documents.map(documentKey);
 	// The rows as they were when this tab left, so a document trashed meanwhile (from its editor) gives way to the next.
 	const [seen, setSeen] = useState<readonly string[]>(() => remembered?.keys ?? keys);
-	// The document just opened in its editor, until it's found. Edited on a later page, it has moved to the first (Last
-	// edited, the usual order, puts it there): with the count unchanged it wasn't trashed, so the first page is fetched.
+	// The document just opened in its editor, until it's found; an explicit destination. One fewer document than before
+	// means it was trashed: the rules below pick the next row. Edited on a later page under Last edited, it has moved to
+	// the top, so the first page is fetched. Hidden by the filters (one just made, imported or found elsewhere), the
+	// filters are cleared to show it.
 	const [want, setWant] = useState(remembered?.opened ?? null);
 	const wanted = want ? documents.find((document) => document.id === want) : undefined;
-	const moved = want !== null && !wanted && offset > 0 && total === remembered?.total;
+	const missing = want !== null && !wanted && !(remembered?.total !== undefined && total < remembered.total);
+	const lastEdited = filterKey.endsWith(',"edited"]');
+	const moved = missing && offset > 0 && lastEdited && total === remembered?.total;
+	const hidden = missing && !moved && filtered;
 	// Duplicate's Rename (on its toast) asks for the copy's name: the copy is selected and its preview opened to take it.
 	const renameId = useNewDocumentsStore((state) => state.renameId);
 	const [renameShown, setRenameShown] = useState<string | null>(null);
@@ -93,11 +104,11 @@ export function DocumentsSplit({
 		setWant(null);
 		setSeen(keys);
 		setSelectedKey(documentKey(wanted));
-	} else if (current && want !== null && !moved) {
-		// Not here and not moved: gone, so the rules below pick the row.
+	} else if (current && (moved || hidden)) {
+		// Waiting for the first page, or for the rows without filters.
+	} else if (current && want !== null) {
+		// Not here, not moved and not hidden: gone, so the rules below pick the row.
 		setWant(null);
-	} else if (current && moved) {
-		// Waiting for the first page.
 	} else if (current && seen.join() !== keys.join()) {
 		setSeen(keys);
 		if (selectedKey !== null && !keys.includes(selectedKey)) {
@@ -109,7 +120,8 @@ export function DocumentsSplit({
 
 	useEffect(() => {
 		if (current && moved) onOffsetChange(0);
-	}, [current, moved, onOffsetChange]);
+		else if (current && hidden) onClearFilters();
+	}, [current, moved, hidden, onOffsetChange, onClearFilters]);
 
 	const record = useRef<() => void>(() => undefined);
 	useLayoutEffect(() => {
