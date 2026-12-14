@@ -1508,10 +1508,6 @@ msgstr "{connection} nu a răspuns."
 msgid "{connection} passed its test. Try it on something real:"
 msgstr "{connection} a trecut testul. Încercați-l pe ceva real:"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "{correctedOn} · the original wording is kept above"
-msgstr "{correctedOn} · formularea originală este păstrată mai sus"
-
 #: src/features/resume/share/cv-domain-card.tsx
 msgid "{cost} the first year"
 msgstr "{cost} în primul an"
@@ -2391,6 +2387,10 @@ msgstr "{visible} secțiuni afișate"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "{visible} secțiuni afișate, {hidden} ascunse"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{when} · Current"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "{where}, not one of your places"
@@ -4457,7 +4457,7 @@ msgid "archived, never sent"
 msgstr "arhivat, nu se trimite niciodată"
 
 # machine-translated
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Archived, never sent"
 msgstr "Arhivat, nu se trimite niciodată"
 
@@ -4798,6 +4798,10 @@ msgstr "Înapoi la versiunea curentă"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
 msgstr "Înapoi la documente"
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Back to Facts"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Back to now"
@@ -6185,10 +6189,6 @@ msgstr "închidere"
 msgid "Close"
 msgstr "Închide"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "Close details"
-msgstr "Închideți detaliile"
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Închideți istoricul și reveniți la prezent"
@@ -6974,6 +6974,10 @@ msgstr "Corectat"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Corrected after the story was saved:"
 msgstr "Corectat după salvarea poveștii:"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Correction history"
+msgstr ""
 
 # machine-translated
 #: src/features/career/knowledge/import-comparison.tsx
@@ -10200,6 +10204,11 @@ msgstr "Fapt · Realizare"
 msgid "Fact archived"
 msgstr "Fapt arhivat"
 
+#: src/features/career/knowledge/facts-split.tsx
+#: src/features/career/knowledge/facts.tsx
+msgid "Fact details"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Fact forgotten"
 msgstr "Fapt uitat"
@@ -10227,6 +10236,7 @@ msgstr "fapte"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -14361,6 +14371,7 @@ msgstr "Mono"
 msgid "Month"
 msgstr "Lună"
 
+#: src/features/career/knowledge/facts.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
@@ -15395,6 +15406,7 @@ msgid "No forgotten facts"
 msgstr "Nu există fapte uitate"
 
 # machine-translated
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/facts.tsx
 msgid "No group"
 msgstr "Fără grup"
@@ -16952,6 +16964,10 @@ msgstr "Formatarea originală a tabelului este păstrată. Acest conținut este 
 #: src/features/career/knowledge/import-fact-row.tsx
 msgid "Original text"
 msgstr "Text original"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Original wording"
+msgstr ""
 
 #: src/features/applications/interviews.ts
 #: src/features/career/knowledge/import-fact-row.tsx
@@ -21225,6 +21241,10 @@ msgstr "Selectați {0} la {1}"
 
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"
+msgstr ""
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Select a fact"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -25793,7 +25813,7 @@ msgstr "Utilizați detaliile de la „{0}”"
 msgid "Use for all applications"
 msgstr "Folosiți pentru toate candidaturile"
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Use in coaching: {excerpt}"
 msgstr "Folosiți în coaching: {excerpt}"
 

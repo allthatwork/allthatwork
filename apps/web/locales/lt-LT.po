@@ -1461,10 +1461,6 @@ msgstr "{connection} neatsakė."
 msgid "{connection} passed its test. Try it on something real:"
 msgstr "{connection} išlaikė bandymą. Išbandykite su tikra užduotimi:"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "{correctedOn} · the original wording is kept above"
-msgstr "{correctedOn} · pradinė formuluotė palikta aukščiau"
-
 #: src/features/resume/share/cv-domain-card.tsx
 msgid "{cost} the first year"
 msgstr "{cost} pirmiesiems metams"
@@ -2321,6 +2317,10 @@ msgstr "Rodoma skyrių: {visible}"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "Rodoma skyrių: {visible}, paslėpta: {hidden}"
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{when} · Current"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "{where}, not one of your places"
@@ -4321,7 +4321,7 @@ msgstr "Archyvuota šiandien"
 msgid "archived, never sent"
 msgstr ""
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Archived, never sent"
 msgstr ""
 
@@ -4660,6 +4660,10 @@ msgstr "Atgal į dabartinę"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
 msgstr "Atgal į dokumentus"
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Back to Facts"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Back to now"
@@ -6011,10 +6015,6 @@ msgstr "uždaryti"
 msgid "Close"
 msgstr "Uždaryti"
 
-#: src/features/career/knowledge/facts.tsx
-msgid "Close details"
-msgstr "Uždaryti informaciją"
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Uždaryti istoriją ir grįžti į dabartį"
@@ -6777,6 +6777,10 @@ msgstr "Pataisyta"
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Corrected after the story was saved:"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Correction history"
 msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
@@ -9926,6 +9930,11 @@ msgstr "Faktas · Pasiekimas"
 msgid "Fact archived"
 msgstr ""
 
+#: src/features/career/knowledge/facts-split.tsx
+#: src/features/career/knowledge/facts.tsx
+msgid "Fact details"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "Fact forgotten"
 msgstr "Faktas pamirštas"
@@ -9950,6 +9959,7 @@ msgstr ""
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13941,6 +13951,7 @@ msgstr "Mono"
 msgid "Month"
 msgstr "Mėnuo"
 
+#: src/features/career/knowledge/facts.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "More"
@@ -14938,6 +14949,7 @@ msgstr "Neturite failo po ranka? <0>Išbandykite pavyzdinį failą</0>"
 msgid "No forgotten facts"
 msgstr "Pamirštų faktų nėra"
 
+#: src/features/career/knowledge/facts-split.tsx
 #: src/features/career/knowledge/facts.tsx
 msgid "No group"
 msgstr ""
@@ -16447,6 +16459,10 @@ msgstr "Išsaugotas originalus lentelės formatas. Šis turinys yra tik skaitoma
 
 #: src/features/career/knowledge/import-fact-row.tsx
 msgid "Original text"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "Original wording"
 msgstr ""
 
 #: src/features/applications/interviews.ts
@@ -20606,6 +20622,10 @@ msgstr "Pasirinkite {0} prie {1}"
 
 #: src/features/documents/documents-split.tsx
 msgid "Select a document"
+msgstr ""
+
+#: src/features/career/knowledge/facts-split.tsx
+msgid "Select a fact"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -25063,7 +25083,7 @@ msgstr "Naudokite išsamią informaciją iš „{0}“"
 msgid "Use for all applications"
 msgstr "Naudoti visoms paraiškoms"
 
-#: src/features/career/knowledge/facts.tsx
+#: src/features/career/knowledge/facts-split.tsx
 msgid "Use in coaching: {excerpt}"
 msgstr "Naudoti konsultuojant: {excerpt}"
 
