@@ -130,6 +130,7 @@ const api = vi.hoisted(() => ({
 	contactDetail: new Map<string, unknown>(),
 	deleteCompany: vi.fn(),
 	deleteContact: vi.fn(),
+	deleteAll: vi.fn(),
 	watch: vi.fn(),
 	width: 1200,
 	phone: false,
@@ -210,6 +211,7 @@ vi.mock("@/libs/orpc/client", () => {
 			queryFn: async () => load(input),
 		}),
 		queryKey: ({ input }: { input: unknown }) => ["directory", key, input],
+		key: () => ["directory", key],
 	});
 	const detail = async (map: Map<string, unknown>, id: string | undefined) => {
 		if (id) api.detailCalls.set(id, (api.detailCalls.get(id) ?? 0) + 1);
@@ -232,7 +234,11 @@ vi.mock("@/libs/orpc/client", () => {
 			applications: { key: () => ["applications"] },
 		},
 		client: {
-			directory: { deleteCompany: api.deleteCompany, deleteContact: api.deleteContact },
+			directory: {
+				deleteCompany: api.deleteCompany,
+				deleteContact: api.deleteContact,
+				deleteAllContacts: api.deleteAll,
+			},
 			boards: { watch: api.watch, unwatch: vi.fn() },
 		},
 	};
@@ -376,6 +382,7 @@ beforeEach(() => {
 	api.phone = false;
 	api.deleteCompany.mockReset().mockResolvedValue(undefined);
 	api.deleteContact.mockReset().mockResolvedValue(undefined);
+	api.deleteAll.mockReset().mockResolvedValue(undefined);
 	api.watch.mockReset().mockResolvedValue(undefined);
 	account.id = "account-1";
 	vi.stubGlobal(
@@ -910,6 +917,37 @@ describe("one pane, between tabs", () => {
 		expect(scrolled).toBe(0);
 	});
 
+	it("keeps a row's place for a record opened from the list, after a link away and Back, and after a reload", async () => {
+		mount({ tab: "contacts" });
+		await listShown("Zoe");
+		scrolled = 60;
+		fireEvent.click(row("Zoe"));
+		await shownHeading("Zoe Ford");
+		// To Zoe's company and back: the Contacts tab mounts again on her details.
+		fireEvent.click(within(detailPane()).getByRole("link", { name: "Northstar" }));
+		await shownHeading("Northstar");
+		act(() => nav.back());
+		await shownHeading("Zoe Ford");
+		fireEvent.click(screen.getByRole("button", { name: "Back to contacts" }));
+		await waitFor(() => expect(listPane("Contacts").hidden).toBe(false));
+		await act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
+		expect(scrolled).toBe(60);
+		expect(document.activeElement).toBe(row("Zoe"));
+		// Again from a reload on her details.
+		scrolled = 60;
+		fireEvent.click(row("Zoe"));
+		await shownHeading("Zoe Ford");
+		const entry = nav.current();
+		cleanup();
+		scrolled = 0;
+		mount({}, entry);
+		await shownHeading("Zoe Ford");
+		fireEvent.click(screen.getByRole("button", { name: "Back to contacts" }));
+		await waitFor(() => expect(listPane("Contacts").hidden).toBe(false));
+		await act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
+		expect(scrolled).toBe(60);
+	});
+
 	it("brings a linked record's row into view on Back to the list, not an older place of the list", async () => {
 		const intoView = vi.fn();
 		HTMLElement.prototype.scrollIntoView = intoView;
@@ -1009,17 +1047,39 @@ describe("deleted records and history", () => {
 		expect(within(detailPane()).queryByRole("button", { name: "Edit contact" })).toBeNull();
 	});
 
-	it("drops cached details once the server says the record is gone (deleted in another tab)", async () => {
+	it("drops cached details once a fetch says the record is gone", async () => {
 		mount({ tab: "companies", company: "bloom" });
 		await shownHeading("Bloom");
 		fireEvent.click(row("Orbit"));
 		await shownHeading("Orbit");
-		// Bloom goes elsewhere; this tab still has its details cached and its row in the list.
+		// Bloom goes (say, in another tab) while this tab still has its details cached and its row in the list; the
+		// details are fetched again on the way back (here at once; in the app once they're a minute old or refreshed).
 		api.companyDetail.delete("bloom");
 		act(() => nav.back());
 		expect(at().company).toBe("bloom");
 		await missing();
 		expect(visibleHeadings()).toEqual([]);
+	});
+});
+
+describe("Delete all contacts and history", () => {
+	it("never brings a contact's details back with Back after Delete all contacts", async () => {
+		mount({ tab: "contacts", contact: "leo" });
+		await shownHeading("Leo Park");
+		fireEvent.click(row("Maya"));
+		await shownHeading("Maya Chen");
+		api.contacts = [];
+		api.contactDetail.clear();
+		fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Delete all contacts" }));
+		const dialog = await screen.findByRole("alertdialog");
+		await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Delete all contacts" })));
+		await waitFor(() => expect(api.deleteAll).toHaveBeenCalled());
+		act(() => nav.back());
+		expect(at()).toEqual({ tab: "contacts", contact: "leo" });
+		expect(visibleHeadings()).toEqual([]);
+		await waitFor(() => expect(within(detailPane()).getByText("Could not load the directory.")).toBeTruthy());
+		expect(within(detailPane()).queryByRole("button", { name: "Edit contact" })).toBeNull();
 	});
 });
 

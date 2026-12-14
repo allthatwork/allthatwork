@@ -92,7 +92,11 @@ export function DirectorySplit({
 	const openedFromList = useRef(false);
 	// Where a phone's open record came from: a row of this list (Back returns to the list's place), or a link, a direct
 	// visit or a reload (Back brings that record's row into view instead of an older place).
-	const openedFrom = useRef<"list" | "link">("link");
+	// A record this tab opened from the list (its place kept in memory) still counts after a remount: a link away and
+	// Back, or a reload.
+	const openedFrom = useRef<"list" | "link">(
+		urlId !== undefined && memory.initial.id === urlId && memory.initial.anchor !== null ? "list" : "link",
+	);
 	const enterFor = useRef<string | null>(null);
 	const listRestored = useRef(false);
 

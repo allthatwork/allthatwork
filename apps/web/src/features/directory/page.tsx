@@ -368,9 +368,12 @@ function ContactsSection({ accountId, urlId }: SectionProps) {
 type DeleteAllContactsProps = { open: boolean; total: number; onClose: () => void };
 function DeleteAllContacts({ open, total, onClose }: DeleteAllContactsProps) {
 	const refresh = useRefreshDirectory();
+	const cache = useQueryClient();
 	const erase = useMutation({
 		mutationFn: () => client.directory.deleteAllContacts({ confirm: true }),
 		onSuccess: async () => {
+			// Every contact's details leave the cache too, so Back onto one finds nothing to show.
+			cache.removeQueries({ queryKey: orpc.directory.contact.key() });
 			await refresh();
 			onClose();
 		},
@@ -426,7 +429,7 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 	const [allContacts, setAllContacts] = useState(false);
 	const refresh = useRefreshDirectory();
 	const cache = useQueryClient();
-	// A record the server no longer has never shows from the cache (deleted here, in another tab or on another device).
+	// Once a fetch says the record is gone, its cached details no longer show.
 	if (!query.data || isNotFound(query.error))
 		return <LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />;
 	const { company, applications } = query.data;
