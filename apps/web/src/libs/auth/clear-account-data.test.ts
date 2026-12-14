@@ -64,19 +64,21 @@ it("a sign-out in another tab drops this tab's account data and reloads into the
 	reload.mockRestore();
 });
 
-it.each(["applications-split:blocked", "documents-split:blocked", "career-facts-split:blocked", "directory-split:blocked:contacts"])(
-	"drops the in-memory Split selection even when session storage rejected the save (%s)",
-	(key) => {
-		const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-			throw new Error("blocked");
-		});
-		try {
-			writePreference(key, "selection", "sessionStorage");
-			expect(readPreference(key, "sessionStorage")).toBe("selection");
-		} finally {
-			blocked.mockRestore();
-		}
-		clearAccountData(new QueryClient());
-		expect(readPreference(key, "sessionStorage")).toBeNull();
-	},
-);
+it.each([
+	"applications-split:blocked",
+	"documents-split:blocked",
+	"career-facts-split:blocked",
+	"directory-split:blocked:contacts",
+])("drops the in-memory Split selection even when session storage rejected the save (%s)", (key) => {
+	const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+		throw new Error("blocked");
+	});
+	try {
+		writePreference(key, "selection", "sessionStorage");
+		expect(readPreference(key, "sessionStorage")).toBe("selection");
+	} finally {
+		blocked.mockRestore();
+	}
+	clearAccountData(new QueryClient());
+	expect(readPreference(key, "sessionStorage")).toBeNull();
+});
