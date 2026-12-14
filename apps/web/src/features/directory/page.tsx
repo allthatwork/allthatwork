@@ -4,6 +4,7 @@ import type { ApplicationStatus } from "@reactive-resume/schema/applications/dat
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cloneElement, isValidElement, useId, useState } from "react";
@@ -411,17 +412,22 @@ function DeleteAllContacts({ open, total, onClose }: DeleteAllContactsProps) {
 }
 
 type DetailProps = { id: string; onDeleted: () => Promise<void> };
+const isNotFound = (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND";
+// A record that isn't there won't be there on a retry: say so at once (other failures still get the usual three tries).
+const retryUnlessGone = (failures: number, error: unknown) => !isNotFound(error) && failures < 3;
 const COMPANY_CONTACTS_SHOWN = 5;
 
 function CompanyPage({ id, onDeleted }: DetailProps) {
 	const { i18n } = useLingui();
 	const shortDate = useShortDate();
-	const query = useQuery(orpc.directory.company.queryOptions({ input: { id } }));
+	const query = useQuery({ ...orpc.directory.company.queryOptions({ input: { id } }), retry: retryUnlessGone });
 	const [editing, setEditing] = useState(false);
 	const [adding, setAdding] = useState(false);
 	const [allContacts, setAllContacts] = useState(false);
 	const refresh = useRefreshDirectory();
-	if (!query.data)
+	const cache = useQueryClient();
+	// A record the server no longer has never shows from the cache (deleted here, in another tab or on another device).
+	if (!query.data || isNotFound(query.error))
 		return <LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />;
 	const { company, applications } = query.data;
 	const contacts = sortContacts(query.data.contacts, i18n.locale);
@@ -522,6 +528,8 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 					onDelete={async () => {
 						await client.directory.deleteCompany({ id });
 						await onDeleted();
+						// Gone from the cache too, so Back onto its address finds nothing to show.
+						cache.removeQueries({ queryKey: orpc.directory.company.queryKey({ input: { id } }) });
 						await refresh();
 					}}
 				/>
@@ -554,10 +562,11 @@ function ApplicationLink({ application }: ApplicationLinkProps) {
 
 function ContactPage({ id, onDeleted }: DetailProps) {
 	const { format } = useCareerTime();
-	const query = useQuery(orpc.directory.contact.queryOptions({ input: { id } }));
+	const query = useQuery({ ...orpc.directory.contact.queryOptions({ input: { id } }), retry: retryUnlessGone });
 	const [editing, setEditing] = useState(false);
 	const [note, setNote] = useState("");
 	const refresh = useRefreshDirectory();
+	const cache = useQueryClient();
 	const addNote = useMutation({
 		mutationFn: () => client.directory.addNote({ id, text: note }),
 		onSuccess: async () => {
@@ -565,7 +574,7 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 			await refresh();
 		},
 	});
-	if (!query.data)
+	if (!query.data || isNotFound(query.error))
 		return <LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />;
 	const { contact, company, employment, notes, applications, interviews } = query.data;
 	const timeline = [
@@ -714,6 +723,7 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 					onDelete={async () => {
 						await client.directory.deleteContact({ id });
 						await onDeleted();
+						cache.removeQueries({ queryKey: orpc.directory.contact.queryKey({ input: { id } }) });
 						await refresh();
 					}}
 				/>

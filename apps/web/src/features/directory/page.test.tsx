@@ -28,14 +28,47 @@ const nav = vi.hoisted(() => {
 		// The router's onRendered: after a new address renders it puts the page at its top unless told not to.
 		rendered: new Set<() => void>(),
 		reset: () => {},
+		// A model of the router's scroll restoration, on when a test turns it on: each entry keeps the panes' scroll, keyed
+		// by data-scroll-restoration-id or else by the pane's place in the page; a new entry takes the last one's values
+		// for panes still on the page; after rendering, a link (unless told not to reset) or Back and Forward apply them.
+		modelScroll: false,
+		scrolls: new Map<string, Record<string, number>>(),
 	};
-	const afterRender = (resetScroll: boolean) =>
+	const panes = () => [...document.querySelectorAll<HTMLElement>("[data-design=split] > section")];
+	const selectorOf = (pane: HTMLElement, index: number) =>
+		pane.getAttribute("data-scroll-restoration-id") ?? `split > section:nth-child(${index + 1})`;
+	const find = (selector: string) => panes().find((pane, index) => selectorOf(pane, index) === selector);
+	const snapshot = () => {
+		const key = state.entries[state.index]?.key;
+		if (!state.modelScroll || !key) return;
+		const kept = state.scrolls.get(key) ?? {};
+		panes().forEach((pane, index) => {
+			kept[selectorOf(pane, index)] = pane.scrollTop;
+		});
+		state.scrolls.set(key, kept);
+	};
+	const restoreScroll = (from: string | undefined, to: string, apply: boolean) => {
+		if (!state.modelScroll) return;
+		const kept = state.scrolls.get(to) ?? {};
+		const before = from ? state.scrolls.get(from) : undefined;
+		if (before && from !== to)
+			for (const [selector, top] of Object.entries(before)) if (find(selector)) kept[selector] ??= top;
+		state.scrolls.set(to, kept);
+		if (!apply) return;
+		for (const [selector, top] of Object.entries(kept)) {
+			const pane = find(selector);
+			if (pane) pane.scrollTop = top;
+		}
+	};
+	const afterRender = (resetWindow: boolean, from?: string, applyPanes = resetWindow) =>
 		queueMicrotask(() => {
-			if (resetScroll) state.reset();
+			restoreScroll(from, state.entries[state.index]?.key ?? "", applyPanes);
+			if (resetWindow) state.reset();
 			for (const listener of state.rendered) listener();
 		});
 	const beforeNavigate = () => {
 		for (const listener of state.before) listener();
+		snapshot();
 		state.moved();
 	};
 	const notify = () => {
@@ -56,6 +89,7 @@ const nav = vi.hoisted(() => {
 			const current = state.entries[state.index];
 			if (!replace && current && JSON.stringify(current.search) === JSON.stringify(next)) return Promise.resolve();
 			beforeNavigate();
+			const from = current?.key;
 			const entry = { search: next, key: `k${++state.serial}` };
 			if (replace) state.entries[state.index] = entry;
 			else {
@@ -63,13 +97,22 @@ const nav = vi.hoisted(() => {
 				state.index += 1;
 			}
 			notify();
-			afterRender(resetScroll);
+			afterRender(resetScroll, from);
 			return Promise.resolve();
 		},
 		back() {
 			beforeNavigate();
+			const from = state.entries[state.index]?.key;
 			if (state.index > 0) state.index -= 1;
 			notify();
+			afterRender(false, from, true);
+		},
+		forward() {
+			beforeNavigate();
+			const from = state.entries[state.index]?.key;
+			if (state.index < state.entries.length - 1) state.index += 1;
+			notify();
+			afterRender(false, from, true);
 		},
 		current: () => state.entries[state.index] as Entry,
 		subscribe(listener: () => void) {
@@ -83,6 +126,7 @@ const api = vi.hoisted(() => ({
 	companies: [] as unknown[],
 	contacts: [] as unknown[],
 	companyDetail: new Map<string, unknown>(),
+	detailCalls: new Map<string, number>(),
 	contactDetail: new Map<string, unknown>(),
 	deleteCompany: vi.fn(),
 	deleteContact: vi.fn(),
@@ -167,9 +211,13 @@ vi.mock("@/libs/orpc/client", () => {
 		}),
 		queryKey: ({ input }: { input: unknown }) => ["directory", key, input],
 	});
-	const detail = (map: Map<string, unknown>, id: string | undefined) => {
+	const detail = async (map: Map<string, unknown>, id: string | undefined) => {
+		if (id) api.detailCalls.set(id, (api.detailCalls.get(id) ?? 0) + 1);
 		const value = id ? map.get(id) : undefined;
-		if (!value) throw new Error("Not found");
+		if (!value) {
+			const { ORPCError } = await import("@orpc/client");
+			throw new ORPCError("NOT_FOUND", { message: "Company not found." });
+		}
 		return value;
 	};
 	return {
@@ -341,7 +389,10 @@ beforeEach(() => {
 		return this.dataset.design === "split" ? api.width : 0;
 	});
 });
+// Some tests watch scrollIntoView; each starts from the environment's own.
+const originalIntoView = HTMLElement.prototype.scrollIntoView;
 afterEach(() => {
+	HTMLElement.prototype.scrollIntoView = originalIntoView;
 	cleanup();
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
@@ -859,6 +910,26 @@ describe("one pane, between tabs", () => {
 		expect(scrolled).toBe(0);
 	});
 
+	it("brings a linked record's row into view on Back to the list, not an older place of the list", async () => {
+		const intoView = vi.fn();
+		HTMLElement.prototype.scrollIntoView = intoView;
+		sessionStorage.setItem(
+			"directory-split:account-1:contacts",
+			JSON.stringify({ id: "leo", search: "", listTop: 0, pageTop: 400, anchor: "leo", anchorTop: 0, auto: [] }),
+		);
+		// A contact link pasted into the tab: its details open first.
+		mount({ tab: "contacts", contact: "zoe" });
+		await shownHeading("Zoe Ford");
+		fireEvent.click(screen.getByRole("button", { name: "Back to contacts" }));
+		await waitFor(() => expect(listPane("Contacts").hidden).toBe(false));
+		await act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
+		expect(document.activeElement).toBe(row("Zoe"));
+		expect(intoView).toHaveBeenLastCalledWith({ block: "center" });
+		expect(intoView.mock.contexts.at(-1)).toBe(row("Zoe").closest("li"));
+		// Not Leo's old place: the list stays where Zoe's row is.
+		expect(scrolled).toBe(0);
+	});
+
 	it("keeps the place through a reload", async () => {
 		mount({ tab: "contacts" });
 		await listShown("Maya");
@@ -883,5 +954,118 @@ describe("both panes, between tabs", () => {
 		fireEvent.click(screen.getByRole("tab", { name: "Companies" }));
 		await shownHeading("Orbit");
 		expect(listPane().scrollTop).toBe(140);
+	});
+});
+
+describe("deleted records and history", () => {
+	const deleteShown = async (what: "company" | "contact") => {
+		fireEvent.click(within(detailPane()).getByRole("button", { name: `Delete ${what}` }));
+		const dialog = await screen.findByRole("alertdialog");
+		await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: `Delete ${what}` })));
+	};
+	const missing = async () =>
+		await waitFor(() => expect(within(detailPane()).getByText("Could not load the directory.")).toBeTruthy());
+
+	it("never brings a deleted company's details back with Back, though they were cached", async () => {
+		mount({ tab: "companies", company: "arcwell" });
+		await shownHeading("Arcwell");
+		fireEvent.click(row("Bloom"));
+		await shownHeading("Bloom");
+		fireEvent.click(row("Arcwell"));
+		await shownHeading("Arcwell");
+		api.companies = (api.companies as Company[]).filter((item) => item.id !== "arcwell");
+		api.companyDetail.delete("arcwell");
+		await deleteShown("company");
+		await waitFor(() => expect(at().company).not.toBe("arcwell"));
+		api.detailCalls.clear();
+		// The app's queries retry three times; a record that isn't there is asked for once.
+		queries.setDefaultOptions({ queries: { retry: 3, retryDelay: 0 } });
+		act(() => nav.back());
+		act(() => nav.back());
+		expect(at()).toEqual({ tab: "companies", company: "arcwell" });
+		await missing();
+		expect(api.detailCalls.get("arcwell")).toBe(1);
+		expect(visibleHeadings()).toEqual([]);
+		expect(within(detailPane()).queryByRole("button", { name: "Edit company" })).toBeNull();
+		expect(within(detailPane()).getByRole("button", { name: "Try again" })).toBeTruthy();
+	});
+
+	it("never brings a deleted contact's details back with Back, though they were cached", async () => {
+		mount({ tab: "contacts", contact: "leo" });
+		await shownHeading("Leo Park");
+		fireEvent.click(row("Maya"));
+		await shownHeading("Maya Chen");
+		fireEvent.click(row("Leo"));
+		await shownHeading("Leo Park");
+		api.contacts = (api.contacts as Contact[]).filter((item) => item.id !== "leo");
+		api.contactDetail.delete("leo");
+		await deleteShown("contact");
+		await waitFor(() => expect(at().contact).not.toBe("leo"));
+		act(() => nav.back());
+		act(() => nav.back());
+		expect(at()).toEqual({ tab: "contacts", contact: "leo" });
+		await missing();
+		expect(visibleHeadings()).toEqual([]);
+		expect(within(detailPane()).queryByRole("button", { name: "Edit contact" })).toBeNull();
+	});
+
+	it("drops cached details once the server says the record is gone (deleted in another tab)", async () => {
+		mount({ tab: "companies", company: "bloom" });
+		await shownHeading("Bloom");
+		fireEvent.click(row("Orbit"));
+		await shownHeading("Orbit");
+		// Bloom goes elsewhere; this tab still has its details cached and its row in the list.
+		api.companyDetail.delete("bloom");
+		act(() => nav.back());
+		expect(at().company).toBe("bloom");
+		await missing();
+		expect(visibleHeadings()).toEqual([]);
+	});
+});
+
+describe("router scroll restoration", () => {
+	beforeEach(() => {
+		nav.state.modelScroll = true;
+		nav.state.scrolls.clear();
+	});
+	afterEach(() => {
+		nav.state.modelScroll = false;
+	});
+	const settle = async () => await act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
+
+	it("keeps each tab's list pane its own across links between records, Back and Forward, with the selected row in view", async () => {
+		const intoView = vi.fn();
+		HTMLElement.prototype.scrollIntoView = intoView;
+		mount({ tab: "companies", company: "northstar" });
+		await shownHeading("Northstar");
+		listPane().scrollTop = 300;
+		fireEvent.scroll(listPane());
+		const link = () => within(detailPane()).getByRole("link", { name: "Maya Chen" });
+		fireEvent.click(link());
+		await shownHeading("Maya Chen");
+		await settle();
+		// The Companies pane's 300px is the Companies pane's: the Contacts pane opens at its own place.
+		expect(listPane("Contacts").scrollTop).toBe(0);
+		expect(intoView.mock.contexts.at(-1)).toBe(row("Maya").closest("li"));
+		fireEvent.click(within(detailPane()).getByRole("link", { name: "Northstar" }));
+		await shownHeading("Northstar");
+		await settle();
+		expect(listPane().scrollTop).toBe(300);
+		fireEvent.click(link());
+		await shownHeading("Maya Chen");
+		await settle();
+		expect(listPane("Contacts").scrollTop).toBe(0);
+		act(() => nav.back());
+		await shownHeading("Northstar");
+		await settle();
+		expect(listPane().scrollTop).toBe(300);
+		expect(intoView.mock.contexts.at(-1)).toBe(row("Northstar").closest("li"));
+		act(() => nav.forward());
+		await shownHeading("Maya Chen");
+		await settle();
+		expect(listPane("Contacts").scrollTop).toBe(0);
+		// Each pane and each record's details carry their own name for the router.
+		expect(listPane("Contacts").getAttribute("data-scroll-restoration-id")).toBe("directory-contacts-list");
+		expect(detailPane().getAttribute("data-scroll-restoration-id")).toBe("directory-contacts-detail-maya");
 	});
 });

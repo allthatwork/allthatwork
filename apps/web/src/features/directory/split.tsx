@@ -90,10 +90,15 @@ export function DirectorySplit({
 	const listRef = useRef<HTMLElement>(null);
 	const kept = useRef<DirectoryMemory>({ ...memory.initial });
 	const openedFromList = useRef(false);
+	// Where a phone's open record came from: a row of this list (Back returns to the list's place), or a link, a direct
+	// visit or a reload (Back brings that record's row into view instead of an older place).
+	const openedFrom = useRef<"list" | "link">("link");
 	const enterFor = useRef<string | null>(null);
 	const listRestored = useRef(false);
 
-	const plan = planSelection({ wide, urlId, visible, all, seen, urlChanged: settled !== urlId, remembered });
+	// A record deleted here is missing, whatever the history says: Back onto it never brings its details back.
+	const seenLive = gone.length ? seen.filter((id) => !gone.includes(id)) : seen;
+	const plan = planSelection({ wide, urlId, visible, all, seen: seenLive, urlChanged: settled !== urlId, remembered });
 	const shownId = shownRecord(plan, urlId);
 	const order = visible?.join("\n");
 	// Settled only once the width is known: until then nothing is planned, so a link must still count as a request.
@@ -166,7 +171,9 @@ export function DirectorySplit({
 	const restoreAgain = useRef(() => {});
 	useLayoutEffect(() => {
 		restoreAgain.current = () => {
-			if (holdPlace.current && shown.current.wide === false && !shown.current.detailOpen) restorePage();
+			// Beside the details: the router may have moved the list pane (Back, Forward, a link); the selected row stays in view.
+			if (shown.current.wide === true) rowLink(shownId)?.closest("li")?.scrollIntoView?.({ block: "nearest" });
+			else if (holdPlace.current && !shown.current.detailOpen) restorePage();
 		};
 	});
 	useEffect(() => router.subscribe("onRendered", () => restoreAgain.current()), [router]);
@@ -285,11 +292,15 @@ export function DirectorySplit({
 		const closed = wasOpen.current && !detailOpen;
 		wasOpen.current = detailOpen && wide === false;
 		if (!closed || wide !== false) return;
-		restorePage();
+		const fromList = openedFrom.current === "list";
+		openedFrom.current = "link";
+		if (fromList) restorePage();
+		else holdPlace.current = false;
 		const row = rowLink(remembered);
 		row?.focus({ preventScroll: true });
-		// The list may have changed since: the row comes into view, clear of the phone's bottom bar.
-		row?.closest("li")?.scrollIntoView?.({ block: "nearest" });
+		// The list may have changed since: the row comes into view, clear of the phone's bottom bar. A record opened from
+		// a link has no place in this list to return to: its row comes to the middle of the screen.
+		row?.closest("li")?.scrollIntoView?.({ block: fromList ? "nearest" : "center" });
 	});
 
 	const step = (from: HTMLElement, direction: number) => {
@@ -317,6 +328,7 @@ export function DirectorySplit({
 				save.current();
 				// Back goes back in history only to an entry this tap added.
 				openedFromList.current = id !== urlId;
+				openedFrom.current = "list";
 				enterFor.current = id;
 			},
 			// Arrows step through the rows (the details follow beside them); Enter opens, into the details.
@@ -382,6 +394,7 @@ export function DirectorySplit({
 				detailKey={shownId}
 				onWideChange={setWide}
 				listRef={listRef}
+				scrollIds={{ list: `directory-${section}-list`, detail: `directory-${section}-detail-${shownId ?? "none"}` }}
 				list={<div className={cn(wide && "p-3")}>{list({ wide: wide === true, row })}</div>}
 				detail={
 					// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- catches Esc as it bubbles from the controls inside the details
