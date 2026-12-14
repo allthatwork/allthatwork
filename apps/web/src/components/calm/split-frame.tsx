@@ -52,6 +52,11 @@ type SplitFrameProps = {
 	onWideChange?: (wide: boolean) => void;
 	/** The list pane, which scrolls on its own while both panes show. */
 	listRef?: RefObject<HTMLElement | null>;
+	/**
+	 * Names for the router's scroll restoration, which otherwise knows each pane by its place in the page: two screens
+	 * (or tabs) sharing this frame would hand each other their scroll. Give each list, and each item's details, its own.
+	 */
+	scrollIds?: { list: string; detail: string };
 	className?: string;
 };
 
@@ -70,6 +75,7 @@ export function SplitFrame({
 	detailKey,
 	onWideChange,
 	listRef,
+	scrollIds,
 	className,
 }: SplitFrameProps) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -153,6 +159,7 @@ export function SplitFrame({
 		>
 			<section
 				ref={listRef}
+				data-scroll-restoration-id={scrollIds?.list}
 				aria-label={listLabel}
 				hidden={!wide && detailOpen}
 				className={cn("min-w-0", wide && "overflow-y-auto overscroll-contain bg-sunken")}
@@ -193,6 +200,7 @@ export function SplitFrame({
 			)}
 			<section
 				ref={detailRef}
+				data-scroll-restoration-id={scrollIds?.detail}
 				aria-label={detailLabel}
 				hidden={!wide && !detailOpen}
 				className={cn("min-w-0", wide && "overflow-y-auto overscroll-contain")}

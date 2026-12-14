@@ -44,6 +44,7 @@ function forgetAccountState(queryClient: QueryClient) {
 	forgetSessionPreferences("applications-split:");
 	forgetSessionPreferences("documents-split:");
 	forgetSessionPreferences("career-facts-split:");
+	forgetSessionPreferences("directory-split:");
 	useLetterEditorStore.getState().reset();
 	queryClient.clear();
 	useNewDocumentsStore.setState({ ids: [] });
@@ -52,7 +53,7 @@ function forgetAccountState(queryClient: QueryClient) {
 			const storage = window[kind];
 			for (const key of Object.keys(storage)) {
 				if (
-					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-split:|documents-split:|applications-return:|applications-follow-up-dismissed$|new-documents$)/.test(
+					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-split:|documents-split:|directory-split:|applications-return:|applications-follow-up-dismissed$|new-documents$)/.test(
 						key,
 					)
 				)

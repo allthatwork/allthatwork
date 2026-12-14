@@ -1,8 +1,10 @@
+import type { DirectorySection } from "./selection";
 import type { RouterOutput } from "@/libs/orpc/client";
 import type { ApplicationStatus } from "@reactive-resume/schema/applications/data";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
+import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cloneElement, isValidElement, useId, useState } from "react";
@@ -36,6 +38,7 @@ import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { Tabs, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { cn } from "@reactive-resume/utils/style";
 import { CompanyBoards, WatchSuggestions } from "./boards";
 import { ContactDetails, DeleteAction } from "./details";
 import {
@@ -48,6 +51,7 @@ import {
 	hostname,
 	useShortDate,
 } from "./lists";
+import { DirectorySplit, useDirectoryMemory } from "./split";
 import { FilterBar, FilterField } from "@/components/calm/filter-bar";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
@@ -63,54 +67,57 @@ type DirectorySearch = {
 	company?: string | undefined;
 	contact?: string | undefined;
 };
-type DirectoryPageProps = DirectorySearch;
+type DirectoryPageProps = DirectorySearch & { accountId: string };
 
-export function DirectoryPage({ tab = "companies", company, contact }: DirectoryPageProps) {
-	const navigate = useNavigate();
+/** The tab the address shows: its `tab`, or the one its only record belongs to. */
+function directorySection({ tab, company, contact }: DirectorySearch): DirectorySection {
+	if (tab === "contacts") return company && !contact ? "companies" : "contacts";
+	return contact && !company ? "contacts" : "companies";
+}
+
+export function DirectoryPage({ accountId, tab, company, contact }: DirectoryPageProps) {
+	const section = directorySection({ tab, company, contact });
 	return (
 		<Page>
-			<PageBody className="grid max-w-none content-start gap-6">
-				<div>
-					<RootHeader
-						title={<Trans>Directory</Trans>}
-						subtitle={<Trans>Your companies and contacts, across every application.</Trans>}
-					/>
-					<Tabs
-						value={tab}
-						onValueChange={(value) =>
-							void navigate({ to: "/dashboard/directory", search: { tab: value as "companies" | "contacts" } })
-						}
-						className="mt-5"
-					>
-						<TabsList variant="line" aria-label={t`Directory`} className="w-full justify-start">
-							<TabsTrigger value="companies">
-								<Trans>Companies</Trans>
-							</TabsTrigger>
-							<TabsTrigger value="contacts">
-								<Trans>Contacts</Trans>
-							</TabsTrigger>
-						</TabsList>
-					</Tabs>
-				</div>
-				{contact ? (
-					<ContactPage
-						key={contact}
-						id={contact}
-						onDeleted={() => navigate({ to: "/dashboard/directory", search: { tab: "contacts" } })}
-					/>
-				) : company ? (
-					<CompanyPage
-						key={company}
-						id={company}
-						onDeleted={() => navigate({ to: "/dashboard/directory", search: { tab: "companies" } })}
-					/>
-				) : tab === "companies" ? (
-					<CompaniesList />
+			<PageBody className="grid max-w-none content-start gap-4">
+				{section === "companies" ? (
+					<CompaniesSection key={`companies:${accountId}`} accountId={accountId} urlId={company} />
 				) : (
-					<ContactsList />
+					<ContactsSection key={`contacts:${accountId}`} accountId={accountId} urlId={contact} />
 				)}
 			</PageBody>
 		</Page>
+	);
+}
+
+type DirectoryHeaderProps = { section: DirectorySection; actions: ReactNode };
+function DirectoryHeader({ section, actions }: DirectoryHeaderProps) {
+	const navigate = useNavigate();
+	return (
+		<div>
+			<RootHeader
+				title={<Trans>Directory</Trans>}
+				subtitle={<Trans>Your companies and contacts, across every application.</Trans>}
+				actions={actions}
+			/>
+			<Tabs
+				value={section}
+				onValueChange={(value) =>
+					// The page stays put: each tab's list comes back where it was left.
+					void navigate({ to: "/dashboard/directory", search: { tab: value as DirectorySection }, resetScroll: false })
+				}
+				className="mt-5"
+			>
+				<TabsList variant="line" aria-label={t`Directory`} className="w-full justify-start">
+					<TabsTrigger value="companies">
+						<Trans>Companies</Trans>
+					</TabsTrigger>
+					<TabsTrigger value="contacts">
+						<Trans>Contacts</Trans>
+					</TabsTrigger>
+				</TabsList>
+			</Tabs>
+		</div>
 	);
 }
 
@@ -162,19 +169,18 @@ function useRefreshDirectory() {
 	};
 }
 
-type ToolbarProps = {
+type ListSearchProps = {
 	search: string;
 	onSearch: (value: string) => void;
 	label: string;
 	placeholder: string;
-	add: string;
-	onAdd: () => void;
 	count?: string | undefined;
-	children?: ReactNode;
+	/** Beside the details, on the pane's sunken ground: the field sits on the surface colour with a line, and stays in view. */
+	onPane?: boolean;
 };
-function Toolbar({ search, onSearch, label, placeholder, add, onAdd, count, children }: ToolbarProps) {
+function ListSearch({ search, onSearch, label, placeholder, count, onPane = false }: ListSearchProps) {
 	const mobile = useBreakpoint() === "mobile";
-	return (
+	const bar = (
 		<FilterBar className="flex-nowrap pt-0">
 			<FilterField
 				label={label}
@@ -182,137 +188,192 @@ function Toolbar({ search, onSearch, label, placeholder, add, onAdd, count, chil
 				placeholder={mobile ? t`Search` : placeholder}
 				value={search}
 				onChange={(event) => onSearch(event.target.value)}
-				className="min-w-0 flex-1 max-sm:w-auto sm:w-80 sm:flex-none"
+				className={cn("w-auto min-w-0 flex-1", onPane && "bg-surface shadow-[inset_0_0_0_1px_var(--line)]")}
 			/>
-			<Button onClick={onAdd} aria-label={add}>
-				<Icon name="plus" />
-				<span className="sm:hidden">
-					<Trans>Add</Trans>
-				</span>
-				<span className="hidden sm:inline">{add}</span>
-			</Button>
-			{count && <span className="ms-auto hidden text-sm text-ink-3 sm:inline">{count}</span>}
-			{children}
+			{count && <span className="shrink-0 text-sm text-ink-3 max-sm:hidden">{count}</span>}
 		</FilterBar>
+	);
+	// Beside the details the search stays at the top of the scrolling list pane, above the letters (56px, 64px on touch).
+	return onPane ? (
+		<div className="sticky top-0 z-20 -mx-3 -mt-3 h-14 bg-sunken px-3 pt-3 pointer-coarse:h-16">{bar}</div>
+	) : (
+		bar
 	);
 }
 
-function CompaniesList() {
+type SectionProps = { accountId: string; urlId: string | undefined };
+
+function CompaniesSection({ accountId, urlId }: SectionProps) {
 	const { i18n } = useLingui();
-	const [search, setSearch] = useState("");
+	const phone = useBreakpoint() === "mobile";
+	const memory = useDirectoryMemory(accountId, "companies");
+	const { search } = memory;
 	const [adding, setAdding] = useState(false);
 	const query = useQuery(orpc.directory.companies.queryOptions({ input: {} }));
 	const rows = query.data?.filter((row) => row.name.toLowerCase().includes(search.toLowerCase()));
+	const groups = rows && groupCompanies(rows, i18n.locale);
 	const total = query.data?.length ?? 0;
 	return (
-		<section className="grid gap-3">
-			<Toolbar
-				search={search}
-				onSearch={setSearch}
-				label={t`Search companies`}
-				placeholder={t`Search companies`}
-				add={t`Add company`}
-				onAdd={() => setAdding(true)}
-				count={query.data ? (total === 1 ? t`1 company` : t`${total} companies`) : undefined}
+		<>
+			<DirectoryHeader
+				section="companies"
+				actions={
+					<Button onClick={() => setAdding(true)}>
+						<Icon name="plus" />
+						<Trans>Add company</Trans>
+					</Button>
+				}
 			/>
-			{!search && <WatchSuggestions />}
-			<LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />
-			{rows?.length === 0 && (
-				<p className="text-sm text-ink-3">
-					<Trans>No companies found. Add a company or track an application to get started.</Trans>
-				</p>
-			)}
-			{!!rows?.length && (
-				<GroupedList
-					label={t`Companies`}
-					groups={groupCompanies(rows, i18n.locale)}
-					head={<CompaniesHead />}
-					rowKey={(row) => row.id}
-					renderRow={(row) => <CompanyRow company={row} />}
-				/>
-			)}
+			<DirectorySplit
+				accountId={accountId}
+				section="companies"
+				urlId={urlId}
+				memory={memory}
+				visible={groups?.flatMap((group) => group.items.map((row) => row.id))}
+				all={query.data?.map((row) => row.id)}
+				nameOf={(id) => query.data?.find((row) => row.id === id)?.name}
+				labels={{ list: t`Companies`, empty: t`Select a company`, backLabel: t`Back to companies` }}
+				list={({ wide, row }) => (
+					<section className="grid gap-3">
+						<ListSearch
+							search={search}
+							onSearch={memory.setSearch}
+							onPane={wide}
+							label={t`Search companies`}
+							placeholder={t`Search companies`}
+							count={query.data ? (total === 1 ? t`1 company` : t`${total} companies`) : undefined}
+						/>
+						{!search && <WatchSuggestions stacked={wide || phone} />}
+						<LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />
+						{rows?.length === 0 && (
+							<p className="text-sm text-ink-3">
+								<Trans>No companies found. Add a company or track an application to get started.</Trans>
+							</p>
+						)}
+						{groups && groups.length > 0 && (
+							<GroupedList
+								label={t`Companies`}
+								groups={groups}
+								compact={wide}
+								head={wide ? undefined : <CompaniesHead />}
+								rowKey={(item) => item.id}
+								renderRow={(item) => <CompanyRow company={item} split={row(item.id)} />}
+							/>
+						)}
+					</section>
+				)}
+				detail={(id, onDeleted) => <CompanyPage key={id} id={id} onDeleted={onDeleted} />}
+			/>
 			<CompanyEditor open={adding} onClose={() => setAdding(false)} />
-		</section>
+		</>
 	);
 }
 
-function ContactsList() {
+function ContactsSection({ accountId, urlId }: SectionProps) {
 	const { i18n } = useLingui();
-	const [search, setSearch] = useState("");
+	const memory = useDirectoryMemory(accountId, "contacts");
+	const { search } = memory;
 	const [adding, setAdding] = useState(false);
 	const [erasing, setErasing] = useState(false);
 	const query = useQuery(orpc.directory.contacts.queryOptions({ input: {} }));
 	const companies = useQuery(orpc.directory.companies.queryOptions({ input: {} }));
 	const byId = new Map(companies.data?.map((row) => [row.id, row]));
 	const companyOf = (row: Contact) => (row.companyId ? byId.get(row.companyId) : undefined);
-	const rows = query.data?.filter((row) =>
+	// The list waits for both: a contact's row names its company.
+	const loaded = query.data && companies.data ? query.data : undefined;
+	const rows = loaded?.filter((row) =>
 		`${row.name} ${row.position} ${companyOf(row)?.name ?? ""} ${row.tags.join(" ")}`
 			.toLowerCase()
 			.includes(search.toLowerCase()),
 	);
+	const groups = rows && groupContacts(rows, i18n.locale);
 	const total = query.data?.length ?? 0;
 	return (
-		<section className="grid gap-3">
-			<Toolbar
-				search={search}
-				onSearch={setSearch}
-				label={t`Search contacts`}
-				placeholder={t`Search contacts, companies, or tags`}
-				add={t`Add contact`}
-				onAdd={() => setAdding(true)}
-				count={query.data ? (total === 1 ? t`1 contact` : t`${total} contacts`) : undefined}
-			>
-				{total > 0 && (
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button variant="secondary" size="icon" aria-label={t`More actions`} className="ms-auto sm:ms-0" />
-							}
-						>
-							<Icon name="dots-three" size={20} />
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end">
-							<DropdownMenuItem variant="destructive" onClick={() => setErasing(true)}>
-								<Trans>Delete all contacts</Trans>
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
-				)}
-			</Toolbar>
-			<LoadState
-				pending={query.isPending || companies.isPending}
-				error={query.isError || companies.isError}
-				retry={() => {
-					void query.refetch();
-					void companies.refetch();
-				}}
+		<>
+			<DirectoryHeader
+				section="contacts"
+				actions={
+					<div className="flex items-center gap-2">
+						{total > 0 && (
+							<DropdownMenu>
+								<DropdownMenuTrigger render={<Button variant="secondary" size="icon" aria-label={t`More actions`} />}>
+									<Icon name="dots-three" size={20} />
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end">
+									<DropdownMenuItem variant="destructive" onClick={() => setErasing(true)}>
+										<Trans>Delete all contacts</Trans>
+									</DropdownMenuItem>
+								</DropdownMenuContent>
+							</DropdownMenu>
+						)}
+						<Button onClick={() => setAdding(true)}>
+							<Icon name="plus" />
+							<Trans>Add contact</Trans>
+						</Button>
+					</div>
+				}
 			/>
-			{rows?.length === 0 && (
-				<p className="text-sm text-ink-3">
-					<Trans>No contacts found. People added from applications and interviews also appear here.</Trans>
-				</p>
-			)}
-			{!!rows?.length && companies.data && (
-				<GroupedList
-					label={t`Contacts`}
-					groups={groupContacts(rows, i18n.locale)}
-					head={<ContactsHead />}
-					rowKey={(row) => row.id}
-					renderRow={(row) => <ContactRow contact={row} company={companyOf(row)} />}
-				/>
-			)}
+			<DirectorySplit
+				accountId={accountId}
+				section="contacts"
+				urlId={urlId}
+				memory={memory}
+				visible={groups?.flatMap((group) => group.items.map((row) => row.id))}
+				all={loaded?.map((row) => row.id)}
+				nameOf={(id) => query.data?.find((row) => row.id === id)?.name}
+				labels={{ list: t`Contacts`, empty: t`Select a contact`, backLabel: t`Back to contacts` }}
+				list={({ wide, row }) => (
+					<section className="grid gap-3">
+						<ListSearch
+							search={search}
+							onSearch={memory.setSearch}
+							onPane={wide}
+							label={t`Search contacts`}
+							placeholder={t`Search contacts, companies, or tags`}
+							count={query.data ? (total === 1 ? t`1 contact` : t`${total} contacts`) : undefined}
+						/>
+						<LoadState
+							pending={query.isPending || companies.isPending}
+							error={query.isError || companies.isError}
+							retry={() => {
+								void query.refetch();
+								void companies.refetch();
+							}}
+						/>
+						{rows?.length === 0 && (
+							<p className="text-sm text-ink-3">
+								<Trans>No contacts found. People added from applications and interviews also appear here.</Trans>
+							</p>
+						)}
+						{groups && groups.length > 0 && (
+							<GroupedList
+								label={t`Contacts`}
+								groups={groups}
+								compact={wide}
+								head={wide ? undefined : <ContactsHead />}
+								rowKey={(item) => item.id}
+								renderRow={(item) => <ContactRow contact={item} company={companyOf(item)} split={row(item.id)} />}
+							/>
+						)}
+					</section>
+				)}
+				detail={(id, onDeleted) => <ContactPage key={id} id={id} onDeleted={onDeleted} />}
+			/>
 			<ContactEditor open={adding} onClose={() => setAdding(false)} />
 			<DeleteAllContacts open={erasing} total={total} onClose={() => setErasing(false)} />
-		</section>
+		</>
 	);
 }
 
 type DeleteAllContactsProps = { open: boolean; total: number; onClose: () => void };
 function DeleteAllContacts({ open, total, onClose }: DeleteAllContactsProps) {
 	const refresh = useRefreshDirectory();
+	const cache = useQueryClient();
 	const erase = useMutation({
 		mutationFn: () => client.directory.deleteAllContacts({ confirm: true }),
 		onSuccess: async () => {
+			// Every contact's details leave the cache too, so Back onto one finds nothing to show.
+			cache.removeQueries({ queryKey: orpc.directory.contact.key() });
 			await refresh();
 			onClose();
 		},
@@ -354,17 +415,22 @@ function DeleteAllContacts({ open, total, onClose }: DeleteAllContactsProps) {
 }
 
 type DetailProps = { id: string; onDeleted: () => Promise<void> };
+const isNotFound = (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND";
+// A record that isn't there won't be there on a retry: say so at once (other failures still get the usual three tries).
+const retryUnlessGone = (failures: number, error: unknown) => !isNotFound(error) && failures < 3;
 const COMPANY_CONTACTS_SHOWN = 5;
 
 function CompanyPage({ id, onDeleted }: DetailProps) {
 	const { i18n } = useLingui();
 	const shortDate = useShortDate();
-	const query = useQuery(orpc.directory.company.queryOptions({ input: { id } }));
+	const query = useQuery({ ...orpc.directory.company.queryOptions({ input: { id } }), retry: retryUnlessGone });
 	const [editing, setEditing] = useState(false);
 	const [adding, setAdding] = useState(false);
 	const [allContacts, setAllContacts] = useState(false);
 	const refresh = useRefreshDirectory();
-	if (!query.data)
+	const cache = useQueryClient();
+	// Once a fetch says the record is gone, its cached details no longer show.
+	if (!query.data || isNotFound(query.error))
 		return <LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />;
 	const { company, applications } = query.data;
 	const contacts = sortContacts(query.data.contacts, i18n.locale);
@@ -376,7 +442,13 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 			<div className="grid gap-1">
 				<div className="flex items-center gap-3">
 					<CompanyLogo key={company.website} name={company.name} website={company.website} size="md" />
-					<h2 className="min-w-0 flex-1 truncate t-page-title">{company.name}</h2>
+					<h2
+						tabIndex={-1}
+						data-detail-heading
+						className="min-w-0 flex-1 t-page-title [overflow-wrap:anywhere] outline-none"
+					>
+						{company.name}
+					</h2>
 					<Button variant="secondary" onClick={() => setEditing(true)}>
 						<Trans>Edit company</Trans>
 					</Button>
@@ -386,7 +458,7 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 						href={company.website}
 						target="_blank"
 						rel="noreferrer"
-						className="ms-[52px] w-fit text-sm text-accent-text underline-offset-2 hover:underline"
+						className="ms-[52px] w-fit max-w-[calc(100%-52px)] text-sm [overflow-wrap:anywhere] text-accent-text underline-offset-2 hover:underline"
 					>
 						{domain ?? company.website}
 					</a>
@@ -459,6 +531,8 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 					onDelete={async () => {
 						await client.directory.deleteCompany({ id });
 						await onDeleted();
+						// Gone from the cache too, so Back onto its address finds nothing to show.
+						cache.removeQueries({ queryKey: orpc.directory.company.queryKey({ input: { id } }) });
 						await refresh();
 					}}
 				/>
@@ -491,10 +565,11 @@ function ApplicationLink({ application }: ApplicationLinkProps) {
 
 function ContactPage({ id, onDeleted }: DetailProps) {
 	const { format } = useCareerTime();
-	const query = useQuery(orpc.directory.contact.queryOptions({ input: { id } }));
+	const query = useQuery({ ...orpc.directory.contact.queryOptions({ input: { id } }), retry: retryUnlessGone });
 	const [editing, setEditing] = useState(false);
 	const [note, setNote] = useState("");
 	const refresh = useRefreshDirectory();
+	const cache = useQueryClient();
 	const addNote = useMutation({
 		mutationFn: () => client.directory.addNote({ id, text: note }),
 		onSuccess: async () => {
@@ -502,7 +577,7 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 			await refresh();
 		},
 	});
-	if (!query.data)
+	if (!query.data || isNotFound(query.error))
 		return <LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />;
 	const { contact, company, employment, notes, applications, interviews } = query.data;
 	const timeline = [
@@ -536,14 +611,16 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 	return (
 		<section className="grid max-w-(--content-max) content-start">
 			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="grid gap-1">
-					<h2 className="t-page-title [overflow-wrap:anywhere]">{contact.name}</h2>
-					<p className="text-sm text-ink-2">{contact.position}</p>
+				<div className="grid min-w-0 gap-1">
+					<h2 tabIndex={-1} data-detail-heading className="t-page-title [overflow-wrap:anywhere] outline-none">
+						{contact.name}
+					</h2>
+					<p className="text-sm [overflow-wrap:anywhere] text-ink-2">{contact.position}</p>
 					{company && (
 						<Link
 							to="/dashboard/directory"
 							search={{ tab: "companies", company: company.id }}
-							className="w-fit text-sm text-accent-text underline-offset-2 hover:underline"
+							className="w-fit max-w-full text-sm [overflow-wrap:anywhere] text-accent-text underline-offset-2 hover:underline"
 						>
 							{company.name}
 						</Link>
@@ -649,6 +726,7 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 					onDelete={async () => {
 						await client.directory.deleteContact({ id });
 						await onDeleted();
+						cache.removeQueries({ queryKey: orpc.directory.contact.queryKey({ input: { id } }) });
 						await refresh();
 					}}
 				/>
