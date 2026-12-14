@@ -1,13 +1,14 @@
 import type { DocumentSummary } from "./filter";
 // @vitest-environment happy-dom
 import type { ComponentProps } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRef } from "react";
 import { DocumentsSplit } from "./documents-split";
+import { useNewDocumentsStore } from "./new-documents";
 import { noteDocumentOpened, readDocumentsSplit, rememberedDocumentsSearch } from "./split-memory";
 
 const mocks = vi.hoisted(() => ({
@@ -123,6 +124,8 @@ function mount(props: Partial<ComponentProps<typeof DocumentsSplit>> = {}) {
 					current
 					filterKey={FILTERS}
 					offset={0}
+					total={ALL.length}
+					onOffsetChange={vi.fn()}
 					containerRef={containerRef}
 					onTags={vi.fn()}
 					onLink={vi.fn()}
@@ -383,4 +386,19 @@ it("keeps a typed name the server refused when another row is chosen, and shows 
 		.getAllByRole("textbox", { name: "Name" })
 		.find((input) => !input.closest("[hidden]")) as HTMLInputElement;
 	expect(back.value).toBe("Northstar staff resume");
+});
+
+it("on a phone, opens a copy's preview with its name field when Duplicate's Rename asks for it", async () => {
+	mocks.width = 390;
+	const { update } = mount();
+	fireEvent.click(row("Bloom letter"));
+	// Rename on the toast: the copy's name is asked for, and the list narrows to the copy.
+	act(() => useNewDocumentsStore.getState().requestRename("r2"));
+	update({ documents: [PLATFORM] });
+	expect(listPane().hidden).toBe(true);
+	expect(screen.getByRole("button", { name: /^Platform resume/, hidden: true }).getAttribute("aria-current")).toBe(
+		"true",
+	);
+	expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Platform resume");
+	act(() => useNewDocumentsStore.getState().requestRename(null));
 });

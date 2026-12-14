@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentsPage } from "./documents-page";
 import { DocumentLibraryProvider } from "./library-session";
-import { rememberedDocumentsSearch } from "./split-memory";
+import { noteDocumentOpened, rememberedDocumentsSearch } from "./split-memory";
 import { useDialogStore } from "@/dialogs/store";
 import { orpc } from "@/libs/orpc/client";
 
@@ -132,7 +132,12 @@ function page(offset: number, total = 19500): Page {
 		hasPublic: false,
 	};
 }
-function setup(view: DocumentsView | null = "list", cacheNext = true, initialQuery = "") {
+function setup(
+	view: DocumentsView | null = "list",
+	cacheNext = true,
+	initialQuery = "",
+	pages: (offset: number) => Page = page,
+) {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
 	const input = {
@@ -145,7 +150,7 @@ function setup(view: DocumentsView | null = "list", cacheNext = true, initialQue
 		limit: 100,
 	};
 	for (const offset of cacheNext ? [0, 100] : [0])
-		client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, offset } }), page(offset));
+		client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, offset } }), pages(offset));
 	function Library() {
 		const [search, setSearch] = useState<DocumentsSearch>({
 			type: "all",
@@ -744,6 +749,34 @@ describe("Split", () => {
 		await waitFor(() => expect(shownPage()).toBe("document-2"));
 		expect(document.querySelector<HTMLElement>('section[aria-label="Documents"]')?.hidden).toBe(true);
 	});
+
+	// Back from the editor to a later page: the document opened was edited (it moved to the top of page 1 under Last
+	// edited, the count unchanged) or trashed (the count one fewer).
+	const after = (change: "edited" | "trashed") => (offset: number) => {
+		const total = change === "trashed" ? 19499 : 19500;
+		const all = [...page(0).items, ...page(100).items];
+		const opened = all.find((item) => item.id === "document-142");
+		const rest = all.filter((item) => item !== opened);
+		const order = change === "edited" && opened ? [opened, ...rest] : rest;
+		return { ...page(offset), total, counts: { resume: 0, letter: total }, items: order.slice(offset, offset + 100) };
+	};
+	it.each([
+		["edited, it moved to page 1: the first page, with it selected", "edited", "1–100 of 19,500", "document-142"],
+		["trashed: the same page, with the row after it selected", "trashed", "101–200 of 19,499", "document-143"],
+	] as const)(
+		"comes back from the editor to a later page when the document opened was %s",
+		async (_, change, range, shown) => {
+			setup(null);
+			fireEvent.click(screen.getByRole("button", { name: "Next" }));
+			await waitFor(() => expect(shownPage()).toBe("document-100"));
+			fireEvent.click(screen.getByRole("button", { name: "Document 142" }));
+			cleanup();
+			noteDocumentOpened("", "document-142");
+			setup(null, true, "", after(change));
+			await waitFor(() => expect(shownPage()).toBe(shown));
+			expect(screen.getByText(range)).toBeVisible();
+		},
+	);
 
 	it("keeps Rows as a phone's default and offers Split in its view sheet", async () => {
 		room = 358;

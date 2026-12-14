@@ -1,5 +1,5 @@
-import type { DocumentSplitPick } from "./document-card";
 import type { DocumentSummary } from "./filter";
+import type { SplitPick } from "@/features/applications/components/split-list";
 import type { KeyboardEvent, RefObject } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -8,6 +8,7 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { DocumentDetail, DocumentSplitRow } from "./document-card";
 import { documentKey } from "./filter";
+import { useNewDocumentsStore } from "./new-documents";
 import { readDocumentsSplit, writeDocumentsSplit } from "./split-memory";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { nextSelection } from "@/features/applications/components/split-list";
@@ -25,6 +26,10 @@ type DocumentsSplitProps = {
 	current: boolean;
 	filterKey: string;
 	offset: number;
+	/** How many documents the filters match, across every page. */
+	total: number;
+	/** Shows another page of results. */
+	onOffsetChange: (offset: number) => void;
 	/** Holds the rows, for the removal motion and the search field's Down arrow. */
 	containerRef: RefObject<HTMLDivElement | null>;
 	onTags: (document: DocumentSummary) => void;
@@ -42,6 +47,8 @@ export function DocumentsSplit({
 	current,
 	filterKey,
 	offset,
+	total,
+	onOffsetChange,
 	containerRef,
 	onTags,
 	onLink,
@@ -67,7 +74,31 @@ export function DocumentsSplit({
 	const keys = documents.map(documentKey);
 	// The rows as they were when this tab left, so a document trashed meanwhile (from its editor) gives way to the next.
 	const [seen, setSeen] = useState<readonly string[]>(() => remembered?.keys ?? keys);
-	if (current && seen.join() !== keys.join()) {
+	// The document just opened in its editor, until it's found. Edited on a later page, it has moved to the first (Last
+	// edited, the usual order, puts it there): with the count unchanged it wasn't trashed, so the first page is fetched.
+	const [want, setWant] = useState(remembered?.opened ?? null);
+	const wanted = want ? documents.find((document) => document.id === want) : undefined;
+	const moved = want !== null && !wanted && offset > 0 && total === remembered?.total;
+	// Duplicate's Rename (on its toast) asks for the copy's name: the copy is selected and its preview opened to take it.
+	const renameId = useNewDocumentsStore((state) => state.renameId);
+	const [renameShown, setRenameShown] = useState<string | null>(null);
+	const renaming =
+		renameId && renameId !== renameShown ? documents.find((document) => document.id === renameId) : undefined;
+	if (current && renaming) {
+		setRenameShown(renameId);
+		setSeen(keys);
+		setSelectedKey(documentKey(renaming));
+		setDetailOpen(true);
+	} else if (current && wanted) {
+		setWant(null);
+		setSeen(keys);
+		setSelectedKey(documentKey(wanted));
+	} else if (current && want !== null && !moved) {
+		// Not here and not moved: gone, so the rules below pick the row.
+		setWant(null);
+	} else if (current && moved) {
+		// Waiting for the first page.
+	} else if (current && seen.join() !== keys.join()) {
 		setSeen(keys);
 		if (selectedKey !== null && !keys.includes(selectedKey)) {
 			setSelectedKey(nextSelection(seen, keys, selectedKey));
@@ -76,12 +107,17 @@ export function DocumentsSplit({
 		}
 	} else if (wide === true && selectedKey === null && keys[0]) setSelectedKey(keys[0]);
 
+	useEffect(() => {
+		if (current && moved) onOffsetChange(0);
+	}, [current, moved, onOffsetChange]);
+
 	const record = useRef<() => void>(() => undefined);
 	useLayoutEffect(() => {
 		record.current = () =>
 			writeDocumentsSplit(accountId, {
 				key: selectedKey,
 				keys,
+				total,
 				opened: null,
 				open: detailOpen,
 				top: pageTop.current,
@@ -90,7 +126,7 @@ export function DocumentsSplit({
 				offset,
 			});
 	});
-	useEffect(() => record.current(), [accountId, selectedKey, detailOpen, filterKey, offset]);
+	useEffect(() => record.current(), [accountId, selectedKey, detailOpen, filterKey, offset, total]);
 	// Written again when the page goes (the editor, a reload), with the scroll positions as they were then.
 	useEffect(() => {
 		// Signing out leaves the page too: nothing is written for an account that is no longer the tab's.
@@ -160,7 +196,7 @@ export function DocumentsSplit({
 		open?.scrollIntoView?.({ block: "nearest" });
 	});
 
-	const pick = (document: DocumentSummary, how: DocumentSplitPick) => {
+	const pick = (document: DocumentSummary, how: SplitPick) => {
 		const key = documentKey(document);
 		// Enter on the row already shown beside it: nothing re-renders, so focus goes in now.
 		if (how === "enter" && wide === true && key === selectedKey) {

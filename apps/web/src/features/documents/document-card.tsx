@@ -1,4 +1,5 @@
 import type { DocumentSummary } from "./filter";
+import type { SplitPick } from "@/features/applications/components/split-list";
 import type { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -530,15 +531,13 @@ function useOpenDocument() {
 	};
 }
 
-export type DocumentSplitPick = "click" | "step" | "enter";
-
 type DocumentSplitRowProps = {
 	document: DocumentSummary;
 	selected: boolean;
 	disabled?: boolean | undefined;
 	buttonRef: Ref<HTMLButtonElement>;
 	onStep: (direction: number) => void;
-	onPick: (how: DocumentSplitPick) => void;
+	onPick: (how: SplitPick) => void;
 };
 
 /**

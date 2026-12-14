@@ -8,6 +8,8 @@ import { readPreference, writePreference } from "@/libs/device-preference";
  */
 export type DocumentsSplitMemory = {
 	key: string | null;
+	/** How many documents the filters matched: one fewer on return means the document opened was trashed, not moved. */
+	total?: number | undefined;
 	/** The rows shown (one page at most), so a selection that went while away gives way to the row after it. */
 	keys?: readonly string[] | undefined;
 	/** The document last opened in its editor from this tab, by id: an explicit destination, selected on return. */
@@ -60,6 +62,7 @@ export function readDocumentsSplit(accountId: string, filterKey: string): Docume
 	if (!value || value.filterKey !== filterKey) return null;
 	return {
 		key: typeof value.key === "string" ? value.key : null,
+		total: typeof value.total === "number" ? value.total : undefined,
 		keys: Array.isArray(value.keys) ? value.keys.filter((key): key is string => typeof key === "string") : undefined,
 		opened: typeof value.opened === "string" ? value.opened : null,
 		open: value.open === true,
@@ -75,8 +78,8 @@ export function readDocumentsSplit(accountId: string, filterKey: string): Docume
  * document than the selected one comes back to the list, not its preview.
  */
 export function noteDocumentOpened(accountId: string | null, id: string) {
-	const value = accountId ? read(accountId) : null;
-	if (!accountId || !value) return;
+	const value = accountId === null ? null : read(accountId);
+	if (accountId === null || !value) return;
 	const same = typeof value.key === "string" && value.key.endsWith(`:${id}`);
 	writePreference(
 		tabKey(accountId),
