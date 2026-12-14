@@ -4656,6 +4656,7 @@ msgstr "Voltar a Carreira"
 msgid "Back to current"
 msgstr "Voltar à versão atual"
 
+#: src/features/documents/documents-split.tsx
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to documents"
 msgstr "Voltar aos documentos"
@@ -8714,6 +8715,7 @@ msgstr "Documentação"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/documents/documents-split.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/trash/trash-page.tsx
@@ -9310,6 +9312,11 @@ msgstr "Editado"
 #: src/features/career/workspace/preparation.tsx
 msgid "edited {0}"
 msgstr "editado {0}"
+
+#. When a document was last edited, in the Split list: Edited 16 minutes ago
+#: src/features/documents/document-card.tsx
+msgid "Edited {edited}"
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Edited by you"
@@ -16163,6 +16170,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "Abrir briefing"
 
+#: src/features/documents/document-card.tsx
+msgid "Open editor"
+msgstr ""
+
 #: src/features/career/workspace/prepare.tsx
 msgid "Open Fit"
 msgstr "Abrir Ajuste"
@@ -20593,6 +20604,10 @@ msgstr "Selecionar {0}"
 msgid "Select {0} at {1}"
 msgstr "Selecione {0} em {1}"
 
+#: src/features/documents/documents-split.tsx
+msgid "Select a document"
+msgstr ""
+
 #: src/components/typography/combobox.tsx
 msgid "Select a font…"
 msgstr "Selecionar um tipo de letra…"
@@ -21722,6 +21737,7 @@ msgstr "Escreva o mês por extenso, como em \"Março de 2022\"."
 msgid "Spelling, length and what's missing"
 msgstr "Ortografia, extensão e o que falta"
 
+#: src/features/documents/documents-page.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Split"
 msgstr ""
@@ -24375,6 +24391,7 @@ msgstr "Experimente uma amostra"
 #: src/features/career/workspace/shell.tsx
 #: src/features/command-palette/pages/ask.tsx
 #: src/features/directory/page.tsx
+#: src/features/documents/document-card.tsx
 #: src/features/documents/library-error.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/write/improve.tsx

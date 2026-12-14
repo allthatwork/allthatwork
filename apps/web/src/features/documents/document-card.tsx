@@ -1,4 +1,5 @@
 import type { DocumentSummary } from "./filter";
+import type { SplitPick } from "@/features/applications/components/split-list";
 import type { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
@@ -6,13 +7,15 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useInView } from "motion/react";
-import { useId, useRef, useState } from "react";
+import { type ComponentProps, type KeyboardEvent, type Ref, useId, useRef, useState } from "react";
 import { Badge } from "@reactive-resume/ui/components/badge";
+import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "@reactive-resume/ui/components/context-menu";
 import { DropdownMenu, DropdownMenuTrigger } from "@reactive-resume/ui/components/dropdown-menu";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
+import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { cn } from "@reactive-resume/utils/style";
 import { DocumentMenuContent, useDocumentActions } from "./document-actions";
 import { DocumentStatusBadge, useDocumentSentAt } from "./document-status";
@@ -117,7 +120,15 @@ function RenameInput({ document, onDone }: { document: DocumentSummary; onDone: 
  * A letter's page, rendered as resumes are. Its opening words also go to the screen reader, so two equally named
  * letters can be told apart: read once the card nears the viewport and cached until the content changes (`editedAt`).
  */
-function LetterThumbnail({ document, descriptionId }: { document: DocumentSummary; descriptionId: string }) {
+function LetterThumbnail({
+	document,
+	descriptionId,
+	unavailable,
+}: {
+	document: DocumentSummary;
+	descriptionId: string;
+	unavailable?: ComponentProps<typeof ResumeThumbnail>["unavailable"];
+}) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const isInView = useInView(containerRef, { amount: 0.1, margin: "240px" });
 	const options = orpc.coverLetters.getById.queryOptions({ input: { id: document.id } });
@@ -133,14 +144,22 @@ function LetterThumbnail({ document, descriptionId }: { document: DocumentSummar
 	const lines = letter.data ? letterBodyLines(letter.data.content) : [];
 	const empty = letter.isSuccess && !greeting && lines.length === 0;
 	const preview = [greeting, lines[0]].filter(Boolean).join(" ");
-	const status = letter.isError ? t`Preview unavailable` : empty ? t`Empty letter` : "";
+	// In the Split preview the page says when it can't be drawn (and offers Try again); the words here only describe it.
+	const status = letter.isError && !unavailable ? t`Preview unavailable` : empty ? t`Empty letter` : "";
 	const description = [recipient ? `${recipient}.` : "", preview, status].filter(Boolean).join(" ");
 
 	return (
 		<>
-			<div ref={containerRef} aria-hidden="true" className="size-full">
+			{/* Hidden from screen readers as a card's page; the preview's Try again stays reachable. */}
+			<div
+				ref={containerRef}
+				aria-hidden={unavailable ? undefined : true}
+				className={unavailable ? "w-full" : "size-full"}
+			>
 				<ResumeThumbnail
 					resume={document}
+					unavailable={unavailable}
+					natural={Boolean(unavailable)}
 					renderPdf={async (queryClient) => {
 						const { createLetterFile } = await import("@/features/letters/export");
 						return createLetterFile(await queryClient.fetchQuery(letterQuery), "pdf");
@@ -234,6 +253,32 @@ function ForNote({ document, className }: { document: DocumentSummary; className
 	);
 }
 
+/**
+ * What a card, a row and the Split preview share: renaming in place (asked for from the menu, or for a document just
+ * made) and the options menu's actions.
+ */
+function useDocumentItem(
+	document: DocumentSummary,
+	onTags: DocumentItemProps["onTags"],
+	onLink: DocumentItemProps["onLink"],
+) {
+	const openDocument = useOpenDocument();
+	const requestedRename = useNewDocumentsStore((state) => state.renameId === document.id);
+	const [localRenaming, setLocalRenaming] = useState(false);
+	const setRenaming = (value: boolean) => {
+		setLocalRenaming(value);
+		if (!value && requestedRename) useNewDocumentsStore.getState().requestRename(null);
+	};
+	const menuProps = {
+		document,
+		onOpen: () => openDocument(document),
+		onRename: () => setRenaming(true),
+		onTags: () => onTags(document),
+		onLink: () => onLink(document),
+	};
+	return { renaming: localRenaming || requestedRename, setRenaming, menuProps };
+}
+
 /** A card: the real first page, the name in full, "Resume · edited 16 minutes ago", then the status and the job. */
 export function DocumentCard({
 	document,
@@ -245,23 +290,13 @@ export function DocumentCard({
 	selecting = false,
 	disabled = false,
 }: DocumentItemProps) {
-	const openDocument = useOpenDocument();
 	const descriptionId = useId();
-	const requestedRename = useNewDocumentsStore((state) => state.renameId === document.id);
-	const [localRenaming, setLocalRenaming] = useState(false);
-	const renaming = localRenaming || requestedRename;
-	const setRenaming = (value: boolean) => {
-		setLocalRenaming(value);
-		if (!value && requestedRename) useNewDocumentsStore.getState().requestRename(null);
-	};
+	const item = useDocumentItem(document, onTags, onLink);
+	const { renaming, setRenaming } = item;
 	const isNew = useNewDocumentsStore((state) => state.ids.includes(document.id));
 	const meta = useDocumentMeta(document);
 	const menuProps = {
-		document,
-		onOpen: () => openDocument(document),
-		onRename: () => setRenaming(true),
-		onTags: () => onTags(document),
-		onLink: () => onLink(document),
+		...item.menuProps,
 		onSelect: onSelectedChange && !selected ? () => onSelectedChange(true) : undefined,
 	};
 	const longPress = useLongPressSelect(onSelectedChange);
@@ -369,22 +404,8 @@ export function DocumentRow({
 	disabled = false,
 }: DocumentItemProps) {
 	const { i18n } = useLingui();
-	const openDocument = useOpenDocument();
-	const requestedRename = useNewDocumentsStore((state) => state.renameId === document.id);
-	const [localRenaming, setLocalRenaming] = useState(false);
-	const renaming = localRenaming || requestedRename;
-	const setRenaming = (value: boolean) => {
-		setLocalRenaming(value);
-		if (!value && requestedRename) useNewDocumentsStore.getState().requestRename(null);
-	};
+	const { renaming, setRenaming, menuProps } = useDocumentItem(document, onTags, onLink);
 	const isNew = useNewDocumentsStore((state) => state.ids.includes(document.id));
-	const menuProps = {
-		document,
-		onOpen: () => openDocument(document),
-		onRename: () => setRenaming(true),
-		onTags: () => onTags(document),
-		onLink: () => onLink(document),
-	};
 	const longPress = useLongPressSelect(onSelectedChange);
 	// A column value starts its cell: "Yesterday", "Tuesday".
 	const edited = formatEdited(document.editedAt, i18n.locale);
@@ -508,4 +529,168 @@ function useOpenDocument() {
 		}
 		void navigate({ to: "/builder/$resumeId", params: { resumeId: document.id } });
 	};
+}
+
+type DocumentSplitRowProps = {
+	document: DocumentSummary;
+	selected: boolean;
+	disabled?: boolean | undefined;
+	buttonRef: Ref<HTMLButtonElement>;
+	onStep: (direction: number) => void;
+	onPick: (how: SplitPick) => void;
+};
+
+/**
+ * A Split row: the paper icon, the name, its type and job, and when it was edited. A click selects it (a phone opens its
+ * preview); the arrow keys step through the rows and the preview follows; Enter goes into the preview.
+ */
+export function DocumentSplitRow({
+	document,
+	selected,
+	disabled = false,
+	buttonRef,
+	onStep,
+	onPick,
+}: DocumentSplitRowProps) {
+	const { i18n } = useLingui();
+	const edited = formatEdited(document.editedAt, i18n.locale);
+	const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
+		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			event.preventDefault();
+			onStep(event.key === "ArrowDown" ? 1 : -1);
+		} else if (event.key === "Enter") {
+			event.preventDefault();
+			onPick("enter");
+		}
+	};
+
+	return (
+		<li data-document-key={documentKey(document)}>
+			<button
+				type="button"
+				ref={buttonRef}
+				data-split-row
+				disabled={disabled}
+				aria-current={selected ? "true" : undefined}
+				aria-keyshortcuts="ArrowDown ArrowUp Enter"
+				onClick={() => onPick("click")}
+				onKeyDown={onKeyDown}
+				className={cn(
+					"flex w-full items-start gap-3 rounded-lg border border-transparent px-2.5 py-2.5 text-start transition-colors duration-quick disabled:opacity-60",
+					"focus-visible:outline-focus hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2",
+					selected && "border-accent/30 bg-accent-soft hover:bg-accent-soft",
+				)}
+			>
+				<DocumentThumb kind={document.type} />
+				<span className="grid min-w-0 flex-1 gap-0.5">
+					<span
+						dir="auto"
+						className={cn(
+							"text-[15px]/[22px] font-semibold [overflow-wrap:anywhere]",
+							selected ? "text-accent-text" : "text-ink",
+						)}
+					>
+						{document.name}
+					</span>
+					<span className="text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-2">
+						{document.type === "resume" ? <Trans>Resume</Trans> : <Trans>Cover letter</Trans>}
+						{document.application && (
+							<>
+								{" · "}
+								<bdi>{document.application.company}</bdi>
+							</>
+						)}
+					</span>
+					<span className="text-[13px]/[18px] font-medium [overflow-wrap:anywhere] text-accent-text">
+						<Trans comment="When a document was last edited, in the Split list: Edited 16 minutes ago">
+							Edited {edited}
+						</Trans>
+					</span>
+				</span>
+			</button>
+		</li>
+	);
+}
+
+type DocumentDetailProps = Pick<DocumentItemProps, "document" | "onTags" | "onLink"> & {
+	/** The rows are still loading: nothing of this document shows (its name, actions or page) until they answer. */
+	loading?: boolean | undefined;
+};
+
+/**
+ * The Split preview: the name, Open editor and the options, above the document's first page as its template draws it,
+ * white in both themes and in the page's own proportions (A4 or US Letter). Only this page is rendered at reading size;
+ * a failure offers Try again, and Open editor still works.
+ */
+export function DocumentDetail({ document, onTags, onLink, loading = false }: DocumentDetailProps) {
+	const descriptionId = useId();
+	const { renaming, setRenaming, menuProps } = useDocumentItem(document, onTags, onLink);
+	const unavailable = (retry: () => void) => (
+		<div className="absolute inset-0 grid place-content-center justify-items-center gap-3 bg-sunken p-6 text-center">
+			<p className="text-sm text-ink-2">
+				<Trans>Preview unavailable</Trans>
+			</p>
+			<Button variant="secondary" size="sm" onClick={retry}>
+				<Trans>Try again</Trans>
+			</Button>
+		</div>
+	);
+	const paper =
+		"relative mx-auto w-full max-w-[560px] overflow-hidden rounded-paper bg-paper shadow-[var(--shadow-1),0_0_0_1px_var(--line)]";
+
+	return (
+		<div className="grid content-start gap-5 px-5 pt-5 pb-8 sm:px-8 sm:pt-7">
+			<div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
+				{renaming ? (
+					// A name being typed stays, loading or not.
+					<div className="min-w-0 flex-1">
+						<RenameInput document={document} onDone={() => setRenaming(false)} />
+					</div>
+				) : loading ? (
+					<Skeleton className="h-8 w-1/2" />
+				) : (
+					<h2
+						tabIndex={-1}
+						dir="auto"
+						data-detail-heading
+						className="min-w-0 flex-1 t-page-title [overflow-wrap:anywhere] outline-none"
+					>
+						{document.name}
+					</h2>
+				)}
+				{!loading && (
+					<span className="flex items-center gap-1">
+						<OpenLink document={document} className={buttonVariants()}>
+							<Trans>Open editor</Trans>
+						</OpenLink>
+						<DropdownMenu>
+							<DropdownMenuTrigger
+								render={<IconButton icon="dots-three" label={t`Options for ${document.name}`} className="text-ink-2" />}
+							/>
+							<DocumentMenuContent {...menuProps} />
+						</DropdownMenu>
+					</span>
+				)}
+			</div>
+			{loading ? (
+				<div aria-busy="true" className={cn(paper, "aspect-page")}>
+					<Skeleton className="absolute inset-0 rounded-none" />
+				</div>
+			) : (
+				<figure
+					aria-label={document.name}
+					aria-describedby={document.type === "letter" ? descriptionId : undefined}
+					data-design="paper"
+					className={paper}
+				>
+					{document.type === "resume" ? (
+						<ResumeThumbnail resume={document} unavailable={unavailable} natural />
+					) : (
+						<LetterThumbnail document={document} descriptionId={descriptionId} unavailable={unavailable} />
+					)}
+				</figure>
+			)}
+		</div>
+	);
 }

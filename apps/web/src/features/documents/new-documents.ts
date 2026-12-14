@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { create } from "zustand/react";
+import { noteDocumentOpened } from "./split-memory";
+import { getAccountId } from "@/libs/auth/account-scope";
 
 type NewDocumentsStore = {
 	renameId: string | null;
@@ -42,5 +44,8 @@ export const useNewDocumentsStore = create<NewDocumentsStore>()(
 
 /** Opening a document in its editor clears its "New" badge, however it was opened (a card, Create and open, import). */
 export function useMarkDocumentOpened(id: string) {
-	useEffect(() => useNewDocumentsStore.getState().markOpened(id), [id]);
+	useEffect(() => {
+		useNewDocumentsStore.getState().markOpened(id);
+		noteDocumentOpened(getAccountId(), id);
+	}, [id]);
 }

@@ -9,6 +9,11 @@ vi.mock("@/features/documents/documents-page", () => ({ DocumentsPage: () => nul
 vi.mock("@/features/documents/use-start-document", () => ({ useStartDocument: () => ({}) }));
 vi.mock("@/features/settings/ai/page", () => ({ AiSettings: () => null, DeveloperSettings: () => null }));
 vi.mock("@/components/layout/phone-header-actions", () => ({ PhoneHeaderActions: () => null }));
+// The filters Split last showed in this tab, per account.
+const splitTab = vi.hoisted(() => new Map<string, Record<string, unknown>>());
+vi.mock("@/features/documents/split-memory", () => ({
+	rememberedDocumentsSearch: (accountId: string) => splitTab.get(accountId) ?? null,
+}));
 
 const routes = {
 	today: () => import("./index"),
@@ -30,14 +35,24 @@ type RouteOptions = {
 };
 
 /** Where the route sends an address: the redirect it throws from `beforeLoad`, or null when it renders. */
-async function destination(route: keyof typeof routes, { search = {}, hash = "" }: Address = {}) {
+async function destination(
+	route: keyof typeof routes,
+	{ search = {}, hash = "" }: Address = {},
+	accountId?: string,
+	cause: "enter" | "stay" = "enter",
+) {
 	const { options } = (await routes[route]()).Route as unknown as { options: RouteOptions };
 	const validated =
 		typeof options.validateSearch === "function"
 			? options.validateSearch(search)
 			: (options.validateSearch?.parse(search) ?? search);
 	try {
-		options.beforeLoad?.({ search: validated, location: { hash } } as never);
+		options.beforeLoad?.({
+			search: validated,
+			location: { hash },
+			context: accountId ? { session: { user: { id: accountId } } } : {},
+			cause,
+		} as never);
 	} catch (thrown) {
 		if (!isRedirect(thrown)) throw thrown;
 		const { to, search, hash, params, replace } = thrown.options;
@@ -126,5 +141,31 @@ it("keeps the older settings addresses working", async () => {
 		to: "/dashboard/settings/account",
 		hash: "security",
 		replace: true,
+	});
+});
+
+it("gives Documents without filters back the filters Split last showed in this tab, and an address's own win", async () => {
+	splitTab.set("account-1", { type: "resume", q: "Northstar", tags: ["lead"], public: false, sort: "name" });
+	const remembered = { ...documents, type: "resume", q: "Northstar", tags: ["lead"], sort: "name" };
+	// The editor's Back to documents and the sidebar carry no filters.
+	expect(await destination("documents", {}, "account-1")).toEqual({
+		to: "/dashboard/documents",
+		replace: true,
+		search: remembered,
+	});
+	expect(await destination("documents", { search: { q: "Bloom" } }, "account-1")).toBeNull();
+	expect(await destination("documents", { search: { view: "grid" } }, "account-1")).toBeNull();
+	// Clearing the filters on Documents itself stays cleared.
+	expect(await destination("documents", {}, "account-1", "stay")).toBeNull();
+	// Another account, or Split showing everything, has nothing to restore.
+	expect(await destination("documents", {}, "account-2")).toBeNull();
+	splitTab.set("account-1", { ...documents });
+	expect(await destination("documents", {}, "account-1")).toBeNull();
+	// Split opened from the address while Grid is saved on the device: Split comes back, Grid stays saved.
+	splitTab.set("account-1", { ...documents, view: "split" });
+	expect(await destination("documents", {}, "account-1")).toEqual({
+		to: "/dashboard/documents",
+		replace: true,
+		search: { ...documents, view: "split" },
 	});
 });

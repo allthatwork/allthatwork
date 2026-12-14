@@ -1,15 +1,16 @@
 import type { DocumentItemProps } from "./document-card";
 // @vitest-environment happy-dom
-import type { DocumentsSearch } from "./documents-page";
+import type { DocumentsSearch, DocumentsView } from "./documents-page";
 import type { RouterOutput } from "@/libs/orpc/client";
 import { act, fireEvent, render, screen, waitFor, cleanup, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { DocumentsPage } from "./documents-page";
 import { DocumentLibraryProvider } from "./library-session";
+import { noteDocumentOpened, rememberedDocumentsSearch } from "./split-memory";
 import { useDialogStore } from "@/dialogs/store";
 import { orpc } from "@/libs/orpc/client";
 
@@ -63,6 +64,16 @@ vi.mock("./document-actions", () => ({
 	useBatchActions: () => ({ trash: requests.trash, restore: requests.restore, purge: requests.purge }),
 }));
 vi.mock("./document-card", () => ({
+	DocumentSplitRow: ({ document, onPick }: { document: { name: string }; onPick: (how: "click") => void }) => (
+		<li>
+			<button type="button" data-split-row onClick={() => onPick("click")}>
+				{document.name}
+			</button>
+		</li>
+	),
+	DocumentDetail: ({ document }: { document: { id: string; name: string } }) => (
+		<div data-page={document.id}>{document.name}</div>
+	),
 	DocumentRow: ({ document, selected, onSelectedChange, disabled }: DocumentItemProps) => (
 		<tr>
 			<td>
@@ -121,7 +132,12 @@ function page(offset: number, total = 19500): Page {
 		hasPublic: false,
 	};
 }
-function setup(view: "grid" | "list" = "list", cacheNext = true, initialQuery = "") {
+function setup(
+	view: DocumentsView | null = "list",
+	cacheNext = true,
+	initialQuery = "",
+	pages: (offset: number) => Page = page,
+) {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
 	const input = {
@@ -134,14 +150,14 @@ function setup(view: "grid" | "list" = "list", cacheNext = true, initialQuery = 
 		limit: 100,
 	};
 	for (const offset of cacheNext ? [0, 100] : [0])
-		client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, offset } }), page(offset));
+		client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, offset } }), pages(offset));
 	function Library() {
 		const [search, setSearch] = useState<DocumentsSearch>({
 			type: "all",
 			q: initialQuery,
 			tags: [],
 			sort: "edited",
-			view,
+			view: view ?? undefined,
 		});
 		return (
 			<DocumentsPage search={search} onSearchChange={(patch) => setSearch((current) => ({ ...current, ...patch }))} />
@@ -604,3 +620,230 @@ it.each(["list", "grid"] as const)(
 		expect(screen.getByText("5 selected")).toBeVisible();
 	},
 );
+
+describe("Split", () => {
+	let room = 1200;
+	const shownPage = () => document.querySelector<HTMLElement>("[data-page]")?.dataset.page ?? null;
+	const reload = () => {
+		cleanup();
+		return setup(null);
+	};
+	beforeEach(() => {
+		room = 1200;
+		requests.load.mockReset().mockResolvedValue(page(0));
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+			return this.dataset.design === "split" || this.hasAttribute("data-split-room") ? room : 0;
+		});
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+		localStorage.clear();
+		sessionStorage.clear();
+	});
+
+	it("is the wide-screen default only while no view is stored on this device", () => {
+		setup(null);
+		expect(screen.getByRole("radio", { name: "Split" })).toBeChecked();
+		expect(shownPage()).toBe("document-0");
+		localStorage.setItem("documents-view", "grid");
+		reload();
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+		expect(shownPage()).toBeNull();
+	});
+
+	// Every way the page picks its view: each width, with nothing saved, each saved choice, and an address's own view.
+	const PHONE = 358;
+	const TABLET = 672;
+	const DESKTOP = 1200;
+	const phone = () =>
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: false,
+			media: query,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+	const checkedView = () =>
+		(["Grid", "List", "Split"] as const).find(
+			(name) => screen.getByRole("radio", { name }).getAttribute("aria-checked") === "true",
+		);
+	it.each<[string, number, DocumentsView | null, DocumentsView | null, "Grid" | "List" | "Split"]>([
+		["a desktop with nothing saved", DESKTOP, null, null, "Split"],
+		["a desktop with Grid saved", DESKTOP, "grid", null, "Grid"],
+		["a desktop with Rows saved", DESKTOP, "list", null, "List"],
+		["a desktop with Split saved", DESKTOP, "split", null, "Split"],
+		["a tablet with nothing saved (both panes don't fit)", TABLET, null, null, "Grid"],
+		["a tablet with Rows saved", TABLET, "list", null, "List"],
+		["a tablet with Split saved", TABLET, "split", null, "Split"],
+		["a phone with nothing saved", PHONE, null, null, "List"],
+		["a phone with Grid saved", PHONE, "grid", null, "Grid"],
+		["a phone with Split saved", PHONE, "split", null, "Split"],
+		["an address naming Split over a saved Grid", DESKTOP, "grid", "split", "Split"],
+		["an address naming Split on a phone with nothing saved", PHONE, null, "split", "Split"],
+		["an address naming Rows over a saved Split", DESKTOP, "split", "list", "List"],
+		["an address naming Grid on a tablet", TABLET, null, "grid", "Grid"],
+	])("opens %s in the right view", (_, width, saved, address, expected) => {
+		room = width;
+		if (width === PHONE) phone();
+		if (saved) localStorage.setItem("documents-view", saved);
+		setup(address);
+		expect(checkedView()).toBe(expected);
+		// Choosing a view from the address never saves it.
+		expect(localStorage.getItem("documents-view")).toBe(saved);
+	});
+
+	it("counts the room the rail gives back beside a full sidebar, unless the account keeps navigation expanded", () => {
+		// A 1100 px window: 772 px beside the 248 px sidebar, 956 px beside the rail Split brings.
+		room = 772;
+		// The shell sets --app-sidebar; happy-dom doesn't pass custom properties down, so the page reads it here.
+		const real = window.getComputedStyle.bind(window);
+		vi.spyOn(window, "getComputedStyle").mockImplementation(
+			(element) =>
+				new Proxy(real(element), {
+					get: (style, property) =>
+						property === "getPropertyValue"
+							? (name: string) => (name === "--app-sidebar" ? "248px" : style.getPropertyValue(name))
+							: Reflect.get(style, property, style),
+				}),
+		);
+		setup(null);
+		expect(screen.getByRole("radio", { name: "Split" })).toBeChecked();
+		localStorage.setItem("navigation:", "expanded");
+		reload();
+		// No room for both panes beside the expanded sidebar: the default from before Split.
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+	});
+
+	it("keeps an explicit Grid or Rows choice after a reload, and an address's view wins", () => {
+		setup(null);
+		fireEvent.click(screen.getByRole("radio", { name: "List" }));
+		reload();
+		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+		expect(screen.getAllByRole("row")).toHaveLength(101);
+		fireEvent.click(screen.getByRole("radio", { name: "Grid" }));
+		reload();
+		expect(screen.getByRole("radio", { name: "Grid" })).toBeChecked();
+		fireEvent.click(screen.getByRole("radio", { name: "Split" }));
+		reload();
+		expect(shownPage()).toBe("document-0");
+		cleanup();
+		setup("list");
+		expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+	});
+
+	it("brings a phone back from the editor to Split, its search and the open preview, with nothing saved", async () => {
+		room = PHONE;
+		phone();
+		// Opened from a link: ?view=split&q=a.
+		setup("split", true, "a");
+		fireEvent.click(await screen.findByRole("button", { name: "Document 2" }));
+		expect(shownPage()).toBe("document-2");
+		// Open editor, then the editor's Back to documents, whose address carries nothing.
+		cleanup();
+		const back = rememberedDocumentsSearch("");
+		expect(back).toMatchObject({ q: "a", view: "split" });
+		expect(localStorage.getItem("documents-view")).toBeNull();
+		setup(back?.view ?? null, true, back?.q ?? "");
+		expect(checkedView()).toBe("Split");
+		expect(screen.getByRole("searchbox", { name: "Filter documents" })).toHaveValue("a");
+		await waitFor(() => expect(shownPage()).toBe("document-2"));
+		expect(document.querySelector<HTMLElement>('section[aria-label="Documents"]')?.hidden).toBe(true);
+	});
+
+	// Back from the editor to a later page: the document opened was edited (it moved to the top of page 1 under Last
+	// edited, the count unchanged) or trashed (the count one fewer).
+	const after = (change: "edited" | "trashed") => (offset: number) => {
+		const total = change === "trashed" ? 19499 : 19500;
+		const all = [...page(0).items, ...page(100).items];
+		const opened = all.find((item) => item.id === "document-142");
+		const rest = all.filter((item) => item !== opened);
+		const order = change === "edited" && opened ? [opened, ...rest] : rest;
+		return { ...page(offset), total, counts: { resume: 0, letter: total }, items: order.slice(offset, offset + 100) };
+	};
+	it.each([
+		["edited, it moved to page 1: the first page, with it selected", "edited", "1–100 of 19,500", "document-142"],
+		["trashed: the same page, with the row after it selected", "trashed", "101–200 of 19,499", "document-143"],
+	] as const)(
+		"comes back from the editor to a later page when the document opened was %s",
+		async (_, change, range, shown) => {
+			setup(null);
+			fireEvent.click(screen.getByRole("button", { name: "Next" }));
+			await waitFor(() => expect(shownPage()).toBe("document-100"));
+			fireEvent.click(screen.getByRole("button", { name: "Document 142" }));
+			cleanup();
+			noteDocumentOpened("", "document-142");
+			setup(null, true, "", after(change));
+			await waitFor(() => expect(shownPage()).toBe(shown));
+			expect(screen.getByText(range)).toBeVisible();
+		},
+	);
+
+	it("keeps Rows as a phone's default and offers Split in its view sheet", async () => {
+		room = 358;
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: false,
+			media: query,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+		setup(null);
+		expect(screen.getAllByRole("row")).toHaveLength(101);
+		fireEvent.click(screen.getByRole("button", { name: "Sort, view and filters" }));
+		fireEvent.click(await screen.findByRole("menuitemradio", { name: "Split" }));
+		await waitFor(() => expect(screen.queryAllByRole("row")).toHaveLength(0));
+		expect(screen.getByRole("button", { name: "Document 0" })).toBeVisible();
+	});
+
+	it("comes back from the editor on the page of results and the document it left", async () => {
+		setup(null);
+		fireEvent.click(screen.getByRole("button", { name: "Next" }));
+		await waitFor(() => expect(shownPage()).toBe("document-100"));
+		fireEvent.click(screen.getByRole("button", { name: "Document 142" }));
+		expect(shownPage()).toBe("document-142");
+		reload();
+		expect(screen.getByText("101–200 of 19,500")).toBeVisible();
+		expect(shownPage()).toBe("document-142");
+	});
+
+	it("leaves no page in sight when nothing matches or the library is empty", async () => {
+		const { client, input } = setup(null);
+		expect(shownPage()).toBe("document-0");
+		client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, q: "zzz", offset: 0 } }), page(0, 0));
+		fireEvent.change(screen.getByRole("searchbox", { name: "Filter documents" }), { target: { value: "zzz" } });
+		expect(await screen.findByText("Nothing matches “zzz”")).toBeVisible();
+		expect(shownPage()).toBeNull();
+		fireEvent.change(screen.getByRole("searchbox", { name: "Filter documents" }), { target: { value: "" } });
+		await waitFor(() => expect(shownPage()).toBe("document-0"));
+		act(() =>
+			client.setQueryData(orpc.documents.page.queryKey({ input: { ...input, offset: 0 } }), {
+				...page(0, 0),
+				counts: { resume: 0, letter: 0 },
+			}),
+		);
+		expect(await screen.findByText("No documents")).toBeVisible();
+		expect(shownPage()).toBeNull();
+	});
+});
+
+it("forgets Split's place in this tab once another view is chosen", () => {
+	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+		return this.dataset.design === "split" || this.hasAttribute("data-split-room") ? 1200 : 0;
+	});
+	setup(null);
+	fireEvent.click(screen.getByRole("button", { name: "Document 3" }));
+	expect(sessionStorage.getItem("documents-split:")).toContain("letter:document-3");
+	fireEvent.click(screen.getByRole("radio", { name: "Grid" }));
+	expect(sessionStorage.getItem("documents-split:")).toBeNull();
+	vi.restoreAllMocks();
+	localStorage.clear();
+});
+
+it("marks Documents as a Split screen only while Split shows, so desktop navigation starts as the rail", async () => {
+	const { useSplitScreen } = await import("@/components/layout/navigation");
+	setup("split");
+	expect(useSplitScreen.getState().active).toBe(true);
+	fireEvent.click(screen.getByRole("radio", { name: "Grid" }));
+	expect(useSplitScreen.getState().active).toBe(false);
+	localStorage.clear();
+	sessionStorage.clear();
+});

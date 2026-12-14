@@ -25,7 +25,7 @@ export const documentsSearchSchema = z.object({
 	public: z.boolean().default(false).catch(false),
 	sort: z.enum(["edited", "name", "created"]).default("edited").catch("edited"),
 	// Without one, the page uses the last view picked on this device.
-	view: z.enum(["grid", "list"]).optional().catch(undefined),
+	view: z.enum(["grid", "list", "split"]).optional().catch(undefined),
 	// Older links opened letters here; they open in the letter editor now.
 	letter: z.string().optional().catch(undefined),
 	// A blank resume to start once signed in: "Use this template" in the gallery (with its template) and the ATS

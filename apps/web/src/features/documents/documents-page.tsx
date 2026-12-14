@@ -7,7 +7,7 @@ import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useDebounceValue } from "usehooks-ts";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
@@ -33,12 +33,14 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { LinkApplicationDialog, TagsDialog, useBatchActions } from "./document-actions";
 import { DocumentCard, DocumentRow } from "./document-card";
+import { DocumentsSplit } from "./documents-split";
 import { documentKey } from "./filter";
 import { LibraryError } from "./library-error";
 import { useDocumentHistory } from "./library-session";
 import { useNewDocumentsStore } from "./new-documents";
 import { PageNavigation } from "./page-navigation";
 import { useDocumentRemovalMotion } from "./removal-motion";
+import { readDocumentsSplit, readStoredView, storeView, writeDocumentsSplit } from "./split-memory";
 import { IMPORT_ACCEPT, useStartDocument } from "./use-start-document";
 import {
 	DataTable,
@@ -50,11 +52,15 @@ import {
 import { Chip, FilterBar, FilterField } from "@/components/calm/filter-bar";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SelectionBar } from "@/components/calm/selection-bar";
+import { SPLIT_MIN_WIDTH } from "@/components/calm/split-frame";
+import { useMarkSplitScreen } from "@/components/layout/navigation";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useDialogStore } from "@/dialogs/store";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
+import { getAccountId } from "@/libs/auth/account-scope";
+import { readPreference } from "@/libs/device-preference";
 import { isImeComposing } from "@/libs/keyboard";
 import { orpc } from "@/libs/orpc/client";
 
@@ -65,8 +71,10 @@ export type DocumentsSearch = {
 	/** Only resumes whose public link is on. */
 	public?: boolean | undefined;
 	sort: DocumentSort;
-	view?: "grid" | "list" | undefined;
+	view?: DocumentsView | undefined;
 };
+
+export type DocumentsView = "grid" | "list" | "split";
 
 type DocumentsPageProps = {
 	search: DocumentsSearch;
@@ -75,7 +83,8 @@ type DocumentsPageProps = {
 
 /**
  * Documents: every resume and letter in one library, with type tabs, a filter (/), chips from the data, sort, and
- * a grid or a list. A file dropped anywhere on the page opens import confirmation.
+ * a grid, a list or Split (the list beside the selected document's first page). A file dropped anywhere on the page opens
+ * import confirmation.
  */
 export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	const { t } = useLingui();
@@ -95,6 +104,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	);
 	const searchHintId = useId();
 	const navigate = useNavigate();
+	const accountId = getAccountId() ?? "";
 	const markOpened = useNewDocumentsStore((state) => state.markOpened);
 	const [tagsFor, setTagsFor] = useState<DocumentSummary[] | null>(null);
 	const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
@@ -105,7 +115,33 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	const searchText = search.q.slice(0, 500);
 	const [query, setQuery] = useDebounceValue(searchText, 300);
 	const filterKey = JSON.stringify([search.type, searchText, search.tags, search.public ?? false, search.sort]);
-	const [page, setPage] = useState({ filterKey, offset: 0, total: 0 });
+	const phone = useBreakpoint() === "mobile";
+	// Whether the page has room for both of Split's panes: then Split is the default.
+	const roomRef = useRef<HTMLDivElement>(null);
+	const [roomy, setRoomy] = useState(!phone);
+	useLayoutEffect(() => {
+		const node = roomRef.current;
+		if (!node) return;
+		// Split itself narrows desktop navigation to the rail, unless the account keeps it expanded: count that room too.
+		const measure = () => {
+			const sidebar = Number.parseFloat(getComputedStyle(node).getPropertyValue("--app-sidebar")) || 0;
+			const expanded = readPreference(`navigation:${accountId}`) === "expanded";
+			setRoomy(node.clientWidth + (expanded ? 0 : Math.max(0, sidebar - RAIL_WIDTH)) >= SPLIT_MIN_WIDTH);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, [accountId]);
+	// An explicit view in the address, else the last one picked on this device, else Split where both panes fit; where
+	// they don't, the defaults from before Split: Rows on phones, Grid elsewhere.
+	const view = search.view ?? readStoredView() ?? (roomy ? "split" : phone ? "list" : "grid");
+	// Split comes back from the editor on the page of results it left.
+	const [page, setPage] = useState(() => ({
+		filterKey,
+		offset: view === "split" ? (readDocumentsSplit(accountId, filterKey)?.offset ?? 0) : 0,
+		total: 0,
+	}));
 	const offset = page.filterKey === filterKey ? page.offset : 0;
 	const changePage = (next: number) => {
 		setSelected(new Set());
@@ -150,10 +186,16 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		const timeout = setTimeout(() => setIntro(false), INTRO_MS);
 		return () => clearTimeout(timeout);
 	}, [isPending]);
-	const phone = useBreakpoint() === "mobile";
-	const view = search.view ?? readStoredView() ?? (phone ? "list" : "grid");
-	const setView = (next: "grid" | "list") => {
+	// Desktop navigation starts as the rail beside a Split, as on Applications.
+	useMarkSplitScreen(view === "split");
+	// Split's place in this tab is for coming back to Split; another view forgets it (after Split's own last write).
+	useEffect(() => {
+		if (view !== "split") writeDocumentsSplit(accountId, null);
+	}, [accountId, view]);
+	const setView = (next: DocumentsView) => {
 		setViewSwitched(true);
+		// Split selects by highlighting a row, not with checkboxes.
+		setSelected(new Set());
 		storeView(next);
 		onSearchChange({ view: next });
 	};
@@ -306,7 +348,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 			setQuery.flush();
 		} else if (event.key === "ArrowDown") {
 			openOnResults.current = null;
-			const first = resultsRef.current?.querySelector<HTMLElement>("a[href]");
+			const first = resultsRef.current?.querySelector<HTMLElement>("a[href], [data-split-row]");
 			if (!first) return;
 			event.preventDefault();
 			first.focus();
@@ -339,6 +381,7 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 		<Page>
 			{/* The grid's cards and the table end the page themselves; the margin keeps the selection bar's anchor at the window's edge. */}
 			<PageBody className="mb-12 max-w-none pb-0">
+				<div ref={roomRef} aria-hidden="true" data-split-room />
 				<RootHeader
 					title={<Trans>Documents</Trans>}
 					actions={
@@ -421,12 +464,15 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 												<DropdownMenuLabel>
 													<Trans>View</Trans>
 												</DropdownMenuLabel>
-												<DropdownMenuRadioGroup value={view} onValueChange={(next) => setView(next as "grid" | "list")}>
+												<DropdownMenuRadioGroup value={view} onValueChange={(next) => setView(next as DocumentsView)}>
 													<DropdownMenuRadioItem value="list">
 														<Trans>Rows</Trans>
 													</DropdownMenuRadioItem>
 													<DropdownMenuRadioItem value="grid">
 														<Trans>Grid</Trans>
+													</DropdownMenuRadioItem>
+													<DropdownMenuRadioItem value="split">
+														<Trans>Split</Trans>
 													</DropdownMenuRadioItem>
 												</DropdownMenuRadioGroup>
 											</DropdownMenuGroup>
@@ -505,13 +551,16 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 										className="max-sm:hidden"
 										aria-label={t`View`}
 										value={view}
-										onValueChange={(next) => setView(next as "grid" | "list")}
+										onValueChange={(next) => setView(next as DocumentsView)}
 									>
 										<SegmentedControlItem value="grid" aria-label={t`Grid`} className="px-2.5">
 											<Icon name="squares-four" />
 										</SegmentedControlItem>
 										<SegmentedControlItem value="list" aria-label={t`List`} className="px-2.5">
 											<Icon name="list" />
+										</SegmentedControlItem>
+										<SegmentedControlItem value="split" aria-label={t`Split`} className="px-2.5">
+											<Icon name="square-split-horizontal" />
 										</SegmentedControlItem>
 									</SegmentedControl>
 								</>
@@ -639,6 +688,25 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 							}
 						/>
 					)
+				) : view === "split" ? (
+					<DocumentsSplit
+						accountId={accountId}
+						documents={shown}
+						current={rowsCurrent}
+						filterKey={filterKey}
+						offset={displayedOffset}
+						total={displayed?.total ?? 0}
+						onOffsetChange={changePage}
+						filtered={filtered}
+						onClearFilters={clearFilters}
+						containerRef={resultsRef}
+						onTags={(document) => {
+							if (rowsCurrent) setTagsFor([document]);
+						}}
+						onLink={(document) => {
+							if (rowsCurrent) setLinkFor(document);
+						}}
+					/>
 				) : view === "list" ? (
 					<DataTable
 						ref={resultsRef}
@@ -743,28 +811,11 @@ export function DocumentsPage({ search, onSearchChange }: DocumentsPageProps) {
 	);
 }
 
-const VIEW_KEY = "documents-view";
+// The desktop navigation rail's width, as the app shell draws it.
+const RAIL_WIDTH = 64;
 // Longest stagger (150ms) plus the D2 entrance (200ms), with room to spare: then the intro classes come off.
 const INTRO_MS = 400;
 const GRID_CLASS = "mt-5 grid grid-cols-2 gap-x-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] sm:gap-x-6";
-
-// The last view picked on this device; storage can be unavailable, and then it's the grid.
-function readStoredView(): "grid" | "list" | null {
-	try {
-		const stored = window.localStorage.getItem(VIEW_KEY);
-		return stored === "list" || stored === "grid" ? stored : null;
-	} catch {
-		return null;
-	}
-}
-
-function storeView(view: "grid" | "list") {
-	try {
-		window.localStorage.setItem(VIEW_KEY, view);
-	} catch {
-		// A convenience only.
-	}
-}
 
 type FirstRunProps = {
 	onFile: (file: File) => void;
@@ -1047,8 +1098,8 @@ function DocumentsSelectionBar({ selection, total, onSelectAll, onClear, onTags 
 }
 
 /** The library's shape while it loads: rows or cards at their final size. */
-function LibrarySkeleton({ view }: { view: "grid" | "list" }) {
-	if (view === "list") {
+function LibrarySkeleton({ view }: { view: DocumentsView }) {
+	if (view !== "grid") {
 		// E3 tile 02: 56px rows, a thumb, two text bars and a trailing bar.
 		return (
 			<div className="mt-3 grid" aria-busy="true">
