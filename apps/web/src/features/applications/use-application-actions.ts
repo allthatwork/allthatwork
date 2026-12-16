@@ -12,7 +12,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { stageBaselinesFor } from "@reactive-resume/schema/applications/stage-baselines";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { getCategoryLane, getLaneLabel, laneMoveInput } from "./lanes";
+import { getCategoryLane, getLaneLabel, laneMoveInput, WAITING_ENTRY } from "./lanes";
 import { applicationDetailQueryKey, applicationsListQueryKey } from "./queries";
 import { applicationLanesQueryKey, useApplicationLanes } from "./use-application-lanes";
 import { withUndo } from "@/features/career/shared";
@@ -112,7 +112,7 @@ export function useMoveWithUndo() {
 			row.status === status && (row.closedReason ?? null) === reason && (mode !== "lanes" || row.laneId === lane.id);
 		// The stage change the server will add, until the list reloads with the saved one.
 		const at = new Date();
-		const entryId = `waiting-${crypto.randomUUID()}`;
+		const entryId = `${WAITING_ENTRY}${crypto.randomUUID()}`;
 
 		void queryClient.cancelQueries({ queryKey: listKey });
 		const before = new Map<string, Stage>();

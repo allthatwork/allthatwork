@@ -2,7 +2,7 @@
 import type { ApplicationSummary } from "../types";
 import type { DragEndEvent } from "@dnd-kit/core";
 import type { ComponentProps, ReactNode } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
 	bulkUpdate: vi.fn(),
 	toast: vi.fn(),
 	onDragEnd: undefined as ((event: DragEndEvent) => void) | undefined,
+	failPrepare: false,
 }));
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string, mutation = vi.fn()) => ({
@@ -23,10 +24,10 @@ vi.mock("@/libs/orpc/client", () => {
 	});
 	return {
 		client: { applications: { bulkUpdate: api.bulkUpdate } },
-		prepareRpc: async (procedure: (input: unknown) => Promise<unknown>, input: unknown) => ({
-			send: () => procedure(input),
-			cancel: () => {},
-		}),
+		prepareRpc: async (procedure: (input: unknown) => Promise<unknown>, input: unknown) => {
+			if (api.failPrepare) throw new Error("offline");
+			return { send: () => procedure(input), cancel: () => {} };
+		},
 		orpc: {
 			applications: {
 				key: () => ["applications"],
@@ -63,6 +64,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
 }));
 
+import { APPLICATION_STATUSES } from "@reactive-resume/schema/applications/data";
 import { DEFAULT_APPLICATION_SORT, OPEN_STAGES } from "@reactive-resume/schema/applications/filters";
 import { applicationDetailQueryKey, applicationsListQueryKey } from "../queries";
 import { ApplicationActionsMenu } from "./application-actions-menu";
@@ -124,6 +126,7 @@ async function expectTakenBack(toast: Toast) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	api.failPrepare = false;
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	api.bulkUpdate.mockResolvedValue({ updated: 1, stages: [] });
 	client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -174,4 +177,31 @@ it("takes a card menu's Move to Applied back on Undo without sending anything", 
 	fireEvent.click(await screen.findByRole("menuitem", { name: "Applied" }));
 
 	await expectTakenBack(await undoToast("Moved to Applied"));
+});
+
+it.each([
+	["dragged", "applied"],
+	["closed from the drop's dialog", "closed"],
+])("puts a Board card %s back in its column when its move can't be prepared", async (_how, target) => {
+	api.failPrepare = true;
+	mount(
+		<ApplicationBoard
+			applications={[job]}
+			stages={APPLICATION_STATUSES}
+			sort={DEFAULT_APPLICATION_SORT}
+			onColumnWidthChange={vi.fn()}
+			onOpen={vi.fn()}
+		/>,
+	);
+	act(() => api.onDragEnd?.({ active: { id: job.id }, over: { id: target } } as unknown as DragEndEvent));
+	if (target === "closed") {
+		const dialog = await screen.findByRole("dialog", { name: "Mark as closed" });
+		fireEvent.click(within(dialog).getByRole("button", { name: "I withdrew" }));
+	}
+
+	await waitFor(() => expect(screen.getByRole("region", { name: "Saved" }).textContent).toContain("Harbor"));
+	expect(screen.getByRole("region", { name: target === "closed" ? "Closed" : "Applied" }).textContent).not.toContain(
+		"Harbor",
+	);
+	expect(api.bulkUpdate).not.toHaveBeenCalled();
 });

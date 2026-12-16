@@ -71,6 +71,7 @@ vi.mock("./queries", () => ({
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: mocks.toast, close: mocks.close } }));
 
 import { getNextStep } from "@reactive-resume/schema/applications/next-step";
+import { isWaitingEntry } from "./lanes";
 import { describeNextStep } from "./next-step";
 import {
 	listedApplication,
@@ -810,6 +811,15 @@ describe("a single move waits on its Undo toast", () => {
 			expect(nextStep(row)).toBe("Applied today");
 		}
 		expect(mocks.bulkUpdate).not.toHaveBeenCalled();
+	});
+
+	it("marks the waiting stage change as waiting, so the timeline offers no edit on it, and only that one", async () => {
+		const { client, result } = setupJob();
+		result.current.moveTo(job, lane("applied"));
+		await undoNotice("Moved to Applied");
+		for (const row of [listed(client), detail(client)])
+			expect(row?.activity.map(isWaitingEntry)).toEqual([true, false]);
+		expect(isWaitingEntry(job.activity[0] ?? { id: "" })).toBe(false);
 	});
 
 	it("Undo puts the job back at Saved with no stage change and its old applied date, and sends nothing", async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { Application } from "../../types";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -63,4 +63,30 @@ it("does not repeat a localized reply label and keeps a custom note's canonical 
 	expect(screen.getByText("Réponse donnée", { exact: true })).toBeVisible();
 	expect(screen.getByText("Réponse donnée · Custom note", { exact: true })).toBeVisible();
 	expect(screen.getByText("Followed up · Legacy note", { exact: true })).toBeVisible();
+});
+
+it("offers no options on a move still waiting on its Undo, and keeps them on saved entries", () => {
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+	const application = {
+		id: "app",
+		status: "applied",
+		laneId: null,
+		activity: [
+			// As useMoveWithUndo shows a waiting move: its stage change has no saved id yet.
+			{ id: "waiting-0f1e", type: "stage", stage: "applied", at: new Date() },
+			{ id: "saved-entry", type: "stage", stage: "saved", at: new Date(Date.now() - 86_400_000) },
+		],
+	} as Application;
+	render(
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={new QueryClient()}>
+				<Activity application={application} onOpenInterview={() => {}} />
+			</QueryClientProvider>
+		</I18nProvider>,
+	);
+	const [waiting, saved] = screen.getAllByRole("listitem");
+	if (!waiting || !saved) throw new Error("Timeline entries missing");
+	expect(waiting.textContent).toContain("Moved to Applied");
+	expect(within(waiting).queryByRole("button", { name: "Options for this entry" })).toBeNull();
+	expect(within(saved).getByRole("button", { name: "Options for this entry" })).toBeTruthy();
 });

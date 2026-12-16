@@ -29,7 +29,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { cn } from "@reactive-resume/utils/style";
 import { showInterviewCancellation } from "../../calendar";
 import { interviewKindOf, interviewTypeLabel } from "../../interviews";
-import { getCategoryLane, getLaneLabel, isCurrentLaneEvent } from "../../lanes";
+import { getCategoryLane, getLaneLabel, isCurrentLaneEvent, isWaitingEntry } from "../../lanes";
 import { timelineDay, timelineZone } from "../../timeline-date";
 import { useInvalidateApplications } from "../../use-application-actions";
 import { useApplicationLanes } from "../../use-application-lanes";
@@ -246,92 +246,95 @@ export function Activity({
 							) : (
 								<span className="min-w-0 break-words whitespace-pre-wrap">{text}</span>
 							)}
-							<DropdownMenu>
-								<DropdownMenuTrigger
-									render={
-										<Button
-											size="icon-xs"
-											variant="ghost"
-											aria-label={t`Options for this entry`}
-											className="absolute inset-e-0 top-1/2 -translate-y-1/2 bg-raised text-ink-3 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100"
-										/>
-									}
-								>
-									<Icon name="dots-three" size={16} />
-								</DropdownMenuTrigger>
-								<DropdownMenuContent align="end">
-									{entry.type === "interview" ? (
-										<DropdownMenuItem onClick={() => onOpenInterview(entry)}>
-											<Icon name="pencil-simple" />
-											<Trans>Edit interview…</Trans>
-										</DropdownMenuItem>
-									) : (
-										<>
-											{entry.type === "note" && (
+							{/* A move still waiting on its Undo has no saved entry to edit or delete yet. */}
+							{!isWaitingEntry(entry) && (
+								<DropdownMenu>
+									<DropdownMenuTrigger
+										render={
+											<Button
+												size="icon-xs"
+												variant="ghost"
+												aria-label={t`Options for this entry`}
+												className="absolute inset-e-0 top-1/2 -translate-y-1/2 bg-raised text-ink-3 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[popup-open]:opacity-100"
+											/>
+										}
+									>
+										<Icon name="dots-three" size={16} />
+									</DropdownMenuTrigger>
+									<DropdownMenuContent align="end">
+										{entry.type === "interview" ? (
+											<DropdownMenuItem onClick={() => onOpenInterview(entry)}>
+												<Icon name="pencil-simple" />
+												<Trans>Edit interview…</Trans>
+											</DropdownMenuItem>
+										) : (
+											<>
+												{entry.type === "note" && (
+													<DropdownMenuItem
+														onClick={() =>
+															setEditing({
+																entry,
+																field: "note",
+																date: dateInputValue(entry),
+																text: entry.text,
+															})
+														}
+													>
+														<Icon name="pencil-simple" />
+														<Trans>Edit note…</Trans>
+													</DropdownMenuItem>
+												)}
 												<DropdownMenuItem
 													onClick={() =>
 														setEditing({
 															entry,
-															field: "note",
-															date: dateInputValue(entry),
-															text: entry.text,
+															field: "date",
+															date: entry.type === "stage" && entry.dateUnknown ? "" : dateInputValue(entry),
+															text: entry.type === "note" ? entry.text : "",
 														})
 													}
 												>
-													<Icon name="pencil-simple" />
-													<Trans>Edit note…</Trans>
+													<Icon name="calendar-blank" />
+													<Trans>Edit date…</Trans>
 												</DropdownMenuItem>
-											)}
-											<DropdownMenuItem
-												onClick={() =>
-													setEditing({
-														entry,
-														field: "date",
-														date: entry.type === "stage" && entry.dateUnknown ? "" : dateInputValue(entry),
-														text: entry.type === "note" ? entry.text : "",
-													})
-												}
-											>
-												<Icon name="calendar-blank" />
-												<Trans>Edit date…</Trans>
-											</DropdownMenuItem>
-										</>
-									)}
-									<DropdownMenuSeparator />
-									<DropdownMenuItem
-										variant="destructive"
-										disabled={entry.id === anchorId}
-										onClick={async () => {
-											// An interview is named, and leaving the calendar too.
-											const interview = entry.type === "interview" ? entry : null;
-											const kind = interview ? interviewTypeLabel(interview.kind) : "";
-											const date = interview ? day(new Date(interview.at)) : "";
-											const generation = getAccountGeneration();
-											const confirmed = await confirm(
-												interview ? t`Delete the ${kind} interview on ${date}?` : t`Delete this entry?`,
-												{
-													description: interview
-														? t`It's removed from this application. Download a cancellation afterward to update your calendar.`
-														: t`It's removed from the timeline for good.`,
-													confirmText: interview ? t`Delete interview` : t`Delete entry`,
-												},
-											);
-											if (confirmed && generation === getAccountGeneration())
-												deleteEntry.mutate(
-													{ id: application.id, entryId: entry.id },
+											</>
+										)}
+										<DropdownMenuSeparator />
+										<DropdownMenuItem
+											variant="destructive"
+											disabled={entry.id === anchorId}
+											onClick={async () => {
+												// An interview is named, and leaving the calendar too.
+												const interview = entry.type === "interview" ? entry : null;
+												const kind = interview ? interviewTypeLabel(interview.kind) : "";
+												const date = interview ? day(new Date(interview.at)) : "";
+												const generation = getAccountGeneration();
+												const confirmed = await confirm(
+													interview ? t`Delete the ${kind} interview on ${date}?` : t`Delete this entry?`,
 													{
-														onSuccess: () => {
-															if (interview) showInterviewCancellation(application, interview, generation);
-														},
+														description: interview
+															? t`It's removed from this application. Download a cancellation afterward to update your calendar.`
+															: t`It's removed from the timeline for good.`,
+														confirmText: interview ? t`Delete interview` : t`Delete entry`,
 													},
 												);
-										}}
-									>
-										<Icon name="trash" />
-										<Trans>Delete…</Trans>
-									</DropdownMenuItem>
-								</DropdownMenuContent>
-							</DropdownMenu>
+												if (confirmed && generation === getAccountGeneration())
+													deleteEntry.mutate(
+														{ id: application.id, entryId: entry.id },
+														{
+															onSuccess: () => {
+																if (interview) showInterviewCancellation(application, interview, generation);
+															},
+														},
+													);
+											}}
+										>
+											<Icon name="trash" />
+											<Trans>Delete…</Trans>
+										</DropdownMenuItem>
+									</DropdownMenuContent>
+								</DropdownMenu>
+							)}
 						</li>
 					);
 				})}

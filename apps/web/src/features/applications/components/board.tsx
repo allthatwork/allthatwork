@@ -209,7 +209,7 @@ export function ApplicationBoard({
 								onClick={() => {
 									if (!closing) return;
 									setPendingMove({ id: closing.id, from: closing.status, to: "closed" });
-									close(closing, reason);
+									close(closing, reason, { onFailed: () => setPendingMove(null) });
 									setClosing(null);
 								}}
 							>
