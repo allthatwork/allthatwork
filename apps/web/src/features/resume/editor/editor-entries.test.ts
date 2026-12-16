@@ -3,7 +3,9 @@ import { join, relative } from "node:path";
 import { expect, it } from "vite-plus/test";
 
 // The editors' back link returns to a job only when the address names it (`applicationId`), so every way into an
-// editor has to decide: pass the job (or keep the address it came from), or be listed here with why it never does.
+// editor has to decide: pass the job (or keep the address it came from), or say why it never does, in this list for
+// a whole file or in a "Never from a job: <why>" comment just above its `to`. The address's job is also the one the
+// assistant and Check work for, so a link passes it only for a document that job owns or was just made for.
 // Each `to` of an editor route in the web app is read up to the end of its call or tag.
 const root = join(import.meta.dirname, "../../..");
 
@@ -57,6 +59,8 @@ const entries = sources(root).flatMap((path) => {
 	return [...source.matchAll(/\bto(=|: )"\/builder\/[^"]*"/g)].map((match) => ({
 		file,
 		entry: entryAt(source, match.index, match[1] === "="),
+		// The line just above the `to`.
+		above: source.slice(0, match.index).split("\n").slice(-2, -1)[0] ?? "",
 	}));
 });
 
@@ -64,7 +68,7 @@ it("finds the editors' entry points", () => {
 	expect(entries.length).toBeGreaterThan(40);
 });
 
-it.each(entries.filter(({ file }) => !(file in neverFromJob)))(
+it.each(entries.filter(({ file, above }) => !(file in neverFromJob) && !/Never from a job: \S/.test(above)))(
 	"opens an editor from $file with the job in the address",
 	({ file, entry }) => {
 		expect(entry, `${file}: ${entry}`).toMatch(carries);

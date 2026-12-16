@@ -177,3 +177,23 @@ it("opens a copy made from a job with that job in the address, so the editor's b
 		),
 	);
 });
+
+it("opens a copy made for another job than the one the dialog came from without a job in the address", async () => {
+	api.documents = [resume("master", "Morgan Chen — master", "2026-10-30T09:00:00Z", null)];
+	api.applications = [
+		{ id: "job-1", company: "Fieldnote", role: "VP of Engineering", status: "saved" },
+		{ id: "job-2", company: "Parcel", role: "Head of Engineering", status: "saved" },
+	];
+	api.copyForJob.mockReset().mockResolvedValue("copy-4");
+	api.navigate.mockClear();
+	mount({ step: "copy", applicationId: "job-1" });
+
+	expect(await screen.findByRole("radio", { name: "Fieldnote · VP of Engineering" })).toBeChecked();
+	fireEvent.click(screen.getByRole("radio", { name: "Parcel · Head of Engineering" }));
+	await waitFor(() => expect(screen.getByRole("button", { name: "Create and open" })).toBeEnabled());
+	fireEvent.click(screen.getByRole("button", { name: "Create and open" }));
+	await waitFor(() => expect(api.copyForJob).toHaveBeenCalled());
+	expect(api.copyForJob.mock.calls[0]?.[0]).toMatchObject({ applicationId: "job-2" });
+	await waitFor(() => expect(api.navigate).toHaveBeenCalled());
+	expect(api.navigate.mock.calls[0]?.[0].search).not.toHaveProperty("applicationId");
+});

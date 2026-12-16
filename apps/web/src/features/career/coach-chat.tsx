@@ -1063,9 +1063,10 @@ function AddToResume({ text, applicationId, company, iconOnly }: AddToResumeProp
 	const ask = t`Add this to my resume where it fits. Propose the edits for me to review:\n\n${text}`.slice(0, 2000);
 	const open = (resumeId: string) => {
 		handToAssistant(userId, resumeId, ask);
-		// From a job's workspace the editor opens with the job, so its back link returns there (it checks the job owns
-		// the resume the person picked).
-		void navigate({ to: "/builder/$resumeId", params: { resumeId }, search: applicationId ? { applicationId } : {} });
+		// One of this job's copies opens with the job, so its back link returns there. Any other resume opens without it:
+		// the editor's assistant and Check would otherwise work for this job on a resume it doesn't own.
+		const own = applicationId && forJob.some((resume) => resume.id === resumeId);
+		void navigate({ to: "/builder/$resumeId", params: { resumeId }, search: own ? { applicationId } : {} });
 	};
 	const item = (resume: (typeof resumes)[number]) => (
 		<DropdownMenuItem key={resume.id} onClick={() => open(resume.id)}>

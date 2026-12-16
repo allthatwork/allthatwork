@@ -48,7 +48,8 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 	const [creating, setCreating] = useState(false);
 	const { mutateAsync: createResume } = useMutation(orpc.resume.create.mutationOptions());
 	const { mutateAsync: createLetter } = useMutation(orpc.coverLetters.create.mutationOptions());
-	// Opened from a job, the editor's back link returns to that job (it checks the job owns the document).
+	// Opened from a job, a document made for that job opens with it, so the editor's back link returns there. One made
+	// for another job (chosen in the dialog) opens without it: the address's job is the one its assistant and Check use.
 	const fromJob = applicationId ? { applicationId } : {};
 
 	const created = async (id: string, type: "resume" | "letter", forJob = applicationId) => {
@@ -133,7 +134,11 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 				};
 				const letter = await createLetter(input);
 				await created(letter.id, "letter", forJob);
-				void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId: letter.id }, search: fromJob });
+				void navigate({
+					to: "/builder/letter/$coverLetterId",
+					params: { coverLetterId: letter.id },
+					search: forJob === applicationId ? fromJob : {},
+				});
 			}),
 	};
 }

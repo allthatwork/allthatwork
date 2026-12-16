@@ -62,3 +62,13 @@ it("opens a document created anywhere else without a job in the address", async 
 		search: {},
 	});
 });
+
+it("opens a letter made for another job than the one it was started from without a job in the address", async () => {
+	const fromJob = start("job-1");
+	await act(() => fromJob.newLetter(null, null, { applicationId: "job-2" }));
+	expect(navigate).toHaveBeenLastCalledWith({
+		to: "/builder/letter/$coverLetterId",
+		params: { coverLetterId: "letter-1" },
+		search: {},
+	});
+});

@@ -17,6 +17,7 @@ import { anchoredScroll, wheelZoom, type ZoomAnchor } from "./zoom-wheel";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { DOCUMENT_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { usePreviewPausedStore } from "@/features/resume/builder/draft";
+import { owningJob } from "@/features/resume/editor/owning-job";
 
 // The editor chrome resumes and letters share: the back link and drawer controls in the bar, the canvas width
 // and the zoom bar.
@@ -265,13 +266,11 @@ export function BackLink() {
 	const params = useParams({ strict: false });
 	const search = useSearch({ strict: false });
 	const { data: applications } = useQuery(applicationsListQueryOptions());
-	const application = search.applicationId
-		? applications?.find(
-				(item) =>
-					item.id === search.applicationId &&
-					(params.resumeId ? item.resumeId === params.resumeId : item.coverLetterId === params.coverLetterId),
-			)
-		: undefined;
+	const application = owningJob(
+		applications,
+		search.applicationId,
+		params.resumeId ? { resumeId: params.resumeId } : { coverLetterId: params.coverLetterId ?? "" },
+	);
 	const label = application ? t`Back to ${application.company}` : t`Back to documents`;
 
 	return (

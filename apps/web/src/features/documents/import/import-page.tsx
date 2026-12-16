@@ -64,9 +64,9 @@ export function ImportPage({ applicationId }: ImportPageProps) {
 		locale,
 		openLetter: (coverLetterId) =>
 			void navigate({
+				// Never from a job: a letter imported from a file is linked to no job.
 				to: "/builder/letter/$coverLetterId",
 				params: { coverLetterId },
-				search: applicationId ? { applicationId } : {},
 			}),
 	});
 	const { startBlank, creating } = useStartDocument(applicationId, locale);

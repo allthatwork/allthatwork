@@ -578,7 +578,7 @@ it("shimmers each working phrase on its own, never through a shimmering parent t
 	}
 });
 
-it("opens Add to resume's editor with the job from a job's workspace, so its back link returns there", async () => {
+it("opens one of the job's copies from its Coach with the job, and any other resume without it", async () => {
 	mocks.documents = [
 		{ id: "copy-1", type: "resume", name: "Harbor copy", isLocked: false, application: { id: "job-1" } },
 		{ id: "base", type: "resume", name: "Base resume", isLocked: false, application: null },
@@ -591,6 +591,14 @@ it("opens Add to resume's editor with the job from a job's workspace, so its bac
 		params: { resumeId: "copy-1" },
 		search: { applicationId: "job-1" },
 	});
+
+	// A resume the job doesn't own opens without it: its assistant and Check would otherwise work for this job.
+	cleanup();
+	mocks.navigate.mockClear();
+	mount([textMessage("Led the migration to Postgres.")], "job-1");
+	fireEvent.click(await screen.findByRole("button", { name: "Add to resume" }));
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Base resume" }));
+	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/builder/$resumeId", params: { resumeId: "base" }, search: {} });
 
 	// The Coach in Career has no job, so the editor returns to Documents.
 	cleanup();
