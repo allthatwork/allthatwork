@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
 	link: vi.fn(),
 	navigate: vi.fn(),
 	save: vi.fn(),
+	search: {} as { applicationId?: string },
 }));
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
@@ -38,7 +39,7 @@ vi.mock("@/libs/orpc/client", () => ({
 		},
 	},
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => api.navigate, useSearch: () => ({}) }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => api.navigate, useSearch: () => api.search }));
 vi.mock("@/features/resume/builder/draft", () => ({
 	useCurrentBuilderResumeSelector: (select: (resume: { id: string; applicationId: null }) => unknown) =>
 		select({ id: "base-resume", applicationId: null }),
@@ -62,7 +63,10 @@ vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () 
 import { useEditorStore } from "../store";
 import { JobMatchTab, useJobMatch } from "./job-match";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	api.search = {};
+});
 
 function Match() {
 	return <JobMatchTab match={useJobMatch(defaultResumeData)} data={defaultResumeData} />;
@@ -159,6 +163,29 @@ it("picking a saved job for a base resume asks whether to copy or link, and copi
 		}),
 	);
 	expect(api.link).not.toHaveBeenCalled();
+});
+
+it("opens a copy made for the job the editor was opened from with that job, so Back still returns to it", async () => {
+	useEditorStore.setState({ pastedPosting: "" });
+	api.search = { applicationId: "job-northwind" };
+	api.applications = [{ id: "job-northwind", company: "Northwind Labs", role: "Director", status: "saved" }];
+	api.save.mockResolvedValue(true);
+	api.copyForJob.mockReset().mockResolvedValue("copy-northwind");
+	api.navigate.mockReset();
+	mount();
+
+	const picker = await screen.findByRole("combobox", { name: "Link an application" });
+	await waitFor(() => expect(screen.getByRole("option", { name: "Northwind Labs · Director" })).toBeTruthy());
+	fireEvent.change(picker, { target: { value: "job-northwind" } });
+	fireEvent.click(screen.getByRole("button", { name: "Make a copy for this job" }));
+
+	await waitFor(() =>
+		expect(api.navigate).toHaveBeenCalledWith({
+			to: "/builder/$resumeId",
+			params: { resumeId: "copy-northwind" },
+			search: { mode: "check", applicationId: "job-northwind" },
+		}),
+	);
 });
 
 it("retries a lost save after Check is opened again with the same request, so the job and copy are saved once", async () => {
