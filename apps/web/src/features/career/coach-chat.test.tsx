@@ -8,6 +8,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 
 const mocks = vi.hoisted(() => ({
+	navigate: vi.fn(),
+	documents: [] as unknown[],
 	send: vi.fn(),
 	resume: vi.fn(),
 	stop: vi.fn(),
@@ -22,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({
 	Link: () => null,
 	createLink: (component: unknown) => component,
-	useNavigate: () => vi.fn(),
+	useNavigate: () => mocks.navigate,
 	useRouteContext: () => ({ session: { user: { id: "test-user", timezone: "UTC" } } }),
 }));
 vi.mock("@/libs/orpc/client", () => ({
@@ -57,7 +59,7 @@ vi.mock("@/libs/orpc/client", () => ({
 				},
 			},
 		},
-		documents: { list: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) } },
+		documents: { list: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => mocks.documents }) } },
 		career: {
 			facts: { key: () => ["facts"] },
 			stories: { key: () => ["stories"] },
@@ -172,6 +174,7 @@ function mount(
 beforeEach(() => {
 	setAccountScope("coach-account");
 	vi.clearAllMocks();
+	mocks.documents = [];
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	mocks.send.mockImplementation(async () => reply());
 });
@@ -573,4 +576,27 @@ it("shimmers each working phrase on its own, never through a shimmering parent t
 		expect(phrase?.classList.contains("shimmer")).toBe(true);
 		expect(phrase?.parentElement?.closest(".shimmer, [data-slot='trace-title']")).toBeNull();
 	}
+});
+
+it("opens Add to resume's editor with the job from a job's workspace, so its back link returns there", async () => {
+	mocks.documents = [
+		{ id: "copy-1", type: "resume", name: "Harbor copy", isLocked: false, application: { id: "job-1" } },
+		{ id: "base", type: "resume", name: "Base resume", isLocked: false, application: null },
+	];
+	mount([textMessage("Led the migration to Postgres.")], "job-1");
+	fireEvent.click(await screen.findByRole("button", { name: "Add to resume" }));
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Harbor copy" }));
+	expect(mocks.navigate).toHaveBeenCalledWith({
+		to: "/builder/$resumeId",
+		params: { resumeId: "copy-1" },
+		search: { applicationId: "job-1" },
+	});
+
+	// The Coach in Career has no job, so the editor returns to Documents.
+	cleanup();
+	mocks.navigate.mockClear();
+	mount([textMessage("Led the migration to Postgres.")]);
+	fireEvent.click(await screen.findByRole("button", { name: "Add to resume" }));
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Base resume" }));
+	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/builder/$resumeId", params: { resumeId: "base" }, search: {} });
 });

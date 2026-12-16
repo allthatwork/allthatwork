@@ -425,6 +425,8 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 
 /** "Working on a copy", with the resume it came from one link away. */
 function CopyLine({ original, company }: { original: string; company: string | undefined }) {
+	// Opened from a job, the original opens with it too; the back link returns there only if the job owns it.
+	const { applicationId } = useSearch({ strict: false });
 	// Usually cached: the builder had it open just before the copy.
 	const { data } = useQuery(orpc.resume.getById.queryOptions({ input: { id: original } }));
 	const name = data?.name;
@@ -446,6 +448,7 @@ function CopyLine({ original, company }: { original: string; company: string | u
 			<Link
 				to="/builder/$resumeId"
 				params={{ resumeId: original }}
+				search={applicationId ? { applicationId } : {}}
 				className="font-medium text-accent-text hover:underline"
 			>
 				<Trans>Open original</Trans>
@@ -641,6 +644,9 @@ type PastConversationsProps = {
 function PastConversations({ threads, document, currentId, onOpen, onNew }: PastConversationsProps) {
 	const { i18n } = useLingui();
 	const navigate = useNavigate();
+	// Opened from a job, another document's conversation opens with the job too (the back link checks ownership).
+	const { applicationId } = useSearch({ strict: false });
+	const fromJob = applicationId ? { applicationId } : {};
 	const queryClient = useQueryClient();
 	const confirm = useConfirm();
 	const mine = threads.filter((thread) => belongsTo(thread, document));
@@ -658,13 +664,13 @@ function PastConversations({ threads, document, currentId, onOpen, onNew }: Past
 			void navigate({
 				to: "/builder/letter/$coverLetterId",
 				params: { coverLetterId: thread.coverLetterId },
-				search: { assistant: thread.id },
+				search: { assistant: thread.id, ...fromJob },
 			});
 		else if (thread.workingResumeId)
 			void navigate({
 				to: "/builder/$resumeId",
 				params: { resumeId: thread.workingResumeId },
-				search: { assistant: thread.id },
+				search: { assistant: thread.id, ...fromJob },
 			});
 	};
 

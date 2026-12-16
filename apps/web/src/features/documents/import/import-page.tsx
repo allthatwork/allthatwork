@@ -62,7 +62,12 @@ export function ImportPage({ applicationId }: ImportPageProps) {
 		initialFile: handedOver,
 		applicationId,
 		locale,
-		openLetter: (coverLetterId) => void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId } }),
+		openLetter: (coverLetterId) =>
+			void navigate({
+				to: "/builder/letter/$coverLetterId",
+				params: { coverLetterId },
+				search: applicationId ? { applicationId } : {},
+			}),
 	});
 	const { startBlank, creating } = useStartDocument(applicationId, locale);
 	const noAi = !providerState.isUnavailable && !providerState.hasUsableProvider;

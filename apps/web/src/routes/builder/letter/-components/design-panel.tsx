@@ -5,7 +5,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { produce } from "immer";
 import { useEffect, useId, useMemo, useState } from "react";
 import { templateLayouts, templateSchema } from "@reactive-resume/schema/templates";
@@ -69,6 +69,8 @@ type DesignView = "design" | "template" | "typography" | "color" | "page" | "lan
  */
 export function LetterDesignPanel() {
 	const letter = useLetterEditorStore((state) => state.letter);
+	// A letter opened from a job hands the job on to its resume, so that editor's back link can return there too.
+	const { applicationId } = useSearch({ strict: false });
 	const designSource = useLetterDesignSource();
 	const [view, setView] = useState<DesignView>("design");
 	const { data: resumes } = useQuery(orpc.resume.list.queryOptions({ input: {} }));
@@ -260,7 +262,7 @@ export function LetterDesignPanel() {
 					<Link
 						to="/builder/$resumeId"
 						params={{ resumeId: letter.sourceResumeId }}
-						search={{ mode: "design" }}
+						search={{ mode: "design", ...(applicationId ? { applicationId } : {}) }}
 						className={buttonVariants({ variant: "secondary", size: "sm" })}
 					>
 						<Icon name="palette" />
