@@ -2205,6 +2205,10 @@ msgid "{skipped, plural, one {# row had no company or role and was skipped.} oth
 msgstr "{skipped, plural, one {# rând nu avea companie sau rol și a fost omis.} few {# rânduri nu aveau companie sau rol și au fost omise.} other {# de rânduri nu aveau companie sau rol și au fost omise.}}"
 
 #: src/routes/builder/letter/-components/write-panel.tsx
+msgid "{stage} · letter not sent"
+msgstr ""
+
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{stage} · letter sent {sentOn}"
 msgstr "{stage} · scrisoare trimisă {sentOn}"
 
@@ -4194,6 +4198,7 @@ msgstr ""
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/profile.tsx
 #: src/features/settings/root.tsx
+#: src/routes/dashboard/settings/profile.tsx
 #: src/routes/dashboard/settings/route.tsx
 msgid "Application profile"
 msgstr "Profil de candidatură"
@@ -8909,6 +8914,7 @@ msgstr "Ordine"
 #: src/features/directory/page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/directory/index.tsx
 msgid "Directory"
 msgstr "Agendă"
 
@@ -18188,7 +18194,6 @@ msgstr "Nivel de competență"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/homepage/check.tsx
 #: src/features/homepage/sheet.tsx
-#: src/routes/dashboard/settings/profile.tsx
 msgid "Profile"
 msgstr "Profil"
 

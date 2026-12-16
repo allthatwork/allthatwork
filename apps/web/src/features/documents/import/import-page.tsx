@@ -62,7 +62,12 @@ export function ImportPage({ applicationId }: ImportPageProps) {
 		initialFile: handedOver,
 		applicationId,
 		locale,
-		openLetter: (coverLetterId) => void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId } }),
+		openLetter: (coverLetterId) =>
+			void navigate({
+				// Never from a job: a letter imported from a file is linked to no job.
+				to: "/builder/letter/$coverLetterId",
+				params: { coverLetterId },
+			}),
 	});
 	const { startBlank, creating } = useStartDocument(applicationId, locale);
 	const noAi = !providerState.isUnavailable && !providerState.hasUsableProvider;
@@ -176,7 +181,8 @@ export function ImportPage({ applicationId }: ImportPageProps) {
 								void navigate({
 									to: "/builder/$resumeId",
 									params: { resumeId },
-									search: { imported: step.file.name },
+									// Imported for a job, it opens with the job, so the editor's back link returns there.
+									search: { imported: step.file.name, ...(applicationId ? { applicationId } : {}) },
 								})
 							}
 						/>

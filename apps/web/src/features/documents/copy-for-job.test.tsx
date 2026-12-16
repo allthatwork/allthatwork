@@ -66,14 +66,14 @@ const resume = (id: string, name: string, edited: string, application: { company
 	application: application ? { id: `job-${id}`, role: "Director", ...application } : null,
 });
 
-function mount() {
+function mount(data: { step: "copy"; applicationId?: string } = { step: "copy" }) {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
 				<Dialog open>
-					<NewDocumentDialog data={{ step: "copy" }} />
+					<NewDocumentDialog data={data} />
 				</Dialog>
 			</QueryClientProvider>
 		</I18nProvider>,
@@ -154,4 +154,46 @@ it("retries a lost save with the same request, so the job and its copy are saved
 	expect(api.create).not.toHaveBeenCalled();
 	const [first, retry] = api.copyForJob.mock.calls.map((call) => call[0]);
 	expect(retry).toEqual(first);
+});
+
+it("opens a copy made from a job with that job in the address, so the editor's back link returns to it", async () => {
+	api.documents = [resume("master", "Morgan Chen — master", "2026-10-30T09:00:00Z", null)];
+	api.applications = [{ id: "job-1", company: "Fieldnote", role: "VP of Engineering", status: "saved" }];
+	api.copyForJob.mockReset().mockResolvedValue("copy-3");
+	api.navigate.mockClear();
+	mount({ step: "copy", applicationId: "job-1" });
+
+	// The job loads before the copy can be made for it.
+	expect(await screen.findByRole("radio", { name: "Fieldnote · VP of Engineering" })).toBeChecked();
+	await waitFor(() => expect(screen.getByRole("button", { name: "Create and open" })).toBeEnabled());
+	fireEvent.click(screen.getByRole("button", { name: "Create and open" }));
+	await waitFor(() =>
+		expect(api.navigate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				to: "/builder/$resumeId",
+				params: { resumeId: "copy-3" },
+				search: expect.objectContaining({ applicationId: "job-1" }),
+			}),
+		),
+	);
+});
+
+it("opens a copy made for another job than the one the dialog came from without a job in the address", async () => {
+	api.documents = [resume("master", "Morgan Chen — master", "2026-10-30T09:00:00Z", null)];
+	api.applications = [
+		{ id: "job-1", company: "Fieldnote", role: "VP of Engineering", status: "saved" },
+		{ id: "job-2", company: "Parcel", role: "Head of Engineering", status: "saved" },
+	];
+	api.copyForJob.mockReset().mockResolvedValue("copy-4");
+	api.navigate.mockClear();
+	mount({ step: "copy", applicationId: "job-1" });
+
+	expect(await screen.findByRole("radio", { name: "Fieldnote · VP of Engineering" })).toBeChecked();
+	fireEvent.click(screen.getByRole("radio", { name: "Parcel · Head of Engineering" }));
+	await waitFor(() => expect(screen.getByRole("button", { name: "Create and open" })).toBeEnabled());
+	fireEvent.click(screen.getByRole("button", { name: "Create and open" }));
+	await waitFor(() => expect(api.copyForJob).toHaveBeenCalled());
+	expect(api.copyForJob.mock.calls[0]?.[0]).toMatchObject({ applicationId: "job-2" });
+	await waitFor(() => expect(api.navigate).toHaveBeenCalled());
+	expect(api.navigate.mock.calls[0]?.[0].search).not.toHaveProperty("applicationId");
 });

@@ -5,7 +5,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { produce } from "immer";
 import { useEffect, useId, useMemo, useState } from "react";
 import { templateLayouts, templateSchema } from "@reactive-resume/schema/templates";
@@ -18,11 +18,13 @@ import { Crumb, CrumbButton } from "@/components/calm/crumb";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
 import { templates } from "@/dialogs/resume/template/data";
+import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useLetterEditorStore } from "@/features/letters/store";
 import { getLocaleOptions } from "@/features/locale/locale-options";
 import { PanelBody, PanelHeader } from "@/features/resume/editor/chrome/panel";
 import { ACCENTS, matchDensity, matchMargins, rgbaToHex } from "@/features/resume/editor/design/presets";
 import { ColorGroup, DesignSourceProvider, PageGroup, TypeGroup } from "@/features/resume/editor/design/style-groups";
+import { owningJob } from "@/features/resume/editor/owning-job";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { getOrpcErrorMessage } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
@@ -69,6 +71,13 @@ type DesignView = "design" | "template" | "typography" | "color" | "page" | "lan
  */
 export function LetterDesignPanel() {
 	const letter = useLetterEditorStore((state) => state.letter);
+	// A letter opened from a job hands the job on to its resume only when the job owns that resume, so its back link
+	// returns there; otherwise the resume's assistant and Check would work for a job that isn't its own.
+	const { applicationId } = useSearch({ strict: false });
+	const { data: applications } = useQuery(applicationsListQueryOptions());
+	const resumeJob = letter?.sourceResumeId
+		? owningJob(applications, applicationId, { resumeId: letter.sourceResumeId })?.id
+		: undefined;
 	const designSource = useLetterDesignSource();
 	const [view, setView] = useState<DesignView>("design");
 	const { data: resumes } = useQuery(orpc.resume.list.queryOptions({ input: {} }));
@@ -260,7 +269,7 @@ export function LetterDesignPanel() {
 					<Link
 						to="/builder/$resumeId"
 						params={{ resumeId: letter.sourceResumeId }}
-						search={{ mode: "design" }}
+						search={{ mode: "design", ...(resumeJob ? { applicationId: resumeJob } : {}) }}
 						className={buttonVariants({ variant: "secondary", size: "sm" })}
 					>
 						<Icon name="palette" />

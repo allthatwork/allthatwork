@@ -2142,6 +2142,10 @@ msgid "{skipped, plural, one {# row had no company or role and was skipped.} oth
 msgstr "{skipped, plural, one {#টি সারিতে কোনো কোম্পানি বা পদ ছিল না, তাই বাদ দেওয়া হয়েছে।} other {#টি সারিতে কোনো কোম্পানি বা পদ ছিল না, তাই বাদ দেওয়া হয়েছে।}}"
 
 #: src/routes/builder/letter/-components/write-panel.tsx
+msgid "{stage} · letter not sent"
+msgstr ""
+
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{stage} · letter sent {sentOn}"
 msgstr "{stage} · চিঠি পাঠানো হয়েছে {sentOn}"
 
@@ -4069,6 +4073,7 @@ msgstr ""
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/profile.tsx
 #: src/features/settings/root.tsx
+#: src/routes/dashboard/settings/profile.tsx
 #: src/routes/dashboard/settings/route.tsx
 msgid "Application profile"
 msgstr "আবেদনের প্রোফাইল"
@@ -8661,6 +8666,7 @@ msgstr ""
 #: src/features/directory/page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/directory/index.tsx
 msgid "Directory"
 msgstr ""
 
@@ -17658,7 +17664,6 @@ msgstr "দক্ষতা (Proficiency)"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/homepage/check.tsx
 #: src/features/homepage/sheet.tsx
-#: src/routes/dashboard/settings/profile.tsx
 msgid "Profile"
 msgstr "প্রোফাইল"
 

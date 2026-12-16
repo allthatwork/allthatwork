@@ -21,8 +21,12 @@ export function McpSection() {
 				</Trans>
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="flex h-10 min-w-0 flex-1 items-center rounded-lg border border-control-border bg-raised px-3 font-mono text-[13px]/4 font-medium">
-					{address}
+				{/* On a phone the address has its own row above Copy and Setup guide, and ends in an ellipsis if it still doesn't fit. */}
+				<span
+					title={address}
+					className="flex h-10 min-w-0 flex-1 items-center rounded-lg border border-control-border bg-raised px-3 font-mono text-[13px]/4 font-medium max-sm:basis-full"
+				>
+					<span className="truncate">{address}</span>
 				</span>
 				<Button
 					variant="secondary"

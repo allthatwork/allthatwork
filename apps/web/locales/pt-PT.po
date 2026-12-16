@@ -2142,6 +2142,10 @@ msgid "{skipped, plural, one {# row had no company or role and was skipped.} oth
 msgstr "{skipped, plural, one {# linha não tinha empresa nem função e foi ignorada.} other {# linhas não tinham empresa nem função e foram ignoradas.}}"
 
 #: src/routes/builder/letter/-components/write-panel.tsx
+msgid "{stage} · letter not sent"
+msgstr ""
+
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{stage} · letter sent {sentOn}"
 msgstr "{stage} · carta enviada {sentOn}"
 
@@ -4069,6 +4073,7 @@ msgstr ""
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/profile.tsx
 #: src/features/settings/root.tsx
+#: src/routes/dashboard/settings/profile.tsx
 #: src/routes/dashboard/settings/route.tsx
 msgid "Application profile"
 msgstr "Perfil de candidatura"
@@ -8661,6 +8666,7 @@ msgstr ""
 #: src/features/directory/page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
+#: src/routes/dashboard/directory/index.tsx
 msgid "Directory"
 msgstr ""
 
@@ -17658,7 +17664,6 @@ msgstr "Proficiência"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/homepage/check.tsx
 #: src/features/homepage/sheet.tsx
-#: src/routes/dashboard/settings/profile.tsx
 msgid "Profile"
 msgstr "Perfil"
 

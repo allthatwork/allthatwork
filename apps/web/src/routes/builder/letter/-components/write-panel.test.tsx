@@ -40,8 +40,8 @@ vi.mock("@/features/applications/queries", () => ({
 	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => state.applications }),
 }));
 vi.mock("@/features/applications/lanes", () => ({
-	getDisplayLane: () => null,
-	getLaneLabel: () => "Saved",
+	getDisplayLane: (_lanes: unknown, application: { status: string }) => ({ id: application.status }),
+	getLaneLabel: (lane: { id: string }) => lane.id.charAt(0).toUpperCase() + lane.id.slice(1),
 }));
 vi.mock("@/features/applications/use-application-lanes", () => ({
 	useApplicationLanes: () => ({ lanes: [], mode: "stages" }),
@@ -255,4 +255,27 @@ it("dates a sent letter and its sent version on the account's day, not the devic
 	expect(await screen.findByText(/sent to Harbor Labs on Dec 7\./)).toBeTruthy();
 	expect(await screen.findByText(/Mon, Dec 7 · kept in History/)).toBeTruthy();
 	expect(document.body.textContent).not.toContain("Dec 6");
+});
+
+it("says the letter wasn't sent once the job is past Saved, and not applied yet only at Saved", async () => {
+	const job = {
+		id: "application",
+		company: "Harbor Labs",
+		role: "Platform engineer",
+		status: "applied",
+		appliedAt: new Date("2026-12-06T11:00:00Z"),
+		coverLetterId: "letter",
+		sentCoverLetterVersionId: null,
+	};
+	state.letter = { ...letter, sourceApplicationId: "application" };
+	state.applications = [job];
+	renderPanel();
+	expect(await screen.findByText("Applied · letter not sent")).toBeTruthy();
+	expect(screen.queryByText(/not applied yet/)).toBeNull();
+
+	cleanup();
+	state.applications = [{ ...job, status: "saved", appliedAt: null }];
+	renderPanel();
+	expect(await screen.findByText("Saved · not applied yet")).toBeTruthy();
+	expect(screen.queryByText(/letter not sent/)).toBeNull();
 });

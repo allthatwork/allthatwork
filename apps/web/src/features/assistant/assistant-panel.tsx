@@ -9,7 +9,7 @@ import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { measureOverflow } from "@reactive-resume/pdf/page-map";
 import { lintResumeForAts } from "@reactive-resume/resume/ats";
@@ -348,6 +348,9 @@ type ConversationLoaderProps = {
 function ConversationLoader({ threadId, document, destinationUnavailable, ...props }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	// Opened from a job, the copy opens with it too, so the editor's back link still returns there (it checks the copy
+	// belongs to that job).
+	const { applicationId } = useSearch({ strict: false });
 	const thread = useQuery({
 		...orpc.agent.threads.get.queryOptions({ input: { id: threadId } }),
 		refetchOnMount: "always",
@@ -376,7 +379,7 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 									navigate({
 										to: "/builder/$resumeId",
 										params: { resumeId: copyId },
-										search: { assistant: threadId },
+										search: { assistant: threadId, ...(applicationId ? { applicationId } : {}) },
 									}),
 							});
 							// Recorded by the copy's save once it's applied there.
@@ -384,7 +387,7 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 						},
 					}
 				: document,
-		[copyFirst, document, threadId, queryClient, navigate],
+		[copyFirst, document, threadId, queryClient, navigate, applicationId],
 	);
 
 	if (thread.error)
@@ -441,6 +444,7 @@ function CopyLine({ original, company }: { original: string; company: string | u
 				)}
 			</span>
 			<Link
+				// Never from a job: the original is the resume the copy was made from, which the job doesn't own.
 				to="/builder/$resumeId"
 				params={{ resumeId: original }}
 				className="font-medium text-accent-text hover:underline"
@@ -653,12 +657,14 @@ function PastConversations({ threads, document, currentId, onOpen, onNew }: Past
 		// Another document's conversation opens that document, with the assistant on it.
 		if (thread.coverLetterId)
 			void navigate({
+				// Never from a job: another document's conversation, which this job may not own.
 				to: "/builder/letter/$coverLetterId",
 				params: { coverLetterId: thread.coverLetterId },
 				search: { assistant: thread.id },
 			});
 		else if (thread.workingResumeId)
 			void navigate({
+				// Never from a job: another document's conversation, which this job may not own.
 				to: "/builder/$resumeId",
 				params: { resumeId: thread.workingResumeId },
 				search: { assistant: thread.id },

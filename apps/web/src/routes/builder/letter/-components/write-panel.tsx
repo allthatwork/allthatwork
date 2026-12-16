@@ -439,8 +439,10 @@ function ApplicationRow({ application, letter, color, stage, change }: Applicati
 						<Trans>
 							{stage} · letter sent {sentOn}
 						</Trans>
-					) : (
+					) : application.status === "saved" ? (
 						<Trans>{stage} · not applied yet</Trans>
+					) : (
+						<Trans>{stage} · letter not sent</Trans>
 					)}
 				</span>
 			</span>

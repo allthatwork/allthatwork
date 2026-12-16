@@ -19,11 +19,16 @@ type KnowledgeFrameProps = {
 	actions?: ReactNode;
 	/** The tab lists beside its details (Facts in Split): it takes the full width instead of the reading width. */
 	wide?: boolean;
+	/**
+	 * Actions too wide to share a phone's row with the title (Facts): under 640px the title keeps its width and the
+	 * actions that don't fit wrap to the row below, as the Documents header does. Without it the title shrinks to fit.
+	 */
+	wrapActions?: boolean;
 	children: ReactNode;
 };
 
 /** Knowledge (C2, C5, C6): one header under a link to Career, the tabs (with counts), then the sub-page. */
-export function KnowledgeFrame({ current, actions, wide = false, children }: KnowledgeFrameProps) {
+export function KnowledgeFrame({ current, actions, wide = false, wrapActions = false, children }: KnowledgeFrameProps) {
 	const facts = useQuery(orpc.career.facts.queryOptions({ input: { applicationId: null, all: true } }));
 	const stories = useQuery(orpc.career.stories.queryOptions({ input: { applicationId: null } }));
 	// Stories being deleted (Undo still offered) are already gone from the list: leave them out here too.
@@ -35,6 +40,9 @@ export function KnowledgeFrame({ current, actions, wide = false, children }: Kno
 		<Page>
 			<PageBody className={wide ? "max-w-none" : undefined}>
 				<PageHeader
+					// The shared header's title grows from nothing (flex-1), so it gives way to the actions; here it starts at its
+					// own width on a phone instead, and the actions wrap.
+					className={wrapActions ? "max-sm:[&_h1]:basis-auto" : undefined}
 					crumb={<CareerCrumb />}
 					title={<Trans>Knowledge</Trans>}
 					actions={

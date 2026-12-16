@@ -7,8 +7,6 @@ import { i18n } from "@lingui/core";
 const context = vi.hoisted(() => ({
 	params: {} as { resumeId?: string; coverLetterId?: string },
 	search: {} as { applicationId?: string },
-	letter: null as { id: string; sourceApplicationId: string | null } | null,
-	resume: null as { id: string; applicationId?: string | null } | null,
 	applications: [
 		{ id: "job-a", company: "Lumen", resumeId: "shared", coverLetterId: "letter-a" },
 		{ id: "job-b", company: "Orbit", resumeId: "shared", coverLetterId: "letter-b" },
@@ -34,37 +32,55 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: context.applications }) }));
 vi.mock("@/features/applications/queries", () => ({ applicationsListQueryOptions: () => ({}) }));
-vi.mock("@/features/letters/store", () => ({
-	useLetterEditorStore: (select: (state: { letter: typeof context.letter }) => unknown) =>
-		select({ letter: context.letter }),
-}));
-vi.mock("@/features/resume/builder/draft", () => ({
-	useResumeStore: (select: (state: { resume: typeof context.resume }) => unknown) => select({ resume: context.resume }),
-}));
 const { BackLink } = await import("./chrome");
 afterEach(cleanup);
 it.each([
 	{
+		case: "resume opened from its job",
 		params: { resumeId: "shared" },
 		search: { applicationId: "job-b" },
 		company: "Orbit",
 		href: "/dashboard/applications?applicationId=job-b",
 	},
 	{
+		case: "letter opened from its job's details",
 		params: { coverLetterId: "letter-a" },
-		search: {},
+		search: { applicationId: "job-a" },
 		company: "Lumen",
 		href: "/dashboard/applications?applicationId=job-a",
 	},
-	{ params: { resumeId: "shared" }, search: {}, company: null, href: "/dashboard/documents" },
-	{ params: { resumeId: "unlinked" }, search: {}, company: null, href: "/dashboard/documents" },
-])("returns document to its selected application or Documents: $href", ({ params, search, company, href }) => {
+	{
+		case: "letter linked to a job, opened from Documents",
+		params: { coverLetterId: "letter-a" },
+		search: {},
+		company: null,
+		href: "/dashboard/documents",
+	},
+	{
+		case: "letter whose address names a job that doesn't own it",
+		params: { coverLetterId: "letter-a" },
+		search: { applicationId: "job-b" },
+		company: null,
+		href: "/dashboard/documents",
+	},
+	{
+		case: "resume linked to jobs, opened from Documents",
+		params: { resumeId: "shared" },
+		search: {},
+		company: null,
+		href: "/dashboard/documents",
+	},
+	{
+		case: "unlinked resume",
+		params: { resumeId: "unlinked" },
+		search: {},
+		company: null,
+		href: "/dashboard/documents",
+	},
+])("returns a document to the job it was opened from, or Documents: $case", ({ params, search, company, href }) => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	context.params = params;
 	context.search = search;
-	// Stale draft stores from another editor must not steal navigation.
-	context.letter = { id: "stale-letter", sourceApplicationId: "job-a" };
-	context.resume = { id: "stale-resume", applicationId: "job-a" };
 	render(<BackLink />);
 	expect(screen.getByRole("link", { name: company ? `Back to ${company}` : "Back to documents" })).toHaveAttribute(
 		"href",

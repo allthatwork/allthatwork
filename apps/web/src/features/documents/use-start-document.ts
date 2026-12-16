@@ -48,6 +48,9 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 	const [creating, setCreating] = useState(false);
 	const { mutateAsync: createResume } = useMutation(orpc.resume.create.mutationOptions());
 	const { mutateAsync: createLetter } = useMutation(orpc.coverLetters.create.mutationOptions());
+	// Opened from a job, a document made for that job opens with it, so the editor's back link returns there. One made
+	// for another job (chosen in the dialog) opens without it: the address's job is the one its assistant and Check use.
+	const fromJob = applicationId ? { applicationId } : {};
 
 	const created = async (id: string, type: "resume" | "letter", forJob = applicationId) => {
 		// `create` links a new letter to its application in the same transaction; only resumes need this call.
@@ -94,7 +97,7 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 						operations: [{ op: "replace", path: "/metadata/page/format", value: pageSize }],
 					});
 				await created(resumeId, "resume");
-				void navigate({ to: "/builder/$resumeId", params: { resumeId } });
+				void navigate({ to: "/builder/$resumeId", params: { resumeId }, search: fromJob });
 			}),
 		trySample: () =>
 			start(async () => {
@@ -107,7 +110,7 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 				const resumeId = await createResume({ name, tags: [], withSampleData: true, ...(locale ? { locale } : {}) });
 				await created(resumeId, "resume");
 				toast.add({ description: t`Sample resume added. Delete it anytime.` });
-				void navigate({ to: "/builder/$resumeId", params: { resumeId } });
+				void navigate({ to: "/builder/$resumeId", params: { resumeId }, search: fromJob });
 			}),
 		newLetter: (resumeId: string | null = null, sourceLetterId: string | null = null, options: LetterOptions = {}) =>
 			start(async () => {
@@ -131,7 +134,11 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 				};
 				const letter = await createLetter(input);
 				await created(letter.id, "letter", forJob);
-				void navigate({ to: "/builder/letter/$coverLetterId", params: { coverLetterId: letter.id } });
+				void navigate({
+					to: "/builder/letter/$coverLetterId",
+					params: { coverLetterId: letter.id },
+					search: forJob === applicationId ? fromJob : {},
+				});
 			}),
 	};
 }
