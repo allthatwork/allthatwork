@@ -616,12 +616,15 @@ it("on a phone, a role that leaves the list brings the controls back before the 
 	expect(document.activeElement).toBe(row("Arcwell"));
 });
 
-it("below 880px but wider than a phone, opening a role leaves the page's scroll alone", () => {
+it("below 880px but wider than a phone, opening a role leaves the page's scroll alone, and a role leaving the list returns at once", () => {
 	mocks.width = 700;
 	const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-	mount();
+	const { update } = mount();
 	fireEvent.click(row("Bloom"));
 	expect(shownDetail()).toEqual(["Bloom"]);
 	expect(scrollTo).not.toHaveBeenCalled();
 	expect(document.activeElement?.textContent).toBe("Bloom");
+	// The page never hides its controls from 640px, so the list's place comes back in the same render, as before.
+	update({ applications: [A, C], all: [A, C] });
+	expect(document.activeElement).toBe(row("Arcwell"));
 });

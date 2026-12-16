@@ -1,0 +1,251 @@
+// @vitest-environment happy-dom
+import type { ApplicationSummary } from "@/features/applications/types";
+import type { ApplicationView } from "@reactive-resume/schema/applications/views";
+import type { ComponentType, ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createDefaultApplicationLanes } from "@reactive-resume/schema/applications/lanes";
+import {
+	DEFAULT_APPLICATION_VIEW_FILTERS,
+	DEFAULT_APPLICATION_VIEW_LAYOUT,
+} from "@reactive-resume/schema/applications/views";
+import { Route } from "./index";
+import { summary } from "@/features/applications/components/split-test-setup";
+
+const state = vi.hoisted(() => ({
+	search: {} as Record<string, unknown>,
+	width: "mobile" as "mobile" | "tablet" | "desktop",
+	data: {} as Record<string, unknown>,
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	createFileRoute: () => (options: object) => ({
+		options,
+		fullPath: "/dashboard/applications/",
+		useSearch: () => state.search,
+		useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "UTC" } } }),
+	}),
+	stripSearchParams: () => undefined,
+	useNavigate: () => () => Promise.resolve(),
+	useRouter: () => ({ state: { location: { state: {} }, resolvedLocation: undefined } }),
+	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "UTC" } } }),
+	Link: ({ children }: { children?: ReactNode }) => <a href="#link">{children}</a>,
+}));
+// Every server read answers from `state.data` by its path; writes do nothing.
+vi.mock("@/libs/orpc/client", () => {
+	const node = (path: string[]): unknown =>
+		new Proxy(() => undefined, {
+			get: (_, key: string) => {
+				if (key === "queryOptions")
+					return (options?: { input?: unknown }) => ({
+						queryKey: [...path, options?.input ?? null],
+						queryFn: async () => state.data[path.join(".")] ?? null,
+					});
+				if (key === "queryKey") return (options?: { input?: unknown }) => [...path, options?.input ?? null];
+				if (key === "key") return () => path;
+				if (key === "mutationOptions") return (options?: object) => ({ ...options, mutationFn: async () => null });
+				return node([...path, key]);
+			},
+		});
+	return { orpc: node([]) };
+});
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => state.width }));
+// The view in use comes from the tab's memory: here, "Applied".
+vi.mock("@/features/applications/use-remembered-filters", () => ({
+	useRememberedFilters: () => ({ viewId: "view-applied", viewColumns: null, setTabView: () => undefined }),
+}));
+// The page around the controls, not under test: the details, sheets and the other tabs.
+vi.mock("@/features/applications/components/application-detail-sheet", () => ({
+	DETAIL_SECTIONS: ["activity", "documents", "notes"],
+	ApplicationDetailPanel: ({ application }: { application: ApplicationSummary }) => (
+		<h2 tabIndex={-1} data-detail-heading>
+			{application.company}
+		</h2>
+	),
+	ApplicationDetailSheet: () => null,
+}));
+vi.mock("@/features/applications/components/add-application-dialog", () => ({ AddApplicationDialog: () => null }));
+vi.mock("@/features/applications/components/application-form-sheet", () => ({ ApplicationFormSheet: () => null }));
+vi.mock("@/features/applications/components/board", () => ({ ApplicationBoard: () => null }));
+vi.mock("@/features/applications/components/calendar-view", () => ({ ApplicationCalendar: () => null }));
+vi.mock("@/features/applications/components/export-applications-sheet", () => ({
+	ExportApplicationsSheet: () => null,
+}));
+vi.mock("@/features/applications/components/import-applications-sheet", () => ({
+	ImportApplicationsSheet: () => null,
+}));
+vi.mock("@/features/applications/components/insights-view", () => ({
+	ApplicationInsights: () => null,
+	InsightsSkeleton: () => null,
+}));
+vi.mock("@/features/applications/components/views/manage-views-sheet", () => ({ ManageViewsSheet: () => null }));
+vi.mock("@/features/applications/components/views/save-view-dialog", () => ({ SaveViewDialog: () => null }));
+vi.mock("@/components/layout/phone-header-actions", () => ({
+	PhoneHeaderActions: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}));
+
+const APPLIED: ApplicationView = {
+	id: "view-applied",
+	name: "Applied",
+	filters: { ...DEFAULT_APPLICATION_VIEW_FILTERS, stage: ["applied"] },
+	layout: DEFAULT_APPLICATION_VIEW_LAYOUT,
+	isDefault: false,
+	position: 0,
+	createdAt: new Date("2026-12-01T00:00:00.000Z"),
+	updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+};
+const role = (over: Partial<ApplicationSummary>) =>
+	summary({ targetingReviews: [], targetingQuestions: [], contacts: [], ...over });
+const ROLES = [
+	// A follow-up already due, so the reminder shows above the list.
+	role({
+		id: "a",
+		company: "Litware",
+		role: "Head of platform",
+		targetingPrimaryLane: "Platform",
+		followUpAt: new Date("2026-12-02T00:00:00.000Z"),
+	}),
+	role({ id: "b", company: "Proseware", role: "SRE manager", targetingPrimaryLane: "Platform" }),
+	role({ id: "c", company: "Adatum", role: "Director of AI", status: "saved", targetingPrimaryLane: "Leadership" }),
+];
+
+beforeEach(() => {
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+	state.search = address({ view: "list", stage: ["applied"] });
+	state.width = "mobile";
+	state.data = {
+		"applications.listSummary": ROLES,
+		"applications.lanes.get": { lanes: createDefaultApplicationLanes(), revision: 1 },
+		"applications.views.list": [APPLIED],
+		"career.profile": { lanes: ["Platform", "Leadership"] },
+	};
+	localStorage.setItem("applications-pinned-views:account-1", JSON.stringify(["view-applied"]));
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
+	// The split frame's width: one pane below 880px.
+	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+		return this.dataset.design === "split" ? (state.width === "desktop" ? 1200 : 390) : 0;
+	});
+	vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+	HTMLElement.prototype.scrollIntoView = vi.fn();
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+	sessionStorage.clear();
+	localStorage.clear();
+});
+
+function mountPage() {
+	const Page = Route.options.component as ComponentType;
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	return render(
+		<QueryClientProvider client={client}>
+			<I18nProvider i18n={i18n}>
+				<Page />
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
+}
+
+/** The address as the route reads it, after its own validation. */
+const address = (raw: Record<string, unknown>) =>
+	(Route.options.validateSearch as unknown as { parse: (value: unknown) => Record<string, unknown> }).parse(raw);
+const row = (company: string) => screen.getByRole("button", { name: new RegExp(`^${company}`) });
+const search = () => screen.queryByRole("searchbox", { name: "Filter applications" }) as HTMLInputElement | null;
+/** The controls the card hides while a phone shows one role, by what a user finds on screen. */
+const hiddenControls = () => ({
+	reminder: screen.queryByRole("button", { name: "Dismiss" }),
+	layout: screen.queryByRole("radiogroup", { name: "Layout" }),
+	views: screen.queryByRole("button", { name: /^View: Applied/ }),
+	pins: screen.queryByRole("group", { name: "Pinned views" }),
+	search: search(),
+	// Filters on a phone; the filter buttons' More filters from 640px.
+	filters: screen.queryByRole("button", { name: /^(Filters|More filters)/ }),
+	sort: screen.queryByRole("button", { name: /^Sort/ }),
+	lanes: screen.queryByRole("group", { name: "Filter by primary lane" }),
+});
+const expectHidden = (hidden: boolean) => {
+	for (const [name, control] of Object.entries(hiddenControls())) {
+		// Hidden ones are left out of the accessibility tree; shown ones are there.
+		expect([name, control === null]).toEqual([name, hidden]);
+	}
+};
+const expectKept = () => {
+	expect(screen.getByRole("heading", { level: 1, name: "Applications" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Save a job" })).toBeTruthy();
+	expect(screen.getByRole("radiogroup", { name: "View" })).toBeTruthy();
+};
+
+it("on a phone, a role's details keep only the title row and the tabs above them; Back shows the rest as it was", async () => {
+	mountPage();
+	await waitFor(() => expect(row("Proseware")).toBeTruthy());
+	expectHidden(false);
+	fireEvent.change(search() as HTMLInputElement, { target: { value: "ware" } });
+
+	fireEvent.click(row("Proseware"));
+	expect(screen.getByRole("heading", { level: 2, name: "Proseware" })).toBeTruthy();
+	expectKept();
+	expectHidden(true);
+
+	fireEvent.click(screen.getByRole("button", { name: "Back to applications" }));
+	expectKept();
+	expectHidden(false);
+	expect(search()?.value).toBe("ware");
+	expect(screen.getByRole("button", { name: /^Applied/ }).getAttribute("aria-pressed")).toBe("true");
+	// The view's stage filter, as its chip.
+	expect(screen.getByRole("button", { name: "Clear Stage" })).toBeTruthy();
+	expect(document.activeElement).toBe(row("Proseware"));
+});
+
+it("on a phone, a link to one role opens on the reduced page", async () => {
+	state.search = address({ view: "list", stage: ["applied"], applicationId: "a" });
+	mountPage();
+	await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Litware" })).toBeTruthy());
+	expectKept();
+	expectHidden(true);
+});
+
+it("on a phone, coming back to a role left open (its workspace, an editor, a reload) opens on the reduced page", async () => {
+	sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: true, top: 0 }));
+	mountPage();
+	await waitFor(() => expect(screen.getByRole("heading", { level: 2, name: "Proseware" })).toBeTruthy());
+	expectKept();
+	expectHidden(true);
+});
+
+it.each(["tablet", "desktop"] as const)("on a %s, a role's details keep every control", async (width) => {
+	state.width = width;
+	mountPage();
+	await waitFor(() => expect(row("Proseware")).toBeTruthy());
+	fireEvent.click(row("Proseware"));
+	expect(screen.getByRole("heading", { level: 2, name: "Proseware" })).toBeTruthy();
+	expectHidden(false);
+});
+
+it("on a phone, Calendar keeps its search and filters even with a role left open in Split", async () => {
+	state.search = address({ view: "calendar", stage: ["applied"] });
+	sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: true, top: 0 }));
+	mountPage();
+	await waitFor(() => expect(search()).toBeTruthy());
+	expect(screen.getByRole("button", { name: /^Filters/ })).toBeTruthy();
+	expect(screen.queryByRole("heading", { level: 2, name: "Proseware" })).toBeNull();
+});
+
+it("on a phone, the list keeps every control, and so does Table", async () => {
+	mountPage();
+	await waitFor(() => expect(row("Proseware")).toBeTruthy());
+	expectHidden(false);
+	fireEvent.click(screen.getByRole("radio", { name: "Table" }));
+	await waitFor(() => expect(screen.getByRole("radio", { name: "Table" }).getAttribute("aria-checked")).toBe("true"));
+	expectHidden(false);
+});

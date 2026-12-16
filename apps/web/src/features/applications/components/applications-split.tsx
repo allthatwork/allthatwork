@@ -276,9 +276,9 @@ export function ApplicationsSplit({
 			// The list may have changed since: the row comes into view, clear of the phone's bottom bar.
 			open?.scrollIntoView?.({ block: "nearest" });
 		};
-		// After Back the page already shows its controls again. Closed because the role left the list, it shows them a
-		// render later: the list's place waits for them.
-		if (toldShown.current) requestAnimationFrame(restore);
+		// After Back a phone's page already shows its controls again. Closed because the role left the list, it shows them a
+		// render later: the list's place waits for them. Wider pages never hide them.
+		if (phone && toldShown.current) requestAnimationFrame(restore);
 		else restore();
 	});
 
