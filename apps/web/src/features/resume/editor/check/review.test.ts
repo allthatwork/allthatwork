@@ -1,8 +1,13 @@
 import type { Passage } from "@reactive-resume/resume/proposals";
 import { describe, expect, it } from "vite-plus/test";
-import { MAX_PASSAGE_CHARS, MAX_PASSAGES } from "@reactive-resume/api/features/ai/limits";
+import {
+	MAX_EXTRACTED_TEXT_CHARS,
+	MAX_FINDINGS,
+	MAX_PASSAGE_CHARS,
+	MAX_PASSAGES,
+} from "@reactive-resume/api/features/ai/limits";
 import { getStateIn } from "@reactive-resume/resume/proposals";
-import { editWritingProposal, mapWritingReview, reviewPassages } from "./review";
+import { editWritingProposal, mapWritingReview, reviewFindings, reviewPassages, reviewText } from "./review";
 
 const passage = (id: string, chars: number): Passage => {
 	const text = "w".repeat(chars);
@@ -14,6 +19,20 @@ const passage = (id: string, chars: number): Passage => {
 		text,
 	};
 };
+
+// The server's schema refuses a request past these limits, so sending more would fail the whole review with a 400.
+describe("writing review text and findings", () => {
+	it("sends the resume text up to exactly the server's limit", () => {
+		expect(reviewText("w".repeat(MAX_EXTRACTED_TEXT_CHARS + 1))).toHaveLength(MAX_EXTRACTED_TEXT_CHARS);
+		expect(reviewText("w".repeat(MAX_EXTRACTED_TEXT_CHARS))).toHaveLength(MAX_EXTRACTED_TEXT_CHARS);
+	});
+
+	it("sends findings up to exactly the server's limit, the first ones", () => {
+		const findings = Array.from({ length: MAX_FINDINGS + 1 }, (_, index) => index);
+		expect(reviewFindings(findings)).toEqual(findings.slice(0, MAX_FINDINGS));
+		expect(reviewFindings(findings.slice(0, MAX_FINDINGS))).toHaveLength(MAX_FINDINGS);
+	});
+});
 
 describe("writing review passages", () => {
 	it("sends a 3,000-character passage whole and leaves a 5,000-character one out", () => {

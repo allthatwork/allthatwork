@@ -1,7 +1,12 @@
 import type { WritingNote } from "../store";
 import type { PageMapTarget } from "@reactive-resume/pdf/page-map";
 import type { Passage, Proposal } from "@reactive-resume/resume/proposals";
-import { MAX_PASSAGE_CHARS, MAX_PASSAGES } from "@reactive-resume/api/features/ai/limits";
+import {
+	MAX_EXTRACTED_TEXT_CHARS,
+	MAX_FINDINGS,
+	MAX_PASSAGE_CHARS,
+	MAX_PASSAGES,
+} from "@reactive-resume/api/features/ai/limits";
 import { replaceBlockText, unverifiedClaims } from "@reactive-resume/resume/proposals";
 import { generateId } from "@reactive-resume/utils/string";
 
@@ -12,6 +17,16 @@ type ReviewSuggestion = {
 	rewrite: string | null;
 	impact: WritingNote["impact"];
 };
+
+/** The resume text the review reads, cut to the most the server's schema takes so a long resume is never refused. */
+export function reviewText(markdown: string) {
+	return markdown.slice(0, MAX_EXTRACTED_TEXT_CHARS);
+}
+
+/** The check's findings sent with the review: the first ones, as many as the server's schema takes. */
+export function reviewFindings<T>(issues: readonly T[]) {
+	return issues.slice(0, MAX_FINDINGS);
+}
 
 export function reviewPassages(passages: readonly Passage[]) {
 	return passages.filter((passage) => passage.text.length <= MAX_PASSAGE_CHARS).slice(0, MAX_PASSAGES);

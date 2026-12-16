@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { MAX_PASSAGE_CHARS, MAX_PASSAGES } from "./limits";
+import { MAX_EXTRACTED_TEXT_CHARS, MAX_FINDINGS, MAX_PASSAGE_CHARS, MAX_PASSAGES } from "./limits";
 
 const mocks = vi.hoisted(() => ({ generate: vi.fn() }));
 vi.mock("./generate-json", () => ({ generateJson: mocks.generate }));
@@ -86,5 +86,35 @@ describe("atsReviewInputSchema passages", () => {
 		expect(atsReviewInputSchema.safeParse(passages(MAX_PASSAGES, MAX_PASSAGE_CHARS)).success).toBe(true);
 		expect(atsReviewInputSchema.safeParse(passages(MAX_PASSAGES + 1, 10)).success).toBe(false);
 		expect(atsReviewInputSchema.safeParse(passages(1, MAX_PASSAGE_CHARS + 1)).success).toBe(false);
+	});
+});
+
+describe("atsReviewInputSchema text and findings", () => {
+	const findings = (count: number) =>
+		Array.from({ length: count }, (_, index) => ({ code: `rule-${index}`, severity: "warning", message: "Fix it." }));
+
+	it("takes 50,000 characters of resume text and 120 findings, and refuses more", () => {
+		expect(atsReviewInputSchema.safeParse({ extractedText: "x".repeat(50_000), findings: findings(120) }).success).toBe(
+			true,
+		);
+		expect(atsReviewInputSchema.safeParse({ extractedText: "x".repeat(50_001) }).success).toBe(false);
+		expect(atsReviewInputSchema.safeParse({ extractedText: "Resume", findings: findings(121) }).success).toBe(false);
+	});
+
+	// The browser trims what it sends to these same limits (`reviewText` and `reviewFindings` in the web app's writing review).
+	it("takes exactly the shared resume-text limit", () => {
+		expect(atsReviewInputSchema.safeParse({ extractedText: "x".repeat(MAX_EXTRACTED_TEXT_CHARS) }).success).toBe(true);
+		expect(atsReviewInputSchema.safeParse({ extractedText: "x".repeat(MAX_EXTRACTED_TEXT_CHARS + 1) }).success).toBe(
+			false,
+		);
+	});
+
+	it("takes exactly the shared findings limit", () => {
+		expect(atsReviewInputSchema.safeParse({ extractedText: "Resume", findings: findings(MAX_FINDINGS) }).success).toBe(
+			true,
+		);
+		expect(
+			atsReviewInputSchema.safeParse({ extractedText: "Resume", findings: findings(MAX_FINDINGS + 1) }).success,
+		).toBe(false);
 	});
 });

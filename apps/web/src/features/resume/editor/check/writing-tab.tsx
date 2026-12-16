@@ -22,7 +22,7 @@ import { useEditorStore } from "../store";
 import { describeEntry } from "../write/model";
 import { CheckAiLine } from "./ai-line";
 import { getSectionName } from "./issues";
-import { editWritingProposal, mapWritingReview, reviewPassages } from "./review";
+import { editWritingProposal, mapWritingReview, reviewFindings, reviewPassages, reviewText } from "./review";
 import { List, ListRow } from "@/components/calm/list-row";
 import { AiResultUsage } from "@/features/ai/usage";
 import { SetUpAi } from "@/features/assistant/provider-setup";
@@ -33,10 +33,6 @@ import { AiProviderPicker } from "@/features/settings/integrations/components/ai
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { getOrpcErrorMessage } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
-
-/** The endpoint's caps; the text and lists are trimmed here so a long resume is never refused. */
-const MAX_TEXT_CHARS = 50_000;
-const MAX_FINDINGS = 120;
 
 type WritingTabProps = { data: ResumeData; issues: readonly CheckIssue[] };
 
@@ -76,7 +72,7 @@ export function WritingTab({ data, issues }: WritingTabProps) {
 		}),
 	);
 
-	const inputText = buildMarkdown(data).slice(0, MAX_TEXT_CHARS).trim();
+	const inputText = reviewText(buildMarkdown(data)).trim();
 	useEffect(() => {
 		const entry = saved.data;
 		if (!entry || useResumeStore.getState().resume?.id !== resumeId) return;
@@ -117,8 +113,8 @@ export function WritingTab({ data, issues }: WritingTabProps) {
 		mutate({
 			resumeId,
 			...(provider ? { aiProviderId: provider.id } : {}),
-			extractedText: buildMarkdown(data).slice(0, MAX_TEXT_CHARS),
-			findings: issues.slice(0, MAX_FINDINGS).map((issue) => ({
+			extractedText: reviewText(buildMarkdown(data)),
+			findings: reviewFindings(issues).map((issue) => ({
 				code: issue.finding.code,
 				severity: issue.finding.severity,
 				message: issue.title.slice(0, 300),
