@@ -826,6 +826,41 @@ describe("a single move waits on its Undo toast", () => {
 		expect(mocks.update).not.toHaveBeenCalled();
 	});
 
+	it("shows the waiting move on details read from the server during the wait, until it's saved", async () => {
+		const { client, result } = setupJob();
+		client.removeQueries({ queryKey: ["application", "job"] });
+		const read = (row: ApplicationSummary) =>
+			client.fetchQuery({ queryKey: ["application", "job"], queryFn: async () => row });
+		result.current.moveTo(job, lane("applied"));
+		const notice = await undoNotice("Moved to Applied");
+
+		// Opening a job's details loads them from the server, which still has it at Saved.
+		await read(job);
+		expect(detail(client)?.status).toBe("applied");
+		expect(detail(client)?.activity.map((entry) => entry.type === "stage" && entry.stage)).toEqual([
+			"applied",
+			"saved",
+		]);
+
+		notice.onClose?.();
+		await waitFor(() => expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		// Once saved, what the server sends is what shows.
+		await read({ ...job, status: "interview" } as ApplicationSummary);
+		expect(detail(client)?.status).toBe("interview");
+	});
+
+	it("Undo also takes the move off details read during the wait", async () => {
+		const { client, result } = setupJob();
+		client.removeQueries({ queryKey: ["application", "job"] });
+		result.current.moveTo(job, lane("applied"));
+		const notice = await undoNotice("Moved to Applied");
+		await client.fetchQuery({ queryKey: ["application", "job"], queryFn: async () => job });
+		notice.actionProps?.onClick();
+
+		expect(detail(client)).toEqual(job);
+	});
+
 	it("is saved once when the toast closes", async () => {
 		const { result } = setupJob();
 		result.current.moveTo(job, lane("applied"));

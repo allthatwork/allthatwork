@@ -7,7 +7,7 @@ import type {
 } from "@reactive-resume/schema/applications/data";
 import type { QueryClient } from "@tanstack/react-query";
 import { plural, t } from "@lingui/core/macro";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { stageBaselinesFor } from "@reactive-resume/schema/applications/stage-baselines";
@@ -158,13 +158,25 @@ export function useMoveWithUndo() {
 			};
 		};
 
+		// The list or a job's details read from the server while the move waits still have the old stage: show it there too.
+		const listHash = hashKey(listKey);
+		const followed = new Set(ids.map((id) => hashKey(applicationDetailQueryKey(id))));
+		let unfollow = () => {};
 		const showMove = () => {
 			queryClient.setQueryData<ApplicationSummary[]>(listKey, (current) => current?.map(apply));
 			for (const id of ids)
 				queryClient.setQueryData<Application>(applicationDetailQueryKey(id), (current) => current && apply(current));
+			unfollow = queryClient.getQueryCache().subscribe((event) => {
+				if (event.type !== "updated" || event.action.type !== "success" || event.action.manual) return;
+				const { queryKey } = event.query;
+				const hash = hashKey(queryKey);
+				if (hash === listHash) queryClient.setQueryData<ApplicationSummary[]>(queryKey, (rows) => rows?.map(apply));
+				else if (followed.has(hash)) queryClient.setQueryData<Application>(queryKey, (row) => row && apply(row));
+			});
 		};
 
 		const restore = () => {
+			unfollow();
 			settle([]);
 			if (!current()) return;
 			queryClient.setQueryData<ApplicationSummary[]>(listKey, (current) => current?.map(revert));
@@ -223,6 +235,7 @@ export function useMoveWithUndo() {
 				} catch (error) {
 					failed(error);
 				} finally {
+					unfollow();
 					if (current()) for (const id of ids) invalidate(id);
 				}
 			},
