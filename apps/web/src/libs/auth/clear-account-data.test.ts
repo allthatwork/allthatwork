@@ -28,6 +28,8 @@ it("removes contact snapshots, unsaved resumes, and career drafts from both brow
 		"new-documents",
 		"applications-return:last",
 		"applications-return:entries",
+		"applications-list-layout:alice",
+		"applications-from-navigation",
 	];
 	for (const storage of [localStorage, sessionStorage]) {
 		for (const key of privateKeys) storage.setItem(key, "private");
@@ -72,6 +74,7 @@ it("a sign-out in another tab drops this tab's account data and reloads into the
 
 it.each([
 	"applications-split:blocked",
+	"applications-list-layout:blocked",
 	"documents-split:blocked",
 	"career-facts-split:blocked",
 	"directory-split:blocked:contacts",

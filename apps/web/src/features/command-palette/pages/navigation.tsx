@@ -6,6 +6,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Kbd } from "@reactive-resume/ui/components/kbd";
 import { useCommandPaletteStore } from "../store";
 import { useDialogStore } from "@/dialogs/store";
+import { openFromNavigation } from "@/features/applications/opening";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 
 function useGo() {
@@ -46,7 +47,11 @@ export function JumpItems() {
 				disabled={!session}
 				keywords={[t`Applications`, t`Jobs`]}
 				value="navigation.applications"
-				onSelect={() => go("/dashboard/applications")}
+				onSelect={() => {
+					// Starts from the account's setting, as the navigation's Applications does.
+					openFromNavigation(session?.user.id);
+					void go("/dashboard/applications");
+				}}
 			>
 				<Icon name="briefcase" />
 				<Trans>Applications</Trans>

@@ -349,7 +349,9 @@ export const authRouter = {
 						applicationsLayout: z
 							.record(z.string(), z.unknown())
 							.nullable()
-							.describe("How the Applications screen is laid out: List columns, Board column width and sort."),
+							.describe(
+								"How the Applications screen is laid out: List columns, Board column width, sort, and the tab and List layout it opens with.",
+							),
 					}),
 				resumes: z.array(
 					resumeDto.getById.output

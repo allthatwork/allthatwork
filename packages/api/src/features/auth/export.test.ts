@@ -103,7 +103,7 @@ describe("account backup", () => {
 			const writingReviews = [{ resumeId: "resume", aiOperationId: "operation", inputText: "Owned wording" }];
 			const application = { id: "application", userId: "owner", company: "Lumen", role: "Designer" };
 			for (const rows of [
-				[{ id: "owner", name: "Owner" }],
+				[{ id: "owner", name: "Owner", applicationsLayout: { opensWith: "board", listLayout: "table" } }],
 				[{ id: "resume", data: defaultResumeData, resumePages: 3 }],
 				[letter],
 				[application],
@@ -162,8 +162,10 @@ describe("account backup", () => {
 			expect(exported.aiContentReports).toEqual([{ id: "report", userId: "owner", content: "Reported output" }]);
 			expect(mocks.predicates).toContainEqual({ column: "aiContentReport.userId", value: "owner" });
 			expect(Object.keys(mocks.select.mock.calls[0]?.[0] ?? {})).toEqual(
-				expect.arrayContaining(["resumePages", "noReplyDays", "interviewReminders"]),
+				expect.arrayContaining(["resumePages", "noReplyDays", "interviewReminders", "applicationsLayout"]),
 			);
+			// Where Applications opens travels inside the layout.
+			expect(exported.user.applicationsLayout).toEqual({ opensWith: "board", listLayout: "table" });
 			expect(Object.keys(mocks.select.mock.calls[1]?.[0] ?? {})).toContain("slugChosen");
 		},
 	);

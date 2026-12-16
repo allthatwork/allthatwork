@@ -2693,6 +2693,10 @@ msgstr "Povezava ni polni naslov"
 msgid "A link points somewhere other than the address it shows."
 msgstr "Povezava vodi drugam, kot kaže prikazani naslov."
 
+#: src/features/settings/applications.tsx
+msgid "A link to a tab or a view still opens what it names."
+msgstr ""
+
 #: src/features/auth/pages/register.tsx
 msgid "A link to verify your account is on its way. It's optional."
 msgstr "Povezava za potrditev računa je na poti. Potrditev ni obvezna."
@@ -4104,6 +4108,7 @@ msgstr ""
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
+#: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -4889,6 +4894,7 @@ msgstr "Blokirajoča težava"
 msgid "Blue"
 msgstr "Modra"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Board"
 msgstr "Tabla"
@@ -5157,6 +5163,7 @@ msgid "By primary lane"
 msgstr ""
 
 #: src/features/career/today.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
 msgstr "Koledar"
@@ -7460,6 +7467,7 @@ msgid "Couldn't save the job. Try again."
 msgstr "Zaposlitve ni bilo mogoče shraniti. Poskusite znova."
 
 #: src/features/applications/use-applications-layout.ts
+#: src/features/settings/applications.tsx
 msgid "Couldn't save the layout, so it's back to how it was."
 msgstr ""
 
@@ -11810,6 +11818,7 @@ msgstr "Črnilo modro"
 msgid "Inline"
 msgstr "V besedilu"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Insights"
 msgstr "Vpogledi"
@@ -13226,9 +13235,14 @@ msgid "Lisbon, Portugal"
 msgstr "Lisbon, Portugal"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "List"
 msgstr "Seznam"
+
+#: src/features/settings/applications.tsx
+msgid "List layout"
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "List the tools and technologies you use. Recruiters search skills more than any other field."
@@ -15231,6 +15245,10 @@ msgstr "Iz te datoteke ni bilo mogoče prebrati besedila."
 msgid "No timezone matches."
 msgstr "Noben časovni pas se ne ujema."
 
+#: src/features/settings/applications.tsx
+msgid "No view"
+msgstr ""
+
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "No views yet."
 msgstr ""
@@ -16318,6 +16336,10 @@ msgstr "Odpri smetnjak"
 #: src/features/resume/share/share-panel.tsx
 msgid "Open web page"
 msgstr "Odpri spletno stran"
+
+#: src/features/settings/applications.tsx
+msgid "Open with"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "Open workspace"
@@ -21773,8 +21795,13 @@ msgid "Spelling, length and what's missing"
 msgstr "Črkovanje, dolžina in kaj manjka"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Split"
+msgstr ""
+
+#: src/features/settings/applications.tsx
+msgid "Split shows the list beside the role's details. Table shows it in columns."
 msgstr ""
 
 #: src/features/career/workspace/practise.tsx
@@ -22013,6 +22040,10 @@ msgstr "Začne se zdaj"
 #: src/features/settings/ai/api-keys.tsx
 msgid "Starts read-only. You choose its name, access and expiry."
 msgstr "Začne kot samo za branje. Izberete ime, dostop in potek veljavnosti."
+
+#: src/features/settings/applications.tsx
+msgid "Starts with this saved view's filters, sort and columns. The same choice as the star in Manage views."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -22398,6 +22429,7 @@ msgstr "Sistemi iščejo razdelek izkušenj. Projekti ali prostovoljstvo lahko k
 msgid "T"
 msgstr "N"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Table"
 msgstr ""
@@ -25418,6 +25450,7 @@ msgstr "vietnamščina"
 
 #: src/features/career/coach-chat.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "View"
 msgstr "Pogled"
@@ -26081,6 +26114,10 @@ msgstr "Kdaj bi začeli?"
 #: src/features/career/today.tsx
 msgid "When you're ready"
 msgstr "Ko boste pripravljeni"
+
+#: src/features/settings/applications.tsx
+msgid "Where Applications opens when you choose it in the navigation."
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Where these are used"

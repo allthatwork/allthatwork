@@ -36,3 +36,26 @@ describe("resizeColumnChange", () => {
 		});
 	});
 });
+
+describe("changeLayout and where Applications opens", () => {
+	it("sets the tab and the List layout", () => {
+		expect(changeLayout({}, { opensWith: "board" })).toEqual({ opensWith: "board" });
+		expect(changeLayout({ opensWith: "board" }, { opensWith: "list", listLayout: "table" })).toEqual({
+			opensWith: "list",
+			listLayout: "table",
+		});
+	});
+
+	it("keeps them through sort and column changes made on the Applications screen", () => {
+		const layout = { opensWith: "calendar" as const, listLayout: "table" as const };
+		expect(changeLayout(layout, { sort: { sort: "added", dir: "desc" } })).toEqual({
+			...layout,
+			sort: { sort: "added", dir: "desc" },
+		});
+		expect(changeLayout(layout, { listColumns: [{ id: "next" }] })).toEqual({
+			...layout,
+			listColumns: [{ id: "next" }],
+		});
+		expect(changeLayout(layout, resizeColumnChange(layout, "lane", 300))).toMatchObject(layout);
+	});
+});

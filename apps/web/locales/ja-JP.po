@@ -2693,6 +2693,10 @@ msgstr "リンクは完全なアドレスではありません"
 msgid "A link points somewhere other than the address it shows."
 msgstr "リンク先が表示されているアドレスと異なります。"
 
+#: src/features/settings/applications.tsx
+msgid "A link to a tab or a view still opens what it names."
+msgstr ""
+
 #: src/features/auth/pages/register.tsx
 msgid "A link to verify your account is on its way. It's optional."
 msgstr "アカウント確認用のリンクを送信しました。確認は任意です。"
@@ -4104,6 +4108,7 @@ msgstr ""
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
+#: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -4889,6 +4894,7 @@ msgstr "ブロッカー"
 msgid "Blue"
 msgstr "青"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Board"
 msgstr "ボード"
@@ -5157,6 +5163,7 @@ msgid "By primary lane"
 msgstr ""
 
 #: src/features/career/today.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
 msgstr "カレンダー"
@@ -7460,6 +7467,7 @@ msgid "Couldn't save the job. Try again."
 msgstr "求人を保存できませんでした。もう一度お試しください。"
 
 #: src/features/applications/use-applications-layout.ts
+#: src/features/settings/applications.tsx
 msgid "Couldn't save the layout, so it's back to how it was."
 msgstr ""
 
@@ -11810,6 +11818,7 @@ msgstr "インクブルー"
 msgid "Inline"
 msgstr "インライン"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Insights"
 msgstr "インサイト"
@@ -13226,9 +13235,14 @@ msgid "Lisbon, Portugal"
 msgstr "Lisbon, Portugal"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "List"
 msgstr "一覧"
+
+#: src/features/settings/applications.tsx
+msgid "List layout"
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "List the tools and technologies you use. Recruiters search skills more than any other field."
@@ -15231,6 +15245,10 @@ msgstr "このファイルからテキストを読み取れませんでした。
 msgid "No timezone matches."
 msgstr "一致するタイムゾーンがありません。"
 
+#: src/features/settings/applications.tsx
+msgid "No view"
+msgstr ""
+
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "No views yet."
 msgstr ""
@@ -16318,6 +16336,10 @@ msgstr "ゴミ箱を開く"
 #: src/features/resume/share/share-panel.tsx
 msgid "Open web page"
 msgstr "Web ページを開く"
+
+#: src/features/settings/applications.tsx
+msgid "Open with"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "Open workspace"
@@ -21773,8 +21795,13 @@ msgid "Spelling, length and what's missing"
 msgstr "スペル、長さ、不足している内容"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Split"
+msgstr ""
+
+#: src/features/settings/applications.tsx
+msgid "Split shows the list beside the role's details. Table shows it in columns."
 msgstr ""
 
 #: src/features/career/workspace/practise.tsx
@@ -22013,6 +22040,10 @@ msgstr "今から開始"
 #: src/features/settings/ai/api-keys.tsx
 msgid "Starts read-only. You choose its name, access and expiry."
 msgstr "最初は閲覧のみです。名前、権限、有効期限を選択できます。"
+
+#: src/features/settings/applications.tsx
+msgid "Starts with this saved view's filters, sort and columns. The same choice as the star in Manage views."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -22398,6 +22429,7 @@ msgstr "システムはエクスペリエンスセクションを探します。
 msgid "T"
 msgstr "T"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Table"
 msgstr ""
@@ -25418,6 +25450,7 @@ msgstr "ベトナム語"
 
 #: src/features/career/coach-chat.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "View"
 msgstr "ビュー"
@@ -26081,6 +26114,10 @@ msgstr "いつから働き始めますか?"
 #: src/features/career/today.tsx
 msgid "When you're ready"
 msgstr "準備ができたら"
+
+#: src/features/settings/applications.tsx
+msgid "Where Applications opens when you choose it in the navigation."
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Where these are used"

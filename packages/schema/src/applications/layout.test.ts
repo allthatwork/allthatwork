@@ -3,8 +3,10 @@ import {
 	applicationsLayoutSchema,
 	BOARD_COLUMN_WIDTH,
 	DEFAULT_LIST_COLUMNS,
+	DEFAULT_OPENING,
 	LIST_COLUMN_MAX_WIDTH,
 	LIST_COLUMN_WIDTHS,
+	openingOf,
 	readApplicationsLayout,
 	resolveColumnsWithWidths,
 	resolveListColumns,
@@ -111,5 +113,38 @@ describe("columnWidths", () => {
 			{ id: "tags", width: LIST_COLUMN_WIDTHS.tags.width },
 			{ id: "lane", width: 222 },
 		]);
+	});
+});
+
+describe("where Applications opens", () => {
+	it("defaults to List in Split for an account that never chose", () => {
+		expect(DEFAULT_OPENING).toEqual({ opensWith: "list", listLayout: "split" });
+		expect(openingOf(readApplicationsLayout(null))).toEqual({ opensWith: "list", listLayout: "split" });
+		expect(openingOf(readApplicationsLayout({ sort: { sort: "added", dir: "desc" } }))).toEqual(DEFAULT_OPENING);
+	});
+
+	it("reads a valid tab and List layout", () => {
+		const layout = readApplicationsLayout({ opensWith: "calendar", listLayout: "table" });
+		expect(layout).toEqual({ opensWith: "calendar", listLayout: "table" });
+		expect(openingOf(layout)).toEqual({ opensWith: "calendar", listLayout: "table" });
+	});
+
+	it("counts an unknown tab or List layout as unset", () => {
+		const layout = readApplicationsLayout({ opensWith: "kanban", listLayout: 2 });
+		expect(layout).toEqual({});
+		expect(openingOf(layout)).toEqual(DEFAULT_OPENING);
+		expect(openingOf(readApplicationsLayout({ opensWith: "board", listLayout: "grid" }))).toEqual({
+			opensWith: "board",
+			listLayout: "split",
+		});
+	});
+
+	it("saves only known values", () => {
+		expect(applicationsLayoutSchema.parse({ opensWith: "insights", listLayout: "split" })).toEqual({
+			opensWith: "insights",
+			listLayout: "split",
+		});
+		expect(applicationsLayoutSchema.safeParse({ opensWith: "kanban" }).success).toBe(false);
+		expect(applicationsLayoutSchema.safeParse({ listLayout: "grid" }).success).toBe(false);
 	});
 });

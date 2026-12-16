@@ -1,5 +1,11 @@
 import type { ApplicationSort } from "@reactive-resume/schema/applications/filters";
-import type { ApplicationsLayout, ListColumn, ListColumnId } from "@reactive-resume/schema/applications/layout";
+import type {
+	ApplicationsLayout,
+	ApplicationsTab,
+	ListColumn,
+	ListColumnId,
+	ListLayout,
+} from "@reactive-resume/schema/applications/layout";
 import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
@@ -11,6 +17,9 @@ import { sessionQueryKey } from "@/libs/root-context";
 
 export type LayoutChange = {
 	sort?: ApplicationSort;
+	/** Where Applications opens from the navigation: set in Settings, Preferences only. */
+	opensWith?: ApplicationsTab;
+	listLayout?: ListLayout;
 	listColumns?: ListColumn[] | null;
 	boardColumnWidth?: number | null;
 	columnWidths?: ApplicationsLayout["columnWidths"] | null;
@@ -24,6 +33,8 @@ export function changeLayout(layout: ApplicationsLayout, change: LayoutChange): 
 	return {
 		...rest,
 		...(change.sort ? { sort: change.sort } : {}),
+		...(change.opensWith ? { opensWith: change.opensWith } : {}),
+		...(change.listLayout ? { listLayout: change.listLayout } : {}),
 		...(columns ? { listColumns: columns } : {}),
 		...(width === undefined || width === null ? {} : { boardColumnWidth: width }),
 		...(widths && Object.keys(widths).length > 0 ? { columnWidths: widths } : {}),
