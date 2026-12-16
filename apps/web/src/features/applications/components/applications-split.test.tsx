@@ -2,6 +2,7 @@
 import type { ApplicationSummary } from "../types";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { useState } from "react";
 import { ApplicationsSplit } from "./applications-split";
 import { providers, summary } from "./split-test-setup";
 
@@ -489,4 +490,100 @@ it("keeps the list pane's scroll when the page is reloaded", () => {
 	fireEvent.scroll(listPane());
 	window.dispatchEvent(new Event("pagehide"));
 	expect(kept()).toMatchObject({ listTop: 220 });
+});
+
+/** The page around Split, as Applications has it: controls above that hide, mounted, while a phone shows one role. */
+function mountPage(props: Partial<Parameters<typeof ApplicationsSplit>[0]> = {}) {
+	function Page() {
+		const [detailShown, setDetailShown] = useState(false);
+		return (
+			<>
+				<div data-testid="controls" hidden={detailShown}>
+					<input aria-label="Filter applications" />
+				</div>
+				<ApplicationsSplit
+					accountId="account-1"
+					applications={ALL}
+					all={ALL}
+					sort={SORT}
+					noMatches={<p>No matching applications</p>}
+					request={null}
+					onEditDetails={vi.fn()}
+					onDetailShownChange={setDetailShown}
+					{...props}
+				/>
+			</>
+		);
+	}
+	return render(<Page />, { wrapper: providers() });
+}
+const controls = () => screen.getByTestId("controls");
+
+it("on a phone hides the page's controls while a role is open, from its top, and Back shows them as they were", () => {
+	mocks.width = 390;
+	const scrolls: { to: number; controlsHidden: boolean }[] = [];
+	vi.spyOn(window, "scrollTo").mockImplementation(((_x: number, y: number) => {
+		scrolls.push({ to: y, controlsHidden: controls().hidden === true });
+	}) as typeof window.scrollTo);
+	HTMLElement.prototype.scrollIntoView = vi.fn();
+	mountPage();
+	expect(controls().hidden).toBe(false);
+	fireEvent.change(screen.getByLabelText("Filter applications"), { target: { value: "bloom" } });
+	Object.defineProperty(window, "scrollY", { value: 540, configurable: true });
+
+	fireEvent.click(row("Bloom"));
+	expect(controls().hidden).toBe(true);
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(scrolls.at(-1)?.to).toBe(0);
+
+	fireEvent.click(screen.getByRole("button", { name: "Back to applications" }));
+	expect(controls().hidden).toBe(false);
+	expect((screen.getByLabelText("Filter applications") as HTMLInputElement).value).toBe("bloom");
+	// The list's place comes back with the controls already showing, so the row is where it was.
+	expect(scrolls.at(-1)).toEqual({ to: 540, controlsHidden: false });
+	expect(document.activeElement).toBe(row("Bloom"));
+
+	// Esc goes back the same way.
+	fireEvent.click(row("Arcwell"));
+	expect(controls().hidden).toBe(true);
+	fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+	expect(controls().hidden).toBe(false);
+});
+
+it("on a phone arriving on an open role (a link, or back from its workspace) shows the reduced page at once", () => {
+	mocks.width = 390;
+	vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+	const link = mountPage({ request: { id: "c" } });
+	expect(shownDetail()).toEqual(["Cairn"]);
+	expect(controls().hidden).toBe(true);
+	// Off to its workspace, and back: the page comes back to the open role.
+	link.unmount();
+	mountPage();
+	expect(shownDetail()).toEqual(["Cairn"]);
+	expect(controls().hidden).toBe(true);
+});
+
+it("keeps the page's controls with both panes showing, and on a phone while the list shows", () => {
+	mocks.width = 1200;
+	const wide = mountPage({ request: { id: "b" } });
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(controls().hidden).toBe(false);
+	wide.unmount();
+
+	mocks.width = 390;
+	sessionStorage.clear();
+	sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: false, top: 0 }));
+	mountPage();
+	expect(listPane().hidden).toBe(false);
+	expect(controls().hidden).toBe(false);
+});
+
+it("tells the page the details are gone when Split goes, so another tab keeps its controls", () => {
+	mocks.width = 390;
+	vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+	const told = vi.fn();
+	const view = mount({ request: { id: "b" }, onDetailShownChange: told });
+	expect(told).toHaveBeenLastCalledWith(true);
+	view.unmount();
+	expect(told).toHaveBeenLastCalledWith(false);
 });

@@ -493,6 +493,10 @@ function RouteComponent() {
 	const shown: View = resolveTab(search.view, opening.opensWith, phone);
 	const split = shown === "list" && listLayout === "split";
 	useMarkSplitScreen(split);
+	const [splitDetailShown, setSplitDetailShown] = useState(false);
+	// A phone showing one role keeps only the title row and the tabs above it. The rest stays mounted, hidden, so Back
+	// finds the same search, filters, view and pins.
+	const phoneDetail = phone && split && splitDetailShown;
 	const {
 		request: splitRequest,
 		open: openById,
@@ -698,11 +702,13 @@ function RouteComponent() {
 			</header>
 
 			{applications && (
-				<FollowUpNudge
-					applications={applications}
-					onOpen={openById}
-					onShowAll={() => setFilters({ ...clearAll(), attention: ["no-reply", "follow-up"] })}
-				/>
+				<div hidden={phoneDetail} className="contents">
+					<FollowUpNudge
+						applications={applications}
+						onOpen={openById}
+						onShowAll={() => setFilters({ ...clearAll(), attention: ["no-reply", "follow-up"] })}
+					/>
+				</div>
 			)}
 
 			{isError && (
@@ -760,65 +766,75 @@ function RouteComponent() {
 					{(phone || shown !== "insights") && (
 						<div ref={toolbarRef} className="flex flex-wrap items-center gap-2">
 							{phone && viewTabs}
-							{phone && shown === "list" && layoutTabs}
-							{phone && showViewsButton && viewsMenu && (
-								<div className="ms-auto flex min-w-0">
-									<ViewsButton phone {...viewsMenu} />
-								</div>
-							)}
-							{shown !== "insights" && (
-								<>
-									{/* On phones the tabs and Views lead the toolbar, so the pins follow them, above the search. */}
-									{phone &&
-										(pinStrip ? <PinnedViews {...pinStrip} className="basis-full" /> : <span className="basis-full" />)}
-									<FilterField
-										ref={searchRef}
-										label={t`Filter applications`}
-										placeholder={t`Search role, company or contact`}
-										{...(characterShortcuts && !phone ? { shortcut: "/" } : {})}
-										value={query}
-										onChange={(event) => setQuery(event.target.value)}
-										className={cn(
-											"w-auto",
-											phone ? "min-w-0 flex-1 basis-0" : "max-w-[400px] min-w-[300px] flex-[4_1_300px]",
-										)}
-									/>
-									{phone ? (
-										<PhoneFilters
-											{...filterProps}
-											trailing={<PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />}
-										/>
-									) : (
-										<>
-											<FilterBar
-												{...filterProps}
-												ref={filtersRef}
-												className={twoLines ? "order-2 basis-full" : "order-1"}
-											/>
-											{shown !== "calendar" && (
-												<div
-													ref={endRef}
-													className={cn("ms-auto flex shrink-0 items-center gap-2", twoLines ? "order-1" : "order-2")}
-												>
-													<SortButton sort={sort} onChange={setSort} grouped={!split} />
-													{shown === "list" && !split && (
-														<ColumnsButton
-															columns={inView ? columnIds.map((id) => ({ id })) : accountColumns}
-															onChange={setColumns}
-															onReset={resetColumns}
-														/>
-													)}
-													{shown === "list" && layoutTabs}
-												</div>
+							<div hidden={phoneDetail} className="contents">
+								{phone && shown === "list" && layoutTabs}
+								{phone && showViewsButton && viewsMenu && (
+									<div className="ms-auto flex min-w-0">
+										<ViewsButton phone {...viewsMenu} />
+									</div>
+								)}
+								{shown !== "insights" && (
+									<>
+										{/* On phones the tabs and Views lead the toolbar, so the pins follow them, above the search. */}
+										{phone &&
+											(pinStrip ? (
+												<PinnedViews {...pinStrip} className="basis-full" />
+											) : (
+												<span className="basis-full" />
+											))}
+										<FilterField
+											ref={searchRef}
+											label={t`Filter applications`}
+											placeholder={t`Search role, company or contact`}
+											{...(characterShortcuts && !phone ? { shortcut: "/" } : {})}
+											value={query}
+											onChange={(event) => setQuery(event.target.value)}
+											className={cn(
+												"w-auto",
+												phone ? "min-w-0 flex-1 basis-0" : "max-w-[400px] min-w-[300px] flex-[4_1_300px]",
 											)}
-										</>
-									)}
-								</>
-							)}
+										/>
+										{phone ? (
+											<PhoneFilters
+												{...filterProps}
+												trailing={<PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />}
+											/>
+										) : (
+											<>
+												<FilterBar
+													{...filterProps}
+													ref={filtersRef}
+													className={twoLines ? "order-2 basis-full" : "order-1"}
+												/>
+												{shown !== "calendar" && (
+													<div
+														ref={endRef}
+														className={cn("ms-auto flex shrink-0 items-center gap-2", twoLines ? "order-1" : "order-2")}
+													>
+														<SortButton sort={sort} onChange={setSort} grouped={!split} />
+														{shown === "list" && !split && (
+															<ColumnsButton
+																columns={inView ? columnIds.map((id) => ({ id })) : accountColumns}
+																onChange={setColumns}
+																onReset={resetColumns}
+															/>
+														)}
+														{shown === "list" && layoutTabs}
+													</div>
+												)}
+											</>
+										)}
+									</>
+								)}
+							</div>
 						</div>
 					)}
 
-					{shown === "list" && !isPending && <LaneShortcuts {...filterProps} />}
+					{shown === "list" && !isPending && (
+						<div hidden={phoneDetail} className="contents">
+							<LaneShortcuts {...filterProps} />
+						</div>
+					)}
 
 					{isPending ? (
 						<ViewSkeleton view={shown} />
@@ -833,6 +849,7 @@ function RouteComponent() {
 								settled={returnPlace.settled && !isFetching}
 								restore={!returnPlace.moved}
 								onEditDetails={setEditing}
+								onDetailShownChange={setSplitDetailShown}
 								noMatches={
 									<EmptyState
 										title={<Trans>No matching applications</Trans>}

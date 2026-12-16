@@ -105,6 +105,8 @@ type ApplicationsSplitProps = {
 	/** False once the user has scrolled, typed or clicked while the list was read again: the page stays where they are. */
 	restore?: boolean | undefined;
 	onEditDetails: (application: Application) => void;
+	/** Told whether a role's details fill the one pane (below 880px) in place of the list, so the page can make room. */
+	onDetailShownChange?: ((shown: boolean) => void) | undefined;
 };
 
 /**
@@ -124,6 +126,7 @@ export function ApplicationsSplit({
 	settled = true,
 	restore = true,
 	onEditDetails,
+	onDetailShownChange,
 }: ApplicationsSplitProps) {
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const [remembered] = useState<Remembered>(() =>
@@ -255,7 +258,9 @@ export function ApplicationsSplit({
 	useLayoutEffect(() => {
 		if (enterDetail.current) {
 			enterDetail.current = false;
-			heading()?.focus();
+			// A phone shows a role from its top, right under the page's title and tabs.
+			if (wide === false) window.scrollTo(0, 0);
+			heading()?.focus({ preventScroll: wide === false });
 		}
 		const closed = wasOpen.current && !detailOpen;
 		wasOpen.current = detailOpen && wide === false;
@@ -280,7 +285,11 @@ export function ApplicationsSplit({
 			enterDetail.current = true;
 		} else if (how === "enter") enterDetail.current = true;
 	};
-	const back = () => setDetailOpen(false);
+	const back = () => {
+		setDetailOpen(false);
+		// In the same render as the list, so the page's controls are back before the list's place is restored.
+		onDetailShownChange?.(false);
+	};
 	// Esc leaves the details for the list, once whatever is open inside them (a menu, a dialog, a field) has had it.
 	const onDetailKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (event.key !== "Escape" || event.defaultPrevented || isEditableElementFocused()) return;
@@ -295,6 +304,11 @@ export function ApplicationsSplit({
 		byId.has(id),
 	);
 	const selected = selectedId ? byId.get(selectedId) : undefined;
+	const detailShown = wide !== true && detailOpen && Boolean(selected);
+	useLayoutEffect(() => {
+		onDetailShownChange?.(detailShown);
+		return () => onDetailShownChange?.(false);
+	}, [detailShown, onDetailShownChange]);
 
 	return (
 		<div ref={frameRef} className="flex min-w-0 flex-col">
