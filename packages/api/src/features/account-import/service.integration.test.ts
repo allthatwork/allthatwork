@@ -350,7 +350,12 @@ describe.skipIf(!databaseUrl)("account import", () => {
 
 		const settings = await service.run(userId, {
 			area: "settings",
-			preferences: { resumePages: 2, noReplyDays: 14, interviewReminders: false },
+			preferences: {
+				resumePages: 2,
+				noReplyDays: 14,
+				interviewReminders: false,
+				applicationsLayout: { opensWith: "calendar", listLayout: "table" },
+			},
 			aiLimits: { coachFacts: 99 },
 			profile: { targetRoles: ["Platform lead"] },
 		});
@@ -366,7 +371,12 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			postingRequirements: 30,
 		});
 		const [owner] = await getDb().select().from(tables.user).where(eq(tables.user.id, userId));
-		expect(owner).toMatchObject({ resumePages: 2, noReplyDays: 14, interviewReminders: false });
+		expect(owner).toMatchObject({
+			resumePages: 2,
+			noReplyDays: 14,
+			interviewReminders: false,
+			applicationsLayout: { opensWith: "calendar", listLayout: "table" },
+		});
 	});
 
 	it("skips facts the account already has and maps records to them", async () => {

@@ -2693,6 +2693,10 @@ msgstr "Liên kết không phải là địa chỉ đầy đủ"
 msgid "A link points somewhere other than the address it shows."
 msgstr "Một liên kết trỏ đến nơi khác với địa chỉ mà nó hiển thị."
 
+#: src/features/settings/applications.tsx
+msgid "A link to a tab or a view still opens what it names."
+msgstr ""
+
 #: src/features/auth/pages/register.tsx
 msgid "A link to verify your account is on its way. It's optional."
 msgstr "Liên kết xác minh tài khoản đang được gửi đến bạn. Việc này không bắt buộc."
@@ -4104,6 +4108,7 @@ msgstr ""
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
+#: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -4889,6 +4894,7 @@ msgstr "Lỗi nghiêm trọng"
 msgid "Blue"
 msgstr "Xanh dương"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Board"
 msgstr "Bảng"
@@ -5157,6 +5163,7 @@ msgid "By primary lane"
 msgstr ""
 
 #: src/features/career/today.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
 msgstr "Lịch"
@@ -11810,6 +11817,7 @@ msgstr "Xanh mực"
 msgid "Inline"
 msgstr "Nội tuyến"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Insights"
 msgstr "Thông tin chi tiết"
@@ -13226,9 +13234,14 @@ msgid "Lisbon, Portugal"
 msgstr "Lisbon, Portugal"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "List"
 msgstr "Danh sách"
+
+#: src/features/settings/applications.tsx
+msgid "List layout"
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "List the tools and technologies you use. Recruiters search skills more than any other field."
@@ -15231,6 +15244,10 @@ msgstr "Không thể đọc được văn bản nào từ tệp này."
 msgid "No timezone matches."
 msgstr "Không có múi giờ phù hợp."
 
+#: src/features/settings/applications.tsx
+msgid "No view"
+msgstr ""
+
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "No views yet."
 msgstr ""
@@ -16318,6 +16335,10 @@ msgstr "Mở Thùng rác"
 #: src/features/resume/share/share-panel.tsx
 msgid "Open web page"
 msgstr "Mở trang web"
+
+#: src/features/settings/applications.tsx
+msgid "Open with"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "Open workspace"
@@ -21773,8 +21794,13 @@ msgid "Spelling, length and what's missing"
 msgstr "Chính tả, độ dài và những gì còn thiếu"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Split"
+msgstr ""
+
+#: src/features/settings/applications.tsx
+msgid "Split shows the list beside the role's details. Table shows it in columns."
 msgstr ""
 
 #: src/features/career/workspace/practise.tsx
@@ -22013,6 +22039,10 @@ msgstr "Bắt đầu ngay"
 #: src/features/settings/ai/api-keys.tsx
 msgid "Starts read-only. You choose its name, access and expiry."
 msgstr "Bắt đầu ở chế độ chỉ đọc. Bạn chọn tên, quyền truy cập và thời hạn."
+
+#: src/features/settings/applications.tsx
+msgid "Starts with this saved view's filters, sort and columns. The same choice as the star in Manage views."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -22398,6 +22428,7 @@ msgstr "Hệ thống tìm kiếm phần trải nghiệm. Các dự án hoặc ho
 msgid "T"
 msgstr "T"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Table"
 msgstr ""
@@ -25418,6 +25449,7 @@ msgstr "Tiếng Việt"
 
 #: src/features/career/coach-chat.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "View"
 msgstr "Xem"
@@ -26081,6 +26113,10 @@ msgstr "Khi nào bạn có thể bắt đầu?"
 #: src/features/career/today.tsx
 msgid "When you're ready"
 msgstr "Khi bạn sẵn sàng"
+
+#: src/features/settings/applications.tsx
+msgid "Where Applications opens when you choose it in the navigation."
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Where these are used"

@@ -105,6 +105,8 @@ type ReturnPlaceOptions = {
 	collectionRef: RefObject<HTMLElement | null>;
 	pageRef: RefObject<HTMLElement | null>;
 	onView: (view: ReturnPlace["view"]) => void;
+	/** Arrived from the navigation: the tab is the account's setting, so the place's tab doesn't come back. */
+	tabFromSetting?: boolean;
 	onReopen: (id: string) => void;
 	/** Whether a job is still there (in the list read again), shown as a row or not. */
 	exists: (id: string) => boolean;
@@ -161,7 +163,7 @@ export function useReturnPlace(options: ReturnPlaceOptions) {
 	useLayoutEffect(() => () => leave(), []);
 
 	const showView = useEffectEvent(() => {
-		if (place && place.view !== view) options.onView(place.view);
+		if (place && place.view !== view && !options.tabFromSetting) options.onView(place.view);
 	});
 	const refetch = useEffectEvent(() => void options.refetch().finally(() => setFresh(true)));
 	useEffect(() => {

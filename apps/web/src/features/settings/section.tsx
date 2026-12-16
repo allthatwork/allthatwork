@@ -5,6 +5,9 @@ import { cn } from "@reactive-resume/utils/style";
 import { ListRow } from "@/components/calm/list-row";
 import { SectionHeading } from "@/components/calm/section-heading";
 
+/** A picker at the end of a settings row: 232px wide, the row's full width on phones. */
+export const pickerClassName = "w-[232px] max-sm:w-full";
+
 type SettingsSectionProps = {
 	title: ReactNode;
 	/** A short note after the title. */

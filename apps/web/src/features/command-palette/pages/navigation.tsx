@@ -1,3 +1,4 @@
+import type { HistoryState } from "@tanstack/react-router";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
@@ -6,13 +7,14 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Kbd } from "@reactive-resume/ui/components/kbd";
 import { useCommandPaletteStore } from "../store";
 import { useDialogStore } from "@/dialogs/store";
+import { fromNavigationState, openFromNavigation } from "@/features/applications/opening";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 
 function useGo() {
 	const navigate = useNavigate();
 	const reset = useCommandPaletteStore((state) => state.reset);
-	return async (path: string) => {
-		await navigate({ to: path });
+	return async (path: string, state?: HistoryState) => {
+		await navigate({ to: path, ...(state ? { state } : {}) });
 		reset();
 	};
 }
@@ -46,7 +48,11 @@ export function JumpItems() {
 				disabled={!session}
 				keywords={[t`Applications`, t`Jobs`]}
 				value="navigation.applications"
-				onSelect={() => go("/dashboard/applications")}
+				onSelect={() => {
+					// Starts from the account's setting, as the navigation's Applications does.
+					openFromNavigation(session?.user.id);
+					void go("/dashboard/applications", fromNavigationState);
+				}}
 			>
 				<Icon name="briefcase" />
 				<Trans>Applications</Trans>

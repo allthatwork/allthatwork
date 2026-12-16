@@ -3,9 +3,25 @@ import { applicationSortSchema } from "./filters";
 
 /**
  * How one account lays out the Applications screen: which List columns show after Role, in what order and how wide,
- * one width for every Board column, and the sort. Saved on the user (`applications_layout`) so it follows the account
- * to any browser. Data only, so saved views can store it too.
+ * one width for every Board column, the sort, and where the screen opens. Saved on the user (`applications_layout`)
+ * so it follows the account to any browser. Data only, so saved views can store it too.
  */
+
+/** The Applications tabs, in the order the screen shows them. */
+export const APPLICATIONS_TABS = ["board", "list", "insights", "calendar"] as const;
+
+export type ApplicationsTab = (typeof APPLICATIONS_TABS)[number];
+
+/** How List shows: beside the role's details (Split) or in columns (Table). */
+export const LIST_LAYOUTS = ["split", "table"] as const;
+
+export type ListLayout = (typeof LIST_LAYOUTS)[number];
+
+/** Where Applications opens until the account chooses: List, in Split. */
+export const DEFAULT_OPENING: { opensWith: ApplicationsTab; listLayout: ListLayout } = {
+	opensWith: "list",
+	listLayout: "split",
+};
 
 /** The List columns that can show after Role, which always comes first and takes the width the others leave. */
 export const LIST_COLUMN_IDS = [
@@ -68,6 +84,10 @@ export type ListColumn = z.output<typeof listColumnSchema>;
 /** What the account may save. Anything left out takes its default. */
 export const applicationsLayoutSchema = z.object({
 	sort: applicationSortSchema.optional(),
+	/** The tab a visit from the navigation opens on. Unset: `DEFAULT_OPENING`. */
+	opensWith: z.enum(APPLICATIONS_TABS).optional(),
+	/** Split or Table when that tab is List. Unset: `DEFAULT_OPENING`. */
+	listLayout: z.enum(LIST_LAYOUTS).optional(),
 	/** The shown columns after Role, in order. Unset: the default columns; empty: Role only. */
 	listColumns: z
 		.array(listColumnSchema)
@@ -110,6 +130,10 @@ export function readApplicationsLayout(value: unknown): ApplicationsLayout {
 		if (sort.success) layout.sort = sort.data;
 	}
 
+	if ((APPLICATIONS_TABS as readonly unknown[]).includes(raw.opensWith))
+		layout.opensWith = raw.opensWith as ApplicationsTab;
+	if ((LIST_LAYOUTS as readonly unknown[]).includes(raw.listLayout)) layout.listLayout = raw.listLayout as ListLayout;
+
 	if (Array.isArray(raw.listColumns)) {
 		const seen = new Set<ListColumnId>();
 		const columns: ListColumn[] = [];
@@ -141,6 +165,12 @@ export function readApplicationsLayout(value: unknown): ApplicationsLayout {
 
 	return layout;
 }
+
+/** Where Applications opens for this layout: its own choices, the defaults filled in. */
+export const openingOf = (layout: ApplicationsLayout) => ({
+	opensWith: layout.opensWith ?? DEFAULT_OPENING.opensWith,
+	listLayout: layout.listLayout ?? DEFAULT_OPENING.listLayout,
+});
 
 /** The width the account gives a column: set in its list, else kept from a view, else the starting width. */
 export function columnWidth(layout: ApplicationsLayout, id: ListColumnId): number {

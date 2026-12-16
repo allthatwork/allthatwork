@@ -12,7 +12,9 @@ import { useCallback, useEffect, useEffectEvent, useId, useRef, useState } from 
 import z from "zod";
 import { DEFAULT_APPLICATION_SORT } from "@reactive-resume/schema/applications/filters";
 import {
+	APPLICATIONS_TABS,
 	DEFAULT_LIST_COLUMNS,
+	openingOf,
 	resolveColumnsWithWidths,
 	resolveListColumns,
 } from "@reactive-resume/schema/applications/layout";
@@ -65,6 +67,7 @@ import {
 	sortFromSearch,
 } from "@/features/applications/filter-search";
 import { getNextStep, needsFollowUp, useNoReplyDays } from "@/features/applications/next-step";
+import { isFromNavigation, resolveTab, useListLayout } from "@/features/applications/opening";
 import {
 	applicationDetailQueryOptions,
 	applicationsFullListQueryOptions,
@@ -84,24 +87,23 @@ import { useToolbarLines } from "@/features/applications/use-toolbar-lines";
 import { useCareerTime, useNow } from "@/features/career/shared";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
-import { usePreference, writePreference } from "@/libs/device-preference";
 import { toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
 import { getPageTitle } from "@/libs/seo";
 
-const VIEWS = ["board", "list", "insights", "calendar"] as const;
-type View = (typeof VIEWS)[number];
+type View = (typeof APPLICATIONS_TABS)[number];
 
 const searchSchema = z.object({
-	view: z.enum(VIEWS).default("board").catch("board"),
+	// Left out, the tab comes from the account's setting (Settings, Preferences); named, it wins.
+	view: z.enum(APPLICATIONS_TABS).optional().catch(undefined),
 	// Deep links: open Add, or one application.
 	create: z.boolean().default(false).catch(false),
 	applicationId: z.string().optional().catch(undefined),
 	...filterSearchShape,
 });
 type Search = z.output<typeof searchSchema>;
-const defaultSearch: Partial<Search> = { view: "board", create: false };
+const defaultSearch: Partial<Search> = { create: false };
 
 // How long the page waits for the list and lanes before drawing anyway (a skeleton, or rows in the default order).
 const LOADER_WAIT_MS = 1000;
@@ -134,20 +136,24 @@ const NO_VIEW = { viewId: null, viewColumns: null };
 function RouteComponent() {
 	useShortcutsPage(t`Applications`);
 	const search = Route.useSearch();
-	const { view, create, applicationId } = search;
+	const { create, applicationId } = search;
 	const navigate = useNavigate({ from: Route.fullPath });
 	const phone = useBreakpoint() === "mobile";
 	const { session } = Route.useRouteContext();
 	const accountId = session.user.id;
-	// Inside List, Table or Split: the account's choice on this device, Split until one is made.
-	const layoutKey = `applications-layout:${accountId}`;
-	const listLayout = usePreference(layoutKey) === "table" ? "table" : "split";
 	const { filters: addressFilters } = filtersFromSearch(search);
 	const { layout, update: updateLayout } = useApplicationsLayout();
+	// Where a visit starts: the address's tab, else the account's setting. Table or Split is the browser tab's own once
+	// picked on the screen, else the setting's.
+	const opening = openingOf(layout);
+	const view: View = search.view ?? opening.opensWith;
+	const [listLayout, setListLayout] = useListLayout(accountId, opening.listLayout);
 	const savedViews = useSavedViews();
 	const views = savedViews.views;
 	const pins = usePinnedViews(accountId, savedViews.loaded);
 	const router = useRouter();
+	// Chosen in the navigation: the setting's tab, not the one this browser tab last showed.
+	const [fromNavigation] = useState(() => isFromNavigation(router.state.location.state));
 	const returnArrival = useReturnArrival({
 		account: accountId,
 		applicationId,
@@ -482,7 +488,7 @@ function RouteComponent() {
 	};
 
 	const selected = applications?.find((application) => application.id === selectedId) ?? null;
-	const shown: View = phone && view === "board" ? "list" : view;
+	const shown: View = resolveTab(search.view, opening.opensWith, phone);
 	const split = shown === "list" && listLayout === "split";
 	useMarkSplitScreen(split);
 	const {
@@ -503,6 +509,8 @@ function RouteComponent() {
 		collectionRef,
 		pageRef,
 		onView: (next) => setSearch({ view: next }, true),
+		// Back to an entry brings back that entry's own tab.
+		tabFromSetting: fromNavigation && !returnArrival.found?.back,
 		split,
 		onReopen: openById,
 		exists: (id) => Boolean(applications?.some((application) => application.id === id)),
@@ -605,7 +613,7 @@ function RouteComponent() {
 		<SegmentedControl
 			aria-label={t`Layout`}
 			value={listLayout}
-			onValueChange={(value) => writePreference(layoutKey, value as string)}
+			onValueChange={(value) => setListLayout(value as typeof listLayout)}
 		>
 			<SegmentedControlItem value="table">
 				<Trans>Table</Trans>

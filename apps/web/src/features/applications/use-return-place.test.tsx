@@ -26,6 +26,8 @@ type HarnessProps = {
 	/** Rows held in place after they stopped matching the filters. */
 	stale?: string[];
 	onView?: (view: string) => void;
+	/** Arrived from the navigation, which opens the setting's tab. */
+	tabFromSetting?: boolean;
 	onReopen?: (id: string) => void;
 	refetch?: () => Promise<unknown>;
 	landed?: (id: string | null) => void;
@@ -67,6 +69,7 @@ function Harness({
 		collectionRef,
 		pageRef,
 		onView: props.onView ?? (() => {}),
+		tabFromSetting: props.tabFromSetting ?? false,
 		onReopen: props.onReopen ?? (() => {}),
 		exists: (id) => ids.includes(id) || (props.extra ?? []).includes(id),
 	});
@@ -184,6 +187,14 @@ describe("useReturnPlace", () => {
 		page.rerender(<Harness ids={ids} view="list" onView={onView} />);
 		await flushFrame();
 		expect(document.activeElement).toBe(page.getByText("job12"));
+	});
+
+	it("a visit from the navigation keeps the setting's tab over the last list's", async () => {
+		leaveFrom(null);
+		const onView = vi.fn();
+		render(<Harness ids={ids} view="board" onView={onView} tabFromSetting />);
+		await flushFrame();
+		expect(onView).not.toHaveBeenCalled();
 	});
 
 	it("waits for the rows and the same filters, and lands only once", async () => {

@@ -2693,6 +2693,10 @@ msgstr "A link isn't a full address"
 msgid "A link points somewhere other than the address it shows."
 msgstr "A link points somewhere other than the address it shows."
 
+#: src/features/settings/applications.tsx
+msgid "A link to a tab or a view still opens what it names."
+msgstr "A link to a tab or a view still opens what it names."
+
 #: src/features/auth/pages/register.tsx
 msgid "A link to verify your account is on its way. It's optional."
 msgstr "A link to verify your account is on its way. It's optional."
@@ -4104,6 +4108,7 @@ msgstr "applications"
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
+#: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -4889,6 +4894,7 @@ msgstr "Blocker"
 msgid "Blue"
 msgstr "Blue"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Board"
 msgstr "Board"
@@ -5157,6 +5163,7 @@ msgid "By primary lane"
 msgstr "By primary lane"
 
 #: src/features/career/today.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Calendar"
 msgstr "Calendar"
@@ -11810,6 +11817,7 @@ msgstr "Ink blue"
 msgid "Inline"
 msgstr "Inline"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Insights"
 msgstr "Insights"
@@ -13226,9 +13234,14 @@ msgid "Lisbon, Portugal"
 msgstr "Lisbon, Portugal"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "List"
 msgstr "List"
+
+#: src/features/settings/applications.tsx
+msgid "List layout"
+msgstr "List layout"
 
 #: src/features/ats-checker/messages.ts
 msgid "List the tools and technologies you use. Recruiters search skills more than any other field."
@@ -15231,6 +15244,10 @@ msgstr "No text could be read from this file."
 msgid "No timezone matches."
 msgstr "No timezone matches."
 
+#: src/features/settings/applications.tsx
+msgid "No view"
+msgstr "No view"
+
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "No views yet."
 msgstr "No views yet."
@@ -16318,6 +16335,10 @@ msgstr "Open Trash"
 #: src/features/resume/share/share-panel.tsx
 msgid "Open web page"
 msgstr "Open web page"
+
+#: src/features/settings/applications.tsx
+msgid "Open with"
+msgstr "Open with"
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "Open workspace"
@@ -21773,9 +21794,14 @@ msgid "Spelling, length and what's missing"
 msgstr "Spelling, length and what's missing"
 
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Split"
 msgstr "Split"
+
+#: src/features/settings/applications.tsx
+msgid "Split shows the list beside the role's details. Table shows it in columns."
+msgstr "Split shows the list beside the role's details. Table shows it in columns."
 
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -22013,6 +22039,10 @@ msgstr "Starts now"
 #: src/features/settings/ai/api-keys.tsx
 msgid "Starts read-only. You choose its name, access and expiry."
 msgstr "Starts read-only. You choose its name, access and expiry."
+
+#: src/features/settings/applications.tsx
+msgid "Starts with this saved view's filters, sort and columns. The same choice as the star in Manage views."
+msgstr "Starts with this saved view's filters, sort and columns. The same choice as the star in Manage views."
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -22398,6 +22428,7 @@ msgstr "Systems look for an experience section. Projects or volunteering can sho
 msgid "T"
 msgstr "T"
 
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "Table"
 msgstr "Table"
@@ -25418,6 +25449,7 @@ msgstr "Vietnamese"
 
 #: src/features/career/coach-chat.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/settings/applications.tsx
 #: src/routes/dashboard/applications/index.tsx
 msgid "View"
 msgstr "View"
@@ -26081,6 +26113,10 @@ msgstr "When would you start?"
 #: src/features/career/today.tsx
 msgid "When you're ready"
 msgstr "When you're ready"
+
+#: src/features/settings/applications.tsx
+msgid "Where Applications opens when you choose it in the navigation."
+msgstr "Where Applications opens when you choose it in the navigation."
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Where these are used"

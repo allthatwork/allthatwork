@@ -59379,7 +59379,7 @@
 															"type": "null"
 														}
 													],
-													"description": "How the Applications screen is laid out: List columns, Board column width and sort."
+													"description": "How the Applications screen is laid out: List columns, Board column width, sort, and the tab and List layout it opens with."
 												}
 											},
 											"required": [

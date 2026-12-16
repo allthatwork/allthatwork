@@ -42,6 +42,7 @@ function forgetAccountState(queryClient: QueryClient) {
 	useSessionRecovery.setState({ accountId: null });
 	clearResumeDrafts();
 	forgetSessionPreferences("applications-split:");
+	forgetSessionPreferences("applications-list-layout:");
 	forgetSessionPreferences("documents-split:");
 	forgetSessionPreferences("career-facts-split:");
 	forgetSessionPreferences("directory-split:");
@@ -53,7 +54,7 @@ function forgetAccountState(queryClient: QueryClient) {
 			const storage = window[kind];
 			for (const key of Object.keys(storage)) {
 				if (
-					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-split:|documents-split:|directory-split:|applications-return:|applications-filters$|applications-follow-up-dismissed$|new-documents$)/.test(
+					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-split:|applications-list-layout:|documents-split:|directory-split:|applications-return:|applications-filters$|applications-follow-up-dismissed$|new-documents$)/.test(
 						key,
 					)
 				)

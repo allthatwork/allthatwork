@@ -21,8 +21,10 @@ vi.mock("@/features/applications/components/manage-lanes-sheet", () => ({ Manage
 vi.mock("@/components/layout/phone-header-actions", () => ({ PhoneHeaderActions: () => null }));
 vi.mock("@/features/career/shared", () => ({ useCareerTime: () => ({}), useNow: () => new Date() }));
 
+type SearchMiddleware = (context: { search: Record<string, unknown>; next: (search: unknown) => unknown }) => unknown;
 type RouteOptions = {
 	validateSearch: { parse: (search: unknown) => unknown };
+	search?: { middlewares?: SearchMiddleware[] };
 	beforeLoad?: (context: never) => unknown;
 };
 
@@ -44,4 +46,20 @@ it("keeps the one-application address on the list, where it opens the details sh
 
 it("keeps the list where no application is named", async () => {
 	expect(await destination({ view: "calendar", closed: true })).toBeNull();
+});
+
+it("leaves the tab out of an address that names none, so the account's setting picks it", () => {
+	const { options } = Route as unknown as { options: RouteOptions };
+	const tabOf = (search: unknown) => (options.validateSearch.parse(search) as { view?: string }).view;
+	expect(tabOf({})).toBeUndefined();
+	expect(tabOf({ view: "nonsense" })).toBeUndefined();
+});
+
+it("keeps a tab the address names, Board included", () => {
+	const { options } = Route as unknown as { options: RouteOptions };
+	const [strip] = options.search?.middlewares ?? [];
+	for (const view of ["board", "list", "insights", "calendar"]) {
+		expect(options.validateSearch.parse({ view })).toMatchObject({ view });
+		expect(strip?.({ search: { view, create: false }, next: (search) => search })).toEqual({ view });
+	}
 });

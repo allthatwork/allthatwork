@@ -12,10 +12,11 @@ import { Kbd } from "@reactive-resume/ui/components/kbd";
 import { RadioGroup, RadioGroupItem } from "@reactive-resume/ui/components/radio-group";
 import { Switch } from "@reactive-resume/ui/components/switch";
 import { cn } from "@reactive-resume/utils/style";
+import { ApplicationsSection } from "./applications";
 import { PaletteTiles } from "./palette";
 import { RemindersSection } from "./reminders";
 import { ResumeLengthSection } from "./resume-length";
-import { SettingsRow, SettingsSection } from "./section";
+import { pickerClassName, SettingsRow, SettingsSection } from "./section";
 import { deviceTimeZone, useSaveTimezone } from "./use-save-timezone";
 import { List, ListRow } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
@@ -61,6 +62,8 @@ export function PreferencesSettings() {
 				</List>
 			</SettingsSection>
 
+			<ApplicationsSection />
+
 			<ResumeLengthSection />
 
 			<RemindersSection />
@@ -80,8 +83,6 @@ export function PreferencesSettings() {
 		</>
 	);
 }
-
-const pickerClassName = "w-[232px] max-sm:w-full";
 
 /** Single-key shortcuts: the whole row is the switch's label. */
 function ShortcutsRow() {
