@@ -3,7 +3,6 @@
 	"apps/web/src/features/applications/components/calendar-view.tsx": 1,
 	"apps/web/src/features/applications/components/detail/next-step-card.tsx": 2,
 	"apps/web/src/features/applications/components/interview-dialog.tsx": 2,
-	"apps/web/src/features/applications/next-step.ts": 1,
 	"apps/web/src/features/career/offer-entry.tsx": 1,
 	"apps/web/src/features/career/schedule-sheet.tsx": 2,
 	"apps/web/src/features/career/today-brief.ts": 1,

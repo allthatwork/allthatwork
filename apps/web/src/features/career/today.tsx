@@ -30,7 +30,7 @@ import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { isQuietDay, quietTasks, rankRolesByLanes } from "./quiet-today";
 import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
-import { CollapseRow, useCareerTime, useNow, withQueryUndo } from "./shared";
+import { CollapseRow, isEndOfDay, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { briefSummary, dayDistance, dayPeriod, featuredInterview, interviewsToday } from "./today-brief";
 import { TodayScene } from "./today-scene";
 import { DocumentThumb } from "@/components/calm/document-thumb";
@@ -1403,7 +1403,7 @@ type ComingUpProps = {
 };
 
 function ComingUp({ now, omit, first = true, quiet = false }: ComingUpProps) {
-	const { format, plainTime } = useCareerTime();
+	const { format, plainTime, timeZone } = useCareerTime();
 	const agenda = useUpcomingEvents(now)
 		.events
 		// Follow-ups that are due already sit in Needs you; the agenda holds calls, interviews and offer deadlines.
@@ -1441,7 +1441,7 @@ function ComingUp({ now, omit, first = true, quiet = false }: ComingUpProps) {
 								? `${interviewStepTitle(event.interview.kind)} · ${clock}`
 								: event.kind === "follow-up"
 									? t`Follow up · ${date}`
-									: clock === "23:59"
+									: isEndOfDay(event.at, timeZone)
 										? t`Offer deadline · end of day`
 										: t`Offer deadline · ${clock}`;
 						return (

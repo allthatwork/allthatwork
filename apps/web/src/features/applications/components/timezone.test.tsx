@@ -167,6 +167,47 @@ it.each([
 	expect(container.querySelector("[data-upcoming-interview]")?.textContent).toContain(time);
 });
 
+it.each([
+	["en-US", "05:30 PM"],
+	["de-DE", "17:30"],
+])(
+	"in %s shows an interview at 17:30 as %s in Next step, Activity and the Calendar grid and agenda",
+	(locale, time) => {
+		i18n.load(locale, {});
+		i18n.activate(locale);
+		account.timeZone = "UTC";
+		const row = application("2026-10-30T17:30:00Z");
+		const { container } = show(
+			<>
+				<NextStepCard application={row} onScheduleInterview={vi.fn()} />
+				<Activity application={row} onOpenInterview={vi.fn()} />
+				<ApplicationCalendar compact={false} applications={[row]} allApplications={[row]} />
+			</>,
+		);
+		expect(container.querySelector("#application-next-step")?.parentElement?.textContent).toContain(time);
+		expect(container.querySelector("#application-activity")?.parentElement?.textContent).toContain(time);
+		// On the grid the time stays whole: it may move to its own line in a narrow day, never break or get cut.
+		const entry = container.querySelector('[data-day="2026-10-30"] a span');
+		expect(entry?.textContent).toBe(`Interview ${time.replaceAll(" ", "\u00a0")}`);
+		expect(entry?.className).not.toContain("truncate");
+		expect(container.querySelector("[data-upcoming-interview]")?.textContent).toContain(`${time}–`);
+		if (locale === "en-US") expect(container.textContent).not.toContain("17:30");
+	},
+);
+
+it.each(["en-US", "ar-SA", "en-GB"])("says an offer due at 23:59 is due by end of day in the %s Calendar", (locale) => {
+	i18n.load(locale, {});
+	i18n.activate(locale);
+	account.timeZone = "Europe/Berlin";
+	// 23:59 in Berlin on 31 October.
+	account.offers = [
+		{ applicationId: "application", createdAt: new Date(), data: { kind: "offer", respondBy: "2026-10-31T22:59:00Z" } },
+	];
+	const row = { ...application("2026-11-15T09:00:00Z"), status: "offer" as const };
+	show(<ApplicationCalendar compact applications={[row]} allApplications={[row]} />);
+	expect(screen.getByTestId("interview-agenda").textContent).toContain("Reply to the offer · by end of day");
+});
+
 it.each([false, true])(
 	"keeps stage and note dates as UTC whole days even east of the date boundary (date column: %s)",
 	(dateColumnWhenLogging) => {

@@ -12,6 +12,7 @@ import {
 	describeNextStepLine,
 	getNextStep,
 	needsAttention,
+	stepTime,
 } from "./next-step";
 
 const NOW = new Date("2026-09-28T12:00:00Z");
@@ -275,6 +276,37 @@ describe("a posting that closes soon", () => {
 	});
 });
 
+describe("an interview's clock follows the account's language (card 182)", () => {
+	// 17:30 UTC on Monday 28 September, the day NOW falls on.
+	const at = new Date("2026-09-28T17:30:00Z");
+	const source = application({ status: "interview", activity: [interview(at)] });
+	const step = getNextStep(source, NOW);
+	const lineSource = {
+		status: "interview" as const,
+		closedReason: null,
+		createdAt: day(-4),
+		appliedAt: day(-4),
+		activity: [],
+	};
+
+	it.each([
+		["en-US", "05:30 PM"],
+		["de-DE", "17:30"],
+	])("in %s it reads %s on the Board card, in the Split row and in Next step", (locale, time) => {
+		// The Board card writes the step with a short weekday.
+		const card = describeNextStepLine(step, lineSource, locale, "UTC", NOW, "short");
+		expect(card.sub).toMatch(new RegExp(`, ${time}$`));
+		expect(describeNextStepBrief(step, lineSource, locale, "UTC", NOW)).toMatch(new RegExp(`, ${time}$`));
+		expect(describeNextStep(step, lineSource, locale, "UTC").sub).toContain(time);
+		expect(stepTime(at, locale, "UTC")).toBe(time);
+	});
+
+	it("keeps the account's timezone whatever the language", () => {
+		expect(stepTime(at, "en-US", "America/New_York")).toBe("01:30 PM");
+		expect(stepTime(at, "de-DE", "Europe/Berlin")).toBe("19:30");
+	});
+});
+
 describe("the Split row's next step", () => {
 	const line = (source: Source, timeZone = "UTC", now = NOW) =>
 		describeNextStepBrief(
@@ -294,14 +326,14 @@ describe("the Split row's next step", () => {
 	it("names an interview with Today or its date in the account's timezone, and its time", () => {
 		const today = new Date("2026-09-28T17:30:00Z");
 		expect(line(application({ status: "interview", activity: [interview(today)] }))).toBe(
-			"Onsite interview · Today, 17:30",
+			"Onsite interview · Today, 05:30 PM",
 		);
 		// The same moment is already the next day in Tokyo.
 		expect(line(application({ status: "interview", activity: [interview(today)] }), "Asia/Tokyo")).toBe(
-			"Onsite interview · Sep 29, 02:30",
+			"Onsite interview · Sep 29, 02:30 AM",
 		);
 		expect(line(application({ status: "interview", activity: [interview(day(2))] }))).toBe(
-			"Onsite interview · Sep 30, 12:00",
+			"Onsite interview · Sep 30, 12:00 PM",
 		);
 	});
 

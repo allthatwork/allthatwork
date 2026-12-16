@@ -24,7 +24,8 @@ import { getOrpcErrorMessage } from "@/libs/error-message";
 import { D2, EASE, EXIT } from "@/libs/motion";
 import { invalidateMutationQueries } from "@/libs/query/client";
 
-// ---- Time: always in the user's timezone, "Thu 8 Oct, 17:58". Relative time is secondary text. ----
+// ---- Time: always in the user's timezone, "Thu 8 Oct, 05:58 PM" or "Thu 8 Oct, 17:58" as the account's language
+// writes it. Relative time is secondary text. ----
 
 /** The current time, ticking once a minute (countdowns, the Prepare switch to "10 minutes before"). */
 export function useNow(intervalMs = 60_000) {
@@ -55,6 +56,13 @@ export const formatInZone = (
 	options: Intl.DateTimeFormatOptions,
 ) => new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(new Date(value));
 
+/**
+ * Whether a moment is 23:59 in a timezone: a deadline entered as a date alone ("end of day"). Read from the time
+ * itself, so it holds in every language, 12-hour clocks and other digits included.
+ */
+export const isEndOfDay = (value: Date | string, timeZone: string) =>
+	formatInZone(value, "en-US", timeZone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) === "23:59";
+
 /** Formatters in the user's timezone (Settings → Preferences) and interface locale. */
 export function useCareerTime() {
 	const { i18n } = useLingui();
@@ -64,7 +72,7 @@ export function useCareerTime() {
 	const zoneNamed = useContext(ZoneNamed);
 	const device = deviceTimeZone();
 	const differs = !!device && device !== timeZone;
-	// When the account's timezone isn't this device's, clock times say which zone they're in ("16:56 UTC"), unless
+	// When the account's timezone isn't this device's, clock times say which zone they're in ("04:56 PM UTC"), unless
 	// the page already said it once.
 	const labelled = differs && !zoneNamed;
 	const format = (value: Date | string, options: Intl.DateTimeFormatOptions) =>
@@ -79,7 +87,10 @@ export function useCareerTime() {
 		/** This device's timezone, when it differs from the account's: times then carry their zone. */
 		deviceTimeZone: differs ? device : undefined,
 		locale,
-		/** "Thu 8 Oct, 17:58" ("Thu 8 Oct, 17:58 UTC" when the account's timezone isn't this device's) */
+		/**
+		 * "Thu 8 Oct, 05:58 PM" in American English, "Thu 8 Oct, 17:58" in a 24-hour language ("… UTC" when the account's
+		 * timezone isn't this device's)
+		 */
 		when: (value: Date | string) =>
 			`${format(value, { weekday: "short", day: "numeric", month: "short" })}, ${clock(value)}`,
 		/** "Thu 8 Oct" */
@@ -89,11 +100,11 @@ export function useCareerTime() {
 		/** "25 Sep" for a recorded day (a stage date, when it was applied, sent or closed): a day picked by hand keeps its day. */
 		recordedDate: (value: Date | string) =>
 			format(value, { day: "numeric", month: "short", timeZone: recordedZone(value, timeZone) }),
-		/** "17:58" ("17:58 UTC" when the account's timezone isn't this device's) */
+		/** "05:58 PM" or "17:58", as the account's language writes it ("05:58 PM UTC" when the account's timezone isn't this device's) */
 		time: clock,
-		/** "17:58" with no zone, where space is short and the zone is said once nearby. */
+		/** "05:58 PM" or "17:58" with no zone, where space is short and the zone is said once nearby. */
 		plainTime: plain,
-		/** "17:58 – 18:58", with the zone once at the end when the account's timezone isn't this device's. */
+		/** "05:58 PM – 06:58 PM" or "17:58 – 18:58", with the zone once at the end when the account's timezone isn't this device's. */
 		timeRange: (start: Date | string, end: Date | string) => `${plain(start)} – ${clock(end)}`,
 		format,
 		/** "In 23 hours", "Yesterday": the largest whole unit. */
