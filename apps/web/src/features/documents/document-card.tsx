@@ -29,6 +29,7 @@ import { DocumentThumb } from "@/components/calm/document-thumb";
 import { revealOnRowClassName, rowLinkClassName } from "@/components/calm/list-row";
 import { StageDot } from "@/components/calm/stage-dot";
 import { getStageLabel } from "@/features/applications/stages";
+import { useCareerTime } from "@/features/career/shared";
 import { ENTER_CLASS, stagger } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
 
@@ -49,7 +50,8 @@ export type DocumentItemProps = {
 /** "Resume · edited 16 minutes ago". */
 function useDocumentMeta(document: DocumentSummary) {
 	const { i18n } = useLingui();
-	const edited = formatEdited(document.editedAt, i18n.locale);
+	const { timeZone } = useCareerTime();
+	const edited = formatEdited(document.editedAt, i18n.locale, timeZone);
 	return document.type === "resume" ? t`Resume · edited ${edited}` : t`Cover letter · edited ${edited}`;
 }
 
@@ -407,8 +409,9 @@ export function DocumentRow({
 	const { renaming, setRenaming, menuProps } = useDocumentItem(document, onTags, onLink);
 	const isNew = useNewDocumentsStore((state) => state.ids.includes(document.id));
 	const longPress = useLongPressSelect(onSelectedChange);
+	const { timeZone } = useCareerTime();
 	// A column value starts its cell: "Yesterday", "Tuesday".
-	const edited = formatEdited(document.editedAt, i18n.locale);
+	const edited = formatEdited(document.editedAt, i18n.locale, timeZone);
 	const meta = useDocumentMeta(document);
 
 	return (
@@ -553,7 +556,8 @@ export function DocumentSplitRow({
 	onPick,
 }: DocumentSplitRowProps) {
 	const { i18n } = useLingui();
-	const edited = formatEdited(document.editedAt, i18n.locale);
+	const { timeZone } = useCareerTime();
+	const edited = formatEdited(document.editedAt, i18n.locale, timeZone);
 	const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
 		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {

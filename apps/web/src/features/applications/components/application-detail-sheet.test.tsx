@@ -7,7 +7,12 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const api = vi.hoisted(() => ({ update: vi.fn(), current: null as unknown, byId: {} as Record<string, unknown> }));
+const api = vi.hoisted(() => ({
+	update: vi.fn(),
+	current: null as unknown,
+	byId: {} as Record<string, unknown>,
+	timeZone: "UTC",
+}));
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string, mutation = vi.fn()) => ({
 		key: () => [name],
@@ -89,7 +94,7 @@ vi.mock("@tanstack/react-router", () => ({
 	}) => <a href={`#${params?.tab ?? "test-link"}${search?.round ? `?round=${search.round}` : ""}`}>{children}</a>,
 	useNavigate: () => vi.fn(),
 	useRouter: () => ({ navigate: vi.fn() }),
-	useRouteContext: () => ({}),
+	useRouteContext: () => ({ session: { user: { timezone: api.timeZone } } }),
 }));
 
 import { ApplicationDetailPanel, ApplicationDetailSheet } from "./application-detail-sheet";
@@ -173,6 +178,7 @@ beforeEach(() => {
 	api.byId = {};
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	api.update.mockResolvedValue(undefined);
+	api.timeZone = "UTC";
 });
 afterEach(() => {
 	cleanup();
@@ -382,4 +388,19 @@ describe("the Split pane", () => {
 		expect(prepare.getAttribute("href")).toBe("#prepare?round=round-1");
 		expect(screen.getByRole("button", { name: "Edit interview" })).toBeTruthy();
 	});
+});
+
+it("shows a day picked by hand on that day in the stage history, east of the date line too", async () => {
+	// Applied on 6 December, picked by hand and stored at noon UTC: already 02:00 on 7 December in Kiritimati (UTC+14).
+	api.timeZone = "Pacific/Kiritimati";
+	const at = new Date("2026-12-06T12:00:00Z");
+	mount({
+		...saved,
+		status: "applied",
+		appliedAt: at,
+		activity: [{ id: "applied", type: "stage", stage: "applied", at }],
+	});
+	const stages = await screen.findByRole("list", { name: "Stage history" });
+	expect(stages.textContent).toContain("since Dec 6");
+	expect(stages.textContent).not.toContain("Dec 7");
 });

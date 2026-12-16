@@ -193,7 +193,8 @@ it("dates silence from known contact without inventing an imported stage date", 
 it("uses the contact instant even before a whole-day stage's noon marker, but not a prior day's contact", () => {
 	const application = app("A", "applied", "2026-10-20T12:00:00Z", "2026-10-20T12:00:00Z");
 	application.activity.push(contact("2026-10-19T08:00:00Z", "2026-10-20T12:00:00Z"));
-	expect(getNextStep(application, new Date("2026-10-30T08:00:00Z"))).toEqual({ kind: "waiting", days: 9 });
+	// Ten calendar days since the 20th, but under ten days of silence, so no nudge yet.
+	expect(getNextStep(application, new Date("2026-10-30T08:00:00Z"))).toEqual({ kind: "waiting", days: 10 });
 	application.activity.push(contact("2026-10-20T08:00:00Z", "2026-10-20T12:00:00Z"));
 	expect(getNextStep(application, new Date("2026-10-30T08:00:00Z"))).toEqual({ kind: "no-reply", days: 10 });
 });

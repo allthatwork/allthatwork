@@ -815,7 +815,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.day(interview.at)
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -844,7 +844,7 @@ msgstr "{0} · เพิ่มเฉพาะเมื่อเป็นคว�
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · เชื่อมต่อแล้ว · {1} ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · เก็บไว้ในประวัติ"
@@ -2103,7 +2103,7 @@ msgstr "{sections, plural, =0 {ไม่มีส่วนใดในหน้�
 msgid "{sections, plural, one {# section} other {# sections}}"
 msgstr "{sections, plural, one {ส่วน #} other {ส่วน #}}"
 
-#. placeholder {0}: time.date(application.appliedAt)
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/overview.tsx
 msgid "{sent} sent {0}"
 msgstr "ส่ง {sent} เมื่อ {0}"
@@ -4147,7 +4147,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "ปรับใช้แล้ว"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "สมัครแล้ว · {0}"
@@ -4157,7 +4157,7 @@ msgstr "สมัครแล้ว · {0}"
 msgid "Applied · {0} rules, no errors"
 msgstr "นำไปใช้แล้ว · {0} กฎ ไม่มีข้อผิดพลาด"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { dateStyle: "medium" })
+#. placeholder {0}: appliedOn(application.appliedAt)
 #: src/features/feedback/review-page.tsx
 msgid "applied {0}"
 msgstr "สมัครเมื่อ {0}"
@@ -19167,7 +19167,7 @@ msgstr "เรซูเม่ · เวอร์ชันปัจจุบั�
 msgid "Resume · edited {0}"
 msgstr "เรซูเม่ · แก้ไขเมื่อ {0}"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "เรซูเม่ · แก้ไขเมื่อ {0} · ฉบับนี้จะคงเดิม"
@@ -20836,7 +20836,7 @@ msgctxt "What went to the AI provider with a message"
 msgid "Sent"
 msgstr "ส่งแล้ว"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: recordedDate(application.appliedAt)
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "ส่งเมื่อ {0}"
@@ -21460,7 +21460,7 @@ msgctxt "Template style tag"
 msgid "Simple"
 msgstr "เรียบง่าย"
 
-#. placeholder {0}: time.date(entry.at)
+#. placeholder {0}: time.recordedDate(entry.at)
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "since {0}"
 msgstr "ตั้งแต่ {0}"
@@ -21835,7 +21835,7 @@ msgid "Stage {stagePosition} of {0}"
 msgstr "ขั้นตอนที่ {stagePosition} จาก {0}"
 
 #. placeholder {0}: PIPELINE.length
-#. placeholder {1}: time.date(stageSince.at)
+#. placeholder {1}: time.recordedDate(stageSince.at)
 #: src/features/career/workspace/overview.tsx
 msgid "Stage {stagePosition} of {0} · since {1}"
 msgstr "ขั้นตอนที่ {stagePosition} จาก {0} · ตั้งแต่ {1}"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "เป็นลายลักษณ์อักษร"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "เขียนสำหรับ {0} เมื่อ {1} การบันทึกไม่ส่งข้อมูลใดไปยัง AI และไม่เปลี่ยนคลังความรู้"

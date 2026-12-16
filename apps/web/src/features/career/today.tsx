@@ -448,11 +448,11 @@ function NextUp({ next, now }: NextUpProps) {
 
 /** What the next step asks of you, in Today's words: "Reply to Parcel & Co." / "Offer · by Friday 13 Nov". */
 function useNeedLine() {
-	const { format } = useCareerTime();
+	const { format, recordedDate } = useCareerTime();
 	return (application: ApplicationSummary, step: NextStep, compact: boolean) => {
 		const company = isolate(application.company);
 		const sentAt = applicationSentAt(application);
-		const sent = sentAt ? format(sentAt, { day: "numeric", month: "short" }) : null;
+		const sent = sentAt ? recordedDate(sentAt) : null;
 		const long = (value: Date) => format(value, { weekday: "long", day: "numeric", month: "short" });
 		if (step.kind === "offer") {
 			const by = step.respondBy ? long(step.respondBy) : null;
@@ -1354,6 +1354,7 @@ type PickUpProps = {
 };
 
 function PickUp({ documents, first = false }: PickUpProps) {
+	const { timeZone } = useCareerTime();
 	if (documents.length === 0) return null;
 	return (
 		<section aria-labelledby="pick-up">
@@ -1362,7 +1363,7 @@ function PickUp({ documents, first = false }: PickUpProps) {
 			</SectionHeading>
 			<List>
 				{documents.map((document) => {
-					const edited = formatEdited(document.editedAt, i18n.locale);
+					const edited = formatEdited(document.editedAt, i18n.locale, timeZone);
 					return (
 						<ListRow
 							key={`${document.type}:${document.id}`}

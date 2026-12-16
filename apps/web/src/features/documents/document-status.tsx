@@ -7,6 +7,7 @@ import { useRouteContext } from "@tanstack/react-router";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { recordedZone } from "@/features/applications/timeline-date";
 
 type StatusDocument = Pick<DocumentSummary, "type" | "id" | "isPublic" | "hasPassword" | "application">;
 
@@ -33,7 +34,11 @@ export function useDocumentSentDate(document: StatusDocument) {
 	const { session } = useRouteContext({ strict: false });
 	const sentAt = useDocumentSentAt(document);
 	if (!sentAt) return sentAt;
-	return i18n.date(sentAt, { day: "numeric", month: "short", timeZone: session?.user.timezone ?? "UTC" });
+	return i18n.date(sentAt, {
+		day: "numeric",
+		month: "short",
+		timeZone: recordedZone(sentAt, session?.user.timezone ?? "UTC"),
+	});
 }
 
 /** A document's status as one word (BUILD.md §3.8): Sent 2 Nov, Public or Draft. */

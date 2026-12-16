@@ -25,6 +25,7 @@ vi.mock("@tanstack/react-router", () => ({
 		</a>
 	),
 	useNavigate: () => vi.fn(),
+	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
 }));
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {

@@ -3,7 +3,9 @@ import { applicationSentAt, furthestStage } from "@reactive-resume/schema/applic
 export { computeOutcomes, countSources } from "@reactive-resume/schema/applications/outcomes";
 import type { ApplicationStatus } from "@reactive-resume/schema/applications/data";
 import { STAGES } from "@reactive-resume/schema/applications/data";
+import { dayNumber, recordedZone } from "@reactive-resume/schema/applications/recorded-day";
 import { PIPELINE } from "./stages";
+import { formatInZone } from "@/features/career/shared";
 
 export type StageCount = { status: ApplicationStatus; count: number };
 
@@ -72,40 +74,38 @@ export function computeInsights(byStage: StageCount[], locale: string): Insights
 export type TimelineBucket = { label: string; count: number };
 
 // Bucket application dates into the last `weeks` calendar weeks (Monday first, as the calendar draws them) so the
-// Insights view can show application velocity over time — a dimension the funnel/tiles don't capture.
+// Insights view can show application velocity over time — a dimension the funnel/tiles don't capture. Weeks and the
+// day each application was sent are the account's, as the dates elsewhere read.
 export function computeTimeline(
 	applications: readonly OutcomeSource[],
 	locale: string,
+	timeZone: string,
 	weeks = 8,
 	now = new Date(),
 ): TimelineBucket[] {
-	const format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
-	const msWeek = 7 * 86_400_000;
-	const startOfWeek = new Date(now);
-	startOfWeek.setHours(0, 0, 0, 0);
-	startOfWeek.setDate(startOfWeek.getDate() - ((startOfWeek.getDay() + 6) % 7));
+	const today = dayNumber(now, timeZone);
+	// Day 0, 1 January 1970, was a Thursday: this counts Monday as 0.
+	const monday = today - ((today + 3) % 7);
+	const first = monday - (weeks - 1) * 7;
 
-	const buckets = Array.from({ length: weeks }, (_, i) => {
-		const start = new Date(startOfWeek.getTime() - (weeks - 1 - i) * msWeek);
-		return {
-			start: start.getTime(),
-			label: format
-				.formatToParts(start)
-				.map((part) => (part.type === "month" && part.value === "Sept" ? "Sep" : part.value))
-				.join(""),
-			count: 0,
-		};
-	});
+	const buckets = Array.from({ length: weeks }, (_, i) => ({
+		// The week's Monday as a calendar date: its UTC midnight, read in UTC.
+		label: formatInZone(new Date(Date.UTC(1970, 0, 1 + first + i * 7)), locale, "UTC", {
+			day: "numeric",
+			month: "short",
+		}).replace(/(^|\s)Sept(?=\s|$)/u, "$1Sep"),
+		count: 0,
+	}));
 
-	const first = buckets[0]?.start ?? 0;
 	for (const application of applications) {
 		if (furthestStage(application) < PIPELINE.indexOf("applied")) continue;
-		const time = applicationSentAt(application)?.getTime();
-		if (time === undefined || time < first) continue;
-		const index = Math.min(weeks - 1, Math.floor((time - first) / msWeek));
-		const bucket = buckets[index];
+		const sent = applicationSentAt(application);
+		if (!sent) continue;
+		const day = dayNumber(sent, recordedZone(sent, timeZone));
+		if (day < first) continue;
+		const bucket = buckets[Math.min(weeks - 1, Math.floor((day - first) / 7))];
 		if (bucket) bucket.count++;
 	}
 
-	return buckets.map(({ label, count }) => ({ label, count }));
+	return buckets;
 }

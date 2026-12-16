@@ -815,7 +815,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.day(interview.at)
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -844,7 +844,7 @@ msgstr "{0} · 事実の場合のみ追加"
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · 接続済み · {1} ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · 履歴に保管"
@@ -2103,7 +2103,7 @@ msgstr "{sections, plural, =0 {セクションはありません。元に戻す�
 msgid "{sections, plural, one {# section} other {# sections}}"
 msgstr "{sections, plural, one {#セクション} other {# セクション}}"
 
-#. placeholder {0}: time.date(application.appliedAt)
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/overview.tsx
 msgid "{sent} sent {0}"
 msgstr "{sent} {0} 送信"
@@ -4147,7 +4147,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "適用済み"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "応募済み · {0}"
@@ -4157,7 +4157,7 @@ msgstr "応募済み · {0}"
 msgid "Applied · {0} rules, no errors"
 msgstr "適用済み · {0} 件のルール、エラーなし"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { dateStyle: "medium" })
+#. placeholder {0}: appliedOn(application.appliedAt)
 #: src/features/feedback/review-page.tsx
 msgid "applied {0}"
 msgstr "{0} に応募"
@@ -19167,7 +19167,7 @@ msgstr "レジュメ · 現在のバージョン"
 msgid "Resume · edited {0}"
 msgstr "レジュメ · {0} に編集"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "レジュメ · {0} に編集 · 元のまま維持"
@@ -20836,7 +20836,7 @@ msgctxt "What went to the AI provider with a message"
 msgid "Sent"
 msgstr "送信内容"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: recordedDate(application.appliedAt)
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "{0} 送信"
@@ -21460,7 +21460,7 @@ msgctxt "Template style tag"
 msgid "Simple"
 msgstr "シンプル"
 
-#. placeholder {0}: time.date(entry.at)
+#. placeholder {0}: time.recordedDate(entry.at)
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "since {0}"
 msgstr "{0} から"
@@ -21835,7 +21835,7 @@ msgid "Stage {stagePosition} of {0}"
 msgstr "ステージ {stagePosition}/{0}"
 
 #. placeholder {0}: PIPELINE.length
-#. placeholder {1}: time.date(stageSince.at)
+#. placeholder {1}: time.recordedDate(stageSince.at)
 #: src/features/career/workspace/overview.tsx
 msgid "Stage {stagePosition} of {0} · since {1}"
 msgstr "ステージ {stagePosition}/{0} · {1} から"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "書面"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "{1} に {0} 向けに作成。保存しても AI には何も送信されず、ナレッジも変更されません。"

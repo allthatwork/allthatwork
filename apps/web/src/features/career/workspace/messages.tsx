@@ -7,6 +7,7 @@ import { ORPCError } from "@orpc/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { daysBetween } from "@reactive-resume/schema/applications/recorded-day";
 import { replyPlaceholders } from "@reactive-resume/schema/applications/reply";
 import { savedStageIn, stageBaselinesFor } from "@reactive-resume/schema/applications/stage-baselines";
 import { offerTermKeys } from "@reactive-resume/schema/career-offer";
@@ -97,7 +98,8 @@ export function MessagesTab({ application, version, now, offerForm }: WorkspaceT
 		}
 	};
 	const offer = application.status === "offer" ? latest(saved.data, "offer") : undefined;
-	const deadlineDays = offer?.data.respondBy ? Math.floor((+new Date(offer.data.respondBy) - +now) / 86_400_000) : 0;
+	// Calendar days in the account's timezone, as the deadline's date reads: tomorrow morning is "in 1 day".
+	const deadlineDays = offer?.data.respondBy ? daysBetween(now, offer.data.respondBy, time.timeZone) : 0;
 	const deadlineRelative =
 		deadlineDays > 0
 			? plural(deadlineDays, { one: "in # day", other: "in # days" })

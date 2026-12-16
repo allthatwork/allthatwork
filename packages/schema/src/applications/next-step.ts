@@ -2,6 +2,7 @@ import type { ApplicationStatus, ApplicationTimelineEntry, InterviewTimelineEntr
 import { POSTING_CLOSES_SOON_DAYS } from "@reactive-resume/utils/reminders";
 import { latestStageEntryId } from "./data";
 import { followUpInstant } from "./follow-up";
+import { dayKey, daysBetween, daysSinceRecorded, recordedDay } from "./recorded-day";
 
 const DAY_MS = 86_400_000;
 /** Default days of silence before a follow-up is suggested; each account can change it (0 turns it off). */
@@ -71,39 +72,26 @@ export function applicationStageSince(application: ApplicationStageSource): Date
 	return new Date(latest?.at ?? application.appliedAt);
 }
 
-/** The calendar day a moment falls on in a time zone, as a day count; an unknown zone reads as UTC. */
-function zonedDay(at: Date, timeZone: string): number {
-	let parts: Intl.DateTimeFormatPart[];
-	try {
-		parts = new Intl.DateTimeFormat("en-US", {
-			timeZone,
-			year: "numeric",
-			month: "numeric",
-			day: "numeric",
-		}).formatToParts(at);
-	} catch {
-		return Math.floor(at.getTime() / DAY_MS);
-	}
-	const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
-	return Date.UTC(part("year"), part("month") - 1, part("day")) / DAY_MS;
-}
-
 /** A Saved application's posting deadline, when it hasn't passed and falls within the closing-soon days. */
 function closingSoon(application: NextStepSource, now: Date, timeZone: string): NextStep | null {
 	if (application.status !== "saved" || !application.closesAt) return null;
 	const at = new Date(application.closesAt);
 	if (Number.isNaN(at.getTime()) || at.getTime() < now.getTime()) return null;
-	const days = zonedDay(at, timeZone) - zonedDay(now, timeZone);
+	const days = daysBetween(now, at, timeZone);
 	return days <= POSTING_CLOSES_SOON_DAYS ? { kind: "closing", at, days } : null;
 }
 
-const daysBetween = (from: Date, to: Date) => Math.max(0, Math.floor((to.getTime() - from.getTime()) / DAY_MS));
-
-/** Whole days since the application entered its current stage; moving between lanes of that stage doesn't count. */
-const daysInStage = (application: ApplicationStageSource, now: Date) => {
+/**
+ * Calendar days since the application entered its current stage, in the account's timezone: "Applied today" until
+ * midnight there, then "1 day ago", as the dates beside it read. Moving between lanes of that stage doesn't count.
+ */
+const daysInStage = (application: ApplicationStageSource, now: Date, timeZone: string) => {
 	const since = applicationStageSince(application);
-	return since ? daysBetween(since, now) : null;
+	return since ? Math.max(0, daysSinceRecorded(since, now, timeZone)) : null;
 };
+
+/** Whether at least `days` whole days have passed since `since`: when a reminder appears is elapsed time, not dates. */
+const quietFor = (since: number, now: Date, days: number) => now.getTime() - since >= days * DAY_MS;
 
 export function getNextStep(
 	application: NextStepSource,
@@ -122,7 +110,7 @@ export function getNextStep(
 		const respondBy = offer?.respondBy ? new Date(offer.respondBy) : null;
 		return {
 			kind: "offer",
-			days: daysInStage(application, now),
+			days: daysInStage(application, now, timeZone),
 			respondBy,
 			overdue: respondBy !== null && respondBy.getTime() < now.getTime(),
 			terms: offer !== null,
@@ -146,7 +134,7 @@ export function getNextStep(
 
 	if (application.status === "saved") return { kind: "not-applied" };
 
-	const days = daysInStage(application, now);
+	const days = daysInStage(application, now, timeZone);
 	const since = applicationStageSince(application)?.getTime();
 	const stageEntryId = latestStageEntryId(
 		application.activity.filter((entry) => entry.type === "stage" && entry.canonicalTransition !== false),
@@ -157,22 +145,24 @@ export function getNextStep(
 	const contacted = application.activity.reduce((latest, entry) => {
 		if (entry.type !== "note" || entry.followedUp?.stageEntryId !== stageEntryId) return latest;
 		const at = new Date(entry.at).getTime();
-		// Whole-day stage dates use noon UTC; contact earlier that day still has its exact instant.
+		// A whole-day stage date is stored at noon UTC; contact earlier that day, in the account's timezone, still counts.
 		return at <= now.getTime() &&
-			(visitSince === undefined || Math.floor(at / DAY_MS) >= Math.floor(visitSince / DAY_MS))
+			(visitSince === undefined || dayKey(new Date(at), timeZone) >= recordedDay(new Date(visitSince), timeZone))
 			? Math.max(latest, at)
 			: latest;
 	}, -Infinity);
-	const replySince = Number.isFinite(contacted) ? contacted : (visitSince ?? -Infinity);
-	const quietDays = Number.isFinite(replySince) ? daysBetween(new Date(replySince), now) : null;
-	// Going quiet after a screen is as common as after applying: both get the same nudge.
+	// Going quiet after a screen is as common as after applying: both get the same nudge. When it appears is elapsed
+	// time; the days it names are calendar days, counted from the contact or the stage's day.
 	if (
 		(application.status === "applied" || application.status === "screening") &&
-		quietDays !== null &&
 		noReplyDays > 0 &&
-		quietDays >= noReplyDays
-	)
-		return { kind: "no-reply", days: quietDays };
+		(Number.isFinite(contacted) || visitSince !== undefined)
+	) {
+		const quiet = Number.isFinite(contacted)
+			? { since: contacted, days: daysBetween(new Date(contacted), now, timeZone) }
+			: { since: visitSince ?? 0, days: daysSinceRecorded(new Date(visitSince ?? 0), now, timeZone) };
+		if (quietFor(quiet.since, now, noReplyDays)) return { kind: "no-reply", days: Math.max(0, quiet.days) };
+	}
 	if (application.status === "interview") {
 		// Interviews of this stage, by when they ended (one that began before the stage still counts if it ended after).
 		const ended =
@@ -184,9 +174,9 @@ export function getNextStep(
 						.filter((end) => end >= visitSince);
 		if (ended.length === 0) return { kind: "no-interview", days };
 		// No word since the last interview ended, counted from then.
-		const quiet = daysBetween(new Date(Math.max(...ended, contacted)), now);
-		return noReplyDays > 0 && quiet >= noReplyDays
-			? { kind: "no-reply", days: quiet, after: "interview" }
+		const last = Math.max(...ended, contacted);
+		return noReplyDays > 0 && quietFor(last, now, noReplyDays)
+			? { kind: "no-reply", days: Math.max(0, daysBetween(new Date(last), now, timeZone)), after: "interview" }
 			: { kind: "interview-feedback", days };
 	}
 	return { kind: "waiting", days };

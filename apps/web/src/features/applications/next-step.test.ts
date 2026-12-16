@@ -6,6 +6,7 @@ i18n.load("en", {});
 i18n.activate("en");
 import {
 	daysInLane,
+	deadlineDate,
 	describeNextStep,
 	describeNextStepBrief,
 	describeNextStepLine,
@@ -98,8 +99,19 @@ describe("getNextStep", () => {
 			laneId: "chased",
 		};
 		expect(getNextStep(moved, NOW)).toEqual({ kind: "no-reply", days: 12 });
-		expect(daysInLane(moved, NOW)).toBe(2);
+		expect(daysInLane(moved, NOW, "UTC")).toBe(2);
 	});
+});
+
+it("counts days in the lane as calendar days in the account's timezone: 23:30 to 00:05 is a day", () => {
+	// Moved at 23:30 on 5 December in Los Angeles, read at 00:05 on the 6th there.
+	const moved = new Date("2026-12-06T07:30:00Z");
+	const source = application({
+		appliedAt: moved,
+		activity: [{ id: "s1", type: "stage", stage: "applied", at: moved }],
+	});
+	expect(daysInLane(source, new Date("2026-12-06T08:05:00Z"), "America/Los_Angeles")).toBe(1);
+	expect(daysInLane(source, new Date("2026-12-06T08:05:00Z"), "UTC")).toBe(0);
 });
 
 it.each([
@@ -337,5 +349,16 @@ describe("the Split row's next step", () => {
 		expect(
 			line(application({ status: "saved", activity: [{ id: "s", type: "stage", stage: "saved", at: day(-1) }] })),
 		).toBe("Not applied yet");
+	});
+});
+
+describe("deadlineDate", () => {
+	it("leaves out this year by the account's clock, also for a day picked by hand read in UTC", () => {
+		// 18:00 on 31 December 2026 in Los Angeles, already 2027 in UTC.
+		const now = new Date("2027-01-01T02:00:00Z");
+		const LA = "America/Los_Angeles";
+		expect(deadlineDate("2026-12-01T12:00:00Z", "en-US", LA, now, "UTC")).toBe("Dec 1");
+		expect(deadlineDate("2026-12-01T12:00:00Z", "en-US", LA, now)).toBe("Dec 1");
+		expect(deadlineDate("2025-12-01T12:00:00Z", "en-US", LA, now, "UTC")).toBe("Dec 1, 2025");
 	});
 });

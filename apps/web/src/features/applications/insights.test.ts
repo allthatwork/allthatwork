@@ -64,7 +64,7 @@ describe("computeOutcomes", () => {
 			appliedAt: now,
 			activity: application.activity.map((entry) => ({ ...entry, at: now })),
 		}));
-		expect(computeTimeline(current, "en-US", 1)[0]?.count).toBe(3);
+		expect(computeTimeline(current, "en-US", "UTC", 1)[0]?.count).toBe(3);
 	});
 });
 
@@ -92,7 +92,7 @@ it("formats chart totals, conversion labels and week dates with interface numera
 	);
 	expect(insights.tiles[0]?.value).toBe("٣٬٠٠٠");
 	expect(insights.funnel[1]?.conv).toBe("٦٧%");
-	const [week] = computeTimeline([], "ar-SA", 1);
+	const [week] = computeTimeline([], "ar-SA", "UTC", 1);
 	expect(week?.label).toMatch(/[٠-٩]/);
 	expect(week?.label).not.toMatch(/[0-9]/);
 });
@@ -128,3 +128,28 @@ it.each(["closed", "applied"] as const)(
 		expect(computeOutcomes([application], () => false)).toMatchObject({ sent: 1, heardBack: 1, medianDaysToReply: 9 });
 	},
 );
+
+it("puts an evening application in the account's week, and counts days to reply in its calendar days", () => {
+	const LA = "America/Los_Angeles";
+	// Sunday 6 December 2026, 23:30 in Los Angeles: already Monday the 7th in UTC. The screen is 09:00 Monday there.
+	const evening = new Date("2026-12-07T07:30:00Z");
+	const sent = {
+		status: "screening" as const,
+		closedReason: null,
+		resumeId: null,
+		appliedAt: evening,
+		activity: [
+			{ id: "applied", type: "stage" as const, stage: "applied" as const, at: evening },
+			{ id: "screening", type: "stage" as const, stage: "screening" as const, at: new Date("2026-12-07T17:00:00Z") },
+		],
+	};
+	const wednesday = new Date("2026-12-09T20:00:00Z");
+	expect(computeTimeline([sent], "en-US", LA, 2, wednesday)).toEqual([
+		{ label: "Nov 30", count: 1 },
+		{ label: "Dec 7", count: 0 },
+	]);
+	expect(computeTimeline([sent], "en-US", "UTC", 2, wednesday).map((week) => week.count)).toEqual([0, 1]);
+	// Sunday evening to Monday morning is a day, though only nine and a half hours.
+	expect(computeOutcomes([sent], () => false, LA).medianDaysToReply).toBe(1);
+	expect(computeOutcomes([sent], () => false, "UTC").medianDaysToReply).toBe(0);
+});

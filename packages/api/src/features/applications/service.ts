@@ -20,6 +20,7 @@ import { latestStageEntryId, targetingFitOf } from "@reactive-resume/schema/appl
 import { SUBMITTED_DOCUMENT_LOCKED } from "@reactive-resume/schema/applications/errors";
 import { isDateOnlyFollowUp } from "@reactive-resume/schema/applications/follow-up";
 import { canonicalOpportunityUrl } from "@reactive-resume/schema/applications/posting-url";
+import { dayKey, recordedDay } from "@reactive-resume/schema/applications/recorded-day";
 import { careerWorkspaceDataSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { generateId } from "@reactive-resume/utils/string";
@@ -36,6 +37,7 @@ import { getStorageService, uploadFile } from "../storage/service";
 import { activeApplications } from "./access";
 import { snapshotSentAnswers } from "./answers";
 import { assertUntrackedPosting, findTrackedPosting } from "./duplicates";
+import { entryAtOnLocalDay } from "./entry-date";
 import { syncFollowUp } from "./follow-up";
 import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "./lanes";
 
@@ -104,26 +106,19 @@ function timelineDate(value: Date | string): Date {
 	return value instanceof Date ? value : new Date(value);
 }
 
-function atFromDateString(date: string, existing?: Date | string): Date {
+/** A day typed as YYYY-MM-DD, stored at noon UTC: a day picked by hand, that day in any timezone. */
+function atFromDateString(date: string): Date {
 	const [year, month, day] = date.split("-").map(Number);
 	if (!year || !month || !day) throw new ORPCError("BAD_REQUEST", { message: "Enter the date as YYYY-MM-DD." });
-
-	const existingDate = existing ? timelineDate(existing) : undefined;
-
-	const parsed = new Date(
-		Date.UTC(
-			year,
-			month - 1,
-			day,
-			existingDate?.getUTCHours() ?? 12,
-			existingDate?.getUTCMinutes() ?? 0,
-			existingDate?.getUTCSeconds() ?? 0,
-			existingDate?.getUTCMilliseconds() ?? 0,
-		),
-	);
+	const parsed = new Date(Date.UTC(year, month - 1, day, 12));
 	if (timelineDay(parsed) !== date) throw new ORPCError("BAD_REQUEST", { message: "Enter the date as YYYY-MM-DD." });
-
 	return parsed;
+}
+
+function localDayAt(date: string, existing: Date | string, timeZone: string): Date {
+	const at = entryAtOnLocalDay(date, timelineDate(existing), timeZone);
+	if (!at) throw new ORPCError("BAD_REQUEST", { message: "Enter the date as YYYY-MM-DD." });
+	return at;
 }
 
 function noteEntry(text: string, date?: string): Extract<ApplicationTimelineEntry, { type: "note" }> {
@@ -142,7 +137,7 @@ function interviewEntry(at: string, details: InterviewDetails): ApplicationTimel
 }
 
 function timelineDay(value: Date | string) {
-	return timelineDate(value).toISOString().slice(0, 10);
+	return dayKey(timelineDate(value), "UTC");
 }
 
 function sortTimeline(activity: ApplicationTimelineEntry[]): ApplicationTimelineEntry[] {
@@ -162,9 +157,19 @@ function currentStageAnchor(activity: ApplicationTimelineEntry[], status: Applic
 	);
 }
 
+/** The account's timezone: the app shows timeline days in it, so date edits and their checks read days in it too. */
+async function accountTimeZone(tx: DbOrTx, userId: string) {
+	const [owner] = await tx
+		.select({ timezone: schema.user.timezone })
+		.from(schema.user)
+		.where(eq(schema.user.id, userId));
+	return owner?.timezone ?? "UTC";
+}
+
 function assertCurrentStageAnchorLatest(
 	activity: ApplicationTimelineEntry[],
 	status: ApplicationStatus,
+	timeZone: string,
 	anchorId?: string,
 ) {
 	// Capture identity before editing dates; re-resolving after a date edit could select another lane's event.
@@ -174,8 +179,13 @@ function assertCurrentStageAnchorLatest(
 			message: "This application's timeline is missing its current stage. Reload the application and try again.",
 		});
 	if (anchor.type === "stage" && anchor.dateUnknown) return;
-	const anchorDay = timelineDay(anchor.at);
-	if (activity.some((entry) => entry.type === "stage" && !entry.dateUnknown && timelineDay(entry.at) > anchorDay)) {
+	// Days as the app shows them: a day picked by hand in UTC, anything else in the account's timezone.
+	const anchorDay = recordedDay(anchor.at, timeZone);
+	if (
+		activity.some(
+			(entry) => entry.type === "stage" && !entry.dateUnknown && recordedDay(entry.at, timeZone) > anchorDay,
+		)
+	) {
 		throw new ORPCError("BAD_REQUEST", { message: "Choose a current stage date on or after the other stage dates." });
 	}
 }
@@ -1564,6 +1574,7 @@ export const applicationService = {
 			if (!existing) throw new ORPCError("NOT_FOUND");
 
 			const anchor = currentStageAnchor(existing.activity, existing.status);
+			const timeZone = await accountTimeZone(tx, input.userId);
 			const activity = existing.activity.map((entry) => {
 				if (entry.id !== input.entryId) return entry;
 
@@ -1581,7 +1592,10 @@ export const applicationService = {
 				return {
 					...entry,
 					...(input.date !== undefined
-						? { at: atFromDateString(input.date, entry.at), ...(entry.type === "stage" ? { dateUnknown: false } : {}) }
+						? {
+								at: localDayAt(input.date, entry.at, timeZone),
+								...(entry.type === "stage" ? { dateUnknown: false } : {}),
+							}
 						: {}),
 					...(entry.type === "note" && input.text !== undefined ? { text: input.text } : {}),
 				};
@@ -1589,7 +1603,7 @@ export const applicationService = {
 
 			if (!activity.some((entry) => entry.id === input.entryId)) throw new ORPCError("NOT_FOUND");
 			if (input.date !== undefined && activity.some((entry) => entry.id === input.entryId && entry.type === "stage"))
-				assertCurrentStageAnchorLatest(activity, existing.status, anchor?.id);
+				assertCurrentStageAnchorLatest(activity, existing.status, timeZone, anchor?.id);
 
 			const [updated] = await tx
 				.update(schema.application)
@@ -1628,7 +1642,8 @@ export const applicationService = {
 			}
 
 			const activity = existing.activity.filter((item) => item.id !== input.entryId);
-			if (entry.type === "stage") assertCurrentStageAnchorLatest(activity, existing.status, anchor?.id);
+			if (entry.type === "stage")
+				assertCurrentStageAnchorLatest(activity, existing.status, await accountTimeZone(tx, input.userId), anchor?.id);
 
 			const [updated] = await tx
 				.update(schema.application)

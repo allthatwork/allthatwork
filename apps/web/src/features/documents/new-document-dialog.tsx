@@ -36,6 +36,7 @@ import { StageDot } from "@/components/calm/stage-dot";
 import { Combobox } from "@/components/ui/combobox";
 import { useDialogStore } from "@/dialogs/store";
 import { applicationsListQueryKey, applicationsListQueryOptions } from "@/features/applications/queries";
+import { useCareerTime } from "@/features/career/shared";
 import { getLocaleOptions } from "@/features/locale/locale-options";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { toastError } from "@/libs/error-message";
@@ -649,6 +650,7 @@ const MAX_POSTING_CHARS = 20_000;
  */
 function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated }: CopyForJobProps) {
 	const { i18n } = useLingui();
+	const { timeZone } = useCareerTime();
 	const nameId = useId();
 	const queryClient = useQueryClient();
 	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
@@ -749,7 +751,11 @@ function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated
 						<ListRow
 							leading={<DocumentThumb kind="resume" />}
 							title={source.name}
-							subtitle={<Trans>Resume · edited {formatEdited(source.editedAt, i18n.locale)} · it stays as it is</Trans>}
+							subtitle={
+								<Trans>
+									Resume · edited {formatEdited(source.editedAt, i18n.locale, timeZone)} · it stays as it is
+								</Trans>
+							}
 							trailing={
 								<button type="button" className={textActionClassName} onClick={() => setChangingSource(true)}>
 									<Trans>Change</Trans>

@@ -1,4 +1,3 @@
-import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +8,7 @@ import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { cn } from "@reactive-resume/utils/style";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useCareerTime } from "@/features/career/shared";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -27,12 +27,13 @@ function useDocumentFacts() {
 	const applicationId = useResumeStore((state) => state.resume?.applicationId ?? null);
 	const { data: applications } = useQuery({ ...applicationsListQueryOptions(), enabled: !!applicationId });
 	const application = applications?.find((item) => item.id === applicationId);
+	const { recordedDate } = useCareerTime();
 	const pages = pageCount > 0 ? plural(pageCount, { one: "# page", other: "# pages" }) : null;
 	const company = application?.company;
 	const standing = company
 		? application.resumeId === id && application.sentResumeVersionId
 			? application.appliedAt
-				? t`Sent ${i18n.date(application.appliedAt, { day: "numeric", month: "short" })}`
+				? t`Sent ${recordedDate(application.appliedAt)}`
 				: t`Sent to ${company}`
 			: t`For ${company}`
 		: isPublic

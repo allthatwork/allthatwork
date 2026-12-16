@@ -4,7 +4,7 @@ import type { ApplicationStatus } from "@reactive-resume/schema/applications/dat
 import type { ComponentProps, ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
@@ -31,6 +31,7 @@ const api = vi.hoisted(() => ({
 	webStatus: vi.fn(),
 	capabilities: vi.fn(),
 	navigate: vi.fn(),
+	timeZone: "UTC",
 }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: { applications: { findPosting: api.findPosting, ai: { parsePosting: api.parsePosting } } },
@@ -108,7 +109,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 			{children}
 		</a>
 	),
-	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
+	useRouteContext: () => ({ session: { user: { timezone: api.timeZone } } }),
 }));
 
 import { APPLICATION_STATUSES } from "@reactive-resume/schema/applications/data";
@@ -196,6 +197,8 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	clients.splice(0).forEach((client) => client.clear());
+	api.timeZone = "UTC";
+	vi.useRealTimers();
 });
 
 it("searches through the built-in DuckDuckGo search when nothing is set up, and points a block at a service", async () => {
@@ -895,4 +898,51 @@ it("saves the deadline the posting gives with the new job", async () => {
 	await waitFor(() =>
 		expect(api.create.mock.calls[0]?.[0]).toMatchObject({ closesAt: new Date("2026-12-01T23:59:59.000Z") }),
 	);
+});
+
+// Saturday 5 December 2026, 23:30 in Los Angeles: already Sunday 6 December in UTC.
+const EVENING = new Date("2026-12-06T07:30:00Z");
+it("opens Edit date on the account's day for an evening entry, and saves that day", async () => {
+	api.timeZone = "America/Los_Angeles";
+	const user = userEvent.setup();
+	api.updateTimelineEntry.mockResolvedValue(undefined);
+	const entry = { id: "applied", type: "stage" as const, stage: "applied" as const, at: EVENING };
+	mount(
+		<Activity application={{ ...application("timeline", "applied"), activity: [entry] }} onOpenInterview={vi.fn()} />,
+	);
+	await user.click(screen.getByRole("button", { name: "Options for this entry" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Edit date…" }));
+	expect(screen.getByLabelText("Date")).toHaveValue("2026-12-05");
+
+	// The server keeps the entry's clock time in the account's timezone (entry-date.test.ts), so it stays on 5 December.
+	await user.click(screen.getByRole("button", { name: "Save" }));
+	await waitFor(() =>
+		expect(api.updateTimelineEntry).toHaveBeenCalledWith(
+			{ id: "timeline", entryId: "applied", date: "2026-12-05" },
+			expect.anything(),
+		),
+	);
+});
+
+it("starts Applied on at the account's day in an evening, and records that day", async () => {
+	// The account is in Los Angeles; this device is in UTC, where it's already 6 December.
+	api.timeZone = "America/Los_Angeles";
+	const deviceZone = process.env.TZ;
+	process.env.TZ = "UTC";
+	onTestFinished(() => {
+		if (deviceZone === undefined) delete process.env.TZ;
+		else process.env.TZ = deviceZone;
+	});
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(EVENING);
+	api.create.mockResolvedValue("saved");
+	mount(<AddApplicationDialog open onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+	fireEvent.change(await screen.findByRole("textbox", { name: "Role" }), { target: { value: "Platform engineer" } });
+	fireEvent.change(screen.getByRole("textbox", { name: "Company" }), { target: { value: "Harbor Labs" } });
+	fireEvent.click(screen.getByRole("radio", { name: "Applied" }));
+	expect(await screen.findByLabelText("Applied on")).toHaveValue("2026-12-05");
+	// Named as today by the account's day, not the device's (already 6 December here).
+	expect(screen.getByText("Today, Dec 5")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Record application" }));
+	await waitFor(() => expect(api.create.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: "2026-12-05" }));
 });

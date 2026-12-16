@@ -2,6 +2,7 @@ import type { ApplicationSummary } from "./types";
 import type { InterviewKind, InterviewTimelineEntry } from "@reactive-resume/schema/applications/data";
 import { t } from "@lingui/core/macro";
 import { INTERVIEW_KINDS } from "@reactive-resume/schema/applications/data";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 
 export type ScheduledInterview = {
 	application: ApplicationSummary;
@@ -51,15 +52,8 @@ export function upcomingInterviews(interviews: ScheduledInterview[], now = new D
 	return interviews.filter((item) => item.end.getTime() >= now.getTime());
 }
 
-// Calendar day key (YYYY-MM-DD). Pass the account timezone when bucketing interview instants.
-export function dayKey(date: Date, timeZone?: string) {
-	const parts = Object.fromEntries(
-		new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
-			.formatToParts(date)
-			.map(({ type, value }) => [type, value]),
-	);
-	return `${parts.year}-${parts.month}-${parts.day}`;
-}
+/** Calendar day key (YYYY-MM-DD) in a timezone: the account's when bucketing interview instants. */
+export { dayKey };
 
 // Six full weeks of UTC calendar dates, for arithmetic/labels independent of any clock or DST change.
 export function monthGrid(month: Date, weekStartsOn = 0): Date[] {

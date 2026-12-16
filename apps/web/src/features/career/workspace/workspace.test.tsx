@@ -1441,3 +1441,22 @@ it("lets a no-AI user edit the Messages reply deadline and keeps the row absent 
 		newVersion: true,
 	});
 });
+
+it("counts an offer's reply deadline in calendar days: tomorrow morning is in 1 day, not in 21 hours", async () => {
+	api.data.savedItems = [
+		item("Written offer", {
+			kind: "offer",
+			...offerTermsSchema.parse({
+				currency: "EUR",
+				period: "year",
+				base: 95000,
+				variable: null,
+				respondBy: "2026-10-09T09:00:00.000Z",
+			}),
+		}),
+	];
+	mount(<MessagesTab {...props} application={{ ...application, status: "offer" }} />);
+	const line = await screen.findByText(/Reply to the offer by/);
+	expect(line.textContent).toContain("in 1 day");
+	expect(line.textContent).not.toContain("hours");
+});

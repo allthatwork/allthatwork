@@ -5,6 +5,7 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { daysBetween } from "@reactive-resume/schema/applications/recorded-day";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Button } from "@reactive-resume/ui/components/button";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
@@ -340,7 +341,7 @@ function AgendaRow({ entry, now }: { entry: CalendarEntry; now: Date }) {
 	const { locale, timeZone, format } = useCareerTime();
 	const { application } = entry;
 	const time = stepTime(entry.at, locale, timeZone);
-	const lateDays = Math.round((Date.parse(dayKey(now, timeZone)) - Date.parse(dayKey(entry.at, timeZone))) / DAY_MS);
+	const lateDays = daysBetween(entry.at, now, timeZone);
 	const late = plural(lateDays, { one: "# day overdue", other: "# days overdue" });
 
 	let what: string;

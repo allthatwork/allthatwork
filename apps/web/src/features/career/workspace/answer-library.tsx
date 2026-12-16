@@ -29,6 +29,7 @@ import { Sheet, SheetContent, SheetTitle } from "@reactive-resume/ui/components/
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { downloadWithAnchor } from "@reactive-resume/utils/file";
+import { useCareerTime } from "@/features/career/shared";
 import { toastError } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
 
@@ -48,6 +49,7 @@ const scopeLabel = (scope: SavedAnswer["scope"]) =>
 
 export function AnswerLibrary({ applicationId, company, current, disabled, onUse, renderActions }: AnswerLibraryProps) {
 	const { i18n } = useLingui();
+	const { date } = useCareerTime();
 	const fieldId = useId();
 	const queryClient = useQueryClient();
 	const library = useQuery({ ...orpc.career.answers.list.queryOptions({ input: { applicationId } }), staleTime: 0 });
@@ -262,7 +264,7 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 								<h3 className="t-ui">{row.question}</h3>
 
 								<p className="text-xs text-ink-2">
-									{t`From ${row.employer}`} · {i18n.date(row.reviewedAt, { day: "numeric", month: "short" })} ·{" "}
+									{t`From ${row.employer}`} · {date(row.reviewedAt)} ·{" "}
 									{plural(row.answer.trim().split(/\s+/).filter(Boolean).length, { one: "# word", other: "# words" })} ·{" "}
 									{scopeLabel(row.scope)}
 								</p>
@@ -438,7 +440,7 @@ export function AnswerLibrary({ applicationId, company, current, disabled, onUse
 											</p>
 										))}
 									{selected && (
-										<p className="text-xs/4 text-ink-3">{t`Written for ${selected.employer} on ${i18n.date(selected.createdAt, { day: "numeric", month: "short" })}. Saving sends nothing to AI and doesn't change Knowledge.`}</p>
+										<p className="text-xs/4 text-ink-3">{t`Written for ${selected.employer} on ${date(selected.createdAt)}. Saving sends nothing to AI and doesn't change Knowledge.`}</p>
 									)}
 								</div>
 							)}

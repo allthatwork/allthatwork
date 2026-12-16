@@ -21,6 +21,7 @@ import { ApplicationNotes } from "../application-notes";
 import { BuildStatusControl } from "../build-status";
 import { factLabelClassName, factRowClassName, SheetSection, TextButton } from "./sheet-parts";
 import { AssistantMarkdown } from "@/features/assistant/markdown";
+import { useCareerTime } from "@/features/career/shared";
 import { orpc } from "@/libs/orpc/client";
 
 type UpdateInput = Parameters<ReturnType<typeof orpc.applications.update.mutationOptions>["mutationFn"] & {}>[0];
@@ -47,15 +48,20 @@ function ReadOnlyFact({ label, children }: ReadOnlyFactProps) {
 
 const percent = (fit: number | null) => (fit === null ? "—" : `${fit}%`);
 
-const assessedOn = (at: Date | string | null, locale: string) =>
-	at ? new Date(at).toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" }) : undefined;
+/** "Dec 5, 2026": when an assessment ran, on the account's day. */
+function useAssessedOn() {
+	const { format } = useCareerTime();
+	return (at: Date | string | null) =>
+		at ? format(at, { month: "short", day: "numeric", year: "numeric" }) : undefined;
+}
 
-type SearchSectionProps = { application: Application; locale: string };
+type SearchSectionProps = { application: Application };
 
-export function SearchSection({ application, locale }: SearchSectionProps) {
+export function SearchSection({ application }: SearchSectionProps) {
+	const assessedOn = useAssessedOn();
 	return (
 		<section aria-labelledby="application-search" className="grid">
-			<SheetSection id="application-search" note={assessedOn(application.searchAt, locale)}>
+			<SheetSection id="application-search" note={assessedOn(application.searchAt)}>
 				<Trans>Search</Trans>
 			</SheetSection>
 			<dl className="grid">
@@ -163,16 +169,16 @@ type TargetingSectionProps = {
 	application: Application;
 	targetingNotes: string | null | undefined;
 	lanes: readonly string[];
-	locale: string;
 };
 
-export function TargetingSection({ application, targetingNotes, lanes, locale }: TargetingSectionProps) {
+export function TargetingSection({ application, targetingNotes, lanes }: TargetingSectionProps) {
+	const assessedOn = useAssessedOn();
 	const update = useUpdate(application.id);
 	const save = (input: Omit<UpdateInput, "id">) => update.mutate({ id: application.id, ...input });
 
 	return (
 		<section aria-labelledby="application-targeting" className="grid">
-			<SheetSection id="application-targeting" note={assessedOn(application.targetingAt, locale)}>
+			<SheetSection id="application-targeting" note={assessedOn(application.targetingAt)}>
 				<Trans>Targeting</Trans>
 			</SheetSection>
 			<dl className="grid">

@@ -815,7 +815,7 @@ msgstr "{0} — {1}"
 #. placeholder {0}: application.company
 #. placeholder {0}: getStageLabel(application.status)
 #. placeholder {1}: application.role
-#. placeholder {1}: new Intl.DateTimeFormat(i18n.locale, { weekday: "short", day: "numeric", month: "short" }).format(new Date(interview.at))
+#. placeholder {1}: time.day(interview.at)
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/shell.tsx
 msgid "{0} · {1}"
@@ -844,7 +844,7 @@ msgstr "{0} · 사실인 경우에만 추가"
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · 연결됨 · {1}ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · 기록에 보관됨"
@@ -2103,7 +2103,7 @@ msgstr "{sections, plural, =0 {섹션이 없습니다. 실행 취소로 페이�
 msgid "{sections, plural, one {# section} other {# sections}}"
 msgstr "{sections, plural, one {# 섹션} other {# 섹션}}"
 
-#. placeholder {0}: time.date(application.appliedAt)
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/overview.tsx
 msgid "{sent} sent {0}"
 msgstr "{sent}개 보냄 {0}"
@@ -4147,7 +4147,7 @@ msgctxt "A proposed change has been applied"
 msgid "Applied"
 msgstr "적용됨"
 
-#. placeholder {0}: new Intl.DateTimeFormat(i18n.locale, { day: "numeric", month: "short" }).format(new Date(application.appliedAt))
+#. placeholder {0}: time.recordedDate(application.appliedAt)
 #: src/features/career/workspace/shell.tsx
 msgid "Applied · {0}"
 msgstr "지원함 · {0}"
@@ -4157,7 +4157,7 @@ msgstr "지원함 · {0}"
 msgid "Applied · {0} rules, no errors"
 msgstr "적용됨 · 규칙 {0}개, 오류 없음"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { dateStyle: "medium" })
+#. placeholder {0}: appliedOn(application.appliedAt)
 #: src/features/feedback/review-page.tsx
 msgid "applied {0}"
 msgstr "{0} 지원"
@@ -19167,7 +19167,7 @@ msgstr "이력서 · 현재 버전"
 msgid "Resume · edited {0}"
 msgstr "이력서 · {0} 편집"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "이력서 · {0} 편집 · 그대로 유지됨"
@@ -20836,7 +20836,7 @@ msgctxt "What went to the AI provider with a message"
 msgid "Sent"
 msgstr "전송됨"
 
-#. placeholder {0}: i18n.date(application.appliedAt, { day: "numeric", month: "short" })
+#. placeholder {0}: recordedDate(application.appliedAt)
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "{0} 보냄"
@@ -21460,7 +21460,7 @@ msgctxt "Template style tag"
 msgid "Simple"
 msgstr "심플"
 
-#. placeholder {0}: time.date(entry.at)
+#. placeholder {0}: time.recordedDate(entry.at)
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "since {0}"
 msgstr "{0}부터"
@@ -21835,7 +21835,7 @@ msgid "Stage {stagePosition} of {0}"
 msgstr "{0}단계 중 {stagePosition}단계"
 
 #. placeholder {0}: PIPELINE.length
-#. placeholder {1}: time.date(stageSince.at)
+#. placeholder {1}: time.recordedDate(stageSince.at)
 #: src/features/career/workspace/overview.tsx
 msgid "Stage {stagePosition} of {0} · since {1}"
 msgstr "{0}단계 중 {stagePosition}단계 · {1}부터"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "서면"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "{1}에 {0}용으로 작성됨. 저장해도 AI에 아무것도 보내지 않으며 지식은 바뀌지 않습니다."

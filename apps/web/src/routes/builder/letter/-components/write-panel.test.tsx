@@ -16,6 +16,9 @@ const state = vi.hoisted(() => ({
 	status: "saved" as "saved" | "saving" | "error" | "conflict",
 	changing: false,
 	sessionId: "session",
+	timeZone: "UTC",
+	applications: [] as unknown[],
+	versions: [] as unknown[],
 	edit: vi.fn(),
 	start: vi.fn(),
 	changeBody: undefined as
@@ -34,7 +37,7 @@ vi.mock("@/features/letters/store", () => ({
 	startLetterDraft: state.start,
 }));
 vi.mock("@/features/applications/queries", () => ({
-	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }),
+	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => state.applications }),
 }));
 vi.mock("@/features/applications/lanes", () => ({
 	getDisplayLane: () => null,
@@ -101,9 +104,18 @@ vi.mock("@/libs/orpc/client", () => ({
 		aiProviders: { list: { queryOptions: () => ({ queryKey: ["providers"], queryFn: async () => [] }) } },
 		resume: { list: { queryOptions: () => ({ queryKey: ["resumes"], queryFn: async () => [] }) } },
 		documents: { list: { queryOptions: () => ({ queryKey: ["documents"], queryFn: async () => [] }) } },
+		coverLetters: {
+			listVersions: { queryOptions: () => ({ queryKey: ["versions"], queryFn: async () => state.versions }) },
+		},
 	},
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock("./letter-bar", () => ({ useLetterActions: () => ({ duplicate: vi.fn(), setLocked: vi.fn() }) }));
+vi.mock(import("@tanstack/react-router"), async (importOriginal) => ({
+	...(await importOriginal()),
+	useRouteContext: (() => ({ session: { user: { timezone: state.timeZone } } })) as never,
+	Link: (({ children }: { children: ReactNode }) => <a href="/">{children}</a>) as never,
+}));
 
 const { LetterWritePanel } = await import("./write-panel");
 
@@ -137,6 +149,9 @@ beforeEach(() => {
 	state.status = "saved";
 	state.changing = false;
 	state.sessionId = "session";
+	state.timeZone = "UTC";
+	state.applications = [];
+	state.versions = [];
 	state.changeBody = undefined;
 });
 
@@ -217,4 +232,27 @@ it("shows detached sender fields first and keeps changing the source resume avai
 	expect(change.parentElement?.closest("button")).toBeNull();
 	fireEvent.click(change);
 	expect(screen.getByRole("combobox", { name: "Resume" })).toBeTruthy();
+});
+
+it("dates a sent letter and its sent version on the account's day, not the device's", async () => {
+	// 01:00 on 7 December in Kiritimati (UTC+14): still the 6th in UTC and on a Pacific device.
+	const sent = new Date("2026-12-06T11:00:00Z");
+	state.timeZone = "Pacific/Kiritimati";
+	state.letter = { ...letter, isLocked: true, sourceApplicationId: "application" };
+	state.applications = [
+		{
+			id: "application",
+			company: "Harbor Labs",
+			role: "Platform engineer",
+			status: "applied",
+			appliedAt: sent,
+			coverLetterId: "letter",
+			sentCoverLetterVersionId: "version",
+		},
+	];
+	state.versions = [{ id: "version", createdAt: sent }];
+	renderPanel();
+	expect(await screen.findByText(/sent to Harbor Labs on Dec 7\./)).toBeTruthy();
+	expect(await screen.findByText(/Mon, Dec 7 · kept in History/)).toBeTruthy();
+	expect(document.body.textContent).not.toContain("Dec 6");
 });
