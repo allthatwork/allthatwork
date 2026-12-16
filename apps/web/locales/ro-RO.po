@@ -7686,7 +7686,6 @@ msgstr "Locul de muncă nu a putut fi salvat. Încercați din nou."
 
 # machine-translated
 #: src/features/applications/use-applications-layout.ts
-#: src/features/settings/applications.tsx
 msgid "Couldn't save the layout, so it's back to how it was."
 msgstr "Aranjamentul nu a putut fi salvat, așa că a fost restaurat cel anterior."
 

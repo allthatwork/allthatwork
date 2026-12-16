@@ -8,7 +8,8 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DEFAULT_APPLICATION_VIEW_FILTERS } from "@reactive-resume/schema/applications/views";
 
-const auth = vi.hoisted(() => ({ updateUser: vi.fn(), layout: undefined as unknown }));
+// `layout` is what the page loaded with; `server` is what the account holds now.
+const auth = vi.hoisted(() => ({ updateUser: vi.fn(), layout: undefined as unknown, server: undefined as unknown }));
 const toast = vi.hoisted(() => ({ add: vi.fn() }));
 // The saved views on the "server": the list request reads them, the update request changes them as the API does.
 const server = vi.hoisted(() => ({
@@ -27,7 +28,12 @@ const server = vi.hoisted(() => ({
 	}),
 }));
 
-vi.mock("@/libs/auth/client", () => ({ authClient: { updateUser: auth.updateUser } }));
+vi.mock("@/libs/auth/client", () => ({
+	authClient: {
+		updateUser: auth.updateUser,
+		getSession: async () => ({ data: { user: { id: "alice", applicationsLayout: auth.server } }, error: null }),
+	},
+}));
 vi.mock("@tanstack/react-router", () => ({
 	useRouteContext: () => ({ session: { user: { id: "alice", applicationsLayout: auth.layout } } }),
 }));
@@ -102,6 +108,7 @@ let queryClient: QueryClient;
 const lastUpdate = () => server.update.mock.calls.at(-1)?.[0];
 
 function renderSection() {
+	auth.server ??= auth.layout;
 	queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	queryClient.setQueryData(sessionQueryKey, { user: { id: "alice", applicationsLayout: auth.layout } });
 	const page = (sheet: boolean) => (
@@ -126,7 +133,11 @@ const choose = async (name: string, option: string) => {
 beforeEach(() => {
 	vi.clearAllMocks();
 	auth.layout = undefined;
-	auth.updateUser.mockResolvedValue({ error: null });
+	auth.server = undefined;
+	auth.updateUser.mockImplementation(async (body: { applicationsLayout: unknown }) => {
+		auth.server = body.applicationsLayout;
+		return { error: null };
+	});
 	server.views = [];
 });
 
@@ -144,9 +155,11 @@ describe("Settings, Preferences, Applications", () => {
 		renderSection();
 		await choose("Open with", "Board");
 
-		expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({
-			applicationsLayout: { sort: { sort: "added", dir: "desc" }, listColumns: [{ id: "next" }], opensWith: "board" },
-		});
+		await waitFor(() =>
+			expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({
+				applicationsLayout: { sort: { sort: "added", dir: "desc" }, listColumns: [{ id: "next" }], opensWith: "board" },
+			}),
+		);
 		expect(screen.queryByRole("combobox", { name: "List layout" })).toBeNull();
 		await waitFor(() =>
 			expect(queryClient.getQueryData<{ user: { applicationsLayout: unknown } }>(sessionQueryKey)?.user).toMatchObject({
@@ -157,9 +170,22 @@ describe("Settings, Preferences, Applications", () => {
 		await choose("Open with", "List");
 		expect(picker("List layout").textContent).toContain("Split");
 		await choose("List layout", "Table");
-		expect(auth.updateUser).toHaveBeenLastCalledWith({
-			applicationsLayout: expect.objectContaining({ opensWith: "list", listLayout: "table" }),
-		});
+		await waitFor(() =>
+			expect(auth.updateUser).toHaveBeenLastCalledWith({
+				applicationsLayout: expect.objectContaining({ opensWith: "list", listLayout: "table" }),
+			}),
+		);
+	});
+
+	it("keeps a layout change made on another device since the page opened", async () => {
+		renderSection();
+		auth.server = { listColumns: [{ id: "fit" }] };
+		await choose("Open with", "Calendar");
+		await waitFor(() =>
+			expect(auth.updateUser).toHaveBeenCalledWith({
+				applicationsLayout: { listColumns: [{ id: "fit" }], opensWith: "calendar" },
+			}),
+		);
 	});
 
 	it("shows the saved choice after a reload", () => {
@@ -171,7 +197,7 @@ describe("Settings, Preferences, Applications", () => {
 
 	it("goes back to the last saved choice when saving fails", async () => {
 		auth.layout = { opensWith: "insights" };
-		auth.updateUser.mockResolvedValue({ error: { status: 500, message: "down" } });
+		auth.updateUser.mockImplementation(async () => ({ error: { status: 500, message: "down" } }));
 		renderSection();
 		await choose("Open with", "Board");
 

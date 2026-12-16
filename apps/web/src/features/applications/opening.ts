@@ -1,14 +1,14 @@
 import type { ApplicationsTab, ListLayout } from "@reactive-resume/schema/applications/layout";
+import type { HistoryState } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { LIST_LAYOUTS } from "@reactive-resume/schema/applications/layout";
-import { onApplicationsPage } from "./return-place";
 import { usePreference, writePreference } from "@/libs/device-preference";
 
 /**
  * Where a visit to Applications starts. The account's setting (Settings, Preferences) names the tab and, for List,
  * Table or Split. An address that names a tab wins. Table or Split picked on the screen lasts for the browser tab
  * (session storage, keyed by account) and never changes the setting; choosing Applications in the navigation or the
- * command palette drops it, so that visit starts from the setting again.
+ * command palette drops it and marks the history entry, so that visit starts from the setting again.
  */
 
 export const LIST_LAYOUT_PREFIX = "applications-list-layout:";
@@ -24,50 +24,26 @@ export function resolveTab(address: ApplicationsTab | undefined, setting: Applic
 	return phone && tab === "board" ? "list" : tab;
 }
 
-/** Set when the navigation sends the browser tab to Applications, and read once on arrival. */
-export const NAVIGATION_ARRIVAL_KEY = "applications-from-navigation";
+const FROM_NAVIGATION = "applicationsFromNavigation";
 
-const sessionStore = () => {
-	try {
-		return window.sessionStorage;
-	} catch {
-		return null;
-	}
-};
+/**
+ * History state on a visit to Applications from the navigation or the command palette. It rides on the navigation
+ * itself, so one that a blocker stops leaves nothing behind.
+ */
+export const fromNavigationState = { [FROM_NAVIGATION]: true } as HistoryState;
+
+/** Whether the history entry came from the navigation: its tab is the setting's, not the last place's. */
+export const isFromNavigation = (state: unknown) =>
+	typeof state === "object" && state !== null && (state as Record<string, unknown>)[FROM_NAVIGATION] === true;
 
 /** A plain click that follows the link in this browser tab, not one that opens it in another. */
 const followsHere = (event: MouseEvent) =>
 	!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-/**
- * Applications chosen in the navigation or the command palette: drops the tab's Table or Split, so the visit starts
- * from the setting, and marks the arrival so the last place's tab doesn't come back over the setting's. Already on
- * Applications, the page reads the setting in place.
- */
+/** Applications chosen in the navigation or the command palette: drops the tab's Table or Split pick. */
 export function openFromNavigation(account: string | undefined, event?: MouseEvent) {
 	if (event && !followsHere(event)) return;
 	if (account) writePreference(listLayoutKey(account), null, "sessionStorage");
-	if (onApplicationsPage()) return;
-	try {
-		sessionStore()?.setItem(NAVIGATION_ARRIVAL_KEY, "1");
-	} catch {
-		// Blocked storage: the visit brings back the last tab, as a return from elsewhere does.
-	}
-}
-
-/** Whether this arrival came from the navigation. Read in render; `forgetNavigationArrival` clears it after. */
-export function arrivedFromNavigation(storage: Storage | null = sessionStore()) {
-	try {
-		return storage?.getItem(NAVIGATION_ARRIVAL_KEY) === "1";
-	} catch {
-		return false;
-	}
-}
-
-export function forgetNavigationArrival(storage: Storage | null = sessionStore()) {
-	try {
-		storage?.removeItem(NAVIGATION_ARRIVAL_KEY);
-	} catch {}
 }
 
 /** Table or Split inside List for this browser tab: the one picked on the screen, else the setting's. */

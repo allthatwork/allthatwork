@@ -67,12 +67,7 @@ import {
 	sortFromSearch,
 } from "@/features/applications/filter-search";
 import { getNextStep, needsFollowUp, useNoReplyDays } from "@/features/applications/next-step";
-import {
-	arrivedFromNavigation,
-	forgetNavigationArrival,
-	resolveTab,
-	useListLayout,
-} from "@/features/applications/opening";
+import { isFromNavigation, resolveTab, useListLayout } from "@/features/applications/opening";
 import {
 	applicationDetailQueryOptions,
 	applicationsFullListQueryOptions,
@@ -153,13 +148,12 @@ function RouteComponent() {
 	const opening = openingOf(layout);
 	const view: View = search.view ?? opening.opensWith;
 	const [listLayout, setListLayout] = useListLayout(accountId, opening.listLayout);
-	// Chosen in the navigation: the setting's tab, not the one this browser tab last showed.
-	const [fromNavigation] = useState(() => arrivedFromNavigation());
-	useEffect(() => forgetNavigationArrival(), []);
 	const savedViews = useSavedViews();
 	const views = savedViews.views;
 	const pins = usePinnedViews(accountId, savedViews.loaded);
 	const router = useRouter();
+	// Chosen in the navigation: the setting's tab, not the one this browser tab last showed.
+	const [fromNavigation] = useState(() => isFromNavigation(router.state.location.state));
 	const returnArrival = useReturnArrival({
 		account: accountId,
 		applicationId,
@@ -515,7 +509,8 @@ function RouteComponent() {
 		collectionRef,
 		pageRef,
 		onView: (next) => setSearch({ view: next }, true),
-		tabFromSetting: fromNavigation,
+		// Back to an entry brings back that entry's own tab.
+		tabFromSetting: fromNavigation && !returnArrival.found?.back,
 		split,
 		onReopen: openById,
 		exists: (id) => Boolean(applications?.some((application) => application.id === id)),

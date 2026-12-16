@@ -4,10 +4,9 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { openingOf, readApplicationsLayout } from "@reactive-resume/schema/applications/layout";
 import {
-	arrivedFromNavigation,
-	forgetNavigationArrival,
+	fromNavigationState,
+	isFromNavigation,
 	listLayoutKey,
-	NAVIGATION_ARRIVAL_KEY,
 	openFromNavigation,
 	resolveTab,
 	useListLayout,
@@ -104,23 +103,9 @@ describe("Table or Split", () => {
 });
 
 describe("openFromNavigation", () => {
-	it("marks the arrival once, so the last list's tab doesn't come back over the setting's", () => {
-		openFromNavigation("alice", click());
-		expect(arrivedFromNavigation()).toBe(true);
-		forgetNavigationArrival();
-		expect(arrivedFromNavigation()).toBe(false);
-	});
-
-	it("the command palette, with no click, marks it too", () => {
-		openFromNavigation("alice");
-		expect(sessionStorage.getItem(NAVIGATION_ARRIVAL_KEY)).toBe("1");
-	});
-
-	it("marks nothing already on Applications, which reads the setting in place", () => {
-		window.history.replaceState(null, "", "/dashboard/applications");
+	it("the command palette, with no click, drops the tab's pick too", () => {
 		sessionStorage.setItem(listLayoutKey("alice"), "table");
-		openFromNavigation("alice", click());
-		expect(arrivedFromNavigation()).toBe(false);
+		openFromNavigation("alice");
 		expect(sessionStorage.getItem(listLayoutKey("alice"))).toBeNull();
 	});
 
@@ -129,7 +114,24 @@ describe("openFromNavigation", () => {
 		for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { button: 1 }]) {
 			openFromNavigation("alice", click(init));
 		}
-		expect(arrivedFromNavigation()).toBe(false);
 		expect(sessionStorage.getItem(listLayoutKey("alice"))).toBe("table");
+	});
+});
+
+describe("the navigation's history state", () => {
+	it("marks the visit, so the last list's tab doesn't come back over the setting's", () => {
+		expect(isFromNavigation(fromNavigationState)).toBe(true);
+		expect(isFromNavigation({ ...fromNavigationState, __TSR_key: "k", __TSR_index: 3 })).toBe(true);
+	});
+
+	it("leaves any other visit unmarked: a link, Back, or a navigation a blocker stopped", () => {
+		for (const state of [
+			undefined,
+			null,
+			{},
+			{ __TSR_key: "k", __TSR_index: 1 },
+			{ applicationsFromNavigation: "yes" },
+		])
+			expect(isFromNavigation(state)).toBe(false);
 	});
 });

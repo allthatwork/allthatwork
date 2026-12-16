@@ -7467,7 +7467,6 @@ msgid "Couldn't save the job. Try again."
 msgstr "채용을 저장할 수 없습니다. 다시 시도하세요."
 
 #: src/features/applications/use-applications-layout.ts
-#: src/features/settings/applications.tsx
 msgid "Couldn't save the layout, so it's back to how it was."
 msgstr ""
 

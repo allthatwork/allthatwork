@@ -7467,7 +7467,6 @@ msgid "Couldn't save the job. Try again."
 msgstr "ఉద్యోగాన్ని సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి."
 
 #: src/features/applications/use-applications-layout.ts
-#: src/features/settings/applications.tsx
 msgid "Couldn't save the layout, so it's back to how it was."
 msgstr ""
 

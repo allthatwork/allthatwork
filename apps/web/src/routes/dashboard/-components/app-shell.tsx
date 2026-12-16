@@ -1,5 +1,6 @@
 import type { NewDocumentContext } from "@/features/documents/new-document-dialog";
 import type { IconName } from "@reactive-resume/ui/components/icon";
+import type { HistoryState } from "@tanstack/react-router";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
@@ -27,7 +28,7 @@ import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
 import { useNavigationCollapsed } from "@/components/layout/navigation";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useDialogStore } from "@/dialogs/store";
-import { openFromNavigation } from "@/features/applications/opening";
+import { fromNavigationState, openFromNavigation } from "@/features/applications/opening";
 import { GuestBanner } from "@/features/auth/components/guest-banner";
 import { useNeedsYouCount } from "@/features/career/needs-you";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
@@ -56,6 +57,8 @@ type NavItem = {
 	/** A warn badge instead: something here is waiting for the user. */
 	badge?: number;
 	onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+	/** History state for the visit. */
+	state?: HistoryState;
 };
 
 /** The five places (the fork adds Directory), then Archive and Trash. Counts show once loaded; a zero shows nothing. */
@@ -81,6 +84,7 @@ function useNavItems() {
 			label: t`Applications`,
 			// Starts from the account's setting: its tab, and Table or Split.
 			onClick: (event) => openFromNavigation(session.user.id, event),
+			state: fromNavigationState,
 			...(applicationStats
 				? {
 						count: applicationStats.byStage
@@ -444,6 +448,7 @@ function TopNav() {
 						key={item.to}
 						to={item.to}
 						onClick={item.onClick}
+						{...(item.state ? { state: item.state } : {})}
 						aria-current={current ? "page" : undefined}
 						className={cn(
 							topLink,
@@ -556,6 +561,7 @@ function NavLink({ item, current }: { item: NavItem; current: boolean }) {
 		<Link
 			to={item.to}
 			onClick={item.onClick}
+			{...(item.state ? { state: item.state } : {})}
 			aria-current={current ? "page" : undefined}
 			className={cn(row, current ? "bg-accent-soft text-accent-text" : idle)}
 		>
@@ -604,6 +610,7 @@ function Rail({ dark = false, onExpand }: RailProps) {
 				<Link
 					to={item.to}
 					onClick={item.onClick}
+					{...(item.state ? { state: item.state } : {})}
 					aria-label={
 						item.badge
 							? t`${item.label}, ${plural(item.badge, { one: "# waiting", other: "# waiting" })}`
@@ -728,13 +735,14 @@ function MobileTabs() {
 			data-tabbar
 			className="sticky bottom-0 z-30 grid min-h-16 grid-cols-5 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] [view-transition-name:app-nav]"
 		>
-			{items.map(({ to, icon, label, badge: waiting, onClick }) => {
+			{items.map(({ to, icon, label, badge: waiting, onClick, state }) => {
 				const current = isCurrent(to);
 				return (
 					<Link
 						key={to}
 						to={to}
 						onClick={onClick}
+						{...(state ? { state } : {})}
 						aria-current={current ? "page" : undefined}
 						viewTransition={false}
 						className={cn(

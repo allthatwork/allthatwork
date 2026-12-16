@@ -1,3 +1,6 @@
+import type { ApplicationsTab } from "@reactive-resume/schema/applications/layout";
+import { APPLICATIONS_TABS } from "@reactive-resume/schema/applications/layout";
+
 /** The TanStack history key of the entry the browser is on, so Back finds that entry's own record. */
 export function currentHistoryKey(): string | null {
 	const state = window.history.state as { __TSR_key?: unknown; key?: unknown } | null;
@@ -15,8 +18,7 @@ const ENTRIES_KEY = `${RETURN_PLACE_PREFIX}entries`;
 const MAX_ENTRIES = 20;
 const ORDER_SPAN = 25;
 
-const VIEWS = ["board", "list", "insights", "calendar"] as const;
-type View = (typeof VIEWS)[number];
+type View = ApplicationsTab;
 
 /** Where the Applications page was left: ids and offsets only, never a job, resume or note. */
 export type ReturnPlace = {
@@ -85,7 +87,7 @@ function parsePlace(raw: unknown): ReturnPlace | null {
 				Number.isFinite((anchor as Record<string, unknown>).top));
 		if (
 			!isString(account) ||
-			!(VIEWS as readonly unknown[]).includes(view) ||
+			!(APPLICATIONS_TABS as readonly unknown[]).includes(view) ||
 			!isString(search) ||
 			!(selectedId === null || isString(selectedId)) ||
 			typeof detail !== "boolean" ||

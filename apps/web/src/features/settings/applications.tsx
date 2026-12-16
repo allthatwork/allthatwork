@@ -1,22 +1,16 @@
 import type { LayoutChange } from "@/features/applications/use-applications-layout";
-import type { ApplicationsLayout, ApplicationsTab, ListLayout } from "@reactive-resume/schema/applications/layout";
+import type { ApplicationsTab, ListLayout } from "@reactive-resume/schema/applications/layout";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { openingOf, readApplicationsLayout } from "@reactive-resume/schema/applications/layout";
-import { toast } from "@reactive-resume/ui/components/toast";
 import { pickerClassName, SettingsRow, SettingsSection } from "./section";
 import { List } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
-import { changeLayout } from "@/features/applications/use-applications-layout";
+import { changeLayout, layoutSaveFailed, saveLayoutChanges } from "@/features/applications/use-applications-layout";
 import { useSavedViews } from "@/features/applications/use-saved-views";
-import { authClient } from "@/libs/auth/client";
-import { sessionQueryKey } from "@/libs/root-context";
-
-const saveFailed = () =>
-	toast.add({ type: "error", description: t`Couldn't save the layout, so it's back to how it was.` });
 
 /** Phones: the picker goes under the row's text at full width, as the mockup draws these rows. */
 const rowClassName =
@@ -41,23 +35,21 @@ export function ApplicationsSection() {
 	const latest = useRef(layout);
 	const opening = openingOf(layout);
 
-	const save = async (change: LayoutChange) => {
-		const next: ApplicationsLayout = changeLayout(latest.current, change);
+	// Saves run one after another, so a quick second choice builds on the first.
+	const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+	const save = (change: LayoutChange) => {
+		const next = changeLayout(latest.current, change);
 		latest.current = next;
 		setLayout(next);
-		const { error } = await authClient.updateUser({ applicationsLayout: next });
-		if (error) {
-			if (latest.current === next) {
-				latest.current = saved.current;
-				setLayout(saved.current);
-			}
-			saveFailed();
-			return;
-		}
-		saved.current = next;
-		queryClient.setQueryData(sessionQueryKey, (current: typeof session | undefined) =>
-			current ? { ...current, user: { ...current.user, applicationsLayout: next } } : current,
-		);
+		queue.current = queue.current.then(async () => {
+			const stored = await saveLayoutChanges(queryClient, [change]);
+			if (stored) saved.current = stored;
+			// Shows what the account now holds once nothing newer is on its way.
+			if (latest.current !== next) return;
+			latest.current = saved.current;
+			setLayout(saved.current);
+		});
 	};
 
 	const tabs: { value: ApplicationsTab; label: string }[] = [
@@ -90,7 +82,7 @@ export function ApplicationsSection() {
 						showClear={false}
 						options={tabs}
 						value={opening.opensWith}
-						onValueChange={(tab) => tab && tab !== opening.opensWith && void save({ opensWith: tab })}
+						onValueChange={(tab) => tab && tab !== opening.opensWith && save({ opensWith: tab })}
 					/>
 				</SettingsRow>
 				{opening.opensWith === "list" && (
@@ -110,7 +102,7 @@ export function ApplicationsSection() {
 							showClear={false}
 							options={listLayouts}
 							value={opening.listLayout}
-							onValueChange={(next) => next && next !== opening.listLayout && void save({ listLayout: next })}
+							onValueChange={(next) => next && next !== opening.listLayout && save({ listLayout: next })}
 						/>
 					</SettingsRow>
 				)}
@@ -144,7 +136,7 @@ function DefaultViewRow({ id }: DefaultViewRowProps) {
 		try {
 			await savedViews.update({ id: target.id, isDefault: next !== NO_VIEW });
 		} catch {
-			saveFailed();
+			layoutSaveFailed();
 		} finally {
 			setChoosing(null);
 		}

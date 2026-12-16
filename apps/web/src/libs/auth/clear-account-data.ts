@@ -54,7 +54,7 @@ function forgetAccountState(queryClient: QueryClient) {
 			const storage = window[kind];
 			for (const key of Object.keys(storage)) {
 				if (
-					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-split:|applications-list-layout:|applications-from-navigation$|documents-split:|directory-split:|applications-return:|applications-filters$|applications-follow-up-dismissed$|new-documents$)/.test(
+					/^(?:letter-sender:|reactive-resume:unsaved:|career[-:]|applications-split:|applications-list-layout:|documents-split:|directory-split:|applications-return:|applications-filters$|applications-follow-up-dismissed$|new-documents$)/.test(
 						key,
 					)
 				)
