@@ -295,7 +295,8 @@ function GridEntry({ entry }: { entry: CalendarEntry }) {
 	const { locale, timeZone } = useCareerTime();
 	const { lanes } = useApplicationLanes();
 	const { application } = entry;
-	const time = stepTime(entry.at, locale, timeZone);
+	// The time never breaks inside ("05:30 PM"): a narrow day puts it on a line of its own rather than cutting it.
+	const time = stepTime(entry.at, locale, timeZone).replace(/\s/g, "\u00a0");
 	const what =
 		entry.kind === "interview"
 			? entry.interview.kind === "screening"
@@ -326,7 +327,7 @@ function GridEntry({ entry }: { entry: CalendarEntry }) {
 			</b>
 			<span
 				className={cn(
-					"truncate text-[11px]/[14px]",
+					"text-[11px]/[14px] whitespace-normal",
 					entry.kind !== "interview" && entry.overdue ? "text-warn-text" : "text-ink-3",
 				)}
 			>

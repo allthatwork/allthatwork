@@ -186,7 +186,10 @@ it.each([
 		);
 		expect(container.querySelector("#application-next-step")?.parentElement?.textContent).toContain(time);
 		expect(container.querySelector("#application-activity")?.parentElement?.textContent).toContain(time);
-		expect(container.querySelector('[data-day="2026-10-30"] a')?.textContent).toContain(`Interview ${time}`);
+		// On the grid the time stays whole: it may move to its own line in a narrow day, never break or get cut.
+		const entry = container.querySelector('[data-day="2026-10-30"] a span');
+		expect(entry?.textContent).toBe(`Interview ${time.replaceAll(" ", "\u00a0")}`);
+		expect(entry?.className).not.toContain("truncate");
 		expect(container.querySelector("[data-upcoming-interview]")?.textContent).toContain(`${time}–`);
 		if (locale === "en-US") expect(container.textContent).not.toContain("17:30");
 	},
