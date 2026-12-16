@@ -3,7 +3,6 @@ import type { Application, ApplicationSummary } from "../types";
 import type { InterviewTimelineEntry } from "@reactive-resume/schema/applications/data";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -274,7 +273,6 @@ function Detail({
 }: DetailProps) {
 	const time = useCareerTime();
 	const now = useNow();
-	const { i18n } = useLingui();
 	const { data: applications = [] } = useQuery(applicationsListQueryOptions());
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const { moveTo, close, remove, logFollowUp } = useApplicationActions();
@@ -308,7 +306,7 @@ function Detail({
 	const closed = application.status === "closed";
 	// An accepted offer keeps its pipeline filled through Offer: it was won, not lost.
 	const reached = stage.accepted ? steps.findLast((lane) => lane.category === "offer")?.id : current.id;
-	const since = daysInLane(application);
+	const since = daysInLane(application, now, time.timeZone);
 	const upcoming = application.activity
 		.filter(isInterview)
 		.filter((entry) => +new Date(entry.at) >= +now)
@@ -521,13 +519,8 @@ function Detail({
 				foundOn={foundOnSuggestions(applications)}
 				foundBy={foundBySuggestions(applications)}
 			/>
-			<SearchSection application={application} locale={i18n.locale} />
-			<TargetingSection
-				application={application}
-				targetingNotes={targetingNotes}
-				lanes={profile?.lanes ?? []}
-				locale={i18n.locale}
-			/>
+			<SearchSection application={application} />
+			<TargetingSection application={application} targetingNotes={targetingNotes} lanes={profile?.lanes ?? []} />
 		</>
 	);
 

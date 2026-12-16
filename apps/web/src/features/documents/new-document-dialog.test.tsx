@@ -17,7 +17,10 @@ vi.stubGlobal("fetch", async () => {
 });
 const navigate = vi.hoisted(() => vi.fn());
 const loadJobs = vi.hoisted(() => vi.fn());
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => navigate,
+	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
+}));
 vi.mock("@/features/applications/queries", async (importOriginal) => {
 	const queries = await importOriginal<typeof import("@/features/applications/queries")>();
 	return {

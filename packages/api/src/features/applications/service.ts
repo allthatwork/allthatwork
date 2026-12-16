@@ -20,7 +20,7 @@ import { latestStageEntryId, targetingFitOf } from "@reactive-resume/schema/appl
 import { SUBMITTED_DOCUMENT_LOCKED } from "@reactive-resume/schema/applications/errors";
 import { isDateOnlyFollowUp } from "@reactive-resume/schema/applications/follow-up";
 import { canonicalOpportunityUrl } from "@reactive-resume/schema/applications/posting-url";
-import { recordedDay } from "@reactive-resume/schema/applications/recorded-day";
+import { dayKey, recordedDay } from "@reactive-resume/schema/applications/recorded-day";
 import { careerWorkspaceDataSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { generateId } from "@reactive-resume/utils/string";
@@ -150,7 +150,7 @@ function interviewEntry(at: string, details: InterviewDetails): ApplicationTimel
 }
 
 function timelineDay(value: Date | string) {
-	return timelineDate(value).toISOString().slice(0, 10);
+	return dayKey(timelineDate(value), "UTC");
 }
 
 function sortTimeline(activity: ApplicationTimelineEntry[]): ApplicationTimelineEntry[] {

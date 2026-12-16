@@ -12,6 +12,7 @@ import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { offerTermsSchema } from "@reactive-resume/schema/career";
 import {
 	bonusEntry,
@@ -240,9 +241,7 @@ const offerTerms = (data: OfferTerms) => offerTermsSchema.parse(data);
 /** "2026-11-20" and "17:00" in the account's timezone, for the date and time fields. */
 const zonedFields = (value: string, timeZone: string) => {
 	const at = new Date(value);
-	const date = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-		at,
-	);
+	const date = dayKey(at, timeZone);
 	const time = new Intl.DateTimeFormat("en-GB", {
 		timeZone,
 		hour: "2-digit",

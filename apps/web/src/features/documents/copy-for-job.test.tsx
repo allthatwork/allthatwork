@@ -38,7 +38,10 @@ vi.mock("@/libs/orpc/client", () => ({
 		coverLetters: { create: { mutationOptions: () => ({ mutationFn: vi.fn() }) } },
 	},
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => api.navigate }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => api.navigate,
+	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
+}));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
 	useHasUsableAiProvider: () => ({ hasUsableProvider: false, isUnavailable: false, usableProviders: [] }),
 }));

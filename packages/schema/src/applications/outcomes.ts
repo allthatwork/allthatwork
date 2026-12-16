@@ -1,4 +1,5 @@
 import type { ApplicationClosedReason, ApplicationStatus, ApplicationTimelineEntry } from "./data";
+import { dayNumber, recordedZone } from "./recorded-day";
 
 const PIPELINE: readonly ApplicationStatus[] = ["saved", "applied", "screening", "interview", "offer"];
 export type OutcomeSource = {
@@ -9,7 +10,6 @@ export type OutcomeSource = {
 	resumeId: string | null;
 };
 
-const DAY_MS = 86_400_000;
 const REPLY_STAGES = new Set<ApplicationStatus>(["screening", "interview", "offer"]);
 
 /** Applications per source, most first; applications without a source are left out (as the server's stats). */
@@ -88,12 +88,14 @@ export type Outcomes = {
 /**
  * How applications turned out: the funnel of stages reached, how many heard back and how fast, and whether
  * resumes made for the job got more replies than the base resume. `isTailored` says whether an application's
- * linked resume was made for it.
+ * linked resume was made for it. Days to reply are calendar days in the account's timezone, as the dates read.
  */
 export function computeOutcomes<T extends OutcomeSource>(
 	applications: readonly T[],
 	isTailored: (application: T) => boolean,
+	timeZone = "UTC",
 ): Outcomes {
+	const day = (at: Date) => dayNumber(at, recordedZone(at, timeZone));
 	const sent = applications.filter((application) => furthestStage(application) >= PIPELINE.indexOf("applied"));
 	const replies = sent.map((application) => ({ application, reply: firstReply(application) }));
 	const withReplies = replies.filter((entry) => entry.reply !== undefined);
@@ -113,7 +115,7 @@ export function computeOutcomes<T extends OutcomeSource>(
 		medianDaysToReply: median(
 			withReplies.flatMap(({ application, reply }) => {
 				const sent = applicationSentAt(application);
-				return sent && reply && !reply.dateUnknown ? [Math.round((reply.at.getTime() - sent.getTime()) / DAY_MS)] : [];
+				return sent && reply && !reply.dateUnknown ? [day(reply.at) - day(sent)] : [];
 			}),
 		),
 		tailored: compare(true),

@@ -1354,6 +1354,7 @@ type PickUpProps = {
 };
 
 function PickUp({ documents, first = false }: PickUpProps) {
+	const { timeZone } = useCareerTime();
 	if (documents.length === 0) return null;
 	return (
 		<section aria-labelledby="pick-up">
@@ -1362,7 +1363,7 @@ function PickUp({ documents, first = false }: PickUpProps) {
 			</SectionHeading>
 			<List>
 				{documents.map((document) => {
-					const edited = formatEdited(document.editedAt, i18n.locale);
+					const edited = formatEdited(document.editedAt, i18n.locale, timeZone);
 					return (
 						<ListRow
 							key={`${document.type}:${document.id}`}

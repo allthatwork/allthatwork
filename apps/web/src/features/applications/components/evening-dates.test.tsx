@@ -8,9 +8,9 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createDefaultApplicationLanes } from "@reactive-resume/schema/applications/lanes";
 
-const account = vi.hoisted(() => ({ timeZone: "America/Los_Angeles" }));
+const account = vi.hoisted(() => ({ timeZone: "America/Los_Angeles", noReplyDays: undefined as number | undefined }));
 vi.mock("@tanstack/react-router", () => ({
-	useRouteContext: () => ({ session: { user: { timezone: account.timeZone } } }),
+	useRouteContext: () => ({ session: { user: { timezone: account.timeZone, noReplyDays: account.noReplyDays } } }),
 }));
 vi.mock("../use-application-actions", () => ({
 	useInvalidateApplications: () => vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
 		applications: Object.fromEntries(
-			["addNote", "updateTimelineEntry", "deleteTimelineEntry"].map((name) => [
+			["addNote", "updateTimelineEntry", "deleteTimelineEntry", "update"].map((name) => [
 				name,
 				{ mutationOptions: () => ({ mutationFn: vi.fn() }) },
 			]),
@@ -34,6 +34,7 @@ vi.mock("@/libs/orpc/client", () => ({
 
 import { ApplicationCard } from "./application-card";
 import { Activity } from "./detail/activity";
+import { NextStepCard } from "./detail/next-step-card";
 
 // Saturday 5 December 2026, 23:30 in Los Angeles: already Sunday 6 December in UTC.
 const EVENING = new Date("2026-12-06T07:30:00Z");
@@ -84,7 +85,34 @@ afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
 	account.timeZone = "America/Los_Angeles";
+	account.noReplyDays = undefined;
 });
+
+/** Saved earlier, moved to Applied at 23:30 on Saturday 5 December in Los Angeles. */
+function appliedInTheEvening(): Application {
+	return {
+		...savedInTheEvening(),
+		status: "applied",
+		appliedAt: EVENING,
+		activity: [
+			{ id: "saved", type: "stage", stage: "saved", at: new Date("2026-12-01T18:00:00Z") },
+			{ id: "applied", type: "stage", stage: "applied", at: EVENING },
+		],
+	} as Application;
+}
+
+/** The board card's next step and the details' Next step, as one line each. */
+function nextSteps(application: Application) {
+	const { container } = show(
+		<>
+			<ApplicationCard application={application} />
+			<NextStepCard application={application} onScheduleInterview={vi.fn()} />
+		</>,
+	);
+	const card = container.querySelector<HTMLElement>("[data-application-id]");
+	if (!card) throw new Error("Missing the board card");
+	return { card: card.textContent ?? "", details: screen.getByRole("region", { name: "Next step" }).textContent ?? "" };
+}
 
 it.each([false, true])(
 	"shows an event at 23:30 Pacific on the same local date on the board and in the timeline (date column: %s)",
@@ -139,4 +167,35 @@ it("shows a day picked by hand on that day on the board and in the timeline, eas
 	expect(within(card).getByText("Applied 6 Dec · closed 6 Dec")).toBeVisible();
 	expect(within(screen.getByRole("list")).getAllByText("Sun 6 Dec", { exact: true })).toHaveLength(2);
 	expect(container.textContent).not.toContain("7 Dec");
+});
+
+it("counts a move to Applied at 23:30 Pacific as a day ago at 00:05 the next day, on the board, in Next step and in the timeline", () => {
+	// 00:05 on Sunday 6 December in Los Angeles: 35 minutes after the move, and already the next day.
+	vi.setSystemTime(new Date("2026-12-06T08:05:00Z"));
+	const application = appliedInTheEvening();
+	const steps = nextSteps(application);
+	expect(steps.card).toContain("Applied 1 day ago");
+	expect(steps.details).toContain("Applied 1 day ago");
+	expect(`${steps.card} ${steps.details}`).not.toContain("today");
+	cleanup();
+	show(<Activity application={application} onOpenInterview={vi.fn()} />);
+	expect(within(screen.getByRole("list")).getAllByText("Sat 5 Dec", { exact: true })).not.toHaveLength(0);
+	expect(screen.getByRole("list").textContent).not.toContain("6 Dec");
+});
+
+it("names calendar days but waits seven whole days before No reply, for a move at 23:30", () => {
+	account.noReplyDays = 7;
+	const application = appliedInTheEvening();
+	// Noon on Saturday 12 December in Los Angeles: the seventh day, six and a half days after the move.
+	vi.setSystemTime(new Date("2026-12-12T20:00:00Z"));
+	let steps = nextSteps(application);
+	expect(steps.card).toContain("Applied 7 days ago");
+	expect(steps.details).toContain("Applied 7 days ago");
+	expect(`${steps.card} ${steps.details}`).not.toContain("No reply");
+	cleanup();
+	// 23:35 that day: seven days have passed.
+	vi.setSystemTime(new Date("2026-12-13T07:35:00Z"));
+	steps = nextSteps(application);
+	expect(steps.card).toContain("No reply in 7 days");
+	expect(steps.details).toContain("No reply in 7 days");
 });

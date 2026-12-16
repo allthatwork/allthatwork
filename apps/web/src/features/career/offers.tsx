@@ -9,6 +9,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { dayNumber } from "@reactive-resume/schema/applications/recorded-day";
 import { annualBaseHint, selectOfferPair } from "@reactive-resume/schema/career-offer";
 import { Alert } from "@reactive-resume/ui/components/alert";
 import { Badge } from "@reactive-resume/ui/components/badge";
@@ -87,20 +88,6 @@ const originLabel = (offer: Offer) =>
 		: offer.data.origin === "manual"
 			? t`Entered by you`
 			: null;
-
-/** The calendar day in the account's timezone, as a day count: deadlines are "tomorrow" by date, not by hours. */
-const dayNumber = (value: Date, timeZone: string) => {
-	const [year = 0, month = 1, day = 1] = new Intl.DateTimeFormat("en-CA", {
-		timeZone,
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	})
-		.format(value)
-		.split("-")
-		.map(Number);
-	return Date.UTC(year, month - 1, day) / 86_400_000;
-};
 
 const shortDay = { weekday: "short", day: "numeric", month: "short" } as const;
 

@@ -33,7 +33,7 @@ import { List, ListRow } from "@/components/calm/list-row";
 import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
-import { useNow } from "@/features/career/shared";
+import { useCareerTime, useNow } from "@/features/career/shared";
 import { stagger } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
 
@@ -67,13 +67,16 @@ export function ApplicationInsights({ applications }: ApplicationInsightsProps) 
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const { lanes } = useApplicationLanes();
 	const now = useNow();
+	const { timeZone } = useCareerTime();
 
 	// A resume is tailored for an application when it was made for it (Copy for a job).
 	const madeFor = new Map(
 		(documents ?? []).flatMap((document) => (document.application ? [[document.id, document.application.id]] : [])),
 	);
-	const outcomes = computeOutcomes(applications, (application) =>
-		Boolean(application.resumeId && madeFor.get(application.resumeId) === application.id),
+	const outcomes = computeOutcomes(
+		applications,
+		(application) => Boolean(application.resumeId && madeFor.get(application.resumeId) === application.id),
+		timeZone,
 	);
 	const active = applications.filter((application) => application.status !== "closed").length;
 	const closed = applications.length - active;
@@ -86,7 +89,7 @@ export function ApplicationInsights({ applications }: ApplicationInsightsProps) 
 		},
 	);
 	// Sending history includes applications that later closed, and excludes jobs never sent.
-	const timeline = computeTimeline(applications, i18n.locale, 8, now);
+	const timeline = computeTimeline(applications, i18n.locale, timeZone, 8, now);
 	const maxWeek = Math.max(1, ...timeline.map((bucket) => bucket.count));
 	const sources = countSources(applications);
 	const compared = outcomes.tailored.sent >= CHARTS_FROM && outcomes.base.sent >= CHARTS_FROM;

@@ -5,6 +5,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { daysBetween } from "@reactive-resume/schema/applications/recorded-day";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	Dialog,
@@ -27,7 +28,7 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { cn } from "@reactive-resume/utils/style";
 import { showInterviewCancellation } from "../../calendar";
-import { dayKey, interviewKindOf, interviewTypeLabel } from "../../interviews";
+import { interviewKindOf, interviewTypeLabel } from "../../interviews";
 import { getCategoryLane, getLaneLabel, isCurrentLaneEvent } from "../../lanes";
 import { timelineDay, timelineZone } from "../../timeline-date";
 import { useInvalidateApplications } from "../../use-application-actions";
@@ -115,9 +116,7 @@ export function Activity({
 	const dayLabel = { weekday: "short", day: "numeric", month: "short" } as const;
 	// "in 3 days", for an interview still to come.
 	const fromToday = (value: Date | string) => {
-		const days = Math.round(
-			(Date.parse(dayKey(new Date(value), timeZone)) - Date.parse(dayKey(now, timeZone))) / 86_400_000,
-		);
+		const days = daysBetween(now, value, timeZone);
 		return days >= 0 ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day") : null;
 	};
 

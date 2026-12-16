@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
 	status: "saved" as "saved" | "saving" | "error" | "conflict",
 	changing: false,
 	sessionId: "session",
+	timeZone: "UTC",
 	edit: vi.fn(),
 	start: vi.fn(),
 	changeBody: undefined as
@@ -104,6 +105,10 @@ vi.mock("@/libs/orpc/client", () => ({
 	},
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock(import("@tanstack/react-router"), async (importOriginal) => ({
+	...(await importOriginal()),
+	useRouteContext: (() => ({ session: { user: { timezone: state.timeZone } } })) as never,
+}));
 
 const { LetterWritePanel } = await import("./write-panel");
 
@@ -137,6 +142,7 @@ beforeEach(() => {
 	state.status = "saved";
 	state.changing = false;
 	state.sessionId = "session";
+	state.timeZone = "UTC";
 	state.changeBody = undefined;
 });
 
@@ -217,4 +223,18 @@ it("shows detached sender fields first and keeps changing the source resume avai
 	expect(change.parentElement?.closest("button")).toBeNull();
 	fireEvent.click(change);
 	expect(screen.getByRole("combobox", { name: "Resume" })).toBeTruthy();
+});
+
+it("dates the letter Today on the account's day, not the device's", () => {
+	// 11:00 UTC on 6 December is already 01:00 on 7 December in Kiritimati (UTC+14), and still the 6th in Los Angeles.
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-12-06T11:00:00Z"));
+	try {
+		state.timeZone = "Pacific/Kiritimati";
+		renderPanel();
+		fireEvent.click(screen.getByRole("button", { name: "Today" }));
+		expect(state.edit).toHaveBeenCalledWith({ letterDate: "2026-12-07" });
+	} finally {
+		vi.useRealTimers();
+	}
 });

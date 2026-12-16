@@ -44,6 +44,17 @@ export function ZoneNamedOnPage({ children }: { children: ReactNode }) {
 	return <ZoneNamed.Provider value>{children}</ZoneNamed.Provider>;
 }
 
+/**
+ * A date or time in a timezone and locale. Every date on screen goes through here, mostly through `useCareerTime`;
+ * code outside a component (a next step's text) passes the account's timezone in.
+ */
+export const formatInZone = (
+	value: Date | string,
+	locale: string,
+	timeZone: string,
+	options: Intl.DateTimeFormatOptions,
+) => new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(new Date(value));
+
 /** Formatters in the user's timezone (Settings → Preferences) and interface locale. */
 export function useCareerTime() {
 	const { i18n } = useLingui();
@@ -57,7 +68,7 @@ export function useCareerTime() {
 	// the page already said it once.
 	const labelled = differs && !zoneNamed;
 	const format = (value: Date | string, options: Intl.DateTimeFormatOptions) =>
-		new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(new Date(value));
+		formatInZone(value, locale, timeZone, options);
 	// The locale decides 12- or 24-hour, as the interview dialog's own time field does.
 	const plain = (value: Date | string) => format(value, { hour: "2-digit", minute: "2-digit" });
 	const clock = (value: Date | string) =>

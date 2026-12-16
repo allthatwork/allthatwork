@@ -1,5 +1,6 @@
 import type { ApplicationTimelineEntry } from "./data";
 import { fromZonedDateTime } from "@reactive-resume/utils/timezone";
+import { dayKey } from "./recorded-day";
 
 type FollowUp = { followUpAt: Date | string | null; followUpDateOnly?: boolean | undefined };
 /** Old servers omit the discriminator; their UTC-midnight values used the date-only contract. */
@@ -10,7 +11,7 @@ export const isDateOnlyFollowUp = (value: FollowUp) =>
 export function followUpInstant(value: FollowUp, timeZone: string): Date | null {
 	if (!value.followUpAt) return null;
 	const at = new Date(value.followUpAt);
-	return isDateOnlyFollowUp(value) ? fromZonedDateTime(at.toISOString().slice(0, 10), "09:00", timeZone) : at;
+	return isDateOnlyFollowUp(value) ? fromZonedDateTime(dayKey(at, "UTC"), "09:00", timeZone) : at;
 }
 
 /** Existing reminders keep their saved note, including an intentional blank; new ones start from the latest note. */

@@ -1,4 +1,4 @@
-import { isWholeDay } from "@reactive-resume/schema/applications/recorded-day";
+import { dayKey, isWholeDay } from "@reactive-resume/schema/applications/recorded-day";
 import { fromZonedDateTime } from "@reactive-resume/utils/timezone";
 
 const MINUTE_MS = 60_000;
@@ -11,7 +11,7 @@ const MINUTE_MS = 60_000;
 export function entryAtOnLocalDay(date: string, existing: Date, timeZone: string): Date | null {
 	if (isWholeDay(existing)) {
 		const day = new Date(`${date}T12:00:00.000Z`);
-		return Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== date ? null : day;
+		return Number.isNaN(day.getTime()) || dayKey(day, "UTC") !== date ? null : day;
 	}
 	const clock = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
 		.format(existing)

@@ -99,8 +99,19 @@ describe("getNextStep", () => {
 			laneId: "chased",
 		};
 		expect(getNextStep(moved, NOW)).toEqual({ kind: "no-reply", days: 12 });
-		expect(daysInLane(moved, NOW)).toBe(2);
+		expect(daysInLane(moved, NOW, "UTC")).toBe(2);
 	});
+});
+
+it("counts days in the lane as calendar days in the account's timezone: 23:30 to 00:05 is a day", () => {
+	// Moved at 23:30 on 5 December in Los Angeles, read at 00:05 on the 6th there.
+	const moved = new Date("2026-12-06T07:30:00Z");
+	const source = application({
+		appliedAt: moved,
+		activity: [{ id: "s1", type: "stage", stage: "applied", at: moved }],
+	});
+	expect(daysInLane(source, new Date("2026-12-06T08:05:00Z"), "America/Los_Angeles")).toBe(1);
+	expect(daysInLane(source, new Date("2026-12-06T08:05:00Z"), "UTC")).toBe(0);
 });
 
 it.each([

@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
 import { Fragment, useId, useRef, useState } from "react";
 import { coverLetterTextToHtml, defaultCoverLetterSignOff, greetingName } from "@reactive-resume/resume/cover-letter";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	DropdownMenu,
@@ -296,9 +297,6 @@ function LockedLetter({ letter, application }: LockedLetterProps) {
 	);
 }
 
-/** Today's date in the person's own time zone, as `YYYY-MM-DD`. */
-const todayDate = () => new Date().toLocaleDateString("en-CA");
-
 type ForSectionProps = {
 	letter: CoverLetter;
 	application: ApplicationSummary | null;
@@ -531,6 +529,7 @@ function ToSection({ letter, application, disabled }: LetterSectionProps) {
  * sent. The native date input lies over the field, so typing and the browser's picker still work.
  */
 function LetterDateField({ letter, disabled }: { letter: CoverLetter; disabled: boolean }) {
+	const { timeZone } = useCareerTime();
 	const id = useId();
 	const edit = useLetterEditorStore((state) => state.edit);
 	const words = useLetterWords(letter.style.metadata.page.locale);
@@ -571,7 +570,7 @@ function LetterDateField({ letter, disabled }: { letter: CoverLetter; disabled: 
 					variant="secondary"
 					className="shrink-0"
 					disabled={disabled}
-					onClick={() => edit({ letterDate: todayDate() })}
+					onClick={() => edit({ letterDate: dayKey(new Date(), timeZone) })}
 				>
 					<Trans>Today</Trans>
 				</Button>

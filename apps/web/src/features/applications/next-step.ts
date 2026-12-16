@@ -8,11 +8,13 @@ import { useRouteContext } from "@tanstack/react-router";
 import { hasApplicationSubmission } from "@reactive-resume/schema/applications/data";
 import { needsAttention } from "@reactive-resume/schema/applications/next-step";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
+import { daysSinceRecorded } from "@reactive-resume/schema/applications/recorded-day";
 import { NO_REPLY_DAYS } from "@reactive-resume/utils/reminders";
 import { dayKey, interviewKindOf } from "./interviews";
 import { isCurrentLaneEvent } from "./lanes";
 import { getClosedReasonLabel } from "./stages";
 import { recordedZone } from "./timeline-date";
+import { formatInZone } from "@/features/career/shared";
 
 type StageSource = ApplicationStageSource & {
 	laneId?: string | null | undefined;
@@ -31,13 +33,13 @@ export function useNoReplyDays() {
 	return session?.user.noReplyDays ?? NO_REPLY_DAYS.default;
 }
 
-/** Whole days in the current lane, including lane-only moves. */
-export const daysInLane = (application: StageSource, now = new Date()) => {
+/** Calendar days in the current lane in the account's timezone, including lane-only moves: 0 is "since today". */
+export const daysInLane = (application: StageSource, now: Date, timeZone: string) => {
 	const entry = application.activity
 		.filter((entry) => isCurrentLaneEvent(entry, application))
 		.toSorted((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
 	if (entry?.type === "stage" && entry.dateUnknown) return null;
-	return Math.max(0, Math.floor((now.getTime() - new Date(entry?.at ?? application.appliedAt).getTime()) / 86_400_000));
+	return Math.max(0, daysSinceRecorded(entry?.at ?? application.appliedAt, now, timeZone));
 };
 
 export type NextStepText = { icon: IconName; title: string; sub: string; tone: "normal" | "warn" | "muted" };
@@ -193,7 +195,7 @@ type LineSource = Pick<ApplicationSummary, "status" | "closedReason" | "createdA
 
 /** "9 Nov", "Mon 9 Nov" or "Monday 9 Nov" in the account's timezone; always the 24-hour clock beside it. */
 export function stepDate(date: Date | string, locale: string, timeZone: string, weekday?: "short" | "long") {
-	return new Intl.DateTimeFormat(locale, { timeZone, weekday, day: "numeric", month: "short" }).format(new Date(date));
+	return formatInZone(date, locale, timeZone, { weekday, day: "numeric", month: "short" });
 }
 export function stepTime(date: Date | string, locale: string, timeZone: string) {
 	return new Intl.DateTimeFormat(locale, { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
@@ -212,14 +214,12 @@ export function deadlineDate(
 	now = new Date(),
 	valueZone = timeZone,
 ) {
-	const year = (date: Date | string, zone: string) =>
-		new Intl.DateTimeFormat("en", { timeZone: zone, year: "numeric" }).format(new Date(date));
-	return new Intl.DateTimeFormat(locale, {
-		timeZone: valueZone,
+	const year = (date: Date | string, zone: string) => dayKey(date, zone).slice(0, 4);
+	return formatInZone(value, locale, valueZone, {
 		day: "numeric",
 		month: "short",
 		...(year(value, valueZone) === year(now, timeZone) ? {} : { year: "numeric" }),
-	}).format(new Date(value));
+	});
 }
 
 /** What an interview is called in a next step: "Screening call", "Technical interview". */
