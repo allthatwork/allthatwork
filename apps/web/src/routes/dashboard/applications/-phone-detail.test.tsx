@@ -223,6 +223,27 @@ it("on a phone, coming back to a role left open (its workspace, an editor, a rel
 	expectHidden(true);
 });
 
+it.each([
+	["a role left open", {}],
+	["a link to one role", { applicationId: "a" }],
+])("on a phone, arriving on %s keeps the controls hidden while the list loads", (_, more) => {
+	state.search = address({ view: "list", stage: ["applied"], ...more });
+	if (!("applicationId" in more))
+		sessionStorage.setItem("applications-split:account-1", JSON.stringify({ id: "b", open: true, top: 0 }));
+	state.data["applications.listSummary"] = new Promise(() => undefined);
+	mountPage();
+	expectKept();
+	expect(search()).toBeNull();
+	expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+});
+
+it("on a phone, the list loading for a plain visit shows every control", () => {
+	state.data["applications.listSummary"] = new Promise(() => undefined);
+	mountPage();
+	expect(search()).toBeTruthy();
+	expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+});
+
 it.each(["tablet", "desktop"] as const)("on a %s, a role's details keep every control", async (width) => {
 	state.width = width;
 	mountPage();

@@ -80,6 +80,9 @@ function readRemembered(accountId: string): Remembered {
 	}
 }
 
+/** Whether Split will open on a role's details when it arrives without a link: it was left open in this tab. */
+export const opensOnDetails = (accountId: string) => readRemembered(accountId).open;
+
 function writeRemembered(accountId: string, value: Remembered, entry: string | null) {
 	writePreference(tabKey(accountId), JSON.stringify(value), "sessionStorage");
 	if (!entry) return;

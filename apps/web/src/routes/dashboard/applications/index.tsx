@@ -42,7 +42,7 @@ import { takePostingCapture } from "@/features/applications/capture";
 import { AddApplicationDialog } from "@/features/applications/components/add-application-dialog";
 import { ApplicationDetailSheet } from "@/features/applications/components/application-detail-sheet";
 import { ApplicationFormSheet } from "@/features/applications/components/application-form-sheet";
-import { ApplicationsSplit } from "@/features/applications/components/applications-split";
+import { ApplicationsSplit, opensOnDetails } from "@/features/applications/components/applications-split";
 import { ApplicationBoard } from "@/features/applications/components/board";
 import { ApplicationCalendar } from "@/features/applications/components/calendar-view";
 import { ColumnsButton } from "@/features/applications/components/columns-button";
@@ -493,7 +493,8 @@ function RouteComponent() {
 	const shown: View = resolveTab(search.view, opening.opensWith, phone);
 	const split = shown === "list" && listLayout === "split";
 	useMarkSplitScreen(split);
-	const [splitDetailShown, setSplitDetailShown] = useState(false);
+	// Known before the list loads, so a role left open or linked to doesn't show the controls while it does.
+	const [splitDetailShown, setSplitDetailShown] = useState(() => Boolean(applicationId) || opensOnDetails(accountId));
 	// A phone showing one role keeps only the title row and the tabs above it. The rest stays mounted, hidden, so Back
 	// finds the same search, filters, view and pins.
 	const phoneDetail = phone && split && splitDetailShown;
