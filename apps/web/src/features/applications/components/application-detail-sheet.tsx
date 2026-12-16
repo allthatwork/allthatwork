@@ -328,8 +328,8 @@ function Detail({
 	// records the submission.
 	const goTo = (lane: ApplicationLane) => {
 		if (lane.id === current.id) return;
-		// Moving to Interview usually means one is being set up: once the move is saved, offer to schedule it, unless
-		// one already is.
+		// Moving to Interview usually means one is being set up: offer to schedule it, unless one already is. Its toast
+		// takes Undo's place, and choosing it saves the move first.
 		const scheduled = application.activity.some(
 			(entry) => entry.type === "interview" && new Date(entry.at).getTime() > Date.now(),
 		);
@@ -338,14 +338,10 @@ function Detail({
 			lane,
 			undefined,
 			lane.category === "interview" && !scheduled
-				? () =>
-						toast.add({
-							description: t`Moved to ${getLaneLabel(lane)}.`,
-							actionProps: {
-								children: t`Schedule it`,
-								onClick: () => openInterview(null),
-							},
-						})
+				? {
+						description: t`Moved to ${getLaneLabel(lane)}.`,
+						action: { children: t`Schedule it`, onClick: () => openInterview(null) },
+					}
 				: undefined,
 		);
 	};

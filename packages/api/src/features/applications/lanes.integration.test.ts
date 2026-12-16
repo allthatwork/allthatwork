@@ -8,6 +8,8 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
+import { latestStageEntryId } from "@reactive-resume/schema/applications/data";
+import { EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
 const fixture = vi.hoisted(() => ({
@@ -1545,6 +1547,104 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		await career.submitApplication("alice", id, [], []);
 		expect((await read(id)).sentResumeVersionId).toBe(submitted.sentResumeVersionId);
 		expect(await getDb().select().from(tables.resumeVersion)).toHaveLength(1);
+	});
+
+	// The web app saves a stage move that had an Undo through bulkUpdate, and other moves through update: a move out of
+	// Saved has to leave the same record either way.
+	it.each([
+		["Applied", { status: "applied" as const }],
+		["Closed", { status: "closed" as const, closedReason: "withdrew" as const }],
+	])("a move from Saved to %s through bulkUpdate leaves the record update leaves", async (_name, move) => {
+		await getDb()
+			.insert(tables.resume)
+			.values({
+				id: "resume",
+				userId: "alice",
+				name: "Fixture",
+				slug: "fixture",
+				data: structuredClone(defaultResumeData),
+			});
+		const answers = [{ id: "why", question: "Why Harbor?", answer: "The reliability work.", factIds: [] as string[] }];
+		const savedJob = async () => {
+			const id = await applications.create({
+				userId: "alice",
+				company: "Harbor",
+				role: "Engineer",
+				resumeId: "resume",
+			});
+			await getDb()
+				.insert(tables.careerWorkspace)
+				.values({ applicationId: id, userId: "alice", data: { ...EMPTY_WORKSPACE, answers } });
+			createdAt.set(id, (await read(id)).appliedAt);
+			return id;
+		};
+		const createdAt = new Map<string, Date>();
+		const record = async (id: string) => {
+			const row = await read(id);
+			const [workspace] = await getDb()
+				.select()
+				.from(tables.careerWorkspace)
+				.where(eq(tables.careerWorkspace.applicationId, id));
+			const artifacts = await getDb()
+				.select()
+				.from(tables.careerArtifact)
+				.where(eq(tables.careerArtifact.applicationId, id));
+			const sent = row.sentResumeVersionId
+				? await getDb().select().from(tables.resumeVersion).where(eq(tables.resumeVersion.id, row.sentResumeVersionId))
+				: [];
+			const {
+				at: _at,
+				stageEntryId,
+				answerVersionId,
+				...review
+			} = workspace?.submissionReview ?? {
+				at: null,
+				stageEntryId: null,
+				answerVersionId: null,
+			};
+			return {
+				status: row.status,
+				laneId: row.laneId,
+				closedReason: row.closedReason,
+				appliedAtMoved: row.appliedAt.getTime() !== createdAt.get(id)?.getTime(),
+				submitted: row.submittedAt !== null,
+				sentResume: sent.map((version) => version.kind),
+				stages: row.activity.flatMap(({ id: _id, at: _entryAt, ...entry }) => (entry.type === "stage" ? [entry] : [])),
+				review: workspace?.submissionReview
+					? { ...review, stageEntry: stageEntryId !== null, answerVersion: answerVersionId === artifacts[0]?.id }
+					: null,
+				answers: artifacts.map((artifact) => artifact.data),
+			};
+		};
+		const one = await savedJob();
+		const many = await savedJob();
+
+		await applications.update({ userId: "alice", id: one, ...move });
+		const before = await read(many);
+		const expectedStages = [
+			{
+				id: many,
+				status: before.status,
+				laneId: before.laneId,
+				closedReason: null,
+				stageEntryId: latestStageEntryId(before.activity),
+			},
+		];
+		expect(await applications.bulkUpdate({ userId: "alice", ids: [many], ...move, expectedStages })).toMatchObject({
+			updated: 1,
+		});
+
+		const updated = await record(one);
+		expect(await record(many)).toEqual(updated);
+		if (move.status === "applied")
+			expect(updated).toMatchObject({
+				appliedAtMoved: true,
+				submitted: true,
+				sentResume: ["sent"],
+				review: { answers: true, documents: true, stageEntry: true, answerVersion: true },
+				answers: [{ kind: "answers", answers }],
+			});
+		else expect(updated).toMatchObject({ appliedAtMoved: false, submitted: false, sentResume: [], answers: [] });
 	});
 
 	it("lane settings enforce bounded input, complete ordering and compatible retirement at the API boundary", async () => {

@@ -7,11 +7,13 @@ import type {
 } from "@reactive-resume/schema/applications/data";
 import type { QueryClient } from "@tanstack/react-query";
 import { plural, t } from "@lingui/core/macro";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { hashKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { stageBaselinesFor } from "@reactive-resume/schema/applications/stage-baselines";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { getCategoryLane, getLaneLabel, laneMoveInput } from "./lanes";
+import { generateId } from "@reactive-resume/utils/string";
+import { getCategoryLane, getLaneLabel, laneMoveInput, WAITING_ENTRY } from "./lanes";
 import { applicationDetailQueryKey, applicationsListQueryKey } from "./queries";
 import { applicationLanesQueryKey, useApplicationLanes } from "./use-application-lanes";
 import { withUndo } from "@/features/career/shared";
@@ -48,14 +50,44 @@ type MoveWithUndoInput = {
 	closedReason?: ApplicationClosedReason | null | undefined;
 	/** What the toast says; Undo sits beside it. */
 	description: string;
+	/** Takes Undo's place on the toast: choosing it saves the move first. */
+	action?: { children: string; onClick: () => void } | undefined;
+	/** The move couldn't be prepared or saved, and its rows are back as they were. */
+	onFailed?: (() => void) | undefined;
 };
 
 type Stage = Pick<ApplicationSummary, "status" | "laneId" | "closedReason">;
+type Listed = Stage & Pick<ApplicationSummary, "id" | "activity" | "appliedAt">;
 
 const stageOf = ({ status, laneId, closedReason }: Stage): Stage => ({ status, laneId, closedReason });
 
 /** The web app talks to one server, as one account per page load: one scope for its stage baselines. */
 export const STAGE_SCOPE = "";
+
+/** Moves still waiting on their Undo toast: their applications, what saves them now, and when that's answered. */
+type WaitingMove = { ids: readonly string[]; flush: () => void; answered: Promise<void> };
+const waitingMoves = new Set<WaitingMove>();
+
+/** Saves every stage move still waiting on its Undo toast at once, as leaving Applications does. */
+export function saveWaitingMoves() {
+	for (const move of waitingMoves) move.flush();
+}
+
+/**
+ * Saves an application's waiting moves now, for a write that can't wait behind them (a move to Offer, an accepted
+ * offer): resolves once the server has answered them, or null when none wait.
+ */
+function saveWaitingMovesOf(id: string) {
+	const moves = [...waitingMoves].filter((move) => move.ids.includes(id));
+	if (moves.length === 0) return null;
+	for (const move of moves) move.flush();
+	return Promise.all(moves.map((move) => move.answered));
+}
+
+/** Leaving the page that holds it (its route unmounts) saves a waiting move, so the next page reads it saved. */
+export function useSaveWaitingMovesOnLeave() {
+	useEffect(() => saveWaitingMoves, []);
+}
 
 /** An application as this page has it: its list row, or its open detail. */
 export const listedApplication = (queryClient: QueryClient, id: string) =>
@@ -64,8 +96,10 @@ export const listedApplication = (queryClient: QueryClient, id: string) =>
 
 /**
  * Moves applications to a lane with Undo, the way Delete and Dismiss work: the list shows the move at once, the server
- * gets it when the toast closes (after 6 seconds, when another toast replaces it, or when the page is hidden), and Undo
- * puts the rows back without a write, so no stage history is recorded for a move that was taken back.
+ * gets it when the toast closes (after 6 seconds, when another toast replaces it, when the page is hidden or Applications
+ * is left), and Undo puts the rows back without a write, so no stage history is recorded for a move that was taken back.
+ * While it waits, each row reads as the server will save it: its new stage, a stage change dated now on its timeline,
+ * and, for a move into Applied, today as its applied date.
  *
  * The write carries each row's stage from before the move, and the server leaves any row whose stage has changed since:
  * a move made to one of these rows in the meantime, here or on another device, wins. A second move of a row made here
@@ -78,7 +112,7 @@ export function useMoveWithUndo() {
 	const { mode } = useApplicationLanes();
 	const listKey = applicationsListQueryKey();
 
-	return ({ applications, lane, closedReason, description }: MoveWithUndoInput) => {
+	return ({ applications, lane, closedReason, description, action, onFailed }: MoveWithUndoInput) => {
 		const generation = getAccountGeneration();
 		const current = () => generation === getAccountGeneration();
 		const ids = applications.map((application) => application.id);
@@ -89,6 +123,9 @@ export function useMoveWithUndo() {
 		const moved: Partial<Stage> = { status, closedReason: reason, ...(mode === "lanes" ? { laneId: lane.id } : {}) };
 		const showsMove = (row: Stage) =>
 			row.status === status && (row.closedReason ?? null) === reason && (mode !== "lanes" || row.laneId === lane.id);
+		// The stage change the server will add, until the list reloads with the saved one.
+		const at = new Date();
+		const entryId = `${WAITING_ENTRY}${generateId()}`;
 
 		void queryClient.cancelQueries({ queryKey: listKey });
 		const before = new Map<string, Stage>();
@@ -101,21 +138,58 @@ export function useMoveWithUndo() {
 		}
 		const { baselines, settle, isLatest } = stageBaselinesFor(queryClient).begin(STAGE_SCOPE, listed);
 
-		const revert = <Row extends Stage & { id: string }>(row: Row): Row => {
+		const revert = <Row extends Listed>(row: Row): Row => {
 			const stage = before.get(row.id);
-			return stage && showsMove(row) ? { ...row, ...stage } : row;
+			if (!stage || !showsMove(row)) return row;
+			const activity = row.activity.filter((entry) => entry.id !== entryId);
+			const appliedAt = row.appliedAt === at ? (listed.get(row.id)?.appliedAt ?? at) : row.appliedAt;
+			return { ...row, ...stage, activity, appliedAt };
 		};
 		const selected = new Set(ids);
-		const apply = <Row extends Stage & { id: string }>(row: Row): Row =>
-			selected.has(row.id) && isLatest(row.id) ? { ...row, ...moved } : row;
+		const apply = <Row extends Listed>(row: Row): Row => {
+			if (!selected.has(row.id) || !isLatest(row.id)) return row;
+			if (showsMove(row)) return { ...row, ...moved };
+			const writeSequence =
+				1 + Math.max(0, ...row.activity.map((entry) => (entry.type === "stage" ? (entry.writeSequence ?? 0) : 0)));
+			const entry = {
+				id: entryId,
+				type: "stage" as const,
+				stage: status,
+				at,
+				...(mode === "lanes" ? { laneId: lane.id } : {}),
+				laneLabel: lane.label,
+				closedReason: reason,
+				canonicalTransition: row.status !== status,
+				writeSequence,
+			};
+			return {
+				...row,
+				...moved,
+				// Newest first, as the API sends it.
+				activity: [entry, ...row.activity],
+				...(row.status !== status && status === "applied" ? { appliedAt: at } : {}),
+			};
+		};
 
+		// The list or a job's details read from the server while the move waits still have the old stage: show it there too.
+		const listHash = hashKey(listKey);
+		const followed = new Set(ids.map((id) => hashKey(applicationDetailQueryKey(id))));
+		let unfollow = () => {};
 		const showMove = () => {
 			queryClient.setQueryData<ApplicationSummary[]>(listKey, (current) => current?.map(apply));
 			for (const id of ids)
 				queryClient.setQueryData<Application>(applicationDetailQueryKey(id), (current) => current && apply(current));
+			unfollow = queryClient.getQueryCache().subscribe((event) => {
+				if (event.type !== "updated" || event.action.type !== "success" || event.action.manual) return;
+				const { queryKey } = event.query;
+				const hash = hashKey(queryKey);
+				if (hash === listHash) queryClient.setQueryData<ApplicationSummary[]>(queryKey, (rows) => rows?.map(apply));
+				else if (followed.has(hash)) queryClient.setQueryData<Application>(queryKey, (row) => row && apply(row));
+			});
 		};
 
 		const restore = () => {
+			unfollow();
 			settle([]);
 			if (!current()) return;
 			queryClient.setQueryData<ApplicationSummary[]>(listKey, (current) => current?.map(revert));
@@ -126,10 +200,14 @@ export function useMoveWithUndo() {
 
 		const failed = (error: unknown) => {
 			restore();
+			onFailed?.();
 			if (current()) toastError(error, t`Couldn't update the applications. Try again.`);
 		};
-		withUndo({
+		let answer = () => {};
+		const answered = new Promise<void>((resolve) => (answer = resolve));
+		const waiting = withUndo({
 			description,
+			action,
 			prepare: async () => {
 				try {
 					const expectedStages = await Promise.all(
@@ -151,8 +229,13 @@ export function useMoveWithUndo() {
 				}
 			},
 			onReady: showMove,
-			onPrepareError: failed,
+			onPrepareError: (error) => {
+				waitingMoves.delete(waitingMove);
+				answer();
+				failed(error);
+			},
 			commit: async (result) => {
+				waitingMoves.delete(waitingMove);
 				try {
 					const { updated, stages } = await result;
 					settle(stages ?? []);
@@ -168,11 +251,19 @@ export function useMoveWithUndo() {
 				} catch (error) {
 					failed(error);
 				} finally {
+					unfollow();
+					answer();
 					if (current()) for (const id of ids) invalidate(id);
 				}
 			},
-			onUndo: restore,
+			onUndo: () => {
+				waitingMoves.delete(waitingMove);
+				answer();
+				restore();
+			},
 		});
+		const waitingMove = { ids, flush: waiting.flush, answered };
+		waitingMoves.add(waitingMove);
 	};
 }
 
@@ -230,9 +321,10 @@ export function useTrashWithUndo() {
 }
 
 /**
- * Stage changes, closing and deleting, shared by the list, board and detail sheet. A move shows at once (the list
- * updates optimistically) and says so in a toast, whichever way it was made. Reaching Offer offers to add the offer's
- * terms; accepting an offer offers to close the other open applications, only if the user chooses to.
+ * Stage changes, closing and deleting, shared by the list, board and detail sheet. A move shows at once and says so in
+ * a toast, whichever way it was made. Most moves wait on that toast's Undo before they're saved (`useMoveWithUndo`).
+ * Reaching Offer is saved at once and offers to add the offer's terms; accepting an offer is saved at once and offers to
+ * close the other open applications, only if the user chooses to.
  */
 export function useApplicationActions() {
 	const queryClient = useQueryClient();
@@ -282,7 +374,7 @@ export function useApplicationActions() {
 		},
 		// Toasts live on the mutation, not on mutate(): a board card's menu unmounts when the card changes column, and
 		// mutate()'s own callbacks die with it.
-		onSuccess: (_data, input, context) => {
+		onSuccess: (_data, input) => {
 			const lane = input.laneId
 				? lanes.find((item) => item.id === input.laneId)
 				: input.status
@@ -340,29 +432,6 @@ export function useApplicationActions() {
 				});
 				return;
 			}
-
-			// A move is reversible: Undo moves it back to the stage it was in (its timeline keeps both moves).
-			const before = context?.previous?.find((row) => row.id === input.id);
-			const back = before
-				? (lanes.find((item) => item.id === before.laneId) ?? getCategoryLane(lanes, before.status))
-				: undefined;
-			toast.add({
-				description:
-					lane.category !== "closed"
-						? t`Moved to ${label}`
-						: lane.systemKey
-							? t`Application closed`
-							: t`Closed as ${label}`,
-				...(before && back && back.id !== lane.id
-					? {
-							actionProps: {
-								children: t`Undo`,
-								onClick: () =>
-									update.mutate({ id: input.id, ...laneMoveInput(back, mode, before.closedReason ?? null) }),
-							},
-						}
-					: {}),
-			});
 		},
 		onSettled: (_data, _error, input) => invalidate(input.id),
 	});
@@ -382,24 +451,52 @@ export function useApplicationActions() {
 		onSettled: (_data, _error, input) => invalidate(input.id),
 	});
 
+	/**
+	 * A move to Offer and a close as Accepted offer are saved at once, with their own follow-up toasts; every other move
+	 * waits on its Undo toast.
+	 */
+	const move = (
+		application: Pick<ApplicationSummary, "id">,
+		lane: ApplicationLane,
+		closedReason?: ApplicationClosedReason | null,
+		options?: Pick<MoveWithUndoInput, "action" | "onFailed"> & { description?: string },
+	) => {
+		const reason = closedReason ?? lane.closedReason;
+		if (lane.category === "offer" || (lane.category === "closed" && reason === "accepted")) {
+			const write = () => update.mutate({ id: application.id, ...laneMoveInput(lane, mode, closedReason) });
+			// A move of this job still waiting on Undo is saved first, so this one lands after it, not before.
+			const earlier = saveWaitingMovesOf(application.id);
+			if (earlier) void earlier.then(write);
+			else write();
+			return;
+		}
+		const label = getLaneLabel(lane);
+		moveWithUndo({
+			applications: [application],
+			lane,
+			closedReason,
+			description:
+				lane.category !== "closed"
+					? t`Moved to ${label}`
+					: lane.systemKey
+						? t`Application closed`
+						: t`Closed as ${label}`,
+			...options,
+		});
+	};
+
 	return {
 		update,
 		remove,
 		logFollowUp,
 		/** Moves to a lane; a Closed lane without a preset needs the outcome. */
-		moveTo: (
-			application: Pick<ApplicationSummary, "id">,
-			lane: ApplicationLane,
-			closedReason?: ApplicationClosedReason | null,
-			onMoved?: () => void,
-		) =>
-			update.mutate(
-				{ id: application.id, ...laneMoveInput(lane, mode, closedReason) },
-				onMoved ? { onSuccess: onMoved } : undefined,
-			),
+		moveTo: move,
 		/** Closes into the default Closed lane with an outcome. */
-		close: (application: Pick<ApplicationSummary, "id">, closedReason: ApplicationClosedReason) =>
-			update.mutate({ id: application.id, ...laneMoveInput(getCategoryLane(lanes, "closed"), mode, closedReason) }),
+		close: (
+			application: Pick<ApplicationSummary, "id">,
+			closedReason: ApplicationClosedReason,
+			options?: Pick<MoveWithUndoInput, "onFailed">,
+		) => move(application, getCategoryLane(lanes, "closed"), closedReason, options),
 		setBuildStatus: (application: Pick<ApplicationSummary, "id">, targetingBuildStatus: TargetingBuildStatus | null) =>
 			update.mutate({ id: application.id, targetingBuildStatus }),
 	};

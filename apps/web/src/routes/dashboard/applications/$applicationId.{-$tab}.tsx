@@ -2,6 +2,7 @@ import { t } from "@lingui/core/macro";
 import { createFileRoute } from "@tanstack/react-router";
 import z from "zod";
 import { workspaceTabSchema } from "@reactive-resume/schema/career";
+import { useSaveWaitingMovesOnLeave } from "@/features/applications/use-application-actions";
 import { Workspace } from "@/features/career/workspace/shell";
 import { getPageTitle } from "@/libs/seo";
 
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/dashboard/applications/$applicationId/{-$
 });
 
 function RouteComponent() {
+	useSaveWaitingMovesOnLeave();
 	const { applicationId, tab } = Route.useParams();
 	const search = Route.useSearch();
 	const parsed = workspaceTabSchema.safeParse(tab);

@@ -9,6 +9,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const api = vi.hoisted(() => ({
 	update: vi.fn(),
+	bulkUpdate: vi.fn(),
+	toast: vi.fn(),
 	current: null as unknown,
 	byId: {} as Record<string, unknown>,
 	timeZone: "UTC",
@@ -29,6 +31,12 @@ vi.mock("@/libs/orpc/client", () => {
 		mutationOptions: () => ({ mutationFn: mutation }),
 	});
 	return {
+		client: { applications: { bulkUpdate: api.bulkUpdate } },
+		// Sends at once when the toast lets it go, as the transport does.
+		prepareRpc: async (procedure: (input: unknown) => Promise<unknown>, input: unknown) => ({
+			send: () => procedure(input),
+			cancel: () => {},
+		}),
 		orpc: {
 			applications: {
 				key: () => ["applications"],
@@ -81,7 +89,7 @@ vi.mock("./interview-dialog", () => ({ InterviewDialog: () => null }));
 vi.mock("./posting-dialog", () => ({ ViewPostingButton: () => null }));
 vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => vi.fn() }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => "desktop" }));
-vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
+vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: api.toast, close: vi.fn() } }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({
 		children,
@@ -178,37 +186,91 @@ beforeEach(() => {
 	api.byId = {};
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	api.update.mockResolvedValue(undefined);
+	api.bulkUpdate.mockResolvedValue({ updated: 1, stages: [] });
 	api.timeZone = "UTC";
 });
+
+type Toast = { description: string; actionProps?: { children: string; onClick: () => void }; onClose?: () => void };
+/** The toast a move shows, once it's ready. */
+const moveToast = async (description: string) => {
+	const find = () =>
+		api.toast.mock.calls.map(([call]) => call as Toast).findLast((call) => call.description === description);
+	await waitFor(() => expect(find()).toBeDefined());
+	return find() as Toast;
+};
+const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 afterEach(() => {
 	cleanup();
 	clients.splice(0).forEach((client) => client.clear());
 });
 
-it("marks a Saved job applied in one click, without a dialog", async () => {
+it("marks a Saved job applied in one click, without a dialog, and saves it when the toast closes", async () => {
 	mount(saved);
 	fireEvent.click(await screen.findByRole("button", { name: "Mark as applied" }));
-	await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
-	expect(api.update.mock.calls[0]?.[0]).toEqual({ id: saved.id, status: "applied" });
+	const toast = await moveToast("Moved to Applied");
+	expect(toast.actionProps?.children).toBe("Undo");
 	expect(screen.queryByRole("dialog", { name: "Mark as applied" })).toBeNull();
+	// While it waits, the stage bar dates Applied today.
+	const stages = await screen.findByRole("list", { name: "Stage history" });
+	await waitFor(() => expect(stages.textContent).toContain(`since ${today()}`));
+	expect(api.bulkUpdate).not.toHaveBeenCalled();
+
+	toast.onClose?.();
+	await waitFor(() => expect(api.bulkUpdate).toHaveBeenCalledTimes(1));
+	expect(api.bulkUpdate.mock.calls[0]?.[0]).toMatchObject({ ids: [saved.id], status: "applied" });
+	expect(api.update).not.toHaveBeenCalled();
 	await waitFor(() => expect(vi.mocked(clients[0]?.invalidateQueries)).toHaveBeenCalledWith({ queryKey: ["career"] }));
 	expect(screen.queryByText("Confirm applied")).toBeNull();
+});
+
+it("takes Mark as applied back on Undo: Saved, no stage change, no date under Applied, nothing sent", async () => {
+	mount(saved);
+	fireEvent.click(await screen.findByRole("button", { name: "Mark as applied" }));
+	const toast = await moveToast("Moved to Applied");
+	const stages = await screen.findByRole("list", { name: "Stage history" });
+	await waitFor(() => expect(stages.textContent).toContain(today()));
+
+	toast.actionProps?.onClick();
+	toast.onClose?.();
+	await screen.findByRole("button", { name: "Mark as applied" });
+	expect(screen.getByRole("list", { name: "Stage history" }).textContent).not.toContain(today());
+	const cached = clients[0]?.getQueryData<Application>(["getById", { input: { id: saved.id } }]);
+	expect(cached?.status).toBe("saved");
+	expect(cached?.activity).toEqual([]);
+	expect(cached?.appliedAt).toEqual(saved.appliedAt);
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	expect(api.bulkUpdate).not.toHaveBeenCalled();
+	expect(api.update).not.toHaveBeenCalled();
 });
 
 it("moves a Saved job to Applied from the stage stepper, without a dialog", async () => {
 	mount(saved);
 	const stages = await screen.findByRole("list", { name: "Stage history" });
 	fireEvent.click(stages.querySelectorAll("button")[1] as HTMLButtonElement);
-	await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
-	expect(api.update.mock.calls[0]?.[0]).toEqual({ id: saved.id, status: "applied" });
+	(await moveToast("Moved to Applied")).onClose?.();
+	await waitFor(() => expect(api.bulkUpdate).toHaveBeenCalledTimes(1));
+	expect(api.bulkUpdate.mock.calls[0]?.[0]).toMatchObject({ ids: [saved.id], status: "applied" });
 	expect(screen.queryByText("Confirm applied")).toBeNull();
 });
 
 it("moves later stages the same way", async () => {
 	mount({ ...saved, status: "applied" });
 	fireEvent.click(await screen.findByRole("button", { name: /Move to/ }));
-	await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
-	expect(api.update.mock.calls[0]?.[0]).toEqual({ id: saved.id, status: "screening" });
+	(await moveToast("Moved to Screening")).onClose?.();
+	await waitFor(() => expect(api.bulkUpdate).toHaveBeenCalledTimes(1));
+	expect(api.bulkUpdate.mock.calls[0]?.[0]).toMatchObject({ ids: [saved.id], status: "screening" });
+});
+
+it("still offers to schedule after a move to Interview, and choosing it saves the move first", async () => {
+	mount({ ...saved, status: "screening" });
+	fireEvent.click(await screen.findByRole("button", { name: /Move to Interview/ }));
+	const toast = await moveToast("Moved to Interview.");
+	expect(toast.actionProps?.children).toBe("Schedule it");
+	expect(api.bulkUpdate).not.toHaveBeenCalled();
+
+	toast.actionProps?.onClick();
+	expect(api.bulkUpdate).toHaveBeenCalledTimes(1);
+	expect(api.bulkUpdate.mock.calls[0]?.[0]).toMatchObject({ ids: [saved.id], status: "interview" });
 });
 
 it("shows the posting's deadline under About the job, Closed once it has passed, and no row without one", async () => {

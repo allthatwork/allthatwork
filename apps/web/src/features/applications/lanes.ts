@@ -75,6 +75,12 @@ export function isCurrentLaneEvent(entry: ApplicationTimelineEntry, application:
 	return entry.stage === application.status;
 }
 
+/** The id prefix of the stage change a move waiting on its Undo shows (`useMoveWithUndo`) until it's saved. */
+export const WAITING_ENTRY = "waiting-";
+
+/** A stage change that isn't saved yet, so nothing can edit or delete it. */
+export const isWaitingEntry = (entry: { id: string }) => entry.id.startsWith(WAITING_ENTRY);
+
 export type LaneMode = "lanes" | "legacy";
 
 /** What to send to move to a lane: its ID with lanes, its category on older servers. */
