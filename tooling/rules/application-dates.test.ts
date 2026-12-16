@@ -102,7 +102,7 @@ const fix =
 	"Don't work out a day or format a date by hand where an application's dates show: a calendar day (and a count of " +
 	"days) comes from packages/schema/src/applications/recorded-day.ts, and a date or time on screen comes from " +
 	"useCareerTime() in apps/web/src/features/career/shared.tsx, both in the account's timezone. What isn't an " +
-	"application's date (an interview's clock time, the timezone picker, the calendar grid) can raise the baseline " +
+	"application's date (an interview's clock time, a date or time field's value, the timezone picker, the calendar grid) can raise the baseline " +
 	"with UPDATE_RULE_BASELINE=1, saying why in the commit.";
 
 const files = () => sourceFiles(dateFolders, [".ts", ".tsx"]).filter((path) => !isTestFile(path) && !owners.has(path));
