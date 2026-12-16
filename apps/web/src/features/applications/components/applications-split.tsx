@@ -8,6 +8,7 @@ import { Trans } from "@lingui/react/macro";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { currentHistoryKey, keepLatest, onApplicationsPage, orderAround } from "../return-place";
 import { ApplicationDetailPanel, DETAIL_SECTIONS } from "./application-detail-sheet";
 import { nextSelection, SplitList, splitOrder } from "./split-list";
@@ -129,6 +130,7 @@ export function ApplicationsSplit({
 	onDetailShownChange,
 }: ApplicationsSplitProps) {
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
+	const phone = useBreakpoint() === "mobile";
 	const [remembered] = useState<Remembered>(() =>
 		request ? { ...FRESH, id: request.id, open: true } : readRemembered(accountId),
 	);
@@ -149,6 +151,8 @@ export function ApplicationsSplit({
 	const listRestored = useRef(false);
 	const wasOpen = useRef(detailOpen && wide === false);
 	const enterDetail = useRef(false);
+	// What the page was last told about the details filling the screen.
+	const toldShown = useRef(false);
 
 	const ordered = splitOrder(applications, sort);
 	const ids = ordered.map((application) => application.id);
@@ -259,17 +263,23 @@ export function ApplicationsSplit({
 		if (enterDetail.current) {
 			enterDetail.current = false;
 			// A phone shows a role from its top, right under the page's title and tabs.
-			if (wide === false) window.scrollTo(0, 0);
-			heading()?.focus({ preventScroll: wide === false });
+			if (phone) window.scrollTo(0, 0);
+			heading()?.focus({ preventScroll: phone });
 		}
 		const closed = wasOpen.current && !detailOpen;
 		wasOpen.current = detailOpen && wide === false;
 		if (!closed) return;
-		window.scrollTo(0, listScroll.current);
-		const open = row(selectedId);
-		open?.focus({ preventScroll: true });
-		// The list may have changed since: the row comes into view, clear of the phone's bottom bar.
-		open?.scrollIntoView?.({ block: "nearest" });
+		const restore = () => {
+			window.scrollTo(0, listScroll.current);
+			const open = row(selectedId);
+			open?.focus({ preventScroll: true });
+			// The list may have changed since: the row comes into view, clear of the phone's bottom bar.
+			open?.scrollIntoView?.({ block: "nearest" });
+		};
+		// After Back the page already shows its controls again. Closed because the role left the list, it shows them a
+		// render later: the list's place waits for them.
+		if (toldShown.current) requestAnimationFrame(restore);
+		else restore();
 	});
 
 	const pick = (application: ApplicationSummary, how: SplitPick) => {
@@ -288,6 +298,7 @@ export function ApplicationsSplit({
 	const back = () => {
 		setDetailOpen(false);
 		// In the same render as the list, so the page's controls are back before the list's place is restored.
+		toldShown.current = false;
 		onDetailShownChange?.(false);
 	};
 	// Esc leaves the details for the list, once whatever is open inside them (a menu, a dialog, a field) has had it.
@@ -306,6 +317,7 @@ export function ApplicationsSplit({
 	const selected = selectedId ? byId.get(selectedId) : undefined;
 	const detailShown = wide !== true && detailOpen && Boolean(selected);
 	useLayoutEffect(() => {
+		toldShown.current = detailShown;
 		onDetailShownChange?.(detailShown);
 		return () => onDetailShownChange?.(false);
 	}, [detailShown, onDetailShownChange]);

@@ -8,6 +8,10 @@ import { providers, summary } from "./split-test-setup";
 
 const mocks = vi.hoisted(() => ({ width: 1200, characterShortcuts: true, account: "account-1" as string | null }));
 vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));
+// The window as wide as the frame: a phone below 640px.
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({
+	useBreakpoint: () => (mocks.width < 640 ? "mobile" : mocks.width < 1024 ? "tablet" : "desktop"),
+}));
 vi.mock("@tanstack/react-router", () => ({
 	useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
 }));
@@ -323,7 +327,7 @@ it("comes back from a workspace in the same tab to the list where it was, the ro
 	expect(kept()).toMatchObject({ id: "c", open: true, top: 480, section: "activity", listTop: 0 });
 });
 
-it("on a phone goes back to the list when the open role is deleted, with the next one selected but not opened", () => {
+it("on a phone goes back to the list when the open role is deleted, with the next one selected but not opened", async () => {
 	mocks.width = 600;
 	const { update } = mount();
 	fireEvent.click(row("Bloom"));
@@ -332,7 +336,8 @@ it("on a phone goes back to the list when the open role is deleted, with the nex
 	expect(listPane().hidden).toBe(false);
 	expect(detailPane().hidden).toBe(true);
 	expect(row("Arcwell").getAttribute("aria-current")).toBe("true");
-	expect(document.activeElement).toBe(row("Arcwell"));
+	// Once the page shows its controls again, a frame later.
+	await waitFor(() => expect(document.activeElement).toBe(row("Arcwell")));
 });
 
 it("on a phone keeps the list when the remembered role is filtered out, and a step doesn't open one", () => {
@@ -494,7 +499,7 @@ it("keeps the list pane's scroll when the page is reloaded", () => {
 
 /** The page around Split, as Applications has it: controls above that hide, mounted, while a phone shows one role. */
 function mountPage(props: Partial<Parameters<typeof ApplicationsSplit>[0]> = {}) {
-	function Page() {
+	function Page(more: Partial<Parameters<typeof ApplicationsSplit>[0]>) {
 		const [detailShown, setDetailShown] = useState(false);
 		return (
 			<>
@@ -511,11 +516,16 @@ function mountPage(props: Partial<Parameters<typeof ApplicationsSplit>[0]> = {})
 					onEditDetails={vi.fn()}
 					onDetailShownChange={setDetailShown}
 					{...props}
+					{...more}
 				/>
 			</>
 		);
 	}
-	return render(<Page />, { wrapper: providers() });
+	const view = render(<Page />, { wrapper: providers() });
+	return {
+		...view,
+		update: (more: Partial<Parameters<typeof ApplicationsSplit>[0]>) => view.rerender(<Page {...more} />),
+	};
 }
 const controls = () => screen.getByTestId("controls");
 
@@ -586,4 +596,32 @@ it("tells the page the details are gone when Split goes, so another tab keeps it
 	expect(told).toHaveBeenLastCalledWith(true);
 	view.unmount();
 	expect(told).toHaveBeenLastCalledWith(false);
+});
+
+it("on a phone, a role that leaves the list brings the controls back before the list's place", async () => {
+	mocks.width = 390;
+	const scrolls: { to: number; controlsHidden: boolean }[] = [];
+	vi.spyOn(window, "scrollTo").mockImplementation(((_x: number, y: number) => {
+		scrolls.push({ to: y, controlsHidden: controls().hidden === true });
+	}) as typeof window.scrollTo);
+	HTMLElement.prototype.scrollIntoView = vi.fn();
+	Object.defineProperty(window, "scrollY", { value: 540, configurable: true });
+	const { update } = mountPage();
+	fireEvent.click(row("Bloom"));
+	expect(controls().hidden).toBe(true);
+	// Moved to another stage, out of the filtered list.
+	update({ applications: [A, C] });
+	expect(controls().hidden).toBe(false);
+	await waitFor(() => expect(scrolls.at(-1)).toEqual({ to: 540, controlsHidden: false }));
+	expect(document.activeElement).toBe(row("Arcwell"));
+});
+
+it("below 880px but wider than a phone, opening a role leaves the page's scroll alone", () => {
+	mocks.width = 700;
+	const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+	mount();
+	fireEvent.click(row("Bloom"));
+	expect(shownDetail()).toEqual(["Bloom"]);
+	expect(scrollTo).not.toHaveBeenCalled();
+	expect(document.activeElement?.textContent).toBe("Bloom");
 });
