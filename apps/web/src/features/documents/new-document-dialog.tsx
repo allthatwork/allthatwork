@@ -151,7 +151,13 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 		void navigate({
 			to: "/builder/$resumeId",
 			params: { resumeId },
-			search: { ...(withAssistant ? { assistant: "new" } : {}), mode: checkTab ? "check" : undefined, checkTab },
+			search: {
+				...(withAssistant ? { assistant: "new" } : {}),
+				mode: checkTab ? "check" : undefined,
+				checkTab,
+				// Opened from a job, the editor's back link returns to it.
+				...(data?.applicationId ? { applicationId: data.applicationId } : {}),
+			},
 		});
 	};
 	// Save job reuses Applications' own Add dialog through its one-shot ?create link.
