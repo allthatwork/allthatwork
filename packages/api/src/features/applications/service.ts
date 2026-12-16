@@ -106,25 +106,12 @@ function timelineDate(value: Date | string): Date {
 	return value instanceof Date ? value : new Date(value);
 }
 
-function atFromDateString(date: string, existing?: Date | string): Date {
+/** A day typed as YYYY-MM-DD, stored at noon UTC: a day picked by hand, that day in any timezone. */
+function atFromDateString(date: string): Date {
 	const [year, month, day] = date.split("-").map(Number);
 	if (!year || !month || !day) throw new ORPCError("BAD_REQUEST", { message: "Enter the date as YYYY-MM-DD." });
-
-	const existingDate = existing ? timelineDate(existing) : undefined;
-
-	const parsed = new Date(
-		Date.UTC(
-			year,
-			month - 1,
-			day,
-			existingDate?.getUTCHours() ?? 12,
-			existingDate?.getUTCMinutes() ?? 0,
-			existingDate?.getUTCSeconds() ?? 0,
-			existingDate?.getUTCMilliseconds() ?? 0,
-		),
-	);
+	const parsed = new Date(Date.UTC(year, month - 1, day, 12));
 	if (timelineDay(parsed) !== date) throw new ORPCError("BAD_REQUEST", { message: "Enter the date as YYYY-MM-DD." });
-
 	return parsed;
 }
 

@@ -844,7 +844,7 @@ msgstr "{0} · tambahkan hanya jika benar"
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · Terhubung · {1} ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · disimpan di Riwayat"
@@ -19167,7 +19167,7 @@ msgstr "CV · versi saat ini"
 msgid "Resume · edited {0}"
 msgstr "CV · diedit {0}"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "CV · diedit {0} · tetap seperti adanya"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "Tertulis"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "Ditulis untuk {0} pada {1}. Menyimpan tidak mengirim apa pun ke AI dan tidak mengubah Pengetahuan."

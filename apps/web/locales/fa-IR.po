@@ -844,7 +844,7 @@ msgstr "{0} · فقط اگر درست است اضافه کنید"
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · متصل · {1} میلی‌ثانیه"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · در تاریخچه نگه داشته شد"
@@ -19167,7 +19167,7 @@ msgstr "رزومه · نسخهٔ فعلی"
 msgid "Resume · edited {0}"
 msgstr "رزومه · ویرایش‌شده {0}"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "رزومه · ویرایش‌شده {0} · همان‌طور که هست می‌ماند"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "کتبی"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "برای {0} در {1} نوشته شد. ذخیره کردن چیزی به هوش مصنوعی نمی‌فرستد و دانسته‌ها را تغییر نمی‌دهد."

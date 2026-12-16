@@ -844,7 +844,7 @@ msgstr "{0} · เพิ่มเฉพาะเมื่อเป็นคว�
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · เชื่อมต่อแล้ว · {1} ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · เก็บไว้ในประวัติ"
@@ -19167,7 +19167,7 @@ msgstr "เรซูเม่ · เวอร์ชันปัจจุบั�
 msgid "Resume · edited {0}"
 msgstr "เรซูเม่ · แก้ไขเมื่อ {0}"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "เรซูเม่ · แก้ไขเมื่อ {0} · ฉบับนี้จะคงเดิม"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "เป็นลายลักษณ์อักษร"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "เขียนสำหรับ {0} เมื่อ {1} การบันทึกไม่ส่งข้อมูลใดไปยัง AI และไม่เปลี่ยนคลังความรู้"

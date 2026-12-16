@@ -60,10 +60,15 @@ const isMember = (node: unknown, property: string) => {
 	return value?.type === "MemberExpression" && !value.computed && name(value.property) === property;
 };
 
+/** Whether a call's options name a `timeZone` (`i18n.date(at, { timeZone })`); a spread or a variable doesn't count. */
+const namesTimeZone = (options: Node | undefined) =>
+	options?.type === "ObjectExpression" &&
+	(options.properties as Node[]).some((property) => property.type === "Property" && name(property.key) === "timeZone");
+
 /**
  * The ways a file can work out a calendar day or format a date on its own: a date formatter, a device-zone date or
- * time string, a division or remainder by a day's length, and the UTC day of an ISO string. `known` holds day
- * constants declared in other files, so an imported `DAY_MS` counts too.
+ * time string (Lingui's `i18n.date` without a `timeZone` is one), a division or remainder by a day's length, and the
+ * UTC day of an ISO string. `known` holds day constants declared in other files, so an imported `DAY_MS` counts too.
  */
 export function ownDates(path: string, source: string, known: ReadonlyMap<string, number> = new Map()): string[] {
 	const constants = numberConstants(path, source, known);
@@ -80,6 +85,13 @@ export function ownDates(path: string, source: string, known: ReadonlyMap<string
 			const callee = node.callee as Node;
 			if (isMember(callee, "toLocaleDateString") || isMember(callee, "toLocaleTimeString")) return add(node);
 			const args = node.arguments as Node[];
+			const i18n = unwrap((callee.object as Node | undefined) ?? callee);
+			if (
+				isMember(callee, "date") &&
+				(name(i18n) === "i18n" || isMember(i18n, "i18n")) &&
+				!namesTimeZone(args[1] && unwrap(args[1]))
+			)
+				return add(node);
 			if (
 				isMember(callee, "slice") &&
 				args.length === 2 &&
@@ -130,6 +142,17 @@ describe("application dates through their owners", () => {
 		expect(ownDates("list-columns.tsx", source)).toEqual([
 			'list-columns.tsx:2 date.toLocaleDateString(locale, { month: "short", day: "numeric" })',
 		]);
+	});
+
+	it("catches Lingui's device-zone date (the letter editor's Sent date, missed again in this card's review)", () => {
+		const source =
+			'const sentOn = sent?.appliedAt ? i18n.date(sent.appliedAt, { day: "numeric", month: "short" }) : "";\n';
+		expect(ownDates("write-panel.tsx", source)).toEqual([
+			'write-panel.tsx:1 i18n.date(sent.appliedAt, { day: "numeric", month: "short" })',
+		]);
+		// With a timeZone it reads the account's day; useCareerTime's format and recordedDate are the usual way.
+		expect(ownDates("a.tsx", 'const d = i18n.date(at, { dateStyle: "medium", timeZone });')).toEqual([]);
+		expect(ownDates("b.tsx", "const d = lingui.i18n.date(at);")).toHaveLength(1);
 	});
 
 	it("catches elapsed 24-hour blocks counted as days (next-step.ts, third miss)", () => {

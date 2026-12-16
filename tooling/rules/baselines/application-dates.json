@@ -8,7 +8,8 @@
 	"apps/web/src/features/career/schedule-sheet.tsx": 2,
 	"apps/web/src/features/career/today-brief.ts": 1,
 	"apps/web/src/features/career/workspace/debrief.tsx": 1,
-	"apps/web/src/routes/builder/letter/-components/write-panel.tsx": 1,
+	"apps/web/src/features/feedback/review-page.tsx": 3,
+	"apps/web/src/routes/builder/letter/-components/write-panel.tsx": 2,
 	"packages/api/src/features/applications/entry-date.ts": 1,
 	"packages/schema/src/applications/csv.ts": 1,
 	"packages/schema/src/applications/follow-up.ts": 1

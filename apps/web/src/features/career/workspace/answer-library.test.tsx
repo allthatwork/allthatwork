@@ -16,6 +16,11 @@ const api = vi.hoisted(() => ({
 	reuse: vi.fn(),
 	remove: vi.fn(),
 	use: vi.fn(),
+	timeZone: "UTC",
+}));
+vi.mock(import("@tanstack/react-router"), async (importOriginal) => ({
+	...(await importOriginal()),
+	useRouteContext: (() => ({ session: { user: { timezone: api.timeZone } } })) as never,
 }));
 vi.mock("@/libs/orpc/client", () => {
 	const query = (name: string, get: () => unknown) => ({
@@ -71,6 +76,7 @@ beforeEach(() => {
 		.mockResolvedValue({ text: "Adapted for this role", factIds: [], aiOperationIds: ["source-op"] });
 	api.remove.mockReset().mockResolvedValue(undefined);
 	api.use.mockReset();
+	api.timeZone = "UTC";
 });
 function show() {
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -202,4 +208,15 @@ it("offers only stories backed by active facts and lets stale story references b
 	fireEvent.click(screen.getByRole("button", { name: "Save reviewed answer" }));
 	await waitFor(() => expect(api.save).toHaveBeenCalled());
 	expect(api.save.mock.calls[0]?.[0]).toMatchObject({ storyIds: [], expectedEvidence: [] });
+});
+
+it("dates a saved answer on the account's day, not the device's", async () => {
+	// 01:00 on 7 December in Kiritimati (UTC+14): still the 6th in UTC and on a Pacific device.
+	api.timeZone = "Pacific/Kiritimati";
+	api.rows = [{ ...saved, createdAt: new Date("2026-12-06T11:00:00Z"), reviewedAt: new Date("2026-12-06T11:00:00Z") }];
+	show();
+	fireEvent.click(screen.getByRole("button", { name: "Use a saved answer" }));
+	expect(await screen.findByText(/From Harbor Labs · Dec 7/)).toBeVisible();
+	fireEvent.click(screen.getByRole("button", { name: "Review and use" }));
+	expect(screen.getByText(/Written for Harbor Labs on Dec 7\./)).toBeVisible();
 });

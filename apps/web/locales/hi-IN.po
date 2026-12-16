@@ -844,7 +844,7 @@ msgstr "{0} · सिर्फ़ सच हो तो जोड़ें"
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · कनेक्टेड · {1} ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · इतिहास में रखा गया"
@@ -19167,7 +19167,7 @@ msgstr "रेज़्यूमे · मौजूदा संस्करण"
 msgid "Resume · edited {0}"
 msgstr "रेज़्यूमे · {0} संपादित"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "रेज़्यूमे · {0} संपादित · यह जैसा है वैसा रहता है"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "लिखित"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "{1} को {0} के लिए लिखा गया। सहेजने पर AI को कुछ नहीं भेजा जाता और ज्ञानकोश नहीं बदलता।"

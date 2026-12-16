@@ -4,7 +4,8 @@ import { csvCell } from "@reactive-resume/schema/applications/csv";
 import { INTERVIEW_KINDS, STAGES } from "@reactive-resume/schema/applications/data";
 import { getApplicationLane } from "@reactive-resume/schema/applications/lanes";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
-import { calendarDay, timelineDay } from "./timeline-date";
+import { recordedDay } from "@reactive-resume/schema/applications/recorded-day";
+import { timelineDay } from "./timeline-date";
 
 const stageName = (stage: Application["status"]) => STAGES.find((item) => item.value === stage)?.label ?? stage;
 
@@ -25,7 +26,7 @@ export function selectApplicationsForExport(
 		if (!from && !to) return true;
 		const sent = applicationSentAt(application);
 		if (!sent) return false;
-		const date = calendarDay(application.appliedAt, timeZone);
+		const date = recordedDay(application.appliedAt, timeZone);
 		return (!from || date >= from) && (!to || date <= to);
 	});
 }
@@ -95,7 +96,7 @@ export function exportApplicationsCsv(
 			lane?.category ?? "",
 			lane?.closedReason ?? "",
 			currentStage && !currentStage.dateUnknown ? timelineDay(currentStage, timeZone) : "",
-			sent ? calendarDay(application.appliedAt, timeZone) : "",
+			sent ? recordedDay(application.appliedAt, timeZone) : "",
 			application.closesAt ? new Date(application.closesAt).toISOString() : "",
 			application.location ?? "",
 			application.salary ?? "",

@@ -844,7 +844,7 @@ msgstr "{0} · ನಿಜವಾಗಿದ್ದರೆ ಮಾತ್ರ ಸೇರಿ
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · ಸಂಪರ್ಕಗೊಂಡಿದೆ · {1} ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · ಇತಿಹಾಸದಲ್ಲಿ ಇರಿಸಲಾಗಿದೆ"
@@ -19167,7 +19167,7 @@ msgstr "ರೆಸ್ಯೂಮ್ · ಪ್ರಸ್ತುತ ಆವೃತ್ತ�
 msgid "Resume · edited {0}"
 msgstr "ರೆಸ್ಯೂಮ್ · {0} ಸಂಪಾದಿಸಲಾಗಿದೆ"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "ರೆಸ್ಯೂಮ್ · {0} ಸಂಪಾದಿಸಲಾಗಿದೆ · ಇದು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "ಲಿಖಿತ"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "{1} ರಂದು {0} ಗಾಗಿ ಬರೆಯಲಾಗಿದೆ. ಉಳಿಸುವುದರಿಂದ AI ಗೆ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ ಮತ್ತು ಜ್ಞಾನ ಬದಲಾಗುವುದಿಲ್ಲ."

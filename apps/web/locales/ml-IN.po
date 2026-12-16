@@ -844,7 +844,7 @@ msgstr "{0} · ശരിയാണെങ്കിൽ മാത്രം ചേർ
 msgid "{0} · Connected · {1} ms"
 msgstr "{0} · കണക്റ്റ് ചെയ്തു · {1} ms"
 
-#. placeholder {0}: i18n.date(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
+#. placeholder {0}: format(sentVersion.createdAt, { weekday: "short", day: "numeric", month: "short" })
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{0} · kept in History"
 msgstr "{0} · ചരിത്രത്തിൽ സൂക്ഷിച്ചു"
@@ -19167,7 +19167,7 @@ msgstr "റെസ്യൂമെ · നിലവിലെ പതിപ്പ്"
 msgid "Resume · edited {0}"
 msgstr "റെസ്യൂമെ · {0} എഡിറ്റ് ചെയ്തു"
 
-#. placeholder {0}: formatEdited(source.editedAt, i18n.locale)
+#. placeholder {0}: formatEdited(source.editedAt, i18n.locale, timeZone)
 #: src/features/documents/new-document-dialog.tsx
 msgid "Resume · edited {0} · it stays as it is"
 msgstr "റെസ്യൂമെ · {0} എഡിറ്റ് ചെയ്തു · ഇത് അതേപടി നിലനിൽക്കും"
@@ -26479,7 +26479,7 @@ msgid "Written"
 msgstr "രേഖാമൂലമുള്ളത്"
 
 #. placeholder {0}: selected.employer
-#. placeholder {1}: i18n.date(selected.createdAt, { day: "numeric", month: "short" })
+#. placeholder {1}: date(selected.createdAt)
 #: src/features/career/workspace/answer-library.tsx
 msgid "Written for {0} on {1}. Saving sends nothing to AI and doesn't change Knowledge."
 msgstr "{1}-ന് {0}-നായി എഴുതിയത്. സേവ് ചെയ്യുന്നത് AI-ലേക്ക് ഒന്നും അയയ്ക്കില്ല, അറിവിൽ മാറ്റം വരുത്തുകയുമില്ല."
