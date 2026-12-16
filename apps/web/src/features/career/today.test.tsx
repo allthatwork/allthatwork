@@ -425,6 +425,55 @@ describe("Today's columns", () => {
 	});
 });
 
+describe("Today's clock times in the account's language (card 182)", () => {
+	afterEach(() => {
+		i18n.loadAndActivate({ locale: "en-US", messages: {} });
+	});
+
+	const open = (locale: string, respondBy = "2026-12-14T23:59:00Z") => {
+		i18n.loadAndActivate({ locale, messages: {} });
+		// An interview at 17:30 today, and an offer to answer by the end of Monday the 14th (or another time).
+		api.applications = [
+			application("northstar", "Northstar", [{ id: "i1", at: "2026-12-11T17:30:00Z" }]),
+			{ ...application("parcel", "Parcel", []), status: "offer" },
+		];
+		api.offers = [
+			{
+				id: "o1",
+				applicationId: "parcel",
+				createdAt: new Date("2026-12-10T09:00:00Z"),
+				data: { kind: "offer", respondBy },
+			},
+		];
+		show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+	};
+
+	it.each([
+		["en-US", "05:30 PM"],
+		["de-DE", "17:30"],
+	])("in %s shows the interview at 17:30 as %s in Next up", async (locale, time) => {
+		open(locale);
+		await waitFor(() => expect(screen.getByRole("heading", { name: "Next up" })).toBeTruthy());
+		expect(section("Next up").textContent).toContain(time);
+		if (locale === "en-US") expect(section("Next up").textContent).not.toContain("17:30");
+	});
+
+	it.each(["en-US", "ar-SA", "de-DE"])(
+		"in %s says an offer due at 23:59 is due by the end of the day",
+		async (locale) => {
+			open(locale);
+			await waitFor(() => expect(within(section(/Coming up/)).getByText(/Parcel/)).toBeTruthy());
+			expect(within(section(/Coming up/)).getByText("Offer deadline · end of day")).toBeTruthy();
+		},
+	);
+
+	it("gives an offer due at another time its clock", async () => {
+		open("en-US", "2026-12-14T17:00:00Z");
+		await waitFor(() => expect(within(section(/Coming up/)).getByText(/Parcel/)).toBeTruthy());
+		expect(within(section(/Coming up/)).getByText("Offer deadline · 05:00 PM")).toBeTruthy();
+	});
+});
+
 describe("Today on a quiet day", () => {
 	/** A Saved application; built resume package unless said otherwise. */
 	const savedJob = (id: string, company: string, extra: Record<string, unknown> = {}) => ({

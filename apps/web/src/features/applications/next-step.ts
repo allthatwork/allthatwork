@@ -193,14 +193,13 @@ export type NextStepLine = {
 
 type LineSource = Pick<ApplicationSummary, "status" | "closedReason" | "createdAt" | "appliedAt" | "activity">;
 
-/** "9 Nov", "Mon 9 Nov" or "Monday 9 Nov" in the account's timezone; always the 24-hour clock beside it. */
+/** "9 Nov", "Mon 9 Nov" or "Monday 9 Nov" in the account's timezone. */
 export function stepDate(date: Date | string, locale: string, timeZone: string, weekday?: "short" | "long") {
 	return formatInZone(date, locale, timeZone, { weekday, day: "numeric", month: "short" });
 }
+/** "05:30 PM" or "17:30" in the account's timezone: the account's language decides the clock, as on Today. */
 export function stepTime(date: Date | string, locale: string, timeZone: string) {
-	return new Intl.DateTimeFormat(locale, { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
-		new Date(date),
-	);
+	return formatInZone(date, locale, timeZone, { hour: "2-digit", minute: "2-digit" });
 }
 
 /**
@@ -315,7 +314,7 @@ export function describeNextStepLine(
 
 /**
  * One line for a Split row: the step, then its account-local day ("Today" or "Dec 14") when it has one, and the time
- * for an interview. "Recruiter call · Today, 10:30". A late follow-up or offer reply keeps its due day: "Send a
+ * for an interview. "Recruiter call · Today, 10:30 AM". A late follow-up or offer reply keeps its due day: "Send a
  * follow-up · Overdue · was due Dec 10".
  */
 export function describeNextStepBrief(

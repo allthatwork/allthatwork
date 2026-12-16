@@ -24,7 +24,7 @@ import { InterviewDialog } from "./interview-dialog";
 import { DateColumn, List, ListRow } from "@/components/calm/list-row";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
-import { useCareerTime, useNow } from "@/features/career/shared";
+import { isEndOfDay, useCareerTime, useNow } from "@/features/career/shared";
 
 const MAX_ENTRIES_PER_DAY = 3;
 const DAY_MS = 86_400_000;
@@ -41,9 +41,9 @@ type ApplicationCalendarProps = {
 };
 
 /**
- * Everything with a date: interviews, follow-ups and offer deadlines, in a month grid (Monday first, 24-hour times)
- * and in "Coming up" beside it. An entry opens its application; a day schedules an interview on it. Phones get the
- * list alone, for the month being browsed or for what's coming up.
+ * Everything with a date: interviews, follow-ups and offer deadlines, in a month grid (Monday first, times as the
+ * account's language writes them) and in "Coming up" beside it. An entry opens its application; a day schedules an
+ * interview on it. Phones get the list alone, for the month being browsed or for what's coming up.
  */
 export function ApplicationCalendar({
 	compact,
@@ -358,7 +358,7 @@ function AgendaRow({ entry, now }: { entry: CalendarEntry; now: Date }) {
 		what = entry.overdue && lateDays > 0 ? `${note} · ${late}` : entry.overdue ? t`${note} · due today` : note;
 	} else {
 		// A deadline at the last minute of the day was entered as a date.
-		const by = time === "23:59" ? t`by end of day` : t`by ${time}`;
+		const by = isEndOfDay(entry.at, timeZone) ? t`by end of day` : t`by ${time}`;
 		what = entry.overdue && lateDays > 0 ? t`Reply to the offer · ${late}` : t`Reply to the offer · ${by}`;
 	}
 	// Owed today or tomorrow, as the list's "Needs you": a follow-up that is due, or any offer waiting for an answer.
