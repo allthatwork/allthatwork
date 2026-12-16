@@ -100,7 +100,8 @@ export function ApplicationBoard({
 		null,
 	);
 
-	// The query caught up, rolled back, failed, or the card went away: the override has done its job.
+	// The query caught up, rolled back, failed, or the card went away: the override has done its job. A move that waits
+	// on Undo clears it when it fails (onFailed); one saved at once (to Offer) shows its failure on `update`.
 	const movedStatus = update.variables?.laneId
 		? lanes.find((lane) => lane.id === update.variables?.laneId)?.category
 		: update.variables?.status;
@@ -145,7 +146,7 @@ export function ApplicationBoard({
 		}
 		// Same batched render as setActiveId(null): the card is already in its new column when the drop animation measures it.
 		setPendingMove({ id: application.id, from: application.status, to: target });
-		moveTo(application, getCategoryLane(lanes, target));
+		moveTo(application, getCategoryLane(lanes, target), undefined, { onFailed: () => setPendingMove(null) });
 	};
 
 	return (

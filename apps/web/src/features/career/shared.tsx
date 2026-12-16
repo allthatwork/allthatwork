@@ -114,13 +114,17 @@ export function useCareerTime() {
 
 // ---- Undo over confirm: hide now, commit when the toast closes unless Undo was pressed. ----
 
+/** An action that takes Undo's place on the toast: it saves at once, then runs. */
+type UndoAction = { children: string; onClick: () => void };
+
 type LocalUndo = {
 	description: string;
 	commit: () => unknown;
 	onUndo: () => unknown;
+	action?: UndoAction | undefined;
 };
 
-type UndoInput<T> = { description: string; onUndo: () => unknown } & (
+type UndoInput<T> = { description: string; onUndo: () => unknown; action?: UndoAction | undefined } & (
 	| { commit: () => unknown }
 	| {
 			prepare: () => Promise<PreparedRequest<T>>;
@@ -130,20 +134,23 @@ type UndoInput<T> = { description: string; onUndo: () => unknown } & (
 	  }
 );
 
-/** Network actions finish preparing before their Undo notice; erasure still waits until its window closes. */
-export function withUndo<T>(input: UndoInput<T>) {
-	if (!("prepare" in input)) {
-		showUndo(input);
-		return;
-	}
+/**
+ * Network actions finish preparing before their Undo notice; erasure still waits until its window closes. Returns
+ * `flush`, which saves now (or as soon as it's prepared) unless Undo was pressed.
+ */
+export function withUndo<T>(input: UndoInput<T>): { flush: () => void } {
+	if (!("prepare" in input)) return showUndo(input);
 	const generation = getAccountGeneration();
 	const current = () => generation === getAccountGeneration();
+	let operation: { flush: () => void } | undefined;
+	let flushWhenReady = false;
+	const handle = { flush: () => (operation ? operation.flush() : (flushWhenReady = true)) };
 	let preparing: Promise<PreparedRequest<T>>;
 	try {
 		preparing = input.prepare();
 	} catch (error) {
 		if (current()) void input.onPrepareError(error);
-		return;
+		return handle;
 	}
 	void preparing.then(
 		(request) => {
@@ -152,8 +159,9 @@ export function withUndo<T>(input: UndoInput<T>) {
 				return;
 			}
 			input.onReady();
-			const operation = showUndo({
+			operation = showUndo({
 				description: input.description,
+				action: input.action,
 				onUndo: () => {
 					request.cancel();
 					if (current()) void input.onUndo();
@@ -163,15 +171,16 @@ export function withUndo<T>(input: UndoInput<T>) {
 					else request.cancel();
 				},
 			});
-			if (document.visibilityState === "hidden") operation.flush();
+			if (flushWhenReady || document.visibilityState === "hidden") operation.flush();
 		},
 		(error) => {
 			if (current()) void input.onPrepareError(error);
 		},
 	);
+	return handle;
 }
 
-function showUndo({ description, commit, onUndo }: LocalUndo) {
+function showUndo({ description, commit, onUndo, action }: LocalUndo) {
 	let settled = false;
 	const settle = (run: boolean) => {
 		if (settled) return false;
@@ -185,14 +194,22 @@ function showUndo({ description, commit, onUndo }: LocalUndo) {
 	};
 	const id = toast.add({
 		description,
-		actionProps: {
-			children: t`Undo`,
-			onClick: () => {
-				if (!settle(false)) return;
-				onUndo();
-				toast.close(id);
-			},
-		},
+		actionProps: action
+			? {
+					children: action.children,
+					onClick: () => {
+						flush();
+						action.onClick();
+					},
+				}
+			: {
+					children: t`Undo`,
+					onClick: () => {
+						if (!settle(false)) return;
+						onUndo();
+						toast.close(id);
+					},
+				},
 		onClose: () => settle(true),
 	});
 	pendingCommits.add(flush);

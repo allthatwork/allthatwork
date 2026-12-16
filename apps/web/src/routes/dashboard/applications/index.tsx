@@ -75,6 +75,7 @@ import {
 	hydrateApplicationDetail,
 } from "@/features/applications/queries";
 import { filtersOfView, isViewEdited, viewFiltersOf } from "@/features/applications/saved-views";
+import { useSaveWaitingMovesOnLeave } from "@/features/applications/use-application-actions";
 import { applicationLanesQueryOptions, useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { resizeColumnChange, useApplicationsLayout } from "@/features/applications/use-applications-layout";
 import { useOpenApplication } from "@/features/applications/use-open-application";
@@ -135,6 +136,7 @@ const NO_VIEW = { viewId: null, viewColumns: null };
 
 function RouteComponent() {
 	useShortcutsPage(t`Applications`);
+	useSaveWaitingMovesOnLeave();
 	const search = Route.useSearch();
 	const { create, applicationId } = search;
 	const navigate = useNavigate({ from: Route.fullPath });

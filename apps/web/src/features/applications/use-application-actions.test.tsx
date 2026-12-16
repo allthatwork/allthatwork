@@ -70,11 +70,15 @@ vi.mock("./queries", () => ({
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: mocks.toast, close: mocks.close } }));
 
+import { getNextStep } from "@reactive-resume/schema/applications/next-step";
+import { describeNextStep } from "./next-step";
 import {
 	listedApplication,
+	saveWaitingMoves,
 	STAGE_SCOPE,
 	useApplicationActions,
 	useMoveWithUndo,
+	useSaveWaitingMovesOnLeave,
 	useTrashWithUndo,
 } from "./use-application-actions";
 
@@ -119,25 +123,33 @@ it.each([
 		"moves",
 		(actions: ReturnType<typeof useApplicationActions>) => actions.moveTo({ id: "a" }, lane("applied")),
 		"Moved to Applied",
+		{ status: "applied" },
 	],
 	[
 		"closes",
 		(actions: ReturnType<typeof useApplicationActions>) => actions.close({ id: "a" }, "withdrew"),
 		"Application closed",
+		{ status: "closed", closedReason: "withdrew" },
 	],
-])("confirms when it %s even after the caller unmounts", async (_name, act, message) => {
-	mocks.toast.mockClear();
-	mocks.lanes.mockRejectedValue(new Error("offline"));
-	let resolve = () => {};
-	mocks.update.mockReturnValue(new Promise<void>((done) => (resolve = done)));
-	// A board card's ⋯ menu unmounts as soon as the optimistic move puts the card in another column.
-	const { result, unmount } = setup();
-	act(result.current);
-	unmount();
-	resolve();
+])(
+	"%s with Undo, and saves when the toast closes even after the caller unmounts",
+	async (_name, act, message, input) => {
+		mocks.toast.mockClear();
+		mocks.update.mockReset();
+		mocks.lanes.mockRejectedValue(new Error("offline"));
+		mocks.bulkUpdate.mockReset().mockResolvedValue({ updated: 1, stages: [] });
+		// A board card's ⋯ menu unmounts as soon as the move puts the card in another column.
+		const { result, unmount } = setup();
+		act(result.current);
+		unmount();
 
-	await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith({ description: message }));
-});
+		(await undoNotice(message)).onClose?.();
+		await waitFor(() =>
+			expect(mocks.bulkUpdate).toHaveBeenCalledWith(expect.objectContaining({ ids: ["a"], ...input })),
+		);
+		expect(mocks.update).not.toHaveBeenCalled();
+	},
+);
 
 describe("with lanes", () => {
 	const takeHome = { ...lane("interview"), id: "take-home", label: "Take-home", systemKey: null, position: 6 };
@@ -153,52 +165,56 @@ describe("with lanes", () => {
 		revision: 3,
 		lanes: [...defaults.map((item) => ({ ...item, id: `lane-${item.category}` })), takeHome, ghosted],
 	};
-	const row = { id: "a", status: "interview", laneId: "lane-interview", closedReason: null } as ApplicationSummary;
+	const row = {
+		id: "a",
+		status: "interview",
+		laneId: "lane-interview",
+		closedReason: null,
+		activity: [],
+	} as unknown as ApplicationSummary;
+	const listedRow = (client: QueryClient) => client.getQueryData<ApplicationSummary[]>(["applications"])?.[0];
 
-	it("moves within one stage by lane, shows it at once and rolls back when the server refuses", async () => {
+	it("moves within one stage by lane, shows it at once and puts it back when the save fails", async () => {
 		mocks.lanes.mockResolvedValue(pipeline);
-		let reject = (_error: Error) => {};
-		mocks.update.mockReturnValue(new Promise((_resolve, fail) => (reject = fail)));
+		mocks.toast.mockClear();
+		mocks.bulkUpdate.mockReset().mockRejectedValue(new Error("conflict"));
 		const { client, result } = setup();
 		client.setQueryData(["applications"], [row]);
 		await waitFor(() => expect(client.getQueryData(["lanes"])).toBeDefined());
 
 		result.current.moveTo(row, takeHome);
-		await waitFor(() =>
-			expect(client.getQueryData<ApplicationSummary[]>(["applications"])?.[0]).toMatchObject({
-				status: "interview",
-				laneId: "take-home",
-			}),
-		);
-		expect(mocks.update.mock.calls[0]?.[0]).toEqual({ id: "a", laneId: "take-home" });
+		const notice = await undoNotice("Moved to Take-home");
+		expect(listedRow(client)).toMatchObject({ status: "interview", laneId: "take-home" });
 
-		reject(new Error("conflict"));
-		await waitFor(() =>
-			expect(client.getQueryData<ApplicationSummary[]>(["applications"])?.[0]?.laneId).toBe("lane-interview"),
-		);
+		notice.onClose?.();
+		await waitFor(() => expect(listedRow(client)).toEqual(row));
+		expect(mocks.bulkUpdate.mock.calls[0]?.[0]).toMatchObject({ ids: ["a"], laneId: "take-home" });
 	});
 
 	it("closes into a preset lane with its outcome", async () => {
 		mocks.lanes.mockResolvedValue(pipeline);
-		mocks.update.mockReturnValue(new Promise(() => {}));
+		mocks.toast.mockClear();
+		mocks.bulkUpdate.mockReset().mockResolvedValue({ updated: 1, stages: [] });
 		const { client, result } = setup();
 		client.setQueryData(["applications"], [row]);
 		await waitFor(() => expect(client.getQueryData(["lanes"])).toBeDefined());
 
 		result.current.moveTo(row, ghosted);
+		const notice = await undoNotice("Closed as Ghosted");
+		expect(listedRow(client)).toMatchObject({ status: "closed", laneId: "ghosted", closedReason: "no-response" });
+		notice.onClose?.();
 		await waitFor(() =>
-			expect(client.getQueryData<ApplicationSummary[]>(["applications"])?.[0]).toMatchObject({
-				status: "closed",
+			expect(mocks.bulkUpdate.mock.calls.at(-1)?.[0]).toMatchObject({
+				ids: ["a"],
 				laneId: "ghosted",
 				closedReason: "no-response",
 			}),
 		);
-		expect(mocks.update.mock.calls.at(-1)?.[0]).toEqual({ id: "a", laneId: "ghosted", closedReason: "no-response" });
 	});
 
 	it("ordinary Close selects the default Closed lane even when the outcome stays the same", async () => {
 		mocks.lanes.mockResolvedValue(pipeline);
-		mocks.update.mockReturnValue(new Promise(() => {}));
+		mocks.toast.mockClear();
 		const { client, result } = setup();
 		client.setQueryData(
 			["applications"],
@@ -207,13 +223,8 @@ describe("with lanes", () => {
 		await waitFor(() => expect(client.getQueryData(["lanes"])).toBeDefined());
 
 		result.current.close({ id: "a" }, "no-response");
-		await waitFor(() =>
-			expect(client.getQueryData<ApplicationSummary[]>(["applications"])?.[0]).toMatchObject({
-				status: "closed",
-				laneId: "lane-closed",
-				closedReason: "no-response",
-			}),
-		);
+		await undoNotice("Application closed");
+		expect(listedRow(client)).toMatchObject({ status: "closed", laneId: "lane-closed", closedReason: "no-response" });
 	});
 });
 
@@ -399,7 +410,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		result.current.move({ applications: [{ id: "a" }, { id: "b" }], lane: lane("interview"), description: "2 moved" });
 		const bulk = await undoNotice("2 moved");
 
-		result.current.actions.moveTo({ id: "a" }, lane("offer"));
+		result.current.actions.update.mutate({ id: "a", status: "offer" });
 		await waitFor(() => expect(mocks.update).toHaveBeenCalled());
 		bulk.onClose?.();
 
@@ -486,7 +497,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		const { stages, order } = server();
 		const { result } = setupBoth();
 		const held = holdSingleWrites();
-		result.current.actions.moveTo({ id: "a" }, lane("interview"));
+		result.current.actions.update.mutate({ id: "a", status: "interview" });
 		await waitFor(() => expect(mocks.update).toHaveBeenCalled());
 		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "moved" });
 		// The bulk write waits for the single one's answer.
@@ -508,7 +519,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		const { stages, order } = server();
 		const { result } = setupBoth();
 		const held = holdSingleWrites();
-		result.current.actions.moveTo({ id: "a" }, lane("interview"));
+		result.current.actions.update.mutate({ id: "a", status: "interview" });
 		await waitFor(() => expect(mocks.update).toHaveBeenCalled());
 		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "moved" });
 		held.fail(new Error("offline"));
@@ -527,7 +538,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		result.current.move({ applications: [{ id: "a" }], lane: lane("interview"), description: "moved" });
 		const first = await undoNotice("moved");
 		const held = holdSingleWrites();
-		result.current.actions.moveTo({ id: "a" }, lane("screening"));
+		result.current.actions.update.mutate({ id: "a", status: "screening" });
 		await waitFor(() => expect(mocks.update).toHaveBeenCalled());
 		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "moved again" });
 		first.onClose?.();
@@ -548,7 +559,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		result.current.move({ applications: [{ id: "a" }], lane: lane("interview"), description: "moved" });
 		const first = await undoNotice("moved");
 		const held = holdSingleWrites();
-		result.current.actions.moveTo({ id: "a" }, lane("screening"));
+		result.current.actions.update.mutate({ id: "a", status: "screening" });
 		await waitFor(() => expect(mocks.update).toHaveBeenCalled());
 		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "moved again" });
 		first.onClose?.();
@@ -639,8 +650,8 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 	it("still leaves a row changed elsewhere after a single move, and moves the untouched one", async () => {
 		const { stages, order } = server();
 		const { result } = setupBoth();
-		result.current.actions.moveTo({ id: "a" }, lane("interview"));
-		result.current.actions.moveTo({ id: "b" }, lane("interview"));
+		result.current.actions.update.mutate({ id: "a", status: "interview" });
+		result.current.actions.update.mutate({ id: "b", status: "interview" });
 		await waitFor(() => expect(order).toEqual(["update a", "update b"]));
 		// Another device moves A away and back; B only gets a note, which adds no stage change.
 		stages.a = { status: "interview", laneId: null, closedReason: null, stageEntryId: "elsewhere" };
@@ -660,8 +671,8 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		const { client, result } = setupBoth();
 		result.current.move({ applications: [{ id: "a" }, { id: "b" }], lane: lane("interview"), description: "2 moved" });
 		const bulk = await undoNotice("2 moved");
-		result.current.actions.moveTo({ id: "a" }, lane("offer"));
-		result.current.actions.moveTo({ id: "c" }, lane("applied"));
+		result.current.actions.update.mutate({ id: "a", status: "offer" });
+		result.current.actions.update.mutate({ id: "c", status: "applied" });
 		await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(2));
 
 		bulk.actionProps?.onClick();
@@ -689,7 +700,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		});
 		result.current.move({ applications: [{ id: "a" }], lane: lane("interview"), description: "pending move" });
 		await waitFor(() => expect(mocks.prepare).toHaveBeenCalledTimes(1));
-		result.current.actions.moveTo({ id: "a" }, lane("offer"));
+		result.current.actions.update.mutate({ id: "a", status: "offer" });
 		await waitFor(() => expect(order).toEqual(["update a"]));
 		release();
 		const notice = await undoNotice("pending move");
@@ -716,7 +727,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		const { order } = server();
 		const { client, result } = setupBoth();
 		const held = holdSingleWrites();
-		result.current.actions.moveTo({ id: "a" }, lane("interview"));
+		result.current.actions.update.mutate({ id: "a", status: "interview" });
 		await waitFor(() => expect(mocks.update).toHaveBeenCalled());
 		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "old account move" });
 		setAccountScope("replacement");
@@ -752,6 +763,137 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		await waitFor(() => expect(settled).toBe(true));
 		next.settle([]);
 		expect(mocks.bulkUpdate).not.toHaveBeenCalled();
+	});
+});
+
+describe("a single move waits on its Undo toast", () => {
+	const savedAt = new Date(Date.now() - 10 * 86_400_000);
+	const job = {
+		id: "job",
+		status: "saved",
+		laneId: null,
+		closedReason: null,
+		appliedAt: savedAt,
+		followUpAt: null,
+		followUpNote: null,
+		closesAt: null,
+		activity: [{ id: "saved-entry", type: "stage", stage: "saved", at: savedAt }],
+	} as unknown as ApplicationSummary;
+
+	function setupJob() {
+		mocks.toast.mockClear();
+		mocks.update.mockReset();
+		mocks.lanes.mockRejectedValue(new Error("offline"));
+		mocks.bulkUpdate.mockReset().mockResolvedValue({ updated: 1, stages: [] });
+		const view = setup();
+		view.client.setQueryData(["applications"], [job]);
+		view.client.setQueryData(["application", "job"], job);
+		return view;
+	}
+	const listed = (client: QueryClient) => client.getQueryData<ApplicationSummary[]>(["applications"])?.[0];
+	const detail = (client: QueryClient) => client.getQueryData<ApplicationSummary>(["application", "job"]);
+	const nextStep = (row: ApplicationSummary) => describeNextStep(getNextStep(row), row, "en", "UTC").title;
+
+	it("reads as saved while it waits: Applied, a stage change today and Applied today", async () => {
+		const { client, result } = setupJob();
+		expect(nextStep(job)).not.toBe("Applied today");
+		result.current.moveTo(job, lane("applied"));
+		await undoNotice("Moved to Applied");
+
+		for (const row of [listed(client), detail(client)]) {
+			if (!row) throw new Error("Cached row missing");
+			expect(row.status).toBe("applied");
+			expect(row.activity).toHaveLength(2);
+			expect(row.activity[0]).toMatchObject({ type: "stage", stage: "applied", canonicalTransition: true });
+			expect(Date.now() - new Date(row.activity[0]?.at ?? 0).getTime()).toBeLessThan(60_000);
+			expect(row.appliedAt).toBe(row.activity[0]?.at);
+			expect(nextStep(row)).toBe("Applied today");
+		}
+		expect(mocks.bulkUpdate).not.toHaveBeenCalled();
+	});
+
+	it("Undo puts the job back at Saved with no stage change and its old applied date, and sends nothing", async () => {
+		const { client, result } = setupJob();
+		result.current.moveTo(job, lane("applied"));
+		const notice = await undoNotice("Moved to Applied");
+		notice.actionProps?.onClick();
+		notice.onClose?.();
+
+		expect(listed(client)).toEqual(job);
+		expect(detail(client)).toEqual(job);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(mocks.bulkUpdate).not.toHaveBeenCalled();
+		expect(mocks.update).not.toHaveBeenCalled();
+	});
+
+	it("is saved once when the toast closes", async () => {
+		const { result } = setupJob();
+		result.current.moveTo(job, lane("applied"));
+		const notice = await undoNotice("Moved to Applied");
+		notice.onClose?.();
+		notice.onClose?.();
+
+		await waitFor(() => expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1));
+		expect(mocks.bulkUpdate.mock.calls[0]?.[0]).toMatchObject({ ids: ["job"], status: "applied" });
+	});
+
+	it("is saved at once when Applications is left, and the job's workspace then reads it at Applied", async () => {
+		const { client, result } = setupJob();
+		const invalidate = vi.spyOn(client, "invalidateQueries");
+		const page = renderHook(() => useSaveWaitingMovesOnLeave());
+		result.current.moveTo(job, lane("applied"));
+		const notice = await undoNotice("Moved to Applied");
+
+		page.unmount();
+		expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+		expect(mocks.bulkUpdate.mock.calls[0]?.[0]).toMatchObject({ ids: ["job"], status: "applied" });
+		expect(mocks.close).toHaveBeenCalled();
+		// The workspace reads the job's detail: it shows Applied, then reloads it once the save is in.
+		expect(detail(client)?.status).toBe("applied");
+		await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["application"] }));
+
+		notice.onClose?.();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaving before the move is ready saves it as soon as it is", async () => {
+		const { result } = setupJob();
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		const prepare = mocks.prepare.getMockImplementation();
+		if (!prepare) throw new Error("Transport fixture missing");
+		mocks.prepare.mockImplementationOnce(async (procedure, input) => {
+			await held;
+			return prepare(procedure, input);
+		});
+		result.current.moveTo(job, lane("applied"));
+		await waitFor(() => expect(mocks.prepare).toHaveBeenCalledTimes(1));
+		saveWaitingMoves();
+		release();
+
+		await waitFor(() => expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1));
+	});
+
+	it("an action in Undo's place saves the move first, then runs", async () => {
+		const { result } = setupJob();
+		const onClick = vi.fn();
+		result.current.moveTo(job, lane("interview"), undefined, {
+			description: "Moved to Interview.",
+			action: { children: "Schedule it", onClick },
+		});
+		await waitFor(() => expect(lastToast()?.description).toBe("Moved to Interview."));
+		const toast = lastToast();
+		expect(toast.actionProps?.children).toBe("Schedule it");
+		expect(mocks.bulkUpdate).not.toHaveBeenCalled();
+
+		toast.actionProps?.onClick();
+		expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+		expect(onClick).toHaveBeenCalledTimes(1);
+		expect(mocks.bulkUpdate.mock.invocationCallOrder[0]).toBeLessThan(onClick.mock.invocationCallOrder[0] ?? 0);
+		toast.onClose?.();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
 	});
 });
 
