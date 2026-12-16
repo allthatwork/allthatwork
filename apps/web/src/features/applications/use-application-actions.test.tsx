@@ -900,6 +900,19 @@ describe("a single move waits on its Undo toast", () => {
 		expect(detail(client)).toEqual(job);
 	});
 
+	it("moves on a page served over plain http, where the browser has no crypto.randomUUID", async () => {
+		const { client, result } = setupJob();
+		const secure = globalThis.crypto;
+		vi.stubGlobal("crypto", { getRandomValues: secure.getRandomValues.bind(secure) });
+		try {
+			result.current.moveTo(job, lane("applied"));
+			await undoNotice("Moved to Applied");
+		} finally {
+			vi.unstubAllGlobals();
+		}
+		expect(listed(client)?.status).toBe("applied");
+	});
+
 	it("is saved once when the toast closes", async () => {
 		const { result } = setupJob();
 		result.current.moveTo(job, lane("applied"));
