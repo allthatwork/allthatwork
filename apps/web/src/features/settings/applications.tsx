@@ -18,6 +18,10 @@ import { sessionQueryKey } from "@/libs/root-context";
 const saveFailed = () =>
 	toast.add({ type: "error", description: t`Couldn't save the layout, so it's back to how it was.` });
 
+/** Phones: the picker goes under the row's text at full width, as the mockup draws these rows. */
+const rowClassName =
+	"max-sm:flex-wrap max-sm:gap-2 max-sm:[&>span:last-child]:basis-full max-sm:[&>span:last-child>span]:w-full";
+
 /** The View picker's value for no default view. Saved view ids are never empty. */
 const NO_VIEW = "";
 
@@ -71,6 +75,7 @@ export function ApplicationsSection() {
 		<SettingsSection title={<Trans>Applications</Trans>}>
 			<List>
 				<SettingsRow
+					className={rowClassName}
 					title={
 						<label htmlFor={opensWithId} className="block">
 							<Trans>Open with</Trans>
@@ -90,6 +95,7 @@ export function ApplicationsSection() {
 				</SettingsRow>
 				{opening.opensWith === "list" && (
 					<SettingsRow
+						className={rowClassName}
 						title={
 							<label htmlFor={listLayoutId} className="block">
 								<Trans>List layout</Trans>
@@ -146,6 +152,7 @@ function DefaultViewRow({ id }: DefaultViewRowProps) {
 
 	return (
 		<SettingsRow
+			className={rowClassName}
 			title={
 				<label htmlFor={id} className="block">
 					<Trans>View</Trans>
