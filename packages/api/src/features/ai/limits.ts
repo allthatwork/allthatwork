@@ -5,6 +5,10 @@
 export const MAX_PASSAGE_CHARS = 4_000;
 /** The most passages one writing review takes: a long resume's bullets and paragraphs. */
 export const MAX_PASSAGES = 120;
+/** Roughly a very long resume. The client truncates the extracted text to this before sending. */
+export const MAX_EXTRACTED_TEXT_CHARS = 50_000;
+/** The most resume-check findings one writing review takes. The client sends no more than this. */
+export const MAX_FINDINGS = 120;
 
 /** Writing review: what one review keeps of each list. They size the review panel's sections. */
 export const REVIEW_STRENGTHS = 8;
