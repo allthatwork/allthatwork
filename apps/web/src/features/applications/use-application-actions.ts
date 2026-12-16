@@ -63,12 +63,24 @@ const stageOf = ({ status, laneId, closedReason }: Stage): Stage => ({ status, l
 /** The web app talks to one server, as one account per page load: one scope for its stage baselines. */
 export const STAGE_SCOPE = "";
 
-/** Moves still waiting on their Undo toast, each with what saves it now. */
-const waitingMoves = new Set<() => void>();
+/** Moves still waiting on their Undo toast: their applications, what saves them now, and when that's answered. */
+type WaitingMove = { ids: readonly string[]; flush: () => void; answered: Promise<void> };
+const waitingMoves = new Set<WaitingMove>();
 
 /** Saves every stage move still waiting on its Undo toast at once, as leaving Applications does. */
 export function saveWaitingMoves() {
-	for (const flush of waitingMoves) flush();
+	for (const move of waitingMoves) move.flush();
+}
+
+/**
+ * Saves an application's waiting moves now, for a write that can't wait behind them (a move to Offer, an accepted
+ * offer): resolves once the server has answered them, or null when none wait.
+ */
+function saveWaitingMovesOf(id: string) {
+	const moves = [...waitingMoves].filter((move) => move.ids.includes(id));
+	if (moves.length === 0) return null;
+	for (const move of moves) move.flush();
+	return Promise.all(moves.map((move) => move.answered));
 }
 
 /** Leaving the page that holds it (its route unmounts) saves a waiting move, so the next page reads it saved. */
@@ -190,6 +202,8 @@ export function useMoveWithUndo() {
 			onFailed?.();
 			if (current()) toastError(error, t`Couldn't update the applications. Try again.`);
 		};
+		let answer = () => {};
+		const answered = new Promise<void>((resolve) => (answer = resolve));
 		const waiting = withUndo({
 			description,
 			action,
@@ -215,11 +229,12 @@ export function useMoveWithUndo() {
 			},
 			onReady: showMove,
 			onPrepareError: (error) => {
-				waitingMoves.delete(waiting.flush);
+				waitingMoves.delete(waitingMove);
+				answer();
 				failed(error);
 			},
 			commit: async (result) => {
-				waitingMoves.delete(waiting.flush);
+				waitingMoves.delete(waitingMove);
 				try {
 					const { updated, stages } = await result;
 					settle(stages ?? []);
@@ -236,15 +251,18 @@ export function useMoveWithUndo() {
 					failed(error);
 				} finally {
 					unfollow();
+					answer();
 					if (current()) for (const id of ids) invalidate(id);
 				}
 			},
 			onUndo: () => {
-				waitingMoves.delete(waiting.flush);
+				waitingMoves.delete(waitingMove);
+				answer();
 				restore();
 			},
 		});
-		waitingMoves.add(waiting.flush);
+		const waitingMove = { ids, flush: waiting.flush, answered };
+		waitingMoves.add(waitingMove);
 	};
 }
 
@@ -443,8 +461,14 @@ export function useApplicationActions() {
 		options?: Pick<MoveWithUndoInput, "action" | "onFailed"> & { description?: string },
 	) => {
 		const reason = closedReason ?? lane.closedReason;
-		if (lane.category === "offer" || (lane.category === "closed" && reason === "accepted"))
-			return update.mutate({ id: application.id, ...laneMoveInput(lane, mode, closedReason) });
+		if (lane.category === "offer" || (lane.category === "closed" && reason === "accepted")) {
+			const write = () => update.mutate({ id: application.id, ...laneMoveInput(lane, mode, closedReason) });
+			// A move of this job still waiting on Undo is saved first, so this one lands after it, not before.
+			const earlier = saveWaitingMovesOf(application.id);
+			if (earlier) void earlier.then(write);
+			else write();
+			return;
+		}
 		const label = getLaneLabel(lane);
 		moveWithUndo({
 			applications: [application],

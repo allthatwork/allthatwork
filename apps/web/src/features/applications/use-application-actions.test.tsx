@@ -427,6 +427,35 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		);
 	});
 
+	it.each([
+		[
+			"a move to Offer",
+			(actions: ReturnType<typeof useApplicationActions>) => actions.moveTo({ id: "c" }, lane("offer")),
+			"Moved to Offer",
+		],
+		[
+			"closing as Accepted offer",
+			(actions: ReturnType<typeof useApplicationActions>) => actions.close({ id: "c" }, "accepted"),
+			"Closed as Accepted offer. Close your 2 other open applications as Accepted another offer?",
+		],
+	])("saves a waiting move before %s chosen during its wait, and keeps that toast", async (_name, act, message) => {
+		const { stages, order } = server();
+		const { result } = setupBoth();
+		result.current.actions.moveTo({ id: "c" }, lane("applied"));
+		await undoNotice("Moved to Applied");
+		act(result.current.actions);
+
+		await waitFor(() => expect(order).toEqual(["bulk c -> applied", "update c"]));
+		expect(mocks.bulkUpdate.mock.calls[0]?.[0].expectedStages).toEqual([
+			{ id: "c", status: "saved", laneId: null, closedReason: null, stageEntryId: null },
+		]);
+		expect(stages.c?.status).toBe(message === "Moved to Offer" ? "offer" : "closed");
+		await waitFor(() => expect(lastToast().description).toBe(message));
+		expect(mocks.toast.mock.calls.map(([call]) => (call as ToastCall).description)).not.toContain(
+			"1 application changed in the meantime, so it keeps its newer stage",
+		);
+	});
+
 	it("saves a second quick move of the same row after the first, from what the first saved", async () => {
 		const { stages, order } = server();
 		const { result } = setupBoth();
