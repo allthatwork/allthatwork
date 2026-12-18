@@ -95,18 +95,15 @@ export const runsService = {
 		);
 	},
 
-	/**
-	 * The run with its steps in order. A step's `output` is shown only while it counts (`currentOutputs`): a step that
-	 * isn't done, or stands on an input that changed, shows none.
-	 */
-	getRun: async (userId: string, runId: string, registry: ProcedureRegistry = procedures) => {
+	/** The run with its steps in order. A step's `output` is shown only while the step is done (`currentOutputs`). */
+	getRun: async (userId: string, runId: string) => {
 		const [run] = await db
 			.select()
 			.from(tables.careerRun)
 			.where(and(eq(tables.careerRun.id, runId), eq(tables.careerRun.userId, userId)));
 		if (!run) throw new ORPCError("NOT_FOUND");
 		const steps = await stepsOf(db, run.id);
-		const current = currentOutputs(registry[run.procedure], steps);
+		const current = currentOutputs(steps);
 		return {
 			...run,
 			steps: steps.map((step) => ({ ...step, output: current.has(step.key) ? current.get(step.key) : null })),

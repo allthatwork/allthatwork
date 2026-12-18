@@ -16,12 +16,12 @@ import {
 } from "./limits";
 import {
 	currentOutputs,
-	fingerprint,
 	inputsFrom,
 	isPause,
 	nextWork,
-	readersToReset,
 	runPauseOf,
+	sameOutput,
+	stepsToReset,
 	toJson,
 	toRunPause,
 	waitingPause,
@@ -217,7 +217,7 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 	heartbeat.unref();
 
 	const byKey = new Map(steps.map((step) => [step.key, step]));
-	const current = currentOutputs(procedure, steps);
+	const current = currentOutputs(steps);
 	// Every sibling ends before the heartbeat stops, even when one of them fails to save: the others keep the run.
 	let settled: PromiseSettledResult<Outcome>[];
 	try {
@@ -248,12 +248,12 @@ async function workStep(
 	const definition = procedure.steps.find((step) => step.key === key);
 	const step = steps.get(key);
 	if (!definition || !step) return "failed";
-	// Only current outputs are handed on; the fingerprint records what this run of the step was given.
+	// Only outputs of done steps are handed on.
 	const inputs = inputsFrom(definition, current);
 	// Tries already used up, by workers that died on this step: it fails without running again.
 	const exhausted = step.attempts >= RUN_STEP_ATTEMPTS;
-	const started = await whileHeld(run, async (tx) => {
-		await tx
+	const started = await whileHeld(run, (tx) =>
+		tx
 			.update(tables.careerRunStep)
 			.set(
 				exhausted
@@ -263,14 +263,12 @@ async function workStep(
 							attempts: step.attempts + 1,
 							error: null,
 							pauseReason: null,
-							inputsHash: fingerprint(inputs),
 							startedAt: new Date(),
 							finishedAt: null,
 						},
 			)
-			.where(eq(tables.careerRunStep.id, step.id));
-		if (exhausted) await resetReaders(tx, run, procedure, key);
-	});
+			.where(eq(tables.careerRunStep.id, step.id)),
+	);
 	if (!started) return "lost";
 	if (exhausted) return "failed";
 
@@ -285,13 +283,12 @@ async function workStep(
 		if (isPause(result)) {
 			// Saved with the step, so the pause holds even if this worker dies before it releases the run. A pause isn't a
 			// failed try.
-			const saved = await whileHeld(run, async (tx) => {
-				await tx
+			const saved = await whileHeld(run, (tx) =>
+				tx
 					.update(tables.careerRunStep)
 					.set({ status: "pending", attempts: step.attempts, pauseReason: toRunPause(result.pause, key) })
-					.where(eq(tables.careerRunStep.id, step.id));
-				await resetReaders(tx, run, procedure, key);
-			});
+					.where(eq(tables.careerRunStep.id, step.id)),
+			);
 			return saved ? "paused" : "lost";
 		}
 		const output = toJson(result.output);
@@ -308,7 +305,8 @@ async function workStep(
 					finishedAt: new Date(),
 				})
 				.where(eq(tables.careerRunStep.id, step.id));
-			await resetReaders(tx, run, procedure, key);
+			// A changed output: every later step that started is reset, in the same transaction.
+			if (!sameOutput(step.output, output)) await resetAfter(tx, run, procedure, key);
 		});
 		return saved ? "done" : "lost";
 	} catch (error) {
@@ -316,8 +314,8 @@ async function workStep(
 		// Stopped by a shutdown: the step starts again on the next claim, and the interrupted try doesn't count.
 		const interrupted = Boolean(stop?.aborted);
 		const failed = !interrupted && step.attempts + 1 >= RUN_STEP_ATTEMPTS;
-		const saved = await whileHeld(run, async (tx) => {
-			await tx
+		const saved = await whileHeld(run, (tx) =>
+			tx
 				.update(tables.careerRunStep)
 				.set(
 					interrupted
@@ -328,26 +326,34 @@ async function workStep(
 								finishedAt: failed ? new Date() : null,
 							},
 				)
-				.where(eq(tables.careerRunStep.id, step.id));
-			// Failed for good, its output stops counting: readers given its earlier one are reset.
-			if (failed) await resetReaders(tx, run, procedure, key);
-		});
+				.where(eq(tables.careerRunStep.id, step.id)),
+		);
 		if (!saved) return "lost";
 		return interrupted ? "interrupted" : failed ? "failed" : "threw";
 	}
 }
 
 /**
- * Once `key` has settled (done, failed for good, or paused), resets every reader that was given something other than
- * what it would be given now: nothing from the old output stays (result, tries, error or pause). Same transaction as
- * the step's own save.
+ * After `key` is done with a changed output, resets every later step that started (`stepsToReset`). A reset step
+ * keeps nothing: no output, model or usage, error, tries, pause, resume input or finish time, so it runs again from
+ * scratch and asks again for anything it needs. Same transaction as the step's own save.
  */
-async function resetReaders(tx: DbOrTx, run: Run, procedure: NonNullable<ProcedureRegistry[string]>, key: string) {
-	const reset = readersToReset(procedure, await stepsOf(tx, run.id), key);
+async function resetAfter(tx: DbOrTx, run: Run, procedure: NonNullable<ProcedureRegistry[string]>, key: string) {
+	const reset = stepsToReset(procedure, await stepsOf(tx, run.id), key);
 	if (reset.length)
 		await tx
 			.update(tables.careerRunStep)
-			.set({ status: "stale", attempts: 0, error: null, pauseReason: null })
+			.set({
+				status: "stale",
+				output: null,
+				model: null,
+				usage: null,
+				error: null,
+				attempts: 0,
+				pauseReason: null,
+				input: null,
+				finishedAt: null,
+			})
 			.where(and(eq(tables.careerRunStep.runId, run.id), inArray(tables.careerRunStep.key, reset)));
 }
 

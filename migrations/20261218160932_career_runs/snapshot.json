@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "b51120df-cf45-4dff-b8cc-9d75a7948a12",
+  "id": "ff95b3b2-7b41-4103-ac2c-fe3faa7be17e",
   "prevIds": [
     "876982dc-d096-4c94-b07e-3ade8165f38b"
   ],
@@ -4194,19 +4194,6 @@
       "generated": null,
       "identity": null,
       "name": "input",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "career_run_step"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "inputs_hash",
       "entityType": "columns",
       "schema": "public",
       "table": "career_run_step"

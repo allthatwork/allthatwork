@@ -1,5 +1,4 @@
 import type { RunPause, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
-import { createHash } from "node:crypto";
 
 /** What a step function gets: the outputs of the steps it reads, and the input given when its pause was resumed. */
 export type StepContext = {
@@ -139,66 +138,45 @@ const canonical = (value: unknown): unknown =>
 				)
 			: value;
 
-/** A fingerprint of the outputs a step is given, the same for the same JSON whatever its key order. */
-export const fingerprint = (inputs: Record<string, unknown>) =>
-	createHash("sha256")
-		.update(JSON.stringify(canonical(toJson(inputs))))
-		.digest("hex");
-
-type OutputState = StepState & { output: unknown; inputsHash: string | null };
+export const sameOutput = (a: unknown, b: unknown) =>
+	JSON.stringify(canonical(toJson(a))) === JSON.stringify(canonical(toJson(b)));
 
 /**
- * The one rule for which saved outputs count. A step's output is current only while the step is done and the outputs
- * it was given (its fingerprint) are still the current outputs of the steps it reads. A step that isn't done exposes
- * nothing, even when an earlier output is still saved: stale, failed, paused, running or pending. A done step whose
- * input has since changed or stopped counting exposes nothing either, so the rule holds all the way down. Everything
- * that hands an output on reads it from here: the inputs a step is given, what `getRun` shows, and what a group that
- * went on with fewer than all its steps passes to the steps after it. With no procedure (it no longer exists), what a
- * step reads is unknown, so only being done counts.
+ * The one rule for which saved outputs are handed on: an output counts only while its step is done. A step that isn't
+ * done hands on nothing, even with an earlier output still saved. The inputs a step is given, what `getRun` shows and
+ * what a group that went on with fewer than all its steps passes on all read outputs from here.
  */
-export function currentOutputs(procedure: Procedure | undefined, steps: readonly OutputState[]) {
-	const byKey = new Map(steps.map((step) => [step.key, step]));
-	const current = new Map<string, unknown>();
-	if (!procedure) {
-		for (const step of steps) if (step.status === "done") current.set(step.key, step.output);
-		return current;
-	}
-	for (const definition of procedure.steps) {
-		const step = byKey.get(definition.key);
-		if (step?.status !== "done") continue;
-		if (step.inputsHash !== fingerprint(inputsFrom(definition, current))) continue;
-		current.set(step.key, step.output);
-	}
-	return current;
+export function currentOutputs(steps: readonly (StepState & { output: unknown })[]) {
+	return new Map(steps.filter((step) => step.status === "done").map((step) => [step.key, step.output]));
 }
 
 /** The outputs a step is given: the current output of each step it reads, or null where there is none. */
 export const inputsFrom = (step: Pick<ProcedureStep, "reads">, current: ReadonlyMap<string, unknown>) =>
 	Object.fromEntries((step.reads ?? []).map((read) => [read, current.has(read) ? current.get(read) : null]));
 
-/** What `readersToReset` needs to know of a step. */
-type ReaderState = OutputState & { attempts: number; pauseReason: RunPause | null };
+/** What `stepsToReset` needs to know of a step. */
+type ResetState = StepState & { startedAt: Date | null };
 
 /**
- * The readers of `key` to reset once `key` has settled (done, failed for good, or paused), given the steps as they are
- * after that. A reader that started is reset when what it was given differs from what it would be given now, so it
- * never keeps a result, a failure, tries or a pause that came from an output that changed or stopped counting. One
- * that was given the same outputs keeps everything (a step whose inputs didn't change is never marked stale). A reader
- * that never started is left alone: it reads the current outputs when it starts. Readers can't be working while `key`
- * is (a step reads only earlier steps, outside its own group, and a claim works one step or group). Steps further
- * down are reset when their own source settles with something different.
+ * A step has started once a worker began it (its start time is set when it starts, and a reset keeps it). Anything a
+ * step can keep (an output, an error, tries, a pause, a resume input) comes after that.
  */
-export function readersToReset(procedure: Procedure, steps: readonly ReaderState[], key: string): string[] {
-	const current = currentOutputs(procedure, steps);
-	const byKey = new Map(steps.map((step) => [step.key, step]));
+export const hasStarted = (step: ResetState) => step.status !== "pending" || step.startedAt !== null;
+
+/**
+ * The steps to reset when `key` is done with an output that differs from the saved one: every step after it in the
+ * procedure's order that has started, whether or not it reads `key`. Steps in `key`'s own group are left alone (they
+ * can't read it and may be working beside it). Coarse on purpose: no step after a change keeps anything from before
+ * it, whatever state it is in. A step done again with the same output resets nothing.
+ */
+export function stepsToReset(procedure: Procedure, steps: readonly ResetState[], key: string): string[] {
+	const at = procedure.steps.findIndex((step) => step.key === key);
+	const group = procedure.steps[at]?.group;
+	const started = new Set(steps.filter(hasStarted).map((step) => step.key));
 	return procedure.steps
-		.filter((definition) => {
-			if (!definition.reads?.includes(key)) return false;
-			const reader = byKey.get(definition.key);
-			if (!reader || (reader.status === "pending" && reader.attempts === 0 && !reader.pauseReason)) return false;
-			return reader.inputsHash !== fingerprint(inputsFrom(definition, current));
-		})
-		.map((definition) => definition.key);
+		.slice(at + 1)
+		.filter((step) => !(group && step.group === group) && started.has(step.key))
+		.map((step) => step.key);
 }
 
 /** The step's pause while it still holds: a "needs input" pause until it's resumed, a provider limit until its time. */

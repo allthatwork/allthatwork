@@ -4,11 +4,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
 	currentOutputs,
 	defineProcedure,
-	fingerprint,
 	inputsFrom,
 	nextWork,
-	readersToReset,
 	runPauseOf,
+	sameOutput,
+	stepsToReset,
 	waitingPause,
 } from "./procedure";
 
@@ -33,32 +33,42 @@ type Row = {
 	status: RunStepStatus;
 	attempts: number;
 	pauseReason: RunPause | null;
+	input: unknown;
+	startedAt: Date | null;
 	output: unknown;
-	inputsHash: string | null;
 };
 const input: RunPause = { kind: "needs-input", needs: "a name", step: "x" };
 const limit: RunPause = { kind: "provider-limit", until: "2026-12-17T13:00:00.000Z", step: "x" };
+const started = new Date("2026-12-17T12:00:00.000Z");
 /** A build run to the end from the draft `text`, each step saved as the worker saves it. */
 function completed(text: string): Row[] {
-	const done = (key: string, output: unknown, given: Record<string, unknown>): Row => ({
+	const done = (key: string, output: unknown): Row => ({
 		key,
 		status: "done",
 		attempts: 0,
 		pauseReason: null,
+		input: null,
+		startedAt: started,
 		output,
-		inputsHash: fingerprint(given),
 	});
-	const reviews = ["a", "b", "c"].map((letter) => done(`review-${letter}`, `${letter} of ${text}`, { draft: text }));
 	return [
-		done("draft", text, {}),
-		...reviews,
-		done("finish", "summary", Object.fromEntries(reviews.map((row) => [row.key, row.output]))),
+		done("draft", text),
+		...["a", "b", "c"].map((letter) => done(`review-${letter}`, `${letter} of ${text}`)),
+		done("finish", "summary"),
 	];
 }
 const rowOf = (rows: Row[], key: string) => {
 	const row = rows.find((candidate) => candidate.key === key);
 	if (!row) throw new Error(key);
 	return row;
+};
+const never: Partial<Row> = {
+	status: "pending",
+	attempts: 0,
+	pauseReason: null,
+	input: null,
+	startedAt: null,
+	output: null,
 };
 
 describe("nextWork", () => {
@@ -154,15 +164,15 @@ describe("pauses", () => {
 	});
 });
 
-describe("currentOutputs: an output counts only while its step is done and what it read is current", () => {
-	const finished = () => {
-		const rows = completed("v1");
-		return { rows, set: (key: string, patch: Partial<Row>) => Object.assign(rowOf(rows, key), patch) };
-	};
-
-	it("hands on every output of a run whose steps are all done from what they read", () => {
-		const { rows } = finished();
-		expect([...currentOutputs(build(), rows).keys()]).toEqual(["draft", "review-a", "review-b", "review-c", "finish"]);
+describe("currentOutputs: an output counts only while its step is done", () => {
+	it("hands on the output of every done step", () => {
+		expect([...currentOutputs(completed("v1")).keys()]).toEqual([
+			"draft",
+			"review-a",
+			"review-b",
+			"review-c",
+			"finish",
+		]);
 	});
 
 	it.each([
@@ -172,61 +182,22 @@ describe("currentOutputs: an output counts only while its step is done and what 
 		["paused for a provider limit after an earlier success", { status: "pending", pauseReason: limit }],
 		["running after an earlier success", { status: "running", attempts: 1 }],
 		["pending after a throw, after an earlier success", { status: "pending", attempts: 1 }],
-	] as const)("a step that is %s exposes no output, and nothing that read it counts either", (_, patch) => {
-		const { rows, set } = finished();
-		set("draft", patch);
-		const current = currentOutputs(build(), rows);
-		expect(rowOf(rows, "draft").output).toBe("v1");
-		expect([...current.keys()]).toEqual([]);
-		expect(inputsFrom({ reads: ["draft"] }, current)).toEqual({ draft: null });
-	});
-
-	it("a group member in any of those states hands nothing on to the step after a group that went on", () => {
-		const { rows, set } = finished();
-		set("review-c", { status: "failed", attempts: 3 });
-		const current = currentOutputs(build({ reviews: { needed: 2 } }), rows);
+	] as const)("a step that is %s hands on nothing, though its earlier output is still saved", (_, patch) => {
+		const rows = completed("v1");
+		Object.assign(rowOf(rows, "review-c"), patch);
+		const current = currentOutputs(rows);
+		expect(rowOf(rows, "review-c").output).toBe("c of v1");
 		expect(current.has("review-c")).toBe(false);
 		expect(inputsFrom({ reads: ["review-a", "review-b", "review-c"] }, current)).toEqual({
 			"review-a": "a of v1",
 			"review-b": "b of v1",
 			"review-c": null,
 		});
-		// The step after was given review-c's earlier review, which no longer counts: its own output doesn't either.
-		expect(current.has("finish")).toBe(false);
-	});
-
-	it("a done step given outputs that have since changed exposes nothing", () => {
-		const { rows, set } = finished();
-		set("draft", { output: "v2", inputsHash: fingerprint({}) });
-		const current = currentOutputs(build(), rows);
-		expect([...current.keys()]).toEqual(["draft"]);
-	});
-
-	it("with no procedure, only being done counts", () => {
-		const { rows, set } = finished();
-		set("review-b", { status: "stale" });
-		expect([...currentOutputs(undefined, rows).keys()]).toEqual(["draft", "review-a", "review-c", "finish"]);
 	});
 });
 
-describe("readersToReset, after a step settles", () => {
-	it("resets the step after a two-of-three group when one review fails on the new draft (the verdict's sequence)", () => {
-		const procedure = build({ reviews: { needed: 2 } });
-		const rows = completed("v1");
-		// The draft changes, A and B review the new one, C fails on it.
-		Object.assign(rowOf(rows, "draft"), { output: "v2" });
-		for (const key of ["review-a", "review-b"])
-			Object.assign(rowOf(rows, key), { output: `${key.at(-1)} of v2`, inputsHash: fingerprint({ draft: "v2" }) });
-		Object.assign(rowOf(rows, "review-c"), { status: "failed", attempts: 3, inputsHash: fingerprint({ draft: "v2" }) });
-		expect(readersToReset(procedure, rows, "review-c")).toEqual(["finish"]);
-		// Run again, it's given only the current reviews.
-		expect(inputsFrom({ reads: ["review-a", "review-b", "review-c"] }, currentOutputs(procedure, rows))).toEqual({
-			"review-a": "a of v2",
-			"review-b": "b of v2",
-			"review-c": null,
-		});
-	});
-
+describe("stepsToReset: a changed output resets every later step that started", () => {
+	// Every state a later step can be in. Only one that never started is left alone.
 	const cases = [
 		["done", {}, true],
 		["failed", { status: "failed", attempts: 3 }, true],
@@ -235,48 +206,38 @@ describe("readersToReset, after a step settles", () => {
 		["pending after a throw", { status: "pending", attempts: 1 }, true],
 		["paused for input", { status: "pending", pauseReason: input }, true],
 		["paused for a provider limit", { status: "pending", pauseReason: limit }, true],
-		["pending, never started", { status: "pending", inputsHash: null }, false],
+		["pending, just resumed with the user's input", { status: "pending", input: "approved" }, true],
+		["pending, never started", never, false],
+		["stale with no start time", { status: "stale", startedAt: null }, true],
 	] as const;
 
-	it.each(cases)(
-		"resets a reader in a group that is %s when its source settles with a new output",
-		(_, patch, reset) => {
-			const rows = completed("v1");
-			Object.assign(rowOf(rows, "review-b"), patch);
-			Object.assign(rowOf(rows, "draft"), { output: "v2" });
-			expect(readersToReset(build(), rows, "draft").includes("review-b")).toBe(reset);
-		},
-	);
-
-	it.each(cases)("resets a single reader that is %s when its source settles with a new output", (_, patch, reset) => {
+	it.each(cases)("resets a later step that is %s", (_, patch, reset) => {
 		const rows = completed("v1");
 		Object.assign(rowOf(rows, "finish"), patch);
-		Object.assign(rowOf(rows, "review-a"), { output: "a, again" });
-		expect(readersToReset(build(), rows, "review-a")).toEqual(reset ? ["finish"] : []);
+		expect(stepsToReset(build(), rows, "draft").includes("finish")).toBe(reset);
 	});
 
-	it.each(cases)("keeps a reader that is %s when its source settles with the same output", (_, patch) => {
-		const rows = completed("v1");
-		Object.assign(rowOf(rows, "finish"), patch);
-		expect(readersToReset(build(), rows, "review-a")).toEqual([]);
+	it("resets later steps whether or not they read the changed one", () => {
+		// finish reads only the reviews, not the draft.
+		expect(stepsToReset(build(), completed("v1"), "draft")).toEqual(["review-a", "review-b", "review-c", "finish"]);
 	});
 
-	it.each([
-		["fails for good", { status: "failed", attempts: 3 }],
-		["pauses for input", { status: "pending", pauseReason: input }],
-		["pauses for a provider limit", { status: "pending", pauseReason: limit }],
-	] as const)("resets the readers given a source's earlier output when the source %s", (_, patch) => {
-		const rows = completed("v1");
-		Object.assign(rowOf(rows, "review-a"), patch);
-		expect(readersToReset(build(), rows, "review-a")).toEqual(["finish"]);
+	it("leaves the changed step's own group and every earlier step alone", () => {
+		expect(stepsToReset(build(), completed("v1"), "review-b")).toEqual(["finish"]);
+		expect(stepsToReset(build(), completed("v1"), "finish")).toEqual([]);
 	});
 
-	it("resets a reader given nothing when its source later is done, even with the source's older saved output", () => {
+	it("a group's leftover member, done later, resets the steps after its group", () => {
 		const rows = completed("v1");
-		// finish ran while review-c had failed, so it was given null for it.
-		const given = { "review-a": "a of v1", "review-b": "b of v1", "review-c": null };
-		Object.assign(rowOf(rows, "finish"), { inputsHash: fingerprint(given) });
-		expect(readersToReset(build(), rows, "review-c")).toEqual(["finish"]);
+		Object.assign(rowOf(rows, "review-c"), { status: "pending", pauseReason: limit, output: null });
+		expect(stepsToReset(build({ reviews: { needed: 2 } }), rows, "review-c")).toEqual(["finish"]);
+	});
+
+	it("compares outputs as jsonb keeps them, so the same output resets nothing", () => {
+		expect(sameOutput({ a: 1, b: [1, 2] }, { b: [1, 2], a: 1 })).toBe(true);
+		expect(sameOutput(null, undefined)).toBe(true);
+		expect(sameOutput({ a: undefined, b: 1 }, { b: 1 })).toBe(true);
+		expect(sameOutput([1, 2], [2, 1])).toBe(false);
 	});
 });
 
