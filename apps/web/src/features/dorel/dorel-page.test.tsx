@@ -407,7 +407,7 @@ describe("the conversation the page opens on", () => {
 		api.later = row("fresh", "Started in another tab", "2026-12-17T19:29:00Z");
 		show("fresh");
 		await waitFor(() => expect(marked()).toEqual(["Started in another tab"]));
-		expect(api.navigations).not.toContainEqual({ to: "/dashboard/dorel/{-$conversationId}", params: {} });
+		expect(api.navigations).toEqual([]);
 	});
 
 	it("leaves an address whose conversation was deleted for the page's own, and sends a resume's to its editor", async () => {
@@ -415,6 +415,8 @@ describe("the conversation the page opens on", () => {
 		await waitFor(() =>
 			expect(api.navigations).toContainEqual({ to: "/dashboard/dorel/{-$conversationId}", params: {} }),
 		);
+		// The router keeps a param left out, so the page must clear the conversation by name.
+		expect(api.navigations[0]?.params).toHaveProperty("conversationId", undefined);
 		cleanup();
 		api.navigations = [];
 		show("resume");
@@ -439,6 +441,8 @@ describe("on a phone", () => {
 		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 
 		fireEvent.click(screen.getByRole("link", { name: "Back to Dorel's conversations" }));
+		// The router keeps a param left out, so Back must clear the conversation by name.
+		expect(api.navigations.at(-1)?.params).toHaveProperty("conversationId", undefined);
 		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
 		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
 	});

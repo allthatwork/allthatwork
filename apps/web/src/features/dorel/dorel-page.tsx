@@ -44,7 +44,8 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 
 	const isNew = conversationId === NEW_CHAT || (conversationId === undefined && offerIds.length > 0);
 	const requested = isNew ? null : (conversationId ?? null);
-	const toLanding = () => void navigate({ to: "/dashboard/dorel/{-$conversationId}", params: {}, replace: true });
+	const toLanding = () =>
+		void navigate({ to: "/dashboard/dorel/{-$conversationId}", params: { conversationId: undefined }, replace: true });
 
 	// What the page's own address opened on a wide screen, kept while you stay there: archiving it leaves it open,
 	// read-only, as it would at its own address. Undefined until the list has loaded.
@@ -162,7 +163,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 							variant="ghost"
 							size="sm"
 							nativeButton={false}
-							render={<Link to="/dashboard/dorel/{-$conversationId}" params={{}} />}
+							render={<Link to="/dashboard/dorel/{-$conversationId}" params={{ conversationId: undefined }} />}
 							aria-label={t`Back to ${ASSISTANT_NAME}'s conversations`}
 						>
 							<Icon name="caret-left" />
