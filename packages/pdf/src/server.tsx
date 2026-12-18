@@ -49,12 +49,8 @@ async function createEngine(): Promise<FormeEngine> {
 	}
 }
 
-/** Creates a server PDF using deployment font mirroring and the server image reader. */
-export const createResumePdfFile = async ({
-	filename,
-	uploadOrigin,
-	...input
-}: CreateResumePdfFileOptions): Promise<File> => {
+/** Renders on the server with deployment font mirroring and the server image reader. */
+async function renderOnServer({ uploadOrigin, ...input }: Omit<CreateResumePdfFileOptions, "filename">) {
 	const result = await renderResume(await (engine ??= createEngine()), {
 		...input,
 		data: parseResumeData(input.data),
@@ -64,8 +60,25 @@ export const createResumePdfFile = async ({
 	});
 	// Characters no font can draw print as "?" rather than failing the file; the editor names them.
 	assertPdfFonts(result, process.env.FONT_MIRROR_URL);
+	return result;
+}
+
+/** Creates a server PDF using deployment font mirroring and the server image reader. */
+export const createResumePdfFile = async ({ filename, ...input }: CreateResumePdfFileOptions): Promise<File> => {
+	const result = await renderOnServer(input);
 	return new File([result.pdf as Uint8Array<ArrayBuffer>], filename, { type: "application/pdf" });
 };
+
+export type RenderResumeForChecksOptions = Omit<CreateResumePdfFileOptions, "filename">;
+
+/**
+ * Renders the same PDF `createResumePdfFile` makes, keeping what `measureResume` (`@reactive-resume/pdf/measure`)
+ * reads beside the bytes: the page map, Forme's layout, the page count and the rendering warnings.
+ */
+export async function renderResumeForChecks(options: RenderResumeForChecksOptions) {
+	const { pdf, pageMap, layout, warnings } = await renderOnServer(options);
+	return { pdf, pageMap, layout, pageCount: layout.pages.length, warnings };
+}
 
 /**
  * What a resume's link preview card draws with: the font files its typography and scripts need, and its picture as a
