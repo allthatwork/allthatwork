@@ -13,6 +13,7 @@ import type {
 	SavedItemData,
 } from "@reactive-resume/schema/career";
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
+import type { RunPause, RunStatus, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
 import { sql } from "drizzle-orm";
 import * as pg from "drizzle-orm/pg-core";
 import { generateId } from "@reactive-resume/utils/string";
@@ -217,6 +218,70 @@ export const careerJob = pg.pgTable(
 		// Looked up when the row it points to is deleted.
 		pg.index().on(t.userId),
 	],
+);
+/**
+ * A long procedure run as fixed steps (packages/api/src/features/runs). Working history: not in the account export.
+ * The lease works as on `career_job`: a worker holds it while it works a step and renews it on a heartbeat.
+ */
+export const careerRun = pg.pgTable(
+	"career_run",
+	{
+		...owned(),
+		applicationId: applicationId(),
+		procedure: pg.text("procedure").notNull(),
+		status: pg.text("status").$type<RunStatus>().notNull().default("queued"),
+		/** The pause shown for the run: a step waiting for input first, else the provider limit that ends soonest. */
+		pauseReason: pg.jsonb("pause_reason").$type<RunPause>(),
+		error: pg.text("error"),
+		/** How many times a worker has taken this run. */
+		attempts: pg.integer("attempts").notNull().default(0),
+		lease: pg.text("lease"),
+		leaseUntil: pg.timestamp("lease_until", { withTimezone: true }),
+		/** Not claimed before this time: a provider-limit pause's end, or the wait before a thrown step is tried again. */
+		runAfter: pg.timestamp("run_after", { withTimezone: true }),
+	},
+	(t) => [
+		pg
+			.uniqueIndex("career_run_one_active_per_application")
+			.on(t.applicationId)
+			.where(sql`${t.status} in ('queued', 'running', 'paused')`),
+		pg.index().on(t.status, t.leaseUntil),
+		// Looked up when the row it points to is deleted.
+		pg.index().on(t.userId),
+		pg.index().on(t.applicationId),
+	],
+);
+export const careerRunStep = pg.pgTable(
+	"career_run_step",
+	{
+		id: pg
+			.text("id")
+			.primaryKey()
+			.$defaultFn(() => generateId()),
+		runId: pg
+			.text("run_id")
+			.notNull()
+			.references(() => careerRun.id, { onDelete: "cascade" }),
+		key: pg.text("key").notNull(),
+		position: pg.integer("position").notNull(),
+		status: pg.text("status").$type<RunStepStatus>().notNull().default("pending"),
+		/** Tries of this step since it last finished or was retried; a worker that dies mid-step counts too. */
+		attempts: pg.integer("attempts").notNull().default(0),
+		/**
+		 * Why this step paused, saved with the step so a worker that dies before releasing the run can't lose it. Cleared
+		 * when the user resumes it, or when its provider limit has passed and it starts again.
+		 */
+		pauseReason: pg.jsonb("pause_reason").$type<RunPause>(),
+		/** What the user gave when resuming a "needs input" pause at this step. */
+		input: pg.jsonb("input"),
+		output: pg.jsonb("output"),
+		model: pg.text("model"),
+		usage: pg.jsonb("usage").$type<RunUsage>(),
+		error: pg.text("error"),
+		startedAt: pg.timestamp("started_at", { withTimezone: true }),
+		finishedAt: pg.timestamp("finished_at", { withTimezone: true }),
+	},
+	(t) => [pg.uniqueIndex().on(t.runId, t.key)],
 );
 export const careerNotification = pg.pgTable(
 	"career_notification",
