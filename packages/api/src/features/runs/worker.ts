@@ -1,7 +1,7 @@
 import type { ProcedureRegistry } from "./procedures";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { setTimeout as sleep } from "node:timers/promises";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
@@ -23,9 +23,19 @@ type Step = typeof tables.careerRunStep.$inferSelect;
 type Outcome = "done" | "paused" | "threw" | "failed" | "interrupted" | "lost";
 
 /**
+ * Leases are judged on the database's clock, read when it's needed (`clock_timestamp()`, not the transaction's
+ * start), so every worker and server instance uses the same one. Wake times (`run_after`, a provider limit's end)
+ * stay on the server's clock, the one a step reads a provider's reset time with.
+ */
+const dbNow = sql`clock_timestamp()`;
+const newLeaseEnd = sql`clock_timestamp() + ${RUN_LEASE_MS}::float8 * interval '1 millisecond'`;
+
+/**
  * Claims the oldest waiting run whose owner has no other run working, the way `career/jobs.ts` claims a job: waiting
  * rows are skipped when locked, the owner is locked without waiting, and the owner's other runs are checked again
- * under that lock. A run whose lease expired (its worker died) is waiting again. Runs of banned accounts are canceled.
+ * under that lock. A worker writing for one of the owner's runs holds the owner's lock (see `whileHeld`), so the
+ * claim skips the owner then. A run whose lease expired (its worker died) is waiting again. Runs of banned accounts
+ * are canceled.
  */
 export function claimRun() {
 	return db.transaction(async (tx) => {
@@ -45,9 +55,9 @@ export function claimRun() {
 							isNotNull(tables.careerRun.runAfter),
 							lte(tables.careerRun.runAfter, now),
 						),
-						and(eq(tables.careerRun.status, "running"), lte(tables.careerRun.leaseUntil, now)),
+						and(eq(tables.careerRun.status, "running"), lte(tables.careerRun.leaseUntil, dbNow)),
 					),
-					sql`not exists (select 1 from career_run as working where working.user_id = ${tables.careerRun.userId} and working.status = 'running' and working.id <> ${tables.careerRun.id} and working.lease_until > ${now})`,
+					sql`not exists (select 1 from career_run as working where working.user_id = ${tables.careerRun.userId} and working.status = 'running' and working.id <> ${tables.careerRun.id} and working.lease_until > clock_timestamp())`,
 				),
 			)
 			.orderBy(asc(tables.careerRun.createdAt))
@@ -76,7 +86,8 @@ export function claimRun() {
 						eq(tables.careerRun.userId, run.userId),
 						eq(tables.careerRun.status, "running"),
 						sql`${tables.careerRun.id} <> ${run.id}`,
-						sql`${tables.careerRun.leaseUntil} > ${now}`,
+						// Read after the owner's lock is held, so no write for that run can renew it meanwhile.
+						sql`${tables.careerRun.leaseUntil} > clock_timestamp()`,
 					),
 				)
 				.limit(1);
@@ -87,7 +98,7 @@ export function claimRun() {
 					status: "running",
 					attempts: run.attempts + 1,
 					lease: generateId(),
-					leaseUntil: new Date(Date.now() + RUN_LEASE_MS),
+					leaseUntil: newLeaseEnd,
 					pauseReason: null,
 					runAfter: null,
 				})
@@ -100,21 +111,38 @@ export function claimRun() {
 }
 
 /**
- * This worker still holds the run: its lease, still running, and not expired. Once the lease has run out, another
- * worker may already work the run or the owner's other run, so the old worker neither renews nor saves anything.
+ * Runs `write` only while this worker still holds the run: its lease, still running, and not expired. Every write a
+ * worker makes goes through here (a step's start, output, pause and error, the release, the heartbeat), so once the
+ * lease has run out, or the run was canceled or taken over, the old worker neither saves nor renews anything.
+ *
+ * The owner's lock comes first, as for every account writer, so the claim (which skips a locked owner) can't start
+ * the owner's other run while this write decides. Then the run's lock. Expiry is judged only after both are held, on
+ * the database's clock: waiting for a lock can't stretch a lease that ran out during the wait.
  */
-const heldBy = (run: Run) =>
-	and(
-		eq(tables.careerRun.id, run.id),
-		eq(tables.careerRun.lease, run.lease ?? ""),
-		eq(tables.careerRun.status, "running"),
-		gt(tables.careerRun.leaseUntil, new Date()),
-	);
-
-/** Runs `write` only while this worker still holds the run; once it's canceled, taken over or expired, nothing is saved. */
 function whileHeld<T>(run: Run, write: (tx: DbOrTx) => Promise<T>) {
 	return db.transaction(async (tx) => {
-		const [held] = await tx.select({ id: tables.careerRun.id }).from(tables.careerRun).where(heldBy(run)).for("update");
+		const [owner] = await tx
+			.select({ id: tables.user.id })
+			.from(tables.user)
+			.where(eq(tables.user.id, run.userId))
+			.for("no key update");
+		if (!owner) return null;
+		await tx
+			.select({ id: tables.careerRun.id })
+			.from(tables.careerRun)
+			.where(eq(tables.careerRun.id, run.id))
+			.for("update");
+		const [held] = await tx
+			.select({ id: tables.careerRun.id })
+			.from(tables.careerRun)
+			.where(
+				and(
+					eq(tables.careerRun.id, run.id),
+					eq(tables.careerRun.lease, run.lease ?? ""),
+					eq(tables.careerRun.status, "running"),
+					sql`${tables.careerRun.leaseUntil} > clock_timestamp()`,
+				),
+			);
 		return held ? { value: await write(tx) } : null;
 	});
 }
@@ -154,17 +182,22 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 
 	const lost = new AbortController();
 	const signal = stop ? AbortSignal.any([lost.signal, stop]) : lost.signal;
+	// One beat at a time: a beat waiting on a lock doesn't pile more up behind it.
+	let beating = false;
 	const heartbeat = setInterval(() => {
-		void db
-			.update(tables.careerRun)
-			.set({ leaseUntil: new Date(Date.now() + RUN_LEASE_MS) })
-			.where(heldBy(run))
-			.returning({ id: tables.careerRun.id })
+		if (beating) return;
+		beating = true;
+		void whileHeld(run, (tx) =>
+			tx.update(tables.careerRun).set({ leaseUntil: newLeaseEnd }).where(eq(tables.careerRun.id, run.id)),
+		)
 			.then((held) => {
-				if (!held.length) lost.abort();
+				if (!held) lost.abort();
 			})
 			// A missed beat is retried on the next one; the lease outlasts several.
-			.catch(() => {});
+			.catch(() => {})
+			.finally(() => {
+				beating = false;
+			});
 	}, RUN_HEARTBEAT_MS);
 	heartbeat.unref();
 
@@ -259,8 +292,8 @@ async function workStep(
 			if (stale.length)
 				await tx
 					.update(tables.careerRunStep)
-					// A new input: a reader that had failed gets its tries back.
-					.set({ status: "stale", attempts: 0, error: null })
+					// A new input: nothing from the old one stays (result, tries, error or pause).
+					.set({ status: "stale", attempts: 0, error: null, pauseReason: null })
 					.where(and(eq(tables.careerRunStep.runId, run.id), inArray(tables.careerRunStep.key, stale)));
 		});
 		return saved ? "done" : "lost";
@@ -301,9 +334,13 @@ async function settle(run: Run, procedure: NonNullable<ProcedureRegistry[string]
 		const failed = steps.find((step) => next.keys.includes(step.key) && step.error);
 		return release(run, { status: "failed", error: failed?.error ?? "A step failed.", pauseReason: null });
 	}
+	const holding = steps.flatMap((step) => waitingPause(step, now) ?? []);
 	const pause =
 		next.kind === "waiting"
-			? runPauseOf(steps.flatMap((step) => (next.keys.includes(step.key) ? (waitingPause(step, now) ?? []) : [])))
+			? runPauseOf(
+					holding.filter((pause) => next.keys.includes(pause.step)),
+					holding,
+				)
 			: null;
 	if (pause) return release(run, { status: "paused", ...pause });
 	// A step threw, or paused on a provider limit whose time has already passed: wait before trying it again, so a

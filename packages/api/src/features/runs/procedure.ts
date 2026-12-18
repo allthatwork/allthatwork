@@ -131,24 +131,31 @@ const canonical = (value: unknown): unknown =>
 export const sameOutput = (a: unknown, b: unknown) =>
 	JSON.stringify(canonical(toJson(a))) === JSON.stringify(canonical(toJson(b)));
 
+/** What `staleAfter` needs to know of a reader: whether anything about it came from an earlier input. */
+type ReaderState = StepState & { attempts: number; pauseReason: RunPause | null };
+
 /**
- * The steps to mark stale when `key` is done again with an output that differs from the saved one: every reader that
- * already finished, done or failed. A failed reader gets a fresh set of tries for the new input. Readers still
- * pending, running or stale read the new output when they start, so they need nothing. Steps further down go stale
- * only if their own output changes when they run again.
+ * The readers to reset when `key` is done again with an output that differs from the saved one. A reader never keeps
+ * a result, a failure or a pause that came from the old output: every reader that has any of them (done, failed,
+ * stale, running when its worker died, paused, or pending after tries) is marked stale with fresh tries, no error and
+ * no pause. Only a reader that never started is left as it is: it reads the new output when it starts. Readers can't
+ * be working while `key` is (a step reads only earlier steps, outside its own group, and a claim works one step or
+ * group). Steps further down are reset only if their own output changes when they run again.
  */
 export function staleAfter(
 	procedure: Procedure,
-	steps: readonly StepState[],
+	steps: readonly ReaderState[],
 	key: string,
 	saved: unknown,
 	output: unknown,
 ): string[] {
 	if (sameOutput(saved, output)) return [];
-	const finished = new Set(
-		steps.filter((step) => step.status === "done" || step.status === "failed").map((step) => step.key),
+	const touched = new Set(
+		steps
+			.filter((step) => !(step.status === "pending" && step.attempts === 0 && !step.pauseReason))
+			.map((step) => step.key),
 	);
-	return procedure.steps.filter((step) => step.reads?.includes(key) && finished.has(step.key)).map((step) => step.key);
+	return procedure.steps.filter((step) => step.reads?.includes(key) && touched.has(step.key)).map((step) => step.key);
 }
 
 /** The step's pause while it still holds: a "needs input" pause until it's resumed, a provider limit until its time. */
@@ -157,17 +164,25 @@ export const waitingPause = (step: { pauseReason: RunPause | null }, now: Date):
 		? step.pauseReason
 		: null;
 
-/**
- * The run's pause from its waiting steps (in procedure order): the first that needs input, since only the user can
- * end it, else the provider limit that ends soonest. `runAfter` is when a worker may take the run again by itself.
- */
-export function runPauseOf(pauses: readonly RunPause[]): { pauseReason: RunPause; runAfter: Date | null } | null {
-	const input = pauses.find((pause) => pause.kind === "needs-input");
-	if (input) return { pauseReason: input, runAfter: null };
-	const limits = pauses.filter((pause) => pause.kind === "provider-limit");
-	const soonest = limits.reduce<(typeof limits)[number] | undefined>(
-		(best, pause) => (!best || pause.until < best.until ? pause : best),
+const soonest = (pauses: readonly RunPause[]) =>
+	pauses.reduce<Extract<RunPause, { kind: "provider-limit" }> | undefined>(
+		(best, pause) => (pause.kind === "provider-limit" && (!best || pause.until < best.until) ? pause : best),
 		undefined,
 	);
-	return soonest ? { pauseReason: soonest, runAfter: new Date(soonest.until) } : null;
+
+/**
+ * The paused run's reason and wake time. `blocking` are the pauses the run waits on now (its current step or group);
+ * the reason shown is the first that needs input, since only the user can end it, else the limit that ends soonest.
+ * `waiting` are every pause still holding anywhere in the run; the run wakes at the soonest provider limit among them,
+ * the first moment any of its steps can do something, even while another still waits for input. No limit: it waits
+ * for the user.
+ */
+export function runPauseOf(
+	blocking: readonly RunPause[],
+	waiting: readonly RunPause[] = blocking,
+): { pauseReason: RunPause; runAfter: Date | null } | null {
+	const shown = blocking.find((pause) => pause.kind === "needs-input") ?? soonest(blocking);
+	if (!shown) return null;
+	const wake = soonest(waiting);
+	return { pauseReason: shown, runAfter: wake ? new Date(wake.until) : null };
 }

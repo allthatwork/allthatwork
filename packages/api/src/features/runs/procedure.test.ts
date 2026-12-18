@@ -1,5 +1,5 @@
 import type { Procedure } from "./procedure";
-import type { RunStepStatus } from "@reactive-resume/schema/runs";
+import type { RunPause, RunStepStatus } from "@reactive-resume/schema/runs";
 import { describe, expect, it } from "vite-plus/test";
 import { defineProcedure, nextWork, runPauseOf, sameOutput, staleAfter, waitingPause } from "./procedure";
 
@@ -17,7 +17,7 @@ const build = (groups?: Procedure["groups"]): Procedure =>
 		...(groups ? { groups } : {}),
 	});
 const states = (statuses: Record<string, RunStepStatus>) =>
-	Object.entries(statuses).map(([key, status]) => ({ key, status }));
+	Object.entries(statuses).map(([key, status]) => ({ key, status, attempts: 0, pauseReason: null as RunPause | null }));
 
 describe("nextWork", () => {
 	it("starts at the first step", () => {
@@ -94,7 +94,7 @@ describe("staleAfter", () => {
 		expect(staleAfter(build(), done, "draft", { a: 1, b: [1, 2] }, { b: [1, 2], a: 1 })).toEqual([]);
 	});
 
-	it("marks only direct readers, never steps further down", () => {
+	it("marks only direct readers, never steps further down, and resets a reader its dead worker left running", () => {
 		const steps = states({
 			draft: "done",
 			"review-a": "running",
@@ -103,32 +103,41 @@ describe("staleAfter", () => {
 			finish: "done",
 		});
 		expect(staleAfter(build(), steps, "review-a", "ok", "changed")).toEqual(["finish"]);
-		expect(staleAfter(build(), steps, "draft", "old", "new")).toEqual(["review-b", "review-c"]);
+		expect(staleAfter(build(), steps, "draft", "old", "new")).toEqual(["review-a", "review-b", "review-c"]);
 	});
 });
 
 describe("staleAfter, by the reader's status", () => {
-	it("reopens a failed reader, in a group or on its own, when its input changes", () => {
-		const group = states({ draft: "running", "review-a": "done", "review-b": "failed", "review-c": "done" });
-		expect(staleAfter(build(), group, "draft", "old", "new")).toEqual(["review-a", "review-b", "review-c"]);
-		const single = states({
-			draft: "done",
-			"review-a": "done",
-			"review-b": "done",
-			"review-c": "done",
-			finish: "failed",
-		});
-		expect(staleAfter(build(), single, "review-a", "old", "new")).toEqual(["finish"]);
+	const input: RunPause = { kind: "needs-input", needs: "a name", step: "x" };
+	const limit: RunPause = { kind: "provider-limit", until: "2026-12-17T13:00:00.000Z", step: "x" };
+	// Every state a reader can be in when the output it read changes. Only a reader that never started is left alone.
+	const cases = [
+		["done", { status: "done" }, true],
+		["failed", { status: "failed", attempts: 3 }, true],
+		["stale", { status: "stale" }, true],
+		["running, left by a dead worker", { status: "running", attempts: 1 }, true],
+		["pending after a throw", { status: "pending", attempts: 1 }, true],
+		["paused for input", { status: "pending", pauseReason: input }, true],
+		["paused for a provider limit", { status: "pending", pauseReason: limit }, true],
+		["pending, never started", { status: "pending" }, false],
+	] as const;
+	const withReader = (key: string, state: (typeof cases)[number][1]) => [
+		...states({ draft: "done", "review-a": "done", "review-b": "done", "review-c": "done", finish: "done" }).filter(
+			(step) => step.key !== key,
+		),
+		{ key, attempts: 0, pauseReason: null, ...state },
+	];
+
+	it.each(cases)("a reader in a group that is %s is reset when its input changes", (_, state, reset) => {
+		const steps = withReader("review-b", state);
+		expect(staleAfter(build(), steps, "draft", "old", "new").includes("review-b")).toBe(reset);
+		expect(staleAfter(build(), steps, "draft", "same", "same")).toEqual([]);
 	});
 
-	it("leaves readers that haven't finished alone: they read the new output when they start", () => {
-		const open = states({ draft: "running", "review-a": "pending", "review-b": "running", "review-c": "stale" });
-		expect(staleAfter(build(), open, "draft", "old", "new")).toEqual([]);
-	});
-
-	it("never reopens a failed reader when the output didn't change", () => {
-		const group = states({ draft: "running", "review-a": "done", "review-b": "failed", "review-c": "done" });
-		expect(staleAfter(build(), group, "draft", { a: 1 }, { a: 1 })).toEqual([]);
+	it.each(cases)("a single reader that is %s is reset when its input changes", (_, state, reset) => {
+		const steps = withReader("finish", state);
+		expect(staleAfter(build(), steps, "review-a", "old", "new")).toEqual(reset ? ["finish"] : []);
+		expect(staleAfter(build(), steps, "review-a", "same", "same")).toEqual([]);
 	});
 });
 
@@ -147,9 +156,17 @@ describe("pauses", () => {
 	});
 
 	it("shows the run as waiting for input first, else on the limit that ends soonest", () => {
-		expect(runPauseOf([later, input, sooner])).toEqual({ pauseReason: input, runAfter: null });
+		expect(runPauseOf([later, input, sooner])?.pauseReason).toEqual(input);
 		expect(runPauseOf([later, sooner])).toEqual({ pauseReason: sooner, runAfter: new Date(sooner.until) });
 		expect(runPauseOf([])).toBeNull();
+	});
+
+	it("wakes the run at the soonest limit of any waiting step, even while another waits for input", () => {
+		expect(runPauseOf([input, later])).toEqual({ pauseReason: input, runAfter: new Date(later.until) });
+		// A sibling left waiting in a group that already went on still wakes the run when its limit ends.
+		expect(runPauseOf([input], [input, sooner])).toEqual({ pauseReason: input, runAfter: new Date(sooner.until) });
+		expect(runPauseOf([later], [later, sooner])).toEqual({ pauseReason: later, runAfter: new Date(sooner.until) });
+		expect(runPauseOf([input])).toEqual({ pauseReason: input, runAfter: null });
 	});
 });
 
