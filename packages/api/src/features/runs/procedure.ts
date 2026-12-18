@@ -115,8 +115,18 @@ export function nextWork(
 	return { kind: "complete" };
 }
 
-/** The value as Postgres `jsonb` keeps it: undefined dropped, dates as strings, object keys in any order. */
-export const toJson = (value: unknown): unknown => (value === undefined ? null : JSON.parse(JSON.stringify(value)));
+/**
+ * The value as Postgres `jsonb` keeps it: undefined dropped, dates as strings, object keys in any order. NUL characters
+ * are dropped from strings, since `jsonb` refuses them and text from a PDF or a web page can hold one.
+ */
+export const toJson = (value: unknown): unknown =>
+	value === undefined
+		? null
+		: JSON.parse(
+				JSON.stringify(value, (_key, entry: unknown) =>
+					typeof entry === "string" ? entry.replaceAll("\u0000", "") : entry,
+				),
+			);
 
 const canonical = (value: unknown): unknown =>
 	Array.isArray(value)

@@ -1583,6 +1583,26 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect((await stepsOf(withApp.id)).length + (await stepsOf(bobs.id)).length).toBe(0);
 	});
 
+	it("saves an output and a resume input that hold a NUL character, which jsonb refuses, without it", async () => {
+		const registry = {
+			nul: defineProcedure({
+				name: "nul",
+				steps: [
+					{
+						key: "only",
+						run: async (context) =>
+							context.input ? { output: { text: "page\u0000text", input: context.input } } : needsInput("a name"),
+					},
+				],
+			}),
+		};
+		const { id } = await service.startRun({ userId: "alice", procedure: "nul" }, registry);
+		expect((await drive(id, registry)).status).toBe("paused");
+		await service.resumeRun("alice", id, "Sa\u0000m");
+		expect((await drive(id, registry)).status).toBe("completed");
+		expect((await step(id, "only")).output).toEqual({ text: "pagetext", input: "Sam" });
+	});
+
 	it("fails a run whose procedure is gone, and refuses to start an unknown one", async () => {
 		const one = defineProcedure({ name: "one", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });
 		const { id } = await service.startRun({ userId: "alice", procedure: "one" }, { one });
