@@ -156,6 +156,14 @@ describe("callWriter", () => {
 		expect(until).toBeGreaterThanOrEqual(before + 120_000);
 		expect(until).toBeLessThan(before + 600_000);
 		expect(calls).toEqual(["w", "f1", "f2"]);
+		// The pause names every writer it tried and why, as writtenBy would have.
+		expect(reply.pause.kind === "provider-limit" && reply.pause.detail).toEqual({
+			limited: ["w", "f1", "f2"].map((id) => ({
+				connection: connection(id),
+				reason: "provider-limit",
+				until: expect.any(String),
+			})),
+		});
 	});
 
 	it("pauses in One model mode, where there are no fallbacks", async () => {
@@ -260,6 +268,13 @@ describe("limitedUntil", () => {
 		);
 		expect(limitedUntil(limited({}), now).toISOString()).toBe("2026-12-18T12:15:00.000Z");
 		expect(limitedUntil(limited({ "retry-after": "soon" }), now).toISOString()).toBe("2026-12-18T12:15:00.000Z");
+	});
+
+	it("waits the default on a Retry-After of zero or in the past, so a provider answering 0 can't make a run spin", () => {
+		expect(limitedUntil(limited({ "retry-after": "0" }), now).toISOString()).toBe("2026-12-18T12:15:00.000Z");
+		expect(limitedUntil(limited({ "retry-after": "Fri, 18 Dec 2026 11:00:00 GMT" }), now).toISOString()).toBe(
+			"2026-12-18T12:15:00.000Z",
+		);
 	});
 });
 

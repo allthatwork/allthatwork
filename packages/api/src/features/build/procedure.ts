@@ -1,6 +1,6 @@
 import type { StepContext } from "../runs/procedure";
 import { ORPCError } from "@orpc/client";
-import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { buildLineup } from "@reactive-resume/ai/build-models";
 import { db } from "@reactive-resume/db/client";
@@ -9,9 +9,10 @@ import { postingSourceSchema } from "@reactive-resume/schema/applications/data";
 import { preferencesForAi } from "@reactive-resume/schema/career";
 import { stableId } from "@reactive-resume/utils/string";
 import { aiProvidersService } from "../ai-providers/service";
+import { activeApplications } from "../applications/access";
 import { fetchJobPosting, PostingFetchError, postingClosed } from "../applications/posting";
-import { applicationService } from "../applications/service";
 import { careerService } from "../career/service";
+import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
 import { defineProcedure, needsInput, StepFailed } from "../runs/procedure";
@@ -38,19 +39,42 @@ async function readContext(userId: string, applicationId: string | null) {
 async function readPosting(userId: string, application: Application, signal: AbortSignal) {
 	if (application.jobDescription?.trim())
 		return { text: application.jobDescription, source: application.postingSource ?? null };
-	if (!application.sourceUrl) return null;
+	const link = application.sourceUrl;
+	if (!link) return null;
 	const connection = await webAccessService.resolve(userId);
-	const fetched = await fetchJobPosting(application.sourceUrl, { userId, connection, signal }).catch(
-		(error: unknown) => {
-			if (error instanceof PostingFetchError) return null;
-			throw error;
-		},
-	);
+	const fetched = await fetchJobPosting(link, { userId, connection, signal }).catch((error: unknown) => {
+		if (error instanceof PostingFetchError) return null;
+		throw error;
+	});
 	if (!fetched?.text.trim()) return null;
 	if (postingClosed(fetched.page, fetched.text)) throw new StepFailed("The posting is closed.");
 	const source = postingSourceSchema.parse(fetched.source);
-	await applicationService.update({ userId, id: application.id, jobDescription: fetched.text, postingSource: source });
-	return { text: fetched.text, source };
+	// Saved only while the card still has no posting and still links where it was read: a posting the user saved
+	// meanwhile wins, and the one read is dropped.
+	const [saved] = await db.transaction(async (tx) => {
+		await lockUser(tx, userId);
+		return tx
+			.update(tables.application)
+			.set({ jobDescription: fetched.text, postingSource: source })
+			.where(
+				and(
+					eq(tables.application.id, application.id),
+					activeApplications(userId),
+					eq(tables.application.sourceUrl, link),
+					or(isNull(tables.application.jobDescription), sql`btrim(${tables.application.jobDescription}) = ''`),
+				),
+			)
+			.returning({ id: tables.application.id });
+	});
+	if (saved) return { text: fetched.text, source };
+	const [card] = await db
+		.select({ text: tables.application.jobDescription, source: tables.application.postingSource })
+		.from(tables.application)
+		.where(and(eq(tables.application.id, application.id), activeApplications(userId)));
+	if (!card) throw new StepFailed("The application is gone.");
+	if (card.text?.trim()) return { text: card.text, source: card.source ?? null };
+	// The link changed while it was read: the next try reads the new one.
+	throw new Error("The posting's link changed while the build read it.");
 }
 
 /** The connections that write and review, frozen for the run. */
@@ -67,10 +91,10 @@ async function readLineup(userId: string, choice: Parameters<typeof buildLineup>
 	return lineup;
 }
 
-/** The copy's id is fixed by the run and its base, so a setup that starts again gets back the copy it made. */
-const copyIdOf = (runId: string, baseId: string) => stableId(`${RESUME_PACKAGE}:${runId}:${baseId}`);
+/** The copy's id is fixed by the run alone, so a setup that starts again finds the copy it made whatever its base. */
+const copyIdOf = (runId: string) => stableId(`${RESUME_PACKAGE}:${runId}`);
 
-const priorSetup = z.object({ baseId: z.string(), copyId: z.string() });
+const priorSetup = z.object({ baseId: z.string().nullable(), copyId: z.string() });
 
 /** The copy made by the application's last completed build, from its setup's output. */
 async function lastBuildCopy(userId: string, applicationId: string, runId: string) {
@@ -115,24 +139,29 @@ async function resumeCopy(userId: string, application: Application, runId: strin
 		.where(eq(tables.resume.userId, userId))
 		.orderBy(desc(tables.resume.updatedAt));
 	const live = (resume: (typeof resumes)[number] | undefined) => !!resume && !resume.trashedAt && !resume.archivedAt;
+	const copyId = copyIdOf(runId);
 	const copyOf = async (baseId: string) => {
 		try {
-			const newId = copyIdOf(runId, baseId);
-			return {
-				baseId,
-				copyId: await documentsService.copyForJob({ userId, resumeId: baseId, applicationId: application.id, newId }),
-			};
+			await documentsService.copyForJob({ userId, resumeId: baseId, applicationId: application.id, newId: copyId });
+			return { baseId, copyId };
 		} catch (error) {
-			// The run's copy was moved to Trash, archived or deleted since: its id can't make another.
+			// The run's copy was deleted for good since: its id can't make another.
 			if (error instanceof ORPCError && error.code === "CONFLICT") throw new StepFailed(COPY_GONE);
 			throw error;
 		}
 	};
 
-	const ids = new Set(resumes.map((resume) => resume.id));
-	// Asked again: `copyForJob` returns the same copy and finishes any link the first try didn't.
-	const madeFrom = resumes.find((base) => ids.has(copyIdOf(runId, base.id)));
-	if (madeFrom) return copyOf(madeFrom.id);
+	const made = resumes.find((resume) => resume.id === copyId);
+	if (made) {
+		if (!live(made)) throw new StepFailed(COPY_GONE);
+		const bases = resumes.map((resume) => resume.id);
+		const baseId = await documentsService.copySource({ userId, newId: copyId, applicationId: application.id, bases });
+		// Asked again with its own base, `copyForJob` returns the same copy and finishes any link the first try didn't.
+		if (baseId) return copyOf(baseId);
+		// shortcut: the base was deleted for good after the copy was made, so it is no longer known and the copy is
+		// kept as `copyForJob` left it (linked, unless the worker also died between saving the copy and linking it).
+		return { baseId: null, copyId };
+	}
 
 	const last = await lastBuildCopy(userId, application.id, runId);
 	const previous = resumes.find((resume) => resume.id === last?.copyId);
@@ -183,7 +212,14 @@ async function setup({ run, signal }: StepContext) {
 
 	return {
 		output: {
-			posting: { text: posting.text, source: posting.source, savedAt: posting.source?.retrievedAt ?? null },
+			// `savedAt` is the day the card's posting was saved, empty when it was saved without one (a paste); `readAt`
+			// is when this setup read it, for the note to fall back on.
+			posting: {
+				text: posting.text,
+				source: posting.source,
+				savedAt: posting.source?.retrievedAt ?? null,
+				readAt: new Date().toISOString(),
+			},
 			sourceUrl: application.sourceUrl,
 			company: application.company,
 			role: application.role,

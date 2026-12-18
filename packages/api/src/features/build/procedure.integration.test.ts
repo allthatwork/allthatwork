@@ -181,8 +181,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 	const start = (applicationId: string | null = "app") =>
 		runs.startRun({ userId: "alice", procedure: build.RESUME_PACKAGE, applicationId });
 	type Setup = {
-		posting: { text: string; source: unknown; savedAt: string | null };
-		baseId: string;
+		posting: { text: string; source: unknown; savedAt: string | null; readAt: string };
+		baseId: string | null;
 		copyId: string;
 		pageTarget: number;
 		facts: { id: string; text: string; category: string; group: string | null }[];
@@ -333,7 +333,71 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(page.read).toHaveBeenCalledTimes(1);
 		expect(page.read.mock.calls[0]?.[0]).toBe("https://jobs.example.test/fictional/1");
 		expect(await card("linked")).toMatchObject({ jobDescription: POSTING, postingSource: source });
-		expect((await setupOf(id)).posting).toEqual({ text: POSTING, source, savedAt: source.retrievedAt });
+		expect((await setupOf(id)).posting).toEqual({
+			text: POSTING,
+			source,
+			savedAt: source.retrievedAt,
+			readAt: expect.any(String),
+		});
+	});
+
+	it("keeps the day empty for a posting pasted without one, and records when setup read it", async () => {
+		await resume("base", 10);
+		const pasted = { method: "paste", format: "text", truncated: false, completeness: "unknown" } as const;
+		await getDb().update(tables.application).set({ postingSource: pasted }).where(eq(tables.application.id, "app"));
+		const before = Date.now();
+		const { id } = await start();
+		await drive(id);
+		const { posting } = await setupOf(id);
+		expect(posting).toMatchObject({ text: POSTING, source: pasted, savedAt: null });
+		expect(Date.parse(posting.readAt)).toBeGreaterThanOrEqual(before - 1000);
+		expect((await card()).postingSource).toEqual(pasted);
+	});
+
+	it("uses the posting the user saved while setup read the link, and drops the one it read", async () => {
+		await resume("base", 10);
+		await application("racing", { sourceUrl: "https://jobs.example.test/fictional/5" });
+		const theirs = "The posting the user pasted while the build read the link.";
+		page.read.mockImplementation(async () => {
+			await getDb()
+				.update(tables.application)
+				.set({ jobDescription: theirs })
+				.where(eq(tables.application.id, "racing"));
+			return {
+				page: null,
+				text: POSTING,
+				source: { method: "builtin", format: "text", truncated: false, completeness: "unknown" },
+			};
+		});
+		const { id } = await start("racing");
+		expect((await drive(id)).status).toBe("completed");
+		expect(await card("racing")).toMatchObject({ jobDescription: theirs, postingSource: null });
+		expect((await setupOf(id)).posting).toMatchObject({ text: theirs, source: null, savedAt: null });
+	});
+
+	it("reads the new link when the card's link changed while setup read the old one", async () => {
+		await resume("base", 10);
+		await application("moved", { sourceUrl: "https://jobs.example.test/fictional/old" });
+		page.read.mockImplementation(async (url: string) => {
+			if (url.endsWith("/old"))
+				await getDb()
+					.update(tables.application)
+					.set({ sourceUrl: "https://jobs.example.test/fictional/new" })
+					.where(eq(tables.application.id, "moved"));
+			return {
+				page: null,
+				text: `Posting at ${url}`,
+				source: { method: "builtin", format: "text", truncated: false, completeness: "unknown" },
+			};
+		});
+		const { id } = await start("moved");
+		expect((await drive(id)).status).toBe("completed");
+		expect(page.read.mock.calls.map(([url]) => url)).toEqual([
+			"https://jobs.example.test/fictional/old",
+			"https://jobs.example.test/fictional/new",
+		]);
+		expect((await card("moved")).jobDescription).toBe("Posting at https://jobs.example.test/fictional/new");
+		expect((await setupOf(id)).posting.text).toBe("Posting at https://jobs.example.test/fictional/new");
 	});
 
 	it("never reads the link or replaces the posting the card already has", async () => {
@@ -419,6 +483,25 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect((await drive(id, throwing)).status).toBe("completed");
 		expect(await copiesFor("app")).toEqual([made]);
 		expect(await setupOf(id)).toMatchObject({ baseId: "base", copyId: made?.id });
+	});
+
+	it("keeps one copy when the base is deleted for good between two tries and another resume could be the base", async () => {
+		await resume("base", 10);
+		await resume("other", 20);
+		const stop = new AbortController();
+		const stopping = wrapped(() => {
+			stop.abort();
+			throw new Error("The worker stopped.");
+		});
+		const { id } = await start();
+		await worker.workNextRun(stopping, stop.signal);
+		const [made] = await copiesFor("app");
+		expect(made).toBeDefined();
+		await getDb().delete(tables.resume).where(eq(tables.resume.id, "base"));
+
+		expect((await drive(id)).status).toBe("completed");
+		expect(await copiesFor("app")).toEqual([made]);
+		expect(await setupOf(id)).toMatchObject({ baseId: null, copyId: made?.id });
 	});
 
 	it("keeps one copy through a failed run and its retry", async () => {
@@ -557,6 +640,17 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		it("stops when there is no resume to start from", async () => {
 			await resume("made-for-this", 0, { applicationId: "app" });
 			expect(await baseOf()).toBe("Create a resume for the build to start from.");
+		});
+	});
+
+	it("fails on the missing connection, not the missing posting, when both are missing", async () => {
+		await resume("base", 10);
+		await application("bare");
+		await getDb().update(tables.aiProvider).set({ enabled: false });
+		const { id } = await start("bare");
+		expect(await drive(id)).toMatchObject({
+			status: "failed",
+			error: "Add an AI connection and test it, then retry the build.",
 		});
 	});
 

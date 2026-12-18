@@ -13,7 +13,7 @@ import { notifyResumeUpdated, resumeService, writeResumeFields } from "../resume
 import { followNameWithSlug } from "../resume/slugs";
 import { listDocumentPage, listDocuments } from "./listing";
 import { isLive } from "./live";
-import { isRetriedCreate, lockUser, recordCreateRequest } from "./ownership";
+import { isRetriedCreate, lockUser, receiptOf, recordCreateRequest } from "./ownership";
 
 type DocumentType = DocumentSummary["type"];
 type DocumentRef = { userId: string; type: DocumentType; id: string };
@@ -291,6 +291,14 @@ async function shelveMany(
 	return { count, changed };
 }
 
+/** What `copyForJob` records a copy's request as: a retry must ask for the same to get the copy back. */
+const copyRequest = (input: {
+	resumeId: string;
+	applicationId?: string | undefined;
+	application?: unknown;
+	name?: string | undefined;
+}) => ({ operation: "documents.copyForJob", ...input });
+
 export const documentsService = {
 	purgeExpired,
 	purgeExpiredTrash,
@@ -534,6 +542,15 @@ export const documentsService = {
 	},
 
 	/**
+	 * Which of `bases` the copy saved under `newId` for this job was made from (a copy with no new job and its default
+	 * name, as a resume build makes it); null when none of them was, such as a base deleted for good since.
+	 */
+	copySource: async (input: { userId: string; newId: string; applicationId: string; bases: string[] }) => {
+		const requests = input.bases.map((resumeId) => copyRequest({ resumeId, applicationId: input.applicationId }));
+		return input.bases[await receiptOf(db, { id: input.newId, userId: input.userId }, requests)] ?? null;
+	},
+
+	/**
 	 * Duplicates a resume for a job, selecting the working copy while preserving submitted versions. A new job given
 	 * with it is saved in the copy's transaction, so there is never a job without its copy or a copy without its job.
 	 * With `newId`, a retry (a lost response, a second press, a remounted screen) returns the copy already made.
@@ -556,7 +573,7 @@ export const documentsService = {
 			table: "resume" as const,
 			id: newId,
 			userId,
-			request: { operation: "documents.copyForJob", resumeId, applicationId, application: newJob, name },
+			request: copyRequest({ resumeId, applicationId, application: newJob, name }),
 		};
 		let retried = Boolean(created && (await isRetriedCreate(db, created)));
 		let id = retried && created ? created.id : undefined;

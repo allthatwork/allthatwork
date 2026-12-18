@@ -38,6 +38,15 @@ const fingerprintOf = (request: unknown) =>
 		.update(JSON.stringify(canonical(request)))
 		.digest("hex");
 
+/** Which of `requests` saved the row under this client-chosen ID, by its receipt: its index, or -1 when none did. */
+export async function receiptOf(reader: DbOrTx, { id, userId }: { id: string; userId: string }, requests: unknown[]) {
+	const [receipt] = await reader
+		.select({ fingerprint: schema.createRequest.fingerprint })
+		.from(schema.createRequest)
+		.where(and(eq(schema.createRequest.id, id), eq(schema.createRequest.userId, userId)));
+	return receipt ? requests.findIndex((request) => fingerprintOf(request) === receipt.fingerprint) : -1;
+}
+
 type CreatedRow = { table: "resume" | "application" | "careerArtifact"; id: string; userId: string; request: unknown };
 
 /** Refusal of a client-chosen ID: it isn't free, and this request isn't the one that took it. */

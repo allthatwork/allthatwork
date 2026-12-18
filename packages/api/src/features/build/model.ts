@@ -50,7 +50,10 @@ export type ModelReply = {
 
 const providerError = (error: unknown) => (RetryError.isInstance(error) ? error.lastError : error);
 
-/** From a `Retry-After` header (seconds or a date), else `PROVIDER_LIMIT_WAIT_MS` from now. */
+/**
+ * From a `Retry-After` header (seconds or a date), else `PROVIDER_LIMIT_WAIT_MS` from now. A header of zero or in the
+ * past counts as none, so a provider that keeps answering 429 with 0 can't make a run call it again in a loop.
+ */
 export function limitedUntil(error: APICallError, now = Date.now()) {
 	const header = error.responseHeaders?.["retry-after"]?.trim();
 	const at = header ? (/^\d+$/.test(header) ? now + secondsToMs(Number(header)) : Date.parse(header)) : Number.NaN;
@@ -146,5 +149,7 @@ export async function callWriter(
 		}
 	}
 	const until = new Date(Math.min(...fellBackFrom.map((entry) => Date.parse(entry.until))));
-	return { pause: { kind: "provider-limit", until } };
+	// The writers tried and why, as `writtenBy` would have listed them. The runner saves them with the pause, as the
+	// step's and the run's `pause_reason.detail.limited`, where the build's note and its screen read who was limited.
+	return { pause: { kind: "provider-limit", until, detail: { limited: fellBackFrom } } };
 }

@@ -11,7 +11,8 @@ export type StepContext = {
 	signal: AbortSignal;
 };
 
-type StepPause = { kind: "needs-input"; needs: string } | { kind: "provider-limit"; until: Date };
+/** A provider-limit pause can carry what the step knows about the limit (`detail`), saved with the pause as it is. */
+type StepPause = { kind: "needs-input"; needs: string } | { kind: "provider-limit"; until: Date; detail?: unknown };
 export type StepResult = { output: unknown; model?: string | null; usage?: RunUsage | null } | { pause: StepPause };
 
 export type ProcedureStep = {
@@ -46,7 +47,12 @@ export const isPause = (result: StepResult): result is { pause: StepPause } => "
 export const toRunPause = (pause: StepPause, step: string): RunPause =>
 	pause.kind === "needs-input"
 		? { kind: "needs-input", needs: pause.needs, step }
-		: { kind: "provider-limit", until: pause.until.toISOString(), step };
+		: {
+				kind: "provider-limit",
+				until: pause.until.toISOString(),
+				step,
+				...(pause.detail === undefined ? {} : { detail: pause.detail }),
+			};
 
 /** Checks a procedure's shape once, when it's defined: unique keys, reads of earlier steps only, groups together. */
 export function defineProcedure(procedure: Procedure): Procedure {
