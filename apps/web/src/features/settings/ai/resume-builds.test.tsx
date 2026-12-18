@@ -272,4 +272,20 @@ describe("Choose myself", () => {
 		await waitFor(() => expect(saved().reviewers).toEqual(["openai", "ollama"]));
 		expect(screen.getAllByText("This connection is gone. Pick another.")).toHaveLength(1);
 	});
+
+	it("says Dorel's lineup is used once every saved reviewer is gone, and keeps the last working reviewer", async () => {
+		server.profile = profile({ mode: "manual", writer: "gemini", reviewers: ["deleted", "openai"] });
+		mount();
+		await screen.findByText("Reviewer B");
+		expect(screen.getByRole("button", { name: "Remove reviewer B" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Remove reviewer A" })).toBeEnabled();
+
+		cleanup();
+		server.profile = profile({ mode: "manual", writer: "gemini", reviewers: ["deleted"] });
+		mount();
+		await screen.findByText("Reviewer A");
+		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
+			"Anthropic Claude writes, because it is your default connection. OpenAI, Google Gemini and Ollama each review the draft blind",
+		);
+	});
 });

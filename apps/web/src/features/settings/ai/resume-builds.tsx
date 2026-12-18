@@ -588,7 +588,8 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 							size="icon-sm"
 							className="max-sm:size-9"
 							label={t`Remove reviewer ${letter}`}
-							disabled={saved.length === 1}
+							// The last reviewer that still works stays, so a removal never leaves the lineup without one.
+							disabled={saved.length === 1 || (!gone && lineup.mode === "manual" && lineup.reviewers.length === 1)}
 							onClick={() => setReviewers(saved.filter((_, k) => k !== i))}
 						/>
 					</div>
@@ -614,10 +615,15 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 			<p className={cn(subRowClassName, "min-h-0 pt-1.5 pb-1 text-[13px]/[18px] text-ink-3")}>
 				<Trans>Each reviewer adds one request per review round, so a long list costs more.</Trans>
 			</p>
-			<div className="pt-0.5 pb-1.5">
-				<Verdict independent={lineup.independent}>{verdict}</Verdict>
-				<p className={quiet}>{roundLine(total, lineup.quorum)}</p>
-			</div>
+			{/* With no saved reviewer left, Dorel's lineup is the one used, so that is what the group says. */}
+			{lineup.mode === "manual" ? (
+				<div className="pt-0.5 pb-1.5">
+					<Verdict independent={lineup.independent}>{verdict}</Verdict>
+					<p className={quiet}>{roundLine(total, lineup.quorum)}</p>
+				</div>
+			) : (
+				<Picked lineup={lineup} />
+			)}
 		</>
 	);
 }
