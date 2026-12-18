@@ -46,16 +46,23 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	const requested = isNew ? null : (conversationId ?? null);
 	const toLanding = () => void navigate({ to: "/dashboard/dorel/{-$conversationId}", params: {}, replace: true });
 
+	// What the page's own address opened on a wide screen, kept while you stay there: archiving it leaves it open,
+	// read-only, as it would at its own address. Undefined until the list has loaded.
+	const [pinned, setPinned] = useState<string | null | undefined>(undefined);
 	const actions = useConversationActions({
 		onDeleted: (thread) => {
 			if (thread.id === requested) toLanding();
+			if (thread.id === pinned) setPinned(undefined);
 		},
 	});
 	const all = (threads.data ?? []).filter((thread) => !actions.hidden.has(thread.id));
 	const opening = threads.data ? openingConversation(all, readLastConversation(userId)) : null;
 	// What shows beside the list: the address's conversation, a new chat, or (from the page's own address on a wide
 	// screen) the one you were last in. A phone shows the list there instead.
-	const shownId = isNew ? null : (requested ?? (wide ? opening : undefined));
+	const landing = conversationId === undefined && !isNew && wide;
+	if (!landing && pinned !== undefined) setPinned(undefined);
+	if (landing && threads.data && pinned === undefined) setPinned(opening);
+	const shownId = isNew ? null : (requested ?? (wide ? (pinned !== undefined ? pinned : opening) : undefined));
 	const summary = shownId ? all.find((thread) => thread.id === shownId) : undefined;
 
 	// A conversation that opens elsewhere goes there; one deleted or never there opens the page again.
@@ -79,18 +86,10 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 		};
 	}, [checked, refetch]);
 	const elsewhere = summary !== undefined && !opensHere(summary);
-	// On a wide screen the address names what opened, so archiving it leaves it open, read-only, and a reload keeps it.
-	const settle = wide && conversationId === undefined && !isNew && threads.isSuccess;
 	useEffect(() => {
 		if (elsewhere && summary)
 			void navigate({ to: "/agent/$threadId", params: { threadId: summary.id }, replace: true });
 		else if (missing) toLanding();
-		else if (settle)
-			void navigate({
-				to: "/dashboard/dorel/{-$conversationId}",
-				params: { conversationId: opening ?? NEW_CHAT },
-				replace: true,
-			});
 	});
 
 	// The page reopens on the conversation you were last in.

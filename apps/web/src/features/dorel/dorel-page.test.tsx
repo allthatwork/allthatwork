@@ -362,14 +362,20 @@ describe("the conversation the page opens on", () => {
 		localStorage.setItem("dorel-last:account-1", "practice");
 		show();
 		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
-		// The address then names it, so archiving it leaves it open and a reload keeps it.
-		expect(api.navigations).toContainEqual({
-			to: "/dashboard/dorel/{-$conversationId}",
-			params: { conversationId: "practice" },
-		});
 		fireEvent.click(screen.getByRole("link", { name: "Harbor Labs questions" }));
 		await waitFor(() => expect(marked()).toEqual(["Harbor Labs questions"]));
 		expect(localStorage.getItem("dorel-last:account-1")).toBe("harbor");
+	});
+
+	it("keeps the conversation it opened on while you stay, so archiving it there leaves it open read-only", async () => {
+		localStorage.setItem("dorel-last:account-1", "practice");
+		show();
+		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
+		fireEvent.click(within(list()).getByRole("button", { name: "More for What interview answers should I practice?" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeTruthy();
+		expect(screen.getByRole("heading", { level: 2, name: "What interview answers should I practice?" })).toBeTruthy();
+		expect(api.navigations).toEqual([]);
 	});
 
 	it("opens the conversation its address names (where Coach's old address lands), whatever was last", async () => {
