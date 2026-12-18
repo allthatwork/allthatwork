@@ -758,8 +758,10 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(exported.profile).toMatchObject({ buildModels });
 		const settings = await service.run(userId, {
 			area: "settings",
+			ids: {},
 			preferences: null,
 			aiLimits: null,
+			resumeRules: null,
 			profile: exported.profile,
 		});
 		expect(settings.added).toMatchObject({ profile: 1 });
