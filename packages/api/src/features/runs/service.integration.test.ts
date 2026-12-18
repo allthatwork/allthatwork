@@ -540,6 +540,63 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect(await step(id, "long")).toMatchObject({ status: "done", output: "long", attempts: 0 });
 	}, 30_000);
 
+	it("keeps renewing the lease for a group's other steps when one step's save fails", async () => {
+		const client = getDb();
+		const transaction = client.transaction.bind(client);
+		let breakNext = false;
+		const spy = vi.spyOn(client, "transaction").mockImplementation(((...args: Parameters<typeof transaction>) => {
+			if (!breakNext) return transaction(...args);
+			breakNext = false;
+			return Promise.reject(new Error("connection lost"));
+		}) as typeof transaction);
+		const calls = { slow: 0, quick: 0 };
+		const pair = defineProcedure({
+			name: "pair",
+			steps: [
+				{
+					key: "slow",
+					group: "g",
+					run: async () => {
+						calls.slow += 1;
+						await sleep(4_000);
+						return { output: "slow" };
+					},
+				},
+				{
+					key: "quick",
+					group: "g",
+					run: async () => {
+						calls.quick += 1;
+						if (calls.quick > 1) return { output: "quick" };
+						// The save of this step's error is the write that fails.
+						breakNext = true;
+						throw new Error("provider error");
+					},
+				},
+			],
+		});
+		const registry = { pair };
+		const { id } = await service.startRun({ userId: "alice", procedure: "pair" }, registry);
+		try {
+			const working = worker.workNextRun(registry);
+			await until(async () => calls.quick === 1 && !breakNext);
+			const leaseEnd = (await runOf(id)).leaseUntil?.getTime() ?? 0;
+			await until(async () => Date.now() > leaseEnd + 500, 10_000);
+			// The slow step is still working past the lease it had when its sibling broke: nobody else may take the run.
+			expect(await worker.claimRun()).toBeNull();
+			await expect(working).rejects.toThrow("connection lost");
+		} finally {
+			spy.mockRestore();
+		}
+		expect(await step(id, "slow")).toMatchObject({ status: "done", output: "slow" });
+		expect(await step(id, "quick")).toMatchObject({ status: "running" });
+
+		// Once the lease runs out, the next claim starts only the unsaved step again.
+		await until(async () => ((await runOf(id)).leaseUntil?.getTime() ?? 0) < Date.now());
+		expect((await drive(id, registry)).status).toBe("completed");
+		expect(calls).toEqual({ slow: 1, quick: 2 });
+	}, 30_000);
+
 	it("fails a step whose workers keep dying once its tries are used up", async () => {
 		const calls = vi.fn();
 		const crash = defineProcedure({

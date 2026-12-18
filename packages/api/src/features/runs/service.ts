@@ -6,6 +6,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { activeApplications } from "../applications/access";
+import { isUniqueViolation } from "../../db-errors";
 import { lockUser } from "../documents/ownership";
 import { nextWork, toJson } from "./procedure";
 import { procedures } from "./procedures";
@@ -15,12 +16,6 @@ const busy = () =>
 		message: "This application already has a run in progress. Wait for it to finish, or cancel it first.",
 		data: { reason: "run-active" },
 	});
-
-const isUniqueViolation = (error: unknown): boolean => {
-	if (!error || typeof error !== "object") return false;
-	if ("code" in error && error.code === "23505") return true;
-	return "cause" in error && isUniqueViolation(error.cause);
-};
 
 /** The run, locked, when it belongs to the account; NOT_FOUND otherwise. */
 async function ownedRun(tx: DbOrTx, userId: string, runId: string) {
@@ -33,8 +28,9 @@ async function ownedRun(tx: DbOrTx, userId: string, runId: string) {
 	return run;
 }
 
-const stepsOf = (tx: DbOrTx, runId: string) =>
-	tx
+/** A run's steps in the procedure's order. */
+export const stepsOf = (client: DbOrTx, runId: string) =>
+	client
 		.select()
 		.from(tables.careerRunStep)
 		.where(eq(tables.careerRunStep.runId, runId))

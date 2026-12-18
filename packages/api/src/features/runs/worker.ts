@@ -17,6 +17,7 @@ import {
 } from "./limits";
 import { isPause, nextWork, staleAfter, toJson, toRunPause } from "./procedure";
 import { procedures } from "./procedures";
+import { stepsOf } from "./service";
 
 type Run = typeof tables.careerRun.$inferSelect;
 type Step = typeof tables.careerRunStep.$inferSelect;
@@ -117,15 +118,11 @@ function whileHeld<T>(run: Run, write: (tx: DbOrTx) => Promise<T>) {
 	});
 }
 
-const stepsOf = (client: DbOrTx, runId: string) =>
-	client
-		.select()
-		.from(tables.careerRunStep)
-		.where(eq(tables.careerRunStep.runId, runId))
-		.orderBy(asc(tables.careerRunStep.position));
-
+// Postgres text can't hold a NUL byte; a provider's error message with one would fail the save.
 const errorText = (error: unknown) =>
-	(error instanceof Error && error.message ? error.message : "The step failed.").slice(0, RUN_ERROR_CHARS);
+	(error instanceof Error && error.message ? error.message : "The step failed.")
+		.replaceAll("\u0000", "")
+		.slice(0, RUN_ERROR_CHARS);
 
 /** Releases the run with its outcome; a no-op once the run is no longer this worker's. */
 const release = (run: Run, values: Partial<typeof tables.careerRun.$inferInsert>) =>
@@ -175,14 +172,19 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 	heartbeat.unref();
 
 	const byKey = new Map(steps.map((step) => [step.key, step]));
-	let outcomes: Outcome[];
+	// Every sibling ends before the heartbeat stops, even when one of them fails to save: the others keep the run.
+	let settled: PromiseSettledResult<Outcome>[];
 	try {
-		outcomes = await Promise.all(
+		settled = await Promise.allSettled(
 			next.keys.map((key) => workStep(run, procedure, byKey, key, { signal, lost: lost.signal, stop })),
 		);
 	} finally {
 		clearInterval(heartbeat);
 	}
+	const broken = settled.find((result) => result.status === "rejected");
+	// The run keeps its lease until it runs out; the next claim starts the unsaved step again.
+	if (broken) throw broken.reason;
+	const outcomes = settled.map((result) => (result as PromiseFulfilledResult<Outcome>).value);
 	if (outcomes.includes("lost")) return null;
 	return settle(run, procedure, outcomes);
 }
