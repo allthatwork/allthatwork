@@ -54,13 +54,16 @@ export async function extractPdf(file: File, signal?: AbortSignal, operatorBudge
  */
 export async function readRenderedPages(pdf: Uint8Array, signal?: AbortSignal) {
 	// pdf.js takes over the buffer it reads; the caller keeps its bytes.
-	const raw = await readPdf(pdf.slice(), signal, (document, aborted) =>
-		harvestPdfDocument(document, {
+	const raw = await readPdf(pdf.slice(), signal, async (document, aborted) => {
+		const harvested = await harvestPdfDocument(document, {
 			file: { name: "resume.pdf", sizeBytes: pdf.byteLength, magicBytesOk: true },
 			signal: aborted,
 			operatorBudgetMs: 0,
-		}),
-	);
+		});
+		// A page whose text or links couldn't be read would look empty, and an empty page passes the text checks.
+		if (harvested.textReadFailed || harvested.annotationReadFailed) throw new Error("A page could not be read.");
+		return harvested;
+	});
 	const document = buildExtractedDocument(raw);
 	return {
 		pageCount: raw.pageCount,
