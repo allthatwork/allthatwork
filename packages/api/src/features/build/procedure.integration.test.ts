@@ -376,6 +376,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		await runs.resumeRun("alice", id);
 		expect((await drive(id)).status).toBe("completed");
 		expect((await setupOf(id)).posting.text).toBe(POSTING);
+		expect(await copiesFor("bare")).toHaveLength(1);
 	});
 
 	it("pauses for the posting when its link can't be read", async () => {
@@ -384,6 +385,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		page.read.mockRejectedValue(new PostingFetchError("unreachable"));
 		const { id } = await start("unreadable");
 		expect(await drive(id)).toMatchObject({ status: "paused", pauseReason: { needs: build.PASTE_POSTING } });
+		expect(await card("unreadable")).toMatchObject({ jobDescription: null, postingSource: null });
 	});
 
 	it("keeps one copy when the worker stops during setup and starts again", async () => {
