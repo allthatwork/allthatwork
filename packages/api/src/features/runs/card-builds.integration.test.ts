@@ -15,7 +15,7 @@ import { applicationsRouter } from "../applications/router";
 import { careerRouter } from "../career/router";
 import { BUILD_RUN_ACTIVE, BUILDING_OUTSIDE, BUILT_IN_BUILDS_ON } from "./card-builds";
 import { defineProcedure, needsInput } from "./procedure";
-import { markResumeBuild } from "./resume-build";
+import { markResumeBuild, resumeBuild } from "./resume-build";
 import { runsRouter } from "./router";
 import { workNextRun } from "./worker";
 
@@ -113,7 +113,7 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 
 	beforeEach(async () => {
 		stub = stubs();
-		markResumeBuild(stub.build);
+		markResumeBuild(stub.build, stub.registry);
 		await truncateCascade(pool, ["user"]);
 		const suffix = randomUUID().slice(0, 8);
 		await inDb(async () => {
@@ -380,14 +380,86 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			expect(await statusOf()).toBe("built");
 		}));
 
-	it("the server's worker, given no procedures, works the marked resume build", () =>
+	it("a procedure the server's worker doesn't run can't be marked as the resume build", () => {
+		const loose = defineProcedure({ name: "loose", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });
+		expect(() => markResumeBuild(loose)).toThrow("isn't among the procedures the worker runs");
+		expect(() => markResumeBuild(loose, stub.registry)).toThrow();
+		// The earlier mark stands.
+		expect(resumeBuild()).toBe(stub.build);
+	});
+
+	it("an older failed build run can't be retried beside a newer one, so clearing the job and an outside claim leave nothing running here", () =>
 		inDb(async () => {
 			await turnOn();
+			stub.control.failReview = true;
 			await setStatus("build");
-			const run = await onlyRun();
-			for (let i = 0; i < 5 && (await runOf(run.id)).status === "queued"; i++) await workNextRun();
-			expect(await runOf(run.id)).toMatchObject({ status: "completed" });
+			const older = await onlyRun();
+			await drive(older.id);
+			// Marked built from outside, then rebuilt: a newer run, which fails too.
+			await setStatus("built");
+			await setStatus("build");
+			const newer = (await runsOf()).at(-1);
+			if (!newer || newer.id === older.id) throw new Error("No newer run");
+			await drive(newer.id);
+			expect(await statusOf()).toBe("failed");
+			await expect(client().runs.retry({ id: older.id })).rejects.toMatchObject({
+				code: "CONFLICT",
+				data: { reason: "run-superseded" },
+			});
+			expect(await runOf(older.id)).toMatchObject({ status: "failed" });
+			// The verdict's sequence goes on: clear the job, switch off, claim from outside. Nothing here builds it.
+			await setStatus(null);
+			await switchBuilds(false);
+			await expect(setStatus("building")).resolves.toMatchObject({ targetingBuildStatus: "building" });
+			expect((await runsOf()).map((run) => run.status)).toEqual(["failed", "failed"]);
+			expect(await workNextRun(stub.registry)).toBe(false);
+			expect(await statusOf()).toBe("building");
+		}));
+
+	it("the newest failed build run can still be retried through the runs procedures", () =>
+		inDb(async () => {
+			await turnOn();
+			stub.control.failReview = true;
+			await setStatus("build");
+			await drive((await onlyRun()).id);
+			await setStatus("built");
+			await setStatus("build");
+			const newer = (await runsOf()).at(-1);
+			if (!newer) throw new Error("No newer run");
+			await drive(newer.id);
+			stub.control.failReview = false;
+			const draftsBefore = stub.count("draft");
+			await client().runs.retry({ id: newer.id });
+			expect(await statusOf()).toBe("building");
+			expect(await drive(newer.id)).toMatchObject({ status: "completed" });
+			expect(stub.count("draft")).toBe(draftsBefore);
 			expect(await statusOf()).toBe("built");
+		}));
+
+	it("clearing a job cancels its active build run, even when a newer run of it exists", () =>
+		inDb(async () => {
+			await turnOn();
+			stub.control.failReview = true;
+			await setStatus("build");
+			const older = await onlyRun();
+			await drive(older.id);
+			await setStatus("built");
+			await setStatus("build");
+			const newer = (await runsOf()).at(-1);
+			if (!newer) throw new Error("No newer run");
+			await drive(newer.id);
+			// A state the procedures no longer allow (an older run active beside a newer one), set by hand: clearing
+			// the job and an outside claim still find the active run, not the newest.
+			await db.update(tables.careerRun).set({ status: "queued", error: null }).where(eq(tables.careerRun.id, older.id));
+			await db
+				.update(tables.application)
+				.set({ targetingBuildStatus: "building" })
+				.where(eq(tables.application.id, "job"));
+			await switchBuilds(false);
+			await expect(setStatus("building")).rejects.toMatchObject({ data: { reason: BUILD_RUN_ACTIVE } });
+			await setStatus(null);
+			expect(await runOf(older.id)).toMatchObject({ status: "canceled" });
+			expect(await statusOf()).toBeNull();
 		}));
 
 	it("a CSV import queues jobs like any queue, and a row that claims one is refused while on", () =>
@@ -454,13 +526,34 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			expect(await statusOf()).toBe("building");
 		}));
 
+	it("a build paused when the switch goes off still resumes and finishes, and its job follows it", () =>
+		inDb(async () => {
+			await turnOn();
+			stub.control.pauseReview = true;
+			await setStatus("build");
+			const run = await onlyRun();
+			expect(await drive(run.id)).toMatchObject({ status: "paused" });
+			await switchBuilds(false);
+			expect(await runOf(run.id)).toMatchObject({ status: "paused" });
+			expect(await statusOf()).toBe("building");
+			await expect(setStatus("building")).rejects.toMatchObject({ data: { reason: BUILD_RUN_ACTIVE } });
+			await client().runs.resume({ id: run.id, input: "Platform" });
+			expect(await drive(run.id)).toMatchObject({ status: "completed" });
+			expect(await statusOf()).toBe("built");
+		}));
+
 	it("switching built-in builds off leaves a build already running here to finish, and an outside claim of it is refused", () =>
 		inDb(async () => {
 			await turnOn();
 			await setStatus("build");
 			const run = await onlyRun();
 			await switchBuilds(false);
-			await expect(setStatus("building")).rejects.toMatchObject({ data: { reason: BUILD_RUN_ACTIVE } });
+			// Turning it off cancels nothing; an outside claim is refused until the run ends, saying how to cancel it.
+			expect(await runOf(run.id)).toMatchObject({ status: "queued" });
+			const refusal = await setStatus("building").catch((error: unknown) => error);
+			expect(refusal).toMatchObject({ data: { reason: BUILD_RUN_ACTIVE } });
+			expect((refusal as Error).message).toContain("A build is still running on this job");
+			expect((refusal as Error).message).toContain("Cancel it from the job");
 			expect(await drive(run.id)).toMatchObject({ status: "completed" });
 			expect(await statusOf()).toBe("built");
 			// From here on the switch is off: a new queue waits for the outside agent.

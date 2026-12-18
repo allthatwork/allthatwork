@@ -11,19 +11,24 @@ import { procedures } from "./procedures";
  * The procedure queuing a job for a build starts. None on this server yet: a procedure being in `procedures` by name
  * doesn't make it the resume build, so a half-built one can never be started by queuing a job.
  */
-let marked: Procedure | null = null;
+let marked: { procedure: Procedure; registry: ProcedureRegistry } | null = null;
 
-/** Marks the resume build (null clears the mark). Only the code that finishes the build calls it, and tests. */
-export function markResumeBuild(procedure: Procedure | null) {
-	marked = procedure;
+/**
+ * Marks the resume build (null clears the mark). Only the code that finishes the build calls it, and tests. The
+ * procedure must be in the registry the worker runs (`procedures` on the server), so a marked build always runs.
+ */
+export function markResumeBuild(procedure: Procedure | null, registry: ProcedureRegistry = procedures) {
+	if (procedure && registry[procedure.name] !== procedure)
+		throw new Error(`The resume build ${procedure.name} isn't among the procedures the worker runs.`);
+	marked = procedure ? { procedure, registry } : null;
 }
 
 /** The procedure marked as the resume build, or null while none is. */
-export const resumeBuild = (): Procedure | null => marked;
+export const resumeBuild = (): Procedure | null => marked?.procedure ?? null;
 
-/** The procedures runs are worked with, the marked resume build among them. */
-export const runnableProcedures = (registry: ProcedureRegistry = procedures): ProcedureRegistry =>
-	marked ? { ...registry, [marked.name]: marked } : registry;
+/** The server's procedures, with the registry the resume build was marked in. */
+export const runnableProcedures = (): ProcedureRegistry =>
+	marked ? { ...procedures, ...marked.registry } : procedures;
 
 /** What a job's build status reads while its build run is in each state. */
 export const CARD_FOR_RUN: Record<RunStatus, TargetingBuildStatus | null> = {

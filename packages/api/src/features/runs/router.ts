@@ -1,5 +1,6 @@
 import { protectedProcedure } from "../../context";
 import { runsDto } from "../../dto/runs";
+import { runnableProcedures } from "./resume-build";
 import { runsService } from "./service";
 
 /**
@@ -58,7 +59,7 @@ export const runsRouter = {
 		})
 		.input(runsDto.retry.input)
 		.output(runsDto.retry.output)
-		.handler(({ context, input }) => runsService.retryRun(context.user.id, input.id)),
+		.handler(({ context, input }) => runsService.retryRun(context.user.id, input.id, runnableProcedures())),
 	cancel: protectedProcedure
 		.route({
 			method: "POST",

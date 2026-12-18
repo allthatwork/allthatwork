@@ -26,7 +26,7 @@ const claimRefused = () =>
 
 const runActive = () =>
 	new ORPCError("CONFLICT", {
-		message: `${ASSISTANT_NAME} is building this job. Clear its build status to cancel that build first.`,
+		message: `A build is still running on this job here (${ASSISTANT_NAME} is building it). Cancel it from the job first: clear its build status.`,
 		data: { reason: BUILD_RUN_ACTIVE },
 	});
 
@@ -64,9 +64,9 @@ async function builtInBuildsOn(tx: DbOrTx, userId: string) {
 	return careerProfileDataSchema.parse(row?.data ?? {}).builtInBuilds;
 }
 
-/** The job's latest run of the resume build, any status. */
-async function latestBuildRun(tx: DbOrTx, userId: string, applicationId: string, procedure: string) {
-	const [run] = await tx
+/** The job's runs of the resume build: its active one (at most one), and its newest, any status. */
+async function buildRuns(tx: DbOrTx, userId: string, applicationId: string, procedure: string) {
+	const runs = await tx
 		.select()
 		.from(tables.careerRun)
 		.where(
@@ -76,9 +76,8 @@ async function latestBuildRun(tx: DbOrTx, userId: string, applicationId: string,
 				eq(tables.careerRun.procedure, procedure),
 			),
 		)
-		.orderBy(desc(tables.careerRun.createdAt), desc(tables.careerRun.id))
-		.limit(1);
-	return run ?? null;
+		.orderBy(desc(tables.careerRun.createdAt), desc(tables.careerRun.id));
+	return { active: runs.find((run) => isActive(run.status)) ?? null, newest: runs[0] ?? null };
 }
 
 const isActive = (status: string) => (ACTIVE_RUN_STATUSES as readonly string[]).includes(status);
@@ -111,10 +110,11 @@ export async function settleBuildStatus(
 	const { userId, applicationId, current, requested } = input;
 	const procedure = resumeBuild();
 	if (!procedure) return requested;
-	const last = await latestBuildRun(tx, userId, applicationId, procedure.name);
-	if (last && isActive(last.status)) {
+	// Cancel and claims look at the job's active run; Retry build at its newest, which alone can be retried.
+	const { active, newest } = await buildRuns(tx, userId, applicationId, procedure.name);
+	if (active) {
 		if (requested === null) {
-			await cancelRunIn(tx, userId, last.id);
+			await cancelRunIn(tx, userId, active.id);
 			return null;
 		}
 		if (requested === "build" || requested === "building") {
@@ -134,7 +134,8 @@ export async function settleBuildStatus(
 	if (!on) return requested;
 	if (current === "building") throw buildingOutside();
 	// Retry build goes on where the run failed; a job that moved on since (built, cleared) gets a new run.
-	if (last?.status === "failed" && current === "failed") await retryRunIn(tx, userId, last.id, runnableProcedures());
+	if (newest?.status === "failed" && current === "failed")
+		await retryRunIn(tx, userId, newest.id, runnableProcedures());
 	else await startRunIn(tx, { userId, procedure: procedure.name, applicationId }, runnableProcedures());
 	return "building";
 }

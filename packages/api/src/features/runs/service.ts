@@ -10,7 +10,8 @@ import { activeApplications } from "../applications/access";
 import { lockUser } from "../documents/ownership";
 import { RUNS_FOR_APPLICATION_MAX } from "./limits";
 import { currentOutputs, nextWork, toJson } from "./procedure";
-import { cardFollowsRun, isCardBuild, runnableProcedures } from "./resume-build";
+import { procedures } from "./procedures";
+import { cardFollowsRun, isCardBuild } from "./resume-build";
 
 const busy = () =>
 	new ORPCError("CONFLICT", {
@@ -56,7 +57,7 @@ async function holdingApplication<T>(work: () => Promise<T>) {
 type StartInput = { userId: string; procedure: string; applicationId?: string | null };
 
 /** `startRun` inside a transaction the caller holds, which has locked the account. */
-export async function startRunIn(tx: DbOrTx, input: StartInput, registry: ProcedureRegistry = runnableProcedures()) {
+export async function startRunIn(tx: DbOrTx, input: StartInput, registry: ProcedureRegistry = procedures) {
 	const applicationId = input.applicationId ?? null;
 	const procedure = procedureNamed(registry, input.procedure);
 	await lockUser(tx, input.userId);
@@ -92,12 +93,7 @@ export async function startRunIn(tx: DbOrTx, input: StartInput, registry: Proced
 }
 
 /** `retryRun` inside a transaction the caller holds. */
-export async function retryRunIn(
-	tx: DbOrTx,
-	userId: string,
-	runId: string,
-	registry: ProcedureRegistry = runnableProcedures(),
-) {
+export async function retryRunIn(tx: DbOrTx, userId: string, runId: string, registry: ProcedureRegistry = procedures) {
 	await lockUser(tx, userId);
 	const run = await ownedRun(tx, userId, runId);
 	if (run.status !== "failed") throw new ORPCError("CONFLICT", { message: "Only a failed run can be retried." });
@@ -136,11 +132,29 @@ export async function cancelRunIn(tx: DbOrTx, userId: string, runId: string) {
 }
 
 /**
- * A job's build run can be retried on its own only while the job still shows that it failed: once the job was cleared,
- * queued again, claimed by an outside agent or put in Trash, a retry would build it beside whoever has it now.
+ * A job's build run can be retried on its own only while it is the job's newest build run and the job still shows that
+ * it failed: an older run would build beside the newer one, and once the job was cleared, queued again, claimed by an
+ * outside agent or put in Trash, a retry would build it beside whoever has it now.
  */
 async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$inferSelect) {
 	if (!isCardBuild(run)) return;
+	const [newest] = await tx
+		.select({ id: tables.careerRun.id })
+		.from(tables.careerRun)
+		.where(
+			and(
+				eq(tables.careerRun.userId, run.userId),
+				eq(tables.careerRun.applicationId, run.applicationId),
+				eq(tables.careerRun.procedure, run.procedure),
+			),
+		)
+		.orderBy(desc(tables.careerRun.createdAt), desc(tables.careerRun.id))
+		.limit(1);
+	if (newest?.id !== run.id)
+		throw new ORPCError("CONFLICT", {
+			message: "This job has a newer build run than this one. Retry that one, or queue the job for a build.",
+			data: { reason: "run-superseded" },
+		});
 	const [card] = await tx
 		.select({ status: tables.application.targetingBuildStatus })
 		.from(tables.application)
@@ -154,7 +168,7 @@ async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$i
 
 export const runsService = {
 	/** Queues a run of the procedure, with all its steps pending. One active run per application. */
-	startRun: (input: StartInput, registry: ProcedureRegistry = runnableProcedures()) =>
+	startRun: (input: StartInput, registry: ProcedureRegistry = procedures) =>
 		holdingApplication(() => db.transaction((tx) => startRunIn(tx, input, registry))),
 
 	/** The run with its steps in order. A step's `output` is shown only while the step is done (`currentOutputs`). */
@@ -213,7 +227,7 @@ export const runsService = {
 	 * Continues a failed run at the step (or the group's steps) it failed at; finished steps stay as they are. A job's
 	 * build run is retried only while the job still reads `failed`.
 	 */
-	retryRun: (userId: string, runId: string, registry: ProcedureRegistry = runnableProcedures()) =>
+	retryRun: (userId: string, runId: string, registry: ProcedureRegistry = procedures) =>
 		holdingApplication(() =>
 			db.transaction(async (tx) => {
 				await lockUser(tx, userId);

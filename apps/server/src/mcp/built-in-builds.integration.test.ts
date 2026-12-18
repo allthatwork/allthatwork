@@ -95,7 +95,8 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 			return row;
 		});
 		// A stub marked as the resume build; it never runs here.
-		markResumeBuild({ name: "stub-build", steps: [{ key: "draft", run: async () => ({ output: null }) }] });
+		const stub = { name: "stub-build", steps: [{ key: "draft", run: async () => ({ output: null }) }] };
+		markResumeBuild(stub, { [stub.name]: stub });
 
 		const authentication = {
 			user,
