@@ -31,6 +31,9 @@ const api = vi.hoisted(() => ({
 	go: (_to: string, _params?: Record<string, string | undefined>) => {},
 	update: vi.fn(),
 	toasts: [] as { description: string; actionProps?: { children: string; onClick: () => void } }[],
+	/** A conversation the server has only from the second read of the list on (another tab just started it). */
+	later: null as Row | null,
+	reads: 0,
 }));
 
 const href = (to: string, params: Record<string, string | undefined> = {}) =>
@@ -80,7 +83,13 @@ vi.mock("@/libs/orpc/client", () => {
 							const query = options?.input?.query ?? "";
 							return {
 								queryKey: ["threads", "list", query],
-								queryFn: async () => api.threads.filter((row) => !query || matches(row, query)).map(public_),
+								queryFn: async () => {
+									if (!query && api.later && api.reads++ > 0) {
+										api.threads.push(api.later);
+										api.later = null;
+									}
+									return api.threads.filter((row) => !query || matches(row, query)).map(public_);
+								},
 							};
 						},
 					},
@@ -223,6 +232,8 @@ beforeEach(() => {
 	api.navigations = [];
 	api.toasts = [];
 	api.update.mockClear();
+	api.later = null;
+	api.reads = 0;
 	localStorage.clear();
 	api.threads = [
 		row("call", "Should I take the recruiter call?", "2026-12-17T19:28:00Z", { text: "the rotation has five people" }),
@@ -384,6 +395,13 @@ describe("the conversation the page opens on", () => {
 		localStorage.setItem("dorel-last:account-1", "deleted-since");
 		show();
 		await waitFor(() => expect(marked()).toEqual(["Should I take the recruiter call?"]));
+	});
+
+	it("reads the list again before calling a conversation gone: one started in another tab stays open", async () => {
+		api.later = row("fresh", "Started in another tab", "2026-12-17T19:29:00Z");
+		show("fresh");
+		await waitFor(() => expect(marked()).toEqual(["Started in another tab"]));
+		expect(api.navigations).not.toContainEqual({ to: "/dashboard/dorel/{-$conversationId}", params: {} });
 	});
 
 	it("leaves an address whose conversation was deleted for the page's own, and sends a resume's to its editor", async () => {

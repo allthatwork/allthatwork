@@ -22,7 +22,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { buildConversationTitle } from "@reactive-resume/utils/string";
-import { isLive } from "./conversations";
+import { isLive, yesterdayKey } from "./conversations";
 import { DorelWelcome } from "./starters";
 import { SetUpAi as SetUpAiFor } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
@@ -100,7 +100,7 @@ function useStartedAt() {
 	return (value: Date) => {
 		const at = time(value);
 		if (dayKey(value) === dayKey(now)) return t`today at ${at}`;
-		if (dayKey(value) === dayKey(new Date(now.getTime() - 86_400_000))) return t`yesterday at ${at}`;
+		if (dayKey(value) === yesterdayKey(now, dayKey)) return t`yesterday at ${at}`;
 		const sameYear = format(value, { year: "numeric" }) === format(now, { year: "numeric" });
 		const day = format(value, { month: "long", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) });
 		return t`on ${day} at ${at}`;

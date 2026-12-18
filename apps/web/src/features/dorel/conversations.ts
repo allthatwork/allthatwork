@@ -26,6 +26,16 @@ export function groupByDay<T extends Dated>(threads: readonly T[], dayOf: (date:
 	return days;
 }
 
+/**
+ * The key of the day before `now`'s, from a day key in the account's zone. A day of 23 or 25 hours (a clock change) is
+ * why it isn't simply 24 hours back: after a 23-hour day, 24 hours back is two days ago.
+ */
+export function yesterdayKey(now: Date, dayKey: (date: Date) => string) {
+	const today = dayKey(now);
+	const back = (hours: number) => dayKey(new Date(now.getTime() - hours * 3_600_000));
+	return back(23) !== today ? back(23) : back(24);
+}
+
 // ---- The conversation you were last in, per account, in this browser ----
 
 const lastKey = (userId: string) => `dorel-last:${userId}`;

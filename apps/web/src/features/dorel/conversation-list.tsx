@@ -25,7 +25,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@reactive-resume/u
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
-import { groupByDay, isLive } from "./conversations";
+import { groupByDay, isLive, yesterdayKey } from "./conversations";
 import { List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { titleFor } from "@/features/career/coach-thread";
@@ -49,9 +49,6 @@ type ConversationListProps = {
 	actions: ConversationActions;
 	/** Above the rows: the Set up AI line when there is no usable connection. */
 	notice?: ReactNode;
-	/** The panel draws New chat as a quiet button; the page as its one accent action. */
-	newVariant?: "primary" | "secondary";
-	className?: string;
 };
 
 /**
@@ -67,8 +64,6 @@ export function ConversationList({
 	rowLink,
 	actions,
 	notice,
-	newVariant = "primary",
-	className,
 }: ConversationListProps) {
 	const [search, setSearch] = useState("");
 	const [query] = useDebounceValue(search.trim(), SEARCH_PAUSE);
@@ -96,10 +91,7 @@ export function ConversationList({
 	);
 
 	return (
-		<nav
-			aria-label={earlier ? t`Earlier conversations` : t`Conversations`}
-			className={cn("grid content-start", className)}
-		>
+		<nav aria-label={earlier ? t`Earlier conversations` : t`Conversations`} className="grid content-start">
 			<div className="flex gap-2 lg:px-3 lg:pt-3">
 				<InputGroup className="h-9 min-w-0 flex-1 border-line bg-surface shadow-none">
 					<InputGroupAddon>
@@ -114,12 +106,12 @@ export function ConversationList({
 						onChange={(event) => setSearch(event.target.value)}
 					/>
 				</InputGroup>
-				<Button variant={newVariant} onClick={onNew}>
+				<Button onClick={onNew}>
 					<Icon name="plus" />
 					<Trans>New chat</Trans>
 				</Button>
 			</div>
-			{notice && <div className="pt-3 lg:px-3">{notice}</div>}
+			{notice}
 			{earlier && (
 				<div className="flex items-center gap-1 pt-3 lg:px-2">
 					<Button variant="ghost" size="sm" onClick={() => onEarlierChange(false)}>
@@ -182,7 +174,7 @@ function useDayHeadings(threads: readonly Conversation[]) {
 	const now = useNow();
 	const dayKey = (value: Date) => format(value, { year: "numeric", month: "2-digit", day: "2-digit" });
 	const today = dayKey(now);
-	const yesterday = dayKey(new Date(now.getTime() - 86_400_000));
+	const yesterday = yesterdayKey(now, dayKey);
 	const year = format(now, { year: "numeric" });
 	const label = (value: Date) => {
 		const key = dayKey(value);
@@ -208,7 +200,7 @@ const KIND_ICON: Record<Conversation["scope"], IconName> = {
 };
 
 /** The quiet line under a row's title: what it is and how far it got. */
-export function useConversationNote() {
+function useConversationNote() {
 	const applications = useQuery(applicationsListQueryOptions());
 	return (thread: Conversation) => {
 		if (thread.scope === "career")

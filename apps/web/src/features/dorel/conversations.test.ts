@@ -1,6 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { groupByDay, openingConversation, readLastConversation, writeLastConversation } from "./conversations";
+import {
+	groupByDay,
+	openingConversation,
+	readLastConversation,
+	writeLastConversation,
+	yesterdayKey,
+} from "./conversations";
 
 type Row = { id: string; lastMessageAt: Date; archivedAt: Date | null; scope: "career" | "application" | "document" };
 const row = (id: string, at: string, extra: Partial<Row> = {}): Row => ({
@@ -39,6 +45,23 @@ describe("groupByDay", () => {
 
 	it("gives no headings for no rows", () => {
 		expect(groupByDay([], dayIn("UTC"))).toEqual([]);
+	});
+});
+
+describe("yesterdayKey", () => {
+	const la = dayIn("America/Los_Angeles");
+	it("is the day before, on an ordinary day", () => {
+		expect(yesterdayKey(new Date("2026-12-17T19:30:00Z"), la)).toBe("12/16/2026");
+	});
+	it("is the day before just after a 23-hour day, where 24 hours back is two days ago", () => {
+		// 00:30 on March 15, 2027 in Los Angeles; March 14 had 23 hours.
+		const now = new Date("2027-03-15T07:30:00Z");
+		expect(la(new Date(now.getTime() - 86_400_000))).toBe("03/13/2027");
+		expect(yesterdayKey(now, la)).toBe("03/14/2027");
+	});
+	it("is the day before just after a 25-hour day", () => {
+		// 00:30 on November 8, 2027 in Los Angeles; November 7 had 25 hours.
+		expect(yesterdayKey(new Date("2027-11-08T08:30:00Z"), la)).toBe("11/07/2027");
 	});
 });
 

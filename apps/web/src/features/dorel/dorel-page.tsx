@@ -59,8 +59,25 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	const summary = shownId ? all.find((thread) => thread.id === shownId) : undefined;
 
 	// A conversation that opens elsewhere goes there; one deleted or never there opens the page again.
+	// The list may be older than the address (a search result, ⌘K, another tab's new chat): read it again once before
+	// calling a conversation gone.
+	const found = requested !== null && all.some((thread) => thread.id === requested);
+	const [checked, setChecked] = useState<string | null>(null);
+	const [reread, setReread] = useState<string | null>(null);
 	const loaded = threads.isSuccess && !threads.isFetching;
-	const missing = requested !== null && loaded && !all.some((thread) => thread.id === requested);
+	if (requested !== null && loaded && !found && checked !== requested) setChecked(requested);
+	const missing = requested !== null && loaded && !found && reread === requested;
+	const { refetch } = threads;
+	useEffect(() => {
+		if (checked === null) return;
+		let current = true;
+		void refetch().then(() => {
+			if (current) setReread(checked);
+		});
+		return () => {
+			current = false;
+		};
+	}, [checked, refetch]);
 	const elsewhere = summary !== undefined && !opensHere(summary);
 	// On a wide screen the address names what opened, so archiving it leaves it open, read-only, and a reload keeps it.
 	const settle = wide && conversationId === undefined && !isNew && threads.isSuccess;
@@ -100,6 +117,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 
 	const setUpAi = (
 		<SetUpAi
+			className="mt-3 lg:mx-3"
 			needs={<Trans>{ASSISTANT_NAME} needs AI.</Trans>}
 			works={<Trans>Today, Knowledge, offers and schedules work without it.</Trans>}
 		/>
