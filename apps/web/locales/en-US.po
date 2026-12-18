@@ -179,8 +179,8 @@ msgstr "{0, plural, =1 {Fit to one page} other {Fit to # pages}}"
 
 #. placeholder {0}: reviewers.length
 #: src/features/settings/ai/resume-builds.tsx
-msgid "{0, plural, =1 {One review. Dorel never runs two reviews on the same model, so two models give one.} =2 {Two reviews. Dorel never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
-msgstr "{0, plural, =1 {One review. Dorel never runs two reviews on the same model, so two models give one.} =2 {Two reviews. Dorel never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
+msgid "{0, plural, =1 {One review. {ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.} =2 {Two reviews. {ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
+msgstr "{0, plural, =1 {One review. {ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.} =2 {Two reviews. {ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
 
 #. placeholder {0}: documents.length
 #: src/features/documents/document-actions.tsx
@@ -1455,6 +1455,18 @@ msgstr "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to s
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr "{ASSISTANT_NAME} needs AI."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks"
+msgstr "{ASSISTANT_NAME} picks"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks them from your connections."
+msgstr "{ASSISTANT_NAME} picks them from your connections."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
+msgstr "{ASSISTANT_NAME} picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
 
 #: src/features/career/knowledge/facts.tsx
 msgid "{ASSISTANT_NAME} proposes each fact in the chat. Nothing is saved until you agree."
@@ -3164,8 +3176,8 @@ msgid "Add a connection on a fourth model to get a third review."
 msgstr "Add a connection on a fourth model to get a third review."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Add a connection on another model and Dorel uses it for an independent review."
-msgstr "Add a connection on another model and Dorel uses it for an independent review."
+msgid "Add a connection on another model and {ASSISTANT_NAME} uses it for an independent review."
+msgstr "Add a connection on another model and {ASSISTANT_NAME} uses it for an independent review."
 
 #: src/features/career/workspace/overview.tsx
 msgid "Add a contact"
@@ -8957,18 +8969,6 @@ msgstr "Done"
 #: src/features/career/today.tsx
 msgid "Done · {0}"
 msgstr "Done · {0}"
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks"
-msgstr "Dorel picks"
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks them from your connections."
-msgstr "Dorel picks them from your connections."
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
-msgstr "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/practise.tsx
@@ -15925,8 +15925,8 @@ msgid "Nothing to review"
 msgstr "Nothing to review"
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Nothing to set up. When you add a connection, Dorel picks the writer and the reviewers from it and says here what it picked."
-msgstr "Nothing to set up. When you add a connection, Dorel picks the writer and the reviewers from it and says here what it picked."
+msgid "Nothing to set up. When you add a connection, {ASSISTANT_NAME} picks the writer and the reviewers from it and says here what it picked."
+msgstr "Nothing to set up. When you add a connection, {ASSISTANT_NAME} picks the writer and the reviewers from it and says here what it picked."
 
 #: src/features/ats-checker/checker.tsx
 #: src/features/ats-checker/report/report-view.tsx
@@ -26875,8 +26875,8 @@ msgid "You choose what it reads, then edit the list. Nothing is searched or sche
 msgstr "You choose what it reads, then edit the list. Nothing is searched or scheduled."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "You choose. It starts from what Dorel picked, and each change saves at once."
-msgstr "You choose. It starts from what Dorel picked, and each change saves at once."
+msgid "You choose. It starts from what {ASSISTANT_NAME} picked, and each change saves at once."
+msgstr "You choose. It starts from what {ASSISTANT_NAME} picked, and each change saves at once."
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "You don't have a resume to copy yet. Import or create a resume first, then return to copy it for this job."

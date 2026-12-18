@@ -11,6 +11,7 @@ import { Badge } from "@reactive-resume/ui/components/badge";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { useHasUsableAiProvider } from "../integrations/hooks/use-has-usable-ai-provider";
 import { SettingsRow, SettingsSection, subRowClassName } from "../section";
@@ -59,8 +60,8 @@ export function ResumeBuildsSection() {
 					title={<Trans>Writer and reviewers</Trans>}
 					description={
 						<Trans>
-							Nothing to set up. When you add a connection, Dorel picks the writer and the reviewers from it and says
-							here what it picked.
+							Nothing to set up. When you add a connection, {ASSISTANT_NAME} picks the writer and the reviewers from it
+							and says here what it picked.
 						</Trans>
 					}
 				/>
@@ -74,7 +75,7 @@ type BuildsProps = {
 	choice: BuildModels;
 	lineup: BuildLineup;
 	set: (next: BuildModels) => void;
-	/** What Dorel picks, which Choose myself starts from. */
+	/** The automatic lineup, which Choose myself starts from. */
 	auto: () => BuildLineup;
 };
 
@@ -85,10 +86,10 @@ function Builds({ connections, choice, lineup, set, auto }: BuildsProps) {
 	const descriptions: Record<Mode, string> = {
 		auto:
 			connections.length > 1
-				? t`Dorel picks them from your connections.`
+				? t`${ASSISTANT_NAME} picks them from your connections.`
 				: t`You have one connection, so there is nothing to choose.`,
 		one: t`One model writes and reviews. Each change saves at once.`,
-		manual: t`You choose. It starts from what Dorel picked, and each change saves at once.`,
+		manual: t`You choose. It starts from what ${ASSISTANT_NAME} picked, and each change saves at once.`,
 	};
 	const choose = (mode: Mode) => {
 		if (mode !== "manual" || choice.reviewers?.length) return set({ ...choice, mode });
@@ -117,7 +118,7 @@ function Builds({ connections, choice, lineup, set, auto }: BuildsProps) {
 						onValueChange={(mode) => choose(mode as Mode)}
 					>
 						<SegmentedControlItem value="auto">
-							<Trans>Dorel picks</Trans>
+							<Trans>{ASSISTANT_NAME} picks</Trans>
 						</SegmentedControlItem>
 						<SegmentedControlItem value="one">
 							<Trans>One model</Trans>
@@ -261,7 +262,7 @@ function FallbackLine({ lineup }: LineupProps) {
 	);
 }
 
-/** Dorel picks: what it picked and why, in sentences. */
+/** The automatic mode: what was picked and why, in sentences. */
 function Picked({ lineup }: LineupProps) {
 	const writer = name(lineup.writer);
 	const reviewers = lineup.reviewers.map((reviewer) => reviewer.connection);
@@ -303,22 +304,22 @@ function Picked({ lineup }: LineupProps) {
 	const verdict = !lineup.independent
 		? ownLook()
 		: plural(reviewers.length, {
-				1: "One review. Dorel never runs two reviews on the same model, so two models give one.",
-				2: "Two reviews. Dorel never runs two reviews on the same model, so three models give two.",
+				1: `One review. ${ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.`,
+				2: `Two reviews. ${ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.`,
 				3: "Three reviews. No reviewer shares a model with the writer or with another reviewer.",
 				other: "# reviews. No reviewer shares a model with the writer or with another reviewer.",
 			});
 	const models = countWord(lineup.models);
 	const most = countWord(AUTO_REVIEWERS_MAX);
 	const more = !lineup.independent
-		? t`Add a connection on another model and Dorel uses it for an independent review.`
+		? t`Add a connection on another model and ${ASSISTANT_NAME} uses it for an independent review.`
 		: reviewers.length === 1
 			? t`Each model you add gives one more review, up to ${most}.`
 			: reviewers.length === 2
 				? t`Add a connection on a fourth model to get a third review.`
 				: each
 					? null
-					: t`Dorel picks up to ${most} reviewers. You have ${models} models, so it uses ${most}, and you can add more under Choose myself.`;
+					: t`${ASSISTANT_NAME} picks up to ${most} reviewers. You have ${models} models, so it uses ${most}, and you can add more under Choose myself.`;
 	return (
 		<div className="pt-0.5 pb-1.5">
 			<p className="text-[15px]/6 text-ink-2">{say}</p>
@@ -641,7 +642,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 			<p className={cn(subRowClassName, "min-h-0 pt-1.5 pb-1 text-[13px]/[18px] text-ink-3")}>
 				<Trans>Each reviewer adds one request per review round, so a long list costs more.</Trans>
 			</p>
-			{/* With no saved reviewer left, Dorel's lineup is the one used, so that is what the group says. */}
+			{/* With no saved reviewer left, the automatic lineup is the one used, so that is what the group says. */}
 			{lineup.mode === "manual" ? (
 				<div className="pt-0.5 pb-1.5">
 					<Verdict independent={lineup.independent}>{verdict}</Verdict>

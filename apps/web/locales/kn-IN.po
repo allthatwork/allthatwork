@@ -179,7 +179,7 @@ msgstr "{0, plural, =1 {ಒಂದು ಪುಟಕ್ಕೆ ಹೊಂದಿಸಿ
 
 #. placeholder {0}: reviewers.length
 #: src/features/settings/ai/resume-builds.tsx
-msgid "{0, plural, =1 {One review. Dorel never runs two reviews on the same model, so two models give one.} =2 {Two reviews. Dorel never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
+msgid "{0, plural, =1 {One review. {ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.} =2 {Two reviews. {ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
 msgstr ""
 
 #. placeholder {0}: documents.length
@@ -1454,6 +1454,18 @@ msgstr ""
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks them from your connections."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -3164,7 +3176,7 @@ msgid "Add a connection on a fourth model to get a third review."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Add a connection on another model and Dorel uses it for an independent review."
+msgid "Add a connection on another model and {ASSISTANT_NAME} uses it for an independent review."
 msgstr ""
 
 #: src/features/career/workspace/overview.tsx
@@ -8957,18 +8969,6 @@ msgstr "ಮುಗಿದಿದೆ"
 #: src/features/career/today.tsx
 msgid "Done · {0}"
 msgstr "ಮುಗಿದಿದೆ · {0}"
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks"
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks them from your connections."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
-msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/practise.tsx
@@ -15925,7 +15925,7 @@ msgid "Nothing to review"
 msgstr "ಪರಿಶೀಲಿಸಲು ಏನೂ ಇಲ್ಲ"
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Nothing to set up. When you add a connection, Dorel picks the writer and the reviewers from it and says here what it picked."
+msgid "Nothing to set up. When you add a connection, {ASSISTANT_NAME} picks the writer and the reviewers from it and says here what it picked."
 msgstr ""
 
 #: src/features/ats-checker/checker.tsx
@@ -26875,7 +26875,7 @@ msgid "You choose what it reads, then edit the list. Nothing is searched or sche
 msgstr "ಇದು ಏನನ್ನು ಓದುತ್ತದೆ ಎಂದು ನೀವು ಆರಿಸಿ, ನಂತರ ಪಟ್ಟಿ ಸಂಪಾದಿಸಿ. ಏನನ್ನೂ ಹುಡುಕಲಾಗುವುದಿಲ್ಲ ಅಥವಾ ನಿಗದಿಪಡಿಸಲಾಗುವುದಿಲ್ಲ."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "You choose. It starts from what Dorel picked, and each change saves at once."
+msgid "You choose. It starts from what {ASSISTANT_NAME} picked, and each change saves at once."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
