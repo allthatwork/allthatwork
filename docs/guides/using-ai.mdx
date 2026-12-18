@@ -270,6 +270,17 @@ Resume rules come with your data when you [export it](/guides/exporting-your-dat
 
 **Settings → AI → Resume builds**, right under **Connections**, says which connections write a resume package and which review it. Only connections that are on and tested count, the server's own AI included. Nothing reads this setting yet: it is used once Dorel builds resume packages. Today's AI features keep using your default connection.
 
+### Who builds the jobs you queue
+
+The first row of the group, **Dorel builds the jobs you queue**, decides who builds a job you queue for a build. It is off for every account until you turn it on.
+
+- **Off**: a queued job waits for an outside agent connected through the [MCP server](/guides/using-the-mcp-server), as before. The agent claims it by setting its build status to building, and Dorel starts nothing.
+- **On**: queuing a job starts its build here, and the job reads **Building**. When the build finishes it reads **Built**; when it fails it reads **Failed**, and **Retry build** goes on at the step that failed instead of starting over. **Rebuild** on a built job starts a new build, and **Cancel** stops the build and leaves the job not queued. Moving a job that is being built to Trash stops its build too, and restoring it brings it back not queued. An outside agent that tries to claim a job is refused, with a message that says built-in builds are on and how to turn them off.
+
+The switch is greyed and off until you add a connection, and it says so. It is also greyed, with the line "Built-in builds aren't available on this server yet.", until your server has a complete resume build. Turning it off doesn't stop a build already running: that one finishes, and a job queued after that waits for an outside agent. The choice is part of your career preferences, so **Export everything** and import carry it.
+
+### Writer and reviewers
+
 **Writer and reviewers** has three choices, and each change saves at once:
 
 - **Dorel picks** (the default): your default connection writes, your other connections stand by in list order when it is at its limit, and each other model reviews the draft blind once, up to three reviewers. Dorel never runs two reviews on the same model. One model gives one review of its own draft, two models one review, three models two, and four or more three. When a fallback writes, its own review is left out of that run and the others still review; with two models, the build waits for the first model to come back and review, unless the fallback that wrote, or one after it in the order, runs that first model: it then reviews in its place, labelled not independent when it also wrote the draft. The group says in plain sentences what it picked and why.

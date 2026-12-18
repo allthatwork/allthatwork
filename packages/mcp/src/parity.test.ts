@@ -29,6 +29,7 @@ const calls = {
 		saveResumeRules: vi.fn(),
 	},
 	directory: { companies: vi.fn() },
+	runs: { get: vi.fn(), forApplication: vi.fn(), resume: vi.fn(), retry: vi.fn(), cancel: vi.fn() },
 	auth: { deleteAccount: vi.fn(), exportData: vi.fn() },
 	resume: { listVersions: vi.fn(), getById: vi.fn() },
 	rest: { fileUpload: vi.fn(), documentExports: { resume: vi.fn() } },
@@ -183,6 +184,34 @@ it("exposes the account's resume rules: reading is read-only, saving replaces th
 	const result = await client.callTool({ name: "api_career_save_resume_rules", arguments: rules });
 	expect(result.isError).not.toBe(true);
 	expect(calls.career.saveResumeRules).toHaveBeenCalledWith(expect.objectContaining({ lastPageFill: 0.9 }));
+});
+
+it("exposes the runs an outside agent needs: read a run, resume, retry and cancel", async () => {
+	const tools = (await client.listTools()).tools;
+	const annotations = (name: string) => tools.find((tool) => tool.name === name)?.annotations;
+	expect(annotations("api_runs_get")).toMatchObject({ readOnlyHint: true, idempotentHint: true });
+	expect(annotations("api_runs_for_application")).toMatchObject({ readOnlyHint: true, idempotentHint: true });
+	expect(annotations("api_runs_resume")).toMatchObject({
+		readOnlyHint: false,
+		destructiveHint: false,
+		openWorldHint: true,
+	});
+	expect(annotations("api_runs_retry")).toMatchObject({
+		readOnlyHint: false,
+		destructiveHint: true,
+		openWorldHint: true,
+	});
+	expect(annotations("api_runs_cancel")).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+	for (const [name, call, args] of [
+		["api_runs_resume", calls.runs.resume, { id: "run-1", input: "Platform" }],
+		["api_runs_retry", calls.runs.retry, { id: "run-1" }],
+		["api_runs_cancel", calls.runs.cancel, { id: "run-1" }],
+	] as const) {
+		call.mockResolvedValueOnce(undefined);
+		const result = await client.callTool({ name, arguments: args });
+		expect(result.isError, name).not.toBe(true);
+		expect(call).toHaveBeenCalledWith(expect.objectContaining(args));
+	}
 });
 
 it("hands account deletion to browser settings without invoking the API", async () => {

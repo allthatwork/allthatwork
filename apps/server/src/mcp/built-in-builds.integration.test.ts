@@ -1,0 +1,130 @@
+import type { RequestAuthentication } from "@reactive-resume/api/context";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { createRouterClient } from "@orpc/server";
+import { eq } from "drizzle-orm";
+import { Pool } from "pg";
+import { markResumeBuild } from "@reactive-resume/api/features/runs/resume-build";
+import { db, withDatabasePool } from "@reactive-resume/db/client";
+import * as tables from "@reactive-resume/db/schema";
+import { MCP_ROUTER, MCP_TOOL_NAME, registerParityTools, registerTools } from "@reactive-resume/mcp";
+import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+
+const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
+
+// An outside agent connected through the MCP server, against a real database: the same refusal the API gives.
+describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
+	let admin: Pool;
+	let pool: Pool;
+	let client: Client;
+	let server: McpServer;
+	const schemaName = `atw_mcp_builds_${randomUUID().replaceAll("-", "")}`;
+	const inDb = <T>(work: () => Promise<T>) => withDatabasePool(pool, work);
+	const call = (name: string, args: Record<string, unknown>) =>
+		inDb(async () => {
+			const result = await client.callTool({ name, arguments: args });
+			const content = result.content as { type: string; text: string }[];
+			return { isError: result.isError === true, text: content.map((part) => part.text).join("\n") };
+		});
+	const statusOf = () =>
+		inDb(async () => {
+			const [row] = await db
+				.select({ status: tables.application.targetingBuildStatus })
+				.from(tables.application)
+				.where(eq(tables.application.id, "job"));
+			return row?.status ?? null;
+		});
+	const switchBuilds = (on: boolean) =>
+		inDb(() =>
+			db
+				.update(tables.careerProfile)
+				.set({ data: careerProfileDataSchema.parse({ builtInBuilds: on }) })
+				.where(eq(tables.careerProfile.userId, "alice")),
+		);
+
+	beforeAll(async () => {
+		admin = new Pool({ connectionString: databaseUrl });
+		await admin.query(`CREATE SCHEMA ${schemaName}`);
+		pool = new Pool({
+			connectionString: databaseUrl,
+			options: `-c search_path=${schemaName} -c statement_timeout=10000`,
+		});
+		const migrations = new URL("../../../../migrations/", import.meta.url);
+		const directories = (await readdir(migrations, { withFileTypes: true }))
+			.filter((entry) => entry.isDirectory() && /^\d+_/.test(entry.name))
+			.map((entry) => entry.name)
+			.sort();
+		for (const directory of directories) {
+			const file = new URL(`${directory}/migration.sql`, migrations);
+			if (existsSync(file)) await pool.query((await readFile(file, "utf8")).replaceAll('"public".', ""));
+		}
+		const user = await inDb(async () => {
+			const [row] = await db
+				.insert(tables.user)
+				.values({
+					id: "alice",
+					name: "Alice Example",
+					email: "alice@example.test",
+					username: `${schemaName}-alice`,
+					displayUsername: `${schemaName}-alice`,
+				})
+				.returning();
+			if (!row) throw new Error("No user");
+			await db.insert(tables.application).values({ id: "job", userId: "alice", company: "Fictional", role: "SRE" });
+			await db.insert(tables.careerProfile).values({ userId: "alice", data: careerProfileDataSchema.parse({}) });
+			return row;
+		});
+		// A stub marked as the resume build; it never runs here.
+		markResumeBuild({ name: "stub-build", steps: [{ key: "draft", run: async () => ({ output: null }) }] });
+
+		const authentication = {
+			user,
+			method: "apiKey",
+			permissions: ["read", "write", "delete"],
+		} satisfies RequestAuthentication;
+		const context = { locale: "en-US" as const, reqHeaders: new Headers(), resHeaders: new Headers(), authentication };
+		const api = createRouterClient(MCP_ROUTER, { context });
+		server = new McpServer({ name: "builds-test", version: "1.0.0" });
+		registerTools(server, api, new Headers(), authentication);
+		registerParityTools(server, api, new Headers(), { ...context, trustedClient: "127.0.0.1" });
+		client = new Client({ name: "builds-client", version: "1.0.0" });
+		const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+		await server.connect(serverTransport);
+		await client.connect(clientTransport);
+	}, 60_000);
+
+	afterAll(async () => {
+		markResumeBuild(null);
+		await client?.close();
+		await server?.close();
+		await pool?.end();
+		await admin?.query(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`);
+		await admin?.end();
+	});
+
+	it("refuses update_application setting building while built-in builds are on, saying why, and accepts it while off", async () => {
+		await switchBuilds(true);
+		const refused = await call(MCP_TOOL_NAME.updateApplication, { id: "job", targetingBuildStatus: "building" });
+		expect(refused.isError).toBe(true);
+		expect(refused.text).toContain("Built-in builds are on for this account");
+		expect(refused.text).toContain("builtInBuilds set to false");
+		expect(await statusOf()).toBeNull();
+
+		await switchBuilds(false);
+		const accepted = await call(MCP_TOOL_NAME.updateApplication, { id: "job", targetingBuildStatus: "building" });
+		expect(accepted.isError).toBe(false);
+		expect(await statusOf()).toBe("building");
+	});
+
+	it("lists a job's runs through the runs tools and refuses another account's run", async () => {
+		const listed = await call("api_runs_for_application", { applicationId: "job" });
+		expect(listed).toMatchObject({ isError: false });
+		const missing = await call("api_runs_get", { id: "no-such-run" });
+		expect(missing.isError).toBe(true);
+	});
+});

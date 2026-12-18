@@ -121,6 +121,11 @@ export const careerProfileUpdateSchema = z
 		 */
 		searchRegions: searchRegionsSchema,
 		buildModels: buildModelsSchema,
+		/**
+		 * Built-in builds (Settings → AI → Resume builds): on, queuing a job for a build starts it here and an outside
+		 * agent can't claim it; off, a queued job waits for an outside agent as before. Off until the user turns it on.
+		 */
+		builtInBuilds: z.boolean(),
 	})
 	.partial();
 export type CareerProfileUpdate = z.infer<typeof careerProfileUpdateSchema>;
@@ -137,11 +142,16 @@ export const careerProfileDataSchema = careerProfileUpdateSchema.extend({
 	noticeWeeks: careerProfileUpdateSchema.shape.noticeWeeks.default(null),
 	memoryMode: careerProfileUpdateSchema.shape.memoryMode.default("ask"),
 	buildModels: careerProfileUpdateSchema.shape.buildModels.default({ mode: "auto" }),
+	builtInBuilds: careerProfileUpdateSchema.shape.builtInBuilds.default(false),
 });
 export type CareerProfileData = z.infer<typeof careerProfileDataSchema>;
 
-/** The preferences the AI reads: which models build resumes is a setting for the runner, not about the person. */
-export const preferencesForAi = <T extends CareerProfileData>({ buildModels: _, ...preferences }: T) => preferences;
+/** The preferences the AI reads: who builds resumes and with which models are settings for the runner, not about the person. */
+export const preferencesForAi = <T extends CareerProfileData>({
+	buildModels: _models,
+	builtInBuilds: _builds,
+	...preferences
+}: T) => preferences;
 
 /**
  * How much Knowledge each AI request may carry and how long it may run (Settings → AI & developer → AI limits). The

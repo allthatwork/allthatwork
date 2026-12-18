@@ -1420,6 +1420,10 @@ msgstr "{ask}. Page {page} runs over by about {lines} lines."
 msgid "{ASSISTANT_NAME} · {proposed} proposed"
 msgstr "{ASSISTANT_NAME} · {proposed} proposed"
 
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "{ASSISTANT_NAME} builds the jobs you queue"
+msgstr "{ASSISTANT_NAME} builds the jobs you queue"
+
 #: src/features/assistant/conversation.tsx
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
@@ -5238,6 +5242,10 @@ msgstr "Built a shared design system used by six product teams."
 #: src/features/homepage/prepare.tsx
 msgid "Built from the posting, Sam’s message and your two strongest stories."
 msgstr "Built from the posting, Sam’s message and your two strongest stories."
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Built-in builds aren't available on this server yet."
+msgstr "Built-in builds aren't available on this server yet."
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Built-in reader"
@@ -16026,6 +16034,14 @@ msgstr "Off makes the link read-only."
 msgid "Off: {ASSISTANT_NAME} won’t see it or claim it."
 msgstr "Off: {ASSISTANT_NAME} won’t see it or claim it."
 
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Off. {ASSISTANT_NAME} needs a connection first. Until then a job queued for a build waits for an outside agent connected through the MCP server."
+msgstr "Off. {ASSISTANT_NAME} needs a connection first. Until then a job queued for a build waits for an outside agent connected through the MCP server."
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Off. A job queued for a build waits for an outside agent connected through the MCP server. {ASSISTANT_NAME} starts nothing."
+msgstr "Off. A job queued for a build waits for an outside agent connected through the MCP server. {ASSISTANT_NAME} starts nothing."
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Off. Edit this letter’s details below. Turning this on replaces them with the resume’s current details."
 msgstr "Off. Edit this letter’s details below. Turning this on replaces them with the resume’s current details."
@@ -16165,6 +16181,10 @@ msgstr "On this device, or with AI for columns and tables. A scanned PDF has no 
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "On this resume, without AI"
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
+msgstr "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
 
 #: src/features/homepage/remember.tsx
 msgid "Onboarding story"

@@ -27,7 +27,8 @@
 		"./pagination": "./src/pagination.ts",
 		"./features/mcp/transport": "./src/features/mcp/transport.ts",
 		"./features/career/jobs": "./src/features/career/jobs.ts",
-		"./features/runs/worker": "./src/features/runs/worker.ts"
+		"./features/runs/worker": "./src/features/runs/worker.ts",
+		"./features/runs/resume-build": "./src/features/runs/resume-build.ts"
 	},
 	"scripts": {
 		"typecheck": "tsrs --noEmit",

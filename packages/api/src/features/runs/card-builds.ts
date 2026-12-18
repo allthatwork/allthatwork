@@ -1,0 +1,149 @@
+import type { DbOrTx } from "@reactive-resume/db/client";
+import type { TargetingBuildStatus } from "@reactive-resume/schema/applications/data";
+import { ORPCError } from "@orpc/client";
+import { and, desc, eq, inArray, ne } from "drizzle-orm";
+import * as tables from "@reactive-resume/db/schema";
+import { env } from "@reactive-resume/env/server";
+import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
+import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { serverProviderId } from "../ai-providers/identity";
+import { resumeBuild } from "./resume-build";
+import { cancelRunIn, retryRunIn, startRunIn } from "./service";
+
+/** The refusal an outside agent gets when it claims a job this account builds itself. */
+export const BUILT_IN_BUILDS_ON = "built-in-builds-on";
+/** The refusal when a job already has a build run here. */
+export const BUILD_RUN_ACTIVE = "build-run-active";
+
+const claimRefused = () =>
+	new ORPCError("CONFLICT", {
+		message: `Built-in builds are on for this account, so ${APP_NAME} builds the jobs queued here and an outside agent can't claim one. To build with your own agent, turn off "${ASSISTANT_NAME} builds the jobs you queue" in Settings → AI → Resume builds, or save the career profile with builtInBuilds set to false.`,
+		data: { reason: BUILT_IN_BUILDS_ON },
+	});
+
+const runActive = () =>
+	new ORPCError("CONFLICT", {
+		message: `${ASSISTANT_NAME} is building this job. Clear its build status to cancel that build first.`,
+		data: { reason: BUILD_RUN_ACTIVE },
+	});
+
+/** A connection the account's AI features can use now: the server's own, or a tested one that is switched on. */
+export async function hasUsableConnection(tx: DbOrTx, userId: string) {
+	if (env.AI_PROVIDER && env.AI_MODEL) return true;
+	const [usable] = await tx
+		.select({ id: tables.aiProvider.id })
+		.from(tables.aiProvider)
+		.where(
+			and(
+				eq(tables.aiProvider.userId, userId),
+				eq(tables.aiProvider.enabled, true),
+				eq(tables.aiProvider.testStatus, "success"),
+				ne(tables.aiProvider.id, serverProviderId(userId)),
+			),
+		)
+		.limit(1);
+	return Boolean(usable);
+}
+
+/** Whether the account has built-in builds switched on, read in the caller's transaction. */
+async function builtInBuildsOn(tx: DbOrTx, userId: string) {
+	const [row] = await tx
+		.select({ data: tables.careerProfile.data })
+		.from(tables.careerProfile)
+		.where(eq(tables.careerProfile.userId, userId));
+	return careerProfileDataSchema.parse(row?.data ?? {}).builtInBuilds;
+}
+
+/** The job's latest run of the resume build, any status. */
+async function latestBuildRun(tx: DbOrTx, userId: string, applicationId: string, procedure: string) {
+	const [run] = await tx
+		.select()
+		.from(tables.careerRun)
+		.where(
+			and(
+				eq(tables.careerRun.userId, userId),
+				eq(tables.careerRun.applicationId, applicationId),
+				eq(tables.careerRun.procedure, procedure),
+			),
+		)
+		.orderBy(desc(tables.careerRun.createdAt), desc(tables.careerRun.id))
+		.limit(1);
+	return run ?? null;
+}
+
+const isActive = (status: string) => (ACTIVE_RUN_STATUSES as readonly string[]).includes(status);
+
+/**
+ * Decides the build status a write to a job ends with, and starts, retries or cancels its build run to match, in the
+ * caller's transaction (which has locked the account, so a run can't end while this decides):
+ *
+ * - With a build run active here, the job stays `building`; clearing it cancels the run; any other status is refused.
+ * - `building` from outside is refused while built-in builds are on, and taken as given while they're off. A job that
+ *   already reads `building` without a run here was claimed before, so saving it again is no claim.
+ * - `build` with built-in builds on, a usable connection and a resume build marked: retries the last run when it failed,
+ *   or starts a new one, and the job reads `building`. Otherwise it stays `build` and nothing starts.
+ * - Anything else is taken as given.
+ *
+ * "On" means switched on in the profile with a procedure marked as the resume build; with none marked, the switch
+ * means nothing.
+ */
+export async function settleBuildStatus(
+	tx: DbOrTx,
+	input: {
+		userId: string;
+		applicationId: string;
+		/** The job's build status before this write; null for a new job. */
+		current: TargetingBuildStatus | null;
+		requested: TargetingBuildStatus | null;
+	},
+): Promise<TargetingBuildStatus | null> {
+	const { userId, applicationId, current, requested } = input;
+	const procedure = resumeBuild();
+	if (!procedure) return requested;
+	const last = await latestBuildRun(tx, userId, applicationId, procedure.name);
+	if (last && isActive(last.status)) {
+		if (requested === null) {
+			await cancelRunIn(tx, userId, last.id);
+			return null;
+		}
+		if (requested === "build" || requested === "building") {
+			// Queuing a job being built again changes nothing; claiming it from outside is refused.
+			if (requested === "building") throw runActive();
+			return "building";
+		}
+		throw runActive();
+	}
+	if (requested !== "build" && requested !== "building") return requested;
+	const on = await builtInBuildsOn(tx, userId);
+	if (requested === "building") {
+		if (on && current !== "building") throw claimRefused();
+		return requested;
+	}
+	if (!on || !(await hasUsableConnection(tx, userId))) return requested;
+	const registry = { [procedure.name]: procedure };
+	if (last?.status === "failed") await retryRunIn(tx, userId, last.id, registry);
+	else await startRunIn(tx, { userId, procedure: procedure.name, applicationId }, registry);
+	return "building";
+}
+
+/**
+ * Cancels the build runs of jobs going to Trash and clears their build status, so a restored job comes back not
+ * queued and nothing starts. Jobs an outside agent builds keep their status.
+ */
+export async function cancelBuildsOf(tx: DbOrTx, userId: string, applicationIds: readonly string[]) {
+	const procedure = resumeBuild();
+	if (!procedure || !applicationIds.length) return;
+	const active = await tx
+		.select({ id: tables.careerRun.id })
+		.from(tables.careerRun)
+		.where(
+			and(
+				eq(tables.careerRun.userId, userId),
+				eq(tables.careerRun.procedure, procedure.name),
+				inArray(tables.careerRun.applicationId, [...applicationIds]),
+				inArray(tables.careerRun.status, [...ACTIVE_RUN_STATUSES]),
+			),
+		);
+	for (const run of active) await cancelRunIn(tx, userId, run.id);
+}

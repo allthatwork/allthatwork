@@ -33,6 +33,7 @@ import { isLive } from "../documents/live";
 import { isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { resumeService } from "../resume/service";
 import { writeVersion } from "../resume/version-history";
+import { cancelBuildsOf, settleBuildStatus } from "../runs/card-builds";
 import { getStorageService, uploadFile } from "../storage/service";
 import { activeApplications } from "./access";
 import { snapshotSentAnswers } from "./answers";
@@ -540,6 +541,12 @@ async function trashApplications(userId: string, ids: string[]) {
 			userId,
 			rows.map((row) => row.id),
 		);
+		// A job being built here stops building and comes back from Trash not queued.
+		await cancelBuildsOf(
+			tx,
+			userId,
+			rows.map((row) => row.id),
+		);
 		for (const row of rows) {
 			// Millisecond tokens stay distinct even when restore and re-trash occur within one clock tick.
 			const at = new Date(Math.max(Date.now(), row.updatedAt.getTime() + 1));
@@ -1007,16 +1014,31 @@ export const applicationService = {
 		await assertOwnedResume(userId, fields.resumeId);
 		await assertOwnedCoverLetter(userId, fields.coverLetterId);
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, (uploadedFields) =>
-			db.transaction((tx) =>
-				insertApplication(tx, {
+			db.transaction(async (tx) => {
+				const id = await insertApplication(tx, {
 					userId,
 					id: newId,
 					request,
 					fields: { ...fields, ...uploadedFields },
 					stage: { status, laneId, closedReason },
 					at: stageEnteredAt ? atFromDateString(stageEnteredAt) : new Date(),
-				}),
-			),
+				});
+				// A job created already queued is queued like any other; one created `building` is a claim.
+				if (fields.targetingBuildStatus) {
+					const buildStatus = await settleBuildStatus(tx, {
+						userId,
+						applicationId: id,
+						current: null,
+						requested: fields.targetingBuildStatus,
+					});
+					if (buildStatus !== fields.targetingBuildStatus)
+						await tx
+							.update(schema.application)
+							.set({ targetingBuildStatus: buildStatus })
+							.where(and(eq(schema.application.id, id), eq(schema.application.userId, userId)));
+				}
+				return id;
+			}),
 		);
 	},
 	importMany: async (input: {
@@ -1217,10 +1239,21 @@ export const applicationService = {
 					Object.keys(uploadedFields).length === 0
 				)
 					return applicationView(current);
+				// Queuing, clearing or claiming a build moves its run here in the same transaction.
+				const buildStatus =
+					fields.targetingBuildStatus === undefined
+						? undefined
+						: await settleBuildStatus(tx, {
+								userId,
+								applicationId: id,
+								current: current.targetingBuildStatus,
+								requested: fields.targetingBuildStatus,
+							});
 				const [updated] = await tx
 					.update(schema.application)
 					.set({
 						...fields,
+						...(buildStatus !== undefined ? { targetingBuildStatus: buildStatus } : {}),
 						...(fields.targetingQuestions !== undefined
 							? {
 									targetingQuestions: mergeTargetingQuestions(

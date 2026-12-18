@@ -29,6 +29,7 @@ vi.mock("./limits", () => ({
 	RUN_RETRY_DELAY_MS: 0,
 	RUN_CLAIM_CANDIDATES: 20,
 	RUN_ERROR_CHARS: 200,
+	RUNS_FOR_APPLICATION_MAX: 50,
 }));
 
 function getDb() {

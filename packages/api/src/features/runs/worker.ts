@@ -27,6 +27,7 @@ import {
 	waitingPause,
 } from "./procedure";
 import { procedures } from "./procedures";
+import { cardFollowsRun } from "./resume-build";
 import { stepsOf } from "./service";
 
 type Run = typeof tables.careerRun.$inferSelect;
@@ -87,6 +88,7 @@ export function claimRun() {
 					.update(tables.careerRun)
 					.set({ status: "canceled", lease: null, leaseUntil: null, runAfter: null })
 					.where(eq(tables.careerRun.id, run.id));
+				await cardFollowsRun(tx, run, "canceled");
 				continue;
 			}
 			const [working] = await tx
@@ -170,14 +172,18 @@ const errorText = (error: unknown) =>
 		.replaceAll("\u0000", "")
 		.slice(0, RUN_ERROR_CHARS);
 
-/** Releases the run with its outcome; a no-op once the run is no longer this worker's. */
+/**
+ * Releases the run with its outcome; a no-op once the run is no longer this worker's. A run that ends moves its job's
+ * build status in the same transaction (`cardFollowsRun`); queued and paused leave the job `building`.
+ */
 const release = (run: Run, values: Partial<typeof tables.careerRun.$inferInsert>) =>
-	whileHeld(run, (tx) =>
-		tx
+	whileHeld(run, async (tx) => {
+		await tx
 			.update(tables.careerRun)
 			.set({ lease: null, leaseUntil: null, ...values })
-			.where(eq(tables.careerRun.id, run.id)),
-	);
+			.where(eq(tables.careerRun.id, run.id));
+		if (values.status === "completed" || values.status === "failed") await cardFollowsRun(tx, run, values.status);
+	});
 
 /**
  * Works one claimed run: its next step, or every unfinished step of its next group side by side, each saved as it

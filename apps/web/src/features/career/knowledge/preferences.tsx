@@ -122,8 +122,13 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 		setStatus((current) => ({ ...current, saving: true, failed: false }));
 		const operation = saves.current.then(() => {
 			if (generation.current !== getAccountGeneration()) throw new Error("Account changed");
-			// A recovered Preferences draft must not restore an old Facts memory choice or Settings › AI build models.
-			return client.career.updateProfile({ ...next, memoryMode: undefined, buildModels: undefined });
+			// A recovered Preferences draft must not restore an old Facts memory choice or Settings › AI build settings.
+			return client.career.updateProfile({
+				...next,
+				memoryMode: undefined,
+				buildModels: undefined,
+				builtInBuilds: undefined,
+			});
 		});
 		saves.current = operation.catch(() => undefined);
 		operation
@@ -133,6 +138,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 					...next,
 					memoryMode: current?.memoryMode ?? next.memoryMode,
 					buildModels: current?.buildModels ?? next.buildModels,
+					builtInBuilds: current?.builtInBuilds ?? next.builtInBuilds,
 				}));
 				setSaved(next);
 				kept.clear(next);

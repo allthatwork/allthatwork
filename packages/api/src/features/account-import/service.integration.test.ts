@@ -767,4 +767,30 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(settings.added).toMatchObject({ profile: 1 });
 		expect((await careerService.profile(userId)).buildModels).toEqual(buildModels);
 	});
+
+	it("saves whether built-in builds are on, off by default, keeps it through other saves, and carries it through export and import", async () => {
+		const { careerService } = await import("../career/service");
+		expect((await careerService.profile(otherId)).builtInBuilds).toBe(false);
+		await careerService.saveProfile(otherId, { builtInBuilds: true });
+		expect((await careerService.profile(otherId)).builtInBuilds).toBe(true);
+		// Saving other preferences keeps the switch.
+		await careerService.saveProfile(otherId, { priorities: "Calm teams", buildModels: { mode: "auto" } });
+		expect((await careerService.profile(otherId)).builtInBuilds).toBe(true);
+
+		const exported = JSON.parse(JSON.stringify(await careerService.exportData(otherId))) as {
+			profile: Record<string, unknown>;
+		};
+		expect(exported.profile).toMatchObject({ builtInBuilds: true });
+		expect((await careerService.profile(userId)).builtInBuilds).toBe(false);
+		const settings = await service.run(userId, {
+			area: "settings",
+			ids: {},
+			preferences: null,
+			aiLimits: null,
+			resumeRules: null,
+			profile: exported.profile,
+		});
+		expect(settings.added).toMatchObject({ profile: 1 });
+		expect((await careerService.profile(userId)).builtInBuilds).toBe(true);
+	});
 });

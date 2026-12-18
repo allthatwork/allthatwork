@@ -1420,6 +1420,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} · {proposed} proposed"
 msgstr ""
 
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "{ASSISTANT_NAME} builds the jobs you queue"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
@@ -5238,6 +5242,10 @@ msgstr "ആറ് ഉൽപ്പന്ന ടീമുകൾ ഉപയോഗി
 #: src/features/homepage/prepare.tsx
 msgid "Built from the posting, Sam’s message and your two strongest stories."
 msgstr "പോസ്റ്റിംഗ്, Sam-ന്റെ സന്ദേശം, നിങ്ങളുടെ ഏറ്റവും ശക്തമായ രണ്ട് കഥകൾ എന്നിവയിൽ നിന്ന് തയ്യാറാക്കിയത്."
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Built-in builds aren't available on this server yet."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Built-in reader"
@@ -16026,6 +16034,14 @@ msgstr "ഓഫ് ചെയ്യുമ്പോൾ ലിങ്ക് വായ
 msgid "Off: {ASSISTANT_NAME} won’t see it or claim it."
 msgstr ""
 
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Off. {ASSISTANT_NAME} needs a connection first. Until then a job queued for a build waits for an outside agent connected through the MCP server."
+msgstr ""
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Off. A job queued for a build waits for an outside agent connected through the MCP server. {ASSISTANT_NAME} starts nothing."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Off. Edit this letter’s details below. Turning this on replaces them with the resume’s current details."
 msgstr "ഓഫാണ്. ഈ കത്തിലെ വിവരങ്ങൾ താഴെ തിരുത്തുക. ഇത് ഓണാക്കുമ്പോൾ അവ റെസ്യൂമെയിലെ നിലവിലെ വിവരങ്ങൾ ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കപ്പെടും."
@@ -16165,6 +16181,10 @@ msgstr "ഈ ഉപകരണത്തിൽ, അല്ലെങ്കിൽ ക�
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "ഈ റെസ്യൂമെയിൽ, AI ഇല്ലാതെ"
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
+msgstr ""
 
 #: src/features/homepage/remember.tsx
 msgid "Onboarding story"
