@@ -1,34 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isTestFile, lineAt, read, sourceFiles, walk } from "./source";
+import { brandCheckedFiles, brandConstant, read, typedBrandValue } from "./source";
 
-const brandFile = "packages/utils/src/brand.ts";
-
-export function appName(): string {
-	const name = /export const APP_NAME = "([^"]+)"/.exec(read(brandFile))?.[1];
-	if (!name) throw new Error(`${brandFile} no longer exports APP_NAME as a string literal; update this rule.`);
-	return name;
-}
-
-export function hardCodedName(path: string, source: string, name: string): string[] {
-	const found: string[] = [];
-	walk(path, source, (node) => {
-		const text =
-			node.type === "Literal" && typeof node.value === "string"
-				? node.value
-				: node.type === "TemplateElement"
-					? (node.value as { raw: string }).raw
-					: node.type === "JSXText"
-						? (node.value as string)
-						: undefined;
-		if (text?.includes(name)) {
-			found.push(
-				`${path}:${lineAt(source, node.start)} spells out "${name}". Use APP_NAME from ` +
-					`"@reactive-resume/utils/brand" (in Lingui strings as a placeholder), so a rename stays one line.`,
-			);
-		}
-	});
-	return found;
-}
+const hardCodedName = (path: string, source: string, name: string) => typedBrandValue(path, source, name, "APP_NAME");
 
 describe("the product name only through APP_NAME", () => {
 	it("catches the name typed out a day after APP_NAME existed", () => {
@@ -44,11 +17,8 @@ describe("the product name only through APP_NAME", () => {
 	});
 
 	it("holds across the apps and packages", () => {
-		const name = appName();
-		const files = sourceFiles(["apps", "packages"], [".ts", ".tsx", ".mts"]).filter(
-			(path) => path !== brandFile && !isTestFile(path) && path.includes("/src/"),
-		);
-		const problems = files.flatMap((path) => hardCodedName(path, read(path), name));
+		const name = brandConstant("APP_NAME");
+		const problems = brandCheckedFiles().flatMap((path) => hardCodedName(path, read(path), name));
 		expect(problems, problems.join("\n")).toEqual([]);
 	});
 });

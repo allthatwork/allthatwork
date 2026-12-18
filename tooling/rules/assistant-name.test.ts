@@ -1,35 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isTestFile, lineAt, read, sourceFiles, walk } from "./source";
+import { brandCheckedFiles, brandConstant, read, typedBrandValue } from "./source";
 
-const brandFile = "packages/utils/src/brand.ts";
-
-export function assistantName(): string {
-	const name = /export const ASSISTANT_NAME = "([^"]+)"/.exec(read(brandFile))?.[1];
-	if (!name) throw new Error(`${brandFile} no longer exports ASSISTANT_NAME as a string literal; update this rule.`);
-	return name;
-}
-
-/** Case-sensitive, so lowercase paths and keys such as `/dashboard/dorel` stay allowed. */
-export function typedAssistantName(path: string, source: string, name: string): string[] {
-	const found: string[] = [];
-	walk(path, source, (node) => {
-		const text =
-			node.type === "Literal" && typeof node.value === "string"
-				? node.value
-				: node.type === "TemplateElement"
-					? (node.value as { raw: string }).raw
-					: node.type === "JSXText"
-						? (node.value as string)
-						: undefined;
-		if (text?.includes(name)) {
-			found.push(
-				`${path}:${lineAt(source, node.start)} spells out "${name}". Use ASSISTANT_NAME from ` +
-					`"@reactive-resume/utils/brand" (in Lingui strings as a placeholder), so the name stays one line.`,
-			);
-		}
-	});
-	return found;
-}
+// Case-sensitive, so lowercase paths and keys such as `/dashboard/dorel` stay allowed.
+const typedAssistantName = (path: string, source: string, name: string) =>
+	typedBrandValue(path, source, name, "ASSISTANT_NAME");
 
 describe("the assistant's name only through ASSISTANT_NAME", () => {
 	it("catches the name typed out in a sample file", () => {
@@ -46,11 +20,9 @@ describe("the assistant's name only through ASSISTANT_NAME", () => {
 	});
 
 	it("holds across the apps and packages", () => {
-		const name = assistantName();
-		const files = sourceFiles(["apps", "packages"], [".ts", ".tsx", ".mts"]).filter(
-			(path) => path !== brandFile && !isTestFile(path) && path.includes("/src/"),
-		);
-		const problems = files.flatMap((path) => typedAssistantName(path, read(path), name));
+		const name = brandConstant("ASSISTANT_NAME");
+		expect(name).toBe("Dorel");
+		const problems = brandCheckedFiles().flatMap((path) => typedAssistantName(path, read(path), name));
 		expect(problems, problems.join("\n")).toEqual([]);
 	});
 });
