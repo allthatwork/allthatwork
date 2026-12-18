@@ -2271,6 +2271,10 @@ msgstr "{stage} · 求职信已于 {sentOn} 发送"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · 尚未投递"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{standIn} writes until you pick another."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "第 {start}–{end} 个，共 {total} 个"
@@ -15353,6 +15357,10 @@ msgstr "暂无简历"
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "还没有简历。"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "No sections were found in this file."

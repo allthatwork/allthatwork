@@ -460,14 +460,32 @@ function GoneRows({ connections, choice, gone, set }: GoneRowsProps) {
 	const rows: { key: string; label: string; apply: (next: string) => BuildModels }[] = [
 		...(gone.one ? [{ key: "one", label: t`Model`, apply: (next: string) => ({ ...choice, one: next }) }] : []),
 		...(gone.writer
-			? [{ key: "writer", label: t`Writer`, apply: (next: string) => ({ ...choice, writer: next }) }]
+			? [
+					{
+						key: "writer",
+						label: t`Writer`,
+						// The writer is never also a fallback, as in Choose myself.
+						apply: (next: string) => ({
+							...choice,
+							writer: next,
+							fallbacks: (choice.fallbacks ?? []).filter((fallback) => fallback !== next),
+						}),
+					},
+				]
 			: []),
 		...gone.fallbacks.map((index) => {
 			const position = index + 1;
 			return {
 				key: `fallback-${index}`,
 				label: t`Fallback ${position}`,
-				apply: (next: string) => ({ ...choice, fallbacks: replace(choice.fallbacks, index, next) }),
+				// A connection that already writes or stands by fills the row by taking its place, never twice.
+				apply: (next: string) => ({
+					...choice,
+					fallbacks:
+						next === choice.writer || choice.fallbacks?.includes(next)
+							? (choice.fallbacks ?? []).filter((_, k) => k !== index)
+							: replace(choice.fallbacks, index, next),
+				}),
 			};
 		}),
 		...gone.reviewers.map((index) => {
@@ -512,7 +530,9 @@ function reason(reviewer: BuildReviewer | undefined) {
 function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 	const id = useId();
 	const usable = (connectionId: string) => connections.find((connection) => connection.id === connectionId);
-	const writerGone = !choice.writer || lineup.gone.writer;
+	const writerGone = lineup.gone.writer;
+	// When the saved lineup can't run as saved, the screen says which connection writes instead.
+	const standIn = lineup.mode === "manual" && lineup.writer.id !== choice.writer ? name(lineup.writer) : null;
 	// A fallback that was deleted or switched off keeps its place, with an empty picker, until another is picked.
 	const fallbacks = choice.fallbacks ?? [];
 	const saved = choice.reviewers ?? [];
@@ -561,6 +581,11 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						<Trans>Drafts the resume package.</Trans>
 					</span>
 					{writerGone && <Gone />}
+					{standIn && (
+						<span className="text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-3">
+							<Trans>{standIn} writes until you pick another.</Trans>
+						</span>
+					)}
 				</span>
 				<Combobox
 					id={id}
@@ -568,7 +593,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 					className={pickerClassName}
 					showClear={false}
 					options={connections.map(option)}
-					value={writerGone ? null : (choice.writer ?? null)}
+					value={writerGone ? null : (choice.writer ?? lineup.writer.id)}
 					onValueChange={(next) =>
 						next &&
 						set({
@@ -770,7 +795,12 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 					<p className={quiet}>{roundLine(total, lineup.quorum)}</p>
 				</div>
 			) : (
-				<Picked lineup={lineup} />
+				<>
+					<p className={cn(quiet, "mt-2")}>
+						<Trans>No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one.</Trans>
+					</p>
+					<Picked lineup={lineup} />
+				</>
 			)}
 		</>
 	);

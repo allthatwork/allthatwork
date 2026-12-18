@@ -388,7 +388,8 @@ describe("Choose myself", () => {
 				"fallback",
 				"Fallback 1",
 				{ mode: "manual", writer: "anthropic", fallbacks: ["mistral"], reviewers: ["anthropic"] },
-				(id: string) => ({ fallbacks: [id] }),
+				// Picking the writer for a fallback row drops the row instead of saving the writer twice.
+				(id: string) => ({ fallbacks: id === "anthropic" ? [] : [id] }),
 			],
 			[
 				"reviewer",
@@ -410,6 +411,46 @@ describe("Choose myself", () => {
 				await waitFor(() => expect(screen.queryByText(gone)).toBeNull());
 			},
 		);
+	});
+
+	it("says which connection writes while the saved writer is gone", async () => {
+		server.profile = profile({
+			mode: "manual",
+			writer: "mistral",
+			fallbacks: ["openai", "gemini"],
+			reviewers: ["ollama"],
+		});
+		mount();
+		await screen.findByText("This connection is gone. Pick another.");
+		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
+			"OpenAI writes until you pick another.",
+		);
+	});
+
+	it("says the automatic lineup runs once no saved reviewer is left", async () => {
+		server.profile = profile({ mode: "manual", writer: "gemini", reviewers: ["deleted"] });
+		mount();
+		await screen.findByText("Reviewer A");
+		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
+			"No saved reviewer is left, so the lineup Dorel picks runs until you pick one.",
+		);
+	});
+
+	it("shows the default as the writer when none was saved, with no gone line", async () => {
+		server.profile = profile({ mode: "manual", reviewers: ["openai"] });
+		mount();
+		await screen.findByText("Reviewer A");
+		expect(picker("Writer").textContent).toContain("Anthropic Claude");
+		expect(screen.queryByText("This connection is gone. Pick another.")).toBeNull();
+	});
+
+	it("keeps the writer out of the fallbacks when a gone writer is replaced with one connection left", async () => {
+		server.providers = [ANTHROPIC];
+		server.profile = profile({ mode: "manual", writer: "mistral", fallbacks: ["anthropic"], reviewers: ["anthropic"] });
+		mount();
+		await screen.findByRole("combobox", { name: "Writer" });
+		await choose("Writer", "Anthropic Claude · claude-sonnet-4-5");
+		await waitFor(() => expect(saved()).toMatchObject({ writer: "anthropic", fallbacks: [] }));
 	});
 
 	describe("who reviews when each fallback writes", () => {

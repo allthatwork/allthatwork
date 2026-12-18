@@ -2271,6 +2271,10 @@ msgstr "{stage} · បានផ្ញើលិខិត {sentOn}"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · មិនទាន់ដាក់ពាក្យ"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{standIn} writes until you pick another."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{start}–{end} នៃ {total}"
@@ -15353,6 +15357,10 @@ msgstr "មិនទាន់មានប្រវត្តិរូបសង្
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "មិនទាន់មានប្រវត្តិរូបទេ។"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "No sections were found in this file."

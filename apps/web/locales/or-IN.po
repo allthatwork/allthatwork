@@ -2271,6 +2271,10 @@ msgstr "{stage} · {sentOn} ରେ ଚିଠି ପଠାଗଲା"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · ଏପର୍ଯ୍ୟନ୍ତ ଆବେଦନ କରାଯାଇନାହିଁ"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{standIn} writes until you pick another."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{total} ମଧ୍ୟରୁ {start}–{end}"
@@ -15353,6 +15357,10 @@ msgstr "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଜୀବନବୃତ୍�
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ରେଜ୍ୟୁମେ ନାହିଁ।"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "No sections were found in this file."

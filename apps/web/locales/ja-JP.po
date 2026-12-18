@@ -2271,6 +2271,10 @@ msgstr "{stage} · レター送信 {sentOn}"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · 未応募"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{standIn} writes until you pick another."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{start}–{end} / {total}"
@@ -15353,6 +15357,10 @@ msgstr "履歴書はまだありません"
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "まだ履歴書はありません。"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "No sections were found in this file."

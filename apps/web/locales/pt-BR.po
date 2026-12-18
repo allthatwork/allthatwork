@@ -2271,6 +2271,10 @@ msgstr "{stage} · carta enviada {sentOn}"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · ainda sem candidatura"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{standIn} writes until you pick another."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{start}–{end} de {total}"
@@ -15353,6 +15357,10 @@ msgstr "Ainda não há currículos"
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "Ainda não há currículos."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "No sections were found in this file."

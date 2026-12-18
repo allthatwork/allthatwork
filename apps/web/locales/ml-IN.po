@@ -2271,6 +2271,10 @@ msgstr "{stage} · ലെറ്റർ {sentOn}-ന് അയച്ചു"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · ഇതുവരെ അപേക്ഷിച്ചിട്ടില്ല"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{standIn} writes until you pick another."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{total}-ൽ {start}–{end}"
@@ -15353,6 +15357,10 @@ msgstr "ഇതുവരെ റെസ്യൂമെകളൊന്നുമി�
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "ഇതുവരെ റെസ്യൂമുകളൊന്നുമില്ല."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "No sections were found in this file."
