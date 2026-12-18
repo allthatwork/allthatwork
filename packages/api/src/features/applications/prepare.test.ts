@@ -54,7 +54,12 @@ const prepare = (questions: string[] = ["Why us?"]) =>
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.review.mockResolvedValue(tailoring(true));
-	mocks.defaultRunnable.mockResolvedValue({ id: "default", label: "Default gateway", model: "m1" });
+	mocks.defaultRunnable.mockResolvedValue({
+		id: "default",
+		label: "Default gateway",
+		model: "m1",
+		capableModel: "big",
+	});
 	mocks.draftLetter.mockImplementation(async () =>
 		(async function* () {
 			yield "Dear team,";
@@ -69,22 +74,36 @@ describe("prepare", () => {
 		expect(mocks.defaultRunnable).toHaveBeenCalledTimes(1);
 		expect(mocks.draftLetter).toHaveBeenCalledWith(expect.objectContaining({ providerId: "default" }));
 		expect(mocks.generate).toHaveBeenCalledWith(expect.objectContaining({ providerId: "default" }));
-		expect(result.madeBy).toEqual([review, { label: "Default gateway", model: "m1" }]);
+		// The letter ran on the capable model, the answers on the main one.
+		expect(result.madeBy).toEqual([
+			review,
+			{ label: "Default gateway", model: "big" },
+			{ label: "Default gateway", model: "m1" },
+		]);
 	});
 
 	it("names a connection once when the review ran on the default too", async () => {
-		mocks.review.mockResolvedValue({ ...tailoring(true), connection: { label: "Default gateway", model: "m1" } });
-		expect((await prepare()).madeBy).toEqual([{ label: "Default gateway", model: "m1" }]);
+		mocks.review.mockResolvedValue({ ...tailoring(true), connection: { label: "Default gateway", model: "big" } });
+		expect((await prepare([])).madeBy).toEqual([{ label: "Default gateway", model: "big" }]);
 	});
 
 	it("leaves out a connection whose drafts didn't come back", async () => {
 		mocks.review.mockResolvedValue(tailoring(false));
-		expect((await prepare()).madeBy).toEqual([{ label: "Default gateway", model: "m1" }]);
+		expect((await prepare()).madeBy).toEqual([
+			{ label: "Default gateway", model: "big" },
+			{ label: "Default gateway", model: "m1" },
+		]);
 		mocks.review.mockResolvedValue(tailoring(true));
 		mocks.draftLetter.mockRejectedValue(new Error("down"));
 		mocks.generate.mockRejectedValue(new Error("down"));
 		const result = await prepare();
 		expect(result.failed.toSorted()).toEqual(["letter", "question:1"]);
 		expect(result.madeBy).toEqual([review]);
+	});
+
+	it("names where the requests went when no draft came back, so the line is never empty", async () => {
+		mocks.review.mockResolvedValue(tailoring(false));
+		mocks.draftLetter.mockRejectedValue(new Error("down"));
+		expect((await prepare([])).madeBy).toEqual([review, { label: "Default gateway", model: "big" }]);
 	});
 });

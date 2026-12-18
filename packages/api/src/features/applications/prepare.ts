@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/client";
 import z from "zod";
 import { applicationReviewSchema } from "@reactive-resume/ai/application-review";
+import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { askUserQuestionInputSchema, proposeEditsOutputSchema } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
 import { aiProvidersService } from "../ai-providers/service";
@@ -118,10 +119,24 @@ export async function prepareApplication(
 	]);
 	signal.throwIfAborted();
 	const kept = answers.filter((answer) => answer !== null);
-	const made = [
-		...(tailoring.turn.some((message) => message.role === "assistant") ? [tailoring.connection] : []),
-		...(drafter && (letter || kept.length > 0) ? [{ label: drafter.label, model: drafter.model }] : []),
+	// Each draft's connection and the model it ran on: a letter on the capable one, answers on the main one.
+	const parts = [
+		{ made: tailoring.turn.some((message) => message.role === "assistant"), by: tailoring.connection },
+		...(drafter
+			? [
+					{ made: letter !== null, by: { label: drafter.label, model: aiModelForTask(drafter, "capable") } },
+					{
+						made: kept.length > 0,
+						by: { label: drafter.label, model: drafter.model },
+						asked: input.questions.length > 0,
+					},
+				]
+			: []),
 	];
+	// The ones that made a draft; when none came back, the ones the requests went to, so the line still names them.
+	const made = parts.some((part) => part.made)
+		? parts.filter((part) => part.made).map((part) => part.by)
+		: parts.filter((part) => part.asked !== false).map((part) => part.by);
 	return {
 		threadId: tailoring.conversation?.thread.id ?? null,
 		assistantText: tailoring.turn

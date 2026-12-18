@@ -1,5 +1,6 @@
 import type { AiUsage } from "../ai/usage";
 import { ORPCError } from "@orpc/client";
+import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { generateId } from "@reactive-resume/utils/string";
 import { agentService } from "../agent/service";
 import { aiProvidersService } from "../ai-providers/service";
@@ -105,6 +106,7 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 				: ("ready" as const),
 		...(conversation ? { conversation } : {}),
 		turn,
-		connection: { label: provider.label, model: provider.model },
+		// The model the conversation's replies run on.
+		connection: { label: provider.label, model: aiModelForTask(provider, "capable") },
 	};
 }
