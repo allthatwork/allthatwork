@@ -246,14 +246,22 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		}
 	});
 
-	it("gives a subject's conversation whose connection was deleted the one it starts with", async () => {
+	it("returns a subject's conversation whose connection was deleted as it is stored, without one", async () => {
 		const resumeId = await resume(`orphan-${randomUUID()}`);
 		const thread = await agent.threads.start({ userId, resumeId, aiProviderId: "other-provider" });
 		await pool.query("UPDATE agent_threads SET ai_provider_id = NULL WHERE id = $1", [thread.id]);
-		await expect(agent.threads.start({ userId, resumeId })).resolves.toMatchObject({
+		await expect(agent.threads.start({ userId, resumeId, aiProviderId: "provider" })).resolves.toMatchObject({
 			id: thread.id,
-			aiProviderId: "provider",
+			aiProviderId: null,
 		});
+		// As for any conversation without a connection, a message to it is refused until a model is chosen.
+		await expect(
+			agent.messages.send({
+				userId,
+				threadId: thread.id,
+				message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Hello?" }] },
+			}),
+		).rejects.toThrow("read-only");
 	});
 
 	it("finds a conversation by a word only in its third message, ignoring case, and never another account's", async () => {
@@ -291,6 +299,44 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		await agent.threads.update({ id: other.id, userId, title: "Mortgage notes" });
 		expect((await agent.threads.list({ userId, query: "mortgage" })).map((row) => row.id)).toEqual([other.id]);
 		expect((await agent.threads.list({ userId, query: "zanzibar" })).map((row) => row.id)).not.toContain(foreign.id);
+	});
+
+	it("finds a phrase across a message's text parts, the way the list reads them, in every scope", async () => {
+		const resumeId = await resume(`search-${randomUUID()}`);
+		const applicationId = await application(`search-${randomUUID()}`);
+		const [document, job, career] = await Promise.all([
+			agent.threads.start({ userId, resumeId }),
+			agent.threads.start({ userId, scope: "application", applicationId }),
+			agent.threads.start({ userId, scope: "career" }),
+		]);
+		const parts = (...texts: string[]) => ({
+			role: "user",
+			parts: texts.flatMap((text, index) => [
+				...(index > 0 ? [{ type: "file", url: "agent-attachment:notes", mediaType: "text/plain" }] : []),
+				{ type: "text", text },
+			]),
+		});
+		await db()
+			.insert(tables.agentMessage)
+			.values([
+				{
+					userId,
+					threadId: document.id,
+					role: "user",
+					sequence: 0,
+					uiMessage: parts("Tighten the Quokka", "Ledger summary"),
+				},
+				{ userId, threadId: job.id, role: "assistant", sequence: 0, uiMessage: parts("Ask about the  quokka\nledger") },
+				{ userId, threadId: career.id, role: "user", sequence: 0, uiMessage: parts("Quokka", "ledger") },
+			]);
+		const ids = async (query: string) => (await agent.threads.list({ userId, query })).map((row) => row.id).sort();
+		// Parts join with a space and whitespace collapses, in the message and in the query.
+		expect(await ids("quokka ledger")).toEqual([document.id, job.id, career.id].sort());
+		expect(await ids("QUOKKA   LEDGER")).toEqual([document.id, job.id, career.id].sort());
+		expect(await ids("the quokka ledger")).toEqual([document.id, job.id].sort());
+		expect((await agent.threads.list({ userId })).find((row) => row.id === document.id)?.firstMessage).toBe(
+			"Tighten the Quokka Ledger summary",
+		);
 	});
 
 	it("starts the same application's conversation twice at once and gets one id; after archiving it, the next start creates a new one", async () => {
@@ -358,13 +404,37 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		await application(applicationId, copy);
 		await pool.query("UPDATE resume SET application_id = $1 WHERE id = $2", [applicationId, copy]);
 		const { reviewApplicationResume } = await import("../applications/resume-review");
+		const text = (turn: { role: string; parts: { type: string }[] }[]) =>
+			turn.map((message) => [
+				message.role,
+				(message.parts.find((part) => part.type === "text") as { text?: string })?.text,
+			]);
+
+		// The first review starts the copy's conversation on the default connection.
 		const first = await reviewApplicationResume({ userId, id: applicationId });
-		const second = await reviewApplicationResume({ userId, id: applicationId, request: "Once more, shorter." });
 		expect(first.resumeId).toBe(copy);
+		expect(first.connection).toEqual({ label: "provider", model: "fixture" });
+		expect(first.turn).toHaveLength(2);
+
+		// A later review answers in the same conversation, on the connection it was switched to, and returns only its turn.
+		await agent.threads.update({ id: first.conversation?.thread.id ?? "", userId, aiProviderId: "other-provider" });
+		const second = await reviewApplicationResume({ userId, id: applicationId, request: "Once more, shorter." });
 		expect(second.resumeId).toBe(copy);
 		expect(second.conversation?.thread.id).toBe(first.conversation?.thread.id);
+		expect(second.connection).toEqual({ label: "other-provider", model: "fixture" });
+		expect(text(second.turn)).toEqual([
+			["user", "Once more, shorter."],
+			["assistant", "Here are two edits to review."],
+		]);
+		expect(second.conversation?.messages).toHaveLength(4);
 		const [row] = (await agent.threads.list({ userId })).filter((thread) => thread.workingResumeId === copy);
 		expect(row?.messageCount).toBe(4);
+
+		// Tailoring a resume that isn't the job's own makes a new copy, whose conversation starts on the default connection.
+		const fresh = await reviewApplicationResume({ userId, id: applicationId, alwaysCopy: true });
+		expect(fresh.resumeId).not.toBe(copy);
+		expect(fresh.connection).toEqual({ label: "provider", model: "fixture" });
+		expect(fresh.turn).toHaveLength(2);
 	});
 
 	it("imports an account with two live conversations for one application and ends with one live and one archived", async () => {
@@ -414,5 +484,101 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 			(thread) => thread.applicationId === applicationId && thread.archivedAt === null,
 		);
 		expect(live.map((row) => row.title)).toEqual(["newer"]);
+	});
+
+	it("imports beside a start for the same application, resume and letter, at once or after it, without failing", async () => {
+		const { accountImportService } = await import("../account-import/service");
+		const { accountImportDto } = await import("../../dto/account-import");
+		const kinds = [
+			{ kind: "application", make: async () => application(`kind-${randomUUID()}`) },
+			{ kind: "resume", make: async () => resume(`kind-${randomUUID()}`) },
+			{
+				kind: "letter",
+				make: async () => {
+					const id = randomUUID();
+					await db()
+						.insert(tables.coverLetter)
+						.values({
+							id,
+							userId,
+							name: "Letter",
+							content: "<p>Hi</p>",
+							style: copyCoverLetterStyle(defaultResumeData),
+						});
+					return id;
+				},
+			},
+		] as const;
+		for (const { kind, make } of kinds)
+			for (const when of ["together", "after", "mid-write"] as const) {
+				const subject = await make();
+				const start = () =>
+					agent.threads.start({
+						userId,
+						...(kind === "application"
+							? { scope: "application" as const, applicationId: subject }
+							: kind === "resume"
+								? { resumeId: subject }
+								: { coverLetterId: subject }),
+					});
+				const imported = () =>
+					accountImportService.run(
+						userId,
+						accountImportDto.run.input.parse({
+							area: "coach",
+							mode: "append",
+							ids: { [kind]: { old: subject } },
+							threads: [
+								{
+									id: "old-thread",
+									scope: kind === "application" ? "application" : "document",
+									...(kind === "application"
+										? { applicationId: "old" }
+										: kind === "resume"
+											? { sourceResumeId: "old", workingResumeId: "old" }
+											: { coverLetterId: "old" }),
+									title: "Imported",
+									status: "active",
+								},
+							],
+							messages: [],
+							transcripts: [],
+						}),
+					);
+				const column =
+					kind === "application" ? "application_id" : kind === "resume" ? "working_resume_id" : "cover_letter_id";
+				if (when === "together") await Promise.all([imported(), start()]);
+				else if (when === "after") {
+					await start();
+					await imported();
+				} else {
+					// A start's insert not yet committed when the import writes: the import waits on it, then comes in archived.
+					const holder = await pool.connect();
+					try {
+						await holder.query("BEGIN");
+						await holder.query(
+							`INSERT INTO agent_threads (id, user_id, title, scope, ${column}) VALUES ($1, $2, 'New conversation', $3, $4)`,
+							[randomUUID(), userId, kind === "application" ? "application" : "document", subject],
+						);
+						const pending = imported();
+						await new Promise((resolve) => setTimeout(resolve, 300));
+						await holder.query("COMMIT");
+						await pending;
+					} finally {
+						holder.release();
+					}
+				}
+				const { rows } = await pool.query(
+					`SELECT title, archived_at IS NULL AS live FROM agent_threads WHERE ${column} = $1 ORDER BY title`,
+					[subject],
+				);
+				// Whichever writes first stays live; a start that comes second returns the imported one instead of adding a row.
+				expect({ kind, when, live: rows.filter((row) => row.live).length }).toEqual({ kind, when, live: 1 });
+				if (when !== "together")
+					expect(rows).toEqual([
+						{ title: "Imported", live: false },
+						{ title: "New conversation", live: true },
+					]);
+			}
 	});
 });

@@ -49484,6 +49484,28 @@
 											],
 											"type": "string"
 										},
+										"tailoringConnection": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"label": {
+															"type": "string"
+														},
+														"model": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"label",
+														"model"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"resume": {
 											"type": "object",
 											"properties": {

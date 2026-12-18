@@ -5,9 +5,15 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { PrepareReview } from "./prepare-review";
 
+// What the disclosure reads: the linked resume and the account's conversations.
+const data = vi.hoisted(() => ({
+	resume: { applicationId: null as string | null },
+	threads: [] as Array<Record<string, unknown>>,
+}));
 const workspace = vi.hoisted(() => ({
 	answers: [{ id: "written", question: "Why us?", answer: "Written by hand", factIds: [] as string[] }],
 	save: vi.fn(async (next: { answers: { id: string; question: string; answer: string; factIds: string[] }[] }) => {
@@ -18,7 +24,7 @@ const workspace = vi.hoisted(() => ({
 
 vi.mock("../hooks", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../hooks")>()),
-	useDefaultProvider: () => ({ provider: {} }),
+	useDefaultProvider: () => ({ provider: { label: "Default gateway", model: "m1" } }),
 	useWorkspace: () => ({ settled: async () => ({ answers: workspace.answers }), save: workspace.save }),
 }));
 vi.mock("@tanstack/react-router", () => ({
@@ -26,7 +32,36 @@ vi.mock("@tanstack/react-router", () => ({
 	useRouteContext: () => ({ session: { user: { id: "owner" } } }),
 }));
 vi.mock("@/features/resume/editor/proposals/proposal-list", () => ({ ChangeSet: () => null }));
-vi.mock("@/libs/orpc/client", () => ({ client: {}, orpc: {} }));
+vi.mock("@/libs/orpc/client", () => ({
+	client: {},
+	orpc: {
+		resume: {
+			getById: {
+				queryOptions: ({ input }: { input: { id: string } }) => ({
+					queryKey: ["resume", input.id],
+					queryFn: async () => data.resume,
+				}),
+			},
+		},
+		agent: {
+			threads: { list: { queryOptions: () => ({ queryKey: ["threads"], queryFn: async () => data.threads }) } },
+		},
+	},
+}));
+
+const view = (application: Partial<Application>) =>
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<I18nProvider i18n={i18n}>
+				<PrepareReview
+					application={
+						{ id: "job", resumeId: "copy", jobDescription: "Posting", requirements: [], ...application } as Application
+					}
+					disabled={false}
+				/>
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -47,11 +82,7 @@ it("keeps a prepared answer beside the existing answers without crypto.randomUUI
 		failed: [],
 	};
 	sessionStorage.setItem("career-draft:owner:prepare-review:job", JSON.stringify(review));
-	render(
-		<I18nProvider i18n={i18n}>
-			<PrepareReview application={{ id: "job" } as Application} disabled={false} />
-		</I18nProvider>,
-	);
+	view({ resumeId: null });
 	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
 	expect(workspace.save).not.toHaveBeenCalled();
 	fireEvent.click(await screen.findByRole("button", { name: "Keep answer" }));
@@ -75,4 +106,59 @@ it("keeps a prepared answer beside the existing answers without crypto.randomUUI
 	fireEvent.click(screen.getByRole("button", { name: "Undo" }));
 	await screen.findByRole("button", { name: "Keep answer" });
 	expect(workspace.answers).toEqual([{ id: "written", question: "Why us?", answer: "Written by hand", factIds: [] }]);
+});
+
+it("names the conversation's connection and the default one before Prepare sends to them", async () => {
+	i18n.loadAndActivate({ locale: "en", messages: {} });
+	sessionStorage.clear();
+	data.resume = { applicationId: "job" };
+	data.threads = [
+		{
+			scope: "document",
+			workingResumeId: "copy",
+			coverLetterId: null,
+			archivedAt: null,
+			providerLabel: "Other gateway",
+		},
+	];
+	view({ id: "job" });
+	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
+	expect(
+		await screen.findByText(
+			"Sends the posting, your linked resume and Knowledge that's switched on to Other gateway, Default gateway. Your provider may charge.",
+		),
+	).toBeVisible();
+	// A resume that isn't the job's own gets a new copy, whose conversation starts on the default connection.
+	data.resume = { applicationId: "another-job" };
+	sessionStorage.clear();
+	view({ id: "job-2" });
+	fireEvent.click(screen.getAllByRole("button", { name: "Prepare drafts" }).at(-1) as HTMLElement);
+	expect(
+		await screen.findByText(
+			"Sends the posting, your linked resume and Knowledge that's switched on to Default gateway. Your provider may charge.",
+		),
+	).toBeVisible();
+});
+
+it("says which connections made the drafts", async () => {
+	i18n.loadAndActivate({ locale: "en", messages: {} });
+	const review: ApplicationReview = {
+		threadId: "thread",
+		assistantText: "",
+		generationStatus: "ready",
+		tailoringConnection: { label: "Other gateway", model: "m2" },
+		resume: { id: "resume", data: defaultResumeData, updatedAt: new Date(), isLocked: false },
+		sets: [],
+		letter: null,
+		answers: [],
+		failed: [],
+	};
+	sessionStorage.setItem("career-draft:owner:prepare-review:made", JSON.stringify(review));
+	view({ id: "made", company: "Acme", role: "Designer" });
+	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
+	expect(
+		await screen.findByText(
+			"Drafts for Acme · Designer, made by Other gateway · m2, Default gateway · m1. Nothing is sent to the employer.",
+		),
+	).toBeVisible();
 });

@@ -9054,7 +9054,7 @@ msgstr "Drafting stoppet. Intet på siden ændrede sig."
 
 #. placeholder {0}: application.company
 #. placeholder {1}: application.role
-#. placeholder {2}: [connection?.label, connection?.model].filter(Boolean).join(" · ")
+#. placeholder {2}: madeBy.join(", ")
 #: src/features/career/workspace/prepare-review.tsx
 msgid "Drafts for {0} · {1}, made by {2}. Nothing is sent to the employer."
 msgstr "Udkast til {0} · {1}, lavet af {2}. Intet sendes til arbejdsgiveren."
@@ -20880,7 +20880,7 @@ msgstr ""
 msgid "Sends the PDF to your printer."
 msgstr "Sender PDF'en til din printer."
 
-#. placeholder {0}: connection.label
+#. placeholder {0}: recipients.join(", ")
 #: src/features/career/workspace/prepare-review.tsx
 msgid "Sends the posting, your linked resume and Knowledge that's switched on to {0}. Your provider may charge."
 msgstr "Sender jobopslaget, dit tilknyttede CV og Viden, der er slået til, til {0}. Din udbyder kan tage betaling."

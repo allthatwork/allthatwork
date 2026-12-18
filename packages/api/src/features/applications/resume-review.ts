@@ -33,11 +33,19 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 		await assertDocumentVersion(tx, input.userId, { kind: "resume", ...resume });
 	};
 	assertAgentEnvironment();
-	const provider = await aiProvidersService.getDefaultRunnable({ userId: input.userId });
-	if (!provider) throw new ORPCError("BAD_REQUEST", { message: "Set up an enabled, tested AI provider first." });
+	const fallback = await aiProvidersService.getDefaultRunnable({ userId: input.userId });
+	if (!fallback) throw new ORPCError("BAD_REQUEST", { message: "Set up an enabled, tested AI provider first." });
+	const copy = input.alwaysCopy || resume.applicationId !== application.id;
+	// The job's own copy answers in its conversation, on that conversation's connection; a new copy's starts on the default.
+	const own = copy
+		? null
+		: await agentService.threads.start({ userId: input.userId, resumeId: resume.id, aiProviderId: fallback.id });
+	const provider =
+		own?.aiProviderId && own.aiProviderId !== fallback.id
+			? await aiProvidersService.getRunnableById({ userId: input.userId, id: own.aiProviderId })
+			: fallback;
 	await aiProvidersService.authorize({ userId: input.userId, id: provider.id }, check);
 	input.signal?.throwIfAborted();
-	const copy = input.alwaysCopy || resume.applicationId !== application.id;
 	const name = copy ? `Tailored — ${application.company} · ${application.role}`.slice(0, 60) : resume.name;
 	const resumeId = copy
 		? await documentsService.copyForJob({
@@ -47,12 +55,12 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 				name,
 			})
 		: resume.id;
-	let threadId: string | undefined;
+	let threadId = own?.id;
 	let interrupted = false;
+	const turnId = generateId();
 	try {
 		input.signal?.throwIfAborted();
-		const thread = await agentService.threads.start({ userId: input.userId, resumeId, aiProviderId: provider.id });
-		threadId = thread.id;
+		threadId ??= (await agentService.threads.start({ userId: input.userId, resumeId, aiProviderId: provider.id })).id;
 		const stream = await agentService.messages.send({
 			userId: input.userId,
 			threadId,
@@ -61,7 +69,7 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 			knowledgeReview: input.fact,
 			signal: input.signal,
 			message: {
-				id: generateId(),
+				id: turnId,
 				role: "user",
 				parts: [
 					{
@@ -81,11 +89,19 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 		interrupted = true;
 	}
 	const conversation = threadId ? await agentService.threads.get({ userId: input.userId, id: threadId }) : undefined;
+	// This review's request and what answered it; a reused conversation holds earlier turns before them.
+	const from = conversation?.messages.findIndex((message) => message.id === turnId) ?? -1;
+	const turn = from === -1 ? [] : (conversation?.messages.slice(from) ?? []);
 	return {
 		resumeId,
 		name,
 		reviewRequired: true as const,
-		generationStatus: interrupted || conversation?.interrupted.length ? ("interrupted" as const) : ("ready" as const),
+		generationStatus:
+			interrupted || turn.some((message) => conversation?.interrupted?.includes(message.id))
+				? ("interrupted" as const)
+				: ("ready" as const),
 		...(conversation ? { conversation } : {}),
+		turn,
+		connection: { label: provider.label, model: provider.model },
 	};
 }

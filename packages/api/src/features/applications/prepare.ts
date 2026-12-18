@@ -26,7 +26,7 @@ export async function prepareApplication(
 		applicationService.getById({ id: input.id, userId: input.userId }),
 		resumeService.getById({ id: tailoring.resumeId, userId: input.userId }),
 	]);
-	const sets = (tailoring.conversation?.messages ?? []).flatMap((message) =>
+	const sets = tailoring.turn.flatMap((message) =>
 		message.parts.flatMap((part) => {
 			if (part.type !== "tool-propose_edits" || !("state" in part) || part.state !== "output-available") return [];
 			const parsed = proposeEditsOutputSchema.safeParse("output" in part ? part.output : undefined);
@@ -114,7 +114,7 @@ export async function prepareApplication(
 	signal.throwIfAborted();
 	return {
 		threadId: tailoring.conversation?.thread.id ?? null,
-		assistantText: (tailoring.conversation?.messages ?? [])
+		assistantText: tailoring.turn
 			.filter((message) => message.role === "assistant")
 			.flatMap((message) =>
 				message.parts.flatMap((part) => {
@@ -126,6 +126,7 @@ export async function prepareApplication(
 			)
 			.join("\n\n"),
 		generationStatus: tailoring.generationStatus,
+		tailoringConnection: tailoring.connection,
 		resume,
 		sets,
 		letter,

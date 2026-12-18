@@ -9054,7 +9054,7 @@ msgstr "製図が停止されました。ページには何も変化がありま
 
 #. placeholder {0}: application.company
 #. placeholder {1}: application.role
-#. placeholder {2}: [connection?.label, connection?.model].filter(Boolean).join(" · ")
+#. placeholder {2}: madeBy.join(", ")
 #: src/features/career/workspace/prepare-review.tsx
 msgid "Drafts for {0} · {1}, made by {2}. Nothing is sent to the employer."
 msgstr "{0} · {1} 向けの下書き（{2} が作成）。採用担当者には何も送信されません。"
@@ -20880,7 +20880,7 @@ msgstr ""
 msgid "Sends the PDF to your printer."
 msgstr "PDF をプリンターに送信します。"
 
-#. placeholder {0}: connection.label
+#. placeholder {0}: recipients.join(", ")
 #: src/features/career/workspace/prepare-review.tsx
 msgid "Sends the posting, your linked resume and Knowledge that's switched on to {0}. Your provider may charge."
 msgstr "求人情報、リンクされたレジュメ、オンになっているナレッジを {0} に送信します。プロバイダーから課金される場合があります。"

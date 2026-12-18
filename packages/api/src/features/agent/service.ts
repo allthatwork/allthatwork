@@ -1163,15 +1163,18 @@ function createAgent(input: {
 	});
 }
 
+/** A stored message's text, as the list reads it: its text parts in order, joined by a space, whitespace collapsed. */
+const storedMessageText = (message: SQL) => sql`regexp_replace(coalesce((
+	select string_agg(part.value ->> 'text', ' ' order by part.position)
+	from jsonb_array_elements(${message} -> 'parts') with ordinality as part(value, position)
+	where part.value ->> 'type' = 'text'
+), ''), '[[:space:]]+', ' ', 'g')`;
+
 const threadSummarySelection = {
 	...getColumns(schema.agentThread),
 	// One extra character preserves truncation detection; full messages stay in PostgreSQL.
 	firstMessage: sql<string | null>`(
-		select left(btrim(regexp_replace(coalesce((
-			select string_agg(part.value ->> 'text', ' ' order by part.position)
-			from jsonb_array_elements(opening.message -> 'parts') with ordinality as part(value, position)
-			where part.value ->> 'type' = 'text'
-		), ''), '[[:space:]]+', ' ', 'g')), 161)
+		select left(btrim(${storedMessageText(sql`opening.message`)}), 161)
 		from (
 			select ${schema.agentMessage.uiMessage} as message from ${schema.agentMessage}
 			where ${schema.agentMessage.threadId} = ${schema.agentThread.id}
@@ -1262,14 +1265,17 @@ async function threadSummaries(where: SQL | undefined) {
 	return rows.map(toThreadSummary);
 }
 
-/** A title or any message's text that contains `query`, ignoring case, read from the text parts as firstMessage reads them. */
+/**
+ * A title or any message's text (storedMessageText, so a phrase may cross its text parts) that contains `query`, ignoring case;
+ * the query's whitespace is collapsed the same way, and `%`, `_` and `\` in it match only themselves.
+ */
 function threadMatches(query: string) {
-	const pattern = `%${query.replaceAll(/[\\%_]/g, "\\$&")}%`;
+	const pattern = `%${query.replaceAll(/\s+/g, " ").replaceAll(/[\\%_]/g, "\\$&")}%`;
 	return sql`(${schema.agentThread.title} ilike ${pattern} or exists (
-		select 1 from ${schema.agentMessage}, jsonb_array_elements(${schema.agentMessage.uiMessage} -> 'parts') part(value)
+		select 1 from ${schema.agentMessage}
 		where ${schema.agentMessage.threadId} = ${schema.agentThread.id}
 			and ${schema.agentMessage.userId} = ${schema.agentThread.userId}
-			and part.value ->> 'type' = 'text' and part.value ->> 'text' ilike ${pattern}
+			and ${storedMessageText(sql`${schema.agentMessage.uiMessage}`)} ilike ${pattern}
 	))`;
 }
 
@@ -1356,7 +1362,7 @@ export const agentService = {
 						)[0]
 					: undefined;
 			const existing = await live();
-			if (existing?.aiProviderId) return existing;
+			if (existing) return existing;
 
 			const provider = input.aiProviderId
 				? await aiProvidersService.getRunnableById({
@@ -1368,14 +1374,6 @@ export const agentService = {
 				throw new ORPCError("BAD_REQUEST", {
 					message: "Test and turn on an AI provider in Settings → AI & developer first.",
 				});
-			if (existing) {
-				// Its connection was deleted: it takes this one, or the subject would be stuck on a read-only conversation.
-				await db
-					.update(schema.agentThread)
-					.set({ aiProviderId: provider.id })
-					.where(and(eq(schema.agentThread.id, existing.id), isNull(schema.agentThread.aiProviderId)));
-				return (await live()) ?? existing;
-			}
 
 			const [thread] = await db
 				.insert(schema.agentThread)

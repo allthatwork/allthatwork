@@ -748,19 +748,6 @@ async function importJobSearch(userId: string, input: AreaInput<"jobSearch">) {
 	return report.result();
 }
 
-/** The application, resume or letter a conversation is the live one for, as the agent_threads indexes key it. */
-function liveSubject(thread: {
-	scope?: string;
-	applicationId?: string | null;
-	workingResumeId?: string | null;
-	coverLetterId?: string | null;
-}) {
-	if (thread.scope === "application") return thread.applicationId ? `application:${thread.applicationId}` : null;
-	if (thread.scope !== "document") return null;
-	if (thread.coverLetterId) return `letter:${thread.coverLetterId}`;
-	return thread.workingResumeId ? `resume:${thread.workingResumeId}` : null;
-}
-
 async function importCoach(userId: string, input: AreaInput<"coach">) {
 	const report = new Report();
 	const threads = readAll(report, "threads", records.threadRecord, input.threads);
@@ -806,31 +793,27 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 				}),
 			];
 		});
-		// One live conversation per application, resume and letter: the account's own and then the newest stay live.
-		const taken = new Set(
-			(
-				await tx
-					.select()
-					.from(schema.agentThread)
-					.where(
-						and(
-							eq(schema.agentThread.userId, userId),
-							isNull(schema.agentThread.archivedAt),
-							isNull(schema.agentThread.deletedAt),
-						),
-					)
-			).map(liveSubject),
-		);
+		// One live conversation per application, resume and letter. The insert keeps it even against a start running at the
+		// same time: a live row the indexes refuse comes in archived, so the account's own and then the newest stay live.
 		const newestFirst = threadRows.toSorted(
 			(a, b) => (b.lastMessageAt?.getTime() ?? 0) - (a.lastMessageAt?.getTime() ?? 0),
 		);
-		for (const row of newestFirst) {
-			const subject = row.archivedAt ? null : liveSubject(row);
-			if (!subject) continue;
-			if (taken.has(subject)) Object.assign(row, { status: "archived", archivedAt: new Date() });
-			else taken.add(subject);
+		for (const part of chunks(newestFirst)) {
+			const added = new Set(
+				(
+					await tx
+						.insert(schema.agentThread)
+						.values(part)
+						.onConflictDoNothing()
+						.returning({ id: schema.agentThread.id })
+				).map((row) => row.id),
+			);
+			const refused = part.filter((row) => !added.has(row.id));
+			if (refused.length > 0)
+				await tx
+					.insert(schema.agentThread)
+					.values(refused.map((row) => ({ ...row, status: "archived", archivedAt: new Date() })));
 		}
-		for (const part of chunks(threadRows)) await tx.insert(schema.agentThread).values(part);
 		report.add("threads", threadRows.length);
 
 		const threadIds = flattenIds({ thread: report.ids.thread ?? {} });
