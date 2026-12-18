@@ -77,6 +77,21 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 			if (!row) throw new Error("No user");
 			await db.insert(tables.application).values({ id: "job", userId: "alice", company: "Fictional", role: "SRE" });
 			await db.insert(tables.careerProfile).values({ userId: "alice", data: careerProfileDataSchema.parse({}) });
+			// A tested connection that is switched on: built-in builds count as on only with one.
+			await db.insert(tables.aiProvider).values({
+				userId: "alice",
+				label: "Stand-in",
+				provider: "openai-compatible",
+				model: "stand-in",
+				baseUrl: "http://127.0.0.1:9/v1",
+				encryptedApiKey: "x",
+				apiKeySalt: "x",
+				apiKeyHash: "x",
+				apiKeyPreview: "x",
+				testStatus: "success",
+				enabled: true,
+				isDefault: true,
+			});
 			return row;
 		});
 		// A stub marked as the resume build; it never runs here.
