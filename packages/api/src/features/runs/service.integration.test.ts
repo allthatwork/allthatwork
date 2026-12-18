@@ -213,7 +213,10 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			return count === nth ? Promise.reject(new Error("connection lost")) : transaction(...args);
 		}) as typeof transaction);
 	}
-	/** Puts a finished run back to do one step again, as a later change upstream of it would. */
+	/**
+	 * Puts a finished run back to do one step again, keeping that step's saved output: it stands in for a "do this step
+	 * again" action, which doesn't exist yet. A real reset after an upstream change also clears the output.
+	 */
 	async function redo(runId: string, key: string) {
 		await getDb()
 			.update(tables.careerRunStep)
@@ -810,6 +813,67 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect(seen.calls.ask?.[1]?.input).toEqual({ min: 100, max: 120 });
 		expect(seen.calls.after?.[0]?.inputs).toEqual({ ask: { min: 100, max: 120 } });
 		await expect(service.resumeRun("alice", id)).rejects.toEqual(conflict(/Only a paused run/));
+	});
+
+	it("never hands a step the answer to its earlier question when it asks again", async () => {
+		const seen = recorder();
+		const registry = {
+			twice: defineProcedure({
+				name: "twice",
+				steps: [
+					{
+						key: "ask",
+						run: async (context: StepContext) => {
+							seen.track("ask", context);
+							const call = seen.count("ask");
+							if (call === 1) return needsInput("the salary range");
+							if (call === 2) return needsInput("the location");
+							return { output: context.input ?? "no location given" };
+						},
+					},
+				],
+			}),
+		};
+		const { id } = await service.startRun({ userId: "alice", procedure: "twice" }, registry);
+		expect(await drive(id, registry)).toMatchObject({ status: "paused" });
+		await service.resumeRun("alice", id, { min: 100 });
+		expect(await drive(id, registry)).toMatchObject({ pauseReason: { needs: "the location" } });
+		expect(await step(id, "ask")).toMatchObject({ input: null });
+		// Resumed without an answer this time: the step gets none, not the salary range.
+		await service.resumeRun("alice", id);
+		expect((await drive(id, registry)).status).toBe("completed");
+		expect(seen.calls.ask?.map((call) => call.input)).toEqual([null, { min: 100 }, null]);
+		expect((await step(id, "ask")).output).toBe("no location given");
+	});
+
+	it("keeps the answer through a provider-limit pause that follows it", async () => {
+		const clock = appClock();
+		const deadline = new Date(Date.now() + 60_000);
+		const seen = recorder();
+		const registry = {
+			limit: defineProcedure({
+				name: "limit",
+				steps: [
+					{
+						key: "ask",
+						run: async (context: StepContext) => {
+							seen.track("ask", context);
+							const call = seen.count("ask");
+							if (call === 1) return needsInput("a name");
+							if (call === 2) return providerLimit(deadline);
+							return { output: context.input };
+						},
+					},
+				],
+			}),
+		};
+		const { id } = await service.startRun({ userId: "alice", procedure: "limit" }, registry);
+		await drive(id, registry);
+		await service.resumeRun("alice", id, "Sam");
+		expect(await drive(id, registry)).toMatchObject({ pauseReason: { kind: "provider-limit" } });
+		clock.passTo(deadline);
+		expect(await worker.workNextRun(registry)).toBe(true);
+		expect((await step(id, "ask")).output).toBe("Sam");
 	});
 
 	it("goes on by itself after a provider-limit pause's time has passed", async () => {

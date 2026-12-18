@@ -286,7 +286,14 @@ async function workStep(
 			const saved = await whileHeld(run, (tx) =>
 				tx
 					.update(tables.careerRunStep)
-					.set({ status: "pending", attempts: step.attempts, pauseReason: toRunPause(result.pause, key) })
+					.set({
+						status: "pending",
+						attempts: step.attempts,
+						pauseReason: toRunPause(result.pause, key),
+						// A new question: the answer to the last one is dropped, so the step never takes it for the new one. A
+						// provider limit keeps it.
+						...(result.pause.kind === "needs-input" ? { input: null } : {}),
+					})
 					.where(eq(tables.careerRunStep.id, step.id)),
 			);
 			return saved ? "paused" : "lost";
