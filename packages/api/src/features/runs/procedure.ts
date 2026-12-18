@@ -35,6 +35,12 @@ export const needsInput = (needs: string): StepResult => ({ pause: { kind: "need
 /** Ends a step by pausing the run until a provider's limit resets; the run goes on by itself after `until`. */
 export const providerLimit = (until: Date): StepResult => ({ pause: { kind: "provider-limit", until } });
 
+/**
+ * Thrown by a step to fail the run at once with its message: the step isn't tried again, finished steps stay, and
+ * `retryRun` starts the step again. For an outcome another try can't change, such as a refusal.
+ */
+export class StepFailed extends Error {}
+
 export const isPause = (result: StepResult): result is { pause: StepPause } => "pause" in result;
 
 export const toRunPause = (pause: StepPause, step: string): RunPause =>

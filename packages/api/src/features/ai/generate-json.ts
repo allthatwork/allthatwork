@@ -46,7 +46,11 @@ export async function generateJson<T>(
 		system: `${safetySystemPrompt}\n\n${system ?? ""}`,
 		messages: [{ role: "user", content: prompt }],
 	});
+	return parseJsonReply(text, schema);
+}
 
+/** A model's reply read as JSON: a code fence stripped if there is one, then the outermost braces, then validated. */
+export function parseJsonReply<T>(text: string, schema: z.ZodType<T>): T {
 	const fenceStart = text.indexOf("```");
 	const fenceEnd = fenceStart === -1 ? -1 : text.indexOf("```", fenceStart + 3);
 	const candidate = fenceEnd === -1 ? text : text.slice(fenceStart + 3, fenceEnd);

@@ -20055,6 +20055,7 @@ msgstr "Generarea CV-ului este în curs"
 msgid "resume builder"
 msgstr "pentru crearea CV-urilor"
 
+#: src/features/ai/usage.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Resume builds"
 msgstr ""

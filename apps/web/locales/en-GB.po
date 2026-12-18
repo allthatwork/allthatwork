@@ -19489,6 +19489,7 @@ msgstr "Resume build in progress"
 msgid "resume builder"
 msgstr "resume builder"
 
+#: src/features/ai/usage.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Resume builds"
 msgstr "Resume builds"

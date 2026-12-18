@@ -1,0 +1,150 @@
+import type { StepResult } from "../runs/procedure";
+import type { BuildConnection, BuildLineup } from "@reactive-resume/ai/build-models";
+import type { RunUsage } from "@reactive-resume/schema/runs";
+import type { FilePart, TextPart } from "ai";
+import type { z } from "zod";
+import { APICallError, generateText, RetryError } from "ai";
+import { safetySystemPrompt } from "@reactive-resume/ai/prompts";
+import { secondsToMs } from "@reactive-resume/utils/time";
+import { aiProvidersService } from "../ai-providers/service";
+import { parseJsonReply } from "../ai/generate-json";
+import { sdkCallSettings } from "../ai/request-limits";
+import { getModel } from "../ai/service";
+import { tolerant } from "../ai/tolerant";
+import { createAiUsage } from "../ai/usage";
+import { careerService } from "../career/service";
+import { PROVIDER_LIMIT_STATUSES, PROVIDER_LIMIT_WAIT_MS, WRITER_TRANSIENT_RETRIES } from "./limits";
+
+/** The provider said the connection is at its limit (402 or 429); it may be called again from `until`. */
+export class ProviderLimited extends Error {
+	constructor(readonly until: Date) {
+		super("The AI provider is at its limit.");
+	}
+}
+
+/** One model call ran past the AI limit `buildCallTimeoutSeconds`. */
+export class CallTimedOut extends Error {
+	constructor(seconds: number) {
+		super(
+			`The AI didn't finish within the ${seconds}-second time limit for a build step. Raise it in Settings → AI & developer → AI limits.`,
+		);
+	}
+}
+
+export type ModelCall = {
+	userId: string;
+	system: string;
+	/** Text, and page images as image files when the step sends them. */
+	content: (TextPart | FilePart)[];
+	signal: AbortSignal;
+};
+
+export type ModelReply = {
+	text: string;
+	usage: RunUsage;
+	/** The connection as it was called, with the model it's set to. */
+	connection: BuildConnection;
+	/** The model the response names, which a router or an alias can make differ from the connection's. */
+	answeredModel: string;
+};
+
+const providerError = (error: unknown) => (RetryError.isInstance(error) ? error.lastError : error);
+
+/** From a `Retry-After` header (seconds or a date), else `PROVIDER_LIMIT_WAIT_MS` from now. */
+export function limitedUntil(error: APICallError, now = Date.now()) {
+	const header = error.responseHeaders?.["retry-after"]?.trim();
+	const at = header ? (/^\d+$/.test(header) ? now + secondsToMs(Number(header)) : Date.parse(header)) : Number.NaN;
+	return new Date(at > now ? at : now + PROVIDER_LIMIT_WAIT_MS);
+}
+
+/** One call to one connection, recorded under "resume-build". Throws `ProviderLimited` on 402 and 429. */
+export async function callModel(input: ModelCall & { connectionId: string }): Promise<ModelReply> {
+	const [provider, limits] = await Promise.all([
+		aiProvidersService.getRunnableById({ id: input.connectionId, userId: input.userId }),
+		careerService.aiLimits(input.userId),
+	]);
+	const model = getModel({
+		usage: createAiUsage(input.userId, "resume-build", provider),
+		provider: provider.provider,
+		model: provider.model,
+		apiKey: provider.apiKey,
+		...(provider.baseURL ? { baseURL: provider.baseURL } : {}),
+		reasoning: provider.reasoning,
+		contextTokens: provider.contextTokens,
+	});
+	const deadline = AbortSignal.timeout(secondsToMs(limits.buildCallTimeoutSeconds));
+	try {
+		const result = await generateText({
+			model,
+			// No SDK retries: `callWriter` decides what a failure means (wait, fall back or try once more).
+			...sdkCallSettings({
+				signal: AbortSignal.any([input.signal, deadline]),
+				maxRetries: 0,
+				maxOutputTokens: limits.buildOutputTokens,
+			}),
+			system: `${safetySystemPrompt}\n\n${input.system}`,
+			messages: [{ role: "user", content: input.content }],
+		});
+		const { inputTokens, outputTokens, totalTokens } = result.usage;
+		return {
+			text: result.text,
+			usage: Object.fromEntries(
+				Object.entries({ inputTokens, outputTokens, totalTokens }).filter(([, tokens]) => tokens !== undefined),
+			),
+			connection: { id: provider.id, label: provider.label, model: provider.model },
+			answeredModel: result.response.modelId || provider.model,
+		};
+	} catch (error) {
+		const cause = providerError(error);
+		if (APICallError.isInstance(cause) && PROVIDER_LIMIT_STATUSES.includes(cause.statusCode ?? 0))
+			throw new ProviderLimited(limitedUntil(cause));
+		if (deadline.aborted && !input.signal.aborted) throw new CallTimedOut(limits.buildCallTimeoutSeconds);
+		throw error;
+	}
+}
+
+/** A reply read as JSON the way `generateJson` reads one, with over-long fields cut to fit (`tolerant`). */
+export const callJson = <T extends z.ZodType>(schema: T, text: string): z.infer<T> =>
+	parseJsonReply(text, tolerant(schema));
+
+/** Who wrote a step's text: the connection and the model it answered as, and each writer passed over and why. */
+export type WrittenBy = {
+	connection: BuildConnection;
+	model: string;
+	fellBackFrom: { connection: BuildConnection; reason: "provider-limit"; until: string }[];
+};
+
+/** The pause `providerLimit` makes: the step returns it as it is. */
+type Paused = Extract<StepResult, { pause: unknown }>;
+
+const transient = (error: unknown) => {
+	const cause = providerError(error);
+	return error instanceof CallTimedOut || (APICallError.isInstance(cause) && cause.isRetryable);
+};
+
+/**
+ * The writer's reply, or the next writer's when it is at its limit, as Dorel's `claude_step.py` does. Only a provider
+ * limit moves on; a transient failure is tried again on the same writer and anything else ends the call. When every
+ * writer is limited, the pause until the soonest of them may go on, for the step to return.
+ */
+export async function callWriter(
+	input: ModelCall & { lineup: Pick<BuildLineup, "writer" | "fallbacks"> },
+): Promise<(ModelReply & { writtenBy: WrittenBy }) | Paused> {
+	const fellBackFrom: WrittenBy["fellBackFrom"] = [];
+	for (const connection of [input.lineup.writer, ...input.lineup.fallbacks]) {
+		for (let retry = 0; ; retry++) {
+			try {
+				const reply = await callModel({ ...input, connectionId: connection.id });
+				return { ...reply, writtenBy: { connection: reply.connection, model: reply.answeredModel, fellBackFrom } };
+			} catch (error) {
+				if (error instanceof ProviderLimited) {
+					fellBackFrom.push({ connection, reason: "provider-limit", until: error.until.toISOString() });
+					break;
+				}
+				if (input.signal.aborted || retry >= WRITER_TRANSIENT_RETRIES || !transient(error)) throw error;
+			}
+		}
+	}
+	const until = new Date(Math.min(...fellBackFrom.map((entry) => Date.parse(entry.until))));
+	return { pause: { kind: "provider-limit", until } };
+}

@@ -250,6 +250,10 @@ export const aiLimitsSchema = z.object({
 	webPageChars: z.number().int().min(2000).max(200_000).default(20_000),
 	/** Results kept from one web search. */
 	webSearchResults: z.number().int().min(1).max(20).default(5),
+	/** Resume builds: one model call in a build step. */
+	buildCallTimeoutSeconds: z.number().int().min(30).max(900).default(300),
+	/** Resume builds: the longest answer one model call may give. Null sends no limit, so the provider's default applies. */
+	buildOutputTokens: z.number().int().min(1024).max(64_000).nullable().default(null),
 });
 export type AiLimits = z.infer<typeof aiLimitsSchema>;
 

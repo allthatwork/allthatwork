@@ -1,0 +1,501 @@
+import type { ProcedureRegistry } from "../runs/procedures";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { and, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as tables from "@reactive-resume/db/schema";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { truncateCascade } from "../../test-database";
+import { defineProcedure, StepFailed } from "../runs/procedure";
+
+const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
+vi.mock("@reactive-resume/db/client", () => ({
+	get db() {
+		return fixture.db;
+	},
+}));
+vi.mock("../runs/limits", () => ({
+	RUN_STEP_ATTEMPTS: 3,
+	RUN_LEASE_MS: 30_000,
+	RUN_HEARTBEAT_MS: 1_000,
+	RUN_WORKER_IDLE_MS: 20,
+	RUN_RETRY_DELAY_MS: 0,
+	RUN_CLAIM_CANDIDATES: 20,
+	RUN_ERROR_CHARS: 2_000,
+}));
+// The account's own connections, never a server-wide one.
+vi.mock("@reactive-resume/env/server", async (original) => {
+	const actual = await original<typeof import("@reactive-resume/env/server")>();
+	return {
+		env: { ...actual.env, AI_PROVIDER: undefined, AI_MODEL: undefined, AI_API_KEY: undefined, AI_BASE_URL: undefined },
+	};
+});
+// No test reads the web: the posting link's page is whatever the test says.
+const page = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("../applications/posting", async (original) => ({
+	...(await original<typeof import("../applications/posting")>()),
+	fetchJobPosting: page.read,
+}));
+vi.mock("../web-access/credentials", async (original) => {
+	const actual = await original<typeof import("../web-access/credentials")>();
+	return { webAccessService: { ...actual.webAccessService, resolve: async () => null } };
+});
+
+const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
+
+function getDb() {
+	if (!fixture.db) throw new Error("Database unavailable");
+	return fixture.db;
+}
+
+const POSTING = "Fictional Robotics is hiring a platform engineer to run its build farm.";
+
+describe.skipIf(!databaseUrl)("resume package setup", () => {
+	let build: typeof import("./procedure");
+	let runs: typeof import("../runs/service").runsService;
+	let worker: typeof import("../runs/worker");
+	let career: typeof import("../career/service").careerService;
+	let PostingFetchError: typeof import("../applications/posting").PostingFetchError;
+	let admin: Pool;
+	let pool: Pool;
+	const schemaName = `atw_build_${randomUUID().replaceAll("-", "")}`;
+
+	beforeAll(async () => {
+		admin = new Pool({ connectionString: databaseUrl });
+		await admin.query(`CREATE SCHEMA ${schemaName}`);
+		pool = new Pool({
+			connectionString: databaseUrl,
+			options: `-c search_path=${schemaName} -c statement_timeout=10000`,
+		});
+		fixture.db = drizzle({ client: pool });
+		const migrations = new URL("../../../../../migrations/", import.meta.url);
+		const directories = (await readdir(migrations, { withFileTypes: true }))
+			.filter((entry) => entry.isDirectory() && /^\d+_/.test(entry.name))
+			.map((entry) => entry.name)
+			.sort();
+		for (const directory of directories) {
+			const file = new URL(`${directory}/migration.sql`, migrations);
+			if (existsSync(file)) await pool.query((await readFile(file, "utf8")).replaceAll('"public".', ""));
+		}
+		build = await import("./procedure");
+		({ runsService: runs } = await import("../runs/service"));
+		worker = await import("../runs/worker");
+		({ careerService: career } = await import("../career/service"));
+		({ PostingFetchError } = await import("../applications/posting"));
+	}, 60_000);
+
+	afterAll(async () => {
+		await pool?.end();
+		await admin?.query(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`);
+		await admin?.end();
+	});
+
+	let seq = 0;
+	beforeEach(async () => {
+		page.read.mockReset();
+		await truncateCascade(pool, ["user"]);
+		const suffix = randomUUID().slice(0, 8);
+		await getDb()
+			.insert(tables.user)
+			.values({
+				id: "alice",
+				name: "Alice Example",
+				email: "alice@example.test",
+				username: `alice-${suffix}`,
+				displayUsername: `alice-${suffix}`,
+				resumePages: 2,
+			});
+		await getDb()
+			.insert(tables.aiProvider)
+			.values(
+				["first", "second"].map((id, i) => ({
+					id,
+					userId: "alice",
+					label: `Made-up ${id}`,
+					provider: "openai",
+					model: `made-up-model-${id}`,
+					enabled: true,
+					isDefault: i === 1,
+					testStatus: "success",
+					encryptedApiKey: "unused",
+					apiKeySalt: "unused",
+					apiKeyHash: `hash-${id}`,
+					apiKeyPreview: "…",
+				})),
+			);
+		await application("app", { jobDescription: POSTING });
+	});
+
+	async function application(id: string, values: Partial<typeof tables.application.$inferInsert> = {}) {
+		await getDb()
+			.insert(tables.application)
+			.values({ id, userId: "alice", company: "Fictional Robotics", role: "Platform Engineer", ...values });
+	}
+	/** A resume, updated `ago` minutes back. */
+	async function resume(id: string, ago: number, values: Partial<typeof tables.resume.$inferInsert> = {}) {
+		const at = new Date(Date.now() - ago * 60_000);
+		await getDb()
+			.insert(tables.resume)
+			.values({
+				id,
+				userId: "alice",
+				name: `Resume ${id}`,
+				slug: `resume-${id}-${++seq}`,
+				data: defaultResumeData,
+				createdAt: at,
+				updatedAt: at,
+				...values,
+			});
+	}
+	const runOf = async (id: string) => {
+		const [run] = await getDb().select().from(tables.careerRun).where(eq(tables.careerRun.id, id));
+		if (!run) throw new Error("No run");
+		return run;
+	};
+	/** Works the run until it stops waiting for a worker; the server's own registry unless one is given. */
+	async function drive(id: string, using?: ProcedureRegistry, stop?: AbortSignal) {
+		for (let i = 0; i < 20; i++) {
+			const run = await runOf(id);
+			if (run.status !== "queued" && run.status !== "running") return run;
+			await worker.workNextRun(using, stop);
+		}
+		throw new Error("The run didn't settle");
+	}
+	const start = (applicationId: string | null = "app") =>
+		runs.startRun({ userId: "alice", procedure: build.RESUME_PACKAGE, applicationId });
+	type Setup = {
+		posting: { text: string; source: unknown; savedAt: string | null };
+		baseId: string;
+		copyId: string;
+		pageTarget: number;
+		facts: { id: string; text: string; category: string; group: string | null }[];
+		lineup: { writer: { id: string }; fallbacks: { id: string }[]; reviewers: unknown[]; quorum: number };
+		firstReviewRound: number;
+		card: Record<string, unknown>;
+		resumeRules: unknown;
+	};
+	const setupOf = async (runId: string) => {
+		const [step] = await getDb()
+			.select()
+			.from(tables.careerRunStep)
+			.where(and(eq(tables.careerRunStep.runId, runId), eq(tables.careerRunStep.key, "setup")));
+		return step?.output as Setup;
+	};
+	const copiesFor = (applicationId: string) =>
+		getDb()
+			.select({ id: tables.resume.id, isLocked: tables.resume.isLocked })
+			.from(tables.resume)
+			.where(eq(tables.resume.applicationId, applicationId));
+	const card = async (id = "app") => {
+		const [row] = await getDb().select().from(tables.application).where(eq(tables.application.id, id));
+		if (!row) throw new Error("No application");
+		return row;
+	};
+	/** The registry with setup wrapped: it runs for real, then `after` does what a dying or failing worker would. */
+	const wrapped = (after: (attempt: number) => void): ProcedureRegistry => {
+		let attempt = 0;
+		const setup = build.resumePackage.steps[0];
+		if (!setup) throw new Error("No setup step");
+		return {
+			[build.RESUME_PACKAGE]: defineProcedure({
+				name: build.RESUME_PACKAGE,
+				steps: [
+					{
+						key: "setup",
+						run: async (context) => {
+							const result = await setup.run(context);
+							after(++attempt);
+							return result;
+						},
+					},
+				],
+			}),
+		};
+	};
+
+	it("finishes with the card's posting, the frozen lineup, the facts and one copy linked to the application", async () => {
+		await resume("base", 10);
+		await getDb()
+			.insert(tables.careerFact)
+			.values([
+				{
+					id: "fact-kept",
+					userId: "alice",
+					text: "Ran a build farm of 400 made-up machines.",
+					category: "accomplishment",
+					source: { kind: "manual", id: "kept", quote: "build farm" },
+					sourceKey: "kept",
+					group: "experience/fictional",
+				},
+				{
+					id: "fact-excluded",
+					userId: "alice",
+					text: "Led a made-up team that this application leaves out.",
+					category: "accomplishment",
+					source: { kind: "manual", id: "excluded", quote: "team" },
+					sourceKey: "excluded",
+				},
+			]);
+		await getDb()
+			.insert(tables.careerFactOverride)
+			.values({ userId: "alice", applicationId: "app", factId: "fact-excluded", mode: "exclude" });
+		await getDb()
+			.update(tables.application)
+			.set({
+				foundBy: "Imaginary search",
+				source: "Made-up board",
+				searchNotes: "Looks like a match.",
+				notes: "Ask about on-call.",
+				postingSource: {
+					method: "paste",
+					format: "text",
+					truncated: false,
+					completeness: "unknown",
+					retrievedAt: "2026-12-01T09:00:00.000Z",
+				},
+				targetingReviews: [{ round: 2, reviewer: "A", model: "x", status: "ran", fit: 70, verdict: "", reason: null }],
+			})
+			.where(eq(tables.application.id, "app"));
+
+		const { id } = await start();
+		expect((await drive(id)).status).toBe("completed");
+		const output = await setupOf(id);
+		const copies = await copiesFor("app");
+		expect(copies).toHaveLength(1);
+		expect((await card()).resumeId).toBe(copies[0]?.id);
+		expect(output).toMatchObject({
+			posting: { text: POSTING, savedAt: "2026-12-01T09:00:00.000Z" },
+			baseId: "base",
+			copyId: copies[0]?.id,
+			pageTarget: 2,
+			lineup: {
+				writer: { id: "second" },
+				fallbacks: [{ id: "first" }],
+				reviewers: [expect.objectContaining({ letter: "A" })],
+				quorum: 1,
+			},
+			card: {
+				foundBy: "Imaginary search",
+				source: "Made-up board",
+				searchNotes: "Looks like a match.",
+				notes: "Ask about on-call.",
+			},
+			firstReviewRound: 3,
+		});
+		expect(output.facts).toEqual([
+			{
+				id: "fact-kept",
+				text: "Ran a build farm of 400 made-up machines.",
+				category: "accomplishment",
+				group: "experience/fictional",
+			},
+		]);
+	});
+
+	it("takes the page target from the copy when its resume has one", async () => {
+		await resume("base", 10, { resumePages: 1 });
+		const { id } = await start();
+		await drive(id);
+		expect((await setupOf(id)).pageTarget).toBe(1);
+	});
+
+	it("reads the posting link once, saves it on the card as it was that day, and builds from it", async () => {
+		await resume("base", 10);
+		await application("linked", { sourceUrl: "https://jobs.example.test/fictional/1" });
+		const source = {
+			method: "builtin",
+			format: "text",
+			requestedUrl: "https://jobs.example.test/fictional/1",
+			retrievedAt: "2026-12-18T10:00:00.000Z",
+			truncated: false,
+			completeness: "unknown",
+		};
+		page.read.mockResolvedValue({ page: null, text: POSTING, source: { ...source, title: "Not saved" } });
+		const { id } = await start("linked");
+		expect((await drive(id)).status).toBe("completed");
+		expect(page.read).toHaveBeenCalledTimes(1);
+		expect(page.read.mock.calls[0]?.[0]).toBe("https://jobs.example.test/fictional/1");
+		expect(await card("linked")).toMatchObject({ jobDescription: POSTING, postingSource: source });
+		expect((await setupOf(id)).posting).toEqual({ text: POSTING, source, savedAt: source.retrievedAt });
+	});
+
+	it("never reads the link or replaces the posting the card already has", async () => {
+		await resume("base", 10);
+		await getDb()
+			.update(tables.application)
+			.set({ sourceUrl: "https://jobs.example.test/fictional/2" })
+			.where(eq(tables.application.id, "app"));
+		const { id } = await start();
+		await drive(id);
+		expect(page.read).not.toHaveBeenCalled();
+		expect((await card()).jobDescription).toBe(POSTING);
+	});
+
+	it("stops when the posting is closed, leaving the card's stage and posting as they were", async () => {
+		await resume("base", 10);
+		await application("closed", { sourceUrl: "https://jobs.example.test/fictional/3", status: "saved" });
+		page.read.mockResolvedValue({
+			page: null,
+			text: "Sorry, this position has been filled.",
+			source: { method: "builtin", format: "text", truncated: false, completeness: "unknown" },
+		});
+		const { id } = await start("closed");
+		expect(await drive(id)).toMatchObject({ status: "failed", error: "The posting is closed." });
+		expect(page.read).toHaveBeenCalledTimes(1);
+		expect(await card("closed")).toMatchObject({ status: "saved", jobDescription: null });
+		expect(await copiesFor("closed")).toHaveLength(0);
+	});
+
+	it("pauses for the posting when the card has none and no link, and finishes once it's pasted", async () => {
+		await resume("base", 10);
+		await application("bare");
+		const { id } = await start("bare");
+		expect(await drive(id)).toMatchObject({
+			status: "paused",
+			pauseReason: { kind: "needs-input", needs: build.PASTE_POSTING, step: "setup" },
+		});
+		expect(await copiesFor("bare")).toHaveLength(0);
+		await getDb().update(tables.application).set({ jobDescription: POSTING }).where(eq(tables.application.id, "bare"));
+		await runs.resumeRun("alice", id);
+		expect((await drive(id)).status).toBe("completed");
+		expect((await setupOf(id)).posting.text).toBe(POSTING);
+	});
+
+	it("pauses for the posting when its link can't be read", async () => {
+		await resume("base", 10);
+		await application("unreadable", { sourceUrl: "https://jobs.example.test/fictional/4" });
+		page.read.mockRejectedValue(new PostingFetchError("unreachable"));
+		const { id } = await start("unreadable");
+		expect(await drive(id)).toMatchObject({ status: "paused", pauseReason: { needs: build.PASTE_POSTING } });
+	});
+
+	it("keeps one copy when the worker stops during setup and starts again", async () => {
+		await resume("base", 10);
+		const stop = new AbortController();
+		const stopping = wrapped(() => {
+			stop.abort();
+			throw new Error("The worker stopped.");
+		});
+		const { id } = await start();
+		await worker.workNextRun(stopping, stop.signal);
+		const [made] = await copiesFor("app");
+		expect(made).toBeDefined();
+		expect((await runOf(id)).status).toBe("queued");
+
+		expect((await drive(id)).status).toBe("completed");
+		expect(await copiesFor("app")).toEqual([made]);
+		expect((await setupOf(id)).copyId).toBe(made?.id);
+	});
+
+	it("keeps one copy when setup throws after making it and is tried again, even with a newer resume since", async () => {
+		await resume("base", 10);
+		const throwing = wrapped((attempt) => {
+			if (attempt === 1) throw new Error("A database read failed.");
+		});
+		const { id } = await start();
+		await worker.workNextRun(throwing);
+		const [made] = await copiesFor("app");
+		// The card now links the copy and another resume is newer: the order alone would choose another base.
+		await resume("newer", 0);
+		expect((await drive(id, throwing)).status).toBe("completed");
+		expect(await copiesFor("app")).toEqual([made]);
+		expect(await setupOf(id)).toMatchObject({ baseId: "base", copyId: made?.id });
+	});
+
+	it("keeps one copy through a failed run and its retry", async () => {
+		await resume("base", 10);
+		const failing = wrapped((attempt) => {
+			if (attempt === 1) throw new StepFailed("Stopped on purpose.");
+		});
+		const { id } = await start();
+		expect((await drive(id, failing)).status).toBe("failed");
+		const [made] = await copiesFor("app");
+		await runs.retryRun("alice", id, failing);
+		expect((await drive(id, failing)).status).toBe("completed");
+		expect(await copiesFor("app")).toEqual([made]);
+	});
+
+	it("reuses and unlocks the last build's copy on a rebuild, and makes a new one once that copy is in Trash", async () => {
+		await resume("base", 10);
+		const first = await start();
+		await drive(first.id);
+		const { copyId } = await setupOf(first.id);
+		await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, copyId));
+
+		const second = await start();
+		expect((await drive(second.id)).status).toBe("completed");
+		expect(await setupOf(second.id)).toMatchObject({ baseId: "base", copyId });
+		expect(await copiesFor("app")).toEqual([{ id: copyId, isLocked: false }]);
+
+		await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, copyId));
+		const third = await start();
+		await drive(third.id);
+		expect((await setupOf(third.id)).copyId).not.toBe(copyId);
+	});
+
+	describe("base resume", () => {
+		const baseOf = async (applicationId = "app") => {
+			const { id } = await start(applicationId);
+			const run = await drive(id);
+			return run.status === "completed" ? (await setupOf(id)).baseId : run.error;
+		};
+
+		it("takes the resume rules' base first", async () => {
+			await resume("chosen", 30);
+			await resume("linked", 20);
+			await resume("latest", 0);
+			await getDb().update(tables.application).set({ resumeId: "linked" }).where(eq(tables.application.id, "app"));
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "chosen" }));
+			expect(await baseOf()).toBe("chosen");
+		});
+
+		it("then the resume linked to the card, over a newer one", async () => {
+			await resume("linked", 20);
+			await resume("latest", 0);
+			await getDb().update(tables.application).set({ resumeId: "linked" }).where(eq(tables.application.id, "app"));
+			expect(await baseOf()).toBe("linked");
+		});
+
+		it("skips a linked resume made for this application, and resumes made for any application, archived or in Trash", async () => {
+			await resume("made-for-this", 0, { applicationId: "app" });
+			await application("other");
+			await resume("made-for-other", 1, { applicationId: "other" });
+			await resume("archived", 2, { archivedAt: new Date() });
+			await resume("trashed", 3, { trashedAt: new Date() });
+			await resume("older", 30);
+			await resume("newest-plain", 20);
+			await getDb()
+				.update(tables.application)
+				.set({ resumeId: "made-for-this" })
+				.where(eq(tables.application.id, "app"));
+			expect(await baseOf()).toBe("newest-plain");
+		});
+
+		it("stops when there is no resume to start from", async () => {
+			await resume("made-for-this", 0, { applicationId: "app" });
+			expect(await baseOf()).toBe("Create a resume for the build to start from.");
+		});
+	});
+
+	it("stops when the run has no application, when the application is gone, and when no AI connection works", async () => {
+		await resume("base", 10);
+		const none = await start(null);
+		expect(await drive(none.id)).toMatchObject({ status: "failed", error: "This build has no application." });
+
+		const gone = await start();
+		await getDb().update(tables.application).set({ trashedAt: new Date() }).where(eq(tables.application.id, "app"));
+		expect(await drive(gone.id)).toMatchObject({ status: "failed", error: "The application is gone." });
+
+		await application("next", { jobDescription: POSTING });
+		await getDb().update(tables.aiProvider).set({ enabled: false });
+		const offline = await start("next");
+		expect(await drive(offline.id)).toMatchObject({
+			status: "failed",
+			error: "Add an AI connection and test it, then retry the build.",
+		});
+	});
+});

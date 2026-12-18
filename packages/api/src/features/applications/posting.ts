@@ -117,6 +117,14 @@ const POSTING_URLS = [
 const CLOSED =
 	/no longer accepting applications|(?:job|position|posting|role) (?:is )?no longer (?:available|open)|position has been filled/i;
 
+/** The page says the role is closed: its JobPosting's deadline has passed, or, without JobPosting data, its words. */
+export function postingClosed(page: ReturnType<typeof readJobPosting>, content: string) {
+	const closesAt = postingDeadline(page?.closesAt);
+	if (closesAt && closesAt.getTime() < Date.now()) return true;
+	// ponytail: without JobPosting data, only the page's own words say a role closed; common English phrasings only.
+	return !page && CLOSED.test(content);
+}
+
 /**
  * One role's posting, still open: the page describes exactly one JobPosting, or sits at a posting address. A job
  * board's list, a careers page or an article is null.
@@ -127,15 +135,11 @@ export async function readOpenPosting(url: string, context: WebAccessContext) {
 	const postings = jobPostingsIn(html);
 	const page = postings.length === 1 && postings[0] ? readJobPosting(html) : null;
 	const address = POSTING_URLS.map((pattern) => pattern.exec(resolvedUrl ?? url)).find(Boolean);
-	if (postings.length > 1 || (!page && !address)) return null;
-	const closesAt = postingDeadline(page?.closesAt);
-	if (closesAt && closesAt.getTime() < Date.now()) return null;
-	// ponytail: without JobPosting data, only the page's own words say a role closed; common English phrasings only.
-	if (!page && CLOSED.test(content)) return null;
+	if (postings.length > 1 || (!page && !address) || postingClosed(page, content)) return null;
 	return {
 		page,
 		text: (page?.description || content).slice(0, MAX_POSTING_CHARS),
-		closesAt,
+		closesAt: postingDeadline(page?.closesAt),
 		/** The company as its address names it ("simpleclub"), for pages without JobPosting data. */
 		company: address?.[1]?.replaceAll(/[-_]+/g, " ") ?? "",
 	};

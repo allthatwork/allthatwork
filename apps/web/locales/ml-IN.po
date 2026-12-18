@@ -19489,6 +19489,7 @@ msgstr ""
 msgid "resume builder"
 msgstr "റെസ്യൂമെ തയ്യാറാക്കാനും"
 
+#: src/features/ai/usage.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Resume builds"
 msgstr ""

@@ -167,6 +167,7 @@ const RESUME_AI_ACTIONS = [
 	"assistant",
 	"career-chat",
 	"tailor-resume",
+	"resume-build",
 ] as const;
 
 async function applyResumePatchTx(

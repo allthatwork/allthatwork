@@ -1452,7 +1452,8 @@
 															"career-chat",
 															"transcription",
 															"speech",
-															"knowledge-review"
+															"knowledge-review",
+															"resume-build"
 														],
 														"type": "string"
 													},
@@ -67367,6 +67368,25 @@
 																	"minimum": 1,
 																	"maximum": 20,
 																	"default": 5
+																},
+																"buildCallTimeoutSeconds": {
+																	"type": "integer",
+																	"minimum": 30,
+																	"maximum": 900,
+																	"default": 300
+																},
+																"buildOutputTokens": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 1024,
+																			"maximum": 64000
+																		},
+																		{
+																			"type": "null"
+																		}
+																	],
+																	"default": null
 																}
 															}
 														},
@@ -78192,6 +78212,25 @@
 											"minimum": 1,
 											"maximum": 20,
 											"default": 5
+										},
+										"buildCallTimeoutSeconds": {
+											"type": "integer",
+											"minimum": 30,
+											"maximum": 900,
+											"default": 300
+										},
+										"buildOutputTokens": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1024,
+													"maximum": 64000
+												},
+												{
+													"type": "null"
+												}
+											],
+											"default": null
 										}
 									}
 								}
@@ -78529,6 +78568,25 @@
 										"minimum": 1,
 										"maximum": 20,
 										"default": 5
+									},
+									"buildCallTimeoutSeconds": {
+										"type": "integer",
+										"minimum": 30,
+										"maximum": 900,
+										"default": 300
+									},
+									"buildOutputTokens": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1024,
+												"maximum": 64000
+											},
+											{
+												"type": "null"
+											}
+										],
+										"default": null
 									}
 								}
 							}
@@ -78809,6 +78867,25 @@
 											"minimum": 1,
 											"maximum": 20,
 											"default": 5
+										},
+										"buildCallTimeoutSeconds": {
+											"type": "integer",
+											"minimum": 30,
+											"maximum": 900,
+											"default": 300
+										},
+										"buildOutputTokens": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 1024,
+													"maximum": 64000
+												},
+												{
+													"type": "null"
+												}
+											],
+											"default": null
 										}
 									}
 								}

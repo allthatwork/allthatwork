@@ -73,9 +73,11 @@ describe("AI limits", () => {
 		boardFetchTimeoutSeconds: 30,
 		webPageChars: 20_000,
 		webSearchResults: 5,
+		buildCallTimeoutSeconds: 300,
+		buildOutputTokens: null,
 	};
 
-	it("gives today's numbers for the Coach, replies, reviews, voice and web limits, with three left blank", () => {
+	it("gives today's numbers for the Coach, replies, reviews, voice, web and build limits, with four left blank", () => {
 		expect(aiLimitsSchema.parse({})).toMatchObject(otherLimits);
 	});
 
@@ -92,6 +94,8 @@ describe("AI limits", () => {
 		expect(aiLimitsSchema.safeParse({ coachApplications: 9 }).success).toBe(false);
 		expect(aiLimitsSchema.safeParse({ replyWebCalls: 0 }).success).toBe(true);
 		expect(aiLimitsSchema.safeParse({ webSearchResults: 21 }).success).toBe(false);
+		expect(aiLimitsSchema.safeParse({ buildCallTimeoutSeconds: 29 }).success).toBe(false);
+		expect(aiLimitsSchema.safeParse({ buildOutputTokens: 64_001 }).success).toBe(false);
 	});
 
 	it("loads a saved Fit with up to 100 requirements, the most the setting allows", () => {
