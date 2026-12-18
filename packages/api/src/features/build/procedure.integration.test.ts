@@ -419,6 +419,23 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(await copiesFor("app")).toEqual([made]);
 	});
 
+	it("stops with a clear reason when a retry finds the run's copy in Trash", async () => {
+		await resume("base", 10);
+		const failing = wrapped((attempt) => {
+			if (attempt === 1) throw new StepFailed("Stopped on purpose.");
+		});
+		const { id } = await start();
+		await drive(id, failing);
+		const [made] = await copiesFor("app");
+		await getDb()
+			.update(tables.resume)
+			.set({ trashedAt: new Date() })
+			.where(eq(tables.resume.id, made?.id ?? ""));
+		await runs.retryRun("alice", id, failing);
+		expect(await drive(id, failing)).toMatchObject({ status: "failed", error: build.COPY_GONE });
+		expect(await copiesFor("app")).toEqual([made]);
+	});
+
 	it("reuses and unlocks the last build's copy on a rebuild, and makes a new one once that copy is in Trash", async () => {
 		await resume("base", 10);
 		const first = await start();

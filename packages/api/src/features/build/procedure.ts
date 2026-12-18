@@ -19,6 +19,7 @@ import { webAccessService } from "../web-access/credentials";
 
 export const RESUME_PACKAGE = "resume-package";
 export const PASTE_POSTING = "Paste the posting into the application, then resume the build.";
+export const COPY_GONE = "This build's resume copy is in Trash, archived or deleted. Restore it, or start a new build.";
 
 type Application = NonNullable<Awaited<ReturnType<typeof careerService.context>>["application"]>;
 
@@ -114,15 +115,19 @@ async function resumeCopy(userId: string, application: Application, runId: strin
 		.where(eq(tables.resume.userId, userId))
 		.orderBy(desc(tables.resume.updatedAt));
 	const live = (resume: (typeof resumes)[number] | undefined) => !!resume && !resume.trashedAt && !resume.archivedAt;
-	const copyOf = async (baseId: string) => ({
-		baseId,
-		copyId: await documentsService.copyForJob({
-			userId,
-			resumeId: baseId,
-			applicationId: application.id,
-			newId: copyIdOf(runId, baseId),
-		}),
-	});
+	const copyOf = async (baseId: string) => {
+		try {
+			const newId = copyIdOf(runId, baseId);
+			return {
+				baseId,
+				copyId: await documentsService.copyForJob({ userId, resumeId: baseId, applicationId: application.id, newId }),
+			};
+		} catch (error) {
+			// The run's copy was moved to Trash, archived or deleted since: its id can't make another.
+			if (error instanceof ORPCError && error.code === "CONFLICT") throw new StepFailed(COPY_GONE);
+			throw error;
+		}
+	};
 
 	const ids = new Set(resumes.map((resume) => resume.id));
 	// Asked again: `copyForJob` returns the same copy and finishes any link the first try didn't.
