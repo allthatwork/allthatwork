@@ -236,6 +236,36 @@ The **Knowledge budget** meter in **AI limits** compares your limits with the co
 
 **AI limits** also sets what every request may spend. Under **All AI requests**, **Time limit for other AI requests** (120 seconds) covers the requests without a limit of their own: Writing review, Improve, reading PDF and Word files, the application's AI actions and drafting letters. A request that reaches it stops with a message naming the setting. **Retries when the model fails** (2) applies to every model call except voice and the connection test, and **Length of structured answers** caps answers in a fixed shape, such as a review or a Fit check; left blank, your provider's default applies. **Rewrite suggestions in one review** sets how many suggestions **Check → Writing** keeps. See [Choose how much Knowledge goes with each request](/guides/building-career-knowledge#choose-how-much-knowledge-goes-with-each-request) for every limit.
 
+## Resume rules
+
+Resume rules are your own rules for building a resume. The resume build reads them every time it writes, checks or fits a resume for a job. There's no screen for them yet: read and set them through the API (`GET` and `PUT /career/resume-rules`) or the MCP tools `api_career_resume_rules` and `api_career_save_resume_rules`. Saving replaces every rule, so read them first and send them back whole.
+
+| Rule               | What it does                                                                                                                                                                                                | Default    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `notes`            | Rules in your own words, which the writer and triage read, such as "Lead with outcomes, not duties."                                                                                                        | None       |
+| `rejectedClaims`   | Claims you rejected. The build refuses a draft that makes one. `match` is a phrase matched on word boundaries, ignoring case, or a JavaScript pattern when `regex` is true; `why` and `instead` explain it. | None       |
+| `headlines`        | A fixed headline for a lane, for a job title that contains `titleContains`, or both. The first match wins.                                                                                                  | None       |
+| `earliestRole`     | The earliest role the resume shows, as `YYYY-MM`.                                                                                                                                                           | Every role |
+| `wordCaps`         | The most words a section may hold, such as 60 for the summary.                                                                                                                                              | None       |
+| `lastPageFill`     | How full the last page must be, from 0.5 to 1.                                                                                                                                                              | 0.85       |
+| `approvedWordings` | Wordings the build keeps word for word.                                                                                                                                                                     | None       |
+| `baseResumeId`     | The resume the build starts from. It must be one of your resumes, outside Trash.                                                                                                                            | None       |
+
+Make a rejected claim exactly as wide as what you rejected. If you turned down "managed a team of 30", reject that phrase, not "managed a team", which would also block the claims you still make. A pattern that isn't valid is refused when you save it.
+
+For example, this sets a word cap, a headline for a lane and one rejected claim:
+
+```json
+{
+  "notes": ["Lead with outcomes, not duties."],
+  "rejectedClaims": [{ "match": "managed a team of 30", "why": "It was 12.", "instead": "managed a team of 12" }],
+  "headlines": [{ "lane": "Platform", "headline": "Platform engineer" }],
+  "wordCaps": [{ "section": "summary", "words": 60 }]
+}
+```
+
+Resume rules come with your data when you [export it](/guides/exporting-your-data).
+
 ## Connect from the assistant instead
 
 If no provider is connected yet, opening the assistant in the editor shows **Connect an AI provider** with OpenAI, Anthropic and **Other · OpenAI-compatible**. Enter your key and model there and select **Connect**. It saves and tests the provider the same way as settings. Every gated task also has **Set up AI**, which opens the same setup without leaving your work. Existing saved connections show repair controls instead of first-run copy. For the other providers, use **AI**.

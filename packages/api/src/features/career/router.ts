@@ -26,6 +26,7 @@ import {
 	roleSuggestionsOutputSchema,
 	offerTermsSchema,
 } from "@reactive-resume/schema/career";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { protectedProcedure } from "../../context";
 import { savedStagesSchema } from "../../dto/application";
 import {
@@ -82,6 +83,9 @@ const savedItemOutput = savedItemSchema.extend({
 		.optional()
 		.describe("Answers recorded at submission, separate from generated or current drafts."),
 });
+
+const RESUME_RULE_FIELDS =
+	"notes: rules in the user's words that the writer and triage read. rejectedClaims: claims the user rejected; match is a phrase matched case-insensitively on word boundaries, or a JavaScript pattern (flags iu) when regex is true, why says why and instead what to say in its place. headlines: a fixed headline for a lane, a posting title containing titleContains, or both; the first match wins. earliestRole: the earliest role shown, as YYYY-MM, or null for every role. wordCaps: the most words a resume section may hold. lastPageFill: how full the last page must be, from 0.5 to 1. approvedWordings: wordings the build keeps word for word. baseResumeId: the resume the build starts from, or null.";
 
 export const careerRouter = {
 	suggestTargetRoles: protectedProcedure
@@ -268,6 +272,30 @@ export const careerRouter = {
 		.input(aiLimitsSchema)
 		.output(aiLimitsSchema)
 		.handler(({ context, input }) => careerService.saveAiLimits(context.user.id, input)),
+	resumeRules: protectedProcedure
+		.route({
+			method: "GET",
+			path: "/career/resume-rules",
+			tags: ["Career"],
+			operationId: "getResumeRules",
+			summary: "Get resume rules",
+			description: `The account's own rules for building a resume, which the build reads. ${RESUME_RULE_FIELDS} An account that never saved any gets the defaults: nothing set and a last page at least 85% full.`,
+		})
+		.input(z.object({}).optional())
+		.output(resumeRulesSchema)
+		.handler(({ context }) => careerService.resumeRules(context.user.id)),
+	saveResumeRules: protectedProcedure
+		.route({
+			method: "PUT",
+			path: "/career/resume-rules",
+			tags: ["Career"],
+			operationId: "saveResumeRules",
+			summary: "Save resume rules",
+			description: `Replaces every resume rule; omitted ones go back to their defaults, so read the rules first and send them back whole. Make a rejected claim exactly as wide as what the user rejected: a phrase or pattern that also matches claims they still make would block those too. A regex that doesn't compile is refused, a headline needs a lane or a title to match, and baseResumeId must be one of the account's resumes outside Trash. ${RESUME_RULE_FIELDS}`,
+		})
+		.input(resumeRulesSchema)
+		.output(resumeRulesSchema)
+		.handler(({ context, input }) => careerService.saveResumeRules(context.user.id, input)),
 	facts: protectedProcedure
 		.route({
 			method: "GET",

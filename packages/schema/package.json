@@ -19,6 +19,7 @@
 		"./cover-letter/data": "./src/cover-letter/data.ts",
 		"./applications/*": "./src/applications/*.ts",
 		"./icons": "./src/icons.ts",
+		"./resume-rules": "./src/resume-rules.ts",
 		"./resume/stylesheet": "./src/resume/stylesheet.ts",
 		"./resume/*": "./src/resume/*.ts",
 		"./templates": "./src/templates.ts",

@@ -13,6 +13,7 @@ import { aiLimitsSchema, careerProfileDataSchema } from "@reactive-resume/schema
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { companyFieldsSchema, contactFieldsSchema, directoryKey } from "@reactive-resume/schema/directory";
 import { contactNames } from "@reactive-resume/schema/directory-names";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { noReplyDaysSchema } from "@reactive-resume/utils/reminders";
 import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 import { generateId } from "@reactive-resume/utils/string";
@@ -848,6 +849,17 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 			await careerService.saveAiLimits(userId, aiLimitsSchema.parse(limits.data));
 			report.add("aiLimits");
 		} else report.skip("aiLimits", "unreadable");
+	}
+	if (input.resumeRules) {
+		const rules = resumeRulesSchema.safeParse(input.resumeRules);
+		if (rules.success) {
+			// The base resume follows to its new id, or is dropped when it wasn't imported.
+			const resumes = flattenIds(await verifiedIds(db, userId, input.ids, ["resume"]));
+			const { baseResumeId } = rules.data;
+			const base = baseResumeId ? (resumes.get(baseResumeId) ?? null) : null;
+			await careerService.saveResumeRules(userId, { ...rules.data, baseResumeId: base });
+			report.add("resumeRules");
+		} else report.skip("resumeRules", "unreadable");
 	}
 	if (input.profile) {
 		const profile = careerProfileDataSchema.safeParse(input.profile);

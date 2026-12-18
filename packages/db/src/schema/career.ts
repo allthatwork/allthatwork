@@ -12,6 +12,7 @@ import type {
 	KnowledgeReview,
 	SavedItemData,
 } from "@reactive-resume/schema/career";
+import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import { sql } from "drizzle-orm";
 import * as pg from "drizzle-orm/pg-core";
 import { generateId } from "@reactive-resume/utils/string";
@@ -47,6 +48,8 @@ export const careerProfile = pg.pgTable("career_profile", {
 	data: pg.jsonb("data").notNull().$type<CareerProfileData>(),
 	/** Kept apart from `data`, which the coach reads as preferences. Null means the defaults. */
 	aiLimits: pg.jsonb("ai_limits").$type<Partial<AiLimits>>(),
+	/** The account's own resume build rules. Null means the defaults. */
+	resumeRules: pg.jsonb("resume_rules").$type<ResumeRules>(),
 	updatedAt: pg
 		.timestamp("updated_at", { withTimezone: true })
 		.notNull()

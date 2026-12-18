@@ -19,6 +19,7 @@ import {
 	offerTermsSchema,
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { truncateCascade } from "../../test-database";
 import { reviewedAnswers } from "./answers";
@@ -2439,9 +2440,10 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		await getDb().delete(tables.user).where(eq(tables.user.id, "alice"));
 		const remaining = await service.exportData("alice");
 		for (const [key, value] of Object.entries(remaining))
-			if (key !== "profile" && key !== "review" && key !== "aiLimits") expect(value, key).toEqual([]);
+			if (!["profile", "review", "aiLimits", "resumeRules"].includes(key)) expect(value, key).toEqual([]);
 		expect(remaining.review).toBeNull();
 		expect(remaining.aiLimits).toBeNull();
+		expect(remaining.resumeRules).toBeNull();
 		expect(await getDb().select().from(tables.careerProfile).where(eq(tables.careerProfile.userId, "alice"))).toEqual(
 			[],
 		);
@@ -2975,6 +2977,52 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(context.profile).not.toHaveProperty("coachFacts");
 		await service.saveAiLimits("alice", defaults);
 		expect(await service.profile("alice")).toMatchObject({ priorities: "Autonomy" });
+	});
+
+	it("gives the default resume rules to an account that never saved any", async () => {
+		expect(await service.resumeRules("alice")).toEqual(resumeRulesSchema.parse({}));
+		expect((await service.resumeRules("alice")).lastPageFill).toBe(0.85);
+		expect((await service.exportData("alice")).resumeRules).toBeNull();
+	});
+
+	it("keeps resume rules per account, apart from preferences and AI limits", async () => {
+		const rules = resumeRulesSchema.parse({
+			notes: ["Lead with outcomes, not duties."],
+			rejectedClaims: [
+				{ match: "managed a team of 30", why: "It was 12.", instead: "managed a team of 12" },
+				{ match: "\\bsaved \\$\\d+M\\b", regex: true, why: "No dollar figures." },
+			],
+			headlines: [
+				{ lane: "Platform", headline: "Platform engineer" },
+				{ lane: "Reliability", headline: "Site reliability engineer" },
+				{ titleContains: "Staff", headline: "Staff engineer" },
+			],
+			earliestRole: "2012-03",
+			wordCaps: [{ section: "summary", words: 60 }],
+			lastPageFill: 0.9,
+			approvedWordings: ["Cut deploy time from hours to minutes."],
+			baseResumeId: "shared-resume",
+		});
+		await service.saveResumeRules("alice", rules);
+		expect(await service.resumeRules("alice")).toEqual(rules);
+		expect(await service.resumeRules("bob")).toEqual(resumeRulesSchema.parse({}));
+		expect(await service.profile("alice")).toEqual(careerProfileDataSchema.parse({}));
+		expect(await service.aiLimits("alice")).toEqual(aiLimitsSchema.parse({}));
+		expect((await service.exportData("alice")).resumeRules).toEqual(rules);
+	});
+
+	it("refuses another account's resume, or one in Trash, as the base resume", async () => {
+		await expect(
+			service.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "bob-resume" })),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		await expect(
+			service.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "no-such-resume" })),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, "shared-resume"));
+		await expect(
+			service.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "shared-resume" })),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		expect(await service.resumeRules("alice")).toEqual(resumeRulesSchema.parse({}));
 	});
 
 	it("shares only as many facts and stories with the coach as the limits allow", async () => {

@@ -25,6 +25,8 @@ const calls = {
 		suggestTargetRoles: vi.fn(),
 		trackOpportunity: vi.fn(),
 		dismissOpportunity: vi.fn(),
+		resumeRules: vi.fn(),
+		saveResumeRules: vi.fn(),
 	},
 	directory: { companies: vi.fn() },
 	auth: { deleteAccount: vi.fn(), exportData: vi.fn() },
@@ -155,6 +157,32 @@ it("exposes reviewed fact imports through the API-derived MCP contract", async (
 	expect(result.isError).not.toBe(true);
 	expect(calls.career.importFacts).toHaveBeenCalledWith({ facts: [fact] });
 	expect(result.structuredContent).toMatchObject({ results: [{ status: "saved", factId: "new-fact" }] });
+});
+
+it("exposes the account's resume rules: reading is read-only, saving replaces them", async () => {
+	const tools = (await client.listTools()).tools;
+	expect(tools.find((tool) => tool.name === "api_career_resume_rules")?.annotations).toMatchObject({
+		readOnlyHint: true,
+		idempotentHint: true,
+	});
+	expect(tools.find((tool) => tool.name === "api_career_save_resume_rules")?.annotations).toMatchObject({
+		readOnlyHint: false,
+		destructiveHint: true,
+	});
+	const rules = { rejectedClaims: [{ match: "managed a team of 30", why: "It was 12." }], lastPageFill: 0.9 };
+	calls.career.saveResumeRules.mockResolvedValueOnce({
+		notes: [],
+		rejectedClaims: [{ match: "managed a team of 30", regex: false, why: "It was 12.", instead: "" }],
+		headlines: [],
+		earliestRole: null,
+		wordCaps: [],
+		lastPageFill: 0.9,
+		approvedWordings: [],
+		baseResumeId: null,
+	});
+	const result = await client.callTool({ name: "api_career_save_resume_rules", arguments: rules });
+	expect(result.isError).not.toBe(true);
+	expect(calls.career.saveResumeRules).toHaveBeenCalledWith(expect.objectContaining({ lastPageFill: 0.9 }));
 });
 
 it("hands account deletion to browser settings without invoking the API", async () => {
