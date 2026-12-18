@@ -228,6 +228,34 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		expect((await agent.threads.start({ userId, scope: "application", applicationId })).id).toBe(first.id);
 	});
 
+	it("stops the reply running when its conversation is archived", async () => {
+		const { monitorRunCancellation } = await import("./cancellation");
+		const thread = await agent.threads.start({ userId, scope: "career" });
+		const runId = randomUUID();
+		await pool.query("UPDATE agent_threads SET active_run_id = $1, active_run_started_at = now() WHERE id = $2", [
+			runId,
+			thread.id,
+		]);
+		const controller = new AbortController();
+		const stop = await monitorRunCancellation(runId, controller);
+		try {
+			await agent.threads.update({ id: thread.id, userId, archived: true });
+			expect(controller.signal.reason).toMatchObject({ name: "AbortError", message: "USER_ARCHIVED" });
+		} finally {
+			stop();
+		}
+	});
+
+	it("gives a subject's conversation whose connection was deleted the one it starts with", async () => {
+		const resumeId = await resume(`orphan-${randomUUID()}`);
+		const thread = await agent.threads.start({ userId, resumeId, aiProviderId: "other-provider" });
+		await pool.query("UPDATE agent_threads SET ai_provider_id = NULL WHERE id = $1", [thread.id]);
+		await expect(agent.threads.start({ userId, resumeId })).resolves.toMatchObject({
+			id: thread.id,
+			aiProviderId: "provider",
+		});
+	});
+
 	it("finds a conversation by a word only in its third message, ignoring case, and never another account's", async () => {
 		const [mine, other] = await Promise.all([
 			agent.threads.start({ userId, scope: "career" }),

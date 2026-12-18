@@ -1356,7 +1356,7 @@ export const agentService = {
 						)[0]
 					: undefined;
 			const existing = await live();
-			if (existing) return existing;
+			if (existing?.aiProviderId) return existing;
 
 			const provider = input.aiProviderId
 				? await aiProvidersService.getRunnableById({
@@ -1368,6 +1368,14 @@ export const agentService = {
 				throw new ORPCError("BAD_REQUEST", {
 					message: "Test and turn on an AI provider in Settings → AI & developer first.",
 				});
+			if (existing) {
+				// Its connection was deleted: it takes this one, or the subject would be stuck on a read-only conversation.
+				await db
+					.update(schema.agentThread)
+					.set({ aiProviderId: provider.id })
+					.where(and(eq(schema.agentThread.id, existing.id), isNull(schema.agentThread.aiProviderId)));
+				return (await live()) ?? existing;
+			}
 
 			const [thread] = await db
 				.insert(schema.agentThread)
@@ -1484,7 +1492,6 @@ export const agentService = {
 			const provider = input.aiProviderId
 				? await aiProvidersService.getRunnableById({ id: input.aiProviderId, userId: input.userId })
 				: null;
-			if (input.archived && thread.activeRunId) await requestRunCancellation(thread.activeRunId, "USER_ARCHIVED");
 
 			const [updated] = await db
 				.update(schema.agentThread)
@@ -1521,6 +1528,8 @@ export const agentService = {
 				throw input.workingResumeId
 					? new ORPCError("CONFLICT", { message: REPOINT_REFUSED })
 					: new ORPCError("NOT_FOUND");
+			// As delete does: the run claimed when the row was written is the one stopped.
+			if (input.archived && updated.activeRunId) await requestRunCancellation(updated.activeRunId, "USER_ARCHIVED");
 
 			const [current] = updated.aiProviderId
 				? await db
