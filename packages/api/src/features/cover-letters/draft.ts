@@ -28,12 +28,7 @@ type DraftLetterInput = (
 			previous?: undefined;
 			includeProvenance?: boolean;
 	  }
-) & {
-	userId: string;
-	signal?: AbortSignal | undefined;
-	/** The connection to draft on, when the caller already chose one; the default otherwise. */
-	providerId?: string | undefined;
-};
+) & { userId: string; signal?: AbortSignal | undefined };
 
 const REQUESTS: Record<Variant, string> = {
 	draft: "Write the body of the letter.",
@@ -91,9 +86,7 @@ export async function draftLetterBody(
 	}
 
 	const [provider, limits] = await Promise.all([
-		input.providerId
-			? aiProvidersService.getRunnableById({ userId, id: input.providerId })
-			: aiProvidersService.getDefaultRunnable({ userId }),
+		aiProvidersService.getDefaultRunnable({ userId }),
 		careerService.aiLimits(userId),
 	]);
 	if (!provider) {

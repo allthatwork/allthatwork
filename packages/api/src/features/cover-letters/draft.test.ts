@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 const service = vi.hoisted(() => ({
 	getById: vi.fn(),
 	getDefaultRunnable: vi.fn(),
-	getRunnableById: vi.fn(),
 	authorize: vi.fn(async () => undefined),
 	getModel: vi.fn((_input: unknown) => ({ modelId: "mock" })),
 	streamText: vi.fn(),
@@ -12,7 +11,6 @@ const service = vi.hoisted(() => ({
 vi.mock("../ai-providers/service", () => ({
 	aiProvidersService: {
 		getDefaultRunnable: service.getDefaultRunnable,
-		getRunnableById: service.getRunnableById,
 		authorize: service.authorize,
 	},
 }));
@@ -71,22 +69,6 @@ describe("letter drafts", () => {
 		expect((await next.next()).value).toEqual({ aiOperationId: usage.usage.operationId });
 		expect((await next.next()).value).toBe("Partial draft");
 	});
-	it("drafts on the connection the caller chose, not the default", async () => {
-		service.getRunnableById.mockResolvedValue({
-			id: "provider-2",
-			label: "Chosen",
-			provider: "openai",
-			model: "chosen-model",
-			apiKey: "secret",
-			baseURL: "",
-		});
-		const draft = await draftLetterBody({ id: "letter", userId: "user-1", variant: "draft", providerId: "provider-2" });
-		await draft.next();
-		expect(service.getRunnableById).toHaveBeenCalledWith({ userId: "user-1", id: "provider-2" });
-		expect(service.getDefaultRunnable).not.toHaveBeenCalled();
-		expect(service.getModel).toHaveBeenCalledWith(expect.objectContaining({ model: "chosen-model" }));
-	});
-
 	it("uses the capable model while the main model stays the single-model default", async () => {
 		const draft = await draftLetterBody({ id: "letter", userId: "user-1", variant: "draft" });
 		await draft.next();

@@ -152,6 +152,8 @@ type StartThreadInput = {
 	resumeId?: string | undefined;
 	coverLetterId?: string | undefined;
 	aiProviderId?: string | undefined;
+	/** A Prepare resume review: always a new conversation of its own, outside one-per-subject. Internal callers only. */
+	review?: boolean | undefined;
 };
 
 /** What a message shares with the model: the open document and the posting it's for. Both on by default. */
@@ -212,6 +214,7 @@ function toThreadSummary(row: ThreadSummaryRow) {
 			? { firstMessage: row.firstMessage ? buildConversationTitle(row.firstMessage, "", 160) || null : null }
 			: {}),
 		...(row.messageCount !== undefined ? { messageCount: row.messageCount } : {}),
+		review: row.review === true,
 		status: row.status,
 		scope: (row.scope ?? "document") as "document" | "application" | "career",
 		applicationId: row.applicationId ?? null,
@@ -1213,11 +1216,11 @@ function repointableTo(targetId: string, userId: string) {
 				and source.id = ${schema.agentThread.sourceResumeId} and source.user_id = ${userId}
 				and target.id <> source.id and target.data = source.data
 		)
-		and not exists (
+		and (${schema.agentThread.review} is true or not exists (
 			select 1 from agent_threads other
 			where other.working_resume_id = ${targetId} and other.scope = 'document' and other.cover_letter_id is null
-				and other.archived_at is null and other.deleted_at is null
-		)`;
+				and other.archived_at is null and other.deleted_at is null and other.review is not true
+		))`;
 }
 
 /** The reason a re-point is refused, before anything is written. Another account's resume reads as not found. */
@@ -1339,8 +1342,10 @@ export const agentService = {
 							userId: input.userId,
 						});
 
-			const subject =
-				scope === "application"
+			// A review always gets a conversation of its own, so it has no subject to find.
+			const subject = input.review
+				? undefined
+				: scope === "application"
 					? eq(schema.agentThread.applicationId, input.applicationId ?? "")
 					: document?.kind === "letter"
 						? eq(schema.agentThread.coverLetterId, document.id)
@@ -1357,6 +1362,7 @@ export const agentService = {
 									subject,
 									isNull(schema.agentThread.archivedAt),
 									isNull(schema.agentThread.deletedAt),
+									sql`${schema.agentThread.review} is not true`,
 								),
 							)
 						)[0]
@@ -1408,6 +1414,7 @@ export const agentService = {
 							? { sourceResumeId: document.id, workingResumeId: document.id }
 							: { coverLetterId: document.id }),
 					title: "New conversation",
+					...(input.review ? { review: true } : {}),
 				})
 				// Two starts at once: the live-conversation index lets one insert, and the other reads that row.
 				.onConflictDoNothing()

@@ -2,7 +2,6 @@ import type { Application } from "@/features/applications/types";
 import type { Proposal, ProposalApplications } from "@reactive-resume/resume/proposals";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { applicationReviewSchema, type ApplicationReview } from "@reactive-resume/ai/application-review";
@@ -19,7 +18,7 @@ import { useDefaultProvider, useSessionDraft, useWorkspace } from "../hooks";
 import { ChangeSet } from "@/features/resume/editor/proposals/proposal-list";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
-import { client, orpc } from "@/libs/orpc/client";
+import { client } from "@/libs/orpc/client";
 
 type Review = ApplicationReview;
 type PrepareReviewProps = { application: Application; disabled: boolean };
@@ -61,31 +60,6 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 	});
 	const review = reviewDraft.value;
 	const setReview = reviewDraft.setValue;
-	// Tailoring answers in the job's own resume copy's conversation, on that conversation's connection; a resume that
-	// isn't the job's own gets a new copy, whose conversation starts on the default one. Letters and answers use the default.
-	const linked = useQuery({
-		...orpc.resume.getById.queryOptions({ input: { id: application.resumeId ?? "" } }),
-		enabled: !!application.resumeId && !review,
-	});
-	const ownCopy = !!linked.data && linked.data.applicationId === application.id;
-	const threads = useQuery({ ...orpc.agent.threads.list.queryOptions(), enabled: ownCopy && !review });
-	const ownConversation = ownCopy
-		? threads.data?.find(
-				(thread) =>
-					thread.scope === "document" &&
-					thread.workingResumeId === application.resumeId &&
-					!thread.coverLetterId &&
-					!thread.archivedAt,
-			)
-		: undefined;
-	const recipients = [...new Set([ownConversation?.providerLabel, connection?.label].filter(Boolean))];
-	const recipientsPending = linked.isLoading || (ownCopy && threads.isLoading);
-	const madeBy = [
-		...new Set(
-			// What made the result, as saved with it; a result from before that was saved names the default, as it did.
-			(review?.madeBy ?? [connection]).map((made) => [made?.label, made?.model].filter(Boolean).join(" · ")),
-		),
-	].filter(Boolean);
 	const [decisions, setDecisions] = useState<ProposalApplications>({});
 	const [keptAnswers, setKeptAnswers] = useState<{ item: Review["answers"][number]; undo: () => Promise<void> }[]>([]);
 	const [busy, setBusy] = useState(false);
@@ -286,7 +260,7 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 					{connection && (
 						<p className="t-small text-ink-3">
 							<Trans>
-								Sends the posting, your linked resume and Knowledge that's switched on to {recipients.join(", ")}. Your
+								Sends the posting, your linked resume and Knowledge that's switched on to {connection.label}. Your
 								provider may charge.
 							</Trans>
 						</p>
@@ -300,7 +274,6 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 								busy
 									? !stoppable
 									: disabled ||
-										recipientsPending ||
 										review !== null ||
 										!valid ||
 										!application.resumeId ||
@@ -321,7 +294,7 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 			)}
 			{review && (
 				<>
-					<p className="t-small text-ink-2">{t`Drafts for ${application.company} · ${application.role}, made by ${madeBy.join(", ")}. Nothing is sent to the employer.`}</p>
+					<p className="t-small text-ink-2">{t`Drafts for ${application.company} · ${application.role}, made by ${[connection?.label, connection?.model].filter(Boolean).join(" · ")}. Nothing is sent to the employer.`}</p>
 					{review.failed.length > 0 && (
 						<p role="status">
 							<Trans>Some drafts couldn't finish. Keep completed drafts before trying again.</Trans>{" "}

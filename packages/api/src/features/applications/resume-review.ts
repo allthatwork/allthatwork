@@ -1,6 +1,5 @@
 import type { AiUsage } from "../ai/usage";
 import { ORPCError } from "@orpc/client";
-import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { generateId } from "@reactive-resume/utils/string";
 import { agentService } from "../agent/service";
 import { aiProvidersService } from "../ai-providers/service";
@@ -34,20 +33,11 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 		await assertDocumentVersion(tx, input.userId, { kind: "resume", ...resume });
 	};
 	assertAgentEnvironment();
-	const fallback = await aiProvidersService.getDefaultRunnable({ userId: input.userId });
-	if (!fallback) throw new ORPCError("BAD_REQUEST", { message: "Set up an enabled, tested AI provider first." });
-	const copy = input.alwaysCopy || resume.applicationId !== application.id;
-	// The job's own copy answers in its conversation, on that conversation's connection (start gives one that has none the
-	// default); a new copy's starts on the default.
-	const own = copy
-		? null
-		: await agentService.threads.start({ userId: input.userId, resumeId: resume.id, aiProviderId: fallback.id });
-	const provider =
-		own?.aiProviderId && own.aiProviderId !== fallback.id
-			? await aiProvidersService.getRunnableById({ userId: input.userId, id: own.aiProviderId })
-			: fallback;
+	const provider = await aiProvidersService.getDefaultRunnable({ userId: input.userId });
+	if (!provider) throw new ORPCError("BAD_REQUEST", { message: "Set up an enabled, tested AI provider first." });
 	await aiProvidersService.authorize({ userId: input.userId, id: provider.id }, check);
 	input.signal?.throwIfAborted();
+	const copy = input.alwaysCopy || resume.applicationId !== application.id;
 	const name = copy ? `Tailored — ${application.company} · ${application.role}`.slice(0, 60) : resume.name;
 	const resumeId = copy
 		? await documentsService.copyForJob({
@@ -57,12 +47,17 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 				name,
 			})
 		: resume.id;
-	let threadId = own?.id;
+	let threadId: string | undefined;
 	let interrupted = false;
-	const turnId = generateId();
 	try {
 		input.signal?.throwIfAborted();
-		threadId ??= (await agentService.threads.start({ userId: input.userId, resumeId, aiProviderId: provider.id })).id;
+		const thread = await agentService.threads.start({
+			userId: input.userId,
+			resumeId,
+			aiProviderId: provider.id,
+			review: true,
+		});
+		threadId = thread.id;
 		const stream = await agentService.messages.send({
 			userId: input.userId,
 			threadId,
@@ -71,7 +66,7 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 			knowledgeReview: input.fact,
 			signal: input.signal,
 			message: {
-				id: turnId,
+				id: generateId(),
 				role: "user",
 				parts: [
 					{
@@ -85,28 +80,17 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 			context: { document: true, posting: true, applicationId: application.id, memory: false, web: false },
 		});
 		for await (const _chunk of stream) input.signal?.throwIfAborted();
-	} catch (error) {
+	} catch {
 		input.signal?.throwIfAborted();
-		// The job's own conversation refused it (still replying, or changed): nothing was sent, so say so.
-		if (own && error instanceof ORPCError && error.code === "CONFLICT") throw error;
 		// A failed reply must not delete a copy the user may already be editing.
 		interrupted = true;
 	}
 	const conversation = threadId ? await agentService.threads.get({ userId: input.userId, id: threadId }) : undefined;
-	// This review's request and what answered it; a reused conversation holds earlier turns before them.
-	const from = conversation?.messages.findIndex((message) => message.id === turnId) ?? -1;
-	const turn = from === -1 ? [] : (conversation?.messages.slice(from) ?? []);
 	return {
 		resumeId,
 		name,
 		reviewRequired: true as const,
-		generationStatus:
-			interrupted || turn.some((message) => conversation?.interrupted?.includes(message.id))
-				? ("interrupted" as const)
-				: ("ready" as const),
+		generationStatus: interrupted || conversation?.interrupted.length ? ("interrupted" as const) : ("ready" as const),
 		...(conversation ? { conversation } : {}),
-		turn,
-		// The model the conversation's replies run on.
-		connection: { label: provider.label, model: aiModelForTask(provider, "capable") },
 	};
 }

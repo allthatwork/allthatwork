@@ -608,72 +608,169 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		});
 	});
 
-	it("sends a second review of the same resume copy into the resume's own conversation", async () => {
+	it("gives each review of a resume copy a new conversation of its own, with the resume's own one live, archived or absent", async () => {
 		const applicationId = `review-${randomUUID()}`;
-		const copy = await resume(`tailored-${randomUUID()}`, "<p>Anchor</p>", null);
+		const copy = await resume(`tailored-${randomUUID()}`);
 		await application(applicationId, copy);
 		await pool.query("UPDATE resume SET application_id = $1 WHERE id = $2", [applicationId, copy]);
 		const { reviewApplicationResume } = await import("../applications/resume-review");
-		const text = (turn: { role: string; parts: { type: string }[] }[]) =>
-			turn.map((message) => [
-				message.role,
-				(message.parts.find((part) => part.type === "text") as { text?: string })?.text,
+		const seen = new Set<string>();
+		// As on main: a new conversation each time, on the default connection, holding only this review's turn.
+		const review = async () => {
+			const result = await reviewApplicationResume({ userId, id: applicationId });
+			const thread = result.conversation?.thread;
+			expect(result).toMatchObject({ resumeId: copy, generationStatus: "ready" });
+			expect(thread).toMatchObject({ review: true, workingResumeId: copy, aiProviderId: "provider", archivedAt: null });
+			expect(result.conversation?.messages.map((message) => message.role)).toEqual(["user", "assistant"]);
+			expect(seen.has(thread?.id ?? "")).toBe(false);
+			seen.add(thread?.id ?? "");
+			return thread?.id ?? "";
+		};
+
+		// The resume has no conversation of its own: a first and a second review.
+		await review();
+		await review();
+		// Its own conversation is live: reviews still get their own, and leave it as it was.
+		const own = await agent.threads.start({ userId, resumeId: copy });
+		expect(own.review).toBe(false);
+		expect(seen.has(own.id)).toBe(false);
+		await review();
+		await review();
+		expect((await agent.threads.list({ userId })).find((thread) => thread.id === own.id)?.messageCount).toBe(0);
+		expect((await agent.threads.start({ userId, resumeId: copy })).id).toBe(own.id);
+		// Its own conversation is archived: the same.
+		await agent.threads.update({ id: own.id, userId, archived: true });
+		await review();
+
+		// The list returns review conversations with the marker, and archive and search treat them like any other.
+		const reviews = (await agent.threads.list({ userId })).filter((thread) => seen.has(thread.id));
+		expect(reviews).toHaveLength(5);
+		expect(reviews.every((thread) => thread.review)).toBe(true);
+		const [first] = reviews;
+		await agent.threads.update({ id: first?.id ?? "", userId, archived: true });
+		expect(
+			(await agent.threads.list({ userId, query: "Here are two edits" })).filter((thread) => seen.has(thread.id)),
+		).toHaveLength(5);
+	});
+
+	it("keeps review conversations out of one per subject: start, unarchive, a move to a copy, an import and the indexes", async () => {
+		const reviewOn = async (resumeId: string) => {
+			const thread = await agent.threads.start({ userId, resumeId, review: true });
+			expect(thread.review).toBe(true);
+			return thread;
+		};
+
+		// start: a live review doesn't stand in for the resume's own conversation, and a review start always creates.
+		const resumeId = await resume(`kept-${randomUUID()}`);
+		const firstReview = await reviewOn(resumeId);
+		const own = await agent.threads.start({ userId, resumeId });
+		expect(own.id).not.toBe(firstReview.id);
+		expect((await reviewOn(resumeId)).id).not.toBe(firstReview.id);
+
+		// unarchive: a live review doesn't block bringing the resume's own conversation back.
+		await agent.threads.update({ id: own.id, userId, archived: true });
+		await expect(agent.threads.update({ id: own.id, userId, archived: false })).resolves.toMatchObject({
+			archivedAt: null,
+		});
+
+		// A move to a copy: a live review on the copy doesn't block it, and a review moves as on main.
+		const data = structuredClone(defaultResumeData);
+		data.summary.content = "<p>Same</p>";
+		await db()
+			.insert(tables.resume)
+			.values([
+				{ id: `source-${resumeId}`, userId, name: "Source", slug: `source-${resumeId}`, data },
+				{ id: `copy-${resumeId}`, userId, name: "Copy", slug: `copy-${resumeId}`, data },
+				{ id: `taken-${resumeId}`, userId, name: "Taken", slug: `taken-${resumeId}`, data },
 			]);
+		const moving = await agent.threads.start({ userId, resumeId: `source-${resumeId}` });
+		await reviewOn(`copy-${resumeId}`);
+		await expect(
+			agent.threads.update({ id: moving.id, userId, workingResumeId: `copy-${resumeId}` }),
+		).resolves.toMatchObject({ workingResumeId: `copy-${resumeId}` });
+		const reviewMoving = await reviewOn(`source-${resumeId}`);
+		await agent.threads.start({ userId, resumeId: `taken-${resumeId}` });
+		await expect(
+			agent.threads.update({ id: reviewMoving.id, userId, workingResumeId: `taken-${resumeId}` }),
+		).resolves.toMatchObject({ workingResumeId: `taken-${resumeId}`, review: true });
 
-		// The first review starts the copy's conversation on the default connection.
-		const first = await reviewApplicationResume({ userId, id: applicationId });
-		expect(first.resumeId).toBe(copy);
-		expect(first.connection).toEqual({ label: "provider", model: "fixture" });
-		expect(first.turn).toHaveLength(2);
-
-		// A later review answers in the same conversation, on the connection it was switched to, and returns only its turn.
-		await agent.threads.update({ id: first.conversation?.thread.id ?? "", userId, aiProviderId: "other-provider" });
-		const second = await reviewApplicationResume({ userId, id: applicationId, request: "Once more, shorter." });
-		expect(second.resumeId).toBe(copy);
-		expect(second.conversation?.thread.id).toBe(first.conversation?.thread.id);
-		expect(second.connection).toEqual({ label: "other-provider", model: "fixture" });
-		expect(text(second.turn)).toEqual([
-			["user", "Once more, shorter."],
-			["assistant", "Here are two edits to review."],
+		// An import: a live review doesn't push the imported conversation into the archive, and an imported review
+		// keeps its marker beside the resume's own conversation.
+		const imported = await resume(`imported-${randomUUID()}`);
+		await reviewOn(imported);
+		const { accountImportService } = await import("../account-import/service");
+		const { accountImportDto } = await import("../../dto/account-import");
+		await accountImportService.run(
+			userId,
+			accountImportDto.run.input.parse({
+				area: "coach",
+				mode: "append",
+				ids: { resume: { old: imported } },
+				threads: [
+					{
+						id: "own",
+						scope: "document",
+						sourceResumeId: "old",
+						workingResumeId: "old",
+						title: "Own",
+						status: "active",
+					},
+					{
+						id: "review",
+						scope: "document",
+						sourceResumeId: "old",
+						workingResumeId: "old",
+						title: "Review",
+						review: true,
+						status: "active",
+					},
+				],
+				messages: [],
+				transcripts: [],
+			}),
+		);
+		const rows = (await agent.threads.list({ userId })).filter((thread) => thread.workingResumeId === imported);
+		expect(
+			rows
+				.filter((thread) => thread.archivedAt === null)
+				.map((thread) => [thread.title, thread.review])
+				.sort(),
+		).toEqual([
+			["New conversation", true],
+			["Own", false],
+			["Review", true],
 		]);
-		expect(second.conversation?.messages).toHaveLength(4);
-		const [row] = (await agent.threads.list({ userId })).filter((thread) => thread.workingResumeId === copy);
-		expect(row?.messageCount).toBe(4);
 
-		// A conversation whose connection was deleted gets the default through start, and the review runs there.
-		await pool.query("UPDATE agent_threads SET ai_provider_id = NULL WHERE id = $1", [first.conversation?.thread.id]);
-		const orphaned = await reviewApplicationResume({ userId, id: applicationId });
-		expect(orphaned).toMatchObject({
-			resumeId: copy,
-			generationStatus: "ready",
-			connection: { label: "provider", model: "fixture" },
-		});
-		expect(orphaned.turn).toHaveLength(2);
-		expect(orphaned.conversation?.thread).toMatchObject({
-			id: first.conversation?.thread.id,
-			aiProviderId: "provider",
-		});
-
-		// While that conversation is still replying, a review is refused and says so, and nothing is added to it.
-		const busy = first.conversation?.thread.id ?? "";
-		await pool.query("UPDATE agent_threads SET active_run_id = $1, active_run_started_at = now() WHERE id = $2", [
-			randomUUID(),
-			busy,
-		]);
-		await expect(reviewApplicationResume({ userId, id: applicationId })).rejects.toMatchObject({
-			code: "CONFLICT",
-			message: expect.stringContaining("still replying"),
-		});
-		expect((await agent.threads.list({ userId })).find((thread) => thread.id === busy)?.messageCount).toBe(6);
-		await pool.query("UPDATE agent_threads SET active_run_id = NULL, active_run_started_at = NULL WHERE id = $1", [
-			busy,
-		]);
-
-		// Tailoring a resume that isn't the job's own makes a new copy, whose conversation starts on the default connection.
-		const fresh = await reviewApplicationResume({ userId, id: applicationId, alwaysCopy: true });
-		expect(fresh.resumeId).not.toBe(copy);
-		expect(fresh.connection).toEqual({ label: "provider", model: "fixture" });
-		expect(fresh.turn).toHaveLength(2);
+		// The three indexes: any number of live reviews on one application, resume or letter.
+		const applicationId = await application(`indexed-${randomUUID()}`);
+		const letterId = randomUUID();
+		await db()
+			.insert(tables.coverLetter)
+			.values({
+				id: letterId,
+				userId,
+				name: "Letter",
+				content: "<p>Hi</p>",
+				style: copyCoverLetterStyle(defaultResumeData),
+			});
+		const live = (extra: Record<string, unknown>) => ({ userId, title: "Review", review: true, ...extra });
+		await expect(
+			db()
+				.insert(tables.agentThread)
+				.values([
+					live({ scope: "application", applicationId }),
+					live({ scope: "application", applicationId }),
+					live({ scope: "document", workingResumeId: resumeId, sourceResumeId: resumeId }),
+					live({ scope: "document", workingResumeId: resumeId, sourceResumeId: resumeId }),
+					live({ scope: "document", coverLetterId: letterId }),
+					live({ scope: "document", coverLetterId: letterId }),
+				]),
+		).resolves.toBeDefined();
+		// And without the marker the second one is refused, so the indexes still hold for everything else.
+		await db().insert(tables.agentThread).values({ userId, title: "Own", scope: "application", applicationId });
+		await expect(
+			db().insert(tables.agentThread).values({ userId, title: "Own", scope: "application", applicationId }),
+		).rejects.toMatchObject({ cause: { code: "23505" } });
 	});
 
 	it("imports an account with two live conversations for one application and ends with one live and one archived", async () => {

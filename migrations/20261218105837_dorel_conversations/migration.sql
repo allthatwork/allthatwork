@@ -1,5 +1,0 @@
--- Conversations from before Dorel move behind Earlier conversations, so no existing row breaks the indexes below.
-update agent_threads set status = 'archived', archived_at = now() where archived_at is null and deleted_at is null;--> statement-breakpoint
-CREATE UNIQUE INDEX "agent_threads_live_application_id_index" ON "agent_threads" ("application_id") WHERE "scope" = 'application' and "archived_at" is null and "deleted_at" is null;--> statement-breakpoint
-CREATE UNIQUE INDEX "agent_threads_live_working_resume_id_index" ON "agent_threads" ("working_resume_id") WHERE "scope" = 'document' and "cover_letter_id" is null and "archived_at" is null and "deleted_at" is null;--> statement-breakpoint
-CREATE UNIQUE INDEX "agent_threads_live_cover_letter_id_index" ON "agent_threads" ("cover_letter_id") WHERE "scope" = 'document' and "archived_at" is null and "deleted_at" is null;

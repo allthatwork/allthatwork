@@ -17,6 +17,8 @@ export const agentThreadSchema = z.object({
 	firstMessage: z.string().nullable().optional(),
 	/** User and assistant messages, in list rows; older servers and non-list responses may omit it. */
 	messageCount: z.number().optional(),
+	/** A Prepare resume review, which has a conversation of its own each time; older servers omit it. */
+	review: z.boolean().optional(),
 	status: z.string(),
 	scope: z.enum(["document", "application", "career"]),
 	applicationId: z.string().nullable(),

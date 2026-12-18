@@ -14674,6 +14674,9 @@
 											"messageCount": {
 												"type": "number"
 											},
+											"review": {
+												"type": "boolean"
+											},
 											"status": {
 												"type": "string"
 											},
@@ -14989,6 +14992,9 @@
 										"messageCount": {
 											"type": "number"
 										},
+										"review": {
+											"type": "boolean"
+										},
 										"status": {
 											"type": "string"
 										},
@@ -15260,6 +15266,9 @@
 												},
 												"messageCount": {
 													"type": "number"
+												},
+												"review": {
+													"type": "boolean"
 												},
 												"status": {
 													"type": "string"
@@ -15725,6 +15734,9 @@
 										},
 										"messageCount": {
 											"type": "number"
+										},
+										"review": {
+											"type": "boolean"
 										},
 										"status": {
 											"type": "string"
@@ -49484,24 +49496,6 @@
 											],
 											"type": "string"
 										},
-										"madeBy": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"label": {
-														"type": "string"
-													},
-													"model": {
-														"type": "string"
-													}
-												},
-												"required": [
-													"label",
-													"model"
-												]
-											}
-										},
 										"resume": {
 											"type": "object",
 											"properties": {
@@ -54544,6 +54538,9 @@
 														"messageCount": {
 															"type": "number"
 														},
+														"review": {
+															"type": "boolean"
+														},
 														"status": {
 															"type": "string"
 														},
@@ -55132,6 +55129,9 @@
 														},
 														"messageCount": {
 															"type": "number"
+														},
+														"review": {
+															"type": "boolean"
 														},
 														"status": {
 															"type": "string"
@@ -69586,6 +69586,16 @@
 															"title": {
 																"type": "string"
 															},
+															"review": {
+																"anyOf": [
+																	{
+																		"type": "boolean"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
 															"editsProposed": {
 																"type": "integer",
 																"minimum": -2147483648,
@@ -69684,6 +69694,7 @@
 															"scope",
 															"applicationId",
 															"title",
+															"review",
 															"editsProposed",
 															"editsAccepted",
 															"status",
@@ -200476,6 +200487,9 @@
 														},
 														"messageCount": {
 															"type": "number"
+														},
+														"review": {
+															"type": "boolean"
 														},
 														"status": {
 															"type": "string"
