@@ -26,7 +26,7 @@ export type MeasureResumeInput = {
 	data: ResumeData;
 	layout: LayoutInfo;
 	pageMap: PageMap;
-	/** One entry per PDF page, in order. */
+	/** One entry per PDF page, in order. A reader that stops early (its page cap) leaves the rest unread. */
 	pages: readonly RenderedPageText[];
 	targetPages: number;
 	/** 0 to 1: the lowest content's bottom divided by the page height. */
@@ -35,7 +35,8 @@ export type MeasureResumeInput = {
 
 /** Page numbers are 1-based, as a reader counts them. */
 export type CutEntry = { sectionId: string; itemId: string; headerPage: number; bodyPage: number };
-export type CutRole = CutEntry & { roleId: string };
+/** A role's title line and its first bullet (a list item's text, not an introductory paragraph) on different pages. */
+export type CutRole = { sectionId: string; itemId: string; roleId: string; headerPage: number; bulletPage: number };
 export type CutHeading = { sectionId: string; page: number; bodyPage: number };
 export type BoldBullet = { sectionId: string; itemId: string | null; roleId: string | null; text: string };
 export type ContactField = { field: "email" | "phone"; value: string; found: boolean };
@@ -56,9 +57,12 @@ export type ResumeMeasure = {
 		};
 		pageBreaks: { pass: boolean; entries: CutEntry[]; roles: CutRole[]; headings: CutHeading[] };
 		boldBullets: { pass: boolean; items: BoldBullet[] };
+		/** Page 1 unread counts as each value missing. */
 		contact: { pass: boolean; fields: ContactField[] };
-		links: { pass: boolean; missing: MissingLink[] };
-		emDash: { pass: boolean; lines: EmDashLine[] };
+		/** A URL missing from the pages read may sit on an unread one; it's reported missing all the same. */
+		links: { pass: boolean; missing: MissingLink[]; unreadPages: number[] };
+		/** Can't pass while a page went unread: an em dash there would go unseen. */
+		emDash: { pass: boolean; lines: EmDashLine[]; unreadPages: number[] };
 	};
 };
 
@@ -117,8 +121,10 @@ const itemOf = (key: string) => {
 type Span = { header?: number; body?: number };
 
 /**
- * Where each entry's, role's and section's first heading line and first body line land, read from the layout's source
- * keys the way `entryPaginationRepairs` in `forme/render.ts` reads them. List markers aren't body lines.
+ * Where each entry's and section's first heading line and first body line land, and each role's title line and first
+ * bullet, read from the layout's source keys the way `entryPaginationRepairs` in `forme/render.ts` reads them. List
+ * markers aren't body lines. A role is checked against its first bullet only (a paragraph before it doesn't count), so
+ * a role without bullets has nothing to be cut from.
  */
 function pageBreaks(layout: LayoutInfo): ResumeMeasure["checks"]["pageBreaks"] {
 	const entries = new Map<string, Span>();
@@ -134,7 +140,8 @@ function pageBreaks(layout: LayoutInfo): ResumeMeasure["checks"]["pageBreaks"] {
 		const entry = entryKey(key);
 		if (entry) note(entries, entry, key.startsWith(`${entry}/item-header`) ? "header" : "body", page);
 		const role = roleKey(key);
-		if (role) note(roles, role, key.startsWith(`${role}/item-header`) ? "header" : "body", page);
+		if (role && key.startsWith(`${role}/item-header`)) note(roles, role, "header", page);
+		else if (role && source.column === LIST_ROLE.content) note(roles, role, "body", page);
 		const section = sectionKey(key);
 		// A section's heading is drawn inside the section's own box; everything else sits deeper.
 		if (section) note(sections, section, key === section ? "header" : "body", page);
@@ -152,7 +159,9 @@ function pageBreaks(layout: LayoutInfo): ResumeMeasure["checks"]["pageBreaks"] {
 	});
 	const cutRoles = cut(roles).flatMap(({ key, ...pages }) => {
 		const target = itemOf(key.slice(0, key.lastIndexOf("/")));
-		return target ? [{ ...target, roleId: roleIdOf(key), ...pages }] : [];
+		return target
+			? [{ ...target, roleId: roleIdOf(key), headerPage: pages.headerPage, bulletPage: pages.bodyPage }]
+			: [];
 	});
 	const cutHeadings = cut(sections).flatMap(({ key, headerPage, bodyPage }) => {
 		const target = parseResumeNodeKey(key);
@@ -263,6 +272,7 @@ function links(
 	data: ResumeData,
 	printed: Printed,
 	pages: readonly RenderedPageText[],
+	unreadPages: number[],
 ): ResumeMeasure["checks"]["links"] {
 	const inPdf = new Set(pages.flatMap((page) => page.links.map(sameUrl)));
 	const wanted: MissingLink[] = [];
@@ -273,14 +283,14 @@ function links(
 		if (typeof url === "string" && url.trim()) wanted.push({ sectionId: "profiles", itemId: item.id, url });
 	}
 	const missing = wanted.filter(({ url }) => !inPdf.has(sameUrl(url)));
-	return { pass: missing.length === 0, missing };
+	return { pass: missing.length === 0, missing, unreadPages };
 }
 
-function emDashes(pages: readonly RenderedPageText[]): ResumeMeasure["checks"]["emDash"] {
+function emDashes(pages: readonly RenderedPageText[], unreadPages: number[]): ResumeMeasure["checks"]["emDash"] {
 	const lines = pages.flatMap((page, index) =>
 		page.lines.filter((line) => line.includes("\u2014")).map((text) => ({ page: index + 1, text })),
 	);
-	return { pass: lines.length === 0, lines };
+	return { pass: lines.length === 0 && unreadPages.length === 0, lines, unreadPages };
 }
 
 /** Runs every check on one render. `pass` is true only when each check passes. */
@@ -296,6 +306,11 @@ export function measureResume({
 	const printed = printedParts(data, layout);
 	const lastPageFill = fills.at(-1) ?? 0;
 	const pageCount = pageMap.pages.length;
+	// The pages the PDF reader didn't get to, 1-based.
+	const unreadPages = Array.from(
+		{ length: Math.max(0, pageCount - pages.length) },
+		(_, index) => pages.length + index + 1,
+	);
 	const checks: ResumeMeasure["checks"] = {
 		length: {
 			pass: pageCount === targetPages && lastPageFill >= minLastPageFill,
@@ -308,8 +323,8 @@ export function measureResume({
 		pageBreaks: pageBreaks(layout),
 		boldBullets: boldBullets(data, printed),
 		contact: contactLine(data, pages),
-		links: links(data, printed, pages),
-		emDash: emDashes(pages),
+		links: links(data, printed, pages, unreadPages),
+		emDash: emDashes(pages, unreadPages),
 	};
 	return { pass: Object.values(checks).every((check) => check.pass), checks };
 }

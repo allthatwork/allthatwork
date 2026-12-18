@@ -90,7 +90,8 @@ describe("measureResume", () => {
 	});
 
 	it("fails the length check one page over the target and reports each page's fill", () => {
-		const result = measure({ pageMap: pageMapOf(780, 760, 400), targetPages: 2, minLastPageFill: 0 });
+		const pages = [...samplePages(), { lines: ["Page 2"], links: [] }, { lines: ["Page 3"], links: [] }];
+		const result = measure({ pageMap: pageMapOf(780, 760, 400), pages, targetPages: 2, minLastPageFill: 0 });
 		expect(result.pass).toBe(false);
 		expect(result.checks.length).toEqual({
 			pass: false,
@@ -158,11 +159,88 @@ describe("measureResume", () => {
 		);
 		const { pageBreaks } = measure({ layout }).checks;
 		expect(pageBreaks.roles).toEqual([
-			{ sectionId: "experience", itemId: "entry-1", roleId: "role-1", headerPage: 1, bodyPage: 2 },
+			{ sectionId: "experience", itemId: "entry-1", roleId: "role-1", headerPage: 1, bulletPage: 2 },
 		]);
 		// The entry's own header has its first role on the same page; roles landing on two pages is allowed.
 		expect(pageBreaks.entries).toEqual([]);
 		expect(pageBreaks.pass).toBe(false);
+	});
+
+	it("checks a role against its first bullet, past an introductory paragraph, and leaves a role without bullets alone", () => {
+		const role = (id: string) => `${ENTRY}/item-${id}`;
+		const PAGE_1 = [text(30, EXPERIENCE), text(50, `${ENTRY}/item-header`)];
+		const layout = layoutOf(
+			[
+				...PAGE_1,
+				// Title and intro on page 1, first bullet on page 2: cut.
+				text(100, `${role("intro-then-bullet")}/item-header`),
+				text(115, role("intro-then-bullet")),
+				// Title on page 1, intro and first bullet on page 2: cut.
+				text(200, `${role("intro-moved")}/item-header`),
+				// Title, intro and first bullet on page 1, more bullets on page 2: kept.
+				text(300, `${role("kept")}/item-header`),
+				text(315, role("kept")),
+				text(330, role("kept"), LIST_ROLE.content),
+				// No bullets at all, the paragraph on page 2: no first bullet to be cut from.
+				text(400, `${role("no-bullets")}/item-header`),
+				// No bullets, the paragraph running on across the break: same.
+				text(500, `${role("long-paragraph")}/item-header`),
+				text(515, role("long-paragraph")),
+				// A bullet's marker left on page 1 isn't the bullet: its text is on page 2.
+				text(760, `${role("marker-left")}/item-header`),
+				text(775, role("marker-left"), LIST_ROLE.marker),
+			],
+			[
+				text(20, role("intro-then-bullet"), LIST_ROLE.content),
+				text(35, role("intro-moved")),
+				text(50, role("intro-moved"), LIST_ROLE.content),
+				text(65, role("kept"), LIST_ROLE.content),
+				text(80, role("no-bullets")),
+				text(95, role("long-paragraph")),
+				text(110, role("marker-left"), LIST_ROLE.content),
+			],
+		);
+		const cut = (roleId: string) => ({
+			sectionId: "experience",
+			itemId: "entry-1",
+			roleId,
+			headerPage: 1,
+			bulletPage: 2,
+		});
+		expect(measure({ layout }).checks.pageBreaks.roles).toEqual([
+			cut("intro-then-bullet"),
+			cut("intro-moved"),
+			cut("marker-left"),
+		]);
+	});
+
+	it("checks an entry against its first body line, an introductory paragraph or a bullet", () => {
+		const entry = (id: string) => `${EXPERIENCE}/section-items/item-${id}`;
+		const layout = layoutOf(
+			[
+				text(30, EXPERIENCE),
+				// Header and intro on page 1, bullets on page 2: the first body line stays with the header.
+				text(100, `${entry("intro-kept")}/item-header`),
+				text(115, entry("intro-kept")),
+				// Header on page 1, intro on page 2: cut.
+				text(200, `${entry("intro-moved")}/item-header`),
+				// Header on page 1, no bullets, the paragraph on page 2: cut.
+				text(300, `${entry("paragraph-only")}/item-header`),
+				// Header on page 1, its first role's title on page 2: cut.
+				text(400, `${entry("roles")}/item-header`),
+			],
+			[
+				text(20, entry("intro-kept"), LIST_ROLE.content),
+				text(35, entry("intro-moved")),
+				text(50, entry("paragraph-only")),
+				text(65, `${entry("roles")}/item-role-1/item-header`),
+				text(80, `${entry("roles")}/item-role-1`, LIST_ROLE.content),
+			],
+		);
+		const cut = (itemId: string) => ({ sectionId: "experience", itemId, headerPage: 1, bodyPage: 2 });
+		const { pageBreaks } = measure({ layout }).checks;
+		expect(pageBreaks.entries).toEqual([cut("intro-moved"), cut("paragraph-only"), cut("roles")]);
+		expect(pageBreaks.roles).toEqual([]);
 	});
 
 	it("passes page breaks when every header keeps its first line, and skips boxes Forme couldn't place", () => {
@@ -287,10 +365,11 @@ describe("measureResume", () => {
 		expect(measure({ pages }).checks.links).toEqual({
 			pass: false,
 			missing: profiles.map((item) => ({ sectionId: "profiles", itemId: item.id, url: item.website.url })),
+			unreadPages: [],
 		});
 		// Profiles the render didn't print (a full-width page drops its sidebar) aren't links it owes.
 		const layout = printed(itemKey("experience", "entry-1"));
-		expect(measure({ layout, pages }).checks.links).toEqual({ pass: true, missing: [] });
+		expect(measure({ layout, pages }).checks.links).toEqual({ pass: true, missing: [], unreadPages: [] });
 	});
 
 	it("reports each line with an em dash", () => {
@@ -298,6 +377,39 @@ describe("measureResume", () => {
 		expect(measure({ pages }).checks.emDash).toEqual({
 			pass: false,
 			lines: [{ page: 2, text: "Lead \u2014 Platform" }],
+			unreadPages: [],
+		});
+	});
+
+	it("doesn't pass a check that reads page text while pages went unread", () => {
+		// Three pages rendered, the reader stopped after the first (its page cap).
+		const pageMap = pageMapOf(780, 780, 780);
+		const read = measure({ pageMap, targetPages: 3 });
+		expect(read.checks.emDash).toEqual({ pass: false, lines: [], unreadPages: [2, 3] });
+		// Every link was found on the pages read, so none is missing; the unread pages are named.
+		expect(read.checks.links).toEqual({ pass: true, missing: [], unreadPages: [2, 3] });
+		// A link that may sit on an unread page is still missing.
+		const fewer = [{ lines: samplePages()[0]?.lines ?? [], links: ["https://davidkowalski.games/"] }];
+		expect(measure({ pageMap, targetPages: 3, pages: fewer }).checks.links).toMatchObject({
+			pass: false,
+			unreadPages: [2, 3],
+		});
+		// Page 1 is what the contact check reads: read, it counts; unread, each value is missing.
+		expect(read.checks.contact.pass).toBe(true);
+		expect(measure({ pageMap, targetPages: 3, pages: [] }).checks.contact).toMatchObject({
+			pass: false,
+			fields: [
+				{ field: "email", found: false },
+				{ field: "phone", found: false },
+			],
+		});
+		expect(read.pass).toBe(false);
+		// Every page read: nothing is unread.
+		const all = [...samplePages(), { lines: [], links: [] }, { lines: [], links: [] }];
+		expect(measure({ pageMap, targetPages: 3, pages: all }).checks.emDash).toEqual({
+			pass: true,
+			lines: [],
+			unreadPages: [],
 		});
 	});
 });

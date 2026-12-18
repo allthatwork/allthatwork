@@ -107,6 +107,42 @@ describe("measureRenderedResume on real templates", () => {
 	}, 60_000);
 });
 
+describe("measureRenderedResume past the reader's page cap", () => {
+	it("doesn't pass when pages go unread: a 31-page PDF with an em dash on page 31", async () => {
+		const data = sample();
+		data.basics.website.url = "";
+		const [template] = data.customSections;
+		if (!template) throw new Error("The sample has a custom section");
+		data.customSections = Array.from({ length: 31 }, (_, index) => ({
+			...template,
+			id: `proof-${index + 1}`,
+			title: `Proof Heading ${index + 1}`,
+			type: "summary" as const,
+			items: [
+				{
+					id: `proof-item-${index + 1}`,
+					hidden: false,
+					content: index === 30 ? "<p>Final \u2014 page</p>" : `<p>Body ${index + 1}</p>`,
+				},
+			],
+		})) as never;
+		data.metadata.layout.pages = data.customSections.map((section) => ({
+			fullWidth: true,
+			main: [section.id],
+			sidebar: [],
+		}));
+
+		const result = await measureRenderedResume({ data, targetPages: 31, minLastPageFill: 0 });
+		expect(result.measure.checks.length.pageCount).toBe(31);
+		expect(result.truncated).toBe(true);
+		expect(result.pageText).toHaveLength(30);
+		expect(result.measure.checks.emDash).toEqual({ pass: false, lines: [], unreadPages: [31] });
+		expect(result.measure.checks.links.unreadPages).toEqual([31]);
+		expect(failing(result)).toEqual(["emDash"]);
+		expect(result.measure.pass).toBe(false);
+	}, 120_000);
+});
+
 describe("readRenderedPages", () => {
 	it("reads each page's lines and links, and rejects bytes that aren't a PDF", async () => {
 		const { pdf } = await measureRenderedResume({ data: sample(), targetPages: 3 });
