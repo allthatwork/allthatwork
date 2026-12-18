@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "ff95b3b2-7b41-4103-ac2c-fe3faa7be17e",
+  "id": "1425dddf-4280-49a9-a7f1-6c789b933b06",
   "prevIds": [
-    "876982dc-d096-4c94-b07e-3ade8165f38b"
+    "849c1c08-5a7d-46a3-859a-3cfa2557ae7b"
   ],
   "ddl": [
     {
@@ -983,6 +983,19 @@
       "generated": null,
       "identity": null,
       "name": "title",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_threads"
+    },
+    {
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "review",
       "entityType": "columns",
       "schema": "public",
       "table": "agent_threads"
@@ -10862,6 +10875,69 @@
       "method": "btree",
       "concurrently": false,
       "name": "agent_threads_application_id_index",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "agent_threads"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "application_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"scope\" = 'application' and \"archived_at\" is null and \"deleted_at\" is null and \"review\" is not true",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "agent_threads_live_application_id_index",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "agent_threads"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "working_resume_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"scope\" = 'document' and \"cover_letter_id\" is null and \"archived_at\" is null and \"deleted_at\" is null and \"review\" is not true",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "agent_threads_live_working_resume_id_index",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "agent_threads"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "cover_letter_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"scope\" = 'document' and \"archived_at\" is null and \"deleted_at\" is null and \"review\" is not true",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "agent_threads_live_cover_letter_id_index",
       "entityType": "indexes",
       "schema": "public",
       "table": "agent_threads"

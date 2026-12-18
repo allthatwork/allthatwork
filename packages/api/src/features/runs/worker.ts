@@ -342,8 +342,8 @@ async function workStep(
 
 /**
  * After `key` is done with a changed output, resets every later step that started (`stepsToReset`). A reset step
- * keeps nothing: no output, model or usage, error, tries, pause, resume input or finish time, so it runs again from
- * scratch and asks again for anything it needs. Same transaction as the step's own save.
+ * keeps nothing: no output, model or usage, error, tries, pause, resume input, start or finish time, so it runs again
+ * from scratch and asks again for anything it needs. Same transaction as the step's own save.
  */
 async function resetAfter(tx: DbOrTx, run: Run, procedure: NonNullable<ProcedureRegistry[string]>, key: string) {
 	const reset = stepsToReset(procedure, await stepsOf(tx, run.id), key);
@@ -359,6 +359,8 @@ async function resetAfter(tx: DbOrTx, run: Run, procedure: NonNullable<Procedure
 				attempts: 0,
 				pauseReason: null,
 				input: null,
+				// Its `stale` status still marks it as started (`hasStarted`), so a further change resets it again.
+				startedAt: null,
 				finishedAt: null,
 			})
 			.where(and(eq(tables.careerRunStep.runId, run.id), inArray(tables.careerRunStep.key, reset)));

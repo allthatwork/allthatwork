@@ -158,8 +158,8 @@ export const inputsFrom = (step: Pick<ProcedureStep, "reads">, current: Readonly
 type ResetState = StepState & { startedAt: Date | null };
 
 /**
- * A step has started once a worker began it (its start time is set when it starts, and a reset keeps it). Anything a
- * step can keep (an output, an error, tries, a pause, a resume input) comes after that.
+ * A step has started once a worker began it: its start time is set when it starts, and a reset, which clears that
+ * time, leaves it `stale`. Anything a step can keep (an output, an error, tries, a pause, a resume input) comes after.
  */
 export const hasStarted = (step: ResetState) => step.status !== "pending" || step.startedAt !== null;
 

@@ -736,11 +736,23 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					attempts: 0,
 					pauseReason: null,
 					input: null,
+					startedAt: null,
 					finishedAt: null,
 				});
+			expect((await service.getRun("alice", id)).steps[2]).toMatchObject({ startedAt: null, finishedAt: null });
+
+			// A second change before they run again: still started by their stale status, they're reset again.
+			await getDb()
+				.update(tables.careerRunStep)
+				.set({ input: "kept again" })
+				.where(and(eq(tables.careerRunStep.runId, id), eq(tables.careerRunStep.key, "tail")));
+			source = "third";
+			await redo(id, "source");
+			await worker.workNextRun(registry);
+			expect(await step(id, "tail")).toMatchObject({ status: "stale", input: null, startedAt: null });
 			expect((await drive(id, registry)).status).toBe("completed");
 			expect(tail).toHaveBeenCalledTimes(2);
-			expect((await step(id, "middle")).output).toBe("read second");
+			expect((await step(id, "middle")).output).toBe("read third");
 		});
 
 		it("shows in getRun only the outputs of steps that are done", async () => {
