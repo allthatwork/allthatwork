@@ -158,6 +158,12 @@ function whileHeld<T>(run: Run, write: (tx: DbOrTx) => Promise<T>) {
 	});
 }
 
+/** One heartbeat: extends the lease while this worker still holds it; null once it doesn't. */
+const renewLease = (run: Run) =>
+	whileHeld(run, (tx) =>
+		tx.update(tables.careerRun).set({ leaseUntil: newLeaseEnd }).where(eq(tables.careerRun.id, run.id)),
+	);
+
 // Postgres text can't hold a NUL byte; a provider's error message with one would fail the save.
 const errorText = (error: unknown) =>
 	(error instanceof Error && error.message ? error.message : "The step failed.")
@@ -198,9 +204,7 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 	const heartbeat = setInterval(() => {
 		if (beating) return;
 		beating = true;
-		void whileHeld(run, (tx) =>
-			tx.update(tables.careerRun).set({ leaseUntil: newLeaseEnd }).where(eq(tables.careerRun.id, run.id)),
-		)
+		void renewLease(run)
 			.then((held) => {
 				if (!held) lost.abort();
 			})

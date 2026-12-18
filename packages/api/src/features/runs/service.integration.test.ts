@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ORPCError } from "@orpc/client";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
@@ -19,10 +19,11 @@ vi.mock("@reactive-resume/db/client", () => ({
 		return fixture.db;
 	},
 }));
-// Short leases so a lease can expire, and a step outlast one, within a test.
+// Short leases so a lease can expire, and a step outlast one, within a test. Tests never wait on these by sleeping:
+// they wait for the state they need, judging leases by the database's clock as the code does.
 vi.mock("./limits", () => ({
 	RUN_STEP_ATTEMPTS: 3,
-	RUN_LEASE_MS: 1_500,
+	RUN_LEASE_MS: 3_000,
 	RUN_HEARTBEAT_MS: 200,
 	RUN_WORKER_IDLE_MS: 20,
 	RUN_RETRY_DELAY_MS: 0,
@@ -131,27 +132,83 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		}
 		throw new Error("The run didn't settle");
 	}
-	async function until(check: () => Promise<boolean>, ms = 20_000) {
-		const end = Date.now() + ms;
+	/** Waits for a state, not for a time; `ms` only bounds a test that hangs (on the real clock, even under `appClock`). */
+	async function until(check: () => boolean | Promise<boolean>, ms = 30_000) {
+		const end = performance.now() + ms;
 		while (!(await check())) {
-			if (Date.now() > end) throw new Error("Timed out");
+			if (performance.now() > end) throw new Error("Timed out");
 			await sleep(25);
 		}
 	}
-	// Leases run on the database's clock; waiting this much past a lease's end on this machine's clock covers the skew.
-	const CLOCK_MARGIN_MS = 250;
-	/** Ends the run's lease now, as if its worker had stalled past it. */
+	/** The database's clock is past `moment`: leases are judged by it, as in the code. */
+	async function dbPast(moment: Date | null | undefined) {
+		const at = (moment ?? new Date(0)).toISOString();
+		const { rows } = await getDb().execute<{ past: boolean }>(
+			sql`select clock_timestamp() > ${at}::timestamptz as past`,
+		);
+		return Boolean(rows[0]?.past);
+	}
+	/** The run's lease is over by the database's clock. */
+	async function leaseOver(runId: string) {
+		const { rows } = await getDb().execute<{ over: boolean }>(
+			sql`select lease_until <= clock_timestamp() as over from career_run where id = ${runId}`,
+		);
+		return Boolean(rows[0]?.over);
+	}
+	/** Runs being worked: running with a lease that isn't over by the database's clock. */
+	async function liveRunIds() {
+		const { rows } = await getDb().execute<{ id: string }>(
+			sql`select id from career_run where status = 'running' and lease_until > clock_timestamp() order by id`,
+		);
+		return rows.map((row) => row.id);
+	}
+	/** A connection is waiting for a row lock on this suite's `career_run`: a worker write is blocked. */
+	async function writerBlocked() {
+		const { rows } = await getDb().execute<{ blocked: boolean }>(sql`select exists (
+			select 1 from pg_locks tuple join pg_locks waiting on waiting.pid = tuple.pid and not waiting.granted
+			where tuple.locktype = 'tuple' and tuple.relation = 'career_run'::regclass
+		) as blocked`);
+		return Boolean(rows[0]?.blocked);
+	}
+	/**
+	 * Puts the server's clock, which wake times (provider limits, retries) are judged by, under the test's control: it
+	 * runs on from now, and `passTo` moves it just past a moment, so a deadline far ahead is reached exactly, without
+	 * waiting for it. Leases stay on the database's clock.
+	 */
+	function appClock() {
+		vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+		return { passTo: (moment: Date) => vi.setSystemTime(moment.getTime() + 1) };
+	}
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+	/**
+	 * Another worker's claim, once it gets one. A claim skips an owner whose lock is held for a moment (a heartbeat or a
+	 * save), so a single try can find nothing; this waits until the claim succeeds.
+	 */
+	async function claimWhenFree() {
+		const claimed: { run: Awaited<ReturnType<typeof worker.claimRun>> } = { run: null };
+		await until(async () => (claimed.run = await worker.claimRun()) !== null);
+		return claimed.run;
+	}
+	/** Ends the run's lease now by the database's clock, as if its worker had stalled past it. */
 	const expire = (runId: string) =>
 		getDb()
 			.update(tables.careerRun)
-			.set({ leaseUntil: new Date(Date.now() - 1_000) })
+			.set({ leaseUntil: sql`clock_timestamp() - interval '1 second'` })
 			.where(eq(tables.careerRun.id, runId));
-	/** Makes the database transaction numbered `nth` from now fail, as a crash or an outage there would. */
+	/** A heartbeat's write (the worker's `renewLease`), which runs on its own timer, so tests can leave it out. */
+	const isHeartbeat = () => Boolean(new Error("where from").stack?.includes("renewLease"));
+	/**
+	 * Makes the worker's database transaction numbered `nth` from now fail, as a crash or an outage there would.
+	 * Heartbeats are not counted (nor broken): they run on a timer and land anywhere in the order on a busy machine.
+	 */
 	function breakTransaction(nth: number) {
 		const client = getDb();
 		const transaction = client.transaction.bind(client);
 		let count = 0;
 		return vi.spyOn(client, "transaction").mockImplementation(((...args: Parameters<typeof transaction>) => {
+			if (isHeartbeat()) return transaction(...args);
 			count += 1;
 			return count === nth ? Promise.reject(new Error("connection lost")) : transaction(...args);
 		}) as typeof transaction);
@@ -590,7 +647,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		});
 
 		it("runs the summary again when a review that paused after an earlier success is done again, even with its old output", async () => {
-			const deadline = new Date(Date.now() + 1_500);
+			const clock = appClock();
+			const deadline = new Date(Date.now() + 60_000);
 			const { seen, registry } = buildRun({
 				draft: () => "v1",
 				review: (key, of, call) =>
@@ -607,7 +665,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			// The completed run is picked up again, as a later change would (a completed run runs nothing by itself). Once
 			// the limit ends, review-c is done with the same review as before; the summary was given none, so it runs again.
 			await getDb().update(tables.careerRun).set({ status: "queued" }).where(eq(tables.careerRun.id, id));
-			await until(async () => Date.now() > deadline.getTime());
+			clock.passTo(deadline);
 			expect((await drive(id, registry)).status).toBe("completed");
 			expect(seen.calls.summary?.map((call) => call.inputs["review-c"])).toEqual([
 				"review-c of v1",
@@ -695,6 +753,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 	});
 
 	it("goes on by itself after a provider-limit pause's time has passed", async () => {
+		const clock = appClock();
+		const deadline = new Date(Date.now() + 60_000);
 		let limited = true;
 		const calls = vi.fn();
 		const limit = defineProcedure({
@@ -706,7 +766,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 						calls();
 						if (!limited) return { output: "written" };
 						limited = false;
-						return providerLimit(new Date(Date.now() + 700));
+						return providerLimit(deadline);
 					},
 				},
 			],
@@ -714,6 +774,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		const registry = { limit };
 		const { id } = await service.startRun({ userId: "alice", procedure: "limit" }, registry);
 		const paused = await drive(id, registry);
+		expect(paused.runAfter).toEqual(deadline);
 		expect(paused).toMatchObject({
 			status: "paused",
 			pauseReason: { kind: "provider-limit", step: "write" },
@@ -723,7 +784,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			paused.pauseReason?.kind === "provider-limit" && paused.pauseReason.until,
 		);
 		expect(await worker.workNextRun(registry)).toBe(false);
-		await sleep(800);
+		clock.passTo(deadline);
 		expect(await worker.workNextRun(registry)).toBe(true);
 		expect(await runOf(id)).toMatchObject({ status: "completed", pauseReason: null });
 		expect(calls).toHaveBeenCalledTimes(2);
@@ -777,7 +838,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			const registry = {
 				one: one(async () => {
 					await expire(id);
-					taken.run = await worker.claimRun();
+					taken.run = await claimWhenFree();
 					return end();
 				}),
 			};
@@ -826,9 +887,9 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					await expire(first.id);
 					// The owner's other run was waiting for its retry time; it's due now.
 					await getDb().update(tables.careerRun).set({ runAfter: null }).where(eq(tables.careerRun.id, second.id));
-					other.resolve(await worker.claimRun());
-					// Several heartbeats go by while the old worker's step is still working.
-					await sleep(800);
+					other.resolve(await claimWhenFree());
+					// The step keeps working until a heartbeat finds the lease over and the worker loses the run.
+					await until(() => context.signal.aborted);
 					return { output: "late" };
 				}),
 			};
@@ -843,9 +904,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			await working;
 
 			expect(signal?.aborted).toBe(true);
-			const runs = await getDb().select().from(tables.careerRun);
-			const live = runs.filter((run) => run.status === "running" && (run.leaseUntil?.getTime() ?? 0) > Date.now());
-			expect(live.map((run) => run.id)).toEqual([second.id]);
+			expect(await liveRunIds()).toEqual([second.id]);
 			expect(await step(first.id, "only")).toMatchObject({ status: "running", output: null });
 		});
 	});
@@ -898,7 +957,9 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			try {
 				// The owner's other run comes due while the lease runs out and a heartbeat waits on the row.
 				await getDb().update(tables.careerRun).set({ runAfter: null }).where(eq(tables.careerRun.id, second.id));
-				await until(async () => Date.now() > (leaseEnd?.getTime() ?? 0) + 500, 10_000);
+				// A heartbeat is waiting on the row (holding the owner), and the lease has run out meanwhile.
+				await until(writerBlocked);
+				await until(() => dbPast(leaseEnd));
 				// The waiting beat holds the owner, so no other run of this account can be claimed meanwhile.
 				expect(await worker.claimRun()).toBeNull();
 			} finally {
@@ -910,10 +971,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			finish.resolve();
 			await working;
 			expect(await step(first.id, "only")).toMatchObject({ status: "running", output: null });
-			expect((await worker.claimRun())?.id).toBe(second.id);
-			const runs = await getDb().select().from(tables.careerRun);
-			const live = runs.filter((run) => run.status === "running" && (run.leaseUntil?.getTime() ?? 0) > Date.now());
-			expect(live.map((run) => run.id)).toEqual([second.id]);
+			expect((await claimWhenFree())?.id).toBe(second.id);
+			expect(await liveRunIds()).toEqual([second.id]);
 		}, 30_000);
 
 		it("saves nothing when the lease ran out while the step's save waited on the run's lock", async () => {
@@ -922,10 +981,12 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			const working = worker.workNextRun(registry);
 			await started.promise;
 			const release = await holdRow(id);
-			const leaseEnd = (await runOf(id)).leaseUntil?.getTime() ?? 0;
+			const leaseEnd = (await runOf(id)).leaseUntil;
 			try {
 				finish.resolve();
-				await until(async () => Date.now() > leaseEnd + 500, 10_000);
+				// The step's save is waiting on the row, and the lease runs out meanwhile.
+				await until(writerBlocked);
+				await until(() => dbPast(leaseEnd));
 			} finally {
 				await release();
 			}
@@ -974,8 +1035,9 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 	describe("a pause, when the worker dies before releasing the run", () => {
 		it.each([
 			["needs input", () => needsInput("a name")],
-			["a provider limit", () => providerLimit(new Date(Date.now() + 3_000))],
+			["a provider limit", () => providerLimit(new Date(Date.now() + 60_000))],
 		] as const)("keeps a single step's pause for %s, and never runs it early", async (kind, pause) => {
+			const clock = appClock();
 			const calls = vi.fn();
 			const registry = {
 				one: defineProcedure({
@@ -992,7 +1054,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				}),
 			};
 			const { id } = await service.startRun({ userId: "alice", procedure: "one" }, registry);
-			// Transactions: the claim, the step's start, its pause, then the release, which fails.
+			// The worker's transactions, heartbeats aside: the claim, the step's start, its pause, then the release, which fails.
 			const broken = breakTransaction(4);
 			try {
 				await expect(worker.workNextRun(registry)).rejects.toThrow("connection lost");
@@ -1015,7 +1077,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			const limit = saved.pauseReason?.kind === "provider-limit" ? new Date(saved.pauseReason.until) : null;
 			if (limit) {
 				expect(paused.runAfter).toEqual(limit);
-				await until(async () => Date.now() > limit.getTime());
+				clock.passTo(limit);
 				// Its time has passed: a worker takes it by itself.
 				expect(await worker.workNextRun(registry)).toBe(true);
 			} else await service.resumeRun("alice", id, "Sam");
@@ -1026,7 +1088,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 
 		it("keeps each paused sibling's own reason and deadline across recovery", async () => {
 			const seen = recorder();
-			const until1 = new Date(Date.now() + 4_000);
+			const clock = appClock();
+			const until1 = new Date(Date.now() + 60_000);
 			const sibling = (key: string, first: () => StepResult) => ({
 				key,
 				group: "g",
@@ -1078,7 +1141,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			expect((await step(id, "ask")).output).toBe("Sam");
 			expect(await worker.workNextRun(registry)).toBe(false);
 
-			await until(async () => Date.now() > until1.getTime());
+			clock.passTo(until1);
 			expect(await worker.workNextRun(registry)).toBe(true);
 			expect((await drive(id, registry)).status).toBe("completed");
 			expect(["done", "ask", "limit"].map(seen.count)).toEqual([1, 2, 2]);
@@ -1107,7 +1170,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 
 		it("wakes at a sibling's provider limit while another still waits for input, in a group that needs both", async () => {
 			const seen = recorder();
-			const deadline = new Date(Date.now() + 1_500);
+			const clock = appClock();
+			const deadline = new Date(Date.now() + 60_000);
 			const registry = {
 				pair: twoStep(
 					{ key: "ask", first: () => needsInput("a name") },
@@ -1125,7 +1189,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			expect(seen.count("limit")).toBe(1);
 
 			// The limit ends before anyone answers: the limited step runs, and the run waits for input again.
-			await until(async () => Date.now() > deadline.getTime());
+			clock.passTo(deadline);
 			expect(await worker.workNextRun(registry)).toBe(true);
 			expect([seen.count("ask"), seen.count("limit")]).toEqual([1, 2]);
 			expect(await runOf(id)).toMatchObject({
@@ -1140,8 +1204,9 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 
 		it("wakes at each of two provider limits in turn, never running either early", async () => {
 			const seen = recorder();
-			const sooner = new Date(Date.now() + 1_200);
-			const later = new Date(Date.now() + 2_400);
+			const clock = appClock();
+			const sooner = new Date(Date.now() + 60_000);
+			const later = new Date(Date.now() + 120_000);
 			const registry = {
 				pair: twoStep(
 					{ key: "soon", first: () => providerLimit(sooner) },
@@ -1151,12 +1216,12 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			};
 			const { id } = await service.startRun({ userId: "alice", procedure: "pair" }, registry);
 			expect(await drive(id, registry)).toMatchObject({ pauseReason: { step: "soon" }, runAfter: sooner });
-			await until(async () => Date.now() > sooner.getTime());
+			clock.passTo(sooner);
 			expect(await worker.workNextRun(registry)).toBe(true);
 			expect([seen.count("soon"), seen.count("late")]).toEqual([2, 1]);
 			expect(await runOf(id)).toMatchObject({ status: "paused", pauseReason: { step: "late" }, runAfter: later });
 			expect(await worker.workNextRun(registry)).toBe(false);
-			await until(async () => Date.now() > later.getTime());
+			clock.passTo(later);
 			expect(await worker.workNextRun(registry)).toBe(true);
 			expect((await runOf(id)).status).toBe("completed");
 			expect([seen.count("soon"), seen.count("late")]).toEqual([2, 2]);
@@ -1164,7 +1229,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 
 		it("retries a sibling that threw while the other waits for its limit, which runs only at its time", async () => {
 			const seen = recorder();
-			const deadline = new Date(Date.now() + 1_500);
+			const clock = appClock();
+			const deadline = new Date(Date.now() + 60_000);
 			const registry = {
 				pair: twoStep(
 					{ key: "limit", first: () => providerLimit(deadline) },
@@ -1181,14 +1247,15 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			expect(await drive(id, registry)).toMatchObject({ status: "paused", runAfter: deadline });
 			expect([seen.count("limit"), seen.count("flaky")]).toEqual([1, 2]);
 			expect(await step(id, "flaky")).toMatchObject({ status: "done" });
-			await until(async () => Date.now() > deadline.getTime());
+			clock.passTo(deadline);
 			expect(await worker.workNextRun(registry)).toBe(true);
 			expect((await runOf(id)).status).toBe("completed");
 		});
 
 		it("waits on a limited sibling instead of failing when a failed one leaves too few done, then goes on", async () => {
 			const seen = recorder();
-			const deadline = new Date(Date.now() + 1_500);
+			const clock = appClock();
+			const deadline = new Date(Date.now() + 60_000);
 			const registry = {
 				trio: defineProcedure({
 					name: "trio",
@@ -1214,14 +1281,15 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				runAfter: deadline,
 			});
 			expect(await step(id, "b")).toMatchObject({ status: "failed" });
-			await until(async () => Date.now() > deadline.getTime());
+			clock.passTo(deadline);
 			expect(await worker.workNextRun(registry)).toBe(true);
 			expect((await runOf(id)).status).toBe("completed");
 		});
 
 		it("wakes for a sibling left waiting in a group that went on, while the run waits for input further on", async () => {
 			const seen = recorder();
-			const deadline = new Date(Date.now() + 1_500);
+			const clock = appClock();
+			const deadline = new Date(Date.now() + 60_000);
 			const registry = {
 				build: defineProcedure({
 					name: "build",
@@ -1250,7 +1318,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				pauseReason: { kind: "needs-input", step: "ask" },
 				runAfter: deadline,
 			});
-			await until(async () => Date.now() > deadline.getTime());
+			clock.passTo(deadline);
 			expect(await worker.workNextRun(registry)).toBe(true);
 			expect(seen.count("c")).toBe(2);
 			expect(await runOf(id)).toMatchObject({ status: "paused", pauseReason: { step: "ask" }, runAfter: null });
@@ -1385,6 +1453,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 
 	it("lets another worker take a run whose lease expired, and keeps a long step's run on the heartbeat", async () => {
 		const seen = recorder();
+		const finishLong = Promise.withResolvers<void>();
 		const long = defineProcedure({
 			name: "long",
 			steps: [
@@ -1399,7 +1468,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					key: "long",
 					run: async (context) => {
 						seen.track("long", context);
-						await sleep(4_000);
+						// Works until the test has seen it outlast a lease.
+						await finishLong.promise;
 						return { output: "long" };
 					},
 				},
@@ -1418,7 +1488,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			.set({ status: "running", attempts: 1, startedAt: new Date() })
 			.where(and(eq(tables.careerRunStep.runId, id), eq(tables.careerRunStep.key, "long")));
 		expect(await worker.claimRun()).toBeNull();
-		await until(async () => ((await runOf(id)).leaseUntil?.getTime() ?? 0) + CLOCK_MARGIN_MS < Date.now());
+		await until(() => leaseOver(id));
 
 		// Worker B takes it over and runs the step from its beginning, longer than one lease.
 		const taken = worker.workNextRun(registry);
@@ -1426,11 +1496,12 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		const claimed = await runOf(id);
 		expect(claimed).toMatchObject({ status: "running", attempts: 3 });
 		expect(claimed.lease).not.toBe(dead?.lease);
-		const firstLeaseEnd = claimed.leaseUntil?.getTime() ?? 0;
-		// A third worker keeps trying while the step outlasts the first lease; the heartbeat keeps the run with B.
-		await until(async () => Date.now() > firstLeaseEnd + 500, 10_000);
+		const firstLeaseEnd = claimed.leaseUntil;
+		// A third worker tries once the step has outlasted the first lease; the heartbeat keeps the run with B.
+		await until(() => dbPast(firstLeaseEnd));
 		expect(await worker.claimRun()).toBeNull();
-		expect((await runOf(id)).leaseUntil?.getTime()).toBeGreaterThan(firstLeaseEnd);
+		expect((await runOf(id)).leaseUntil?.getTime()).toBeGreaterThan(firstLeaseEnd?.getTime() ?? 0);
+		finishLong.resolve();
 		await taken;
 
 		expect(await runOf(id)).toMatchObject({ status: "completed", lease: null });
@@ -1444,10 +1515,11 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		const transaction = client.transaction.bind(client);
 		let breakNext = false;
 		const spy = vi.spyOn(client, "transaction").mockImplementation(((...args: Parameters<typeof transaction>) => {
-			if (!breakNext) return transaction(...args);
+			if (!breakNext || isHeartbeat()) return transaction(...args);
 			breakNext = false;
 			return Promise.reject(new Error("connection lost"));
 		}) as typeof transaction);
+		const finishSlow = Promise.withResolvers<void>();
 		const calls = { slow: 0, quick: 0 };
 		const pair = defineProcedure({
 			name: "pair",
@@ -1457,7 +1529,8 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					group: "g",
 					run: async () => {
 						calls.slow += 1;
-						await sleep(4_000);
+						// Works until the test has seen it outlast the lease its sibling broke under.
+						await finishSlow.promise;
 						return { output: "slow" };
 					},
 				},
@@ -1479,10 +1552,13 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		try {
 			const working = worker.workNextRun(registry);
 			await until(async () => calls.quick === 1 && !breakNext);
-			const leaseEnd = (await runOf(id)).leaseUntil?.getTime() ?? 0;
-			await until(async () => Date.now() > leaseEnd + 500, 10_000);
-			// The slow step is still working past the lease it had when its sibling broke: nobody else may take the run.
+			const leaseEnd = (await runOf(id)).leaseUntil;
+			await until(() => dbPast(leaseEnd));
+			// The slow step is still working past the lease it had when its sibling broke: the heartbeat kept the run, and
+			// nobody else may take it.
+			expect((await runOf(id)).leaseUntil?.getTime()).toBeGreaterThan(leaseEnd?.getTime() ?? 0);
 			expect(await worker.claimRun()).toBeNull();
+			finishSlow.resolve();
 			await expect(working).rejects.toThrow("connection lost");
 		} finally {
 			spy.mockRestore();
@@ -1491,7 +1567,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect(await step(id, "quick")).toMatchObject({ status: "running" });
 
 		// Once the lease runs out, the next claim starts only the unsaved step again.
-		await until(async () => ((await runOf(id)).leaseUntil?.getTime() ?? 0) + CLOCK_MARGIN_MS < Date.now());
+		await until(() => leaseOver(id));
 		expect((await drive(id, registry)).status).toBe("completed");
 		expect(calls).toEqual({ slow: 1, quick: 2 });
 	}, 30_000);
