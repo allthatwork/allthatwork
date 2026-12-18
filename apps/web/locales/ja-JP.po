@@ -189,6 +189,16 @@ msgstr "{0, plural, =2 {2 件に共通するタグです。追加したタグは
 msgid "{0, plural, one {“{1}” appears once in the posting.} other {“{2}” appears #× in the posting.}}"
 msgstr "{0, plural, one {「{1}」は求人情報に 1 回表示されます。} other {求人情報には「{2}」 #× と表示されます。}}"
 
+#. placeholder {0}: evidence.length
+#: src/features/resume/editor/proposals/proposal-list.tsx
+msgid "{0, plural, one {{ASSISTANT_NAME} cites # source · check it says this} other {{ASSISTANT_NAME} cites # sources · check they say this}}"
+msgstr ""
+
+#. placeholder {0}: requirements.length
+#: src/features/resume/editor/proposals/proposal-list.tsx
+msgid "{0, plural, one {{ASSISTANT_NAME}'s reading of # posting requirement} other {{ASSISTANT_NAME}'s reading of # posting requirements}}"
+msgstr ""
+
 #. placeholder {0}: data.answers.length
 #. placeholder {0}: item.data.answers.length
 #: src/features/career/workspace/saved.tsx
@@ -251,8 +261,8 @@ msgstr "{0, plural, other {# 件のチェックに合格}}"
 
 #. placeholder {0}: item.unresolved ?? 0
 #: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
-msgstr "{0, plural, other {# 件の引用が、アシスタントが読み取れる内容と一致しませんでした。}}"
+msgid "{0, plural, one {# citation didn't match anything {ASSISTANT_NAME} could read.} other {# citations didn't match anything {ASSISTANT_NAME} could read.}}"
+msgstr ""
 
 #. placeholder {0}: headers.length
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -775,16 +785,6 @@ msgstr "{0, plural, other {まだ # ページあります。}}"
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {Tags for # document} other {Tags for # documents}}"
 msgstr "{0, plural, one {# 件の書類のタグ} other {# 件の書類のタグ}}"
-
-#. placeholder {0}: evidence.length
-#: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {The assistant cites # source · check it says this} other {The assistant cites # sources · check they say this}}"
-msgstr "{0, plural, other {アシスタントは # 件の情報源を引用しています · 内容が一致するか確認してください}}"
-
-#. placeholder {0}: requirements.length
-#: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {The assistant's reading of # posting requirement} other {The assistant's reading of # posting requirements}}"
-msgstr "{0, plural, other {求人情報の要件 # 件についてのアシスタントの解釈}}"
 
 #. placeholder {0}: attention.length
 #: src/features/career/career-page.tsx
@@ -1395,6 +1395,75 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/resume/editor/chrome/bar.tsx
+msgid "{ASSISTANT_NAME} · {proposed} proposed"
+msgstr ""
+
+#: src/features/assistant/conversation.tsx
+msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
+msgstr ""
+
+#: src/features/settings/ai/page.tsx
+msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{ASSISTANT_NAME} doesn't remember anything from your messages."
+msgstr ""
+
+#: src/features/ai/usage.tsx
+msgid "{ASSISTANT_NAME} in documents"
+msgstr ""
+
+#: src/features/assistant/assistant-panel.tsx
+msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
+msgstr ""
+
+#: src/features/career/coach.tsx
+msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
+msgstr ""
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/career/career-page.tsx
+#: src/features/career/coach.tsx
+#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/resume/editor/check/job-match.tsx
+msgid "{ASSISTANT_NAME} needs AI."
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{ASSISTANT_NAME} proposes each fact in the chat. Nothing is saved until you agree."
+msgstr ""
+
+#: src/features/applications/components/application-detail-sheet.tsx
+msgid "{ASSISTANT_NAME} reads these for this application only"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+#: src/features/settings/ai/page.tsx
+msgid "{ASSISTANT_NAME} saves facts you state, and tells you. You can undo."
+msgstr ""
+
+#. placeholder {0}: n(budget.coach.facts.limit)
+#. placeholder {1}: n(budget.coach.facts.count)
+#. placeholder {2}: n(budget.coach.stories.limit)
+#. placeholder {3}: n(budget.coach.stories.count)
+#: src/features/career/knowledge/budget.tsx
+msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "{ASSISTANT_NAME}'s replies"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "{ASSISTANT_NAME}'s three starting questions, each answered by a page that needs no AI."
+msgstr ""
+
 #: src/features/career/today-brief.ts
 msgid "{attention, plural, one {# needs attention} other {# need attention}}"
 msgstr ""
@@ -1738,13 +1807,13 @@ msgstr "{factCount, plural, other {#件の事実}}"
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, other {ナレッジの事実 # 件}}"
 
+#: src/features/career/career-page.tsx
+msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, other {#件の事実}}"
-
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {The coach can see your applications, documents and # Knowledge fact.} other {The coach can see your applications, documents and # Knowledge facts.}}"
-msgstr "{facts, plural, other {コーチはあなたの応募、書類、ナレッジの事実 # 件を参照できます。}}"
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{failing, plural, one {# to review} other {# to review}}"
@@ -2279,8 +2348,8 @@ msgid "{unread, plural, one {# unread result} other {# unread results}}"
 msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
-msgstr "{unresolved, plural, other {# 件の引用が、アシスタントが読み取れる内容と一致しませんでした。}}"
+msgid "{unresolved, plural, one {# citation didn't match anything {ASSISTANT_NAME} could read.} other {# citations didn't match anything {ASSISTANT_NAME} could read.}}"
+msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{updated, plural, one {Removed # copy.} other {Removed # copies.}}"
@@ -2808,8 +2877,8 @@ msgid "a story needs at least one to be used"
 msgstr "ストーリーを使うには 1 件以上必要です"
 
 #: src/features/career/knowledge/stories.tsx
-msgid "A story needs one fact before the coach or practice can use it"
-msgstr "コーチや練習でストーリーを使うには、事実が 1 件必要です"
+msgid "A story needs one fact before {ASSISTANT_NAME} or practice can use it"
+msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "A story reaches the AI only while every fact behind it does, and none was corrected after the story was saved."
@@ -3417,8 +3486,8 @@ msgid "Add your name"
 msgstr "あなたの名前を追加してください"
 
 #: src/features/career/career-page.tsx
-msgid "Add your preferences and a few facts about your work. The coach, Fit and interview prep use them, and new roles are matched against them."
-msgstr "希望条件と業務に関する事実をいくつか追加してください。コーチ、フィット、面接準備で使われ、新しい職種との照合にも使われます。"
+msgid "Add your preferences and a few facts about your work. {ASSISTANT_NAME}, Fit and interview prep use them, and new roles are matched against them."
+msgstr ""
 
 #: src/features/applications/components/filters/filter-panel.tsx
 #: src/features/applications/components/filters/filter-sheet.tsx
@@ -4120,6 +4189,10 @@ msgstr ""
 msgid "Applications"
 msgstr "応募"
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Applications {ASSISTANT_NAME} can list"
+msgstr ""
+
 #: src/features/applications/components/insights-view.tsx
 msgid "Applications sent"
 msgstr "送信した応募"
@@ -4132,10 +4205,6 @@ msgstr "過去 8 週間の週ごとの応募数：{0}"
 #: src/features/applications/components/insights-view.tsx
 msgid "Applications that reached each stage"
 msgstr "各ステージに到達した応募"
-
-#: src/features/settings/ai/ai-limits.tsx
-msgid "Applications the Coach can list"
-msgstr ""
 
 #: src/features/applications/components/export-applications-sheet.tsx
 msgid "Applications to export"
@@ -4375,6 +4444,21 @@ msgstr "聞く"
 msgid "Ask {0}"
 msgstr "{0}に確認"
 
+#: src/features/career/career-page.tsx
+#: src/features/career/today.tsx
+#: src/features/career/workspace/shell.tsx
+#: src/features/settings/ai/next-steps.tsx
+msgid "Ask {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/command-palette/pages/ask.tsx
+msgid "Ask {ASSISTANT_NAME} “{question}”"
+msgstr ""
+
+#: src/features/resume/editor/check/job-match.tsx
+msgid "Ask {ASSISTANT_NAME} to work it in"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Ask {company}"
 msgstr "{company} に質問する"
@@ -4393,8 +4477,8 @@ msgid "Ask about your search, or bring an accomplishment you want to explain bet
 msgstr "就職活動について質問したり、うまく説明したい実績を持ち込んだりしてください。回答には下でオンにしたものが使われ、それぞれ一緒に送信された内容が表示されます。"
 
 #: src/features/career/workspace/coach-sheet.tsx
-msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
-msgstr "この求人について何でも質問してください。コーチは求人情報、メモ、送信した内容を読み、あなたが「{tabName}」タブを開いていることも把握しています。"
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Ask both"
@@ -4413,21 +4497,6 @@ msgstr "先に確認する"
 #: src/features/resume/editor/write/improve.tsx
 msgid "Ask for something else…"
 msgstr "他に何かお願いします…"
-
-#: src/features/command-palette/pages/ask.tsx
-msgid "Ask the assistant “{question}”"
-msgstr "アシスタントに「{question}」と聞いてください。"
-
-#: src/features/resume/editor/check/job-match.tsx
-msgid "Ask the assistant to work it in"
-msgstr "アシスタントに作業を依頼してください"
-
-#: src/features/career/career-page.tsx
-#: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
-#: src/features/settings/ai/next-steps.tsx
-msgid "Ask the coach"
-msgstr "コーチに聞く"
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Ask the person who runs this server"
@@ -4469,25 +4538,9 @@ msgstr "回答と書類の確認を求めたうえで、送信済みとして記
 msgid "Aspect ratio"
 msgstr "アスペクト比"
 
-#: src/features/ai/usage.tsx
-#: src/features/assistant/assistant-panel.tsx
-#: src/features/assistant/conversation.tsx
 #: src/features/command-palette/pages/navigation.tsx
-#: src/features/homepage/write.tsx
-#: src/features/resume/editor/chrome/bar.tsx
-#: src/features/resume/editor/chrome/shell.tsx
-#: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
-#: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Assistant"
 msgstr "アシスタント"
-
-#: src/features/resume/editor/chrome/bar.tsx
-msgid "Assistant · {proposed} proposed"
-msgstr "アシスタント · 提案 {proposed} 件"
-
-#: src/features/command-palette/pages/resumes.tsx
-msgid "Assistant conversations"
-msgstr "アシスタントの会話"
 
 #: src/dialogs/auth/change-password.tsx
 msgid "At least 8 characters, and different from the current one."
@@ -5317,6 +5370,10 @@ msgstr "キャリアチャット"
 msgid "Career coach"
 msgstr "キャリアコーチ"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Career conversations with {ASSISTANT_NAME}"
+msgstr ""
+
 #. Hero headline, line 4 of 4: A free, open-source / resume builder / and / career manager. Lines 2 and 4 are highlighted: keep each a complete phrase.
 #: src/features/homepage/hero.tsx
 msgid "career manager."
@@ -6034,6 +6091,10 @@ msgstr "閉じる"
 msgid "Close"
 msgstr "閉じる"
 
+#: src/features/assistant/assistant-panel.tsx
+msgid "Close {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "履歴を閉じて現在に戻る"
@@ -6041,10 +6102,6 @@ msgstr "履歴を閉じて現在に戻る"
 #: src/routes/__root.tsx
 msgid "Close notification"
 msgstr "通知を閉じる"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close the assistant"
-msgstr "アシスタントを閉じます"
 
 #: src/features/applications/components/list-view.tsx
 msgid "Close…"
@@ -6096,21 +6153,9 @@ msgctxt "Template style tag"
 msgid "CN/JP/KR"
 msgstr "中国/日本/韓国"
 
-#: src/features/career/coach.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
-#: src/features/settings/ai/ai-limits.tsx
-#: src/routes/dashboard/career/coach.{-$conversationId}.tsx
 msgid "Coach"
 msgstr "コーチ"
-
-#: src/features/settings/ai/ai-limits.tsx
-msgid "Coach and Assistant replies"
-msgstr ""
-
-#: src/features/settings/account/import/import-account-dialog.tsx
-msgid "Coach conversations"
-msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
 #: src/features/career/knowledge/import.tsx
@@ -6391,8 +6436,8 @@ msgid "Connect a search service"
 msgstr "検索サービスを接続"
 
 #: src/features/career/coach-thread.tsx
-msgid "Connect a search service in Settings to research the web. The coach can still read public links you paste."
-msgstr "Web を調べるには、設定で検索サービスを接続してください。貼り付けた公開リンクは、接続しなくてもコーチが読み取れます。"
+msgid "Connect a search service in Settings to research the web. {ASSISTANT_NAME} can still read public links you paste."
+msgstr ""
 
 #: src/features/command-palette/pages/ask.tsx
 msgid "Connect an AI provider"
@@ -6634,6 +6679,10 @@ msgstr "会話"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations continue with your own AI provider."
+msgstr ""
+
+#: src/features/command-palette/pages/resumes.tsx
+msgid "Conversations with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/homepage/share.tsx
@@ -8203,8 +8252,8 @@ msgid "Date format"
 msgstr "日付形式"
 
 #: src/features/applications/components/detail/activity.tsx
-msgid "Dated updates. For things to remember and share with the coach, use Notes."
-msgstr "日付付きの更新です。覚えておきたいことやコーチと共有したいことは、メモを使ってください。"
+msgid "Dated updates. For things to remember and share with {ASSISTANT_NAME}, use Notes."
+msgstr ""
 
 #: src/features/applications/filter.ts
 #: src/features/ats-checker/messages.ts
@@ -10126,6 +10175,10 @@ msgstr "ファイルの読み取り"
 msgid "Files can be up to 25 MB."
 msgstr "ファイルは 25 MB までです。"
 
+#: src/features/assistant/chat.ts
+msgid "Files you gave {ASSISTANT_NAME} can total up to 1 GB. Delete conversations you no longer need."
+msgstr ""
+
 #: src/features/ai/usage.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "Fill fields"
@@ -10706,6 +10759,10 @@ msgstr "{0} より"
 msgid "From {0} to {1}."
 msgstr ""
 
+#: src/features/resume/share/format.ts
+msgid "from {ASSISTANT_NAME} or the API"
+msgstr ""
+
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "From {from}, exported {exported}."
 msgstr ""
@@ -10745,10 +10802,6 @@ msgstr "適合度から"
 #: src/features/career/today.tsx
 msgid "From its careers page"
 msgstr ""
-
-#: src/features/resume/share/format.ts
-msgid "from the assistant or API"
-msgstr "アシスタントまたは API から"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "from the file → goes to"
@@ -11871,7 +11924,7 @@ msgid "Interview coming"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
-msgid "Interview debriefs the Coach can read"
+msgid "Interview debriefs {ASSISTANT_NAME} can read"
 msgstr ""
 
 #: src/features/applications/calendar.ts
@@ -12548,8 +12601,8 @@ msgstr ""
 
 #: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
-msgid "Knowledge is off for this message: the coach doesn't read it or remember anything you say"
-msgstr "このメッセージではナレッジがオフです。コーチはナレッジを読まず、あなたの発言も記憶しません"
+msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
+msgstr ""
 
 #: src/features/ai/usage.tsx
 #: src/features/career/knowledge/review.tsx
@@ -12790,8 +12843,8 @@ msgid "Leave at least half an inch around the page."
 msgstr "ページの周囲に少なくとも0.5インチの余白を残してください。"
 
 #: src/features/settings/ai/provider-fields.tsx
-msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles the assistant and letter drafts."
-msgstr "どちらかの欄を空にすると、上のモデルが使われます。高速モデルはレジュメのインポート、改善、求人情報の読み取りを担当し、高性能モデルはアシスタントとレターの下書きを担当します。"
+msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
+msgstr ""
 
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
@@ -12886,24 +12939,24 @@ msgid "Length of structured answers"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
-msgid "Let the assistant search facts and stories you share with all applications, read-only"
-msgstr "すべての応募で共有している事実とストーリーを、アシスタントが読み取り専用で検索できるようにする"
+msgid "Let {ASSISTANT_NAME} search facts and stories you share with all applications, read-only"
+msgstr ""
+
+#: src/features/career/coach-thread.tsx
+msgid "Lets {ASSISTANT_NAME} search public pages through DuckDuckGo"
+msgstr ""
+
+#: src/features/career/coach-thread.tsx
+msgid "Lets {ASSISTANT_NAME} search public pages through your web search service"
+msgstr ""
 
 #: src/features/settings/ai/mcp.tsx
 msgid "Lets an AI client work with your documents and applications. Sign in from the client, or use an API key."
 msgstr "AI クライアントが書類や応募を扱えるようにします。クライアントからサインインするか、API キーを使用してください。"
 
 #: src/features/settings/ai/web-access.tsx
-msgid "Lets Applications, the coach and the assistant search the web, and reads pages the built-in reader can't."
-msgstr "応募、コーチ、アシスタントが Web を検索でき、組み込みのリーダーで読めないページも読み取れます。"
-
-#: src/features/career/coach-thread.tsx
-msgid "Lets the coach search public pages through DuckDuckGo"
+msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
 msgstr ""
-
-#: src/features/career/coach-thread.tsx
-msgid "Lets the coach search public pages through your web search service"
-msgstr "コーチがあなたのウェブ検索サービスを通じて公開ページを検索できるようにします"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/overview.tsx
@@ -13279,6 +13332,10 @@ msgstr "名前付きのステージをインポートする前に、ステージ
 msgid "Loading"
 msgstr "読み込み中"
 
+#: src/features/assistant/dock.tsx
+msgid "Loading {ASSISTANT_NAME}…"
+msgstr ""
+
 #: src/features/settings/integrations/ai-provider-load-state.tsx
 msgid "Loading AI connections…"
 msgstr "AI接続を読み込み中…"
@@ -13290,10 +13347,6 @@ msgstr "応募を読み込み中…"
 #: src/features/command-palette/pages/resumes.tsx
 msgid "Loading applications…"
 msgstr "応募を読み込んでいます…"
-
-#: src/features/assistant/dock.tsx
-msgid "Loading assistant…"
-msgstr "アシスタントを読み込み中…"
 
 #: src/features/auth/pages/consent.tsx
 msgid "Loading connection request…"
@@ -13631,8 +13684,8 @@ msgid "Make this your primary resume?"
 msgstr "このレジュメをプライマリレジュメにしますか？"
 
 #: src/features/assistant/translate-resume.tsx
-msgid "Makes a copy named “{copyName}” and opens it with a request ready for the assistant. Nothing is sent until you send it."
-msgstr "「{copyName}」という名前のコピーを作成し、アシスタントへの依頼を用意した状態で開きます。送信するまで何も送られません。"
+msgid "Makes a copy named “{copyName}” and opens it with a request ready for {ASSISTANT_NAME}. Nothing is sent until you send it."
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Malay"
@@ -13874,17 +13927,14 @@ msgstr "前の項目に統合"
 msgid "Merged into the entry above"
 msgstr "上の項目に統合しました"
 
+#: src/features/assistant/conversation.tsx
+#: src/features/career/coach-thread.tsx
+msgid "Message {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Message saved with this application"
 msgstr "この応募に保存されたメッセージ"
-
-#: src/features/assistant/conversation.tsx
-msgid "Message the assistant"
-msgstr "アシスタントにメッセージを送信する"
-
-#: src/features/career/coach-thread.tsx
-msgid "Message the coach"
-msgstr "コーチにメッセージ"
 
 #: src/features/career/offers.tsx
 #: src/features/career/shared.tsx
@@ -15297,8 +15347,8 @@ msgid "None selected"
 msgstr "未選択"
 
 #: src/features/career/career-page.tsx
-msgid "None yet. A conversation with the coach is kept here, and stays readable if its connection is later removed."
-msgstr "まだありません。コーチとの会話はここに保管され、後で接続を削除しても読むことができます。"
+msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
+msgstr ""
 
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
@@ -15813,8 +15863,8 @@ msgid "Off makes the link read-only."
 msgstr "オフにすると、リンクは閲覧専用になります。"
 
 #: src/features/homepage/remember.tsx
-msgid "Off: the coach won’t see it or claim it."
-msgstr "オフ：コーチはこれを参照せず、主張にも使いません。"
+msgid "Off: {ASSISTANT_NAME} won’t see it or claim it."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Off. Edit this letter’s details below. Turning this on replaces them with the resume’s current details."
@@ -16131,12 +16181,12 @@ msgid "only their names are in the export"
 msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
-msgid "Only this job's Fit, Apply, Prepare and coach use these. Nothing is copied."
+msgid "Only this job's Fit, Apply, Prepare and {ASSISTANT_NAME} use these. Nothing is copied."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
-msgid "Only when and how many is kept, never the wording. The coach won't save a forgotten fact again from your messages."
-msgstr "保存されるのは日時と件数のみで、文言は保存されません。コーチがメッセージから削除済みの事実を再び保存することはありません。"
+msgid "Only when and how many is kept, never the wording. {ASSISTANT_NAME} won't save a forgotten fact again from your messages."
+msgstr ""
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Only you can see this address. Publish it in Share."
@@ -16184,13 +16234,13 @@ msgstr "開く"
 msgid "Open"
 msgstr "開く"
 
+#: src/features/career/coach-chat.tsx
+msgid "Open a resume with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/career/schedules.tsx
 msgid "Open a schedule to change or delete it. A paused schedule keeps its settings."
 msgstr "スケジュールを開いて変更または削除します。一時停止したスケジュールは設定を保持します。"
-
-#: src/features/career/workspace/prepare-review.tsx
-msgid "Open AI assistant"
-msgstr "AIアシスタントを開く"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Open an attempt to compare it with this one and see what improved."
@@ -16236,10 +16286,6 @@ msgstr "エディターで開く"
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "「オファー」で開く"
-
-#: src/features/career/coach-chat.tsx
-msgid "Open in the resume's assistant"
-msgstr "レジュメのアシスタントで開く"
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Open Interview prep"
@@ -16344,6 +16390,10 @@ msgstr "Web ページを開く"
 
 #: src/features/settings/applications.tsx
 msgid "Open with"
+msgstr ""
+
+#: src/features/career/workspace/prepare-review.tsx
+msgid "Open with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -16810,8 +16860,8 @@ msgstr "求人リンクまたは求人情報を貼り付けて、役割と会社
 
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
-msgid "Paste a job link. The posting is kept, so Check, the assistant and your letter can use it."
-msgstr "求人のリンクを貼り付けてください。求人情報が保存され、チェック、アシスタント、レターで使用できます。"
+msgid "Paste a job link. The posting is kept, so Check, {ASSISTANT_NAME} and your letter can use it."
+msgstr ""
 
 #: src/features/homepage/tailor.tsx
 msgid "Paste a job posting once. It feeds a tailored copy of your resume, a fit check against each requirement, a cover letter draft and a place to track the role."
@@ -18241,8 +18291,8 @@ msgid "Reads the job links you save"
 msgstr "保存した求人リンクを読み取ります"
 
 #: src/features/settings/ai/web-access.tsx
-msgid "Reads the job links you save, and searches for the coach, the assistant and Find roles."
-msgstr "保存した求人リンクを読み取り、コーチ、アシスタント、職種の検索のために検索します。"
+msgid "Reads the job links you save, and searches for {ASSISTANT_NAME} and Find roles."
+msgstr ""
 
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/career/today.tsx
@@ -19510,8 +19560,8 @@ msgid "Review the form answers and remove anything you can't support"
 msgstr "フォームの回答を確認し、裏付けられないものを削除"
 
 #: src/features/career/workspace/preparation.tsx
-msgid "Review with assistant"
-msgstr "アシスタントと確認"
+msgid "Review with {ASSISTANT_NAME}"
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "Review wording, employer context and every claim. Saving does not confirm Knowledge facts or send data to AI."
@@ -20360,10 +20410,6 @@ msgstr "検索と読み取り · {connectedProvider}"
 msgid "Search applications"
 msgstr "求人応募を検索する"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Search assistant conversations"
-msgstr "アシスタントの会話を検索"
-
 #: src/features/directory/page.tsx
 msgid "Search companies"
 msgstr ""
@@ -20374,6 +20420,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/command-palette/pages/navigation.tsx
+msgid "Search conversations with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/career/knowledge/search-regions-field.tsx
@@ -22292,8 +22342,8 @@ msgid "Suggest target roles"
 msgstr "目標の職種を提案"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and the assistant use its posting."
-msgstr "レジュメと求人から提案。コピーは応募にリンクされるため、チェックとアシスタントはその求人情報を使用します。"
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "Suggested from the resume. Change it anytime."
@@ -22537,8 +22587,8 @@ msgid "Take-home assignment"
 msgstr "持ち帰り課題"
 
 #: src/features/career/offers.tsx
-msgid "Talk it through with the coach"
-msgstr "コーチと相談"
+msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Tamil"
@@ -22950,19 +23000,6 @@ msgstr "この書類の対象となる応募。"
 msgid "The application's posting, your notes and the documents linked to it"
 msgstr "応募の求人情報、メモ、リンクされた書類"
 
-#: src/features/assistant/conversation.tsx
-msgid "The assistant can search facts and stories you share with all applications. It can't change them."
-msgstr "アシスタントは、すべての応募で共有している事実とストーリーを検索できます。変更はできません。"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "The assistant isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
-msgstr "このサーバーにはアシスタントが設定されていません。実行する人は ENCRYPTION_SECRET を設定する必要があります。それ以外はすべて動作します。"
-
-#: src/features/assistant/assistant-panel.tsx
-#: src/features/resume/editor/check/job-match.tsx
-msgid "The assistant needs AI."
-msgstr "アシスタントには AI が必要です。"
-
 #: src/features/applications/components/calendar-view.tsx
 msgid "The bar shows the application's stage · times in {timeZone}"
 msgstr "バーは応募のステージを示します · 時刻は {timeZone}"
@@ -23003,57 +23040,6 @@ msgstr "チェックは機械的なものです。これは、読み手が箇条
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The checks count how reliably software reads your resume. They don't predict whether you'll be shortlisted."
 msgstr "チェックは、ソフトウェアがレジュメをどれだけ確実に読み取れるかを測るものです。書類選考を通過するかどうかは予測しません。"
-
-#: src/features/career/knowledge/preferences.tsx
-msgid "The coach"
-msgstr "コーチ"
-
-#: src/features/career/career-page.tsx
-msgid "The coach can see your applications and documents. Knowledge is off for this message."
-msgstr "コーチはあなたの応募と書類を参照できます。このメッセージではナレッジはオフです。"
-
-#: src/features/settings/ai/page.tsx
-msgid "The coach doesn't remember anything from your messages"
-msgstr "コーチはメッセージの内容を何も記憶しません"
-
-#: src/features/career/knowledge/facts.tsx
-msgid "The coach doesn't remember anything from your messages."
-msgstr "コーチはあなたのメッセージから何も記憶しません。"
-
-#: src/features/career/coach.tsx
-msgid "The coach isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
-msgstr "このサーバーではコーチが設定されていません。運営者がENCRYPTION_SECRETを設定する必要があります。ナレッジ、オファー、応募はこれがなくても使えます。"
-
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "The coach needs AI."
-msgstr "コーチには AI が必要です。"
-
-#: src/features/career/knowledge/facts.tsx
-msgid "The coach proposes each fact in the chat. Nothing is saved until you agree."
-msgstr "コーチはチャットで事実を1つずつ提案します。あなたが同意するまで何も保存されません。"
-
-#: src/features/applications/components/application-detail-sheet.tsx
-msgid "The coach reads these for this application only"
-msgstr "コーチはこの応募に限りこれらを読み取ります"
-
-#: src/features/career/knowledge/facts.tsx
-#: src/features/settings/ai/page.tsx
-msgid "The coach saves facts you state, and tells you. You can undo."
-msgstr "コーチはあなたが述べた事実を保存し、そのことを知らせます。元に戻すこともできます。"
-
-#. placeholder {0}: n(budget.coach.facts.limit)
-#. placeholder {1}: n(budget.coach.facts.count)
-#. placeholder {2}: n(budget.coach.stories.limit)
-#. placeholder {3}: n(budget.coach.stories.count)
-#: src/features/career/knowledge/budget.tsx
-msgid "The Coach shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
-msgstr ""
-
-#: src/features/career/career-page.tsx
-msgid "The coach's three starting questions, each answered by a page that needs no AI."
-msgstr "コーチの 3 つの最初の質問。それぞれ AI 不要のページで答えられます。"
 
 #: src/features/directory/boards.tsx
 msgid "The company's careers link"
@@ -23562,8 +23548,8 @@ msgid "These disagree"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
-msgid "These edits are from before the assistant recorded which job posting they use, so they can't be applied. Ask again on the resume you want to change."
-msgstr "これらの編集は、使用する求人情報をアシスタントが記録する前のものなので、適用できません。変更したいレジュメでもう一度依頼してください。"
+msgid "These edits are from before {ASSISTANT_NAME} recorded which job posting they use, so they can't be applied. Ask again on the resume you want to change."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "These edits use a job posting, so they go to a copy of this resume made for that job. Copy it for the job and ask again there; this resume stays unchanged."
@@ -24121,8 +24107,8 @@ msgid "three stories"
 msgstr "3 つのストーリー"
 
 #: src/features/career/knowledge/facts.tsx
-msgid "Ticked facts can be sent to your AI connection when you use the coach, a fit check or interview prep. The rest stay here and are never sent."
-msgstr "チェックした事実は、コーチ、フィットチェック、面接準備を使うときに AI 接続へ送信されることがあります。それ以外はここに残り、送信されることはありません。"
+msgid "Ticked facts can be sent to your AI connection when you use {ASSISTANT_NAME}, a fit check or interview prep. The rest stay here and are never sent."
+msgstr ""
 
 #: src/features/resume/editor/write/improve.tsx
 msgid "Tie to the posting"
@@ -24168,7 +24154,7 @@ msgid "Time · {city}"
 msgstr "時刻 · {city}"
 
 #: src/features/settings/ai/ai-limits.tsx
-msgid "Time limit for a whole Coach or Assistant reply"
+msgid "Time limit for a whole reply from {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
@@ -25249,8 +25235,8 @@ msgid "Used for headings, icons and the header band."
 msgstr "見出し、アイコン、ヘッダーの帯に使用されます。"
 
 #: src/features/settings/ai/providers.tsx
-msgid "Used for writing help, tailoring and the coach. Keys stay encrypted; your provider may charge for requests."
-msgstr "文章のサポート、調整、コーチに使用されます。キーは暗号化されたまま保存されます。リクエストはプロバイダーから課金される場合があります。"
+msgid "Used for writing help, tailoring and {ASSISTANT_NAME}. Keys stay encrypted; your provider may charge for requests."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/homepage/remember.tsx
@@ -26068,8 +26054,8 @@ msgid "What you've done, in your words"
 msgstr "あなたの言葉で、これまでの取り組み"
 
 #: src/features/career/today.tsx
-msgid "What you've done, with numbers when you have them. The coach draws on them."
-msgstr "これまでの取り組みを、可能なら数値付きで。コーチが活用します。"
+msgid "What you've done, with numbers when you have them. {ASSISTANT_NAME} draws on them."
+msgstr ""
 
 #: src/features/homepage/footer.tsx
 msgid "What's different"
@@ -26272,12 +26258,12 @@ msgid "With {0} · {1}.{2}"
 msgstr "参加者：{0} · {1}。{2}"
 
 #: src/features/assistant/assistant-panel.tsx
-msgid "With a connection, the assistant proposes edits to this letter. You accept or reject each one, and nothing changes until you do."
-msgstr "接続すると、アシスタントがこのレターへの編集を提案します。それぞれ承認または拒否でき、操作するまで何も変わりません。"
+msgid "With a connection, {ASSISTANT_NAME} proposes edits to this letter. You accept or reject each one, and nothing changes until you do."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-msgid "With a connection, the assistant proposes numbered edits. You accept or reject each one, and nothing changes until you do."
-msgstr "接続すると、アシスタントが番号付きの編集を提案します。それぞれ承認または拒否でき、操作するまで何も変わりません。"
+msgid "With a connection, {ASSISTANT_NAME} proposes numbered edits. You accept or reject each one, and nothing changes until you do."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "With AI"
@@ -26288,8 +26274,8 @@ msgid "Within a quarter, activation went from 31% to 44%."
 msgstr "1四半期で、アクティベーション率は31%から44%になりました。"
 
 #: src/features/career/knowledge/stories.tsx
-msgid "Without a fact, the coach and practice can't use this story."
-msgstr "事実がないと、コーチと練習でこのストーリーを使えません。"
+msgid "Without a fact, {ASSISTANT_NAME} and practice can't use this story."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Without one, you fill in the recipient yourself and drafting uses only your resume."
@@ -26401,24 +26387,24 @@ msgid "Write a new reply in {languageName}"
 msgstr "{languageName}で新しい返信を書く"
 
 #: src/features/homepage/remember.tsx
-msgid "Write a story once, with the facts behind it, and the coach uses it in 3 places. Switch a fact off and nothing leans on it."
-msgstr "事実を添えてストーリーを一度書けば、コーチがそれを3つの場面で使います。事実をオフにすれば、それに頼るものはなくなります。"
+msgid "Write a story once, with the facts behind it, and {ASSISTANT_NAME} uses it in 3 places. Switch a fact off and nothing leans on it."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Write and review your form answers"
 msgstr "フォームの回答を作成・確認"
 
 #: src/features/homepage/write.tsx
-msgid "Write beside a live page. It saves as you type and keeps every version. Ask the assistant for a sharper line: it suggests, you decide."
-msgstr "ライブページの横で書きましょう。入力しながら保存され、すべてのバージョンが残ります。アシスタントにより良い一文を頼めます。提案するのはアシスタント、決めるのはあなたです。"
+msgid "Write beside a live page. It saves as you type and keeps every version. Ask {ASSISTANT_NAME} for a sharper line: it suggests, you decide."
+msgstr ""
 
 #: src/features/career/workspace/overview.tsx
 msgid "Write down what happened after a round"
 msgstr "面接後に起きたことを記録"
 
 #: src/features/career/workspace/prepare.tsx
-msgid "Write down what they asked while it's fresh. The coach compares your answers with your stories."
-msgstr "記憶が新しいうちに、聞かれたことを書き留めましょう。コーチがあなたの回答をストーリーと比較します。"
+msgid "Write down what they asked while it's fresh. {ASSISTANT_NAME} compares your answers with your stories."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Write each role as a clear title and company line, with the dates alongside."
@@ -26751,10 +26737,6 @@ msgstr "応募プロフィールとチェックリストは、なくても使え
 msgid "Your applications stay, but lose their linked resumes and letters."
 msgstr ""
 
-#: src/features/assistant/chat.ts
-msgid "Your assistant files can total up to 1 GB. Delete conversations you no longer need."
-msgstr "アシスタントのファイルは合計 1 GB までです。不要になった会話を削除してください。"
-
 #: src/features/career/workspace/practise.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Your attempts"
@@ -26888,12 +26870,12 @@ msgid "Your guest documents and applications are in this account."
 msgstr "ゲストとして作成した書類と応募は、このアカウントにあります。"
 
 #: src/features/auth/components/guest-banner.tsx
-msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account, except facts it already has. Different Career profiles stop sign-in and keep your guest work. Assistant conversations don't move."
-msgstr "ゲストとして作成した履歴書、カバーレター、求人応募、キャリア知識は、すでに存在する事実を除いてこのアカウントに移動します。キャリアプロフィールが異なる場合はサインインを中止し、ゲストの作業を保持します。アシスタントとの会話は移動しません。"
+msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account, except facts it already has. Different Career profiles stop sign-in and keep your guest work. Conversations with {ASSISTANT_NAME} don't move."
+msgstr ""
 
 #: src/features/auth/components/guest-banner.tsx
-msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account. Assistant conversations don't move."
-msgstr "ゲストとして作成したレジュメ、カバーレター、応募、キャリアのナレッジがこのアカウントに移行されます。アシスタントとの会話は移行されません。"
+msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account. Conversations with {ASSISTANT_NAME} don't move."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your headings look the same as your body text."

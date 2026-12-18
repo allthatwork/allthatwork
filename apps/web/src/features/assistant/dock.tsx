@@ -6,6 +6,7 @@ import { Trans } from "@lingui/react/macro";
 import { AnimatePresence, m } from "motion/react";
 import { lazy, Suspense } from "react";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useLetterAssistantDocument, useResumeAssistantDocument } from "./document";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { D3, EASE, EXIT } from "@/libs/motion";
@@ -70,7 +71,7 @@ function Panel({ document }: { document: AssistantDocument }) {
 				<div className="grid h-full flex-1 place-items-center transition-opacity delay-150 duration-standard ease-enter starting:opacity-0">
 					<span className="flex items-center gap-2 t-small text-ink-3">
 						<Spinner decorative />
-						<Trans>Loading assistant…</Trans>
+						<Trans>Loading {ASSISTANT_NAME}…</Trans>
 					</span>
 				</div>
 			}

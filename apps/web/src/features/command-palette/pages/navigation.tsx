@@ -5,6 +5,7 @@ import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { CommandItem } from "@reactive-resume/ui/components/command";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Kbd } from "@reactive-resume/ui/components/kbd";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useCommandPaletteStore } from "../store";
 import { useDialogStore } from "@/dialogs/store";
 import { fromNavigationState, openFromNavigation } from "@/features/applications/opening";
@@ -194,12 +195,12 @@ export function MoreItems() {
 				<>
 					{/* Career's own places, so ⌘K reaches them by name. */}
 					<CommandItem
-						keywords={[t`Coach`, t`Career coach`, t`Chat`]}
+						keywords={[ASSISTANT_NAME, t`Coach`, t`Career coach`, t`Chat`]}
 						value="navigation.career.coach"
 						onSelect={() => go("/dashboard/career/coach")}
 					>
 						<Icon name="chat-text" />
-						<Trans>Coach</Trans>
+						{ASSISTANT_NAME}
 					</CommandItem>
 					<CommandItem
 						keywords={[t`Knowledge`, t`Facts`, t`Stories`]}
@@ -284,12 +285,12 @@ export function MoreItems() {
 						<Trans>Search applications</Trans>
 					</CommandItem>
 					<CommandItem
-						keywords={[t`Conversations`, t`Assistant`, t`Threads`]}
+						keywords={[ASSISTANT_NAME, t`Conversations`, t`Assistant`, t`Threads`]}
 						value="search.threads"
 						onSelect={() => pushPage("threads")}
 					>
 						<Icon name="chat-text" />
-						<Trans>Search assistant conversations</Trans>
+						<Trans>Search conversations with {ASSISTANT_NAME}</Trans>
 					</CommandItem>
 				</>
 			)}

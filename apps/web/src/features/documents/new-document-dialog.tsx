@@ -23,6 +23,7 @@ import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/comp
 import { SheetContent } from "@reactive-resume/ui/components/sheet";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { getLanguageName, localeSchema } from "@reactive-resume/utils/locale";
 import { pendingRequestId, settleRequestId } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
@@ -946,7 +947,8 @@ function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated
 				<span className="text-[13px]/[18px] text-ink-3">
 					{job ? (
 						<Trans>
-							Suggested from the resume and the job. The copy is linked to the application, so Check and the assistant
+							Suggested from the resume and the job. The copy is linked to the application, so Check and{" "}
+							{ASSISTANT_NAME}
 							use its posting.
 						</Trans>
 					) : (

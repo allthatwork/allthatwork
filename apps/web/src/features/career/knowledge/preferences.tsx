@@ -12,6 +12,7 @@ import { Label } from "@reactive-resume/ui/components/label";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { parseAmount } from "@reactive-resume/utils/amount";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { CurrencySelect } from "../currency-select";
 import { DraftRecovery } from "../draft-recovery";
@@ -224,7 +225,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 							/>
 							<UsedRow
 								to="/dashboard/career/coach/{-$conversationId}"
-								title={<Trans>The coach</Trans>}
+								title={ASSISTANT_NAME}
 								subtitle={<Trans>Sent with a message while Knowledge is switched on, and never otherwise.</Trans>}
 							/>
 						</List>

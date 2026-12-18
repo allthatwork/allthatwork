@@ -17,6 +17,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Label } from "@reactive-resume/ui/components/label";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { useDefaultProvider, useWorkspace } from "../hooks";
 import { useCareerTime, useNow } from "../shared";
@@ -363,7 +364,7 @@ export function Preparation({ application, disabled }: PreparationProps) {
 													}
 												>
 													<Icon name="sparkle" size={18} />
-													<Trans>Review with assistant</Trans>
+													<Trans>Review with {ASSISTANT_NAME}</Trans>
 												</DropdownMenuItem>
 											)}
 											{editing && selected && (

@@ -18,6 +18,7 @@ import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { SwitchRow } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { formatList } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
 import { latest, useDefaultProvider, useGenerate, useSavedItems, useTicks, useWorkspace } from "../hooks";
@@ -84,7 +85,7 @@ export function PrepareTab({ application, version, interview, now, go }: Workspa
 					title={t`How did it go?`}
 					description={
 						<Trans>
-							Write down what they asked while it's fresh. The coach compares your answers with your stories.
+							Write down what they asked while it's fresh. {ASSISTANT_NAME} compares your answers with your stories.
 						</Trans>
 					}
 					action={

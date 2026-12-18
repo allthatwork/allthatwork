@@ -17,6 +17,7 @@ import {
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Label } from "@reactive-resume/ui/components/label";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { handToAssistant } from "./handoff";
 import { Combobox } from "@/components/ui/combobox";
 import { getLocaleOptions } from "@/features/locale/locale-options";
@@ -116,8 +117,8 @@ export function TranslateResume({ resumeId, onClose }: TranslateResumeProps) {
 					/>
 					<p id={`${languageId}-hint`} className="text-[13px]/[18px] text-ink-3">
 						<Trans>
-							Makes a copy named “{copyName}” and opens it with a request ready for the assistant. Nothing is sent until
-							you send it.
+							Makes a copy named “{copyName}” and opens it with a request ready for {ASSISTANT_NAME}. Nothing is sent
+							until you send it.
 						</Trans>
 					</p>
 				</div>

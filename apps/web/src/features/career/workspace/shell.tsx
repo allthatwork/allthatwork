@@ -16,6 +16,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { Tabs, TabsContent } from "@reactive-resume/ui/components/tabs";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { useDefaultProvider } from "../hooks";
 import { latest, useOverlayHistory, useSavedItems } from "../hooks";
@@ -256,7 +257,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 							onClick={() => openSearch({ coach: true })}
 						>
 							<Icon name="sparkle" />
-							<Trans>Ask the coach</Trans>
+							<Trans>Ask {ASSISTANT_NAME}</Trans>
 						</Button>
 					)}
 					{/* Phones, on the overview: back and ⋯ in the top bar; Ask the coach moves into the menu. */}
@@ -268,7 +269,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 							{ai.provider && (
 								<DropdownMenuItem onClick={() => openSearch({ coach: true })}>
 									<Icon name="sparkle" />
-									<Trans>Ask the coach</Trans>
+									<Trans>Ask {ASSISTANT_NAME}</Trans>
 								</DropdownMenuItem>
 							)}
 						</ApplicationActionsMenu>

@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@reactive-r
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { Label } from "@reactive-resume/ui/components/label";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import {
 	modelSuggestionsQuery,
 	modelsDevProviderIds,
@@ -143,7 +144,7 @@ export function ProviderFieldsForm({
 					<p className="text-xs leading-5 text-ink-3">
 						<Trans>
 							Leave either field empty to use the model above. Fast handles resume import, Improve and reading job
-							postings; capable handles the assistant and letter drafts.
+							postings; capable handles {ASSISTANT_NAME} and letter drafts.
 						</Trans>
 					</p>
 					<ProviderModel

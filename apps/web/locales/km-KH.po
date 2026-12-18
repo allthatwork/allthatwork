@@ -189,6 +189,16 @@ msgstr "{0, plural, =2 {ទាំងនេះជាស្លាកដែលឯ�
 msgid "{0, plural, one {“{1}” appears once in the posting.} other {“{2}” appears #× in the posting.}}"
 msgstr "{0, plural, one {“{1}” លេចឡើងម្តងក្នុងការប្រកាសការងារ។} other {“{2}” លេចឡើង # × នៅក្នុងការប្រកាសការងារ។}}"
 
+#. placeholder {0}: evidence.length
+#: src/features/resume/editor/proposals/proposal-list.tsx
+msgid "{0, plural, one {{ASSISTANT_NAME} cites # source · check it says this} other {{ASSISTANT_NAME} cites # sources · check they say this}}"
+msgstr ""
+
+#. placeholder {0}: requirements.length
+#: src/features/resume/editor/proposals/proposal-list.tsx
+msgid "{0, plural, one {{ASSISTANT_NAME}'s reading of # posting requirement} other {{ASSISTANT_NAME}'s reading of # posting requirements}}"
+msgstr ""
+
 #. placeholder {0}: data.answers.length
 #. placeholder {0}: item.data.answers.length
 #: src/features/career/workspace/saved.tsx
@@ -251,8 +261,8 @@ msgstr "{0, plural, other {ការត្រួតពិនិត្យ # ប�
 
 #. placeholder {0}: item.unresolved ?? 0
 #: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
-msgstr "{0, plural, one {ការដកស្រង់ # មិនត្រូវនឹងអ្វីដែលជំនួយការអាចអានបានទេ។} other {ការដកស្រង់ # មិនត្រូវនឹងអ្វីដែលជំនួយការអាចអានបានទេ។}}"
+msgid "{0, plural, one {# citation didn't match anything {ASSISTANT_NAME} could read.} other {# citations didn't match anything {ASSISTANT_NAME} could read.}}"
+msgstr ""
 
 #. placeholder {0}: headers.length
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -775,16 +785,6 @@ msgstr "{0, plural, one {នៅតែវែងដល់ # ទំព័រ។} ot
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {Tags for # document} other {Tags for # documents}}"
 msgstr "{0, plural, one {ស្លាកសម្រាប់ឯកសារ #} other {ស្លាកសម្រាប់ឯកសារ #}}"
-
-#. placeholder {0}: evidence.length
-#: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {The assistant cites # source · check it says this} other {The assistant cites # sources · check they say this}}"
-msgstr "{0, plural, one {ជំនួយការដកស្រង់ប្រភព # · ពិនិត្យថាវានិយាយដូច្នេះមែន} other {ជំនួយការដកស្រង់ប្រភព # · ពិនិត្យថាពួកវានិយាយដូច្នេះមែន}}"
-
-#. placeholder {0}: requirements.length
-#: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {The assistant's reading of # posting requirement} other {The assistant's reading of # posting requirements}}"
-msgstr "{0, plural, one {ការយល់របស់ជំនួយការអំពីតម្រូវការប្រកាសការងារ #} other {ការយល់របស់ជំនួយការអំពីតម្រូវការប្រកាសការងារ #}}"
 
 #. placeholder {0}: attention.length
 #: src/features/career/career-page.tsx
@@ -1395,6 +1395,75 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/resume/editor/chrome/bar.tsx
+msgid "{ASSISTANT_NAME} · {proposed} proposed"
+msgstr ""
+
+#: src/features/assistant/conversation.tsx
+msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
+msgstr ""
+
+#: src/features/settings/ai/page.tsx
+msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{ASSISTANT_NAME} doesn't remember anything from your messages."
+msgstr ""
+
+#: src/features/ai/usage.tsx
+msgid "{ASSISTANT_NAME} in documents"
+msgstr ""
+
+#: src/features/assistant/assistant-panel.tsx
+msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
+msgstr ""
+
+#: src/features/career/coach.tsx
+msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
+msgstr ""
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/career/career-page.tsx
+#: src/features/career/coach.tsx
+#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/resume/editor/check/job-match.tsx
+msgid "{ASSISTANT_NAME} needs AI."
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{ASSISTANT_NAME} proposes each fact in the chat. Nothing is saved until you agree."
+msgstr ""
+
+#: src/features/applications/components/application-detail-sheet.tsx
+msgid "{ASSISTANT_NAME} reads these for this application only"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+#: src/features/settings/ai/page.tsx
+msgid "{ASSISTANT_NAME} saves facts you state, and tells you. You can undo."
+msgstr ""
+
+#. placeholder {0}: n(budget.coach.facts.limit)
+#. placeholder {1}: n(budget.coach.facts.count)
+#. placeholder {2}: n(budget.coach.stories.limit)
+#. placeholder {3}: n(budget.coach.stories.count)
+#: src/features/career/knowledge/budget.tsx
+msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "{ASSISTANT_NAME}'s replies"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "{ASSISTANT_NAME}'s three starting questions, each answered by a page that needs no AI."
+msgstr ""
+
 #: src/features/career/today-brief.ts
 msgid "{attention, plural, one {# needs attention} other {# need attention}}"
 msgstr ""
@@ -1738,13 +1807,13 @@ msgstr "{factCount, plural, other {ការពិត #}}"
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, other {ការពិតក្នុងចំណេះដឹង #}}"
 
+#: src/features/career/career-page.tsx
+msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, other {ការពិត #}}"
-
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {The coach can see your applications, documents and # Knowledge fact.} other {The coach can see your applications, documents and # Knowledge facts.}}"
-msgstr "{facts, plural, other {គ្រូបង្វឹកអាចមើលឃើញពាក្យសុំ ឯកសារ និងការពិតក្នុងចំណេះដឹង # របស់អ្នក។}}"
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{failing, plural, one {# to review} other {# to review}}"
@@ -2279,8 +2348,8 @@ msgid "{unread, plural, one {# unread result} other {# unread results}}"
 msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
-msgstr "{unresolved, plural, one {ការដកស្រង់ # មិនត្រូវនឹងអ្វីដែលជំនួយការអាចអានបានទេ។} other {ការដកស្រង់ # មិនត្រូវនឹងអ្វីដែលជំនួយការអាចអានបានទេ។}}"
+msgid "{unresolved, plural, one {# citation didn't match anything {ASSISTANT_NAME} could read.} other {# citations didn't match anything {ASSISTANT_NAME} could read.}}"
+msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{updated, plural, one {Removed # copy.} other {Removed # copies.}}"
@@ -2808,8 +2877,8 @@ msgid "a story needs at least one to be used"
 msgstr "រឿងមួយត្រូវការយ៉ាងហោចណាស់មួយដើម្បីប្រើបាន"
 
 #: src/features/career/knowledge/stories.tsx
-msgid "A story needs one fact before the coach or practice can use it"
-msgstr "រឿងមួយត្រូវការការពិតមួយ មុនពេលគ្រូបង្វឹក ឬការហាត់សមអាចប្រើវាបាន"
+msgid "A story needs one fact before {ASSISTANT_NAME} or practice can use it"
+msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "A story reaches the AI only while every fact behind it does, and none was corrected after the story was saved."
@@ -3417,8 +3486,8 @@ msgid "Add your name"
 msgstr "បន្ថែមឈ្មោះរបស់អ្នក។"
 
 #: src/features/career/career-page.tsx
-msgid "Add your preferences and a few facts about your work. The coach, Fit and interview prep use them, and new roles are matched against them."
-msgstr "បន្ថែមចំណូលចិត្ត និងការពិតមួយចំនួនអំពីការងាររបស់អ្នក។ គ្រូបង្វឹក ភាពសមស្រប និងការរៀបចំសម្ភាសន៍ប្រើវា ហើយមុខតំណែងថ្មីត្រូវបានផ្គូផ្គងធៀបនឹងវា។"
+msgid "Add your preferences and a few facts about your work. {ASSISTANT_NAME}, Fit and interview prep use them, and new roles are matched against them."
+msgstr ""
 
 #: src/features/applications/components/filters/filter-panel.tsx
 #: src/features/applications/components/filters/filter-sheet.tsx
@@ -4120,6 +4189,10 @@ msgstr ""
 msgid "Applications"
 msgstr "ពាក្យសុំ"
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Applications {ASSISTANT_NAME} can list"
+msgstr ""
+
 #: src/features/applications/components/insights-view.tsx
 msgid "Applications sent"
 msgstr "ពាក្យសុំដែលបានផ្ញើ"
@@ -4132,10 +4205,6 @@ msgstr "ពាក្យសុំដែលបានផ្ញើក្នុងម
 #: src/features/applications/components/insights-view.tsx
 msgid "Applications that reached each stage"
 msgstr "ពាក្យសុំដែលបានដល់ដំណាក់កាលនីមួយៗ"
-
-#: src/features/settings/ai/ai-limits.tsx
-msgid "Applications the Coach can list"
-msgstr ""
 
 #: src/features/applications/components/export-applications-sheet.tsx
 msgid "Applications to export"
@@ -4375,6 +4444,21 @@ msgstr "សួរ"
 msgid "Ask {0}"
 msgstr "សួរ {0}"
 
+#: src/features/career/career-page.tsx
+#: src/features/career/today.tsx
+#: src/features/career/workspace/shell.tsx
+#: src/features/settings/ai/next-steps.tsx
+msgid "Ask {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/command-palette/pages/ask.tsx
+msgid "Ask {ASSISTANT_NAME} “{question}”"
+msgstr ""
+
+#: src/features/resume/editor/check/job-match.tsx
+msgid "Ask {ASSISTANT_NAME} to work it in"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Ask {company}"
 msgstr "សួរ {company}"
@@ -4393,8 +4477,8 @@ msgid "Ask about your search, or bring an accomplishment you want to explain bet
 msgstr "សួរអំពីការស្វែងរកការងាររបស់អ្នក ឬនាំមកនូវសមិទ្ធផលមួយដែលអ្នកចង់ពន្យល់ឲ្យកាន់តែប្រសើរ។ ចម្លើយប្រើអ្វីដែលបានបើកខាងក្រោម ហើយនីមួយៗបង្ហាញអ្វីដែលបានផ្ញើជាមួយវា។"
 
 #: src/features/career/workspace/coach-sheet.tsx
-msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
-msgstr "សួរអ្វីក៏បានអំពីការងារនេះ។ គ្រូបង្វឹកអានប្រកាសការងារ កំណត់ចំណាំរបស់អ្នក និងអ្វីដែលអ្នកបានផ្ញើ ហើយអាចមើលឃើញថាអ្នកកំពុងនៅផ្ទាំង {tabName}។"
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Ask both"
@@ -4413,21 +4497,6 @@ msgstr "សួរជាមុនសិន"
 #: src/features/resume/editor/write/improve.tsx
 msgid "Ask for something else…"
 msgstr "សុំអ្វីផ្សេង…"
-
-#: src/features/command-palette/pages/ask.tsx
-msgid "Ask the assistant “{question}”"
-msgstr "សួរជំនួយការ “{question}”"
-
-#: src/features/resume/editor/check/job-match.tsx
-msgid "Ask the assistant to work it in"
-msgstr "សុំឱ្យជំនួយការឱ្យធ្វើការ"
-
-#: src/features/career/career-page.tsx
-#: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
-#: src/features/settings/ai/next-steps.tsx
-msgid "Ask the coach"
-msgstr "សួរគ្រូបង្វឹក"
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Ask the person who runs this server"
@@ -4469,25 +4538,9 @@ msgstr "សុំឲ្យអ្នកបញ្ជាក់ចម្លើយ �
 msgid "Aspect ratio"
 msgstr "សមាមាត្រទ្រង់ទ្រាយ"
 
-#: src/features/ai/usage.tsx
-#: src/features/assistant/assistant-panel.tsx
-#: src/features/assistant/conversation.tsx
 #: src/features/command-palette/pages/navigation.tsx
-#: src/features/homepage/write.tsx
-#: src/features/resume/editor/chrome/bar.tsx
-#: src/features/resume/editor/chrome/shell.tsx
-#: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
-#: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Assistant"
 msgstr "ជំនួយការ"
-
-#: src/features/resume/editor/chrome/bar.tsx
-msgid "Assistant · {proposed} proposed"
-msgstr "ជំនួយការ · បានស្នើ {proposed}"
-
-#: src/features/command-palette/pages/resumes.tsx
-msgid "Assistant conversations"
-msgstr "ការសន្ទនារបស់ជំនួយការ"
 
 #: src/dialogs/auth/change-password.tsx
 msgid "At least 8 characters, and different from the current one."
@@ -5317,6 +5370,10 @@ msgstr "ជជែកអំពីអាជីព"
 msgid "Career coach"
 msgstr "គ្រូបង្វឹកអាជីព"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Career conversations with {ASSISTANT_NAME}"
+msgstr ""
+
 #. Hero headline, line 4 of 4: A free, open-source / resume builder / and / career manager. Lines 2 and 4 are highlighted: keep each a complete phrase.
 #: src/features/homepage/hero.tsx
 msgid "career manager."
@@ -6034,6 +6091,10 @@ msgstr "បិទ"
 msgid "Close"
 msgstr "បិទ"
 
+#: src/features/assistant/assistant-panel.tsx
+msgid "Close {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "បិទប្រវត្តិ ហើយត្រឡប់ទៅបច្ចុប្បន្ន"
@@ -6041,10 +6102,6 @@ msgstr "បិទប្រវត្តិ ហើយត្រឡប់ទៅប�
 #: src/routes/__root.tsx
 msgid "Close notification"
 msgstr "បិទការជូនដំណឹង"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close the assistant"
-msgstr "បិទជំនួយការ"
 
 #: src/features/applications/components/list-view.tsx
 msgid "Close…"
@@ -6096,21 +6153,9 @@ msgctxt "Template style tag"
 msgid "CN/JP/KR"
 msgstr "CN/JP/KR"
 
-#: src/features/career/coach.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
-#: src/features/settings/ai/ai-limits.tsx
-#: src/routes/dashboard/career/coach.{-$conversationId}.tsx
 msgid "Coach"
 msgstr "គ្រូបង្វឹក"
-
-#: src/features/settings/ai/ai-limits.tsx
-msgid "Coach and Assistant replies"
-msgstr ""
-
-#: src/features/settings/account/import/import-account-dialog.tsx
-msgid "Coach conversations"
-msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
 #: src/features/career/knowledge/import.tsx
@@ -6391,8 +6436,8 @@ msgid "Connect a search service"
 msgstr "ភ្ជាប់សេវាស្វែងរក"
 
 #: src/features/career/coach-thread.tsx
-msgid "Connect a search service in Settings to research the web. The coach can still read public links you paste."
-msgstr "តភ្ជាប់សេវាស្វែងរកក្នុងការកំណត់ ដើម្បីស្រាវជ្រាវលើវេប។ គ្រូបង្វឹកនៅតែអាចអានតំណសាធារណៈដែលអ្នកបិទភ្ជាប់បាន។"
+msgid "Connect a search service in Settings to research the web. {ASSISTANT_NAME} can still read public links you paste."
+msgstr ""
 
 #: src/features/command-palette/pages/ask.tsx
 msgid "Connect an AI provider"
@@ -6634,6 +6679,10 @@ msgstr "ការសន្ទនា"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations continue with your own AI provider."
+msgstr ""
+
+#: src/features/command-palette/pages/resumes.tsx
+msgid "Conversations with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/homepage/share.tsx
@@ -8203,8 +8252,8 @@ msgid "Date format"
 msgstr "ទម្រង់កាលបរិច្ឆេទ"
 
 #: src/features/applications/components/detail/activity.tsx
-msgid "Dated updates. For things to remember and share with the coach, use Notes."
-msgstr "ការធ្វើបច្ចុប្បន្នភាពដែលមានកាលបរិច្ឆេទ។ សម្រាប់អ្វីដែលត្រូវចងចាំ និងចែករំលែកជាមួយគ្រូបង្វឹក សូមប្រើ កំណត់ចំណាំ។"
+msgid "Dated updates. For things to remember and share with {ASSISTANT_NAME}, use Notes."
+msgstr ""
 
 #: src/features/applications/filter.ts
 #: src/features/ats-checker/messages.ts
@@ -10126,6 +10175,10 @@ msgstr "ឯកសារអាន"
 msgid "Files can be up to 25 MB."
 msgstr "ឯកសារអាចមានទំហំរហូតដល់ 25 MB។"
 
+#: src/features/assistant/chat.ts
+msgid "Files you gave {ASSISTANT_NAME} can total up to 1 GB. Delete conversations you no longer need."
+msgstr ""
+
 #: src/features/ai/usage.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "Fill fields"
@@ -10706,6 +10759,10 @@ msgstr "ពី {0}"
 msgid "From {0} to {1}."
 msgstr ""
 
+#: src/features/resume/share/format.ts
+msgid "from {ASSISTANT_NAME} or the API"
+msgstr ""
+
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "From {from}, exported {exported}."
 msgstr ""
@@ -10745,10 +10802,6 @@ msgstr "ពីភាពសមស្រប"
 #: src/features/career/today.tsx
 msgid "From its careers page"
 msgstr ""
-
-#: src/features/resume/share/format.ts
-msgid "from the assistant or API"
-msgstr "ពីជំនួយការ ឬ API"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "from the file → goes to"
@@ -11871,7 +11924,7 @@ msgid "Interview coming"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
-msgid "Interview debriefs the Coach can read"
+msgid "Interview debriefs {ASSISTANT_NAME} can read"
 msgstr ""
 
 #: src/features/applications/calendar.ts
@@ -12548,8 +12601,8 @@ msgstr ""
 
 #: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
-msgid "Knowledge is off for this message: the coach doesn't read it or remember anything you say"
-msgstr "ចំណេះដឹងត្រូវបានបិទសម្រាប់សារនេះ៖ គ្រូបង្វឹកមិនអានវា ឬចងចាំអ្វីដែលអ្នកនិយាយទេ"
+msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
+msgstr ""
 
 #: src/features/ai/usage.tsx
 #: src/features/career/knowledge/review.tsx
@@ -12790,8 +12843,8 @@ msgid "Leave at least half an inch around the page."
 msgstr "ទុកចន្លោះយ៉ាងតិចកន្លះអ៊ីញជុំវិញទំព័រ។"
 
 #: src/features/settings/ai/provider-fields.tsx
-msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles the assistant and letter drafts."
-msgstr "ទុកវាលណាមួយឲ្យទទេ ដើម្បីប្រើម៉ូដែលខាងលើ។ ម៉ូដែលលឿនដោះស្រាយការនាំចូលប្រវត្តិរូបសង្ខេប កែលម្អ និងការអានប្រកាសការងារ; ម៉ូដែលមានសមត្ថភាពដោះស្រាយជំនួយការ និងសេចក្តីព្រាងលិខិត។"
+msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
+msgstr ""
 
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
@@ -12886,24 +12939,24 @@ msgid "Length of structured answers"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
-msgid "Let the assistant search facts and stories you share with all applications, read-only"
-msgstr "អនុញ្ញាតឲ្យជំនួយការស្វែងរកការពិត និងរឿងដែលអ្នកចែករំលែកជាមួយពាក្យសុំការងារទាំងអស់ ដោយអានបានតែប៉ុណ្ណោះ"
+msgid "Let {ASSISTANT_NAME} search facts and stories you share with all applications, read-only"
+msgstr ""
+
+#: src/features/career/coach-thread.tsx
+msgid "Lets {ASSISTANT_NAME} search public pages through DuckDuckGo"
+msgstr ""
+
+#: src/features/career/coach-thread.tsx
+msgid "Lets {ASSISTANT_NAME} search public pages through your web search service"
+msgstr ""
 
 #: src/features/settings/ai/mcp.tsx
 msgid "Lets an AI client work with your documents and applications. Sign in from the client, or use an API key."
 msgstr "អនុញ្ញាតឱ្យម៉ាស៊ីនភ្ញៀវ AI ធ្វើការជាមួយឯកសារ និងពាក្យសុំរបស់អ្នក។ ចូលពីម៉ាស៊ីនភ្ញៀវ ឬប្រើសោ API។"
 
 #: src/features/settings/ai/web-access.tsx
-msgid "Lets Applications, the coach and the assistant search the web, and reads pages the built-in reader can't."
-msgstr "អនុញ្ញាតឱ្យពាក្យសុំ គ្រូបង្វឹក និងជំនួយការស្វែងរកលើវេប ហើយអានទំព័រដែលកម្មវិធីអានដែលភ្ជាប់មកជាមួយមិនអាចអានបាន។"
-
-#: src/features/career/coach-thread.tsx
-msgid "Lets the coach search public pages through DuckDuckGo"
+msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
 msgstr ""
-
-#: src/features/career/coach-thread.tsx
-msgid "Lets the coach search public pages through your web search service"
-msgstr "អនុញ្ញាតឱ្យគ្រូបង្វឹកស្វែងរកទំព័រសាធារណៈ តាមរយៈសេវាស្វែងរកតាមអ៊ីនធឺណិតរបស់អ្នក"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/overview.tsx
@@ -13279,6 +13332,10 @@ msgstr "ផ្ទុកដំណាក់កាលរបស់អ្នក ម�
 msgid "Loading"
 msgstr "កំពុងផ្ទុក"
 
+#: src/features/assistant/dock.tsx
+msgid "Loading {ASSISTANT_NAME}…"
+msgstr ""
+
 #: src/features/settings/integrations/ai-provider-load-state.tsx
 msgid "Loading AI connections…"
 msgstr "កំពុងផ្ទុកការតភ្ជាប់ AI…"
@@ -13290,10 +13347,6 @@ msgstr "កំពុងផ្ទុកពាក្យសុំ…"
 #: src/features/command-palette/pages/resumes.tsx
 msgid "Loading applications…"
 msgstr "កំពុងផ្ទុកពាក្យសុំ…"
-
-#: src/features/assistant/dock.tsx
-msgid "Loading assistant…"
-msgstr "កំពុងផ្ទុកជំនួយការ…"
 
 #: src/features/auth/pages/consent.tsx
 msgid "Loading connection request…"
@@ -13631,8 +13684,8 @@ msgid "Make this your primary resume?"
 msgstr "កំណត់ប្រវត្តិរូបសង្ខេបនេះជាប្រវត្តិរូបសង្ខេបចម្បងរបស់អ្នកឬ?"
 
 #: src/features/assistant/translate-resume.tsx
-msgid "Makes a copy named “{copyName}” and opens it with a request ready for the assistant. Nothing is sent until you send it."
-msgstr "បង្កើតច្បាប់ចម្លងឈ្មោះ “{copyName}” ហើយបើកវាជាមួយសំណើដែលត្រៀមរួចសម្រាប់ជំនួយការ។ គ្មានអ្វីត្រូវបានផ្ញើទេ រហូតដល់អ្នកផ្ញើវា។"
+msgid "Makes a copy named “{copyName}” and opens it with a request ready for {ASSISTANT_NAME}. Nothing is sent until you send it."
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Malay"
@@ -13874,17 +13927,14 @@ msgstr "បញ្ចូលទៅក្នុងធាតុមុន"
 msgid "Merged into the entry above"
 msgstr "បានបញ្ចូលទៅក្នុងធាតុខាងលើ"
 
+#: src/features/assistant/conversation.tsx
+#: src/features/career/coach-thread.tsx
+msgid "Message {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Message saved with this application"
 msgstr "សារត្រូវបានរក្សាទុកជាមួយពាក្យសុំការងារនេះ"
-
-#: src/features/assistant/conversation.tsx
-msgid "Message the assistant"
-msgstr "ផ្ញើសារទៅជំនួយការ"
-
-#: src/features/career/coach-thread.tsx
-msgid "Message the coach"
-msgstr "ផ្ញើសារទៅគ្រូបង្វឹក"
 
 #: src/features/career/offers.tsx
 #: src/features/career/shared.tsx
@@ -15297,8 +15347,8 @@ msgid "None selected"
 msgstr "មិនបានជ្រើសទេ"
 
 #: src/features/career/career-page.tsx
-msgid "None yet. A conversation with the coach is kept here, and stays readable if its connection is later removed."
-msgstr "មិនទាន់មាន។ ការសន្ទនាជាមួយគ្រូបង្វឹកត្រូវបានរក្សាទុកនៅទីនេះ ហើយនៅតែអានបាន ប្រសិនបើការតភ្ជាប់របស់វាត្រូវបានដកចេញពេលក្រោយ។"
+msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
+msgstr ""
 
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
@@ -15813,8 +15863,8 @@ msgid "Off makes the link read-only."
 msgstr "បិទ ធ្វើឲ្យតំណអានបានតែប៉ុណ្ណោះ។"
 
 #: src/features/homepage/remember.tsx
-msgid "Off: the coach won’t see it or claim it."
-msgstr "បិទ៖ គ្រូបង្វឹកនឹងមិនឃើញ ឬអះអាងវាទេ។"
+msgid "Off: {ASSISTANT_NAME} won’t see it or claim it."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Off. Edit this letter’s details below. Turning this on replaces them with the resume’s current details."
@@ -16131,12 +16181,12 @@ msgid "only their names are in the export"
 msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
-msgid "Only this job's Fit, Apply, Prepare and coach use these. Nothing is copied."
+msgid "Only this job's Fit, Apply, Prepare and {ASSISTANT_NAME} use these. Nothing is copied."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
-msgid "Only when and how many is kept, never the wording. The coach won't save a forgotten fact again from your messages."
-msgstr "មានតែពេលណា និងចំនួនប៉ុន្មានប៉ុណ្ណោះដែលត្រូវបានរក្សាទុក មិនដែលរក្សាពាក្យពេចន៍ទេ។ គ្រូបង្វឹកនឹងមិនរក្សាទុកការពិតដែលបានបំភ្លេចម្ដងទៀតពីសាររបស់អ្នកទេ។"
+msgid "Only when and how many is kept, never the wording. {ASSISTANT_NAME} won't save a forgotten fact again from your messages."
+msgstr ""
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Only you can see this address. Publish it in Share."
@@ -16184,13 +16234,13 @@ msgstr "បើក"
 msgid "Open"
 msgstr "បើក"
 
+#: src/features/career/coach-chat.tsx
+msgid "Open a resume with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/career/schedules.tsx
 msgid "Open a schedule to change or delete it. A paused schedule keeps its settings."
 msgstr "បើកកាលវិភាគដើម្បីផ្លាស់ប្ដូរ ឬលុបវា។ កាលវិភាគដែលបានផ្អាករក្សាការកំណត់របស់វា។"
-
-#: src/features/career/workspace/prepare-review.tsx
-msgid "Open AI assistant"
-msgstr "បើកជំនួយការ AI"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Open an attempt to compare it with this one and see what improved."
@@ -16236,10 +16286,6 @@ msgstr "បើកកម្មវិធីនិពន្ធ"
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "បើកក្នុង “ការផ្តល់ការងារ”"
-
-#: src/features/career/coach-chat.tsx
-msgid "Open in the resume's assistant"
-msgstr "បើកក្នុងជំនួយការរបស់ប្រវត្តិរូបសង្ខេប"
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Open Interview prep"
@@ -16344,6 +16390,10 @@ msgstr "បើកទំព័រវេប"
 
 #: src/features/settings/applications.tsx
 msgid "Open with"
+msgstr ""
+
+#: src/features/career/workspace/prepare-review.tsx
+msgid "Open with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -16810,8 +16860,8 @@ msgstr "បិទភ្ជាប់តំណការងារ ឬការប�
 
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
-msgid "Paste a job link. The posting is kept, so Check, the assistant and your letter can use it."
-msgstr "បិទភ្ជាប់តំណការងារ។ ការប្រកាសការងារត្រូវបានរក្សាទុក ដូច្នេះការពិនិត្យ ជំនួយការ និងលិខិតរបស់អ្នកអាចប្រើវាបាន។"
+msgid "Paste a job link. The posting is kept, so Check, {ASSISTANT_NAME} and your letter can use it."
+msgstr ""
 
 #: src/features/homepage/tailor.tsx
 msgid "Paste a job posting once. It feeds a tailored copy of your resume, a fit check against each requirement, a cover letter draft and a place to track the role."
@@ -18241,8 +18291,8 @@ msgid "Reads the job links you save"
 msgstr "អានតំណការងារដែលអ្នករក្សាទុក"
 
 #: src/features/settings/ai/web-access.tsx
-msgid "Reads the job links you save, and searches for the coach, the assistant and Find roles."
-msgstr "អានតំណការងារដែលអ្នករក្សាទុក ហើយស្វែងរកសម្រាប់គ្រូបង្វឹក ជំនួយការ និងស្វែងរកមុខតំណែង។"
+msgid "Reads the job links you save, and searches for {ASSISTANT_NAME} and Find roles."
+msgstr ""
 
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/career/today.tsx
@@ -19510,8 +19560,8 @@ msgid "Review the form answers and remove anything you can't support"
 msgstr "ពិនិត្យចម្លើយទម្រង់ ហើយដកអ្វីដែលអ្នកមិនអាចគាំទ្របានចេញ"
 
 #: src/features/career/workspace/preparation.tsx
-msgid "Review with assistant"
-msgstr "ពិនិត្យជាមួយជំនួយការ"
+msgid "Review with {ASSISTANT_NAME}"
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "Review wording, employer context and every claim. Saving does not confirm Knowledge facts or send data to AI."
@@ -20360,10 +20410,6 @@ msgstr "ស្វែងរក និងអាន · {connectedProvider}"
 msgid "Search applications"
 msgstr "ស្វែងរកការងារ"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Search assistant conversations"
-msgstr "ស្វែងរកការសន្ទនាជាមួយជំនួយការ"
-
 #: src/features/directory/page.tsx
 msgid "Search companies"
 msgstr ""
@@ -20374,6 +20420,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/command-palette/pages/navigation.tsx
+msgid "Search conversations with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/career/knowledge/search-regions-field.tsx
@@ -22292,8 +22342,8 @@ msgid "Suggest target roles"
 msgstr "ណែនាំមុខតំណែងគោលដៅ"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and the assistant use its posting."
-msgstr "ណែនាំពីប្រវត្តិរូបសង្ខេប និងការងារ។ ច្បាប់ចម្លងត្រូវបានភ្ជាប់ទៅពាក្យសុំ ដូច្នេះការពិនិត្យ និងជំនួយការប្រើការប្រកាសការងាររបស់វា។"
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "Suggested from the resume. Change it anytime."
@@ -22537,8 +22587,8 @@ msgid "Take-home assignment"
 msgstr "កិច្ចការយកទៅធ្វើនៅផ្ទះ"
 
 #: src/features/career/offers.tsx
-msgid "Talk it through with the coach"
-msgstr "ពិភាក្សាវាជាមួយគ្រូបង្វឹក"
+msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Tamil"
@@ -22950,19 +23000,6 @@ msgstr "ពាក្យសុំដែលឯកសារនេះសម្រា
 msgid "The application's posting, your notes and the documents linked to it"
 msgstr "ការប្រកាសការងាររបស់ពាក្យសុំ កំណត់ចំណាំរបស់អ្នក និងឯកសារដែលបានភ្ជាប់ទៅវា"
 
-#: src/features/assistant/conversation.tsx
-msgid "The assistant can search facts and stories you share with all applications. It can't change them."
-msgstr "ជំនួយការអាចស្វែងរកការពិត និងរឿងដែលអ្នកចែករំលែកជាមួយពាក្យសុំការងារទាំងអស់។ វាមិនអាចផ្លាស់ប្តូរពួកវាបានទេ។"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "The assistant isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
-msgstr "ជំនួយការមិនត្រូវបានដំឡើងនៅលើម៉ាស៊ីនមេនេះទេ។ អ្នកណារត់វាត្រូវកំណត់ ENCRYPTION_SECRET ។ អ្វីៗផ្សេងទៀតដំណើរការដោយគ្មានវា។"
-
-#: src/features/assistant/assistant-panel.tsx
-#: src/features/resume/editor/check/job-match.tsx
-msgid "The assistant needs AI."
-msgstr "ជំនួយការត្រូវការ AI។"
-
 #: src/features/applications/components/calendar-view.tsx
 msgid "The bar shows the application's stage · times in {timeZone}"
 msgstr "របារបង្ហាញដំណាក់កាលរបស់ពាក្យសុំ · ពេលវេលាគិតតាម {timeZone}"
@@ -23003,57 +23040,6 @@ msgstr "ការត្រួតពិនិត្យជាមេកានិច
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The checks count how reliably software reads your resume. They don't predict whether you'll be shortlisted."
 msgstr "ការត្រួតពិនិត្យវាស់ថាតើកម្មវិធីអានប្រវត្តិរូបសង្ខេបរបស់អ្នកបានត្រឹមត្រូវប៉ុណ្ណា។ វាមិនទស្សន៍ទាយថាអ្នកនឹងត្រូវបានជ្រើសរើសឬអត់ទេ។"
-
-#: src/features/career/knowledge/preferences.tsx
-msgid "The coach"
-msgstr "គ្រូបង្វឹក"
-
-#: src/features/career/career-page.tsx
-msgid "The coach can see your applications and documents. Knowledge is off for this message."
-msgstr "គ្រូបង្វឹកអាចមើលពាក្យសុំ និងឯកសាររបស់អ្នក។ ចំណេះដឹងត្រូវបានបិទសម្រាប់សារនេះ។"
-
-#: src/features/settings/ai/page.tsx
-msgid "The coach doesn't remember anything from your messages"
-msgstr "គ្រូបង្វឹកមិនចងចាំអ្វីពីសាររបស់អ្នកទេ"
-
-#: src/features/career/knowledge/facts.tsx
-msgid "The coach doesn't remember anything from your messages."
-msgstr "គ្រូបង្វឹកមិនចងចាំអ្វីពីសាររបស់អ្នកទេ។"
-
-#: src/features/career/coach.tsx
-msgid "The coach isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
-msgstr "គ្រូបង្វឹកមិនត្រូវបានរៀបចំនៅលើម៉ាស៊ីនមេនេះទេ។ អ្នកដែលដំណើរការវាត្រូវកំណត់ ENCRYPTION_SECRET។ ចំណេះដឹង ការផ្តល់ការងារ និងពាក្យសុំរបស់អ្នក ដំណើរការបានដោយគ្មានវា។"
-
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "The coach needs AI."
-msgstr "គ្រូបង្វឹកត្រូវការ AI។"
-
-#: src/features/career/knowledge/facts.tsx
-msgid "The coach proposes each fact in the chat. Nothing is saved until you agree."
-msgstr "គ្រូបង្វឹកស្នើការពិតនីមួយៗក្នុងការជជែក។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ រហូតដល់អ្នកយល់ព្រម។"
-
-#: src/features/applications/components/application-detail-sheet.tsx
-msgid "The coach reads these for this application only"
-msgstr "គ្រូបង្វឹកអានទាំងនេះសម្រាប់តែពាក្យសុំនេះប៉ុណ្ណោះ"
-
-#: src/features/career/knowledge/facts.tsx
-#: src/features/settings/ai/page.tsx
-msgid "The coach saves facts you state, and tells you. You can undo."
-msgstr "គ្រូបង្វឹករក្សាទុកការពិតដែលអ្នកបញ្ជាក់ ហើយប្រាប់អ្នក។ អ្នកអាចត្រឡប់វិញបាន។"
-
-#. placeholder {0}: n(budget.coach.facts.limit)
-#. placeholder {1}: n(budget.coach.facts.count)
-#. placeholder {2}: n(budget.coach.stories.limit)
-#. placeholder {3}: n(budget.coach.stories.count)
-#: src/features/career/knowledge/budget.tsx
-msgid "The Coach shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
-msgstr ""
-
-#: src/features/career/career-page.tsx
-msgid "The coach's three starting questions, each answered by a page that needs no AI."
-msgstr "សំណួរចាប់ផ្ដើមបីរបស់គ្រូបង្វឹក ដែលនីមួយៗត្រូវបានឆ្លើយដោយទំព័រដែលមិនត្រូវការ AI។"
 
 #: src/features/directory/boards.tsx
 msgid "The company's careers link"
@@ -23562,8 +23548,8 @@ msgid "These disagree"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
-msgid "These edits are from before the assistant recorded which job posting they use, so they can't be applied. Ask again on the resume you want to change."
-msgstr "ការកែទាំងនេះគឺមកពីមុនពេលជំនួយការកត់ត្រាថាពួកវាប្រើប្រកាសការងារណា ដូច្នេះពួកវាមិនអាចអនុវត្តបានទេ។ សួរម្ដងទៀតលើប្រវត្តិរូបសង្ខេបដែលអ្នកចង់ផ្លាស់ប្តូរ។"
+msgid "These edits are from before {ASSISTANT_NAME} recorded which job posting they use, so they can't be applied. Ask again on the resume you want to change."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "These edits use a job posting, so they go to a copy of this resume made for that job. Copy it for the job and ask again there; this resume stays unchanged."
@@ -24121,8 +24107,8 @@ msgid "three stories"
 msgstr "រឿងបី"
 
 #: src/features/career/knowledge/facts.tsx
-msgid "Ticked facts can be sent to your AI connection when you use the coach, a fit check or interview prep. The rest stay here and are never sent."
-msgstr "ការពិតដែលបានធីកអាចត្រូវបានផ្ញើទៅការតភ្ជាប់ AI របស់អ្នក ពេលអ្នកប្រើគ្រូបង្វឹក ការពិនិត្យភាពសមស្រប ឬការរៀបចំសម្ភាសន៍។ ផ្នែកផ្សេងទៀតនៅទីនេះ ហើយមិនដែលត្រូវបានផ្ញើទេ។"
+msgid "Ticked facts can be sent to your AI connection when you use {ASSISTANT_NAME}, a fit check or interview prep. The rest stay here and are never sent."
+msgstr ""
 
 #: src/features/resume/editor/write/improve.tsx
 msgid "Tie to the posting"
@@ -24168,7 +24154,7 @@ msgid "Time · {city}"
 msgstr "ពេលវេលា · {city}"
 
 #: src/features/settings/ai/ai-limits.tsx
-msgid "Time limit for a whole Coach or Assistant reply"
+msgid "Time limit for a whole reply from {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
@@ -25249,8 +25235,8 @@ msgid "Used for headings, icons and the header band."
 msgstr "ប្រើសម្រាប់ចំណងជើង រូបតំណាង និងបន្ទះក្បាល។"
 
 #: src/features/settings/ai/providers.tsx
-msgid "Used for writing help, tailoring and the coach. Keys stay encrypted; your provider may charge for requests."
-msgstr "ប្រើសម្រាប់ជំនួយការសរសេរ ការសម្រប និងគ្រូបង្វឹក។ សោនៅតែត្រូវបានអ៊ិនគ្រីប អ្នកផ្ដល់សេវារបស់អ្នកអាចគិតថ្លៃសំណើ។"
+msgid "Used for writing help, tailoring and {ASSISTANT_NAME}. Keys stay encrypted; your provider may charge for requests."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/homepage/remember.tsx
@@ -26068,8 +26054,8 @@ msgid "What you've done, in your words"
 msgstr "អ្វីដែលអ្នកបានធ្វើ តាមពាក្យរបស់អ្នក"
 
 #: src/features/career/today.tsx
-msgid "What you've done, with numbers when you have them. The coach draws on them."
-msgstr "អ្វីដែលអ្នកបានធ្វើ ជាមួយលេខពេលអ្នកមាន។ គ្រូបង្វឹកប្រើវា។"
+msgid "What you've done, with numbers when you have them. {ASSISTANT_NAME} draws on them."
+msgstr ""
 
 #: src/features/homepage/footer.tsx
 msgid "What's different"
@@ -26272,12 +26258,12 @@ msgid "With {0} · {1}.{2}"
 msgstr "ជាមួយ {0} · {1}.{2}"
 
 #: src/features/assistant/assistant-panel.tsx
-msgid "With a connection, the assistant proposes edits to this letter. You accept or reject each one, and nothing changes until you do."
-msgstr "ជាមួយការតភ្ជាប់ ជំនួយការស្នើការកែសម្រួលលិខិតនេះ។ អ្នកទទួលយក ឬបដិសេធនីមួយៗ ហើយគ្មានអ្វីផ្លាស់ប្ដូរទេ រហូតដល់អ្នកធ្វើ។"
+msgid "With a connection, {ASSISTANT_NAME} proposes edits to this letter. You accept or reject each one, and nothing changes until you do."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-msgid "With a connection, the assistant proposes numbered edits. You accept or reject each one, and nothing changes until you do."
-msgstr "ជាមួយការតភ្ជាប់ ជំនួយការស្នើការកែសម្រួលដែលមានលេខរៀង។ អ្នកទទួលយក ឬបដិសេធនីមួយៗ ហើយគ្មានអ្វីផ្លាស់ប្ដូរទេ រហូតដល់អ្នកធ្វើ។"
+msgid "With a connection, {ASSISTANT_NAME} proposes numbered edits. You accept or reject each one, and nothing changes until you do."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "With AI"
@@ -26288,8 +26274,8 @@ msgid "Within a quarter, activation went from 31% to 44%."
 msgstr "ក្នុងរយៈពេលមួយត្រីមាស អត្រាធ្វើឱ្យសកម្មបានកើនពី 31% ដល់ 44%។"
 
 #: src/features/career/knowledge/stories.tsx
-msgid "Without a fact, the coach and practice can't use this story."
-msgstr "ដោយគ្មានការពិត គ្រូបង្វឹក និងការហាត់មិនអាចប្រើរឿងនេះបានទេ។"
+msgid "Without a fact, {ASSISTANT_NAME} and practice can't use this story."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Without one, you fill in the recipient yourself and drafting uses only your resume."
@@ -26401,24 +26387,24 @@ msgid "Write a new reply in {languageName}"
 msgstr "សរសេរការឆ្លើយតបថ្មីជា {languageName}"
 
 #: src/features/homepage/remember.tsx
-msgid "Write a story once, with the facts behind it, and the coach uses it in 3 places. Switch a fact off and nothing leans on it."
-msgstr "សរសេររឿងម្តង ជាមួយការពិតដែលគាំទ្រវា ហើយគ្រូបង្វឹកប្រើវានៅ 3 កន្លែង។ បិទការពិតមួយ ហើយគ្មានអ្វីពឹងផ្អែកលើវាទៀតទេ។"
+msgid "Write a story once, with the facts behind it, and {ASSISTANT_NAME} uses it in 3 places. Switch a fact off and nothing leans on it."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Write and review your form answers"
 msgstr "សរសេរ និងពិនិត្យចម្លើយទម្រង់របស់អ្នក"
 
 #: src/features/homepage/write.tsx
-msgid "Write beside a live page. It saves as you type and keeps every version. Ask the assistant for a sharper line: it suggests, you decide."
-msgstr "សរសេរនៅក្បែរទំព័របង្ហាញផ្ទាល់។ វារក្សាទុកនៅពេលអ្នកវាយ ហើយរក្សាគ្រប់កំណែ។ សុំឃ្លាដែលមុតស្រួចជាងពីជំនួយការ៖ វាណែនាំ អ្នកសម្រេច។"
+msgid "Write beside a live page. It saves as you type and keeps every version. Ask {ASSISTANT_NAME} for a sharper line: it suggests, you decide."
+msgstr ""
 
 #: src/features/career/workspace/overview.tsx
 msgid "Write down what happened after a round"
 msgstr "សរសេរអ្វីដែលបានកើតឡើងបន្ទាប់ពីជុំមួយ"
 
 #: src/features/career/workspace/prepare.tsx
-msgid "Write down what they asked while it's fresh. The coach compares your answers with your stories."
-msgstr "កត់ត្រាអ្វីដែលពួកគេបានសួរ ខណៈដែលវានៅថ្មីៗ។ គ្រូបង្វឹកប្រៀបធៀបចម្លើយរបស់អ្នកជាមួយរឿងរបស់អ្នក។"
+msgid "Write down what they asked while it's fresh. {ASSISTANT_NAME} compares your answers with your stories."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Write each role as a clear title and company line, with the dates alongside."
@@ -26751,10 +26737,6 @@ msgstr "ប្រវត្តិរូបសម្រាប់ពាក្យស
 msgid "Your applications stay, but lose their linked resumes and letters."
 msgstr ""
 
-#: src/features/assistant/chat.ts
-msgid "Your assistant files can total up to 1 GB. Delete conversations you no longer need."
-msgstr "ឯកសារជំនួយការរបស់អ្នកអាចមានទំហំសរុបរហូតដល់ 1 GB។ លុបការសន្ទនាដែលអ្នកលែងត្រូវការ។"
-
 #: src/features/career/workspace/practise.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Your attempts"
@@ -26888,12 +26870,12 @@ msgid "Your guest documents and applications are in this account."
 msgstr "ឯកសារ និងពាក្យសុំការងារភ្ញៀវរបស់អ្នកនៅក្នុងគណនីនេះ។"
 
 #: src/features/auth/components/guest-banner.tsx
-msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account, except facts it already has. Different Career profiles stop sign-in and keep your guest work. Assistant conversations don't move."
-msgstr "ប្រវត្តិរូបសង្ខេប លិខិតអម ពាក្យសុំការងារ និងចំណេះដឹងអាជីពរបស់អ្នកជាភ្ញៀវត្រូវបានផ្ទេរទៅគណនីនេះ លើកលែងតែព័ត៌មានពិតដែលមានរួចហើយ។ ប្រវត្តិរូបអាជីពខុសគ្នានឹងបញ្ឈប់ការចូល ហើយរក្សាការងាររបស់ភ្ញៀវ។ ការសន្ទនាជាមួយជំនួយការមិនត្រូវបានផ្ទេរទេ។"
+msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account, except facts it already has. Different Career profiles stop sign-in and keep your guest work. Conversations with {ASSISTANT_NAME} don't move."
+msgstr ""
 
 #: src/features/auth/components/guest-banner.tsx
-msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account. Assistant conversations don't move."
-msgstr "ប្រវត្តិរូបសង្ខេប លិខិតអម ពាក្យសុំ និងចំណេះដឹងអាជីពរបស់អ្នកជាភ្ញៀវ ផ្លាស់ទីទៅគណនីនេះ។ ការសន្ទនាជាមួយជំនួយការមិនផ្លាស់ទីទេ។"
+msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account. Conversations with {ASSISTANT_NAME} don't move."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your headings look the same as your body text."

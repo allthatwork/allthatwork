@@ -10,6 +10,7 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Input } from "@reactive-resume/ui/components/input";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { SettingsSection } from "../section";
 import { BudgetMeter } from "@/features/career/knowledge/budget";
@@ -54,7 +55,7 @@ export function AiLimitsSection() {
 			<AiLimitsForm
 				groups={[
 					{
-						legend: <Trans>Coach</Trans>,
+						legend: ASSISTANT_NAME,
 						limits: [
 							{ name: "coachFacts", label: <Trans>Facts shared with each message</Trans>, unit: t`facts` },
 							{ name: "coachStories", label: <Trans>Stories shared with each message</Trans>, unit: t`stories` },
@@ -70,12 +71,12 @@ export function AiLimitsSection() {
 							},
 							{
 								name: "coachApplications",
-								label: <Trans>Applications the Coach can list</Trans>,
+								label: <Trans>Applications {ASSISTANT_NAME} can list</Trans>,
 								unit: t`applications`,
 							},
 							{
 								name: "coachInterviews",
-								label: <Trans>Interview debriefs the Coach can read</Trans>,
+								label: <Trans>Interview debriefs {ASSISTANT_NAME} can read</Trans>,
 								unit: t`interviews`,
 							},
 						],
@@ -125,7 +126,7 @@ export function AiLimitsSection() {
 						],
 					},
 					{
-						legend: <Trans>Coach and Assistant replies</Trans>,
+						legend: <Trans>{ASSISTANT_NAME}'s replies</Trans>,
 						description: (
 							<Trans>
 								A reply can call the model several times, with tools in between. One call never runs longer than the
@@ -135,7 +136,7 @@ export function AiLimitsSection() {
 						limits: [
 							{
 								name: "replyTimeoutSeconds",
-								label: <Trans>Time limit for a whole Coach or Assistant reply</Trans>,
+								label: <Trans>Time limit for a whole reply from {ASSISTANT_NAME}</Trans>,
 								unit: seconds,
 							},
 							{

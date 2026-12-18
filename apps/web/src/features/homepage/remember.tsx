@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { SwitchRow } from "@reactive-resume/ui/components/switch";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { SCENE } from "./scroll";
 import { Doodle, labelClass } from "./ui";
@@ -132,7 +133,7 @@ export function Remember() {
 						{t`Same you. Less starting over.`}
 					</p>
 					<p className="font-display text-[clamp(17px,1.35vw,20px)] leading-[1.45] text-pretty text-ink-2">
-						{t`Write a story once, with the facts behind it, and the coach uses it in 3 places. Switch a fact off and nothing leans on it.`}
+						{t`Write a story once, with the facts behind it, and ${ASSISTANT_NAME} uses it in 3 places. Switch a fact off and nothing leans on it.`}
 					</p>
 				</div>
 			</div>
@@ -222,7 +223,7 @@ export function Remember() {
 									setSwitched(true);
 								}}
 								label={t`Used in coaching`}
-								description={withResult ? undefined : t`Off: the coach won’t see it or claim it.`}
+								description={withResult ? undefined : t`Off: ${ASSISTANT_NAME} won’t see it or claim it.`}
 								className="mt-2 border-t border-line pt-2.5"
 							/>
 						</div>

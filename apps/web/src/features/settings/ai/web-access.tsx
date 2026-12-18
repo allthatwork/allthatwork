@@ -24,6 +24,7 @@ import { Input } from "@reactive-resume/ui/components/input";
 import { Label } from "@reactive-resume/ui/components/label";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { SettingsSection, TextAction } from "../section";
 import { AiLimitsForm } from "./ai-limits";
@@ -140,7 +141,7 @@ export function WebAccessSection() {
 		<SettingsSection title={<Trans>Web access</Trans>}>
 			{(status?.configured || serverSearch) && (
 				<p className="pb-1.5 text-[13px]/[18px] text-ink-3">
-					<Trans>Reads the job links you save, and searches for the coach, the assistant and Find roles.</Trans>
+					<Trans>Reads the job links you save, and searches for {ASSISTANT_NAME} and Find roles.</Trans>
 				</p>
 			)}
 			{failure && (
@@ -403,7 +404,7 @@ function ConnectSearchDialog({ open, initial, onOpenChange, onSaved }: ConnectSe
 					</DialogTitle>
 					<DialogDescription>
 						<Trans>
-							Lets Applications, the coach and the assistant search the web, and reads pages the built-in reader can't.
+							Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't.
 						</Trans>
 					</DialogDescription>
 				</DialogHeader>

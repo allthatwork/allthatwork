@@ -11,6 +11,7 @@ import { coachStarters } from "@reactive-resume/schema/career-starters";
 import { Button } from "@reactive-resume/ui/components/button";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { formatList } from "@reactive-resume/utils/locale";
 import {
 	Composer,
@@ -69,7 +70,7 @@ export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 				{/* Stays mounted once connected, so its dialog can say AI is ready. */}
 				<SetUpAi
 					className="mt-3"
-					needs={<Trans>The coach needs AI.</Trans>}
+					needs={<Trans>{ASSISTANT_NAME} needs AI.</Trans>}
 					works={<Trans>Today, Knowledge, offers and schedules work without it.</Trans>}
 					backLabel={<Trans>Back to Career</Trans>}
 				/>
@@ -79,8 +80,8 @@ export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 						title={<Trans>Say what you are looking for</Trans>}
 						description={
 							<Trans>
-								Add your preferences and a few facts about your work. The coach, Fit and interview prep use them, and
-								new roles are matched against them.
+								Add your preferences and a few facts about your work. {ASSISTANT_NAME}, Fit and interview prep use them,
+								and new roles are matched against them.
 							</Trans>
 						}
 						action={
@@ -104,7 +105,7 @@ export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 										<Link to="/dashboard/career/coach/{-$conversationId}" params={{ conversationId: undefined }} />
 									}
 								>
-									<Trans>Ask the coach</Trans>
+									<Trans>Ask {ASSISTANT_NAME}</Trans>
 								</Button>
 							</>
 						}
@@ -175,10 +176,10 @@ function CoachInvitation() {
 			<p className="pt-1.5 text-sm text-ink-2">
 				{chips.memory
 					? plural(facts, {
-							one: "The coach can see your applications, documents and # Knowledge fact.",
-							other: "The coach can see your applications, documents and # Knowledge facts.",
+							one: `${ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.`,
+							other: `${ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.`,
 						})
-					: t`The coach can see your applications and documents. Knowledge is off for this message.`}
+					: t`${ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message.`}
 			</p>
 			{chips.memory && knowledge.isError && <CareerLoadError onRetry={knowledge.retry} />}
 			<div className="mt-5 [&>div]:p-0!">
@@ -388,7 +389,7 @@ function StartersWithoutAi() {
 				<Trans>What you might have asked</Trans>
 			</h2>
 			<p className="pt-1.5 text-sm text-ink-2">
-				<Trans>The coach's three starting questions, each answered by a page that needs no AI.</Trans>
+				<Trans>{ASSISTANT_NAME}'s three starting questions, each answered by a page that needs no AI.</Trans>
 			</p>
 			<List className="mt-2" aria-label={t`Questions to start from`}>
 				{starters.map((starter) => (
@@ -419,7 +420,8 @@ function RecentConversations({ noAi }: { noAi: boolean }) {
 				</SectionHeading>
 				<p className="text-[13px]/[18px] text-ink-3">
 					<Trans>
-						None yet. A conversation with the coach is kept here, and stays readable if its connection is later removed.
+						None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later
+						removed.
 					</Trans>
 				</p>
 			</section>

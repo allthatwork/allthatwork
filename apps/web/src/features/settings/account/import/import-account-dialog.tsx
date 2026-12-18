@@ -29,7 +29,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { SwitchRow } from "@reactive-resume/ui/components/switch";
-import { APP_NAME } from "@reactive-resume/utils/brand";
+import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { ArchiveError, archiveCounts, archiveSettings, IMPORT_AREAS, readAccountArchive } from "./archive";
 import { importSteps, runAccountImport } from "./run";
@@ -52,7 +52,7 @@ const STEP_LABELS = (): Record<ImportStep, string> => ({
 	directory: t`Directory`,
 	knowledge: t`Knowledge`,
 	jobSearch: t`Job search`,
-	coach: t`Coach conversations`,
+	coach: t`Career conversations with ${ASSISTANT_NAME}`,
 	settings: t`Settings`,
 });
 

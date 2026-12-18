@@ -61,7 +61,7 @@ it("clears the old account's question and setup before showing another account",
 		</I18nProvider>
 	);
 	const { rerender } = render(view());
-	fireEvent.click(await screen.findByRole("option", { name: /Ask the assistant/ }));
+	fireEvent.click(await screen.findByRole("option", { name: /Ask Dorel/ }));
 	expect(await screen.findByRole("dialog", { name: "Set up AI" })).toBeVisible();
 	account.id = "replacement";
 	account.generation++;
@@ -89,7 +89,7 @@ it.each(["question ", "  question", "two  words"])("keeps Ask visible for whites
 		</I18nProvider>,
 	);
 	const ask = await screen.findByRole("option", {
-		name: `Ask the assistant “${search.trim().replace(/\s+/g, " ")}”`,
+		name: `Ask Dorel “${search.trim().replace(/\s+/g, " ")}”`,
 	});
 	expect(ask).toBeVisible();
 	fireEvent.click(ask);
@@ -121,7 +121,7 @@ it.each(["missing", "loading", "failed", "account-changed"])(
 				</QueryClientProvider>
 			</I18nProvider>,
 		);
-		const ask = await screen.findByRole("option", { name: /Ask the assistant/ });
+		const ask = await screen.findByRole("option", { name: /Ask Dorel/ });
 		expect(ask).toHaveTextContent(
 			kind === "loading" ? "Loading…" : kind === "failed" ? "Try again" : "Connect an AI provider",
 		);

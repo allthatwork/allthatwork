@@ -76,3 +76,40 @@ export function walk(path: string, source: string, visit: (node: Node, ancestors
 	};
 	descend(program as unknown as Node);
 }
+
+export const brandFile = "packages/utils/src/brand.ts";
+
+/** The value of a string constant `brand.ts` exports, such as `APP_NAME`. */
+export function brandConstant(constant: string): string {
+	const value = new RegExp(`export const ${constant} = "([^"]+)"`).exec(read(brandFile))?.[1];
+	if (!value) throw new Error(`${brandFile} no longer exports ${constant} as a string literal; update this rule.`);
+	return value;
+}
+
+/** Every string, template part or JSX text in a file that spells out `value` (case-sensitive) instead of using `constant`. */
+export function typedBrandValue(path: string, source: string, value: string, constant: string): string[] {
+	const found: string[] = [];
+	walk(path, source, (node) => {
+		const text =
+			node.type === "Literal" && typeof node.value === "string"
+				? node.value
+				: node.type === "TemplateElement"
+					? (node.value as { raw: string }).raw
+					: node.type === "JSXText"
+						? (node.value as string)
+						: undefined;
+		if (text?.includes(value)) {
+			found.push(
+				`${path}:${lineAt(source, node.start)} spells out "${value}". Use ${constant} from ` +
+					`"@reactive-resume/utils/brand" (in Lingui strings as a placeholder), so a rename stays one line.`,
+			);
+		}
+	});
+	return found;
+}
+
+/** The apps' and packages' non-test source files, `brand.ts` left out. */
+export const brandCheckedFiles = () =>
+	sourceFiles(["apps", "packages"], [".ts", ".tsx", ".mts"]).filter(
+		(path) => path !== brandFile && !isTestFile(path) && path.includes("/src/"),
+	);

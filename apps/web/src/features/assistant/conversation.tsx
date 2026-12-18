@@ -39,6 +39,7 @@ import {
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@reactive-resume/ui/components/trace";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { attachmentErrorMessages, attachmentPart, fileToBase64, transcriptOf } from "./chat";
 import { ChatComposer } from "./chat-chrome";
@@ -964,7 +965,7 @@ function ToolPartView({
 								</Trans>
 							) : (
 								<Trans>
-									These edits are from before the assistant recorded which job posting they use, so they can't be
+									These edits are from before {ASSISTANT_NAME} recorded which job posting they use, so they can't be
 									applied. Ask again on the resume you want to change.
 								</Trans>
 							)}
@@ -1177,7 +1178,7 @@ export function Composer(props: ComposerProps) {
 			)}
 			<fieldset disabled={disabled} className="min-w-0 border-0 p-0">
 				<ChatComposer
-					label={t`Message the assistant`}
+					label={t`Message ${ASSISTANT_NAME}`}
 					placeholder={t`Ask, or describe a change…`}
 					value={text}
 					onValueChange={setText}
@@ -1218,8 +1219,8 @@ export function Composer(props: ComposerProps) {
 								label={t`Knowledge`}
 								tooltip={
 									context.memory
-										? t`The assistant can search facts and stories you share with all applications. It can't change them.`
-										: t`Let the assistant search facts and stories you share with all applications, read-only`
+										? t`${ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them.`
+										: t`Let ${ASSISTANT_NAME} search facts and stories you share with all applications, read-only`
 								}
 							/>
 							{attachments.map((attachment) => (
@@ -1298,7 +1299,7 @@ async function copyTranscript(messages: readonly UIMessage[], statuses: Readonly
 		await navigator.clipboard.writeText(
 			transcriptOf(
 				messages,
-				{ user: t`You`, assistant: t`Assistant`, sources: t`Sources` },
+				{ user: t`You`, assistant: ASSISTANT_NAME, sources: t`Sources` },
 				(id) => statuses.get(id)?.status,
 			),
 		);

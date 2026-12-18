@@ -58,7 +58,7 @@ it("shows citations as unverified, flags what nothing backs, and keeps requireme
 	renderSet();
 
 	expect(screen.queryByText(/Backed by/)).toBeNull();
-	expect(screen.getByText("The assistant cites 2 sources · check they say this")).toBeTruthy();
+	expect(screen.getByText("Dorel cites 2 sources · check they say this")).toBeTruthy();
 	expect(screen.getByText("A fact that's no longer in Knowledge")).toBeTruthy();
 	expect(screen.getByText("Not in your resume: Kubernetes")).toBeTruthy();
 	expect(screen.getByText("Accessibility audits")).toBeTruthy();

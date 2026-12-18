@@ -24,6 +24,7 @@ import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { Switch } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { getInitials, isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError } from "./load-state";
@@ -1681,7 +1682,7 @@ function FirstRun() {
 			icon: "briefcase",
 			title: <Trans>Save a job</Trans>,
 			subtitle: (
-				<Trans>Paste a job link. The posting is kept, so Check, the assistant and your letter can use it.</Trans>
+				<Trans>Paste a job link. The posting is kept, so Check, {ASSISTANT_NAME} and your letter can use it.</Trans>
 			),
 			link: <Link to="/dashboard/applications" search={{ create: true }} />,
 		},
@@ -1694,12 +1695,12 @@ function FirstRun() {
 		{
 			icon: "books",
 			title: <Trans>Add facts about your work</Trans>,
-			subtitle: <Trans>What you've done, with numbers when you have them. The coach draws on them.</Trans>,
+			subtitle: <Trans>What you've done, with numbers when you have them. {ASSISTANT_NAME} draws on them.</Trans>,
 			link: <Link to="/dashboard/career/knowledge/facts" />,
 		},
 		{
 			icon: "compass",
-			title: <Trans>Ask the coach</Trans>,
+			title: <Trans>Ask {ASSISTANT_NAME}</Trans>,
 			subtitle: <Trans>Bring a question about your search. Needs an AI connection.</Trans>,
 			link: <Link to="/dashboard/career/coach/{-$conversationId}" params={{ conversationId: undefined }} />,
 		},

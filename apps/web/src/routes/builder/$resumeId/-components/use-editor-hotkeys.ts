@@ -2,6 +2,7 @@ import type { EditorMode } from "@/features/resume/editor/store";
 import { useLingui } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { DOCUMENT_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
@@ -95,7 +96,7 @@ export function useEditorHotkeys(setMode: (mode: EditorMode) => void) {
 			const { assistantOpen, setAssistantOpen } = useEditorStore.getState();
 			setAssistantOpen(!assistantOpen, true);
 		},
-		{ enabled: assistantShortcutEnabled, meta: { name: t`Assistant` } },
+		{ enabled: assistantShortcutEnabled, meta: { name: ASSISTANT_NAME } },
 	);
 	useHotkey(
 		"Escape",

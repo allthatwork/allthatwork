@@ -7,6 +7,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { Switch } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { groupTree } from "../knowledge/groups";
 import { List, ListRow } from "@/components/calm/list-row";
 import { SectionHeading } from "@/components/calm/section-heading";
@@ -139,7 +140,7 @@ export function ApplicationKnowledge({ applicationId }: ApplicationKnowledgeProp
 				)}
 			</List>
 			<p className="pt-2 text-[13px]/[18px] text-ink-3">
-				<Trans>Only this job's Fit, Apply, Prepare and coach use these. Nothing is copied.</Trans>
+				<Trans>Only this job's Fit, Apply, Prepare and {ASSISTANT_NAME} use these. Nothing is copied.</Trans>
 			</p>
 		</section>
 	);

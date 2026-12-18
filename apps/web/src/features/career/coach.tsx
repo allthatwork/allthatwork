@@ -27,6 +27,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Sheet, SheetContent, SheetTitle } from "@reactive-resume/ui/components/sheet";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { buildConversationTitle } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerCrumb } from "./career-crumb";
@@ -302,7 +303,7 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 				tooltip={
 					chips.memory
 						? t`Facts, stories and preferences that are switched on in Knowledge`
-						: t`Knowledge is off for this message: the coach doesn't read it or remember anything you say`
+						: t`Knowledge is off for this message: ${ASSISTANT_NAME} doesn't read it or remember anything you say`
 				}
 			/>
 			<WebResearchChip
@@ -334,7 +335,7 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 						disabled={messages.length === 0}
 						onClick={() =>
 							void copyToClipboard(
-								transcriptOf(messages, { user: t`You`, assistant: t`Coach`, sources: t`Sources` }),
+								transcriptOf(messages, { user: t`You`, assistant: ASSISTANT_NAME, sources: t`Sources` }),
 								t`Conversation copied`,
 							)
 						}
@@ -434,8 +435,8 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 					<WebAccessAttention />
 					<p className="m-6 rounded-xl bg-sunken p-4 text-sm text-ink-2">
 						<Trans>
-							The coach isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers
-							and your applications work without it.
+							{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge,
+							Offers and your applications work without it.
 						</Trans>
 					</p>
 				</>
@@ -467,7 +468,7 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						<div className="mx-auto max-w-[560px] px-4 py-6">
 							<SetUpAiFor
-								needs={<Trans>The coach needs AI.</Trans>}
+								needs={<Trans>{ASSISTANT_NAME} needs AI.</Trans>}
 								works={<Trans>Today, Knowledge, offers and schedules work without it.</Trans>}
 							/>
 						</div>
@@ -531,7 +532,7 @@ export function CoachPage({ conversationId, offerIds: routeOfferIds }: CoachPage
 			<PageBody className="flex min-h-[560px] flex-1 flex-col pb-0 max-sm:min-h-0">
 				<PageHeader crumb={<CareerCrumb />} title={titleFor(summary)} actions={pageActions} />
 				<div className="mt-2 grid min-h-0 flex-1 gap-12 xl:grid-cols-[minmax(0,1fr)_320px]">
-					<section aria-label={t`Coach`} className="flex min-h-0 min-w-0 flex-col border-t border-line">
+					<section aria-label={ASSISTANT_NAME} className="flex min-h-0 min-w-0 flex-col border-t border-line">
 						{body}
 					</section>
 					{wide ? (

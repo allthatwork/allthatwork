@@ -35,7 +35,7 @@ The icons are saved on this browser for your account only, not to the server, so
 
 A useful fact names what you did: “I created a weekly review with sales and support to turn recurring customer questions into a prioritized backlog.” It is more useful than “I am a strong collaborator.”
 
-After answering a clarifying question in the document assistant, **Remember** lets you review that answer as a fact, edit its wording and type, and choose its scope before saving. **Cancel** saves nothing; this explicit action makes no AI request. The saved fact remains your statement, not independently verified evidence.
+After answering a clarifying question in Dorel, **Remember** lets you review that answer as a fact, edit its wording and type, and choose its scope before saving. **Cancel** saves nothing; this explicit action makes no AI request. The saved fact remains your statement, not independently verified evidence.
 
 Use **Source** on a fact to see where it came from. Facts you add yourself are your statements; the app does not independently verify them.
 
@@ -155,7 +155,7 @@ When you arrive through an interview plan's **Draft story**, its title and note 
   />
 </Frame>
 
-When the coach proposes a story, it shows the title, each part labeled Situation, Task, Action, Result and Reflection, the tags, and the facts it says back the story. A part the coach left empty says **Left blank**. Check that the listed facts support what the story claims. Select **Save story** to keep that exact proposal, **Edit first** to change it in the story editor before saving, or **Skip** to leave Knowledge unchanged. **Edit first** opens the editor in the conversation, on web and mobile; **Cancel** returns to the proposal and keeps your edits for the next time you choose **Edit first**. Saving your edited version declines the proposal as it stood, so only your version is kept. A story proposed in a job's coach stays with that job, and can rest only on facts shared with all applications or kept for that job. This approval is required even when automatic fact memory is enabled. A fact the coach only proposed isn't saved yet, so it can't back a story until you remember it. Saving checks the facts again; a fact you forgot or that belongs to another application can't back it.
+When Dorel proposes a story, it shows the title, each part labeled Situation, Task, Action, Result and Reflection, the tags, and the facts it says back the story. A part Dorel left empty says **Left blank**. Check that the listed facts support what the story claims. Select **Save story** to keep that exact proposal, **Edit first** to change it in the story editor before saving, or **Skip** to leave Knowledge unchanged. **Edit first** opens the editor in the conversation, on web and mobile; **Cancel** returns to the proposal and keeps your edits for the next time you choose **Edit first**. Saving your edited version declines the proposal as it stood, so only your version is kept. A story Dorel proposes in a job's conversation stays with that job, and can rest only on facts shared with all applications or kept for that job. This approval is required even when automatic fact memory is enabled. A fact Dorel only proposed isn't saved yet, so it can't back a story until you remember it. Saving checks the facts again; a fact you forgot or that belongs to another application can't back it.
 
 <Frame caption="Review the proposed story before saving it to Knowledge.">
   <img
@@ -176,8 +176,8 @@ When the coach proposes a story, it shows the title, each part labeled Situation
 - In **Apply**, add a form question and choose **Draft** to draw on relevant Knowledge.
 - In **Interview prep**, open the stories suggested for the interview, or draft one that is missing.
 - In **Practice**, rehearse a question using your story, then review feedback.
-- In **Coach**, keep **Knowledge** on when you want those facts and stories included with your message.
-- In the document assistant, turn on **Use Knowledge** to let it look up switched-on facts and cite them when tailoring a resume. It's off by default, and only facts, not stories, are used. See [Using the assistant](/guides/using-the-assistant#use-knowledge).
+- In **Dorel**, keep **Knowledge** on when you want those facts and stories included with your message.
+- In Dorel, turn on **Use Knowledge** to let it look up switched-on facts and cite them when tailoring a resume. It's off by default, and only facts, not stories, are used. See [Using Dorel](/guides/using-the-assistant#use-knowledge).
 
 In **Knowledge → Stories**, **Practice** names the upcoming interview or lets you choose its company and round. If there are no upcoming interviews, it opens **Practice without an application**. No job or interview is created. You can type or speak an answer, review what the provider receives, and request feedback. Each saved attempt stays with that story; leaving and reopening keeps an unfinished answer on this device. Shared practice uses only facts and stories available to all applications, so an employer's private Knowledge is left out. A story without supporting facts, with switched-off facts, or with facts changed since the story was saved cannot be practised until you link or review its facts. The same choices are available in the native app.
 
@@ -190,15 +190,15 @@ In **Knowledge → Stories**, **Practice** names the upcoming interview or lets 
 
 Each use has a different audience. Review the wording rather than pasting the whole story into every answer. [Write an application answer](/guides/writing-application-answers) or [rehearse for an interview](/guides/preparing-for-interview-day#practice-one-answer).
 
-## Choose what the coach remembers
+## Choose what Dorel remembers
 
 At the top of **Facts**, **Remember facts from my messages** offers three choices:
 
-| Setting           | What happens                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| **Ask first**     | The default. A proposal appears below a coach answer; select **Remember** to save it. |
-| **Automatically** | Facts you state can be saved, with a notice and **Undo**.                             |
-| **Never**         | Facts are not saved from coach messages.                                              |
+| Setting           | What happens                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| **Ask first**     | The default. A proposal appears below an answer from Dorel; select **Remember** to save it. |
+| **Automatically** | Facts you state can be saved, with a notice and **Undo**.                                   |
+| **Never**         | Facts are not saved from your messages to Dorel.                                            |
 
 Practice answers are not remembered as career facts. You can still add a real accomplishment manually when you are ready to stand behind it.
 
@@ -236,13 +236,13 @@ Facts show their scope. **Correct → Scope** can restrict a shared fact to one 
 
 Some facts should reach the AI only for certain jobs, such as a security clearance for government roles. Put them in a group and select its lock in **Curate → Groups**. A locked group is private; its subgroups show a dimmed lock, since they're private through it. A private group's facts, and its subgroups', never go to your AI provider, whatever their own switches say. They stay in Knowledge, and you can still correct or forget them.
 
-To use them for one job, open the application and switch the group on under **Knowledge for this job** in its details. Fit, Apply, Prepare, Practice, Debrief, Messages and that job's coach then read those facts, switched off or not; every other job still doesn't. Nothing is copied, so a correction to a fact applies to every job that uses it.
+To use them for one job, open the application and switch the group on under **Knowledge for this job** in its details. Fit, Apply, Prepare, Practice, Debrief, Messages and Dorel in that job then read those facts, switched off or not; every other job still doesn't. Nothing is copied, so a correction to a fact applies to every job that uses it.
 
 **Knowledge for this job** can also **Include** or **Leave out** any other group, for example to keep an unrelated past role out of one application. A choice for a single fact, made through the API (`PUT /career/overrides` with a `factId`), wins over its group's.
 
 ## Stop using or forget a fact
 
-Switch **Used in coaching** off to keep the fact in your account while excluding it from new coaching context. A switched-off fact cannot support a story sent to the coach.
+Switch **Used in coaching** off to keep the fact in your account while excluding it from new coaching context. A switched-off fact cannot support a story sent to Dorel.
 
 Select **More → Archive** to retire a fact you no longer use, such as an old skill, without erasing it. An archived fact never goes to the AI, even when its group is switched on or an application includes it, and it's hidden from the list. Choose **Archived** above the list to see archived facts, and **More → Restore** to bring one back, switched on.
 
@@ -268,7 +268,7 @@ Turn on **Show forgotten** to confirm the recorded number of forgotten facts and
 
 Linked story text remains yours, but its supporting links are cleared and the story stops being shared with AI. Review it and deliberately reconnect suitable facts before using it again. AI work already running with changed or forgotten Knowledge is discarded instead of publishing that obsolete result.
 
-After you correct, switch off or forget a fact, older interview debriefs remain in **Library** but are left out of the coach's interview history. New debriefs can use your updated Knowledge.
+After you correct, switch off or forget a fact, older interview debriefs remain in **Library** but are left out of Dorel's interview history. New debriefs can use your updated Knowledge.
 
 ## Group facts and switch them together
 
@@ -312,50 +312,50 @@ Only judgment calls are listed, since only you can answer them. For each one cho
 
 Every AI request carries only part of your switched-on Knowledge, so the whole request fits your model, and each request has a time limit. **Settings → AI → AI limits** sets both, and the other limits on what the AI reads and returns:
 
-| Limit                                               | Default           | Used by                                                                                |
-| --------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------- |
-| **Facts shared with each message**                  | 30 facts          | Coach, sent with every message while Knowledge is on.                                  |
-| **Stories shared with each message**                | 8 stories         | Coach, the same way.                                                                   |
-| **Facts returned by one knowledge search**          | 12,000 characters | Coach, when it searches your Knowledge for a question.                                 |
-| **Stories returned by one knowledge search**        | 16,000 characters | Coach, the same way.                                                                   |
-| **Applications the Coach can list**                 | 50 applications   | Coach, when it compares your applications; most recently changed first.                |
-| **Interview debriefs the Coach can read**           | 30 interviews     | Coach, when it reads your debriefs of an application's real interviews; newest first.  |
-| **Facts in each action**                            | 10,000 characters | Fit, Apply, Prepare, Practice, Debrief and Messages.                                   |
-| **Stories in each action**                          | 10,000 characters | The same application actions.                                                          |
-| **Posting in each action**                          | 12,000 characters | The same application actions: the posting's text.                                      |
-| **Requirements in each action**                     | 6,000 characters  | The same application actions: the requirements read from the posting.                  |
-| **Your notes in each action**                       | 3,000 characters  | The same application actions: your notes on the application.                           |
-| **Job search notes in each action**                 | 3,000 characters  | The same application actions: the job search's notes on the posting.                   |
-| **Targeting note in each action**                   | 6,000 characters  | The same application actions: the resume targeting note.                               |
-| **Contacts in each action**                         | 3,000 characters  | The same application actions: the application's contacts.                              |
-| **Resume in each action**                           | 10,000 characters | The same application actions: the resume sent or linked.                               |
-| **Cover letter in each action**                     | 6,000 characters  | The same application actions: the cover letter sent or linked.                         |
-| **Story chosen in Practice**                        | 8,500 characters  | The story you pick to practise with; never more than **Stories in each action**.       |
-| **Requirements Fit scores**                         | 20 requirements   | Fit; rows past it are left out.                                                        |
-| **Requirements read from a posting**                | 30 requirements   | Reading a posting into a new application.                                              |
-| **Time limit for Fit, Apply and other actions**     | 120 seconds       | The same application actions, including scheduled preparation.                         |
-| **Time limit for a whole Coach or Assistant reply** | 240 seconds       | Coach and Assistant replies, tools included.                                           |
-| **Time limit for each model call in a reply**       | 120 seconds       | Each model call within a Coach or Assistant reply; never longer than the whole reply.  |
-| **Model calls in one reply**                        | 30 calls          | Coach and Assistant replies, tool rounds included.                                     |
-| **Length of each model call's answer**              | 8,192 tokens      | Each model call within a Coach or Assistant reply.                                     |
-| **Conversation kept in view**                       | Automatic         | Coach and Assistant: older tool results and turns are trimmed past it. See below.      |
-| **Text read from one attachment**                   | 40,000 characters | Text, Markdown and JSON files attached to a Coach or Assistant message.                |
-| **Web searches and page reads in one reply**        | 6 calls           | Coach and Assistant replies; 0 turns web access off for replies.                       |
-| **Batches in one review**                           | 8 batches         | Knowledge review: requests in one review.                                              |
-| **Size of one batch**                               | Automatic         | Knowledge review; blank uses **Facts in each action** plus **Stories in each action**. |
-| **Rewrite suggestions in one review**               | 12 suggestions    | **Check → Writing**.                                                                   |
-| **Time limit for turning speech into text**         | 60 seconds        | Voice answers in Practice.                                                             |
-| **Time limit for reading text aloud**               | 30 seconds        | Questions read aloud in Practice.                                                      |
-| **Longest recording**                               | 120 seconds       | Recording or dictating an answer in Practice.                                          |
-| **Time limit for other AI requests**                | 120 seconds       | Writing review, Improve, reading PDF and Word files, application AI, drafting letters. |
-| **Retries when the model fails**                    | 2 retries         | Every AI request except voice and the connection test.                                 |
-| **Length of structured answers**                    | Provider default  | Answers in a fixed shape: actions, reviews, Improve and reading postings.              |
+| Limit                                           | Default           | Used by                                                                                |
+| ----------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------- |
+| **Facts shared with each message**              | 30 facts          | Dorel, sent with every message while Knowledge is on.                                  |
+| **Stories shared with each message**            | 8 stories         | Dorel, the same way.                                                                   |
+| **Facts returned by one knowledge search**      | 12,000 characters | Dorel, when it searches your Knowledge for a question.                                 |
+| **Stories returned by one knowledge search**    | 16,000 characters | Dorel, the same way.                                                                   |
+| **Applications Dorel can list**                 | 50 applications   | Dorel, when it compares your applications; most recently changed first.                |
+| **Interview debriefs Dorel can read**           | 30 interviews     | Dorel, when it reads your debriefs of an application's real interviews; newest first.  |
+| **Facts in each action**                        | 10,000 characters | Fit, Apply, Prepare, Practice, Debrief and Messages.                                   |
+| **Stories in each action**                      | 10,000 characters | The same application actions.                                                          |
+| **Posting in each action**                      | 12,000 characters | The same application actions: the posting's text.                                      |
+| **Requirements in each action**                 | 6,000 characters  | The same application actions: the requirements read from the posting.                  |
+| **Your notes in each action**                   | 3,000 characters  | The same application actions: your notes on the application.                           |
+| **Job search notes in each action**             | 3,000 characters  | The same application actions: the job search's notes on the posting.                   |
+| **Targeting note in each action**               | 6,000 characters  | The same application actions: the resume targeting note.                               |
+| **Contacts in each action**                     | 3,000 characters  | The same application actions: the application's contacts.                              |
+| **Resume in each action**                       | 10,000 characters | The same application actions: the resume sent or linked.                               |
+| **Cover letter in each action**                 | 6,000 characters  | The same application actions: the cover letter sent or linked.                         |
+| **Story chosen in Practice**                    | 8,500 characters  | The story you pick to practise with; never more than **Stories in each action**.       |
+| **Requirements Fit scores**                     | 20 requirements   | Fit; rows past it are left out.                                                        |
+| **Requirements read from a posting**            | 30 requirements   | Reading a posting into a new application.                                              |
+| **Time limit for Fit, Apply and other actions** | 120 seconds       | The same application actions, including scheduled preparation.                         |
+| **Time limit for a whole reply from Dorel**     | 240 seconds       | Dorel's replies, tools included.                                                       |
+| **Time limit for each model call in a reply**   | 120 seconds       | Each model call within a reply from Dorel; never longer than the whole reply.          |
+| **Model calls in one reply**                    | 30 calls          | Dorel's replies, tool rounds included.                                                 |
+| **Length of each model call's answer**          | 8,192 tokens      | Each model call within a reply from Dorel.                                             |
+| **Conversation kept in view**                   | Automatic         | Dorel: older tool results and turns are trimmed past it. See below.                    |
+| **Text read from one attachment**               | 40,000 characters | Text, Markdown and JSON files attached to a message to Dorel.                          |
+| **Web searches and page reads in one reply**    | 6 calls           | Dorel's replies; 0 turns web access off for replies.                                   |
+| **Batches in one review**                       | 8 batches         | Knowledge review: requests in one review.                                              |
+| **Size of one batch**                           | Automatic         | Knowledge review; blank uses **Facts in each action** plus **Stories in each action**. |
+| **Rewrite suggestions in one review**           | 12 suggestions    | **Check → Writing**.                                                                   |
+| **Time limit for turning speech into text**     | 60 seconds        | Voice answers in Practice.                                                             |
+| **Time limit for reading text aloud**           | 30 seconds        | Questions read aloud in Practice.                                                      |
+| **Longest recording**                           | 120 seconds       | Recording or dictating an answer in Practice.                                          |
+| **Time limit for other AI requests**            | 120 seconds       | Writing review, Improve, reading PDF and Word files, application AI, drafting letters. |
+| **Retries when the model fails**                | 2 retries         | Every AI request except voice and the connection test.                                 |
+| **Length of structured answers**                | Provider default  | Answers in a fixed shape: actions, reviews, Improve and reading postings.              |
 
-The facts and stories that best match go in first: in application actions, the ones that match the posting and the task, such as the form question or the recruiter's message; in Coach, the ones that match your message, and the posting too when the application is shared. Matching is by shared words, counting different forms of a word as one (migrated, migration) and rare words like a tool's name more than common ones. Facts that match nothing still fill any space left, newest first, so a fact worded differently from the posting can still go in. A knowledge search finds facts and stories containing any of its words, best match first. In application actions, a story goes in only when every fact behind it does. Anything longer than its limit is cut at the limit, so raise **Targeting note in each action**, for example, when your targeting notes are long and you want Fit to read all of it. The defaults suit fast models with small context windows; raise them when your model can read more or needs more time. Larger Knowledge limits send more of your Knowledge to your AI provider, and each request takes longer and costs more. A reply that reaches its time limit keeps what it wrote so far and asks you to continue; any other request that reaches its time limit stops with a message naming the limit to raise. Three limits can be left blank, and are by default: **Conversation kept in view** then fits half your AI connection's context window (the one the Knowledge budget uses), never less than 40,000 tokens, and 40,000 when the window isn't known; **Size of one batch** follows the action limits; and **Length of structured answers** leaves the length to your provider. **Reset to defaults** puts every limit back and empties those three. Time limits for web searches, page reads, job boards and scheduled discovery runs, and how much of a page or a search is kept, are under **Web access** on the same page.
+The facts and stories that best match go in first: in application actions, the ones that match the posting and the task, such as the form question or the recruiter's message; in Dorel, the ones that match your message, and the posting too when the application is shared. Matching is by shared words, counting different forms of a word as one (migrated, migration) and rare words like a tool's name more than common ones. Facts that match nothing still fill any space left, newest first, so a fact worded differently from the posting can still go in. A knowledge search finds facts and stories containing any of its words, best match first. In application actions, a story goes in only when every fact behind it does. Anything longer than its limit is cut at the limit, so raise **Targeting note in each action**, for example, when your targeting notes are long and you want Fit to read all of it. The defaults suit fast models with small context windows; raise them when your model can read more or needs more time. Larger Knowledge limits send more of your Knowledge to your AI provider, and each request takes longer and costs more. A reply that reaches its time limit keeps what it wrote so far and asks you to continue; any other request that reaches its time limit stops with a message naming the limit to raise. Three limits can be left blank, and are by default: **Conversation kept in view** then fits half your AI connection's context window (the one the Knowledge budget uses), never less than 40,000 tokens, and 40,000 when the window isn't known; **Size of one batch** follows the action limits; and **Length of structured answers** leaves the length to your provider. **Reset to defaults** puts every limit back and empties those three. Time limits for web searches, page reads, job boards and scheduled discovery runs, and how much of a page or a search is kept, are under **Web access** on the same page.
 
 ### See how much of the budget you use
 
-**Career → Knowledge → Curate** and **AI limits** show a **Knowledge budget** meter. It measures your shared, switched-on facts and the stories still backed by them in the same JSON characters the limits use, and shows how many the Coach shares with each message. When the facts or stories don't all fit, it says so: each action sends the best matches first and leaves out the rest.
+**Career → Knowledge → Curate** and **AI limits** show a **Knowledge budget** meter. It measures your shared, switched-on facts and the stories still backed by them in the same JSON characters the limits use, and shows how many Dorel shares with each message. When the facts or stories don't all fit, it says so: each action sends the best matches first and leaves out the rest.
 
 It also estimates the tokens an action sends, at about four characters a token, counting the posting, requirements, notes, contacts and documents that go with it at their limits, and compares the largest request your limits allow with your default AI connection's context window. The window comes from [models.dev](https://models.dev). For a model it doesn't list, such as a gateway alias, select **Set it** and enter the window in tokens; it's saved on that connection. When the limits outgrow the window, the meter warns you, so you can lower them before requests get cut off.
 
@@ -374,7 +374,7 @@ Use **Career preferences** for existing work locations, office days, notice peri
   />
 </Frame>
 
-Private profile fields are never automatically added to public resume links, PDF/DOCX or other document exports, coach context or MCP tool results. If you deliberately copy a detail into a document or application answer, it becomes part of that content and follows that content's sharing and AI controls. Submitted answers and document versions remain unchanged when the profile later changes or is deleted.
+Private profile fields are never automatically added to public resume links, PDF/DOCX or other document exports, Dorel's context or MCP tool results. If you deliberately copy a detail into a document or application answer, it becomes part of that content and follows that content's sharing and AI controls. Submitted answers and document versions remain unchanged when the profile later changes or is deleted.
 
 **Export** at the top of the page downloads a JSON record containing its data, last-updated date and revision. **Export everything** also includes it. **Delete profile** at the bottom of the page removes the saved private profile and references after confirmation; it leaves Career preferences and previously submitted answers unchanged. Downloaded or shared copies cannot be recalled. [Export your data](/guides/exporting-your-data) before deletion if you need a copy.
 
@@ -384,4 +384,4 @@ When a guest account is linked to a permanent account, a private profile transfe
 
 Preferences also offers optional [target-role suggestions](/guides/finding-roles-automatically#optional-role-suggestions). Select the AI connection and choose whether to share a resume and/or enabled shared Knowledge. Cited statements stay user records, not confirmed qualifications. Suggestions remain drafts until you edit and use them; no search, schedule, fact or answer is created automatically. Private application facts, the application profile and saved answers are excluded.
 
-Fit’s explicit **Add evidence** can be followed by **Propose a resume bullet**. That separate request sends only the selected statement, linked resume and posting to the existing assistant. Saving Knowledge alone never mutates a resume. See [checking fit](/guides/checking-job-fit).
+Fit’s explicit **Add evidence** can be followed by **Propose a resume bullet**. That separate request sends only the selected statement, linked resume and posting to Dorel in that resume. Saving Knowledge alone never mutates a resume. See [checking fit](/guides/checking-job-fit).

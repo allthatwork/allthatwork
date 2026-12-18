@@ -109,7 +109,7 @@ describe("Knowledge budget", () => {
 	it("counts only shared, switched-on facts and warns when the budget outgrows the model", async () => {
 		renderMeter();
 		expect(await screen.findByText(/1 fact switched on/)).toBeTruthy();
-		expect(screen.getByText(/The Coach shares up to 5 of 1 facts/)).toBeTruthy();
+		expect(screen.getByText(/Dorel shares up to 5 of 1 facts/)).toBeTruthy();
 		expect(screen.queryByText(/Over budget/)).toBeNull();
 		expect(await screen.findByText(/claude-small reads up to 8,000 tokens \(from models.dev\)/)).toBeTruthy();
 		expect(screen.getByText(/larger than this model's context window/)).toBeTruthy();

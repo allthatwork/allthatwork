@@ -20,6 +20,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@reactive-resume/ui/components/sheet";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { isolate } from "@reactive-resume/utils/string";
 import {
 	CoachThread,
@@ -195,9 +196,7 @@ function CoachSheetBody({
 		<header data-design="coach-head" className="grid shrink-0 gap-2.5 px-6 pt-5">
 			<div className="flex items-start gap-2 pe-9">
 				<div className="grid min-w-0 flex-1">
-					<SheetTitle className="t-section-title">
-						<Trans>Coach</Trans>
-					</SheetTitle>
+					<SheetTitle className="t-section-title">{ASSISTANT_NAME}</SheetTitle>
 					<SheetDescription className="truncate text-[13px]/[18px] text-ink-3">
 						{provider && model
 							? t`About ${isolate(application.company)} · ${label} · ${model}`
@@ -262,7 +261,7 @@ function CoachSheetBody({
 				<WebAccessAttention />
 				<div className="min-h-0 flex-1 overflow-y-auto p-4">
 					<SetUpAiFor
-						needs={<Trans>The coach needs AI.</Trans>}
+						needs={<Trans>{ASSISTANT_NAME} needs AI.</Trans>}
 						works={<Trans>Today, Knowledge, offers and schedules work without it.</Trans>}
 					/>
 				</div>
@@ -317,8 +316,8 @@ function CoachSheetBody({
 					<ChatWelcome
 						description={
 							<Trans>
-								Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see
-								you're on the {tabName} tab.
+								Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can
+								see you're on the {tabName} tab.
 							</Trans>
 						}
 						starters={coachStarters(application.status).map((starter) => ({
@@ -340,7 +339,7 @@ function CoachSheetBody({
 							tooltip={
 								chips.memory
 									? t`Facts, stories and preferences that are switched on in Knowledge`
-									: t`Knowledge is off for this message: the coach doesn't read it or remember anything you say`
+									: t`Knowledge is off for this message: ${ASSISTANT_NAME} doesn't read it or remember anything you say`
 							}
 						/>
 						<WebResearchChip

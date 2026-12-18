@@ -7,6 +7,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Tabs, TabsContent } from "@reactive-resume/ui/components/tabs";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { LetterDesignPanel } from "./design-panel";
 import { LetterDownloadSheet, LetterHistoryPanel } from "./download-sheet";
@@ -149,7 +150,7 @@ function LetterHotkeys({ onModeChange }: { onModeChange: (mode: LetterMode) => v
 	useHotkey("Mod+Shift+Z", () => outsideField() && useLetterEditorStore.getState().redo(), { meta: { name: t`Redo` } });
 	useHotkey("Mod+J", () => useEditorStore.getState().setAssistantOpen(!useEditorStore.getState().assistantOpen, true), {
 		enabled: assistantShortcutEnabled,
-		meta: { name: t`Assistant` },
+		meta: { name: ASSISTANT_NAME },
 	});
 	useHotkey(
 		"Mod+S",

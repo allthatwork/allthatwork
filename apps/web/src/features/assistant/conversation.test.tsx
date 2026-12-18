@@ -137,7 +137,7 @@ it("keeps composition and newlines local, submits Enter, and offers Stop while s
 		</I18nProvider>
 	);
 	const view = render(composer(false));
-	const input = screen.getByRole("textbox", { name: "Message the assistant" });
+	const input = screen.getByRole("textbox", { name: "Message Dorel" });
 	expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
 	fireEvent.change(input, { target: { value: "Keep this draft" } });
 	for (const options of [{ shiftKey: true }, { isComposing: true }, { keyCode: 229 }])
@@ -636,7 +636,7 @@ it("never accepts tailored or older sets into a resume that isn't the job's copy
 	let { accept } = renderConversation([proposing({})], base);
 	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
 	expect(accept).not.toHaveBeenCalled();
-	expect(screen.getByText(/from before the assistant recorded which job posting/)).toBeDefined();
+	expect(screen.getByText(/from before Dorel recorded which job posting/)).toBeDefined();
 	cleanup();
 	({ accept } = renderConversation([proposing({ tailoredFor: "application-2" })], base));
 	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
@@ -830,7 +830,7 @@ it.each(["success", "failure", "changed"])(
 		expect(mocks.attach).not.toHaveBeenCalled();
 		fireEvent.click(screen.getByRole("button", { name: "Attach a file instead" }));
 		await waitFor(() => expect(mocks.attach).toHaveBeenCalled());
-		const box = screen.getByRole("textbox", { name: "Message the assistant" });
+		const box = screen.getByRole("textbox", { name: "Message Dorel" });
 		if (mode === "changed") fireEvent.change(box, { target: { value: "New unsent words" } });
 		if (mode === "failure") reject(new Error("offline"));
 		else resolve({ id: "paste", filename: "message.txt", mediaType: "text/plain" });

@@ -26,6 +26,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { showInterviewCancellation } from "../../calendar";
 import { interviewKindOf, interviewTypeLabel } from "../../interviews";
@@ -203,7 +204,7 @@ export function Activity({
 						</Button>
 					</form>
 					<p className="flex flex-wrap items-center gap-x-3 text-xs text-ink-3">
-						<Trans>Dated updates. For things to remember and share with the coach, use Notes.</Trans>
+						<Trans>Dated updates. For things to remember and share with {ASSISTANT_NAME}, use Notes.</Trans>
 						{logActions}
 					</p>
 				</div>

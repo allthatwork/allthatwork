@@ -15,6 +15,7 @@ import {
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { TabsContent } from "@reactive-resume/ui/components/tabs";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
 import { AssistantOverlay } from "@/features/assistant/dock";
@@ -361,7 +362,9 @@ function DesktopBody({ mode, panelLabel, panel, page, assistant, history, narrow
 					id="editor-panel"
 					data-design="epanel"
 					data-panel={takeover ?? mode}
-					aria-label={takeover === "assistant" ? t`Assistant` : takeover === "history" ? t`Version history` : t`Editor`}
+					aria-label={
+						takeover === "assistant" ? ASSISTANT_NAME : takeover === "history" ? t`Version history` : t`Editor`
+					}
 					className={cn(
 						"grid min-h-0 shrink-0 grid-rows-[minmax(0,1fr)] overflow-hidden border-e border-line bg-bg",
 						narrow ? "w-[380px]" : "w-(--editor-panel)",

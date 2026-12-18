@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Label } from "@reactive-resume/ui/components/label";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { generateId } from "@reactive-resume/utils/string";
 import { useDefaultProvider, useSessionDraft, useWorkspace } from "../hooks";
 import { ChangeSet } from "@/features/resume/editor/proposals/proposal-list";
@@ -338,7 +339,7 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 								params={{ resumeId: review.resume.id }}
 								search={{ assistant: review.threadId, applicationId: application.id }}
 							>
-								<Trans>Open AI assistant</Trans>
+								<Trans>Open with {ASSISTANT_NAME}</Trans>
 							</Link>
 						)}
 						{review.sets.length === 0 && (
