@@ -8,7 +8,7 @@ import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { isUniqueViolation } from "../../db-errors";
 import { activeApplications } from "../applications/access";
 import { lockUser } from "../documents/ownership";
-import { nextWork, toJson } from "./procedure";
+import { currentOutputs, nextWork, toJson } from "./procedure";
 import { procedures } from "./procedures";
 
 const busy = () =>
@@ -95,14 +95,22 @@ export const runsService = {
 		);
 	},
 
-	/** The run with its steps in order. */
-	getRun: async (userId: string, runId: string) => {
+	/**
+	 * The run with its steps in order. A step's `output` is shown only while it counts (`currentOutputs`): a step that
+	 * isn't done, or stands on an input that changed, shows none.
+	 */
+	getRun: async (userId: string, runId: string, registry: ProcedureRegistry = procedures) => {
 		const [run] = await db
 			.select()
 			.from(tables.careerRun)
 			.where(and(eq(tables.careerRun.id, runId), eq(tables.careerRun.userId, userId)));
 		if (!run) throw new ORPCError("NOT_FOUND");
-		return { ...run, steps: await stepsOf(db, run.id) };
+		const steps = await stepsOf(db, run.id);
+		const current = currentOutputs(registry[run.procedure], steps);
+		return {
+			...run,
+			steps: steps.map((step) => ({ ...step, output: current.has(step.key) ? current.get(step.key) : null })),
+		};
 	},
 
 	/**

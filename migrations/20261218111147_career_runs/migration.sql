@@ -23,6 +23,7 @@ CREATE TABLE "career_run_step" (
 	"attempts" integer DEFAULT 0 NOT NULL,
 	"pause_reason" jsonb,
 	"input" jsonb,
+	"inputs_hash" text,
 	"output" jsonb,
 	"model" text,
 	"usage" jsonb,

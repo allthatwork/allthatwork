@@ -498,6 +498,150 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		});
 	});
 
+	describe("only current outputs are handed on", () => {
+		/** A draft, three reviews of it (two of three needed) and a summary of the reviews. */
+		const buildRun = (behave: {
+			draft: () => string;
+			review: (key: string, draft: unknown, call: number) => StepResult;
+		}) => {
+			const seen = recorder();
+			const review = (key: string) => ({
+				key,
+				reads: ["draft"],
+				group: "reviews",
+				run: async (context: StepContext) => {
+					seen.track(key, context);
+					return behave.review(key, context.inputs.draft, seen.count(key));
+				},
+			});
+			const procedure = defineProcedure({
+				name: "build",
+				steps: [
+					{ key: "draft", run: async () => ({ output: behave.draft() }) },
+					review("review-a"),
+					review("review-b"),
+					review("review-c"),
+					{
+						key: "summary",
+						reads: ["review-a", "review-b", "review-c"],
+						run: async (context: StepContext) => {
+							seen.track("summary", context);
+							return { output: Object.values(context.inputs).filter(Boolean).length };
+						},
+					},
+				],
+				groups: { reviews: { needed: 2 } },
+			});
+			return { seen, registry: { build: procedure } };
+		};
+
+		it("never hands the summary a review of the old draft when that review fails on the new one (the verdict's sequence)", async () => {
+			let draft = "v1";
+			const { seen, registry } = buildRun({
+				draft: () => draft,
+				review: (key, of) => {
+					if (key === "review-c" && of === "v2") throw new Error("review-c failed");
+					return { output: `${key} of ${String(of)}` };
+				},
+			});
+			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, registry);
+			expect((await drive(id, registry)).status).toBe("completed");
+
+			draft = "v2";
+			await redo(id, "draft");
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(await step(id, "review-c")).toMatchObject({ status: "failed", output: "review-c of v1" });
+			expect(seen.calls.summary?.at(-1)?.inputs).toEqual({
+				"review-a": "review-a of v2",
+				"review-b": "review-b of v2",
+				"review-c": null,
+			});
+			// getRun shows the failed review's old output nowhere; the rest count.
+			const shown = await service.getRun("alice", id, registry);
+			expect(shown.steps.map((row) => [row.key, row.output])).toEqual([
+				["draft", "v2"],
+				["review-a", "review-a of v2"],
+				["review-b", "review-b of v2"],
+				["review-c", null],
+				["summary", 2],
+			]);
+		});
+
+		it("shows no output in getRun for a step that isn't done, nor for anything that read it", async () => {
+			const { registry } = buildRun({
+				draft: () => "v1",
+				review: (key, of) => ({ output: `${key} of ${String(of)}` }),
+			});
+			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, registry);
+			expect((await drive(id, registry)).status).toBe("completed");
+			await redo(id, "draft");
+			const shown = await service.getRun("alice", id, registry);
+			expect(shown.steps.map((row) => row.output)).toEqual([null, null, null, null, null]);
+			// Done again with the same draft: nothing was reset, and every output counts again.
+			expect((await drive(id, registry)).status).toBe("completed");
+			const again = await service.getRun("alice", id, registry);
+			expect(again.steps.map((row) => row.output)).toEqual([
+				"v1",
+				"review-a of v1",
+				"review-b of v1",
+				"review-c of v1",
+				3,
+			]);
+		});
+
+		it("runs the summary again when a review that paused after an earlier success is done again, even with its old output", async () => {
+			const deadline = new Date(Date.now() + 1_500);
+			const { seen, registry } = buildRun({
+				draft: () => "v1",
+				review: (key, of, call) =>
+					key === "review-c" && call === 2 ? providerLimit(deadline) : { output: `${key} of ${String(of)}` },
+			});
+			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, registry);
+			expect((await drive(id, registry)).status).toBe("completed");
+
+			// review-c is done again: it pauses, so the summary given its earlier review is reset and runs without it.
+			await redo(id, "review-c");
+			expect(await drive(id, registry)).toMatchObject({ status: "completed" });
+			expect(await step(id, "review-c")).toMatchObject({ status: "pending", output: "review-c of v1" });
+			expect(seen.calls.summary?.map((call) => call.inputs["review-c"])).toEqual(["review-c of v1", null]);
+			// The completed run is picked up again, as a later change would (a completed run runs nothing by itself). Once
+			// the limit ends, review-c is done with the same review as before; the summary was given none, so it runs again.
+			await getDb().update(tables.careerRun).set({ status: "queued" }).where(eq(tables.careerRun.id, id));
+			await until(async () => Date.now() > deadline.getTime());
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(seen.calls.summary?.map((call) => call.inputs["review-c"])).toEqual([
+				"review-c of v1",
+				null,
+				"review-c of v1",
+			]);
+		});
+
+		it("resets a single reader when the step it read fails for good after an earlier success", async () => {
+			let fail = false;
+			const registry = {
+				chain: defineProcedure({
+					name: "chain",
+					steps: [
+						{ key: "source", run: async () => (fail ? Promise.reject(new Error("gone")) : { output: "first" }) },
+						{
+							key: "reader",
+							reads: ["source"],
+							run: async (context) => ({ output: `read ${String(context.inputs.source)}` }),
+						},
+					],
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "chain" }, registry);
+			expect((await drive(id, registry)).status).toBe("completed");
+			fail = true;
+			await redo(id, "source");
+			expect((await drive(id, registry)).status).toBe("failed");
+			expect(await step(id, "reader")).toMatchObject({ status: "stale", output: "read first" });
+			const shown = await service.getRun("alice", id, registry);
+			expect(shown.steps.map((row) => row.output)).toEqual([null, null]);
+		});
+	});
+
 	it("pauses with a reason, holds no lease, and resumes at the same step with the input", async () => {
 		const seen = recorder();
 		const ask = defineProcedure({

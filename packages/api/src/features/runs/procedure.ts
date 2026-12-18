@@ -1,4 +1,5 @@
 import type { RunPause, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
+import { createHash } from "node:crypto";
 
 /** What a step function gets: the outputs of the steps it reads, and the input given when its pause was resumed. */
 export type StepContext = {
@@ -128,34 +129,66 @@ const canonical = (value: unknown): unknown =>
 				)
 			: value;
 
-export const sameOutput = (a: unknown, b: unknown) =>
-	JSON.stringify(canonical(toJson(a))) === JSON.stringify(canonical(toJson(b)));
+/** A fingerprint of the outputs a step is given, the same for the same JSON whatever its key order. */
+export const fingerprint = (inputs: Record<string, unknown>) =>
+	createHash("sha256")
+		.update(JSON.stringify(canonical(toJson(inputs))))
+		.digest("hex");
 
-/** What `staleAfter` needs to know of a reader: whether anything about it came from an earlier input. */
-type ReaderState = StepState & { attempts: number; pauseReason: RunPause | null };
+type OutputState = StepState & { output: unknown; inputsHash: string | null };
 
 /**
- * The readers to reset when `key` is done again with an output that differs from the saved one. A reader never keeps
- * a result, a failure or a pause that came from the old output: every reader that has any of them (done, failed,
- * stale, running when its worker died, paused, or pending after tries) is marked stale with fresh tries, no error and
- * no pause. Only a reader that never started is left as it is: it reads the new output when it starts. Readers can't
- * be working while `key` is (a step reads only earlier steps, outside its own group, and a claim works one step or
- * group). Steps further down are reset only if their own output changes when they run again.
+ * The one rule for which saved outputs count. A step's output is current only while the step is done and the outputs
+ * it was given (its fingerprint) are still the current outputs of the steps it reads. A step that isn't done exposes
+ * nothing, even when an earlier output is still saved: stale, failed, paused, running or pending. A done step whose
+ * input has since changed or stopped counting exposes nothing either, so the rule holds all the way down. Everything
+ * that hands an output on reads it from here: the inputs a step is given, what `getRun` shows, and what a group that
+ * went on with fewer than all its steps passes to the steps after it. With no procedure (it no longer exists), what a
+ * step reads is unknown, so only being done counts.
  */
-export function staleAfter(
-	procedure: Procedure,
-	steps: readonly ReaderState[],
-	key: string,
-	saved: unknown,
-	output: unknown,
-): string[] {
-	if (sameOutput(saved, output)) return [];
-	const touched = new Set(
-		steps
-			.filter((step) => !(step.status === "pending" && step.attempts === 0 && !step.pauseReason))
-			.map((step) => step.key),
-	);
-	return procedure.steps.filter((step) => step.reads?.includes(key) && touched.has(step.key)).map((step) => step.key);
+export function currentOutputs(procedure: Procedure | undefined, steps: readonly OutputState[]) {
+	const byKey = new Map(steps.map((step) => [step.key, step]));
+	const current = new Map<string, unknown>();
+	if (!procedure) {
+		for (const step of steps) if (step.status === "done") current.set(step.key, step.output);
+		return current;
+	}
+	for (const definition of procedure.steps) {
+		const step = byKey.get(definition.key);
+		if (step?.status !== "done") continue;
+		if (step.inputsHash !== fingerprint(inputsFrom(definition, current))) continue;
+		current.set(step.key, step.output);
+	}
+	return current;
+}
+
+/** The outputs a step is given: the current output of each step it reads, or null where there is none. */
+export const inputsFrom = (step: Pick<ProcedureStep, "reads">, current: ReadonlyMap<string, unknown>) =>
+	Object.fromEntries((step.reads ?? []).map((read) => [read, current.has(read) ? current.get(read) : null]));
+
+/** What `readersToReset` needs to know of a step. */
+type ReaderState = OutputState & { attempts: number; pauseReason: RunPause | null };
+
+/**
+ * The readers of `key` to reset once `key` has settled (done, failed for good, or paused), given the steps as they are
+ * after that. A reader that started is reset when what it was given differs from what it would be given now, so it
+ * never keeps a result, a failure, tries or a pause that came from an output that changed or stopped counting. One
+ * that was given the same outputs keeps everything (a step whose inputs didn't change is never marked stale). A reader
+ * that never started is left alone: it reads the current outputs when it starts. Readers can't be working while `key`
+ * is (a step reads only earlier steps, outside its own group, and a claim works one step or group). Steps further
+ * down are reset when their own source settles with something different.
+ */
+export function readersToReset(procedure: Procedure, steps: readonly ReaderState[], key: string): string[] {
+	const current = currentOutputs(procedure, steps);
+	const byKey = new Map(steps.map((step) => [step.key, step]));
+	return procedure.steps
+		.filter((definition) => {
+			if (!definition.reads?.includes(key)) return false;
+			const reader = byKey.get(definition.key);
+			if (!reader || (reader.status === "pending" && reader.attempts === 0 && !reader.pauseReason)) return false;
+			return reader.inputsHash !== fingerprint(inputsFrom(definition, current));
+		})
+		.map((definition) => definition.key);
 }
 
 /** The step's pause while it still holds: a "needs input" pause until it's resumed, a provider limit until its time. */

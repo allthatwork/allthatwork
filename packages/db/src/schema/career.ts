@@ -274,6 +274,11 @@ export const careerRunStep = pg.pgTable(
 		pauseReason: pg.jsonb("pause_reason").$type<RunPause>(),
 		/** What the user gave when resuming a "needs input" pause at this step. */
 		input: pg.jsonb("input"),
+		/**
+		 * Fingerprint of the outputs this step was given when it last started. Its output counts only while it's done
+		 * and this still matches what it reads, so it never stands on an output that has since changed.
+		 */
+		inputsHash: pg.text("inputs_hash"),
 		output: pg.jsonb("output"),
 		model: pg.text("model"),
 		usage: pg.jsonb("usage").$type<RunUsage>(),
