@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { measureResume } from "@reactive-resume/pdf/measure";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { measureRenderedResume } from "./measure";
-import { readRenderedPages } from "./pdf-analysis";
+import { extractPdf, readRenderedPages } from "./pdf-analysis";
 
 // The sample's picture points at a web path that doesn't exist in Node; hide it so renders stay quiet.
 const sample = (): ResumeData => {
@@ -109,8 +109,10 @@ describe("measureRenderedResume on real templates", () => {
 });
 
 /** A one-page PDF drawing `text` in one run with tiny Helvetica, so it stays on the page (WinAnsi: 0x97 is the em dash). */
-function onePagePdf(text: string) {
-	const stream = `BT /F1 0.4 Tf 10 700 Td (${text}) Tj ET`;
+const onePagePdf = (text: string) => pdfWithContent(`BT /F1 0.4 Tf 10 700 Td (${text}) Tj ET`);
+
+/** A one-page PDF whose page draws `stream` with Helvetica as /F1. */
+function pdfWithContent(stream: string) {
 	const objects = [
 		"<< /Type /Catalog /Pages 2 0 R >>",
 		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -158,7 +160,12 @@ describe("Unread text never passes", () => {
 		expect(result.measure.checks.length.pageCount).toBe(31);
 		expect(result.truncated).toBe(true);
 		expect(result.pageText).toHaveLength(30);
-		expect(result.measure.checks.emDash).toEqual({ pass: false, lines: [], unreadPages: [31] });
+		// The PDF's page 31 went unread; the renderer's own lines still show its dash.
+		expect(result.measure.checks.emDash).toEqual({
+			pass: false,
+			lines: [{ page: 31, text: "Final \u2014 page" }],
+			unreadPages: [31],
+		});
 		expect(result.measure.checks.links).toEqual({ pass: false, missing: [], unreadPages: [31] });
 		expect(result.measure.checks.contact).toMatchObject({ pass: false, unreadPages: [31] });
 		expect(result.measure.checks.contact.fields.every((field) => field.found)).toBe(true);
@@ -216,6 +223,50 @@ describe("Unread text never passes", () => {
 			message: "The rendered PDF could not be read back to measure it.",
 		});
 	}, 60_000);
+
+	it("refuses a page pdf.js could only read by recovering from an error in its content, and leaves uploads' recovery alone", async () => {
+		// Text, then a broken drawing (a missing image), then a line with an em dash.
+		const broken = pdfWithContent(
+			"BT /F1 12 Tf 50 700 Td (Opening line) Tj ET /Missing Do BT /F1 12 Tf 50 650 Td (Final \x97 page) Tj ET",
+		);
+		await expect(readRenderedPages(broken)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		// The ATS checker and the importer read other people's files: pdf.js still recovers there.
+		const raw = await extractPdf(new File([broken], "upload.pdf"), undefined, 0);
+		expect(raw.pages[0]?.items.map((item) => item.str).join(" ")).toContain("Final \u2014 page");
+	});
+
+	it("still finds a dash the renderer drew when pdf.js drops the rest of a page without an error", async () => {
+		// An unterminated string: pdf.js reads "Opening line" and silently loses everything after it, strict or not.
+		const cut = pdfWithContent(
+			"BT /F1 12 Tf 50 700 Td (Opening line) Tj ET BT /F1 12 Tf 50 680 Td (Middle Tj ET BT /F1 12 Tf 50 650 Td (Final \x97 page) Tj ET",
+		);
+		const read = await readRenderedPages(cut);
+		expect(read.pages[0]?.text).not.toContain("Final");
+		// The renderer's layout of that page has every line it drew.
+		const drawn = (y: number, textContent: string) => ({
+			x: 50,
+			y,
+			width: 200,
+			height: 12,
+			kind: "Text",
+			nodeType: "TextLine",
+			textContent,
+			style: {},
+			children: [],
+		});
+		const layout = {
+			pages: [{ width: 612, height: 792, elements: [drawn(80, "Opening line"), drawn(130, "Final \u2014 page")] }],
+		} as never;
+		const { emDash } = measureResume({
+			data: sample(),
+			layout,
+			pageMap: { pages: [{ width: 612, height: 792 }], nodes: [] },
+			pages: read.pages,
+			targetPages: 1,
+			minLastPageFill: 0,
+		}).checks;
+		expect(emDash).toEqual({ pass: false, lines: [{ page: 1, text: "Final \u2014 page" }], unreadPages: [] });
+	});
 
 	it("produces no measure for a PDF over the reader's byte cap", async () => {
 		const large = new Uint8Array(25_000_001);

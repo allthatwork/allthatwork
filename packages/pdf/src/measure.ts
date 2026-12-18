@@ -68,7 +68,10 @@ export type ResumeMeasure = {
 		contact: { pass: boolean; fields: ContactField[]; unreadPages: number[] };
 		/** Can't pass while a page went unread; a URL missing from the pages read may sit on one. */
 		links: { pass: boolean; missing: MissingLink[]; unreadPages: number[] };
-		/** Can't pass while a page went unread: an em dash there would go unseen. */
+		/**
+		 * Reads the PDF's uncapped text and the lines the renderer drew. Can't pass while a page went unread: an em dash
+		 * there would go unseen.
+		 */
 		emDash: { pass: boolean; lines: EmDashLine[]; unreadPages: number[] };
 	};
 };
@@ -301,14 +304,33 @@ function links(
 	return { pass: missing.length === 0 && unreadPages.length === 0, missing, unreadPages };
 }
 
-function emDashes(pages: readonly RenderedPageText[], unreadPages: number[]): ResumeMeasure["checks"]["emDash"] {
-	// The uncapped text: a line a reader cut short, or text past its character budget, still counts.
-	const lines = pages.flatMap((page, index) =>
-		page.text
-			.split("\n")
-			.filter((line) => line.includes("\u2014"))
-			.map((text) => ({ page: index + 1, text: text.trim() })),
-	);
+/** Each page's lines as the renderer laid them out: Forme's layout gives every drawn line's text. */
+function layoutLines(layout: LayoutInfo) {
+	return layout.pages.map((page) => {
+		const lines: string[] = [];
+		const visit = (element: ElementInfo) => {
+			if (element.textContent && placed(element)) lines.push(element.textContent);
+			for (const child of element.children) visit(child);
+		};
+		for (const element of page.elements) visit(element);
+		return lines;
+	});
+}
+
+function emDashes(
+	pages: readonly RenderedPageText[],
+	layout: LayoutInfo,
+	unreadPages: number[],
+): ResumeMeasure["checks"]["emDash"] {
+	// The PDF's uncapped text, so a line a reader cut short or text past its character budget still counts, and the
+	// lines the renderer drew, so text a reader dropped without an error (pdf.js can lose the rest of a page that way)
+	// still counts too.
+	const drawn = layoutLines(layout);
+	const lines = Array.from({ length: Math.max(pages.length, drawn.length) }, (_, index) => {
+		const candidates = [...(pages[index]?.text.split("\n") ?? []), ...(drawn[index] ?? [])];
+		const found = new Set(candidates.filter((line) => line.includes("\u2014")).map((line) => line.trim()));
+		return [...found].map((text) => ({ page: index + 1, text }));
+	}).flat();
 	return { pass: lines.length === 0 && unreadPages.length === 0, lines, unreadPages };
 }
 
@@ -343,7 +365,7 @@ export function measureResume({
 		boldBullets: boldBullets(data, printed),
 		contact: contactLine(data, pages, unreadPages),
 		links: links(data, printed, pages, unreadPages),
-		emDash: emDashes(pages, unreadPages),
+		emDash: emDashes(pages, layout, unreadPages),
 	};
 	return { pass: Object.values(checks).every((check) => check.pass), checks };
 }

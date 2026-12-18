@@ -436,6 +436,27 @@ describe("measureResume", () => {
 		expect(all.checks.emDash).toEqual({ pass: true, lines: [], unreadPages: [] });
 	});
 
+	it("reads the lines the renderer drew too, so a dash a reader dropped without an error still counts", () => {
+		// The renderer drew a dashed line on page 2; the PDF's text for that page came back short.
+		const line = (textContent: string, y: number) =>
+			({
+				...text(y, ENTRY),
+				children: [{ ...text(y, ENTRY).children[0], nodeType: "TextLine", textContent }],
+			}) as unknown as ElementInfo;
+		const layout = layoutOf([line("David Kowalski", 20)], [line("Opening line", 20), line("Lead \u2014 Platform", 35)]);
+		const pages = [...samplePages(), pageOf(["Opening line"])];
+		expect(measure({ layout, pages, pageMap: pageMapOf(780, 780), targetPages: 2 }).checks.emDash).toEqual({
+			pass: false,
+			lines: [{ page: 2, text: "Lead \u2014 Platform" }],
+			unreadPages: [],
+		});
+		// The same line in both the PDF's text and the layout is reported once.
+		const both = [...samplePages(), pageOf(["Opening line", "Lead \u2014 Platform"])];
+		expect(measure({ layout, pages: both, pageMap: pageMapOf(780, 780), targetPages: 2 }).checks.emDash.lines).toEqual([
+			{ page: 2, text: "Lead \u2014 Platform" },
+		]);
+	});
+
 	it("reads the uncapped text, so a dash past a reader's line or character cap still counts", () => {
 		// The reader cut the line short (as the ATS line builder does past its caps); the uncapped text has the dash.
 		const long = `${"x".repeat(1_200)} Lead \u2014 Platform`;

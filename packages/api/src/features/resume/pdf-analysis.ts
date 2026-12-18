@@ -14,6 +14,8 @@ async function readPdf<T>(
 	data: Uint8Array,
 	signal: AbortSignal | undefined,
 	read: (document: PdfDocumentLike, signal: AbortSignal) => Promise<T>,
+	/** Refuse a page pdf.js would have to recover from an error in (its `stopAtErrors`); uploads keep recovery. */
+	strict = false,
 ): Promise<T> {
 	if (data.byteLength > MAX_PDF_BYTES || ![0x25, 0x50, 0x44, 0x46].every((byte, index) => data[index] === byte)) {
 		throw new ORPCError("BAD_REQUEST", { message: "Provide a PDF no larger than 25 MB." });
@@ -21,7 +23,7 @@ async function readPdf<T>(
 	const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
 	const copy = new Uint8Array(data.byteLength);
 	copy.set(data);
-	const task = getDocument({ data: copy, fontExtraProperties: true, useSystemFonts: false });
+	const task = getDocument({ data: copy, fontExtraProperties: true, useSystemFonts: false, stopAtErrors: strict });
 	const timeout = AbortSignal.timeout(READ_TIMEOUT_MS);
 	const aborted = signal ? AbortSignal.any([signal, timeout]) : timeout;
 	const cancel = () => {
@@ -58,19 +60,27 @@ export async function extractPdf(file: File, signal?: AbortSignal, operatorBudge
  * What a PDF says on each page: its text lines in reading order, every character it draws in drawing order, and the URLs
  * of its links. Reads with the same reader, caps and timeout as `extractPdf`, skipping the operator pass the ATS checks
  * need. The lines come through the ATS checker's line builder, which caps them (a line's length, the document's
- * characters); `text` is the reader's own text, uncapped. Pages past the page cap aren't read: `truncated` says so.
+ * characters); `text` is the reader's own text, uncapped. Pages past the page cap aren't read: `truncated` says so. It
+ * reads strictly: a page pdf.js could only read by recovering from an error refuses the PDF.
  */
 export async function readRenderedPages(pdf: Uint8Array, signal?: AbortSignal) {
-	const raw = await readPdf(pdf, signal, async (document, aborted) => {
-		const harvested = await harvestPdfDocument(document, {
-			file: { name: "resume.pdf", sizeBytes: pdf.byteLength, magicBytesOk: true },
-			signal: aborted,
-			operatorBudgetMs: 0,
-		});
-		// A page whose text or links couldn't be read would look empty, and an empty page passes the text checks.
-		if (harvested.textReadFailed || harvested.annotationReadFailed) throw new Error("A page could not be read.");
-		return harvested;
-	});
+	const raw = await readPdf(
+		pdf,
+		signal,
+		async (document, aborted) => {
+			const harvested = await harvestPdfDocument(document, {
+				file: { name: "resume.pdf", sizeBytes: pdf.byteLength, magicBytesOk: true },
+				signal: aborted,
+				operatorBudgetMs: 0,
+			});
+			// A page whose text or links couldn't be read would look empty, and an empty page passes the text checks.
+			if (harvested.textReadFailed || harvested.annotationReadFailed) throw new Error("A page could not be read.");
+			return harvested;
+			// Our own renders read strictly: where pdf.js would recover from an error in a page's content (and drop what
+			// follows it), the read fails instead.
+		},
+		true,
+	);
 	const document = buildExtractedDocument(raw);
 	return {
 		pageCount: raw.pageCount,
