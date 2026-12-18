@@ -408,6 +408,40 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect(calls).toHaveBeenCalledTimes(2);
 	});
 
+	it("runs a group's steps side by side, and a sibling that pauses keeps the finished ones", async () => {
+		const seen = recorder();
+		let arrived = 0;
+		const together = Promise.withResolvers<void>();
+		const sibling = (key: string) => ({
+			key,
+			group: "checks",
+			run: async (context: StepContext) => {
+				seen.track(key, context);
+				// Both siblings must be running at once for either to get past this.
+				if (seen.count(key) === 1) {
+					arrived += 1;
+					if (arrived === 2) together.resolve();
+					await together.promise;
+				}
+				return key === "ask" && !context.input ? needsInput("a contact name") : { output: key };
+			},
+		});
+		const pair = defineProcedure({ name: "pair", steps: [sibling("check"), sibling("ask")] });
+		const registry = { pair };
+		const { id } = await service.startRun({ userId: "alice", procedure: "pair" }, registry);
+		expect(await drive(id, registry)).toMatchObject({
+			status: "paused",
+			pauseReason: { kind: "needs-input", needs: "a contact name", step: "ask" },
+		});
+		expect((await stepsOf(id)).map((row) => [row.key, row.status])).toEqual([
+			["check", "done"],
+			["ask", "pending"],
+		]);
+		await service.resumeRun("alice", id, "Sam");
+		expect((await drive(id, registry)).status).toBe("completed");
+		expect([seen.count("check"), seen.count("ask")]).toEqual([1, 2]);
+	});
+
 	it("refuses a second active run for the same application", async () => {
 		const one = defineProcedure({ name: "one", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });
 		const registry = { one };
