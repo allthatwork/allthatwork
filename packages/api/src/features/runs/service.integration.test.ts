@@ -1,4 +1,4 @@
-import type { StepContext } from "./procedure";
+import type { StepContext, StepResult } from "./procedure";
 import type { ProcedureRegistry } from "./procedures";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -138,6 +138,30 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			await sleep(25);
 		}
 	}
+	/** Ends the run's lease now, as if its worker had stalled past it. */
+	const expire = (runId: string) =>
+		getDb()
+			.update(tables.careerRun)
+			.set({ leaseUntil: new Date(Date.now() - 1_000) })
+			.where(eq(tables.careerRun.id, runId));
+	/** Makes the database transaction numbered `nth` from now fail, as a crash or an outage there would. */
+	function breakTransaction(nth: number) {
+		const client = getDb();
+		const transaction = client.transaction.bind(client);
+		let count = 0;
+		return vi.spyOn(client, "transaction").mockImplementation(((...args: Parameters<typeof transaction>) => {
+			count += 1;
+			return count === nth ? Promise.reject(new Error("connection lost")) : transaction(...args);
+		}) as typeof transaction);
+	}
+	/** Puts a finished run back to do one step again, as a later change upstream of it would. */
+	async function redo(runId: string, key: string) {
+		await getDb()
+			.update(tables.careerRunStep)
+			.set({ status: "stale" })
+			.where(and(eq(tables.careerRunStep.runId, runId), eq(tables.careerRunStep.key, key)));
+		await getDb().update(tables.careerRun).set({ status: "queued" }).where(eq(tables.careerRun.id, runId));
+	}
 	const conflict = (message: RegExp) =>
 		expect.objectContaining({ code: "CONFLICT", message: expect.stringMatching(message) });
 
@@ -242,14 +266,6 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			draft = "first draft";
 			failing = new Set(["review-b"]);
 		});
-		/** Puts a completed run back to redo its draft, as a later change upstream of it would. */
-		async function redoDraft(runId: string) {
-			await getDb()
-				.update(tables.careerRunStep)
-				.set({ status: "stale" })
-				.where(and(eq(tables.careerRunStep.runId, runId), eq(tables.careerRunStep.key, "draft")));
-			await getDb().update(tables.careerRun).set({ status: "queued" }).where(eq(tables.careerRun.id, runId));
-		}
 
 		it("retries only the failed review against the same draft, and a changed draft makes the reviews stale", async () => {
 			const { id } = await service.startRun(
@@ -277,7 +293,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			for (const index of [0, 1, 3]) expect(retried[index]?.finishedAt).toEqual(saved[index]?.finishedAt);
 
 			draft = "second draft";
-			await redoDraft(id);
+			await redo(id, "draft");
 			await worker.workNextRun(registry);
 			expect((await stepsOf(id)).map((row) => row.status)).toEqual(["done", "stale", "stale", "stale"]);
 			expect((await drive(id, registry)).status).toBe("completed");
@@ -289,7 +305,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			failing.clear();
 			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, registry);
 			expect((await drive(id, registry)).status).toBe("completed");
-			await redoDraft(id);
+			await redo(id, "draft");
 			await worker.workNextRun(registry);
 			expect((await stepsOf(id)).map((row) => row.status)).toEqual(["done", "done", "done", "done"]);
 			expect((await drive(id, registry)).status).toBe("completed");
@@ -318,6 +334,84 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, twoOfThree);
 			expect((await drive(id, twoOfThree)).status).toBe("completed");
 			expect((await step(id, "review-b")).status).toBe("failed");
+		});
+	});
+
+	describe("a reader that failed, when its input changes", () => {
+		it("reopens a review that failed under two of three, with fresh tries for the new draft", async () => {
+			const seen = recorder();
+			let draft = "first";
+			let failing = true;
+			const review = (key: string) => ({
+				key,
+				reads: ["draft"],
+				group: "reviews",
+				run: async (context: StepContext) => {
+					seen.track(key, context);
+					if (key === "review-b" && failing) throw new Error("review-b provider error");
+					return { output: { key, of: context.inputs.draft } };
+				},
+			});
+			const registry = {
+				build: defineProcedure({
+					name: "build",
+					steps: [
+						{ key: "draft", run: async () => ({ output: draft }) },
+						review("review-a"),
+						review("review-b"),
+						review("review-c"),
+					],
+					groups: { reviews: { needed: 2 } },
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, registry);
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(await step(id, "review-b")).toMatchObject({ status: "failed", attempts: 3 });
+
+			draft = "second";
+			failing = false;
+			await redo(id, "draft");
+			await worker.workNextRun(registry);
+			expect((await stepsOf(id)).map((row) => [row.key, row.status, row.attempts, row.error])).toEqual([
+				["draft", "done", 0, null],
+				["review-a", "stale", 0, null],
+				["review-b", "stale", 0, null],
+				["review-c", "stale", 0, null],
+			]);
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(await step(id, "review-b")).toMatchObject({ status: "done", output: { key: "review-b", of: "second" } });
+		});
+
+		it("reopens a single failed step that reads it, with fresh tries", async () => {
+			let source = "first";
+			const reads = vi.fn();
+			const registry = {
+				chain: defineProcedure({
+					name: "chain",
+					steps: [
+						{ key: "source", run: async () => ({ output: source }) },
+						{
+							key: "reader",
+							reads: ["source"],
+							run: async (context) => {
+								reads(context.inputs.source);
+								if (context.inputs.source === "first") throw new Error("can't use the first source");
+								return { output: "read" };
+							},
+						},
+					],
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "chain" }, registry);
+			expect((await drive(id, registry)).status).toBe("failed");
+			expect(reads).toHaveBeenCalledTimes(3);
+
+			source = "second";
+			await redo(id, "source");
+			await worker.workNextRun(registry);
+			expect(await step(id, "reader")).toMatchObject({ status: "stale", attempts: 0, error: null });
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(reads).toHaveBeenLastCalledWith("second");
 		});
 	});
 
@@ -440,6 +534,206 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		await service.resumeRun("alice", id, "Sam");
 		expect((await drive(id, registry)).status).toBe("completed");
 		expect([seen.count("check"), seen.count("ask")]).toEqual([1, 2]);
+	});
+
+	describe("a worker whose lease ran out", () => {
+		const one = (run: (context: StepContext) => Promise<StepResult>) =>
+			defineProcedure({ name: "one", steps: [{ key: "only", run }] });
+
+		it.each([
+			["an output", async () => ({ output: "late" })],
+			["a needs-input pause", async () => needsInput("a name")],
+			["a provider-limit pause", async () => providerLimit(new Date(Date.now() + 60_000))],
+			["a throw", async () => Promise.reject(new Error("late failure"))],
+		] as const)("saves nothing when its step ends with %s after another worker took the run", async (_, end) => {
+			const taken: { run: Awaited<ReturnType<typeof worker.claimRun>> } = { run: null };
+			const registry = {
+				one: one(async () => {
+					await expire(id);
+					taken.run = await worker.claimRun();
+					return end();
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "one" }, registry);
+			await worker.workNextRun(registry);
+			expect(taken.run).toMatchObject({ id, status: "running" });
+			// The step stays as the old worker started it; the run is the new worker's, untouched.
+			expect(await step(id, "only")).toMatchObject({ status: "running", output: null, pauseReason: null, error: null });
+			expect(await runOf(id)).toMatchObject({ status: "running", lease: taken.run?.lease, pauseReason: null });
+		});
+
+		it("doesn't start a step once its lease has run out", async () => {
+			const calls = vi.fn();
+			const registry = {
+				one: one(async () => {
+					calls();
+					return { output: 1 };
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "one" }, registry);
+			const claimed = await worker.claimRun();
+			await expire(id);
+			if (!claimed) throw new Error("Not claimed");
+			await worker.workRun(claimed, registry);
+			expect(calls).not.toHaveBeenCalled();
+			expect(await step(id, "only")).toMatchObject({ status: "pending", attempts: 0 });
+		});
+
+		it("doesn't release the run once its lease has run out", async () => {
+			const registry = { one: one(async () => ({ output: 1 })) };
+			const { id } = await service.startRun({ userId: "alice", procedure: "one" }, registry);
+			const claimed = await worker.claimRun();
+			await expire(id);
+			if (!claimed) throw new Error("Not claimed");
+			// A missing procedure fails the run at release; the expired worker can't.
+			await worker.workRun(claimed, {});
+			expect(await runOf(id)).toMatchObject({ status: "running", error: null });
+		});
+
+		it("can't renew its lease after the owner's other run was claimed, so only one run of the account works", async () => {
+			let signal: AbortSignal | undefined;
+			const other = Promise.withResolvers<Awaited<ReturnType<typeof worker.claimRun>>>();
+			const registry = {
+				one: one(async (context) => {
+					signal = context.signal;
+					await expire(first.id);
+					// The owner's other run was waiting for its retry time; it's due now.
+					await getDb().update(tables.careerRun).set({ runAfter: null }).where(eq(tables.careerRun.id, second.id));
+					other.resolve(await worker.claimRun());
+					// Several heartbeats go by while the old worker's step is still working.
+					await sleep(800);
+					return { output: "late" };
+				}),
+			};
+			const second = await service.startRun({ userId: "alice", procedure: "one" }, registry);
+			await getDb()
+				.update(tables.careerRun)
+				.set({ runAfter: new Date(Date.now() + 60_000) })
+				.where(eq(tables.careerRun.id, second.id));
+			const first = await service.startRun({ userId: "alice", procedure: "one" }, registry);
+			const working = worker.workNextRun(registry);
+			expect((await other.promise)?.id).toBe(second.id);
+			await working;
+
+			expect(signal?.aborted).toBe(true);
+			const runs = await getDb().select().from(tables.careerRun);
+			const live = runs.filter((run) => run.status === "running" && (run.leaseUntil?.getTime() ?? 0) > Date.now());
+			expect(live.map((run) => run.id)).toEqual([second.id]);
+			expect(await step(first.id, "only")).toMatchObject({ status: "running", output: null });
+		});
+	});
+
+	describe("a pause, when the worker dies before releasing the run", () => {
+		it.each([
+			["needs input", () => needsInput("a name")],
+			["a provider limit", () => providerLimit(new Date(Date.now() + 3_000))],
+		] as const)("keeps a single step's pause for %s, and never runs it early", async (kind, pause) => {
+			const calls = vi.fn();
+			const registry = {
+				one: defineProcedure({
+					name: "one",
+					steps: [
+						{
+							key: "only",
+							run: async (context) => {
+								calls();
+								return calls.mock.calls.length === 1 ? pause() : { output: context.input ?? "after the limit" };
+							},
+						},
+					],
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "one" }, registry);
+			// Transactions: the claim, the step's start, its pause, then the release, which fails.
+			const broken = breakTransaction(4);
+			try {
+				await expect(worker.workNextRun(registry)).rejects.toThrow("connection lost");
+			} finally {
+				broken.mockRestore();
+			}
+			const saved = await step(id, "only");
+			expect(saved).toMatchObject({ status: "pending", attempts: 0 });
+			expect(saved.pauseReason?.kind).toBe(kind === "needs input" ? "needs-input" : "provider-limit");
+			expect((await runOf(id)).status).toBe("running");
+
+			// The next worker takes the run when the lease runs out and pauses it again without running the step.
+			await expire(id);
+			expect(await worker.workNextRun(registry)).toBe(true);
+			const paused = await runOf(id);
+			expect(paused).toMatchObject({ status: "paused", pauseReason: saved.pauseReason, lease: null });
+			expect(calls).toHaveBeenCalledOnce();
+			expect(await worker.workNextRun(registry)).toBe(false);
+
+			const limit = saved.pauseReason?.kind === "provider-limit" ? new Date(saved.pauseReason.until) : null;
+			if (limit) {
+				expect(paused.runAfter).toEqual(limit);
+				await until(async () => Date.now() > limit.getTime());
+				// Its time has passed: a worker takes it by itself.
+				expect(await worker.workNextRun(registry)).toBe(true);
+			} else await service.resumeRun("alice", id, "Sam");
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(calls).toHaveBeenCalledTimes(2);
+			expect((await step(id, "only")).output).toBe(kind === "needs input" ? "Sam" : "after the limit");
+		});
+
+		it("keeps each paused sibling's own reason and deadline across recovery", async () => {
+			const seen = recorder();
+			const until1 = new Date(Date.now() + 4_000);
+			const sibling = (key: string, first: () => StepResult) => ({
+				key,
+				group: "g",
+				run: async (context: StepContext) => {
+					seen.track(key, context);
+					return seen.count(key) === 1 ? first() : { output: context.input ?? key };
+				},
+			});
+			const registry = {
+				trio: defineProcedure({
+					name: "trio",
+					steps: [
+						sibling("done", () => ({ output: "done" })),
+						sibling("ask", () => needsInput("a name")),
+						sibling("limit", () => providerLimit(until1)),
+					],
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "trio" }, registry);
+			// The claim, three starts, three saves, then the release, which fails.
+			const broken = breakTransaction(8);
+			try {
+				await expect(worker.workNextRun(registry)).rejects.toThrow("connection lost");
+			} finally {
+				broken.mockRestore();
+			}
+			await expire(id);
+			await worker.workNextRun(registry);
+			expect(await runOf(id)).toMatchObject({
+				status: "paused",
+				pauseReason: { kind: "needs-input", needs: "a name", step: "ask" },
+				runAfter: null,
+			});
+			expect((await stepsOf(id)).map((row) => [row.key, row.status, row.pauseReason])).toEqual([
+				["done", "done", null],
+				["ask", "pending", { kind: "needs-input", needs: "a name", step: "ask" }],
+				["limit", "pending", { kind: "provider-limit", until: until1.toISOString(), step: "limit" }],
+			]);
+
+			// Input given: the asking step runs; the limited one still waits for its time, so the run pauses on it.
+			await service.resumeRun("alice", id, "Sam");
+			await worker.workNextRun(registry);
+			expect(await runOf(id)).toMatchObject({
+				status: "paused",
+				pauseReason: { kind: "provider-limit", step: "limit" },
+				runAfter: until1,
+			});
+			expect((await step(id, "ask")).output).toBe("Sam");
+			expect(await worker.workNextRun(registry)).toBe(false);
+
+			await until(async () => Date.now() > until1.getTime());
+			expect(await worker.workNextRun(registry)).toBe(true);
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(["done", "ask", "limit"].map(seen.count)).toEqual([1, 2, 2]);
+		});
 	});
 
 	it("refuses a second active run for the same application", async () => {

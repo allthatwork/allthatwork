@@ -21,6 +21,7 @@ CREATE TABLE "career_run_step" (
 	"position" integer NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
 	"attempts" integer DEFAULT 0 NOT NULL,
+	"pause_reason" jsonb,
 	"input" jsonb,
 	"output" jsonb,
 	"model" text,

@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "d82684eb-a7de-4a3e-9ea5-399f5c51a9ea",
+  "id": "c776f291-6e2d-4e89-873f-4605c2c8a547",
   "prevIds": [
     "ac0b741b-5687-4d8c-8e14-ff9b5d41ee87"
   ],
@@ -4155,6 +4155,19 @@
       "generated": null,
       "identity": null,
       "name": "attempts",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "career_run_step"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "pause_reason",
       "entityType": "columns",
       "schema": "public",
       "table": "career_run_step"

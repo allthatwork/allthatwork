@@ -1,8 +1,7 @@
 import type { ProcedureRegistry } from "./procedures";
 import type { DbOrTx } from "@reactive-resume/db/client";
-import type { RunPause } from "@reactive-resume/schema/runs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
@@ -15,13 +14,13 @@ import {
 	RUN_STEP_ATTEMPTS,
 	RUN_WORKER_IDLE_MS,
 } from "./limits";
-import { isPause, nextWork, staleAfter, toJson, toRunPause } from "./procedure";
+import { isPause, nextWork, runPauseOf, staleAfter, toJson, toRunPause, waitingPause } from "./procedure";
 import { procedures } from "./procedures";
 import { stepsOf } from "./service";
 
 type Run = typeof tables.careerRun.$inferSelect;
 type Step = typeof tables.careerRunStep.$inferSelect;
-type Outcome = "done" | "threw" | "failed" | "interrupted" | "lost" | { pause: RunPause };
+type Outcome = "done" | "paused" | "threw" | "failed" | "interrupted" | "lost";
 
 /**
  * Claims the oldest waiting run whose owner has no other run working, the way `career/jobs.ts` claims a job: waiting
@@ -100,20 +99,22 @@ export function claimRun() {
 	});
 }
 
-/** Runs `write` only while this worker still holds the run; once it's canceled or taken over, nothing is saved. */
+/**
+ * This worker still holds the run: its lease, still running, and not expired. Once the lease has run out, another
+ * worker may already work the run or the owner's other run, so the old worker neither renews nor saves anything.
+ */
+const heldBy = (run: Run) =>
+	and(
+		eq(tables.careerRun.id, run.id),
+		eq(tables.careerRun.lease, run.lease ?? ""),
+		eq(tables.careerRun.status, "running"),
+		gt(tables.careerRun.leaseUntil, new Date()),
+	);
+
+/** Runs `write` only while this worker still holds the run; once it's canceled, taken over or expired, nothing is saved. */
 function whileHeld<T>(run: Run, write: (tx: DbOrTx) => Promise<T>) {
 	return db.transaction(async (tx) => {
-		const [held] = await tx
-			.select({ id: tables.careerRun.id })
-			.from(tables.careerRun)
-			.where(
-				and(
-					eq(tables.careerRun.id, run.id),
-					eq(tables.careerRun.lease, run.lease ?? ""),
-					eq(tables.careerRun.status, "running"),
-				),
-			)
-			.for("update");
+		const [held] = await tx.select({ id: tables.careerRun.id }).from(tables.careerRun).where(heldBy(run)).for("update");
 		return held ? { value: await write(tx) } : null;
 	});
 }
@@ -147,7 +148,10 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 		return release(run, { status: "failed", error: "The procedure changed since this run started." });
 
 	const next = nextWork(procedure, steps);
-	if (next.kind !== "work") return settle(run, procedure, []);
+	// Steps still paused wait; if nothing else is left to work, the run is paused again without running anything.
+	const now = new Date();
+	const runnable = next.kind === "work" ? next.keys.filter((key) => !waitingPause(byKeyOf(steps, key), now)) : [];
+	if (!runnable.length) return settle(run, procedure, []);
 
 	const lost = new AbortController();
 	const signal = stop ? AbortSignal.any([lost.signal, stop]) : lost.signal;
@@ -155,13 +159,7 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 		void db
 			.update(tables.careerRun)
 			.set({ leaseUntil: new Date(Date.now() + RUN_LEASE_MS) })
-			.where(
-				and(
-					eq(tables.careerRun.id, run.id),
-					eq(tables.careerRun.lease, run.lease ?? ""),
-					eq(tables.careerRun.status, "running"),
-				),
-			)
+			.where(heldBy(run))
 			.returning({ id: tables.careerRun.id })
 			.then((held) => {
 				if (!held.length) lost.abort();
@@ -176,7 +174,7 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 	let settled: PromiseSettledResult<Outcome>[];
 	try {
 		settled = await Promise.allSettled(
-			next.keys.map((key) => workStep(run, procedure, byKey, key, { signal, lost: lost.signal, stop })),
+			runnable.map((key) => workStep(run, procedure, byKey, key, { signal, lost: lost.signal, stop })),
 		);
 	} finally {
 		clearInterval(heartbeat);
@@ -209,7 +207,14 @@ async function workStep(
 			.set(
 				exhausted
 					? { status: "failed", error: "The worker stopped while running this step.", finishedAt: new Date() }
-					: { status: "running", attempts: step.attempts + 1, error: null, startedAt: new Date(), finishedAt: null },
+					: {
+							status: "running",
+							attempts: step.attempts + 1,
+							error: null,
+							pauseReason: null,
+							startedAt: new Date(),
+							finishedAt: null,
+						},
 			)
 			.where(eq(tables.careerRunStep.id, step.id)),
 	);
@@ -226,14 +231,15 @@ async function workStep(
 		});
 		if (lost.aborted) return "lost";
 		if (isPause(result)) {
-			// A pause isn't a failed try.
+			// Saved with the step, so the pause holds even if this worker dies before it releases the run. A pause isn't a
+			// failed try.
 			const saved = await whileHeld(run, (tx) =>
 				tx
 					.update(tables.careerRunStep)
-					.set({ status: "pending", attempts: step.attempts })
+					.set({ status: "pending", attempts: step.attempts, pauseReason: toRunPause(result.pause, key) })
 					.where(eq(tables.careerRunStep.id, step.id)),
 			);
-			return saved ? { pause: toRunPause(result.pause, key) } : "lost";
+			return saved ? "paused" : "lost";
 		}
 		const output = toJson(result.output);
 		const saved = await whileHeld(run, async (tx) => {
@@ -254,7 +260,8 @@ async function workStep(
 			if (stale.length)
 				await tx
 					.update(tables.careerRunStep)
-					.set({ status: "stale" })
+					// A new input: a reader that had failed gets its tries back.
+					.set({ status: "stale", attempts: 0, error: null })
 					.where(and(eq(tables.careerRunStep.runId, run.id), inArray(tables.careerRunStep.key, stale)));
 		});
 		return saved ? "done" : "lost";
@@ -282,24 +289,36 @@ async function workStep(
 	}
 }
 
-/** Releases the run after its steps were worked: paused, queued for what's next, completed or failed. */
+/**
+ * Releases the run from what its steps say, read again from the database: queued while a step is left to work,
+ * paused once every step left is waiting on a pause, completed or failed.
+ */
 async function settle(run: Run, procedure: NonNullable<ProcedureRegistry[string]>, outcomes: readonly Outcome[]) {
-	const pause = outcomes.find((outcome) => typeof outcome === "object");
-	if (pause)
-		return release(run, {
-			status: "paused",
-			pauseReason: pause.pause,
-			runAfter: pause.pause.kind === "provider-limit" ? new Date(pause.pause.until) : null,
-		});
 	const steps = await stepsOf(db, run.id);
 	const next = nextWork(procedure, steps);
-	if (next.kind === "complete") return release(run, { status: "completed", error: null });
+	if (next.kind === "complete") return release(run, { status: "completed", error: null, pauseReason: null });
 	if (next.kind === "failed") {
 		const failed = steps.find((step) => next.keys.includes(step.key) && step.error);
-		return release(run, { status: "failed", error: failed?.error ?? "A step failed." });
+		return release(run, { status: "failed", error: failed?.error ?? "A step failed.", pauseReason: null });
 	}
+	const now = new Date();
+	const open = next.keys.map((key) => byKeyOf(steps, key));
+	const pause = open.every((step) => waitingPause(step, now))
+		? runPauseOf(open.flatMap((step) => waitingPause(step, now) ?? []))
+		: null;
+	if (pause) return release(run, { status: "paused", ...pause });
 	const threw = outcomes.includes("threw");
-	return release(run, { status: "queued", runAfter: threw ? new Date(Date.now() + RUN_RETRY_DELAY_MS) : null });
+	return release(run, {
+		status: "queued",
+		pauseReason: null,
+		runAfter: threw ? new Date(Date.now() + RUN_RETRY_DELAY_MS) : null,
+	});
+}
+
+function byKeyOf(steps: readonly Step[], key: string) {
+	const step = steps.find((row) => row.key === key);
+	if (!step) throw new Error(`The run has no step ${key}.`);
+	return step;
 }
 
 /** Claims and works one run. False when there was nothing to claim. */

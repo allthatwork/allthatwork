@@ -230,6 +230,7 @@ export const careerRun = pg.pgTable(
 		applicationId: applicationId(),
 		procedure: pg.text("procedure").notNull(),
 		status: pg.text("status").$type<RunStatus>().notNull().default("queued"),
+		/** The pause shown for the run: a step waiting for input first, else the provider limit that ends soonest. */
 		pauseReason: pg.jsonb("pause_reason").$type<RunPause>(),
 		error: pg.text("error"),
 		/** How many times a worker has taken this run. */
@@ -266,6 +267,11 @@ export const careerRunStep = pg.pgTable(
 		status: pg.text("status").$type<RunStepStatus>().notNull().default("pending"),
 		/** Tries of this step since it last finished or was retried; a worker that dies mid-step counts too. */
 		attempts: pg.integer("attempts").notNull().default(0),
+		/**
+		 * Why this step paused, saved with the step so a worker that dies before releasing the run can't lose it. Cleared
+		 * when the user resumes it, or when its provider limit has passed and it starts again.
+		 */
+		pauseReason: pg.jsonb("pause_reason").$type<RunPause>(),
 		/** What the user gave when resuming a "needs input" pause at this step. */
 		input: pg.jsonb("input"),
 		output: pg.jsonb("output"),

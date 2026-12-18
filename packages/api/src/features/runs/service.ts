@@ -5,8 +5,8 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
-import { activeApplications } from "../applications/access";
 import { isUniqueViolation } from "../../db-errors";
+import { activeApplications } from "../applications/access";
 import { lockUser } from "../documents/ownership";
 import { nextWork, toJson } from "./procedure";
 import { procedures } from "./procedures";
@@ -106,8 +106,8 @@ export const runsService = {
 	},
 
 	/**
-	 * Continues a paused run at the step that paused it. The input, when there is one, is given to that step. A
-	 * provider-limit pause goes on by itself once its time has passed; resuming it early tries again now.
+	 * Continues a paused run at the step it shows as paused. The input, when there is one, is given to that step. A
+	 * provider-limit pause goes on by itself once its time has passed; resuming it early tries that step again now.
 	 */
 	resumeRun: (userId: string, runId: string, input?: unknown) =>
 		db.transaction(async (tx) => {
@@ -115,11 +115,11 @@ export const runsService = {
 			const run = await ownedRun(tx, userId, runId);
 			if (run.status !== "paused" || !run.pauseReason)
 				throw new ORPCError("CONFLICT", { message: "Only a paused run can be resumed." });
-			if (input !== undefined)
-				await tx
-					.update(tables.careerRunStep)
-					.set({ input: toJson(input) })
-					.where(and(eq(tables.careerRunStep.runId, run.id), eq(tables.careerRunStep.key, run.pauseReason.step)));
+			// Only the step the run shows as paused goes on; a sibling still waiting on its own pause pauses the run again.
+			await tx
+				.update(tables.careerRunStep)
+				.set(input === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(input) })
+				.where(and(eq(tables.careerRunStep.runId, run.id), eq(tables.careerRunStep.key, run.pauseReason.step)));
 			await tx
 				.update(tables.careerRun)
 				.set({ status: "queued", pauseReason: null, runAfter: null })

@@ -1,7 +1,7 @@
 import type { Procedure } from "./procedure";
 import type { RunStepStatus } from "@reactive-resume/schema/runs";
 import { describe, expect, it } from "vite-plus/test";
-import { defineProcedure, nextWork, sameOutput, staleAfter } from "./procedure";
+import { defineProcedure, nextWork, runPauseOf, sameOutput, staleAfter, waitingPause } from "./procedure";
 
 const work = async () => ({ output: null });
 const build = (groups?: Procedure["groups"]): Procedure =>
@@ -77,6 +77,52 @@ describe("staleAfter", () => {
 		});
 		expect(staleAfter(build(), steps, "review-a", "ok", "changed")).toEqual(["finish"]);
 		expect(staleAfter(build(), steps, "draft", "old", "new")).toEqual(["review-b", "review-c"]);
+	});
+});
+
+describe("staleAfter, by the reader's status", () => {
+	it("reopens a failed reader, in a group or on its own, when its input changes", () => {
+		const group = states({ draft: "running", "review-a": "done", "review-b": "failed", "review-c": "done" });
+		expect(staleAfter(build(), group, "draft", "old", "new")).toEqual(["review-a", "review-b", "review-c"]);
+		const single = states({
+			draft: "done",
+			"review-a": "done",
+			"review-b": "done",
+			"review-c": "done",
+			finish: "failed",
+		});
+		expect(staleAfter(build(), single, "review-a", "old", "new")).toEqual(["finish"]);
+	});
+
+	it("leaves readers that haven't finished alone: they read the new output when they start", () => {
+		const open = states({ draft: "running", "review-a": "pending", "review-b": "running", "review-c": "stale" });
+		expect(staleAfter(build(), open, "draft", "old", "new")).toEqual([]);
+	});
+
+	it("never reopens a failed reader when the output didn't change", () => {
+		const group = states({ draft: "running", "review-a": "done", "review-b": "failed", "review-c": "done" });
+		expect(staleAfter(build(), group, "draft", { a: 1 }, { a: 1 })).toEqual([]);
+	});
+});
+
+describe("pauses", () => {
+	const now = new Date("2026-12-17T12:00:00.000Z");
+	const input = { kind: "needs-input" as const, needs: "a name", step: "ask" };
+	const later = { kind: "provider-limit" as const, until: "2026-12-17T13:00:00.000Z", step: "late" };
+	const sooner = { kind: "provider-limit" as const, until: "2026-12-17T12:30:00.000Z", step: "soon" };
+	const passed = { kind: "provider-limit" as const, until: "2026-12-17T11:00:00.000Z", step: "past" };
+
+	it("holds a needs-input pause until it's cleared, and a provider limit until its time", () => {
+		expect(waitingPause({ pauseReason: input }, now)).toEqual(input);
+		expect(waitingPause({ pauseReason: later }, now)).toEqual(later);
+		expect(waitingPause({ pauseReason: passed }, now)).toBeNull();
+		expect(waitingPause({ pauseReason: null }, now)).toBeNull();
+	});
+
+	it("shows the run as waiting for input first, else on the limit that ends soonest", () => {
+		expect(runPauseOf([later, input, sooner])).toEqual({ pauseReason: input, runAfter: null });
+		expect(runPauseOf([later, sooner])).toEqual({ pauseReason: sooner, runAfter: new Date(sooner.until) });
+		expect(runPauseOf([])).toBeNull();
 	});
 });
 

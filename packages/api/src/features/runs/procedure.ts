@@ -122,8 +122,10 @@ export const sameOutput = (a: unknown, b: unknown) =>
 	JSON.stringify(canonical(toJson(a))) === JSON.stringify(canonical(toJson(b)));
 
 /**
- * The steps to mark stale when `key` is done again: those that read it and are done, but only when its new output
- * differs from the saved one. Steps further down go stale only if their own output changes when they run again.
+ * The steps to mark stale when `key` is done again with an output that differs from the saved one: every reader that
+ * already finished, done or failed. A failed reader gets a fresh set of tries for the new input. Readers still
+ * pending, running or stale read the new output when they start, so they need nothing. Steps further down go stale
+ * only if their own output changes when they run again.
  */
 export function staleAfter(
 	procedure: Procedure,
@@ -133,6 +135,29 @@ export function staleAfter(
 	output: unknown,
 ): string[] {
 	if (sameOutput(saved, output)) return [];
-	const done = new Set(steps.filter((step) => step.status === "done").map((step) => step.key));
-	return procedure.steps.filter((step) => step.reads?.includes(key) && done.has(step.key)).map((step) => step.key);
+	const finished = new Set(
+		steps.filter((step) => step.status === "done" || step.status === "failed").map((step) => step.key),
+	);
+	return procedure.steps.filter((step) => step.reads?.includes(key) && finished.has(step.key)).map((step) => step.key);
+}
+
+/** The step's pause while it still holds: a "needs input" pause until it's resumed, a provider limit until its time. */
+export const waitingPause = (step: { pauseReason: RunPause | null }, now: Date): RunPause | null =>
+	step.pauseReason && (step.pauseReason.kind === "needs-input" || new Date(step.pauseReason.until) > now)
+		? step.pauseReason
+		: null;
+
+/**
+ * The run's pause from its waiting steps (in procedure order): the first that needs input, since only the user can
+ * end it, else the provider limit that ends soonest. `runAfter` is when a worker may take the run again by itself.
+ */
+export function runPauseOf(pauses: readonly RunPause[]): { pauseReason: RunPause; runAfter: Date | null } | null {
+	const input = pauses.find((pause) => pause.kind === "needs-input");
+	if (input) return { pauseReason: input, runAfter: null };
+	const limits = pauses.filter((pause) => pause.kind === "provider-limit");
+	const soonest = limits.reduce<(typeof limits)[number] | undefined>(
+		(best, pause) => (!best || pause.until < best.until ? pause : best),
+		undefined,
+	);
+	return soonest ? { pauseReason: soonest, runAfter: new Date(soonest.until) } : null;
 }
