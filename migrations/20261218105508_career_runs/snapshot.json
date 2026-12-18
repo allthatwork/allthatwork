@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "c776f291-6e2d-4e89-873f-4605c2c8a547",
+  "id": "9b1524d3-0136-4d00-97b8-80730657bb34",
   "prevIds": [
-    "ac0b741b-5687-4d8c-8e14-ff9b5d41ee87"
+    "876982dc-d096-4c94-b07e-3ade8165f38b"
   ],
   "ddl": [
     {
@@ -3856,6 +3856,19 @@
       "generated": null,
       "identity": null,
       "name": "ai_limits",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "career_profile"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "resume_rules",
       "entityType": "columns",
       "schema": "public",
       "table": "career_profile"
