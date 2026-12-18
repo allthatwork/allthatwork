@@ -107,9 +107,7 @@ describe("Dorel picks", () => {
 		expect(section.textContent).toContain(
 			"When a fallback writes, its own review is left out of that run and the others still review.",
 		);
-		expect(section.textContent).toContain(
-			"The review round counts once two of the three reviewers have answered, so one model at its limit never blocks a build.",
-		);
+		expect(section.textContent).toContain("The review round counts once two of the three reviewers have answered.");
 		expect(screen.getByRole("radio", { name: "Dorel picks" })).toBeChecked();
 	});
 

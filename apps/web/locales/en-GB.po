@@ -23603,10 +23603,6 @@ msgid "The review didn't finish."
 msgstr "The review didn't finish."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "The review round counts once {answered} of the {total} reviewers have answered, so one model at its limit never blocks a build."
-msgstr "The review round counts once {answered} of the {total} reviewers have answered, so one model at its limit never blocks a build."
-
-#: src/features/settings/ai/resume-builds.tsx
 msgid "The review round counts once {answered} of the {total} reviewers have answered."
 msgstr "The review round counts once {answered} of the {total} reviewers have answered."
 

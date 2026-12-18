@@ -14,7 +14,6 @@ import { useId } from "react";
 import {
 	AUTO_REVIEWERS_MAX,
 	buildLineup,
-	modelKey,
 	reviewerLetter,
 	runReviewers,
 	savedGone,
@@ -194,7 +193,7 @@ const ownLook = () =>
 	t`A second look by the same model, not an independent review. It carries this label on every build.`;
 
 /** When a review round counts, from the lineup's quorum. */
-function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum" | "fallbacks" | "writer">) {
+function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum">) {
 	const reviewers = lineup.reviewers.length;
 	if (lineup.quorum === reviewers)
 		return reviewers === 1
@@ -202,14 +201,8 @@ function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum" | "fallbacks
 			: t`With two reviewers, both must answer before the review round counts.`;
 	const answered = countWord(lineup.quorum);
 	const total = countWord(reviewers);
-	// The promise holds only when each reviewer is on its own model: one model at its limit then costs one answer.
-	const ownModels =
-		lineup.reviewers.every((reviewer) => reviewer.sameModelAs?.role !== "reviewer") &&
-		// With no fallback on another model, the writer's model at its limit pauses the build.
-		lineup.fallbacks.some((fallback) => modelKey(fallback) !== modelKey(lineup.writer));
-	return ownModels
-		? t`The review round counts once ${answered} of the ${total} reviewers have answered, so one model at its limit never blocks a build.`
-		: t`The review round counts once ${answered} of the ${total} reviewers have answered.`;
+	// How many must answer, and nothing about what a provider's limit can or can't block.
+	return t`The review round counts once ${answered} of the ${total} reviewers have answered.`;
 }
 
 /** "two", "three": the mockup's words for small counts, digits past ten. */
