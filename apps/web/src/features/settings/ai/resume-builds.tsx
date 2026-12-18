@@ -104,7 +104,7 @@ function Builds({ connections, choice, lineup, set, auto }: BuildsProps) {
 	return (
 		<>
 			<SettingsRow
-				className="items-start max-sm:flex-wrap max-sm:[&>span:first-child]:basis-full max-sm:[&>span:last-child]:w-full"
+				className="items-start border-b-0 max-sm:flex-wrap max-sm:[&>span:first-child]:basis-full max-sm:[&>span:last-child]:w-full max-sm:[&>span:last-child>span]:w-full"
 				title={<span id={titleId}>{t`Writer and reviewers`}</span>}
 				description={descriptions[view]}
 			>
@@ -235,6 +235,15 @@ function FallbackLine({ lineup }: LineupProps) {
 	);
 	// Who reviews when the first fallback writes comes from the run's own rule.
 	const run = lineup.fallbackSkipsOwnReview ? runReviewers(lineup, first) : null;
+	if (run?.waitsForWriter && !rest.length)
+		return (
+			<p className={quiet}>
+				<Trans>
+					If {writer} is at its limit, {next} writes instead and does not review its own draft. {writer} reviews it once
+					it is back.
+				</Trans>
+			</p>
+		);
 	const after = !run ? null : run.waitsForWriter ? (
 		<Trans>A fallback doesn't review its own draft, so {writer} reviews it once it is back.</Trans>
 	) : lineup.reviewers.length > 2 ? (
@@ -476,6 +485,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 							<IconButton
 								icon="arrow-up"
 								size="icon-sm"
+								className="max-sm:size-9"
 								label={t`Move ${label} up`}
 								disabled={i === 0}
 								onClick={() => move(i, i - 1)}
@@ -483,6 +493,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 							<IconButton
 								icon="arrow-down"
 								size="icon-sm"
+								className="max-sm:size-9"
 								label={t`Move ${label} down`}
 								disabled={i === fallbacks.length - 1}
 								onClick={() => move(i, i + 1)}
@@ -490,6 +501,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 							<IconButton
 								icon="x"
 								size="icon-sm"
+								className="max-sm:size-9"
 								label={t`Remove ${label} from the fallback order`}
 								onClick={() => setFallbacks(fallbacks.filter((_, k) => k !== i))}
 							/>
@@ -574,6 +586,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						<IconButton
 							icon="x"
 							size="icon-sm"
+							className="max-sm:size-9"
 							label={t`Remove reviewer ${letter}`}
 							disabled={saved.length === 1}
 							onClick={() => setReviewers(saved.filter((_, k) => k !== i))}

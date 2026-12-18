@@ -11622,6 +11622,10 @@ msgid "Identical copies are skipped. Edit the imported text to keep a distinct f
 msgstr "Identical copies are skipped. Edit the imported text to keep a distinct fact."
 
 #: src/features/settings/ai/resume-builds.tsx
+msgid "If {writer} is at its limit, {next} writes instead and does not review its own draft. {writer} reviews it once it is back."
+msgstr "If {writer} is at its limit, {next} writes instead and does not review its own draft. {writer} reviews it once it is back."
+
+#: src/features/settings/ai/resume-builds.tsx
 msgid "If {writer} is at its limit, {next} writes instead, then {then}."
 msgstr "If {writer} is at its limit, {next} writes instead, then {then}."
 

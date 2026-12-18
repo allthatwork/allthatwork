@@ -128,7 +128,7 @@ describe("Dorel picks", () => {
 		);
 		expect(status().textContent).toContain("One review.");
 		expect(section.textContent).toContain(
-			"A fallback doesn't review its own draft, so Anthropic Claude reviews it once it is back.",
+			"If Anthropic Claude is at its limit, Ollama writes instead and does not review its own draft. Anthropic Claude reviews it once it is back.",
 		);
 		expect(section.textContent).toContain("With one reviewer, it must answer before the review round counts.");
 	});
