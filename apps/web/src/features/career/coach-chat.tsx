@@ -34,6 +34,7 @@ import {
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { TraceIcon, TraceLine, TraceTitle } from "@reactive-resume/ui/components/trace";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { Composer, contentClass, copyToClipboard, usedFor, usedSchema } from "./coach-thread";
 import { StoryEditor } from "./knowledge/stories";
@@ -1097,7 +1098,7 @@ function AddToResume({ text, applicationId, company, iconOnly }: AddToResumeProp
 				{others.length > 0 && (
 					<DropdownMenuGroup>
 						<DropdownMenuLabel>
-							<Trans>Open in the resume's assistant</Trans>
+							<Trans>Open a resume with {ASSISTANT_NAME}</Trans>
 						</DropdownMenuLabel>
 						{others.map(item)}
 					</DropdownMenuGroup>

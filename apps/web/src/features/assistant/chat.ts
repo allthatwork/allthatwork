@@ -4,6 +4,7 @@ import type { FileUIPart, UIMessage } from "ai";
 import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
 import { transcriptOf as sharedTranscriptOf } from "@reactive-resume/ai/tools/transcript";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 /** What a message shares with the model; each context chip turns one off. The career coach uses the last four. */
 export type MessageContext = {
@@ -24,7 +25,7 @@ export const attachmentErrorMessages = () => ({
 	AGENT_ATTACHMENT_LIMIT: t`Attach up to 10 files per message.`,
 	AGENT_ATTACHMENT_TOO_LARGE: t`Files can be up to 25 MB.`,
 	AGENT_THREAD_ATTACHMENTS_FULL: t`A conversation's files can total up to 100 MB. Start a new conversation.`,
-	AGENT_ACCOUNT_ATTACHMENTS_FULL: t`Your assistant files can total up to 1 GB. Delete conversations you no longer need.`,
+	AGENT_ACCOUNT_ATTACHMENTS_FULL: t`Files you gave ${ASSISTANT_NAME} can total up to 1 GB. Delete conversations you no longer need.`,
 });
 
 export const attachmentPart = (attachment: ChatAttachment): FileUIPart => ({

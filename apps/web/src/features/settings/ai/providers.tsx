@@ -35,6 +35,7 @@ import { Label } from "@reactive-resume/ui/components/label";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { Switch } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { SettingsSection } from "../section";
 import { describeTest, keyEnding, providerDefaults, providerLabel, providerOptions } from "./catalog";
@@ -110,7 +111,7 @@ export function ProvidersSection() {
 					connected ? null : (
 						<p className="pb-1.5 text-[13px]/[18px] text-ink-3">
 							<Trans>
-								Used for writing help, tailoring and the coach. Keys stay encrypted; your provider may charge for
+								Used for writing help, tailoring and {ASSISTANT_NAME}. Keys stay encrypted; your provider may charge for
 								requests.
 							</Trans>
 						</p>

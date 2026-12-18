@@ -16,6 +16,7 @@ import { wordDiff } from "@reactive-resume/resume/word-diff";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { ProposalPageFit } from "./page-fit";
 import { ENTER_CLASS, POP_CLASS } from "@/libs/motion";
@@ -626,8 +627,8 @@ function ProposalReview({ proposal, factText }: ProposalReviewProps) {
 					<summary className="cursor-pointer">
 						<Plural
 							value={evidence.length}
-							one="The assistant cites # source · check it says this"
-							other="The assistant cites # sources · check they say this"
+							one={`${ASSISTANT_NAME} cites # source · check it says this`}
+							other={`${ASSISTANT_NAME} cites # sources · check they say this`}
 						/>
 					</summary>
 					<Evidence evidence={evidence} factText={factText} />
@@ -643,8 +644,8 @@ function ProposalReview({ proposal, factText }: ProposalReviewProps) {
 				<p>
 					<Plural
 						value={unresolved}
-						one="# citation didn't match anything the assistant could read."
-						other="# citations didn't match anything the assistant could read."
+						one={`# citation didn't match anything ${ASSISTANT_NAME} could read.`}
+						other={`# citations didn't match anything ${ASSISTANT_NAME} could read.`}
 					/>
 				</p>
 			)}
@@ -699,8 +700,8 @@ export function Coverage({ requirements, factText }: CoverageProps) {
 			<summary className="cursor-pointer">
 				<Plural
 					value={requirements.length}
-					one="The assistant's reading of # posting requirement"
-					other="The assistant's reading of # posting requirements"
+					one={`${ASSISTANT_NAME}'s reading of # posting requirement`}
+					other={`${ASSISTANT_NAME}'s reading of # posting requirements`}
 				/>{" "}
 				{gaps > 0 && <Plural value={gaps} one="· # gap" other="· # gaps" />}
 			</summary>
@@ -732,8 +733,8 @@ export function Coverage({ requirements, factText }: CoverageProps) {
 						{(item.unresolved ?? 0) > 0 && (
 							<Plural
 								value={item.unresolved ?? 0}
-								one="# citation didn't match anything the assistant could read."
-								other="# citations didn't match anything the assistant could read."
+								one={`# citation didn't match anything ${ASSISTANT_NAME} could read.`}
+								other={`# citations didn't match anything ${ASSISTANT_NAME} could read.`}
 							/>
 						)}
 					</li>

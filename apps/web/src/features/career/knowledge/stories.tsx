@@ -25,6 +25,7 @@ import { Input } from "@reactive-resume/ui/components/input";
 import { Label } from "@reactive-resume/ui/components/label";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { reachesAi } from "@reactive-resume/utils/knowledge";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerCrumb } from "../career-crumb";
@@ -706,7 +707,7 @@ export function StoryEditor({ story, facts, onSaved, onCancel, onDelete, proposa
 				<legend className="mb-1.5 flex w-full items-center justify-between gap-2 text-[13px]/[18px] font-medium text-ink-2">
 					<Trans>Backed by</Trans>
 					<span className="text-xs/4 font-normal text-ink-3">
-						<Trans>A story needs one fact before the coach or practice can use it</Trans>
+						<Trans>A story needs one fact before {ASSISTANT_NAME} or practice can use it</Trans>
 					</span>
 				</legend>
 				{listed.map((fact) => {
@@ -754,7 +755,7 @@ export function StoryEditor({ story, facts, onSaved, onCancel, onDelete, proposa
 				{!draft.factIds.some((id) => usable.has(id)) && (
 					<p role="status" className="flex items-start gap-1.5 t-small text-warn-text">
 						<Icon name="warning" size={16} className="mt-px shrink-0" />
-						<Trans>Without a fact, the coach and practice can't use this story.</Trans>
+						<Trans>Without a fact, {ASSISTANT_NAME} and practice can't use this story.</Trans>
 					</p>
 				)}
 				{unavailable.length > 0 && (

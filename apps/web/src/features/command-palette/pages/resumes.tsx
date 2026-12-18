@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useDebounceValue } from "usehooks-ts";
 import { CommandGroup, CommandItem } from "@reactive-resume/ui/components/command";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useCommandPaletteStore } from "../store";
 import { BaseCommandGroup, RowNote } from "./base";
 import { CreateItems } from "./navigation";
@@ -247,7 +248,7 @@ function RootMatches() {
 				</CommandGroup>
 			)}
 			{matchingThreads.length > 0 && (
-				<CommandGroup heading={<Trans>Assistant conversations</Trans>}>
+				<CommandGroup heading={<Trans>Conversations with {ASSISTANT_NAME}</Trans>}>
 					{matchingThreads.slice(0, PREVIEW).map((thread) => (
 						<ThreadItem key={thread.id} thread={thread} onOpen={reset} />
 					))}
@@ -456,7 +457,7 @@ function ThreadsPage({ page }: SearchPageProps) {
 		.filter((thread) => matchesSearch(search, [thread.title, thread.resumeName, thread.coverLetterName]));
 
 	return (
-		<BaseCommandGroup page={page} heading={<Trans>Assistant conversations</Trans>}>
+		<BaseCommandGroup page={page} heading={<Trans>Conversations with {ASSISTANT_NAME}</Trans>}>
 			{isLoading ? (
 				<CommandLoading>
 					<Trans>Loading conversations…</Trans>

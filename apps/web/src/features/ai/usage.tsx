@@ -1,6 +1,7 @@
 import type { AiAction, AiUsageSummary } from "@reactive-resume/schema/ai-usage";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 export const aiActionLabel = (action: AiAction) =>
 	({
@@ -23,7 +24,7 @@ export const aiActionLabel = (action: AiAction) =>
 		debrief: t`Debrief`,
 		reply: t`Reply`,
 		answer: t`Form answer`,
-		assistant: t`Assistant`,
+		assistant: t`${ASSISTANT_NAME} in documents`,
 		"career-chat": t`Career chat`,
 		transcription: t`Voice transcription`,
 		speech: t`Voice playback`,

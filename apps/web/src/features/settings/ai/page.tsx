@@ -10,6 +10,7 @@ import {
 	DropdownMenuTrigger,
 } from "@reactive-resume/ui/components/dropdown-menu";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useHasUsableAiProvider } from "../integrations/hooks/use-has-usable-ai-provider";
 import { SettingsRow, SettingsSection } from "../section";
 import { AiLimitsSection } from "./ai-limits";
@@ -41,8 +42,8 @@ function WhatAiCanUse() {
 	const { profile, save } = useProfile();
 	const modes: Record<MemoryMode, { label: string; hint: string }> = {
 		ask: { label: t`Ask first`, hint: t`A new fact is saved to Knowledge only after you agree` },
-		auto: { label: t`Automatically`, hint: t`The coach saves facts you state, and tells you. You can undo.` },
-		off: { label: t`Never`, hint: t`The coach doesn't remember anything from your messages` },
+		auto: { label: t`Automatically`, hint: t`${ASSISTANT_NAME} saves facts you state, and tells you. You can undo.` },
+		off: { label: t`Never`, hint: t`${ASSISTANT_NAME} doesn't remember anything from your messages` },
 	};
 	// Never claim a privacy default that wasn't read from the saved setting.
 	if (!profile) return null;

@@ -31,6 +31,7 @@ import { Label } from "@reactive-resume/ui/components/label";
 import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { groupAncestors, inGroup } from "@reactive-resume/utils/knowledge";
 import { generateId } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
@@ -453,8 +454,8 @@ function FactsAside() {
 			</SectionHeading>
 			<p className="pb-2 t-ui text-ink-2">
 				<Trans>
-					Ticked facts can be sent to your AI connection when you use the coach, a fit check or interview prep. The rest
-					stay here and are never sent.
+					Ticked facts can be sent to your AI connection when you use {ASSISTANT_NAME}, a fit check or interview prep.
+					The rest stay here and are never sent.
 				</Trans>
 			</p>
 			<List>
@@ -511,8 +512,8 @@ function ForgottenFacts() {
 			))}
 			<p className="pt-0.5 text-xs/4 text-ink-3">
 				<Trans>
-					Only when and how many is kept, never the wording. The coach won't save a forgotten fact again from your
-					messages.
+					Only when and how many is kept, never the wording. {ASSISTANT_NAME} won't save a forgotten fact again from
+					your messages.
 				</Trans>
 			</p>
 		</div>
@@ -525,9 +526,9 @@ function MemoryRow() {
 	const { profile, save, isError, retry } = useProfile();
 	const [changing, setChanging] = useState(false);
 	const hints: Record<MemoryMode, string> = {
-		ask: t`The coach proposes each fact in the chat. Nothing is saved until you agree.`,
-		auto: t`The coach saves facts you state, and tells you. You can undo.`,
-		off: t`The coach doesn't remember anything from your messages.`,
+		ask: t`${ASSISTANT_NAME} proposes each fact in the chat. Nothing is saved until you agree.`,
+		auto: t`${ASSISTANT_NAME} saves facts you state, and tells you. You can undo.`,
+		off: t`${ASSISTANT_NAME} doesn't remember anything from your messages.`,
 	};
 	const modes: [MemoryMode, string][] = [
 		["ask", t`Ask first`],

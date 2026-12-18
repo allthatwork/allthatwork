@@ -8,6 +8,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { formatShortcut, Kbd } from "@reactive-resume/ui/components/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { loadAssistantPanel } from "@/features/assistant/dock";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
@@ -126,7 +127,7 @@ function AssistantToggle() {
 		return (
 			<IconButton
 				icon="sparkle"
-				label={proposed ? t`Assistant · ${proposed} proposed` : t`Assistant`}
+				label={proposed ? t`${ASSISTANT_NAME} · ${proposed} proposed` : ASSISTANT_NAME}
 				shortcut={shortcutEnabled ? "⌘J" : ""}
 				aria-pressed={open}
 				data-assistant-toggle=""
@@ -140,7 +141,7 @@ function AssistantToggle() {
 	const button = (
 		<Button
 			variant="ghost"
-			aria-label={t`Assistant`}
+			aria-label={ASSISTANT_NAME}
 			aria-pressed={open}
 			data-assistant-toggle=""
 			onPointerEnter={preload}
@@ -148,7 +149,7 @@ function AssistantToggle() {
 			onClick={() => setOpen(!open)}
 		>
 			<Icon name="sparkle" />
-			<Trans>Assistant</Trans>
+			{ASSISTANT_NAME}
 			{proposed > 0 && (
 				<span data-assistant-pending className="rounded-xs bg-accent-soft px-1.5 t-caption text-accent-text">
 					<Plural value={proposed} one="# proposed" other="# proposed" />
@@ -162,7 +163,7 @@ function AssistantToggle() {
 		<Tooltip>
 			<TooltipTrigger render={button} />
 			<TooltipContent side="bottom">
-				<Trans>Assistant</Trans>
+				{ASSISTANT_NAME}
 				<Kbd>{formatShortcut("⌘J")}</Kbd>
 			</TooltipContent>
 		</Tooltip>

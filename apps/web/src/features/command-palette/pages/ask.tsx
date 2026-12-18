@@ -5,6 +5,7 @@ import { useNavigate, useRouteContext, useRouterState } from "@tanstack/react-ro
 import { useLayoutEffect, useState } from "react";
 import { CommandItem } from "@reactive-resume/ui/components/command";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useCommandPaletteStore } from "../store";
 import { BaseCommandGroup, RowNote } from "./base";
 import { SetUpAiDialog } from "@/features/ai/set-up-ai";
@@ -82,7 +83,9 @@ function AccountAskCommandGroup() {
 					>
 						<Icon name="sparkle" />
 						<span className="min-w-0 truncate">
-							<Trans>Ask the assistant “{question}”</Trans>
+							<Trans>
+								Ask {ASSISTANT_NAME} “{question}”
+							</Trans>
 						</span>
 						{!providers.hasUsableProvider && (
 							<RowNote>

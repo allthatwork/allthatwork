@@ -28,6 +28,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { formatList } from "@reactive-resume/utils/locale";
 import { cn } from "@reactive-resume/utils/style";
 import { formatDateOnly } from "@reactive-resume/utils/timezone";
@@ -198,7 +199,7 @@ function CoachLink({ offerIds }: { offerIds: string[] }) {
 			className={cn(buttonVariants({ variant: "ghost" }), "max-sm:hidden")}
 		>
 			<Icon name="sparkle" />
-			<Trans>Talk it through with the coach</Trans>
+			<Trans>Talk it through with {ASSISTANT_NAME}</Trans>
 		</Link>
 	);
 }

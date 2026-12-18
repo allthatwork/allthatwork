@@ -189,6 +189,16 @@ msgstr "{0, plural, =2 {இவை இரண்டுக்கும் பொத
 msgid "{0, plural, one {“{1}” appears once in the posting.} other {“{2}” appears #× in the posting.}}"
 msgstr "{0, plural, one {வேலை இடுகையில் \"{1}\" ஒருமுறை தோன்றும்.} other {வேலை இடுகையில் \"{2}\" #× தோன்றுகிறது.}}"
 
+#. placeholder {0}: evidence.length
+#: src/features/resume/editor/proposals/proposal-list.tsx
+msgid "{0, plural, one {{ASSISTANT_NAME} cites # source · check it says this} other {{ASSISTANT_NAME} cites # sources · check they say this}}"
+msgstr ""
+
+#. placeholder {0}: requirements.length
+#: src/features/resume/editor/proposals/proposal-list.tsx
+msgid "{0, plural, one {{ASSISTANT_NAME}'s reading of # posting requirement} other {{ASSISTANT_NAME}'s reading of # posting requirements}}"
+msgstr ""
+
 #. placeholder {0}: data.answers.length
 #. placeholder {0}: item.data.answers.length
 #: src/features/career/workspace/saved.tsx
@@ -251,8 +261,8 @@ msgstr "{0, plural, one {# சரிபார்ப்பு வெற்றி}
 
 #. placeholder {0}: item.unresolved ?? 0
 #: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
-msgstr "{0, plural, one {# மேற்கோள் உதவியாளரால் படிக்கக்கூடிய எந்த உள்ளடக்கத்துடனும் பொருந்தவில்லை.} other {# மேற்கோள்கள் உதவியாளரால் படிக்கக்கூடிய எந்த உள்ளடக்கத்துடனும் பொருந்தவில்லை.}}"
+msgid "{0, plural, one {# citation didn't match anything {ASSISTANT_NAME} could read.} other {# citations didn't match anything {ASSISTANT_NAME} could read.}}"
+msgstr ""
 
 #. placeholder {0}: headers.length
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -775,16 +785,6 @@ msgstr "{0, plural, one {இன்னும் # பக்கம் வரை �
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, one {Tags for # document} other {Tags for # documents}}"
 msgstr "{0, plural, one {# ஆவணத்திற்கான குறிச்சொற்கள்} other {# ஆவணங்களுக்கான குறிச்சொற்கள்}}"
-
-#. placeholder {0}: evidence.length
-#: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {The assistant cites # source · check it says this} other {The assistant cites # sources · check they say this}}"
-msgstr "{0, plural, one {உதவியாளர் # ஆதாரத்தை மேற்கோள் காட்டுகிறார் · இதைச் சொல்கிறதா எனச் சரிபார்க்கவும்} other {உதவியாளர் # ஆதாரங்களை மேற்கோள் காட்டுகிறார் · அவை இதைச் சொல்கின்றனவா எனச் சரிபார்க்கவும்}}"
-
-#. placeholder {0}: requirements.length
-#: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{0, plural, one {The assistant's reading of # posting requirement} other {The assistant's reading of # posting requirements}}"
-msgstr "{0, plural, one {அறிவிப்பின் # தேவை குறித்த உதவியாளரின் படிப்பு} other {அறிவிப்பின் # தேவைகள் குறித்த உதவியாளரின் படிப்பு}}"
 
 #. placeholder {0}: attention.length
 #: src/features/career/career-page.tsx
@@ -1395,6 +1395,75 @@ msgstr ""
 msgid "{ask}. Page {page} runs over by about {lines} lines."
 msgstr ""
 
+#: src/features/resume/editor/chrome/bar.tsx
+msgid "{ASSISTANT_NAME} · {proposed} proposed"
+msgstr ""
+
+#: src/features/assistant/conversation.tsx
+msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
+msgstr ""
+
+#: src/features/settings/ai/page.tsx
+msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{ASSISTANT_NAME} doesn't remember anything from your messages."
+msgstr ""
+
+#: src/features/ai/usage.tsx
+msgid "{ASSISTANT_NAME} in documents"
+msgstr ""
+
+#: src/features/assistant/assistant-panel.tsx
+msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
+msgstr ""
+
+#: src/features/career/coach.tsx
+msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
+msgstr ""
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/career/career-page.tsx
+#: src/features/career/coach.tsx
+#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/resume/editor/check/job-match.tsx
+msgid "{ASSISTANT_NAME} needs AI."
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+msgid "{ASSISTANT_NAME} proposes each fact in the chat. Nothing is saved until you agree."
+msgstr ""
+
+#: src/features/applications/components/application-detail-sheet.tsx
+msgid "{ASSISTANT_NAME} reads these for this application only"
+msgstr ""
+
+#: src/features/career/knowledge/facts.tsx
+#: src/features/settings/ai/page.tsx
+msgid "{ASSISTANT_NAME} saves facts you state, and tells you. You can undo."
+msgstr ""
+
+#. placeholder {0}: n(budget.coach.facts.limit)
+#. placeholder {1}: n(budget.coach.facts.count)
+#. placeholder {2}: n(budget.coach.stories.limit)
+#. placeholder {3}: n(budget.coach.stories.count)
+#: src/features/career/knowledge/budget.tsx
+msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "{ASSISTANT_NAME}'s replies"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "{ASSISTANT_NAME}'s three starting questions, each answered by a page that needs no AI."
+msgstr ""
+
 #: src/features/career/today-brief.ts
 msgid "{attention, plural, one {# needs attention} other {# need attention}}"
 msgstr ""
@@ -1738,13 +1807,13 @@ msgstr "{factCount, plural, one {# உண்மை} other {# உண்மைக�
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, one {# அறிவுத் தளத் தகவல்} other {# அறிவுத் தளத் தகவல்கள்}}"
 
+#: src/features/career/career-page.tsx
+msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {# உண்மை} other {# உண்மைகள்}}"
-
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {The coach can see your applications, documents and # Knowledge fact.} other {The coach can see your applications, documents and # Knowledge facts.}}"
-msgstr "{facts, plural, one {ஆலோசகர் உங்கள் விண்ணப்பங்கள், ஆவணங்கள் மற்றும் # அறிவுத் தளத் தகவலைப் பார்க்க முடியும்.} other {ஆலோசகர் உங்கள் விண்ணப்பங்கள், ஆவணங்கள் மற்றும் # அறிவுத் தளத் தகவல்களைப் பார்க்க முடியும்.}}"
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{failing, plural, one {# to review} other {# to review}}"
@@ -2279,8 +2348,8 @@ msgid "{unread, plural, one {# unread result} other {# unread results}}"
 msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
-msgid "{unresolved, plural, one {# citation didn't match anything the assistant could read.} other {# citations didn't match anything the assistant could read.}}"
-msgstr "{unresolved, plural, one {# மேற்கோள் உதவியாளரால் படிக்கக்கூடிய எந்த உள்ளடக்கத்துடனும் பொருந்தவில்லை.} other {# மேற்கோள்கள் உதவியாளரால் படிக்கக்கூடிய எந்த உள்ளடக்கத்துடனும் பொருந்தவில்லை.}}"
+msgid "{unresolved, plural, one {# citation didn't match anything {ASSISTANT_NAME} could read.} other {# citations didn't match anything {ASSISTANT_NAME} could read.}}"
+msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{updated, plural, one {Removed # copy.} other {Removed # copies.}}"
@@ -2808,8 +2877,8 @@ msgid "a story needs at least one to be used"
 msgstr "ஒரு கதையைப் பயன்படுத்த குறைந்தது ஒன்று தேவை"
 
 #: src/features/career/knowledge/stories.tsx
-msgid "A story needs one fact before the coach or practice can use it"
-msgstr "ஆலோசகர் அல்லது பயிற்சி ஒரு கதையைப் பயன்படுத்த அதற்கு ஒரு தகவல் தேவை"
+msgid "A story needs one fact before {ASSISTANT_NAME} or practice can use it"
+msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "A story reaches the AI only while every fact behind it does, and none was corrected after the story was saved."
@@ -3417,8 +3486,8 @@ msgid "Add your name"
 msgstr "உங்கள் பெயரைச் சேர்க்கவும்"
 
 #: src/features/career/career-page.tsx
-msgid "Add your preferences and a few facts about your work. The coach, Fit and interview prep use them, and new roles are matched against them."
-msgstr "உங்கள் விருப்பங்களையும் உங்கள் பணி பற்றிய சில தகவல்களையும் சேர்க்கவும். ஆலோசகர், பொருத்தம் மற்றும் நேர்காணல் தயாரிப்பு அவற்றைப் பயன்படுத்தும், புதிய பதவிகள் அவற்றுடன் பொருத்தப்படும்."
+msgid "Add your preferences and a few facts about your work. {ASSISTANT_NAME}, Fit and interview prep use them, and new roles are matched against them."
+msgstr ""
 
 #: src/features/applications/components/filters/filter-panel.tsx
 #: src/features/applications/components/filters/filter-sheet.tsx
@@ -4120,6 +4189,10 @@ msgstr ""
 msgid "Applications"
 msgstr "விண்ணப்பங்கள்"
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Applications {ASSISTANT_NAME} can list"
+msgstr ""
+
 #: src/features/applications/components/insights-view.tsx
 msgid "Applications sent"
 msgstr "அனுப்பிய விண்ணப்பங்கள்"
@@ -4132,10 +4205,6 @@ msgstr "கடந்த 8 வாரங்களில் வாரந்தோ�
 #: src/features/applications/components/insights-view.tsx
 msgid "Applications that reached each stage"
 msgstr "ஒவ்வொரு நிலையையும் அடைந்த விண்ணப்பங்கள்"
-
-#: src/features/settings/ai/ai-limits.tsx
-msgid "Applications the Coach can list"
-msgstr ""
 
 #: src/features/applications/components/export-applications-sheet.tsx
 msgid "Applications to export"
@@ -4375,6 +4444,21 @@ msgstr "கேள்"
 msgid "Ask {0}"
 msgstr "{0}-இடம் கேள்"
 
+#: src/features/career/career-page.tsx
+#: src/features/career/today.tsx
+#: src/features/career/workspace/shell.tsx
+#: src/features/settings/ai/next-steps.tsx
+msgid "Ask {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/command-palette/pages/ask.tsx
+msgid "Ask {ASSISTANT_NAME} “{question}”"
+msgstr ""
+
+#: src/features/resume/editor/check/job-match.tsx
+msgid "Ask {ASSISTANT_NAME} to work it in"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Ask {company}"
 msgstr "{company} பற்றிக் கேள்"
@@ -4393,8 +4477,8 @@ msgid "Ask about your search, or bring an accomplishment you want to explain bet
 msgstr "உங்கள் தேடலைப் பற்றிக் கேளுங்கள், அல்லது நன்கு விளக்க விரும்பும் ஒரு சாதனையைப் பகிருங்கள். பதில்கள் கீழே இயக்கப்பட்டுள்ளவற்றையே பயன்படுத்துகின்றன; ஒவ்வொன்றும் அதனுடன் என்ன அனுப்பப்பட்டது என்பதையும் காட்டும்."
 
 #: src/features/career/workspace/coach-sheet.tsx
-msgid "Ask anything about this job. The coach reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
-msgstr "இந்த வேலை பற்றி எதையும் கேளுங்கள். ஆலோசகர் அறிவிப்பை, உங்கள் குறிப்புகளை, நீங்கள் அனுப்பியவற்றையும் படிக்கிறார்; நீங்கள் {tabName} தாவலில் இருப்பதையும் காண்கிறார்."
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Ask both"
@@ -4413,21 +4497,6 @@ msgstr "முதலில் கேட்கும்"
 #: src/features/resume/editor/write/improve.tsx
 msgid "Ask for something else…"
 msgstr "வேறு ஏதாவது கேள்…"
-
-#: src/features/command-palette/pages/ask.tsx
-msgid "Ask the assistant “{question}”"
-msgstr "உதவியாளரிடம் “{question}” கேளுங்கள்"
-
-#: src/features/resume/editor/check/job-match.tsx
-msgid "Ask the assistant to work it in"
-msgstr "உதவியாளரிடம் வேலை செய்யச் சொல்லுங்கள்"
-
-#: src/features/career/career-page.tsx
-#: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
-#: src/features/settings/ai/next-steps.tsx
-msgid "Ask the coach"
-msgstr "ஆலோசகரிடம் கேள்"
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Ask the person who runs this server"
@@ -4469,25 +4538,9 @@ msgstr "பதில்களையும் ஆவணங்களையும�
 msgid "Aspect ratio"
 msgstr "விகிதாச்சாரம்"
 
-#: src/features/ai/usage.tsx
-#: src/features/assistant/assistant-panel.tsx
-#: src/features/assistant/conversation.tsx
 #: src/features/command-palette/pages/navigation.tsx
-#: src/features/homepage/write.tsx
-#: src/features/resume/editor/chrome/bar.tsx
-#: src/features/resume/editor/chrome/shell.tsx
-#: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
-#: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Assistant"
 msgstr "உதவியாளர்"
-
-#: src/features/resume/editor/chrome/bar.tsx
-msgid "Assistant · {proposed} proposed"
-msgstr "உதவியாளர் · {proposed} முன்மொழியப்பட்டன"
-
-#: src/features/command-palette/pages/resumes.tsx
-msgid "Assistant conversations"
-msgstr "உதவியாளர் உரையாடல்கள்"
 
 #: src/dialogs/auth/change-password.tsx
 msgid "At least 8 characters, and different from the current one."
@@ -5317,6 +5370,10 @@ msgstr "தொழில் உரையாடல்"
 msgid "Career coach"
 msgstr "தொழில் வாழ்க்கை ஆலோசகர்"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Career conversations with {ASSISTANT_NAME}"
+msgstr ""
+
 #. Hero headline, line 4 of 4: A free, open-source / resume builder / and / career manager. Lines 2 and 4 are highlighted: keep each a complete phrase.
 #: src/features/homepage/hero.tsx
 msgid "career manager."
@@ -6034,6 +6091,10 @@ msgstr "மூடு"
 msgid "Close"
 msgstr "மூடு"
 
+#: src/features/assistant/assistant-panel.tsx
+msgid "Close {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "வரலாற்றை மூடி இப்போதைய நிலைக்குத் திரும்பு"
@@ -6041,10 +6102,6 @@ msgstr "வரலாற்றை மூடி இப்போதைய நில
 #: src/routes/__root.tsx
 msgid "Close notification"
 msgstr "அறிவிப்பை மூடு"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close the assistant"
-msgstr "உதவியாளரை மூடு"
 
 #: src/features/applications/components/list-view.tsx
 msgid "Close…"
@@ -6096,21 +6153,9 @@ msgctxt "Template style tag"
 msgid "CN/JP/KR"
 msgstr "CN/JP/KR"
 
-#: src/features/career/coach.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
-#: src/features/settings/ai/ai-limits.tsx
-#: src/routes/dashboard/career/coach.{-$conversationId}.tsx
 msgid "Coach"
 msgstr "ஆலோசகர்"
-
-#: src/features/settings/ai/ai-limits.tsx
-msgid "Coach and Assistant replies"
-msgstr ""
-
-#: src/features/settings/account/import/import-account-dialog.tsx
-msgid "Coach conversations"
-msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
 #: src/features/career/knowledge/import.tsx
@@ -6391,8 +6436,8 @@ msgid "Connect a search service"
 msgstr "தேடல் சேவையை இணை"
 
 #: src/features/career/coach-thread.tsx
-msgid "Connect a search service in Settings to research the web. The coach can still read public links you paste."
-msgstr "இணையத்தை ஆராய அமைப்புகளில் ஒரு தேடல் சேவையை இணைக்கவும். நீங்கள் ஒட்டும் பொது இணைப்புகளை ஆலோசகர் இன்னும் படிக்க முடியும்."
+msgid "Connect a search service in Settings to research the web. {ASSISTANT_NAME} can still read public links you paste."
+msgstr ""
 
 #: src/features/command-palette/pages/ask.tsx
 msgid "Connect an AI provider"
@@ -6634,6 +6679,10 @@ msgstr "உரையாடல்கள்"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations continue with your own AI provider."
+msgstr ""
+
+#: src/features/command-palette/pages/resumes.tsx
+msgid "Conversations with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/homepage/share.tsx
@@ -8203,8 +8252,8 @@ msgid "Date format"
 msgstr "தேதி வடிவம்"
 
 #: src/features/applications/components/detail/activity.tsx
-msgid "Dated updates. For things to remember and share with the coach, use Notes."
-msgstr "தேதியிட்ட புதுப்பிப்புகள். நினைவில் வைக்க வேண்டியவை மற்றும் ஆலோசகருடன் பகிர வேண்டியவற்றுக்குக் குறிப்புகளைப் பயன்படுத்துங்கள்."
+msgid "Dated updates. For things to remember and share with {ASSISTANT_NAME}, use Notes."
+msgstr ""
 
 #: src/features/applications/filter.ts
 #: src/features/ats-checker/messages.ts
@@ -10126,6 +10175,10 @@ msgstr "கோப்பு படித்தது"
 msgid "Files can be up to 25 MB."
 msgstr "கோப்புகள் 25 MB வரை இருக்கலாம்."
 
+#: src/features/assistant/chat.ts
+msgid "Files you gave {ASSISTANT_NAME} can total up to 1 GB. Delete conversations you no longer need."
+msgstr ""
+
 #: src/features/ai/usage.tsx
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "Fill fields"
@@ -10706,6 +10759,10 @@ msgstr "{0}-இலிருந்து"
 msgid "From {0} to {1}."
 msgstr ""
 
+#: src/features/resume/share/format.ts
+msgid "from {ASSISTANT_NAME} or the API"
+msgstr ""
+
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "From {from}, exported {exported}."
 msgstr ""
@@ -10745,10 +10802,6 @@ msgstr "பொருத்தம் தாவலிலிருந்து"
 #: src/features/career/today.tsx
 msgid "From its careers page"
 msgstr ""
-
-#: src/features/resume/share/format.ts
-msgid "from the assistant or API"
-msgstr "உதவியாளரிடமிருந்து அல்லது API"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "from the file → goes to"
@@ -11871,7 +11924,7 @@ msgid "Interview coming"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
-msgid "Interview debriefs the Coach can read"
+msgid "Interview debriefs {ASSISTANT_NAME} can read"
 msgstr ""
 
 #: src/features/applications/calendar.ts
@@ -12548,8 +12601,8 @@ msgstr ""
 
 #: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
-msgid "Knowledge is off for this message: the coach doesn't read it or remember anything you say"
-msgstr "இந்தச் செய்திக்கு அறிவுத் தளம் முடக்கப்பட்டுள்ளது: ஆலோசகர் அதைப் படிக்கவோ நீங்கள் சொல்வதை நினைவில் வைக்கவோ மாட்டார்"
+msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
+msgstr ""
 
 #: src/features/ai/usage.tsx
 #: src/features/career/knowledge/review.tsx
@@ -12790,8 +12843,8 @@ msgid "Leave at least half an inch around the page."
 msgstr "பக்கத்தைச் சுற்றி குறைந்தது அரை அங்குலம் இடைவெளி விடவும்."
 
 #: src/features/settings/ai/provider-fields.tsx
-msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles the assistant and letter drafts."
-msgstr "மேலே உள்ள மாதிரியைப் பயன்படுத்த எந்தப் புலத்தையும் காலியாக விடவும். விரைவு மாதிரி ரெஸ்யூம் இறக்குமதி, மேம்பாடு மற்றும் வேலை அறிவிப்புகளைப் படித்தலைக் கையாளும்; திறன்மிக்க மாதிரி உதவியாளர் மற்றும் கடித வரைவுகளைக் கையாளும்."
+msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
+msgstr ""
 
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
@@ -12886,24 +12939,24 @@ msgid "Length of structured answers"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
-msgid "Let the assistant search facts and stories you share with all applications, read-only"
-msgstr "நீங்கள் அனைத்து விண்ணப்பங்களுடனும் பகிர்ந்த உண்மைகள் மற்றும் கதைகளை உதவியாளர் தேட அனுமதிக்கவும் (படிக்க மட்டும்)"
+msgid "Let {ASSISTANT_NAME} search facts and stories you share with all applications, read-only"
+msgstr ""
+
+#: src/features/career/coach-thread.tsx
+msgid "Lets {ASSISTANT_NAME} search public pages through DuckDuckGo"
+msgstr ""
+
+#: src/features/career/coach-thread.tsx
+msgid "Lets {ASSISTANT_NAME} search public pages through your web search service"
+msgstr ""
 
 #: src/features/settings/ai/mcp.tsx
 msgid "Lets an AI client work with your documents and applications. Sign in from the client, or use an API key."
 msgstr "ஒரு AI கிளையன்ட் உங்கள் ஆவணங்கள் மற்றும் விண்ணப்பங்களுடன் பணியாற்ற அனுமதிக்கிறது. கிளையன்டிலிருந்து உள்நுழையவும், அல்லது API விசையைப் பயன்படுத்தவும்."
 
 #: src/features/settings/ai/web-access.tsx
-msgid "Lets Applications, the coach and the assistant search the web, and reads pages the built-in reader can't."
-msgstr "விண்ணப்பங்கள், ஆலோசகர் மற்றும் உதவியாளர் இணையத்தில் தேட அனுமதிக்கிறது, உள்ளமைந்த வாசிப்பான் படிக்க முடியாத பக்கங்களையும் படிக்கும்."
-
-#: src/features/career/coach-thread.tsx
-msgid "Lets the coach search public pages through DuckDuckGo"
+msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
 msgstr ""
-
-#: src/features/career/coach-thread.tsx
-msgid "Lets the coach search public pages through your web search service"
-msgstr "உங்கள் இணையத் தேடல் சேவை வழியாகப் பொதுப் பக்கங்களைத் தேட ஆலோசகரை அனுமதிக்கும்"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/overview.tsx
@@ -13279,6 +13332,10 @@ msgstr "பெயரிடப்பட்ட நிலைகளை இறக்�
 msgid "Loading"
 msgstr "ஏற்றப்படுகிறது"
 
+#: src/features/assistant/dock.tsx
+msgid "Loading {ASSISTANT_NAME}…"
+msgstr ""
+
 #: src/features/settings/integrations/ai-provider-load-state.tsx
 msgid "Loading AI connections…"
 msgstr "AI இணைப்புகளை ஏற்றுகிறது…"
@@ -13290,10 +13347,6 @@ msgstr "விண்ணப்பம் ஏற்றப்படுகிறத�
 #: src/features/command-palette/pages/resumes.tsx
 msgid "Loading applications…"
 msgstr "விண்ணப்பங்கள் ஏற்றப்படுகின்றன…"
-
-#: src/features/assistant/dock.tsx
-msgid "Loading assistant…"
-msgstr "உதவியாளர் ஏற்றப்படுகிறது…"
 
 #: src/features/auth/pages/consent.tsx
 msgid "Loading connection request…"
@@ -13631,8 +13684,8 @@ msgid "Make this your primary resume?"
 msgstr "இதை உங்கள் முதன்மை ரெஸ்யூமாக்கவா?"
 
 #: src/features/assistant/translate-resume.tsx
-msgid "Makes a copy named “{copyName}” and opens it with a request ready for the assistant. Nothing is sent until you send it."
-msgstr "“{copyName}” என்ற பெயரில் நகலை உருவாக்கி, உதவியாளருக்கான கோரிக்கையுடன் திறக்கும். நீங்கள் அனுப்பும் வரை எதுவும் அனுப்பப்படாது."
+msgid "Makes a copy named “{copyName}” and opens it with a request ready for {ASSISTANT_NAME}. Nothing is sent until you send it."
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Malay"
@@ -13874,17 +13927,14 @@ msgstr "முந்தைய உள்ளீட்டில் ஒன்றி�
 msgid "Merged into the entry above"
 msgstr "மேலே உள்ள உள்ளீட்டில் ஒன்றிணைக்கப்பட்டது"
 
+#: src/features/assistant/conversation.tsx
+#: src/features/career/coach-thread.tsx
+msgid "Message {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Message saved with this application"
 msgstr "இந்த விண்ணப்பத்துடன் செய்தி சேமிக்கப்பட்டது"
-
-#: src/features/assistant/conversation.tsx
-msgid "Message the assistant"
-msgstr "உதவியாளருக்கு செய்தி அனுப்பவும்"
-
-#: src/features/career/coach-thread.tsx
-msgid "Message the coach"
-msgstr "ஆலோசகருக்குச் செய்தி அனுப்பு"
 
 #: src/features/career/offers.tsx
 #: src/features/career/shared.tsx
@@ -15297,8 +15347,8 @@ msgid "None selected"
 msgstr "எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
 
 #: src/features/career/career-page.tsx
-msgid "None yet. A conversation with the coach is kept here, and stays readable if its connection is later removed."
-msgstr "இன்னும் எதுவும் இல்லை. ஆலோசகருடனான உரையாடல் இங்கே வைக்கப்படும், அதன் இணைப்பு பின்னர் அகற்றப்பட்டாலும் படிக்கக்கூடியதாக இருக்கும்."
+msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
+msgstr ""
 
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
@@ -15813,8 +15863,8 @@ msgid "Off makes the link read-only."
 msgstr "முடக்கினால் இணைப்பு படிக்க மட்டுமானதாகும்."
 
 #: src/features/homepage/remember.tsx
-msgid "Off: the coach won’t see it or claim it."
-msgstr "அணைக்கப்பட்டது: ஆலோசகர் இதைப் பார்க்காது, உங்கள் சார்பில் இதைக் கூறவும் செய்யாது."
+msgid "Off: {ASSISTANT_NAME} won’t see it or claim it."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Off. Edit this letter’s details below. Turning this on replaces them with the resume’s current details."
@@ -16131,12 +16181,12 @@ msgid "only their names are in the export"
 msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
-msgid "Only this job's Fit, Apply, Prepare and coach use these. Nothing is copied."
+msgid "Only this job's Fit, Apply, Prepare and {ASSISTANT_NAME} use these. Nothing is copied."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
-msgid "Only when and how many is kept, never the wording. The coach won't save a forgotten fact again from your messages."
-msgstr "எப்போது, எத்தனை என்பது மட்டுமே வைக்கப்படும், சொற்கள் ஒருபோதும் அல்ல. மறக்கப்பட்ட தகவலை ஆலோசகர் உங்கள் செய்திகளிலிருந்து மீண்டும் சேமிக்காது."
+msgid "Only when and how many is kept, never the wording. {ASSISTANT_NAME} won't save a forgotten fact again from your messages."
+msgstr ""
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Only you can see this address. Publish it in Share."
@@ -16184,13 +16234,13 @@ msgstr "திற"
 msgid "Open"
 msgstr "திற"
 
+#: src/features/career/coach-chat.tsx
+msgid "Open a resume with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/career/schedules.tsx
 msgid "Open a schedule to change or delete it. A paused schedule keeps its settings."
 msgstr "ஒரு அட்டவணையை மாற்ற அல்லது நீக்க அதைத் திறக்கவும். இடைநிறுத்திய அட்டவணை அதன் அமைப்புகளை வைத்திருக்கும்."
-
-#: src/features/career/workspace/prepare-review.tsx
-msgid "Open AI assistant"
-msgstr "AI உதவியாளரைத் திறக்கவும்"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Open an attempt to compare it with this one and see what improved."
@@ -16236,10 +16286,6 @@ msgstr "இன் எடிட்டரைத் திறக்கவும்"
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "சலுகைகளில் திற"
-
-#: src/features/career/coach-chat.tsx
-msgid "Open in the resume's assistant"
-msgstr "ரெஸ்யூமின் உதவியாளரில் திற"
 
 #: src/features/career/workspace/debrief.tsx
 msgid "Open Interview prep"
@@ -16344,6 +16390,10 @@ msgstr "வலைப்பக்கத்தைத் திற"
 
 #: src/features/settings/applications.tsx
 msgid "Open with"
+msgstr ""
+
+#: src/features/career/workspace/prepare-review.tsx
+msgid "Open with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -16810,8 +16860,8 @@ msgstr "வேலை இணைப்பு அல்லது வேலை இ�
 
 #: src/features/career/today.tsx
 #: src/routes/dashboard/applications/index.tsx
-msgid "Paste a job link. The posting is kept, so Check, the assistant and your letter can use it."
-msgstr "வேலை இணைப்பை ஒட்டவும். வேலை அறிவிப்பு வைக்கப்படும், எனவே சரிபார்ப்பு, உதவியாளர் மற்றும் உங்கள் கடிதம் அதைப் பயன்படுத்தலாம்."
+msgid "Paste a job link. The posting is kept, so Check, {ASSISTANT_NAME} and your letter can use it."
+msgstr ""
 
 #: src/features/homepage/tailor.tsx
 msgid "Paste a job posting once. It feeds a tailored copy of your resume, a fit check against each requirement, a cover letter draft and a place to track the role."
@@ -18241,8 +18291,8 @@ msgid "Reads the job links you save"
 msgstr "நீங்கள் சேமிக்கும் வேலை இணைப்புகளைப் படிக்கும்"
 
 #: src/features/settings/ai/web-access.tsx
-msgid "Reads the job links you save, and searches for the coach, the assistant and Find roles."
-msgstr "நீங்கள் சேமிக்கும் வேலை இணைப்புகளைப் படித்து, ஆலோசகர், உதவியாளர் மற்றும் பதவிகளைக் கண்டறிதலுக்காகத் தேடும்."
+msgid "Reads the job links you save, and searches for {ASSISTANT_NAME} and Find roles."
+msgstr ""
 
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/career/today.tsx
@@ -19510,8 +19560,8 @@ msgid "Review the form answers and remove anything you can't support"
 msgstr "படிவப் பதில்களை மதிப்பாய்வு செய்து, நீங்கள் ஆதரிக்க முடியாத எதையும் அகற்றுங்கள்"
 
 #: src/features/career/workspace/preparation.tsx
-msgid "Review with assistant"
-msgstr "உதவியாளருடன் மதிப்பாய்வி"
+msgid "Review with {ASSISTANT_NAME}"
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "Review wording, employer context and every claim. Saving does not confirm Knowledge facts or send data to AI."
@@ -20360,10 +20410,6 @@ msgstr "தேடல் மற்றும் படித்தல் · {conne
 msgid "Search applications"
 msgstr "வேலை விண்ணப்பங்களைத் தேடுங்கள்"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Search assistant conversations"
-msgstr "உதவியாளர் உரையாடல்களைத் தேடு"
-
 #: src/features/directory/page.tsx
 msgid "Search companies"
 msgstr ""
@@ -20374,6 +20420,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/command-palette/pages/navigation.tsx
+msgid "Search conversations with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/career/knowledge/search-regions-field.tsx
@@ -22292,8 +22342,8 @@ msgid "Suggest target roles"
 msgstr "இலக்குப் பதவிகளைப் பரிந்துரை"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and the assistant use its posting."
-msgstr "ரெஸ்யூம் மற்றும் வேலையிலிருந்து பரிந்துரைக்கப்பட்டது. நகல் விண்ணப்பத்துடன் இணைக்கப்பட்டுள்ளது, எனவே சரிபார்ப்பும் உதவியாளரும் அதன் வேலை அறிவிப்பைப் பயன்படுத்தும்."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "Suggested from the resume. Change it anytime."
@@ -22537,8 +22587,8 @@ msgid "Take-home assignment"
 msgstr "வீட்டில் செய்ய வேண்டிய பணி"
 
 #: src/features/career/offers.tsx
-msgid "Talk it through with the coach"
-msgstr "ஆலோசகருடன் பேசிப் பாருங்கள்"
+msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Tamil"
@@ -22950,19 +23000,6 @@ msgstr "இந்த ஆவணம் எந்த விண்ணப்பத்
 msgid "The application's posting, your notes and the documents linked to it"
 msgstr "விண்ணப்பத்தின் வேலை அறிவிப்பு, உங்கள் குறிப்புகள் மற்றும் அதனுடன் இணைத்த ஆவணங்கள்"
 
-#: src/features/assistant/conversation.tsx
-msgid "The assistant can search facts and stories you share with all applications. It can't change them."
-msgstr "உதவியாளர், நீங்கள் அனைத்து விண்ணப்பங்களுடனும் பகிர்ந்த உண்மைகளையும் கதைகளையும் தேட முடியும்; மாற்ற முடியாது."
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "The assistant isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
-msgstr "இந்தச் சேவையகத்தில் உதவியாளர் அமைக்கப்படவில்லை. அதை இயக்குபவர் ENCRYPTION_SECRET மதிப்பை அமைக்க வேண்டும். அது இல்லாமலும் மற்ற அனைத்தும் செயல்படும்."
-
-#: src/features/assistant/assistant-panel.tsx
-#: src/features/resume/editor/check/job-match.tsx
-msgid "The assistant needs AI."
-msgstr "உதவியாளருக்கு AI தேவை."
-
 #: src/features/applications/components/calendar-view.tsx
 msgid "The bar shows the application's stage · times in {timeZone}"
 msgstr "பட்டை விண்ணப்பத்தின் நிலையைக் காட்டும் · நேரங்கள் {timeZone}-இல்"
@@ -23003,57 +23040,6 @@ msgstr "சரிபார்ப்புகள் இயந்திரத்�
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "The checks count how reliably software reads your resume. They don't predict whether you'll be shortlisted."
 msgstr "மென்பொருள் உங்கள் ரெஸ்யூமை எவ்வளவு நம்பகமாகப் படிக்கிறது என்பதைச் சரிபார்ப்புகள் கணக்கிடுகின்றன. நீங்கள் தேர்வுப் பட்டியலில் இடம்பெறுவீர்களா என்பதை அவை கணிப்பதில்லை."
-
-#: src/features/career/knowledge/preferences.tsx
-msgid "The coach"
-msgstr "ஆலோசகர்"
-
-#: src/features/career/career-page.tsx
-msgid "The coach can see your applications and documents. Knowledge is off for this message."
-msgstr "ஆலோசகர் உங்கள் விண்ணப்பங்களையும் ஆவணங்களையும் பார்க்க முடியும். இந்தச் செய்திக்கு அறிவுத் தளம் முடக்கப்பட்டுள்ளது."
-
-#: src/features/settings/ai/page.tsx
-msgid "The coach doesn't remember anything from your messages"
-msgstr "ஆலோசகர் உங்கள் செய்திகளிலிருந்து எதையும் நினைவில் வைப்பதில்லை"
-
-#: src/features/career/knowledge/facts.tsx
-msgid "The coach doesn't remember anything from your messages."
-msgstr "உங்கள் செய்திகளிலிருந்து ஆலோசகர் எதையும் நினைவில் வைக்காது."
-
-#: src/features/career/coach.tsx
-msgid "The coach isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
-msgstr "இந்தச் சேவையகத்தில் ஆலோசகர் அமைக்கப்படவில்லை. இதை இயக்குபவர் ENCRYPTION_SECRET-ஐ அமைக்க வேண்டும். அறிவுத் தளம், சலுகைகள், உங்கள் விண்ணப்பங்கள் அது இல்லாமலும் வேலை செய்யும்."
-
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "The coach needs AI."
-msgstr "ஆலோசகருக்கு AI தேவை."
-
-#: src/features/career/knowledge/facts.tsx
-msgid "The coach proposes each fact in the chat. Nothing is saved until you agree."
-msgstr "ஆலோசகர் ஒவ்வொரு உண்மையையும் அரட்டையில் முன்மொழியும். நீங்கள் ஒப்புக்கொள்ளும் வரை எதுவும் சேமிக்கப்படாது."
-
-#: src/features/applications/components/application-detail-sheet.tsx
-msgid "The coach reads these for this application only"
-msgstr "ஆலோசகர் இவற்றை இந்த விண்ணப்பத்துக்கு மட்டுமே படிக்கும்"
-
-#: src/features/career/knowledge/facts.tsx
-#: src/features/settings/ai/page.tsx
-msgid "The coach saves facts you state, and tells you. You can undo."
-msgstr "நீங்கள் கூறும் உண்மைகளை ஆலோசகர் சேமித்து, உங்களுக்குத் தெரிவிக்கும். நீங்கள் செயல்தவிர்க்கலாம்."
-
-#. placeholder {0}: n(budget.coach.facts.limit)
-#. placeholder {1}: n(budget.coach.facts.count)
-#. placeholder {2}: n(budget.coach.stories.limit)
-#. placeholder {3}: n(budget.coach.stories.count)
-#: src/features/career/knowledge/budget.tsx
-msgid "The Coach shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
-msgstr ""
-
-#: src/features/career/career-page.tsx
-msgid "The coach's three starting questions, each answered by a page that needs no AI."
-msgstr "ஆலோசகரின் மூன்று தொடக்கக் கேள்விகள், ஒவ்வொன்றுக்கும் AI தேவையில்லாத ஒரு பக்கம் பதிலளிக்கும்."
 
 #: src/features/directory/boards.tsx
 msgid "The company's careers link"
@@ -23562,8 +23548,8 @@ msgid "These disagree"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
-msgid "These edits are from before the assistant recorded which job posting they use, so they can't be applied. Ask again on the resume you want to change."
-msgstr "இந்தத் திருத்தங்கள், உதவியாளர் எந்த வேலை அறிவிப்பைப் பயன்படுத்துகிறார் என்பதைப் பதிவு செய்வதற்கு முன் உள்ளவை; எனவை அவற்றைப் பயன்படுத்த முடியாது. மாற்ற விரும்பும் ரெஸ்யூமில் மீண்டும் கேளுங்கள்."
+msgid "These edits are from before {ASSISTANT_NAME} recorded which job posting they use, so they can't be applied. Ask again on the resume you want to change."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "These edits use a job posting, so they go to a copy of this resume made for that job. Copy it for the job and ask again there; this resume stays unchanged."
@@ -24121,8 +24107,8 @@ msgid "three stories"
 msgstr "மூன்று கதைகள்"
 
 #: src/features/career/knowledge/facts.tsx
-msgid "Ticked facts can be sent to your AI connection when you use the coach, a fit check or interview prep. The rest stay here and are never sent."
-msgstr "நீங்கள் ஆலோசகர், பொருத்தச் சரிபார்ப்பு அல்லது நேர்காணல் தயாரிப்பைப் பயன்படுத்தும்போது டிக் செய்த தகவல்கள் உங்கள் AI இணைப்புக்கு அனுப்பப்படலாம். மீதி இங்கேயே இருக்கும், ஒருபோதும் அனுப்பப்படாது."
+msgid "Ticked facts can be sent to your AI connection when you use {ASSISTANT_NAME}, a fit check or interview prep. The rest stay here and are never sent."
+msgstr ""
 
 #: src/features/resume/editor/write/improve.tsx
 msgid "Tie to the posting"
@@ -24168,7 +24154,7 @@ msgid "Time · {city}"
 msgstr "நேரம் · {city}"
 
 #: src/features/settings/ai/ai-limits.tsx
-msgid "Time limit for a whole Coach or Assistant reply"
+msgid "Time limit for a whole reply from {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
@@ -25249,8 +25235,8 @@ msgid "Used for headings, icons and the header band."
 msgstr "தலைப்புகள், ஐகான்கள் மற்றும் தலைப்புப் பட்டைக்குப் பயன்படும்."
 
 #: src/features/settings/ai/providers.tsx
-msgid "Used for writing help, tailoring and the coach. Keys stay encrypted; your provider may charge for requests."
-msgstr "எழுத்து உதவி, ஏற்ப மாற்றுதல் மற்றும் ஆலோசகருக்குப் பயன்படும். விசைகள் மறையாக்கமாகவே இருக்கும்; கோரிக்கைகளுக்கு உங்கள் வழங்குநர் கட்டணம் வசூலிக்கலாம்."
+msgid "Used for writing help, tailoring and {ASSISTANT_NAME}. Keys stay encrypted; your provider may charge for requests."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/homepage/remember.tsx
@@ -26068,8 +26054,8 @@ msgid "What you've done, in your words"
 msgstr "நீங்கள் செய்தவை, உங்கள் சொற்களில்"
 
 #: src/features/career/today.tsx
-msgid "What you've done, with numbers when you have them. The coach draws on them."
-msgstr "நீங்கள் செய்தவை, எண்கள் இருந்தால் அவற்றுடன். ஆலோசகர் அவற்றைப் பயன்படுத்தும்."
+msgid "What you've done, with numbers when you have them. {ASSISTANT_NAME} draws on them."
+msgstr ""
 
 #: src/features/homepage/footer.tsx
 msgid "What's different"
@@ -26272,12 +26258,12 @@ msgid "With {0} · {1}.{2}"
 msgstr "{0} உடன் · {1}.{2}"
 
 #: src/features/assistant/assistant-panel.tsx
-msgid "With a connection, the assistant proposes edits to this letter. You accept or reject each one, and nothing changes until you do."
-msgstr "இணைப்பு இருந்தால், உதவியாளர் இந்தக் கடிதத்துக்குத் திருத்தங்களை முன்மொழியும். ஒவ்வொன்றையும் நீங்கள் ஏற்கலாம் அல்லது நிராகரிக்கலாம், நீங்கள் செய்யும் வரை எதுவும் மாறாது."
+msgid "With a connection, {ASSISTANT_NAME} proposes edits to this letter. You accept or reject each one, and nothing changes until you do."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-msgid "With a connection, the assistant proposes numbered edits. You accept or reject each one, and nothing changes until you do."
-msgstr "இணைப்பு இருந்தால், உதவியாளர் எண்ணிட்ட திருத்தங்களை முன்மொழியும். ஒவ்வொன்றையும் நீங்கள் ஏற்கலாம் அல்லது நிராகரிக்கலாம், நீங்கள் செய்யும் வரை எதுவும் மாறாது."
+msgid "With a connection, {ASSISTANT_NAME} proposes numbered edits. You accept or reject each one, and nothing changes until you do."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "With AI"
@@ -26288,8 +26274,8 @@ msgid "Within a quarter, activation went from 31% to 44%."
 msgstr "ஒரு காலாண்டுக்குள், ஆக்டிவேஷன் 31%-இலிருந்து 44%-ஆக உயர்ந்தது."
 
 #: src/features/career/knowledge/stories.tsx
-msgid "Without a fact, the coach and practice can't use this story."
-msgstr "ஒரு உண்மை இல்லையென்றால், ஆலோசகரும் பயிற்சியும் இந்தக் கதையைப் பயன்படுத்த முடியாது."
+msgid "Without a fact, {ASSISTANT_NAME} and practice can't use this story."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Without one, you fill in the recipient yourself and drafting uses only your resume."
@@ -26401,24 +26387,24 @@ msgid "Write a new reply in {languageName}"
 msgstr "{languageName}-இல் ஒரு புதிய பதில் எழுது"
 
 #: src/features/homepage/remember.tsx
-msgid "Write a story once, with the facts behind it, and the coach uses it in 3 places. Switch a fact off and nothing leans on it."
-msgstr "ஒரு கதையை அதன் பின்னணி உண்மைகளுடன் ஒருமுறை எழுதுங்கள், ஆலோசகர் அதை 3 இடங்களில் பயன்படுத்தும். ஓர் உண்மையை அணைத்தால், எதுவும் அதைச் சார்ந்திருக்காது."
+msgid "Write a story once, with the facts behind it, and {ASSISTANT_NAME} uses it in 3 places. Switch a fact off and nothing leans on it."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Write and review your form answers"
 msgstr "உங்கள் படிவப் பதில்களை எழுதி மதிப்பாய்வு செய்யுங்கள்"
 
 #: src/features/homepage/write.tsx
-msgid "Write beside a live page. It saves as you type and keeps every version. Ask the assistant for a sharper line: it suggests, you decide."
-msgstr "நேரடிப் பக்கத்தின் அருகிலேயே எழுதுங்கள். நீங்கள் தட்டச்சு செய்யும்போதே சேமிக்கும், ஒவ்வொரு பதிப்பையும் வைத்திருக்கும். கூர்மையான வரிக்கு உதவியாளரிடம் கேளுங்கள்: அது பரிந்துரைக்கும், நீங்கள் முடிவு செய்வீர்கள்."
+msgid "Write beside a live page. It saves as you type and keeps every version. Ask {ASSISTANT_NAME} for a sharper line: it suggests, you decide."
+msgstr ""
 
 #: src/features/career/workspace/overview.tsx
 msgid "Write down what happened after a round"
 msgstr "ஒரு சுற்றுக்குப் பிறகு என்ன நடந்தது என்று எழுதுங்கள்"
 
 #: src/features/career/workspace/prepare.tsx
-msgid "Write down what they asked while it's fresh. The coach compares your answers with your stories."
-msgstr "நினைவில் புதிதாக இருக்கும்போதே அவர்கள் கேட்டதை எழுதுங்கள். ஆலோசகர் உங்கள் பதில்களை உங்கள் கதைகளுடன் ஒப்பிடும்."
+msgid "Write down what they asked while it's fresh. {ASSISTANT_NAME} compares your answers with your stories."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Write each role as a clear title and company line, with the dates alongside."
@@ -26751,10 +26737,6 @@ msgstr "உங்கள் விண்ணப்பச் சுயவிவர�
 msgid "Your applications stay, but lose their linked resumes and letters."
 msgstr ""
 
-#: src/features/assistant/chat.ts
-msgid "Your assistant files can total up to 1 GB. Delete conversations you no longer need."
-msgstr "உங்கள் உதவியாளர் கோப்புகள் மொத்தம் 1 GB வரை இருக்கலாம். தேவையில்லாத உரையாடல்களை நீக்கவும்."
-
 #: src/features/career/workspace/practise.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Your attempts"
@@ -26888,12 +26870,12 @@ msgid "Your guest documents and applications are in this account."
 msgstr "உங்கள் விருந்தினர் ஆவணங்களும் விண்ணப்பங்களும் இந்தக் கணக்கில் உள்ளன."
 
 #: src/features/auth/components/guest-banner.tsx
-msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account, except facts it already has. Different Career profiles stop sign-in and keep your guest work. Assistant conversations don't move."
-msgstr "விருந்தினராக உருவாக்கிய சுயவிவரங்கள், அறிமுகக் கடிதங்கள், வேலை விண்ணப்பங்கள் மற்றும் தொழில் அறிவு ஏற்கனவே உள்ள தகவல்களைத் தவிர இந்தக் கணக்கிற்கு மாற்றப்படும். தொழில் சுயவிவரங்கள் வேறுபட்டால் உள்நுழைவு நிறுத்தப்பட்டு விருந்தினராகச் செய்த வேலை பாதுகாக்கப்படும். உதவியாளருடனான உரையாடல்கள் மாற்றப்படாது."
+msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account, except facts it already has. Different Career profiles stop sign-in and keep your guest work. Conversations with {ASSISTANT_NAME} don't move."
+msgstr ""
 
 #: src/features/auth/components/guest-banner.tsx
-msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account. Assistant conversations don't move."
-msgstr "உங்கள் விருந்தினர் ரெஸ்யூம்கள், கவர் கடிதங்கள், விண்ணப்பங்கள் மற்றும் தொழில் அறிவுத் தளம் இந்தக் கணக்குக்கு நகரும். உதவியாளர் உரையாடல்கள் நகராது."
+msgid "Your guest resumes, cover letters, applications and Career knowledge move to this account. Conversations with {ASSISTANT_NAME} don't move."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your headings look the same as your body text."

@@ -17,6 +17,7 @@ import { NativeSelect } from "@reactive-resume/ui/components/native-select";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { formatList } from "@reactive-resume/utils/locale";
 import { generateId, isolate, pendingRequestId, settleRequestId } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
@@ -158,7 +159,7 @@ export function JobMatchTab({ match }: JobMatchTabProps) {
 
 	const aiLine =
 		!providerState.isUnavailable && !hasUsableProvider ? (
-			<CheckAiLine lead={<Trans>The assistant needs AI.</Trans>}>
+			<CheckAiLine lead={<Trans>{ASSISTANT_NAME} needs AI.</Trans>}>
 				<Trans>Matching, Add to Skills and hiding a term work without it.</Trans>
 			</CheckAiLine>
 		) : null;
@@ -308,7 +309,7 @@ export function JobMatchTab({ match }: JobMatchTabProps) {
 												onClick={() => askAssistant(open.label, application ? null : posting)}
 											>
 												<Icon name="sparkle" size={16} />
-												<Trans>Ask the assistant to work it in</Trans>
+												<Trans>Ask {ASSISTANT_NAME} to work it in</Trans>
 											</Button>
 										)}
 										<Button

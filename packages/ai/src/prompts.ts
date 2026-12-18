@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 export const safetySystemPrompt = readFileSync(new URL("./prompts/safety-system.md", import.meta.url), "utf-8");
 
@@ -43,8 +44,14 @@ const docxParserSystemPrompt = makeParserPrompt({
 	FALLBACK_CLAUSE: "document is malformed or partially unreadable",
 });
 
-const assistantSystemPromptTemplate = `${safetySystemPrompt}\n\n${readPrompt("assistant-system.md")}`;
-export const careerSystemPromptTemplate = `${safetySystemPrompt}\n\n${readPrompt("career-system.md")}`;
+// Who the assistant is, said once in every conversation's instructions, right after the safety rules.
+export const dorelSystemPrompt = readPrompt("dorel-system.md")
+	.trim()
+	.replaceAll("{{ASSISTANT_NAME}}", ASSISTANT_NAME)
+	.replaceAll("{{APP_NAME}}", APP_NAME);
+
+const assistantSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readPrompt("assistant-system.md")}`;
+export const careerSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readPrompt("career-system.md")}`;
 const atsReviewSystemPrompt = readPrompt("ats-review-system.md");
 const atsReviewUserPromptTemplate = readPrompt("ats-review-user.md");
 const docxParserUserPrompt = readPrompt("docx-parser-user.md");

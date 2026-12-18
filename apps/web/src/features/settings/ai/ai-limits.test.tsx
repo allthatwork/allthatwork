@@ -122,7 +122,7 @@ describe("AI limits", () => {
 		fireEvent.change(await screen.findByLabelText("Time limit for Fit, Apply and other actions"), {
 			target: { value: "600" },
 		});
-		fireEvent.change(screen.getByLabelText("Time limit for a whole Coach or Assistant reply"), {
+		fireEvent.change(screen.getByLabelText("Time limit for a whole reply from Dorel"), {
 			target: { value: "720" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -131,14 +131,14 @@ describe("AI limits", () => {
 		);
 	});
 
-	it("shows the groups in order, with the Coach, reply, review, voice and request limits", async () => {
+	it("shows the groups in order, with Dorel's, reply, review, voice and request limits", async () => {
 		renderSection();
 		await screen.findByLabelText("Conversation kept in view");
 		const legends = Array.from(document.querySelectorAll("legend"), (legend) => legend.textContent);
 		expect(legends).toEqual([
-			"Coach",
+			"Dorel",
 			"Application actions",
-			"Coach and Assistant replies",
+			"Dorel's replies",
 			"Knowledge review",
 			"Writing review",
 			"Voice",
@@ -149,12 +149,12 @@ describe("AI limits", () => {
 				screen.getByLabelText(name).closest("fieldset")?.querySelectorAll("label") ?? [],
 				(label) => label.textContent,
 			);
-		expect(labelsOf("Applications the Coach can list").slice(-2)).toEqual([
-			"Applications the Coach can list",
-			"Interview debriefs the Coach can read",
+		expect(labelsOf("Applications Dorel can list").slice(-2)).toEqual([
+			"Applications Dorel can list",
+			"Interview debriefs Dorel can read",
 		]);
 		expect(labelsOf("Model calls in one reply")).toEqual([
-			"Time limit for a whole Coach or Assistant reply",
+			"Time limit for a whole reply from Dorel",
 			"Time limit for each model call in a reply",
 			"Model calls in one reply",
 			"Length of each model call's answer",
@@ -179,7 +179,7 @@ describe("AI limits", () => {
 		expect((screen.getByLabelText("Length of structured answers") as HTMLInputElement).placeholder).toBe(
 			"Provider default",
 		);
-		expect(screen.getByLabelText("Applications the Coach can list").closest("div.grid")?.textContent).toContain(
+		expect(screen.getByLabelText("Applications Dorel can list").closest("div.grid")?.textContent).toContain(
 			"Default 50. From 10 to 500.",
 		);
 	});
@@ -206,7 +206,7 @@ describe("AI limits", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
 		expect((screen.getByLabelText("Size of one batch") as HTMLInputElement).value).toBe("");
-		expect((screen.getByLabelText("Applications the Coach can list") as HTMLInputElement).value).toBe("50");
+		expect((screen.getByLabelText("Applications Dorel can list") as HTMLInputElement).value).toBe("50");
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(api.save.mock.calls[1]?.[0]).toEqual(defaults));
 	});

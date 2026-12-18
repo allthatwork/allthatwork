@@ -526,7 +526,7 @@ it("says an automatic memory is private to one application and shares it only wh
 it("names a lost connection and offers another AI connection only for provider failures", async () => {
 	mocks.send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 	mount([]);
-	const view = screen.getByRole("textbox", { name: "Message the coach" });
+	const view = screen.getByRole("textbox", { name: "Message Dorel" });
 	fireEvent.change(view, { target: { value: "Hello" } });
 	fireEvent.keyDown(view, { key: "Enter" });
 	await screen.findByText(`Couldn't reach ${APP_NAME}. Check your internet connection, then try again.`);
@@ -551,7 +551,7 @@ it("keeps the coach draft when sending is declined, and clears only after succes
 			/>
 		</I18nProvider>,
 	);
-	const input = screen.getByRole("textbox", { name: "Message the coach" });
+	const input = screen.getByRole("textbox", { name: "Message Dorel" });
 	fireEvent.change(input, { target: { value: "My career draft" } });
 	fireEvent.keyDown(input, { key: "Enter", isComposing: true });
 	expect(send).not.toHaveBeenCalled();

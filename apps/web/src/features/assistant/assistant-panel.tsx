@@ -17,6 +17,7 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { acceptOnCopy } from "./accept-on-copy";
 import { ChatWelcome, ModelMenu } from "./chat-chrome";
@@ -161,12 +162,10 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 	const notSetUp = threads.error instanceof ORPCError && threads.error.code === "PRECONDITION_FAILED";
 
 	return (
-		<section aria-label={t`Assistant`} className="relative flex h-full min-h-0 flex-col bg-surface">
+		<section aria-label={ASSISTANT_NAME} className="relative flex h-full min-h-0 flex-col bg-surface">
 			<header className="flex shrink-0 items-center gap-1.5 ps-6 pe-2.5 pt-[11px]">
 				<Icon name="sparkle" size={20} className="me-0.5 text-accent-text" />
-				<h2 className="me-1 t-page-title">
-					<Trans>Assistant</Trans>
-				</h2>
+				<h2 className="me-1 t-page-title">{ASSISTANT_NAME}</h2>
 
 				{(providers.providers.length > 0 || summary) && (
 					<ModelMenu
@@ -193,7 +192,7 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 					)}
 					<IconButton
 						icon="x"
-						label={t`Close the assistant`}
+						label={t`Close ${ASSISTANT_NAME}`}
 						shortcut="⌘J"
 						// Alone in the header without AI, the close button is the full 36.
 						size={providers.hasUsableProvider ? "icon-sm" : "icon"}
@@ -228,8 +227,8 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 			{notSetUp ? (
 				<Notice>
 					<Trans>
-						The assistant isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else
-						works without it.
+						{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything
+						else works without it.
 					</Trans>
 				</Notice>
 			) : providers.error && view !== "history" && !threadId ? (
@@ -801,7 +800,7 @@ type WithoutAiProps = { document: AssistantDocument; onSetUp: () => void; onClos
 function WithoutAi({ document, onSetUp, onClose }: WithoutAiProps) {
 	return (
 		<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-[11px] pb-6">
-			<SetUpAiLine lead={<Trans>The assistant needs AI.</Trans>} onSetUp={onSetUp}>
+			<SetUpAiLine lead={<Trans>{ASSISTANT_NAME} needs AI.</Trans>} onSetUp={onSetUp}>
 				<Trans>Everything below works without it.</Trans>
 			</SetUpAiLine>
 			{document.kind === "resume" ? (
@@ -809,8 +808,8 @@ function WithoutAi({ document, onSetUp, onClose }: WithoutAiProps) {
 			) : (
 				<p className="pt-6 text-[13px]/[18px] text-ink-3">
 					<Trans>
-						With a connection, the assistant proposes edits to this letter. You accept or reject each one, and nothing
-						changes until you do.
+						With a connection, {ASSISTANT_NAME} proposes edits to this letter. You accept or reject each one, and
+						nothing changes until you do.
 					</Trans>
 				</p>
 			)}
@@ -901,8 +900,8 @@ function ResumeWithoutAi({ resumeId, onClose }: { resumeId: string; onClose: () 
 			</div>
 			<p className="pt-6 text-[13px]/[18px] text-ink-3">
 				<Trans>
-					With a connection, the assistant proposes numbered edits. You accept or reject each one, and nothing changes
-					until you do.
+					With a connection, {ASSISTANT_NAME} proposes numbered edits. You accept or reject each one, and nothing
+					changes until you do.
 				</Trans>
 			</p>
 		</>

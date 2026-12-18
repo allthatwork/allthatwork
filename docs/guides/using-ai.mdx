@@ -1,9 +1,9 @@
 ---
 title: "Connecting an AI provider"
-description: "Add your own AI provider key in Reactive Resume, test the connection, and choose which provider the assistant and other AI features use."
+description: "Add your own AI provider key in Reactive Resume, test the connection, and choose which provider Dorel and other AI features use."
 ---
 
-Reactive Resume doesn't include an AI model of its own. To use the assistant, AI imports, drafting and the other AI features, connect a provider such as OpenAI, Anthropic or Google Gemini. Everything else in the app works without AI.
+Reactive Resume doesn't include an AI model of its own. To use Dorel, AI imports, drafting and the other AI features, connect a provider such as OpenAI, Anthropic or Google Gemini. Everything else in the app works without AI.
 
 On a self-hosted instance, the administrator can [configure a shared provider](/self-hosting/job-search-and-ai).
 Settings then show that AI is enabled globally, and personal provider controls are hidden. You can use AI features
@@ -48,7 +48,7 @@ After your first successful connection in settings, **AI is ready** offers five 
 - **Review writing**: choose a resume and open its Writing check.
 - **Check fit**: choose an application and open Fit.
 - **New cover letter**: open letter creation, with an optional resume.
-- **Ask the coach**: open the Career coach.
+- **Ask Dorel**: open Dorel in Career.
 
 If you have no resumes or applications yet, the pickers offer to create a resume or save a job. Opening a next step does not generate text or send your documents to AI. You can dismiss these suggestions; adding another working connection does not show them again. Setup opened from an editing or coaching task keeps you in that task.
 
@@ -67,7 +67,7 @@ If you have no resumes or applications yet, the pickers offer to create a resume
 | **API key**       | The key from your provider's dashboard. Required except for Ollama and OpenAI-compatible services, where you can leave it empty for a local server that doesn't require authentication. |
 | **Model**         | The model name exactly as your provider writes it. Required.                                                                                                                            |
 | **Fast model**    | Optional. The model for resume import, Improve and reading job postings. Leave it empty to use **Model**.                                                                               |
-| **Capable model** | Optional. The model for the assistant and letter drafts. Leave it empty to use **Model**.                                                                                               |
+| **Capable model** | Optional. The model for Dorel and letter drafts. Leave it empty to use **Model**.                                                                                                       |
 | **Name**          | A label you'll recognize, such as "Work OpenAI". Under **Name and base URL** for named providers. If you leave it empty, the provider's name is used.                                   |
 | **Base URL**      | The address requests go to. Under **Name and base URL** for named providers; required and visible for OpenAI-compatible services. Changing it needs the API key again.                  |
 | **Reasoning**     | How much the model thinks before it answers. See [Choose how much the model thinks](#choose-how-much-the-model-thinks).                                                                 |
@@ -85,14 +85,14 @@ The hint under **Model** names a fast, lower-cost default for everyday work, suc
   />
 </Frame>
 
-The built-in list is curated for text and tool use. Your endpoint and plan decide which models are available. You can enter any model ID your endpoint supports, including a private or custom model. Some providers have no built-in suggestions; their model field remains editable. Check tool-calling support with your provider when choosing a custom model for the assistant.
+The built-in list is curated for text and tool use. Your endpoint and plan decide which models are available. You can enter any model ID your endpoint supports, including a private or custom model. Some providers have no built-in suggestions; their model field remains editable. Check tool-calling support with your provider when choosing a custom model for Dorel.
 
 ### Task models (optional)
 
 For lower cost without changing your everyday model, expand **Task models** under **Model** and choose:
 
 - A **Fast model** for resume import, Improve and reading job postings.
-- A **Capable model** for the assistant and letter drafts.
+- A **Capable model** for Dorel and letter drafts.
 
 Leave either field empty to use the model above. A connection with one model therefore keeps working exactly as before, with the same key and provider. Task models use that same connection; Reactive Resume never switches to another provider.
 
@@ -107,7 +107,7 @@ Leave either field empty to use the model above. A connection with one model the
 
 ### Choose how much the model thinks
 
-**Reasoning** applies to everything that uses the connection: Fit, Apply and the other application actions, Coach and Assistant replies, scheduled interview preparation, resume import and the other AI features.
+**Reasoning** applies to everything that uses the connection: Fit, Apply and the other application actions, Dorel's replies, scheduled interview preparation, resume import and the other AI features.
 
 - **Model default** sends nothing, so the model or its server decides. Every connection starts here. Some models and servers think at their highest effort when nothing is sent, which makes each request much slower; if requests reach their time limit, set an effort instead.
 - **Thinking** off answers straight away. It's the fastest choice, and the model doesn't reason first.
@@ -191,7 +191,7 @@ Select **Edit** on a provider's row.
 
 Open **Settings → AI → This week**. The report shows recorded request attempts for your account, grouped by connection, action and requested model. Select **Refresh usage** to read the latest totals. Weeks run from Monday through Sunday in your saved account timezone; the report shows its dates and timezone.
 
-One request attempt means one call to the provider transport after the server's authorization and context checks. A retry counts again. If an assistant calls a model, runs a tool, then calls the model again, that is two attempts. Stream chunks and tools that make no AI request add none. A provider-native search fallback makes an AI request and counts as an additional attempt. Copying, saving or reopening a result, deterministic checks, browser speech and actions refused before dispatch add none. Provider connection tests and scheduled AI work count too. Ordinary web-service search and page reading are outside this AI report. Explicit Save-job AI search retries appear as **Web research**; chat fallbacks stay under that conversation’s action. Older app versions group standalone AI search retries under **Assistant**.
+One request attempt means one call to the provider transport after the server's authorization and context checks. A retry counts again. If an assistant calls a model, runs a tool, then calls the model again, that is two attempts. Stream chunks and tools that make no AI request add none. A provider-native search fallback makes an AI request and counts as an additional attempt. Copying, saving or reopening a result, deterministic checks, browser speech and actions refused before dispatch add none. Provider connection tests and scheduled AI work count too. Ordinary web-service search and page reading are outside this AI report. Explicit Save-job AI search retries appear as **Web research**; chat fallbacks stay under that conversation’s action. Older app versions group standalone AI search retries under **Dorel**.
 
 <Frame caption="Manage AI connections and request attempts">
   <img
@@ -208,7 +208,7 @@ Reviewed AI PDF and Word imports retain their sources in resume **History**, inc
 
 **Improve** shows the reviewed suggestion's recorded attempts, original connection and model. **Replace** keeps those sources with the edited resume or letter; **Keep mine** leaves the document unchanged. Undo and Redo carry the sources with the accepted wording, including a suggestion with identical wording. Earlier import or draft sources remain. Saving, recovery, Undo and Redo never generate again; the weekly report still counts the original attempt if you discard or undo its result. Older-server suggestions remain usable with unknown request history.
 
-Accepting an assistant edit or a **Writing** rewrite also keeps the saved result's recorded sources with the document. Pending, rejected and out-of-date edits add no sources. Undo restores the earlier content and sources; accepting again reuses the recorded result. If several accepted edits share one reply, undoing only one keeps that reply's source for the others. These actions make no new provider request, and earlier records without sources remain unknown.
+Accepting an edit from Dorel or a **Writing** rewrite also keeps the saved result's recorded sources with the document. Pending, rejected and out-of-date edits add no sources. Undo restores the earlier content and sources; accepting again reuses the recorded result. If several accepted edits share one reply, undoing only one keeps that reply's source for the others. These actions make no new provider request, and earlier records without sources remain unknown.
 
 <Frame caption="History retains the accepted Writing review's original source after its fictional connection is deleted.">
   <img
@@ -229,7 +229,7 @@ You can save several providers, for example one per account or one per model.
 - Upgrading to recipient-bound scheduling pauses existing interview-preparation schedules once. Review and enable them again. If an administrator changes a server-managed connection's details, scheduled work refuses that changed destination until you enable the schedule again.
 - In **Use this provider**, the switch shows the saved result of each change. If turning it on or off fails, the switch stays as saved and the dialog says why.
 - Voice practice uses the default when its provider offers speech models, otherwise another provider that does, otherwise your browser.
-- The **assistant** lets you switch models from the model menu in its header at any time. See [Using the assistant](/guides/using-the-assistant).
+- **Dorel** lets you switch models from the model menu in its header at any time. See [Using Dorel](/guides/using-the-assistant).
 - **Check → Writing** lets you pick the provider for each review.
 
 The **Knowledge budget** meter in **AI limits** compares your limits with the context window of the provider in use, looked up on [models.dev](https://models.dev). For a model that list doesn't know, such as a gateway alias, set the window there by hand; it's saved with that provider and needs no new test. A Coach or Assistant conversation also uses that saved window: with **Conversation kept in view** left blank, it keeps half the window in view. See [See how much of the budget you use](/guides/building-career-knowledge#see-how-much-of-the-budget-you-use).
@@ -266,15 +266,15 @@ For example, this sets a word cap, a headline for a lane and one rejected claim:
 
 Resume rules come with your data when you [export it](/guides/exporting-your-data).
 
-## Connect from the assistant instead
+## Connect from Dorel instead
 
-If no provider is connected yet, opening the assistant in the editor shows **Connect an AI provider** with OpenAI, Anthropic and **Other · OpenAI-compatible**. Enter your key and model there and select **Connect**. It saves and tests the provider the same way as settings. Every gated task also has **Set up AI**, which opens the same setup without leaving your work. Existing saved connections show repair controls instead of first-run copy. For the other providers, use **AI**.
+If no provider is connected yet, opening Dorel in the editor shows **Connect an AI provider** with OpenAI, Anthropic and **Other · OpenAI-compatible**. Enter your key and model there and select **Connect**. It saves and tests the provider the same way as settings. Every gated task also has **Set up AI**, which opens the same setup without leaving your work. Existing saved connections show repair controls instead of first-run copy. For the other providers, use **AI**.
 
 If connection lookup fails, retry it before setting up another provider. Your saved connections have not changed. Interview preparation schedules show a retry action while connections are unavailable; setup returns after a successful lookup.
 
 ![Interview preparation keeps its form and offers Try again when AI connections cannot be loaded](/images/guides/career/rx98-schedule-lookup-error.png)
 
-<Frame caption="The assistant needs a provider; manual editing remains available">
+<Frame caption="Dorel needs a provider; manual editing remains available">
   <img
     src="/images/guides/using-ai/assistant-connect-provider.webp"
     alt="Assistant connection choices beside the editor, with no AI provider connected"
@@ -295,7 +295,7 @@ Requests go from the Reactive Resume server to the provider you chose, using you
 
 | Feature                      | What is sent                                                                                                                                                                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Assistant                    | Your message, the open resume or letter (unless you remove it from the message), the job posting and your notes on the linked application (unless you remove the posting), attachments you add, and the earlier messages in the conversation. |
+| Dorel in a document          | Your message, the open resume or letter (unless you remove it from the message), the job posting and your notes on the linked application (unless you remove the posting), attachments you add, and the earlier messages in the conversation. |
 | **Improve selected line**    | The line you're improving and the rest of that field.                                                                                                                                                                                         |
 | **Check → Writing**          | The text of your resume.                                                                                                                                                                                                                      |
 | Importing a PDF or Word file | PDF: the complete file only after choosing AI reading; local reading sends nothing. Word: extracted document text.                                                                                                                            |
@@ -307,34 +307,34 @@ Career adds these uses:
 | Action                            | What is sent                                                                                                                                                                           |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Workspace drafting and review     | The application's posting and details, relevant interview, notes, selected sent or current documents, usable facts and stories, preferences, and the answer or message being reviewed. |
-| Career coach                      | Your message, earlier messages and attachments in the conversation, plus the application and Knowledge context you leave switched on. Web research is a separate opt-in.               |
+| Dorel in Career and applications  | Your message, earlier messages and attachments in the conversation, plus the application and Knowledge context you leave switched on. Web research is a separate opt-in.               |
 | Scheduled interview briefing      | The interview and application context used by Interview prep, through the schedule's chosen AI connection.                                                                             |
 | Voice transcription               | Your recording or chosen audio file, to the speech connection named beside the action.                                                                                                 |
 | Reading a practice question aloud | The question text, to the selected speech connection; browser speech can be used instead.                                                                                              |
 
-Workspace text actions use your default connection. **Voice settings** can use another speech-capable connection or browser speech. Speech usage can be billed separately from text coaching. Automatic role discovery uses your web search connection; it does not need an AI model. See [Career controls and data](/guides/career-workspace-reference#coach-context-and-ai-actions).
+Workspace text actions use your default connection. **Voice settings** can use another speech-capable connection or browser speech. Speech usage can be billed separately from text coaching. Automatic role discovery uses your web search connection; it does not need an AI model. See [Career controls and data](/guides/career-workspace-reference#context-for-dorel-and-ai-actions).
 
-A direct OpenAI, Anthropic or Google Gemini connection can retry search after the web service rejects its key or exhausts its quota: in Coach and the Assistant with **Web research** on, and with **Retry with** your connection when adding an application. The fallback receives the query and search country, without adding document or Knowledge context. It may add AI requests and charges. Custom endpoints and compatible gateways are not assumed to support it; individual models may still refuse. Scheduled discovery keeps using its web service.
+A direct OpenAI, Anthropic or Google Gemini connection can retry search after the web service rejects its key or exhausts its quota: in Dorel with **Web research** on, and with **Retry with** your connection when adding an application. The fallback receives the query and search country, without adding document or Knowledge context. It may add AI requests and charges. Custom endpoints and compatible gateways are not assumed to support it; individual models may still refuse. Scheduled discovery keeps using its web service.
 
-If web research fails in Coach or the document assistant, the message names a rejected key, exhausted quota or temporary request limit. **Set up web access** opens personal connection repair without losing your unsent message. A server-managed service directs you to the server administrator instead. If enhanced page reading fails and the built-in reader succeeds, the message says which reader was used; a working server search remains separate from your personal page reader.
+If web research fails in Dorel, the message names a rejected key, exhausted quota or temporary request limit. **Set up web access** opens personal connection repair without losing your unsent message. A server-managed service directs you to the server administrator instead. If enhanced page reading fails and the built-in reader succeeds, the message says which reader was used; a working server search remains separate from your personal page reader.
 
-<Frame caption="Repairing a rejected web-search key in Coach; fictional conversation">
+<Frame caption="Repairing a rejected web-search key in Dorel; fictional conversation">
   <img
     src="/images/guides/career/coach-web-recovery.png"
     alt="Coach names a rejected web-search key, offers Set up web access, and keeps the next unsent message in the composer."
   />
 </Frame>
 
-Your provider handles that data under its own terms and privacy policy. Reactive Resume keeps assistant conversations and their attachments in your account until you delete the conversation.
+Your provider handles that data under its own terms and privacy policy. Reactive Resume keeps conversations with Dorel and their attachments in your account until you delete the conversation.
 
 ## Related guides
 
 <CardGroup cols={2}>
-  <Card title="Using the assistant" href="/guides/using-the-assistant">
+  <Card title="Using Dorel" href="/guides/using-the-assistant">
     Ask for changes and review the edits it proposes.
   </Card>
-  <Card title="Assistant tools" href="/guides/ai-agent-tools">
-    What the assistant can read and do in a conversation.
+  <Card title="Dorel's tools" href="/guides/ai-agent-tools">
+    What Dorel can read and do in a conversation.
   </Card>
   <Card title="Checking your resume" href="/guides/checking-your-resume">
     Get an AI review of your wording in Check mode.

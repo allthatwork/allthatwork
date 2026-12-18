@@ -1,5 +1,6 @@
 import type { RouterOutput } from "@/libs/orpc/client";
 import { t } from "@lingui/core/macro";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 export type VersionSummary = RouterOutput["resume"]["listVersions"][number];
 
@@ -58,7 +59,7 @@ export function getVersionDetail(version: Pick<VersionSummary, "kind" | "name">)
 		case "before-restore":
 			return t`autosaved`;
 		case "ai":
-			return t`from the assistant or API`;
+			return t`from ${ASSISTANT_NAME} or the API`;
 		default:
 			return t`saved`;
 	}

@@ -12,6 +12,7 @@ import {
 	DialogTitle,
 } from "@reactive-resume/ui/components/dialog";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { useDialogStore } from "@/dialogs/store";
 import { useEditorStore } from "@/features/resume/editor/store";
@@ -111,7 +112,7 @@ export function TryItOn({ className, onLeave }: TryItOnProps) {
 						void navigate({ to: "/dashboard/career/coach" });
 					}}
 				>
-					<Trans>Ask the coach</Trans>
+					<Trans>Ask {ASSISTANT_NAME}</Trans>
 				</Button>
 			</div>
 			<Dialog

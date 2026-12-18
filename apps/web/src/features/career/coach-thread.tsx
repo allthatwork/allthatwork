@@ -18,6 +18,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { formatFileSize } from "@reactive-resume/utils/file";
 import { reachesAi, storyHolds } from "@reactive-resume/utils/knowledge";
 import { coachQuery, rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
@@ -432,7 +433,7 @@ export function Composer(props: ComposerProps) {
 			<div className="grid gap-2">
 				{props.notice}
 				<ChatComposer
-					label={t`Message the coach`}
+					label={t`Message ${ASSISTANT_NAME}`}
 					placeholder={props.placeholder}
 					value={text}
 					onValueChange={setText}
@@ -541,8 +542,8 @@ export function WebResearchChip({ status, pressed, onPressedChange, fallbackLabe
 					fallbackLabel
 						? t`Retry with ${nativeSearchLabel}`
 						: status.data?.builtInSearch
-							? t`Lets the coach search public pages through DuckDuckGo`
-							: t`Lets the coach search public pages through your web search service`
+							? t`Lets ${ASSISTANT_NAME} search public pages through DuckDuckGo`
+							: t`Lets ${ASSISTANT_NAME} search public pages through your web search service`
 				}
 				offIcon="globe-simple"
 				icon="globe-simple"
@@ -580,7 +581,8 @@ export function WebResearchChip({ status, pressed, onPressedChange, fallbackLabe
 			</TooltipTrigger>
 			<TooltipContent>
 				<Trans>
-					Connect a search service in Settings to research the web. The coach can still read public links you paste.
+					Connect a search service in Settings to research the web. {ASSISTANT_NAME} can still read public links you
+					paste.
 				</Trans>
 			</TooltipContent>
 		</Tooltip>

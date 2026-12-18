@@ -21,6 +21,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { isInterview, interviewKindOf } from "../interviews";
 import { distinctSecondaryLane } from "../lane-marks";
@@ -526,7 +527,7 @@ function Detail({
 			rows={panel ? 8 : 3}
 			renderLabel={(label, htmlFor) => (
 				<SheetSection
-					note={<Trans>The coach reads these for this application only</Trans>}
+					note={<Trans>{ASSISTANT_NAME} reads these for this application only</Trans>}
 					render={(className, content) => (
 						<label htmlFor={htmlFor} className={className}>
 							{content}

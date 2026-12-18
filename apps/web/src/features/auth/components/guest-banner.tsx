@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from "@reactive-resume/ui/components/alert";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 // Set while a guest is on sign-up or sign-in, so the app can confirm the move once they're back in an account. It
 // survives provider redirects and two-step verification, which leave this page.
@@ -96,14 +97,14 @@ export function GuestTransferNote({ signUp = false }: { signUp?: boolean }) {
 				{signUp ? (
 					// A new account has no facts or Career profile of its own, so those clauses don't apply.
 					<Trans>
-						Your guest resumes, cover letters, applications and Career knowledge move to this account. Assistant
-						conversations don't move.
+						Your guest resumes, cover letters, applications and Career knowledge move to this account. Conversations
+						with {ASSISTANT_NAME} don't move.
 					</Trans>
 				) : (
 					<Trans>
 						Your guest resumes, cover letters, applications and Career knowledge move to this account, except facts it
-						already has. Different Career profiles stop sign-in and keep your guest work. Assistant conversations don't
-						move.
+						already has. Different Career profiles stop sign-in and keep your guest work. Conversations with{" "}
+						{ASSISTANT_NAME} don't move.
 					</Trans>
 				)}
 			</AlertDescription>

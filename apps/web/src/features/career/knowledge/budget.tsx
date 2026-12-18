@@ -11,6 +11,7 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { knowledgeBudget, reachesAi, storyHolds } from "@reactive-resume/utils/knowledge";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError, CareerLoading } from "../load-state";
@@ -121,7 +122,7 @@ export function BudgetMeter({ showSettingsLink = false, bare = false }: BudgetMe
 			</div>
 
 			<p className="t-small text-ink-2">
-				{t`The Coach shares up to ${n(budget.coach.facts.limit)} of ${n(budget.coach.facts.count)} facts and ${n(budget.coach.stories.limit)} of ${n(budget.coach.stories.count)} stories with each message, best matches first.`}
+				{t`${ASSISTANT_NAME} shares up to ${n(budget.coach.facts.limit)} of ${n(budget.coach.facts.count)} facts and ${n(budget.coach.stories.limit)} of ${n(budget.coach.stories.count)} stories with each message, best matches first.`}
 			</p>
 
 			{budget.overBudget && (

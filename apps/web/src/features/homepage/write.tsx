@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { goToScene, SCENE, useLanding } from "./scroll";
 import { AccessibilityBullet, designSystemBullet, ResearchBullet } from "./sheet";
@@ -83,7 +84,7 @@ export function Write() {
 					title={t`Write`}
 					className="absolute inset-x-(--gutter) top-[calc(10vh+24vw)] min-[900px]:end-auto min-[900px]:top-auto min-[900px]:bottom-[clamp(20px,5vh,44px)] min-[900px]:max-w-[min(30em,34vw)] min-[900px]:opacity-(--in)"
 				>
-					{t`Write beside a live page. It saves as you type and keeps every version. Ask the assistant for a sharper line: it suggests, you decide.`}
+					{t`Write beside a live page. It saves as you type and keeps every version. Ask ${ASSISTANT_NAME} for a sharper line: it suggests, you decide.`}
 				</SceneCaption>
 
 				<div className="absolute start-[5vw] top-[calc(10vh+17vw+150px)] h-[120vh] w-[90vw] origin-top-left [transform:translateY(calc((1-var(--in))*14vh))_rotate(-1.2deg)_scale(calc(.94+var(--in)*.06))] rounded-paper bg-paper p-[6vw] font-ui text-[14px] leading-[1.55] text-[oklch(0.28_0.01_95)] shadow-paper [transition:transform_.5s_var(--ease)] min-[900px]:start-[42vw] min-[900px]:top-[14vh] min-[900px]:w-[53vw] min-[900px]:px-[3vw] min-[900px]:py-[3.5vw] min-[900px]:text-[clamp(14px,1.3vw,20px)] min-[900px]:opacity-[clamp(0,var(--p)*20,1)] rtl:origin-top-right">
@@ -154,7 +155,7 @@ export function Write() {
 									<span className="flex size-[22px] items-center justify-center rounded-xs bg-(--landing-blue-940) text-(--landing-blue-420)">
 										<Icon name="sparkle" size={15} />
 									</span>
-									<b className="font-semibold">{t`Assistant`}</b>
+									<b className="font-semibold">{ASSISTANT_NAME}</b>
 								</div>
 								<span>{t`Lead with the result and give it a scale.`}</span>
 								<div className="flex flex-wrap gap-1.5">

@@ -219,7 +219,7 @@ it("keeps a stranded conversation readable with one notice and a disabled compos
 	expect(screen.getAllByRole("status")).toHaveLength(1);
 	expect(screen.getByRole("status").textContent).toContain("Home Ollama is off or was removed");
 	expect(screen.queryByRole("button", { name: "Set up AI" })).toBeNull();
-	expect(screen.getByRole("textbox", { name: "Message the assistant" })).toBeDisabled();
+	expect(screen.getByRole("textbox", { name: "Message Dorel" })).toBeDisabled();
 	expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
 	expect(mocks.start).not.toHaveBeenCalled();
 });
@@ -231,7 +231,7 @@ it("keeps a handed-off request unsent without competing starter cards", () => {
 			<AssistantPanel document={document} onClose={() => {}} />
 		</I18nProvider>,
 	);
-	expect(screen.getByRole("textbox", { name: "Message the assistant" })).toHaveValue(mocks.draft);
+	expect(screen.getByRole("textbox", { name: "Message Dorel" })).toHaveValue(mocks.draft);
 	expect(screen.queryByText("What should we work on?")).toBeNull();
 	expect(screen.queryByRole("button", { name: "Find weak bullets" })).toBeNull();
 	expect(mocks.start).not.toHaveBeenCalled();

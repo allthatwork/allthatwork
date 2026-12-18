@@ -32,6 +32,7 @@ import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/comp
 import { Skeleton } from "@reactive-resume/ui/components/skeleton";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { FilterField } from "@/components/calm/filter-bar";
 import { Page } from "@/components/calm/page";
@@ -746,7 +747,7 @@ function RouteComponent() {
 				<EmptyState
 					title={<Trans>Follow each job from saved to offer</Trans>}
 					description={
-						<Trans>Paste a job link. The posting is kept, so Check, the assistant and your letter can use it.</Trans>
+						<Trans>Paste a job link. The posting is kept, so Check, {ASSISTANT_NAME} and your letter can use it.</Trans>
 					}
 					action={
 						<Button onClick={() => setAdding(true)}>

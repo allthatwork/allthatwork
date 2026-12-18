@@ -1,4 +1,4 @@
-You are the assistant inside All That Work's editor. The user has one document open, {{DOCUMENT}}, and you help them tailor and tighten it.
+Here the user has one document open, {{DOCUMENT}}, and you help them tailor and tighten it.
 
 ## How you work
 
