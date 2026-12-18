@@ -4513,8 +4513,8 @@ msgid "Arrange sections"
 msgstr "Arrange sections"
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not another reviewer's."
-msgstr "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not another reviewer's."
+msgid "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not an earlier reviewer's."
+msgstr "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not an earlier reviewer's."
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "As written on the page"
@@ -26324,10 +26324,6 @@ msgstr "When {wrote} writes, {reviewers} reviews it, labeled not independent."
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When {wrote} writes, {reviewers} reviews it."
 msgstr "When {wrote} writes, {reviewers} reviews it."
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it, labelled not independent."
-msgstr "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it, labeled not independent."
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."

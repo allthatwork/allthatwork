@@ -511,16 +511,17 @@ describe("Choose myself", () => {
 	);
 
 	describe("who reviews when each fallback writes", () => {
-		it("names the sole reviewer when a same-model backup writes, and the backup in the writer's seat when that reviewer writes", async () => {
+		it("names the sole reviewer when a same-model backup writes, and the wait when that reviewer writes after it", async () => {
 			server.providers = [ANTHROPIC, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5"), OPENAI];
 			const section = await group();
 			expect(section.textContent).toContain(
 				"If Anthropic Claude is at its limit, Claude backup writes instead, then OpenAI.",
 			);
 			expect(section.textContent).toContain("When Claude backup writes, OpenAI reviews it.");
-			// The backup runs the first writer's model, so it takes that seat and the run doesn't wait.
-			expect(section.textContent).toContain("When OpenAI writes, Claude backup reviews it.");
-			expect(section.textContent).not.toContain("waits");
+			// The backup comes before OpenAI in the order, so it is at its limit by then and the build waits.
+			expect(section.textContent).toContain(
+				"When OpenAI writes, it doesn't review its own draft: the build waits for Anthropic Claude to come back and review it.",
+			);
 			expect(section.textContent).not.toContain("When a fallback writes");
 		});
 
@@ -530,6 +531,27 @@ describe("Choose myself", () => {
 			expect(section.textContent).toContain(
 				"When Claude backup writes, it reviews its own draft in its model's seat, labelled not independent.",
 			);
+		});
+
+		it("names a later same-model backup in the first writer's seat", async () => {
+			server.providers = [ANTHROPIC, OPENAI, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5")];
+			const section = await group();
+			expect(section.textContent).toContain("When OpenAI writes, Claude backup reviews it.");
+			expect(section.textContent).not.toContain("waits");
+		});
+
+		it("promises nothing about one model at its limit when the writer has no fallback", async () => {
+			server.profile = profile({
+				mode: "manual",
+				writer: "anthropic",
+				fallbacks: [],
+				reviewers: ["openai", "gemini", "ollama"],
+			});
+			mount();
+			await screen.findByText("Reviewer C");
+			const section = screen.getByRole("region", { name: "Resume builds" });
+			expect(section.textContent).toContain("The review round counts once two of the three reviewers have answered.");
+			expect(section.textContent).not.toContain("never blocks a build");
 		});
 
 		it("promises nothing about one model at its limit when two reviewers share a model", async () => {

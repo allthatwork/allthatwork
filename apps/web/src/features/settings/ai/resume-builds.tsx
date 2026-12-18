@@ -14,6 +14,7 @@ import { useId } from "react";
 import {
 	AUTO_REVIEWERS_MAX,
 	buildLineup,
+	modelKey,
 	reviewerLetter,
 	runReviewers,
 	savedGone,
@@ -193,7 +194,7 @@ const ownLook = () =>
 	t`A second look by the same model, not an independent review. It carries this label on every build.`;
 
 /** When a review round counts, from the lineup's quorum. */
-function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum">) {
+function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum" | "fallbacks" | "writer">) {
 	const reviewers = lineup.reviewers.length;
 	if (lineup.quorum === reviewers)
 		return reviewers === 1
@@ -202,7 +203,10 @@ function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum">) {
 	const answered = countWord(lineup.quorum);
 	const total = countWord(reviewers);
 	// The promise holds only when each reviewer is on its own model: one model at its limit then costs one answer.
-	const ownModels = lineup.reviewers.every((reviewer) => reviewer.sameModelAs?.role !== "reviewer");
+	const ownModels =
+		lineup.reviewers.every((reviewer) => reviewer.sameModelAs?.role !== "reviewer") &&
+		// With no fallback on another model, the writer's model at its limit pauses the build.
+		lineup.fallbacks.some((fallback) => modelKey(fallback) !== modelKey(lineup.writer));
 	return ownModels
 		? t`The review round counts once ${answered} of the ${total} reviewers have answered, so one model at its limit never blocks a build.`
 		: t`The review round counts once ${answered} of the ${total} reviewers have answered.`;
@@ -317,15 +321,11 @@ function RunLine({ writer, fallback, run }: RunLineProps) {
 	const first = name(writer);
 	const wrote = name(fallback);
 	const reviewers = names(run.reviewers.map((reviewer) => reviewer.connection));
+	// A wait only happens when nothing on the first writer's model is left, so that review is always independent.
 	if (run.waitsForWriter)
-		return run.independent ? (
+		return (
 			<Trans>
 				When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it.
-			</Trans>
-		) : (
-			<Trans>
-				When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it,
-				labelled not independent.
 			</Trans>
 		);
 	if (run.reviewers.length === 1 && run.reviewers[0]?.connection.id === fallback.id)
@@ -744,7 +744,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 					<span className="max-w-[520px] text-[13px]/[18px] text-ink-3">
 						<Trans>
 							As many as you like, from one up. Each scores the draft blind. A review is independent when its model is
-							not the writer's and not another reviewer's.
+							not the writer's and not an earlier reviewer's.
 						</Trans>
 					</span>
 				</span>

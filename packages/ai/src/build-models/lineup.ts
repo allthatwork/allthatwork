@@ -176,8 +176,14 @@ export function runReviewers(lineup: BuildLineup, wrote: BuildConnection): Build
 		? lineup.reviewers.filter((reviewer) => !sameModel(reviewer.connection, wrote))
 		: lineup.reviewers;
 	// With no one else left, the seat goes to the first writer's model: another connection on that model takes it
-	// (the one that wrote included, as a labelled second look), or the run waits for the first writer to come back.
-	const seat = kept.length ? null : lineup.fallbacks.find((fallback) => sameModel(fallback, lineup.writer));
+	// (the one that wrote first, as a labelled second look), or the run waits for the first writer to come back.
+	// The fallbacks before the one that wrote are at their limit, so only it or a later one can take the seat.
+	const later = lineup.fallbacks.slice(lineup.fallbacks.findIndex((fallback) => fallback.id === wrote.id) + 1);
+	const seat = kept.length
+		? null
+		: sameModel(wrote, lineup.writer)
+			? wrote
+			: later.find((fallback) => sameModel(fallback, lineup.writer));
 	const waitsForWriter = kept.length === 0 && !seat;
 	const reviewers = judge(
 		wrote,

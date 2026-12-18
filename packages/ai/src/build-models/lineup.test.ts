@@ -273,10 +273,16 @@ describe("runReviewers", () => {
 		const single = runReviewers(auto([anthropic, backup]), backup);
 		expect(single).toMatchObject({ waitsForWriter: false, independent: false, quorum: 1 });
 		expect(single.reviewers).toEqual([{ connection: backup, letter: "A", sameModelAs: { role: "writer" } }]);
-		// Two models: when the only reviewer writes, the backup reviews in the first writer's place.
-		const two = runReviewers(auto([anthropic, backup, openai]), openai);
+		// Two models: when the only reviewer writes, a backup later in the order reviews in the first writer's place.
+		const two = runReviewers(auto([anthropic, openai, backup]), openai);
 		expect(two).toMatchObject({ waitsForWriter: false, independent: true });
 		expect(reviewerIds(two.reviewers)).toEqual(["claude-2"]);
+		// A backup earlier in the order is at its limit by then, so the run waits.
+		expect(runReviewers(auto([anthropic, backup, openai]), openai).waitsForWriter).toBe(true);
+		// Three connections on one model: the one that wrote takes the seat, not an earlier one at its limit.
+		const third = c("claude-3", "claude-sonnet-4-5");
+		const own = runReviewers(auto([anthropic, backup, third]), third);
+		expect(reviewerIds(own.reviewers)).toEqual(["claude-3"]);
 		// With no other connection on the writer's model the run still waits.
 		expect(runReviewers(auto([anthropic, openai]), openai).waitsForWriter).toBe(true);
 	});
