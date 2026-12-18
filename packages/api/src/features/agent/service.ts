@@ -1166,11 +1166,18 @@ function createAgent(input: {
 	});
 }
 
-/** A stored message's text, as the list reads it: its text parts in order, joined by a space, whitespace collapsed. */
+/**
+ * A stored message's text, as the list reads it: its text parts in order, joined by a space, whitespace collapsed. A
+ * message from an import or an older version may have any shape: `parts` that isn't an array, a part that isn't an
+ * object or a `text` that isn't a string adds nothing, so no message can make the list or a search fail.
+ */
 const storedMessageText = (message: SQL) => sql`regexp_replace(coalesce((
 	select string_agg(part.value ->> 'text', ' ' order by part.position)
-	from jsonb_array_elements(${message} -> 'parts') with ordinality as part(value, position)
-	where part.value ->> 'type' = 'text'
+	from jsonb_array_elements(
+		case when jsonb_typeof(${message} -> 'parts') = 'array' then ${message} -> 'parts' else '[]'::jsonb end
+	) with ordinality as part(value, position)
+	where jsonb_typeof(part.value) = 'object' and part.value ->> 'type' = 'text'
+		and jsonb_typeof(part.value -> 'text') = 'string'
 ), ''), '[[:space:]]+', ' ', 'g')`;
 
 const threadSummarySelection = {

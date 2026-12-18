@@ -549,6 +549,83 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		);
 	});
 
+	it("never fails the list or a search on a stored message of any shape, and reads only its string text parts", async () => {
+		// Shapes a message can have after an import or from an older version, each with a word that must not be found.
+		const shapes: Record<string, unknown>[] = [
+			{ role: "user" },
+			{ role: "user", parts: null },
+			{ role: "user", parts: { type: "text", text: "Wombat" } },
+			{ role: "user", parts: "Wombat" },
+			{ role: "user", parts: 7 },
+			{ role: "user", parts: [] },
+			{ role: "user", parts: [{ text: "Wombat" }] },
+			{ role: "user", parts: [{ type: "text" }] },
+			{ role: "user", parts: [{ type: "text", text: null }] },
+			{ role: "user", parts: [{ type: "text", text: 4242 }] },
+			{ role: "user", parts: [{ type: "text", text: { words: "Wombat" } }] },
+			{ role: "user", parts: ["Wombat", null, 7, [{ type: "text", text: "Wombat" }]] },
+			{},
+		];
+		const valid = await agent.threads.start({ userId, scope: "career" });
+		const broken = await Promise.all(shapes.map(() => agent.threads.start({ userId, scope: "career" })));
+		await db()
+			.insert(tables.agentMessage)
+			.values([
+				// A valid opening, then every shape as a later message in the same conversation.
+				{ userId, threadId: valid.id, role: "user", sequence: 0, uiMessage: userMessage("Find the Okapi notes") },
+				...shapes.map((uiMessage, index) => ({
+					userId,
+					threadId: valid.id,
+					role: "user",
+					sequence: index + 1,
+					uiMessage,
+				})),
+				// And every shape as the opening message of its own conversation, so the preview reads it first.
+				...shapes.map((uiMessage, index) => ({
+					userId,
+					threadId: broken[index]?.id ?? "",
+					role: "user",
+					sequence: 0,
+					uiMessage,
+				})),
+			]);
+
+		const listed = await agent.threads.list({ userId });
+		expect(listed.find((thread) => thread.id === valid.id)?.firstMessage).toBe("Find the Okapi notes");
+		for (const thread of broken) expect(listed.find((row) => row.id === thread.id)?.firstMessage ?? null).toBeNull();
+		// A search across the account still works and finds the valid match.
+		expect((await agent.threads.list({ userId, query: "okapi" })).map((thread) => thread.id)).toEqual([valid.id]);
+		// Text that isn't a string text part is never searchable.
+		expect(await agent.threads.list({ userId, query: "wombat" })).toEqual([]);
+		expect(await agent.threads.list({ userId, query: "4242" })).toEqual([]);
+
+		// The same through an account import: a later message whose parts are null.
+		const { accountImportService } = await import("../account-import/service");
+		const { accountImportDto } = await import("../../dto/account-import");
+		await accountImportService.run(
+			userId,
+			accountImportDto.run.input.parse({
+				area: "coach",
+				mode: "append",
+				ids: {},
+				threads: [{ id: "old", scope: "career", title: "Imported chat", status: "active" }],
+				messages: [
+					{
+						threadId: "old",
+						role: "user",
+						sequence: 0,
+						uiMessage: { role: "user", parts: [{ type: "text", text: "Hello Kinkajou" }] },
+					},
+					{ threadId: "old", role: "assistant", sequence: 1, uiMessage: { role: "assistant", parts: null } },
+				],
+				transcripts: [],
+			}),
+		);
+		const [imported] = await agent.threads.list({ userId, query: "kinkajou" });
+		expect(imported).toMatchObject({ title: "Imported chat", firstMessage: "Hello Kinkajou", messageCount: 2 });
+		expect((await agent.threads.list({ userId, query: "okapi" })).map((thread) => thread.id)).toEqual([valid.id]);
+	});
+
 	it("starts the same application's conversation twice at once and gets one id; after archiving it, the next start creates a new one", async () => {
 		const applicationId = await application(`race-${randomUUID()}`);
 		const started = await Promise.all(
