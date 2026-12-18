@@ -107,6 +107,7 @@ describe("generateOpenApiSpec", () => {
 								"noticeWeeks",
 								"memoryMode",
 								"buildModels",
+								"builtInBuilds",
 							],
 						},
 					},
@@ -129,6 +130,8 @@ describe("generateOpenApiSpec", () => {
 		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.memoryMode.default");
 		// A legacy full save that leaves out the resume build models keeps the saved ones.
 		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.buildModels.default");
+		// So does one that leaves out who builds the jobs queued for a build.
+		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.builtInBuilds.default");
 		for (const field of ["targetRoles", "locations"]) {
 			expect(input).toHaveProperty(
 				`properties.${field}.items.description`,

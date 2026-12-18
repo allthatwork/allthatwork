@@ -155,6 +155,7 @@ const profile = (): CareerProfileData => ({
 	noticeWeeks: 8,
 	memoryMode: "auto",
 	buildModels: { mode: "auto" },
+	builtInBuilds: false,
 });
 const clients: QueryClient[] = [];
 const mount = (children: ReactNode) => {
@@ -611,6 +612,8 @@ it("rejects salary shorthand without autosaving a different number, and accepts 
 	expect(api.saveProfile.mock.calls.at(-1)?.[0].memoryMode).toBeUndefined();
 	// Which models build resumes is saved on Settings, AI: a Preferences save never sends it back.
 	expect(api.saveProfile.mock.calls.at(-1)?.[0].buildModels).toBeUndefined();
+	// Nor whether built-in builds are on.
+	expect(api.saveProfile.mock.calls.at(-1)?.[0].builtInBuilds).toBeUndefined();
 });
 
 it("saves words to leave out of found role titles", async () => {
@@ -965,9 +968,12 @@ it("publishes target roles to search consumers only after a successful preferenc
 	mount(<PreferencesPage />);
 	const field = await screen.findByRole("textbox", { name: "Target roles" });
 	act(() =>
-		clients
-			.at(-1)
-			?.setQueryData(["profile"], { ...profile(), memoryMode: "off", buildModels: { mode: "one", one: "gemini" } }),
+		clients.at(-1)?.setQueryData(["profile"], {
+			...profile(),
+			memoryMode: "off",
+			buildModels: { mode: "one", one: "gemini" },
+			builtInBuilds: true,
+		}),
 	);
 	fireEvent.change(field, { target: { value: "Reviewed platform engineer" } });
 	fireEvent.keyDown(field, { key: "Enter" });
@@ -980,6 +986,7 @@ it("publishes target roles to search consumers only after a successful preferenc
 			targetRoles: ["Reviewed platform engineer"],
 			memoryMode: "off",
 			buildModels: { mode: "one", one: "gemini" },
+			builtInBuilds: true,
 		}),
 	);
 });

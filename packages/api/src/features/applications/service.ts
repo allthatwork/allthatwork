@@ -33,6 +33,7 @@ import { isLive } from "../documents/live";
 import { isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { resumeService } from "../resume/service";
 import { writeVersion } from "../resume/version-history";
+import { cancelBuildsOf, settleBuildStatus } from "../runs/card-builds";
 import { getStorageService, uploadFile } from "../storage/service";
 import { activeApplications } from "./access";
 import { snapshotSentAnswers } from "./answers";
@@ -518,6 +519,22 @@ function applicationThreads(reader: DbOrTx, userId: string, applicationIds: stri
 		.where(and(eq(schema.agentThread.userId, userId), inArray(schema.agentThread.applicationId, applicationIds)));
 }
 
+/** A job saved already queued (Add application, CSV import) is queued like any other; one saved `building` is a claim. */
+async function settleNewJob(
+	tx: DbOrTx,
+	userId: string,
+	id: string,
+	status: ApplicationRow["targetingBuildStatus"] | undefined,
+) {
+	if (!status) return;
+	const settled = await settleBuildStatus(tx, { userId, applicationId: id, current: null, requested: status });
+	if (settled !== status)
+		await tx
+			.update(schema.application)
+			.set({ targetingBuildStatus: settled })
+			.where(and(eq(schema.application.id, id), eq(schema.application.userId, userId)));
+}
+
 /** Captured run IDs cannot cancel a newer conversation started after a restore. */
 async function stopApplicationRuns(threads: { runId: string | null }[]) {
 	await Promise.allSettled(
@@ -536,6 +553,12 @@ async function trashApplications(userId: string, ids: string[]) {
 			.orderBy(schema.application.id)
 			.for("update");
 		const threads = await applicationThreads(
+			tx,
+			userId,
+			rows.map((row) => row.id),
+		);
+		// A job being built here stops building and comes back from Trash not queued.
+		await cancelBuildsOf(
 			tx,
 			userId,
 			rows.map((row) => row.id),
@@ -1007,16 +1030,18 @@ export const applicationService = {
 		await assertOwnedResume(userId, fields.resumeId);
 		await assertOwnedCoverLetter(userId, fields.coverLetterId);
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, (uploadedFields) =>
-			db.transaction((tx) =>
-				insertApplication(tx, {
+			db.transaction(async (tx) => {
+				const id = await insertApplication(tx, {
 					userId,
 					id: newId,
 					request,
 					fields: { ...fields, ...uploadedFields },
 					stage: { status, laneId, closedReason },
 					at: stageEnteredAt ? atFromDateString(stageEnteredAt) : new Date(),
-				}),
-			),
+				});
+				await settleNewJob(tx, userId, id, fields.targetingBuildStatus);
+				return id;
+			}),
 		);
 	},
 	importMany: async (input: {
@@ -1105,6 +1130,7 @@ export const applicationService = {
 			}
 			const rows = await tx.insert(schema.application).values(values).returning();
 			for (const row of rows) {
+				await settleNewJob(tx, input.userId, row.id, row.targetingBuildStatus);
 				await recordSentResume(await linkApplicationDirectory(tx, row), tx, true);
 				if (row.followUpAt) await syncFollowUp(tx, row);
 				if (row.coverLetterId)
@@ -1217,10 +1243,21 @@ export const applicationService = {
 					Object.keys(uploadedFields).length === 0
 				)
 					return applicationView(current);
+				// Queuing, clearing or claiming a build moves its run here in the same transaction.
+				const buildStatus =
+					fields.targetingBuildStatus === undefined
+						? undefined
+						: await settleBuildStatus(tx, {
+								userId,
+								applicationId: id,
+								current: current.targetingBuildStatus,
+								requested: fields.targetingBuildStatus,
+							});
 				const [updated] = await tx
 					.update(schema.application)
 					.set({
 						...fields,
+						...(buildStatus !== undefined ? { targetingBuildStatus: buildStatus } : {}),
 						...(fields.targetingQuestions !== undefined
 							? {
 									targetingQuestions: mergeTargetingQuestions(

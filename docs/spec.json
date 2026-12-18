@@ -67076,6 +67076,10 @@
 															"default": {
 																"mode": "auto"
 															}
+														},
+														"builtInBuilds": {
+															"type": "boolean",
+															"default": false
 														}
 													},
 													"required": [
@@ -67088,7 +67092,8 @@
 														"maxOfficeDays",
 														"noticeWeeks",
 														"memoryMode",
-														"buildModels"
+														"buildModels",
+														"builtInBuilds"
 													]
 												},
 												"aiLimits": {
@@ -76859,6 +76864,10 @@
 											"default": {
 												"mode": "auto"
 											}
+										},
+										"builtInBuilds": {
+											"type": "boolean",
+											"default": false
 										}
 									},
 									"required": [
@@ -76871,7 +76880,8 @@
 										"maxOfficeDays",
 										"noticeWeeks",
 										"memoryMode",
-										"buildModels"
+										"buildModels",
+										"builtInBuilds"
 									]
 								}
 							}
@@ -76931,7 +76941,7 @@
 			"put": {
 				"operationId": "saveCareerProfile",
 				"summary": "Save career preferences",
-				"description": "Legacy full save: omitted memoryMode, searchRegions and buildModels retain stored values; other omitted fields use their defaults.",
+				"description": "Legacy full save: omitted memoryMode, searchRegions, buildModels and builtInBuilds retain stored values; other omitted fields use their defaults.",
 				"tags": [
 					"Career"
 				],
@@ -77132,6 +77142,9 @@
 										"required": [
 											"mode"
 										]
+									},
+									"builtInBuilds": {
+										"type": "boolean"
 									}
 								}
 							}
@@ -77342,6 +77355,10 @@
 											"default": {
 												"mode": "auto"
 											}
+										},
+										"builtInBuilds": {
+											"type": "boolean",
+											"default": false
 										}
 									},
 									"required": [
@@ -77354,7 +77371,8 @@
 										"maxOfficeDays",
 										"noticeWeeks",
 										"memoryMode",
-										"buildModels"
+										"buildModels",
+										"builtInBuilds"
 									]
 								}
 							}
@@ -77603,6 +77621,9 @@
 										"required": [
 											"mode"
 										]
+									},
+									"builtInBuilds": {
+										"type": "boolean"
 									}
 								}
 							}
@@ -77813,6 +77834,10 @@
 											"default": {
 												"mode": "auto"
 											}
+										},
+										"builtInBuilds": {
+											"type": "boolean",
+											"default": false
 										}
 									},
 									"required": [
@@ -77825,7 +77850,8 @@
 										"maxOfficeDays",
 										"noticeWeeks",
 										"memoryMode",
-										"buildModels"
+										"buildModels",
+										"builtInBuilds"
 									]
 								}
 							}
@@ -120964,6 +120990,10 @@
 											"type": "boolean",
 											"description": "Whether scheduled career work is configured on this deployment."
 										},
+										"builtInBuilds": {
+											"type": "boolean",
+											"description": "Whether this server has a resume build that queuing a job can start. While false, built-in builds can't be turned on and queued jobs wait for an outside agent."
+										},
 										"appUrl": {
 											"type": "string",
 											"description": "The app's own address, where sign-in and the editor live."
@@ -120987,6 +121017,7 @@
 										"allowGuestLogin",
 										"smtpEnabled",
 										"careerSchedulingEnabled",
+										"builtInBuilds",
 										"appUrl",
 										"customDomains",
 										"olacvSuggestion"
@@ -170722,6 +170753,830 @@
 						"lang": "bash",
 						"label": "cURL",
 						"source": "curl \"https://allthat.work/api/openapi/resumes/<id>/pdf\" --header \"x-api-key: <api-key>\""
+					}
+				]
+			}
+		},
+		"/runs/{id}": {
+			"get": {
+				"operationId": "getRun",
+				"summary": "Get a run",
+				"description": "Returns one of your runs with its steps in order. A step's output shows only while the step is done.",
+				"tags": [
+					"Runs"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The run's ID."
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"applicationId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "The job the run works on; null for a run that has none."
+										},
+										"procedure": {
+											"type": "string",
+											"description": "The procedure the run follows, by name."
+										},
+										"status": {
+											"enum": [
+												"queued",
+												"running",
+												"paused",
+												"completed",
+												"failed",
+												"canceled"
+											],
+											"type": "string",
+											"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+										},
+										"pauseReason": {
+											"anyOf": [
+												{
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"const": "needs-input"
+																},
+																"needs": {
+																	"type": "string",
+																	"description": "What the step needs from the user before it can go on."
+																},
+																"step": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"needs",
+																"step"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"const": "provider-limit"
+																},
+																"until": {
+																	"type": "string",
+																	"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																},
+																"step": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"until",
+																"step"
+															]
+														}
+													],
+													"description": "Why the run waits, and the step it waits at."
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"error": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Why the run failed, from the step it failed at."
+										},
+										"attempts": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "How many times a worker has taken the run."
+										},
+										"createdAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"updatedAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"steps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"key": {
+														"type": "string"
+													},
+													"position": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"status": {
+														"enum": [
+															"pending",
+															"running",
+															"done",
+															"failed",
+															"stale"
+														],
+														"type": "string"
+													},
+													"attempts": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991,
+														"description": "Tries of this step since it last finished or was retried."
+													},
+													"pauseReason": {
+														"anyOf": [
+															{
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
+																				"const": "needs-input"
+																			},
+																			"needs": {
+																				"type": "string",
+																				"description": "What the step needs from the user before it can go on."
+																			},
+																			"step": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"needs",
+																			"step"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
+																				"const": "provider-limit"
+																			},
+																			"until": {
+																				"type": "string",
+																				"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																			},
+																			"step": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"until",
+																			"step"
+																		]
+																	}
+																],
+																"description": "Why the run waits, and the step it waits at."
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"output": {
+														"description": "The step's saved output while the step is done; null otherwise."
+													},
+													"model": {
+														"anyOf": [
+															{
+																"type": "string"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"usage": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"inputTokens": {
+																		"type": "number"
+																	},
+																	"outputTokens": {
+																		"type": "number"
+																	},
+																	"totalTokens": {
+																		"type": "number"
+																	}
+																},
+																"description": "What the step's model calls used."
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"error": {
+														"anyOf": [
+															{
+																"type": "string"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"startedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"finishedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"key",
+													"position",
+													"status",
+													"attempts",
+													"pauseReason",
+													"model",
+													"usage",
+													"error",
+													"startedAt",
+													"finishedAt"
+												]
+											},
+											"description": "The run's steps in the procedure's order."
+										}
+									},
+									"required": [
+										"id",
+										"applicationId",
+										"procedure",
+										"status",
+										"pauseReason",
+										"error",
+										"attempts",
+										"createdAt",
+										"updatedAt",
+										"steps"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl \"https://allthat.work/api/openapi/runs/<id>\" --header \"x-api-key: <api-key>\""
+					}
+				]
+			}
+		},
+		"/applications/{applicationId}/runs": {
+			"get": {
+				"operationId": "listApplicationRuns",
+				"summary": "List a job's runs",
+				"description": "Returns the runs of one of your jobs, newest first, without their steps. Read one with getRun.",
+				"tags": [
+					"Runs"
+				],
+				"parameters": [
+					{
+						"name": "applicationId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The job's application ID."
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {
+												"type": "string"
+											},
+											"applicationId": {
+												"anyOf": [
+													{
+														"type": "string"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "The job the run works on; null for a run that has none."
+											},
+											"procedure": {
+												"type": "string",
+												"description": "The procedure the run follows, by name."
+											},
+											"status": {
+												"enum": [
+													"queued",
+													"running",
+													"paused",
+													"completed",
+													"failed",
+													"canceled"
+												],
+												"type": "string",
+												"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+											},
+											"pauseReason": {
+												"anyOf": [
+													{
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"kind": {
+																		"const": "needs-input"
+																	},
+																	"needs": {
+																		"type": "string",
+																		"description": "What the step needs from the user before it can go on."
+																	},
+																	"step": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"kind",
+																	"needs",
+																	"step"
+																]
+															},
+															{
+																"type": "object",
+																"properties": {
+																	"kind": {
+																		"const": "provider-limit"
+																	},
+																	"until": {
+																		"type": "string",
+																		"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																	},
+																	"step": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"kind",
+																	"until",
+																	"step"
+																]
+															}
+														],
+														"description": "Why the run waits, and the step it waits at."
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"error": {
+												"anyOf": [
+													{
+														"type": "string"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "Why the run failed, from the step it failed at."
+											},
+											"attempts": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991,
+												"description": "How many times a worker has taken the run."
+											},
+											"createdAt": {
+												"type": "string",
+												"format": "date-time",
+												"x-native-type": "date"
+											},
+											"updatedAt": {
+												"type": "string",
+												"format": "date-time",
+												"x-native-type": "date"
+											}
+										},
+										"required": [
+											"id",
+											"applicationId",
+											"procedure",
+											"status",
+											"pauseReason",
+											"error",
+											"attempts",
+											"createdAt",
+											"updatedAt"
+										]
+									},
+									"description": "The job's runs, newest first, without their steps."
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl \"https://allthat.work/api/openapi/applications/<applicationId>/runs\" --header \"x-api-key: <api-key>\""
+					}
+				]
+			}
+		},
+		"/runs/{id}/resume": {
+			"post": {
+				"operationId": "resumeRun",
+				"summary": "Resume a paused run",
+				"description": "Continues a paused run at the step it waits at, giving that step `input` when it asked for something. A run waiting on a provider limit goes on by itself once the limit ends; resuming it early tries the step now.",
+				"tags": [
+					"Runs"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The run's ID."
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"input": {
+										"description": "What the paused step asked for, given to that step when it goes on."
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/runs/<id>/resume\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{}'"
+					}
+				]
+			}
+		},
+		"/runs/{id}/retry": {
+			"post": {
+				"operationId": "retryRun",
+				"summary": "Retry a failed run",
+				"description": "Continues a failed run at the step it failed at; finished steps keep their output. A job's build run can be retried only while the job still reads failed; otherwise queue the job for a build.",
+				"tags": [
+					"Runs"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The run's ID."
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/runs/<id>/retry\" --header \"x-api-key: <api-key>\""
+					}
+				]
+			}
+		},
+		"/runs/{id}/cancel": {
+			"post": {
+				"operationId": "cancelRun",
+				"summary": "Cancel a run",
+				"description": "Stops an active run; a step still working saves nothing more. Canceling a job's build run leaves the job not queued.",
+				"tags": [
+					"Runs"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The run's ID."
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/runs/<id>/cancel\" --header \"x-api-key: <api-key>\""
 					}
 				]
 			}

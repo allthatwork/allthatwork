@@ -122,6 +122,12 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"career.saveProfile": [router.career.saveProfile, WRITE_DESTRUCTIVE],
 	"career.resumeRules": [router.career.resumeRules, READ_IDEMPOTENT],
 	"career.saveResumeRules": [router.career.saveResumeRules, WRITE_DESTRUCTIVE],
+	// Runs: every procedure the built-in assistant uses goes on this list in the same change.
+	"runs.get": [router.runs.get, READ_IDEMPOTENT],
+	"runs.forApplication": [router.runs.forApplication, READ_IDEMPOTENT],
+	"runs.resume": [router.runs.resume, WRITE_EXTERNAL],
+	"runs.retry": [router.runs.retry, WRITE_DESTRUCTIVE_EXTERNAL],
+	"runs.cancel": [router.runs.cancel, WRITE_DESTRUCTIVE],
 	"career.facts": [router.career.facts, READ_IDEMPOTENT],
 	"career.saveFact": [router.career.saveFact, WRITE_NON_IDEMPOTENT],
 	"career.importFacts": [router.career.importFacts, WRITE_IDEMPOTENT],

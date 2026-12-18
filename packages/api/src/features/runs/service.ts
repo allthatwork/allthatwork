@@ -1,15 +1,17 @@
 import type { ProcedureRegistry } from "./procedures";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { ORPCError } from "@orpc/client";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { isUniqueViolation } from "../../db-errors";
 import { activeApplications } from "../applications/access";
 import { lockUser } from "../documents/ownership";
+import { RUNS_FOR_APPLICATION_MAX } from "./limits";
 import { currentOutputs, nextWork, toJson } from "./procedure";
 import { procedures } from "./procedures";
+import { cardFollowsRun, isCardBuild } from "./resume-build";
 
 const busy = () =>
 	new ORPCError("CONFLICT", {
@@ -52,48 +54,122 @@ async function holdingApplication<T>(work: () => Promise<T>) {
 	}
 }
 
+type StartInput = { userId: string; procedure: string; applicationId?: string | null };
+
+/** `startRun` inside a transaction the caller holds, which has locked the account. */
+export async function startRunIn(tx: DbOrTx, input: StartInput, registry: ProcedureRegistry = procedures) {
+	const applicationId = input.applicationId ?? null;
+	const procedure = procedureNamed(registry, input.procedure);
+	await lockUser(tx, input.userId);
+	if (applicationId) {
+		const [application] = await tx
+			.select({ id: tables.application.id })
+			.from(tables.application)
+			.where(and(eq(tables.application.id, applicationId), activeApplications(input.userId)));
+		if (!application) throw new ORPCError("NOT_FOUND");
+		const [active] = await tx
+			.select({ id: tables.careerRun.id })
+			.from(tables.careerRun)
+			.where(
+				and(
+					eq(tables.careerRun.applicationId, applicationId),
+					inArray(tables.careerRun.status, [...ACTIVE_RUN_STATUSES]),
+				),
+			)
+			.limit(1);
+		if (active) throw busy();
+	}
+	const [run] = await tx
+		.insert(tables.careerRun)
+		.values({ userId: input.userId, applicationId, procedure: procedure.name })
+		.returning();
+	if (!run) throw new Error("The run wasn't saved.");
+	const steps = await tx
+		.insert(tables.careerRunStep)
+		.values(procedure.steps.map((step, position) => ({ runId: run.id, key: step.key, position })))
+		.returning();
+	await cardFollowsRun(tx, run, run.status);
+	return { ...run, steps: steps.sort((a, b) => a.position - b.position) };
+}
+
+/** `retryRun` inside a transaction the caller holds. */
+export async function retryRunIn(tx: DbOrTx, userId: string, runId: string, registry: ProcedureRegistry = procedures) {
+	await lockUser(tx, userId);
+	const run = await ownedRun(tx, userId, runId);
+	if (run.status !== "failed") throw new ORPCError("CONFLICT", { message: "Only a failed run can be retried." });
+	const procedure = procedureNamed(registry, run.procedure);
+	const steps = await stepsOf(tx, run.id);
+	// A paused sibling left behind in a group that went on doesn't hide the steps the run failed at.
+	const paused = new Set(steps.filter((step) => step.pauseReason).map((step) => step.key));
+	const next = nextWork(procedure, steps, paused);
+	if (next.kind === "failed" && next.keys.length)
+		await tx
+			.update(tables.careerRunStep)
+			.set({ status: "pending", attempts: 0, error: null })
+			.where(and(eq(tables.careerRunStep.runId, run.id), inArray(tables.careerRunStep.key, next.keys)));
+	await tx
+		.update(tables.careerRun)
+		.set({ status: "queued", error: null, runAfter: null })
+		.where(eq(tables.careerRun.id, run.id));
+	await cardFollowsRun(tx, run, "queued");
+}
+
+/** `cancelRun` inside a transaction the caller holds. */
+export async function cancelRunIn(tx: DbOrTx, userId: string, runId: string) {
+	await lockUser(tx, userId);
+	const run = await ownedRun(tx, userId, runId);
+	if (!(ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status))
+		throw new ORPCError("CONFLICT", { message: "This run has already finished." });
+	await tx
+		.update(tables.careerRunStep)
+		.set({ status: "pending" })
+		.where(and(eq(tables.careerRunStep.runId, run.id), eq(tables.careerRunStep.status, "running")));
+	await tx
+		.update(tables.careerRun)
+		.set({ status: "canceled", lease: null, leaseUntil: null, runAfter: null, pauseReason: null })
+		.where(eq(tables.careerRun.id, run.id));
+	await cardFollowsRun(tx, run, "canceled");
+}
+
+/**
+ * A job's build run can be retried on its own only while it is the job's newest build run and the job still shows that
+ * it failed: an older run would build beside the newer one, and once the job was cleared, queued again, claimed by an
+ * outside agent or put in Trash, a retry would build it beside whoever has it now.
+ */
+async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$inferSelect) {
+	if (!isCardBuild(run)) return;
+	const [newest] = await tx
+		.select({ id: tables.careerRun.id })
+		.from(tables.careerRun)
+		.where(
+			and(
+				eq(tables.careerRun.userId, run.userId),
+				eq(tables.careerRun.applicationId, run.applicationId),
+				eq(tables.careerRun.procedure, run.procedure),
+			),
+		)
+		.orderBy(desc(tables.careerRun.createdAt), desc(tables.careerRun.id))
+		.limit(1);
+	if (newest?.id !== run.id)
+		throw new ORPCError("CONFLICT", {
+			message: "This job has a newer build run than this one. Retry that one, or queue the job for a build.",
+			data: { reason: "run-superseded" },
+		});
+	const [card] = await tx
+		.select({ status: tables.application.targetingBuildStatus })
+		.from(tables.application)
+		.where(and(eq(tables.application.id, run.applicationId), activeApplications(run.userId)));
+	if (card?.status !== "failed")
+		throw new ORPCError("CONFLICT", {
+			message: "This job's build status changed since this run failed. Queue the job for a build instead.",
+			data: { reason: "card-moved-on" },
+		});
+}
+
 export const runsService = {
 	/** Queues a run of the procedure, with all its steps pending. One active run per application. */
-	startRun: (
-		input: { userId: string; procedure: string; applicationId?: string | null },
-		registry: ProcedureRegistry = procedures,
-	) => {
-		const applicationId = input.applicationId ?? null;
-		return holdingApplication(() =>
-			db.transaction(async (tx) => {
-				const procedure = procedureNamed(registry, input.procedure);
-				await lockUser(tx, input.userId);
-				if (applicationId) {
-					const [application] = await tx
-						.select({ id: tables.application.id })
-						.from(tables.application)
-						.where(and(eq(tables.application.id, applicationId), activeApplications(input.userId)));
-					if (!application) throw new ORPCError("NOT_FOUND");
-					const [active] = await tx
-						.select({ id: tables.careerRun.id })
-						.from(tables.careerRun)
-						.where(
-							and(
-								eq(tables.careerRun.applicationId, applicationId),
-								inArray(tables.careerRun.status, [...ACTIVE_RUN_STATUSES]),
-							),
-						)
-						.limit(1);
-					if (active) throw busy();
-				}
-				const [run] = await tx
-					.insert(tables.careerRun)
-					.values({ userId: input.userId, applicationId, procedure: procedure.name })
-					.returning();
-				if (!run) throw new Error("The run wasn't saved.");
-				const steps = await tx
-					.insert(tables.careerRunStep)
-					.values(procedure.steps.map((step, position) => ({ runId: run.id, key: step.key, position })))
-					.returning();
-				return { ...run, steps: steps.sort((a, b) => a.position - b.position) };
-			}),
-		);
-	},
+	startRun: (input: StartInput, registry: ProcedureRegistry = procedures) =>
+		holdingApplication(() => db.transaction((tx) => startRunIn(tx, input, registry))),
 
 	/** The run with its steps in order. A step's `output` is shown only while the step is done (`currentOutputs`). */
 	getRun: async (userId: string, runId: string) => {
@@ -108,6 +184,21 @@ export const runsService = {
 			...run,
 			steps: steps.map((step) => ({ ...step, output: current.has(step.key) ? current.get(step.key) : null })),
 		};
+	},
+
+	/** An application's runs, newest first, without their steps (read one with `getRun`). NOT_FOUND unless it's the account's. */
+	forApplication: async (userId: string, applicationId: string) => {
+		const [application] = await db
+			.select({ id: tables.application.id })
+			.from(tables.application)
+			.where(and(eq(tables.application.id, applicationId), eq(tables.application.userId, userId)));
+		if (!application) throw new ORPCError("NOT_FOUND");
+		return db
+			.select()
+			.from(tables.careerRun)
+			.where(and(eq(tables.careerRun.applicationId, applicationId), eq(tables.careerRun.userId, userId)))
+			.orderBy(desc(tables.careerRun.createdAt), desc(tables.careerRun.id))
+			.limit(RUNS_FOR_APPLICATION_MAX);
 	},
 
 	/**
@@ -129,46 +220,22 @@ export const runsService = {
 				.update(tables.careerRun)
 				.set({ status: "queued", pauseReason: null, runAfter: null })
 				.where(eq(tables.careerRun.id, run.id));
+			await cardFollowsRun(tx, run, "queued");
 		}),
 
-	/** Continues a failed run at the step (or the group's steps) it failed at; finished steps stay as they are. */
+	/**
+	 * Continues a failed run at the step (or the group's steps) it failed at; finished steps stay as they are. A job's
+	 * build run is retried only while the job still reads `failed`.
+	 */
 	retryRun: (userId: string, runId: string, registry: ProcedureRegistry = procedures) =>
 		holdingApplication(() =>
 			db.transaction(async (tx) => {
 				await lockUser(tx, userId);
-				const run = await ownedRun(tx, userId, runId);
-				if (run.status !== "failed") throw new ORPCError("CONFLICT", { message: "Only a failed run can be retried." });
-				const procedure = procedureNamed(registry, run.procedure);
-				const steps = await stepsOf(tx, run.id);
-				// A paused sibling left behind in a group that went on doesn't hide the steps the run failed at.
-				const paused = new Set(steps.filter((step) => step.pauseReason).map((step) => step.key));
-				const next = nextWork(procedure, steps, paused);
-				if (next.kind === "failed" && next.keys.length)
-					await tx
-						.update(tables.careerRunStep)
-						.set({ status: "pending", attempts: 0, error: null })
-						.where(and(eq(tables.careerRunStep.runId, run.id), inArray(tables.careerRunStep.key, next.keys)));
-				await tx
-					.update(tables.careerRun)
-					.set({ status: "queued", error: null, runAfter: null })
-					.where(eq(tables.careerRun.id, run.id));
+				await assertCardStillFailed(tx, await ownedRun(tx, userId, runId));
+				await retryRunIn(tx, userId, runId, registry);
 			}),
 		),
 
 	/** Stops an active run. A worker still on one of its steps loses the run and saves nothing more. */
-	cancelRun: (userId: string, runId: string) =>
-		db.transaction(async (tx) => {
-			await lockUser(tx, userId);
-			const run = await ownedRun(tx, userId, runId);
-			if (!(ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status))
-				throw new ORPCError("CONFLICT", { message: "This run has already finished." });
-			await tx
-				.update(tables.careerRunStep)
-				.set({ status: "pending" })
-				.where(and(eq(tables.careerRunStep.runId, run.id), eq(tables.careerRunStep.status, "running")));
-			await tx
-				.update(tables.careerRun)
-				.set({ status: "canceled", lease: null, leaseUntil: null, runAfter: null, pauseReason: null })
-				.where(eq(tables.careerRun.id, run.id));
-		}),
+	cancelRun: (userId: string, runId: string) => db.transaction((tx) => cancelRunIn(tx, userId, runId)),
 };

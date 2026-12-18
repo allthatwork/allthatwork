@@ -20,3 +20,6 @@ export const RUN_CLAIM_CANDIDATES = 20;
 
 /** A step's saved error is cut to this many characters. */
 export const RUN_ERROR_CHARS = 2_000;
+
+/** The most runs `forApplication` lists, newest first. Each queuing of a job makes one, so a job rarely has more. */
+export const RUNS_FOR_APPLICATION_MAX = 50;

@@ -1,0 +1,77 @@
+import z from "zod";
+import { RUN_STATUSES, RUN_STEP_STATUSES } from "@reactive-resume/schema/runs";
+
+const runId = z.string().min(1).describe("The run's ID.");
+
+const runPauseSchema = z
+	.discriminatedUnion("kind", [
+		z.object({
+			kind: z.literal("needs-input"),
+			needs: z.string().describe("What the step needs from the user before it can go on."),
+			step: z.string(),
+		}),
+		z.object({
+			kind: z.literal("provider-limit"),
+			until: z.string().describe("When the AI provider's limit ends; the run goes on by itself after it."),
+			step: z.string(),
+		}),
+	])
+	.describe("Why the run waits, and the step it waits at.");
+
+const runUsageSchema = z
+	.object({
+		inputTokens: z.number().optional(),
+		outputTokens: z.number().optional(),
+		totalTokens: z.number().optional(),
+	})
+	.describe("What the step's model calls used.");
+
+const runSchema = z.object({
+	id: z.string(),
+	applicationId: z.string().nullable().describe("The job the run works on; null for a run that has none."),
+	procedure: z.string().describe("The procedure the run follows, by name."),
+	status: z
+		.enum(RUN_STATUSES)
+		.describe(
+			"`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled.",
+		),
+	pauseReason: runPauseSchema.nullable(),
+	error: z.string().nullable().describe("Why the run failed, from the step it failed at."),
+	attempts: z.number().int().describe("How many times a worker has taken the run."),
+	createdAt: z.date(),
+	updatedAt: z.date(),
+});
+
+const runStepSchema = z.object({
+	key: z.string(),
+	position: z.number().int(),
+	status: z.enum(RUN_STEP_STATUSES),
+	attempts: z.number().int().describe("Tries of this step since it last finished or was retried."),
+	pauseReason: runPauseSchema.nullable(),
+	output: z.unknown().describe("The step's saved output while the step is done; null otherwise."),
+	model: z.string().nullable(),
+	usage: runUsageSchema.nullable(),
+	error: z.string().nullable(),
+	startedAt: z.date().nullable(),
+	finishedAt: z.date().nullable(),
+});
+
+export const runsDto = {
+	get: {
+		input: z.object({ id: runId }),
+		output: runSchema.extend({ steps: z.array(runStepSchema).describe("The run's steps in the procedure's order.") }),
+	},
+	forApplication: {
+		input: z.object({ applicationId: z.string().min(1).describe("The job's application ID.") }),
+		output: z.array(runSchema).describe("The job's runs, newest first, without their steps."),
+	},
+	resume: {
+		input: z.object({
+			id: runId,
+			input: z.unknown().optional().describe("What the paused step asked for, given to that step when it goes on."),
+		}),
+		output: z.void(),
+	},
+	retry: { input: z.object({ id: runId }), output: z.void() },
+	cancel: { input: z.object({ id: runId }), output: z.void() },
+};

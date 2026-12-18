@@ -27,6 +27,7 @@ import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { useHasUsableAiProvider } from "../integrations/hooks/use-has-usable-ai-provider";
 import { SettingsRow, SettingsSection, subRowClassName } from "../section";
+import { BuiltInBuildsRow } from "./built-in-builds";
 import { Combobox } from "@/components/ui/combobox";
 import { useProfile } from "@/features/career/knowledge/preferences";
 
@@ -71,6 +72,11 @@ export function ResumeBuildsSection() {
 
 	return (
 		<SettingsSection title={<Trans>Resume builds</Trans>}>
+			<BuiltInBuildsRow
+				on={profile.builtInBuilds}
+				hasConnection={connections.length > 0}
+				onChange={(on) => save({ builtInBuilds: on })}
+			/>
 			{lineup ? (
 				<Builds
 					connections={connections}

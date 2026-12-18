@@ -4,6 +4,7 @@ import { APP_NAME } from "@reactive-resume/utils/brand";
 import { publicProcedure } from "../../context";
 import { isCareerSchedulingEnabled } from "../career/runner";
 import { isCustomDomainsEnabled } from "../custom-domain/service";
+import { resumeBuild } from "../runs/resume-build";
 
 export type FeatureFlags = {
 	disableSignups: boolean;
@@ -11,6 +12,7 @@ export type FeatureFlags = {
 	allowGuestLogin: boolean;
 	smtpEnabled: boolean;
 	careerSchedulingEnabled?: boolean;
+	builtInBuilds?: boolean;
 	appUrl?: string;
 	aliasUrl?: string | undefined;
 	customDomains?: boolean;
@@ -48,6 +50,11 @@ export const flagsRouter = {
 				careerSchedulingEnabled: z
 					.boolean()
 					.describe("Whether scheduled career work is configured on this deployment."),
+				builtInBuilds: z
+					.boolean()
+					.describe(
+						"Whether this server has a resume build that queuing a job can start. While false, built-in builds can't be turned on and queued jobs wait for an outside agent.",
+					),
 				appUrl: z.string().describe("The app's own address, where sign-in and the editor live."),
 				aliasUrl: z
 					.string()
@@ -68,6 +75,7 @@ export const flagsRouter = {
 			allowGuestLogin: env.FLAG_ENABLE_GUEST_LOGIN && !env.FLAG_DISABLE_SIGNUPS,
 			smtpEnabled: isSmtpEnabled(),
 			careerSchedulingEnabled: isCareerSchedulingEnabled(),
+			builtInBuilds: resumeBuild() !== null,
 			appUrl: new URL(env.APP_URL).origin,
 			...(env.APP_ALIAS_URL ? { aliasUrl: new URL(env.APP_ALIAS_URL).origin } : {}),
 			customDomains: isCustomDomainsEnabled(),

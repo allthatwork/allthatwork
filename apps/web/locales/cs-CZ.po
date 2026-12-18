@@ -1420,6 +1420,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} · {proposed} proposed"
 msgstr ""
 
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "{ASSISTANT_NAME} builds the jobs you queue"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
@@ -5238,6 +5242,10 @@ msgstr "Vybudování sdíleného design systému, který používá šest produk
 #: src/features/homepage/prepare.tsx
 msgid "Built from the posting, Sam’s message and your two strongest stories."
 msgstr "Sestaveno z inzerátu, zprávy od Sam a vašich dvou nejsilnějších příběhů."
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Built-in builds aren't available on this server yet."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Built-in reader"
@@ -16026,6 +16034,14 @@ msgstr "Když je vypnuto, je odkaz jen ke čtení."
 msgid "Off: {ASSISTANT_NAME} won’t see it or claim it."
 msgstr ""
 
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Off. {ASSISTANT_NAME} needs a connection first. Until then a job queued for a build waits for an outside agent connected through the MCP server."
+msgstr ""
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "Off. A job queued for a build waits for an outside agent connected through the MCP server. {ASSISTANT_NAME} starts nothing."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Off. Edit this letter’s details below. Turning this on replaces them with the resume’s current details."
 msgstr "Vypnuto. Níže můžete upravit údaje tohoto dopisu. Zapnutím je nahradíte aktuálními údaji ze životopisu."
@@ -16165,6 +16181,10 @@ msgstr "Na tomto zařízení, nebo s AI pro sloupce a tabulky. Naskenované PDF 
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "V tomto životopisu, bez AI"
+
+#: src/features/settings/ai/built-in-builds.tsx
+msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
+msgstr ""
 
 #: src/features/homepage/remember.tsx
 msgid "Onboarding story"
