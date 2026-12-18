@@ -19310,6 +19310,10 @@ msgstr "ข้อเสนอสำหรับเรซูเม่"
 msgid "Resume recorded as sent"
 msgstr "บันทึกว่าส่งเรซูเม่แล้ว"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "เรซูเม่ที่จะแบ่งปันเพื่อรับข้อเสนอแนะ"
@@ -26970,6 +26974,10 @@ msgstr "เรื่องราวออนบอร์ดดิ้งของ
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "การเปิดตัวของคุณ"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

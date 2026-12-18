@@ -83,7 +83,7 @@ You can bring a whole export back in, into this account or another one. It works
 
     **Directory** imports before applications so their company and contact links can be restored. Existing companies with the same normalized name are reused; contacts are added as new records. Replacing Directory deletes its people and their details from existing applications and interviews, while keeping those applications.
 
-    **Preferences**, **AI limits** and **Career preferences** keep yours unless you switch them on.
+    **Preferences**, **AI limits**, **Resume rules** and **Career preferences** keep yours unless you switch them on. With **Documents** also on, the base resume in your resume rules follows to its imported copy.
 
   </Step>
 
@@ -98,7 +98,7 @@ Some things don't come back the way they were:
 - Schedules come in switched off.
 - Applications that were in the trash come back in the trash, with the date they were deleted, and stay out of the Directory until you restore them.
 - Conversations continue with your own AI provider. Attachments aren't imported, since the export only lists them.
-- Resume rules aren't offered in the import screen yet. Through the API, the import's settings area takes `career.json`'s `resumeRules`; pass the ids the documents area returned, so the base resume follows to its new copy. A base resume that wasn't imported is dropped.
+- A base resume in your resume rules that wasn't imported is dropped. Choose it again through the API.
 - The versions saved when an application was sent aren't in the export, so applications keep their linked resume and letter but not those versions.
 - A job posting or search note longer than 20,000 characters, or a targeting note longer than 200,000, is cut to that length, the most an application keeps. The report says how many were cut.
 

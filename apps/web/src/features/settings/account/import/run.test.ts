@@ -20,6 +20,7 @@ const archive: AccountArchive = {
 	career: {
 		profile: null,
 		aiLimits: { coachFacts: 40 },
+		resumeRules: { lastPageFill: 0.9, baseResumeId: "r1" },
 		facts: [],
 		factGroups: [],
 		factOverrides: [],
@@ -57,7 +58,10 @@ describe("runAccountImport", () => {
 		const steps: string[] = [];
 		const summary = await runAccountImport(
 			archive,
-			{ areas: { coach: "append", documents: "replace", applications: "append" }, settings: { aiLimits: true } },
+			{
+				areas: { coach: "append", documents: "replace", applications: "append" },
+				settings: { aiLimits: true, resumeRules: true },
+			},
 			(step) => steps.push(step),
 		);
 
@@ -71,7 +75,15 @@ describe("runAccountImport", () => {
 			letterLinks: [{ letterId: "l1", applicationId: "a1" }],
 		});
 		expect(calls[2]).toMatchObject({ area: "coach", ids: { resume: { r1: "R1" }, application: { a1: "A1" } } });
-		expect(calls[3]).toEqual({ area: "settings", preferences: null, aiLimits: { coachFacts: 40 }, profile: null });
+		// Settings run last, with the resume ids, so the base resume follows to its imported copy.
+		expect(calls[3]).toEqual({
+			area: "settings",
+			ids: { resume: { r1: "R1" }, application: { a1: "A1" } },
+			preferences: null,
+			aiLimits: { coachFacts: 40 },
+			resumeRules: { lastPageFill: 0.9, baseResumeId: "r1" },
+			profile: null,
+		});
 		expect(summary).toMatchObject({
 			madePrivate: 1,
 			attachments: 1,

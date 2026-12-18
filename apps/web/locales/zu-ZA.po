@@ -19307,6 +19307,10 @@ msgstr ""
 msgid "Resume recorded as sent"
 msgstr ""
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr ""
@@ -26966,6 +26970,10 @@ msgstr ""
 
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
+msgstr ""
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
 msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx

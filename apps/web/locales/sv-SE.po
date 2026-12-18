@@ -19310,6 +19310,10 @@ msgstr "CV-förslag"
 msgid "Resume recorded as sent"
 msgstr "CV registrerat som skickat"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "CV att dela för förslag"
@@ -26970,6 +26974,10 @@ msgstr "Din berättelse om introduktionsflödet"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "Din inledning"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

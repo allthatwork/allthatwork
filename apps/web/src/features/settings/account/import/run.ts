@@ -100,8 +100,10 @@ export async function runAccountImport(
 			step === "settings"
 				? {
 						area: step,
+						ids,
 						preferences: choices.settings.preferences ? archive.user : null,
 						aiLimits: choices.settings.aiLimits ? archive.career.aiLimits : null,
+						resumeRules: choices.settings.resumeRules ? archive.career.resumeRules : null,
 						profile: choices.settings.profile ? archive.career.profile : null,
 					}
 				: request(archive, step, choices.areas[step] ?? "append", ids);

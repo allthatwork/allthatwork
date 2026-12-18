@@ -19310,6 +19310,10 @@ msgstr "रेझ्युमेसाठी सूचना"
 msgid "Resume recorded as sent"
 msgstr "रेझ्युमे पाठवला म्हणून नोंदवला"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "सुझावांसाठी शेअर करायचे रेझ्युमे"
@@ -26970,6 +26974,10 @@ msgstr "तुमची ऑनबोर्डिंग कथा"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "तुमची सुरुवात"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

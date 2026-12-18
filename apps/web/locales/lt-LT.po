@@ -19310,6 +19310,10 @@ msgstr "Gyvenimo aprašymo pasiūlymai"
 msgid "Resume recorded as sent"
 msgstr "Gyvenimo aprašymas pažymėtas kaip išsiųstas"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "Gyvenimo aprašymas, kuriuo pasidalinti dėl pasiūlymų"
@@ -26970,6 +26974,10 @@ msgstr "Jūsų naudotojų įvedimo istorija"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "Jūsų įžanga"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

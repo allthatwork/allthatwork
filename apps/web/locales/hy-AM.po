@@ -19310,6 +19310,10 @@ msgstr "Ռեզյումե առաջարկներ"
 msgid "Resume recorded as sent"
 msgstr "Ռեզյումեն գրանցված է որպես ուղարկված"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "Ռեզյումե՝ առաջարկների համար կիսվելու համար"
@@ -26970,6 +26974,10 @@ msgstr "Ձեր ներբեռնման պատմությունը"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "Ձեր բացումը"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

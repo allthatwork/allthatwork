@@ -19310,6 +19310,10 @@ msgstr "履歷修改建議"
 msgid "Resume recorded as sent"
 msgstr "履歷已記錄為已寄出"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "要分享以取得建議的履歷"
@@ -26970,6 +26974,10 @@ msgstr "您的新手引導故事"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "您的開場白"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

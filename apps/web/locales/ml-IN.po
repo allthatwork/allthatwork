@@ -19310,6 +19310,10 @@ msgstr "റെസ്യൂമെ നിർദേശങ്ങൾ"
 msgid "Resume recorded as sent"
 msgstr "റെസ്യൂമെ അയച്ചതായി രേഖപ്പെടുത്തി"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "നിർദ്ദേശങ്ങൾക്കായി പങ്കിടാൻ റെസ്യൂമെ"
@@ -26970,6 +26974,10 @@ msgstr "നിങ്ങളുടെ ഓൺബോർഡിംഗ് കഥ"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "നിങ്ങളുടെ ആമുഖം"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

@@ -19310,6 +19310,10 @@ msgstr "이력서 제안"
 msgid "Resume recorded as sent"
 msgstr "이력서를 보낸 것으로 기록함"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "추천을 위해 공유할 이력서"
@@ -26970,6 +26974,10 @@ msgstr "내 온보딩 스토리"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "내 오프닝"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

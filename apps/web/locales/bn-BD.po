@@ -19310,6 +19310,10 @@ msgstr "জীবনবৃত্তান্তের প্রস্তাব"
 msgid "Resume recorded as sent"
 msgstr "জীবনবৃত্তান্ত পাঠানো হিসেবে রেকর্ড করা হয়েছে"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "পরামর্শের জন্য শেয়ার করার জীবনবৃত্তান্ত"
@@ -26970,6 +26974,10 @@ msgstr "আপনার অনবোর্ডিংয়ের গল্প"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "আপনার সূচনা বক্তব্য"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."
