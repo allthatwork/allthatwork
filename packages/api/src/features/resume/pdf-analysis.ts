@@ -49,7 +49,7 @@ export async function extractPdf(file: File, signal?: AbortSignal, operatorBudge
 }
 
 /**
- * What a PDF says on each page: its text lines, in reading order, and the URLs of its links. Reads with the same
+ * What a PDF says on each page: its text lines, in reading order, its text in drawing order, and the URLs of its links. Reads with the same
  * reader, caps and timeout as `extractPdf`, skipping the operator pass the ATS checks need.
  */
 export async function readRenderedPages(pdf: Uint8Array, signal?: AbortSignal) {
@@ -66,9 +66,11 @@ export async function readRenderedPages(pdf: Uint8Array, signal?: AbortSignal) {
 		pageCount: raw.pageCount,
 		/** Only the first pages are read past the reader's page cap. */
 		truncated: raw.truncated,
-		pages: document.pages.map((page) => ({
+		pages: document.pages.map((page, index) => ({
 			lines: page.lines.map((line) => line.text),
 			links: raw.links.flatMap((link) => (link.page === page.pageNumber && link.url ? [link.url] : [])),
+			// Lines join both columns by height; drawing order keeps a value wrapped in one column in one piece.
+			text: (raw.pages[index]?.items ?? []).map((item) => item.str).join(""),
 		})),
 	};
 }

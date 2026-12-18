@@ -38,6 +38,19 @@ const pageMapOf = (...bottoms: (number | undefined)[]): PageMap => ({
 	nodes: [],
 });
 
+const itemKey = (sectionId: string, itemId: string, region = "main") =>
+	`page-1/region-${region}/section-${sectionId}/section-items/item-${itemId}`;
+/** A one-page layout that prints a line inside each key, the way the render tags what it draws. */
+const printed = (...keys: string[]) => layoutOf(keys.map((key, index) => text(20 + index * 15, key)));
+/** What the sample prints with its default layout: the summary, the profiles and the experience entries, among others. */
+const samplePrinted = (data: ResumeData = sampleResumeData, ...extra: string[]) =>
+	printed(
+		`${MAIN}/section-summary/section-items/item-content`,
+		...data.sections.profiles.items.map((item) => itemKey("profiles", item.id, "sidebar")),
+		...data.sections.experience.items.map((item) => itemKey("experience", item.id)),
+		...extra,
+	);
+
 /** What the sample's first page says, with its contact line and every link it should carry. */
 const samplePages = (): RenderedPageText[] => [
 	{
@@ -53,7 +66,7 @@ const samplePages = (): RenderedPageText[] => [
 const measure = (input: Partial<MeasureResumeInput> = {}) =>
 	measureResume({
 		data: sampleResumeData,
-		layout: layoutOf([]),
+		layout: samplePrinted(input.data),
 		pageMap: pageMapOf(760),
 		pages: samplePages(),
 		targetPages: 1,
@@ -175,7 +188,7 @@ describe("measureResume", () => {
 		});
 	});
 
-	it("finds <b> in a role's bullets and the summary's, and skips bold paragraphs, hidden items and nested lists' owners", () => {
+	it("finds <b> in a role's bullets and the summary's, and skips bold paragraphs, unprinted items and nested lists' owners", () => {
 		const data = withExperienceDescription("<p><strong>Bold paragraph, not a bullet</strong></p>", {
 			roles: [
 				{
@@ -187,13 +200,52 @@ describe("measureResume", () => {
 			],
 		});
 		data.summary = { ...data.summary, content: "<ul><li><strong>Summary bullet</strong></li></ul>" };
-		const hidden = data.sections.experience.items[1];
-		if (hidden)
-			data.sections.experience.items[1] = { ...hidden, hidden: true, description: "<ul><li><b>Hidden</b></li></ul>" };
-		const entry = data.sections.experience.items[0];
-		expect(measure({ data }).checks.boldBullets.items).toEqual([
+		const [entry] = data.sections.experience.items;
+		if (!entry) throw new Error("The sample has an experience entry");
+		data.sections.experience.items.push({
+			...entry,
+			id: "entry-2",
+			roles: [],
+			description: "<ul><li><b>Not printed</b></li></ul>",
+		});
+		// Only the first entry and its role are printed: the second entry's bold bullet isn't in the PDF.
+		const layout = printed(
+			`${MAIN}/section-summary/section-items/item-content`,
+			`${itemKey("experience", entry.id)}/item-role-1`,
+		);
+		expect(measure({ data, layout }).checks.boldBullets.items).toEqual([
 			{ sectionId: "summary", itemId: null, roleId: null, text: "Summary bullet" },
-			{ sectionId: "experience", itemId: entry?.id, roleId: "role-1", text: "Inner bold" },
+			{ sectionId: "experience", itemId: entry.id, roleId: "role-1", text: "Inner bold" },
+		]);
+	});
+
+	it("checks what the render printed: not a sidebar a full-width page drops, but a summary drawn in the header and a custom summary's items", () => {
+		const data = structuredClone(sampleResumeData);
+		const [certification] = data.sections.certifications.items;
+		if (!certification) throw new Error("The sample has a certification");
+		data.sections.certifications.items[0] = { ...certification, description: "<ul><li><b>Not printed</b></li></ul>" };
+		data.summary = { ...data.summary, content: "<ul><li><b>Header summary</b></li></ul>" };
+		data.metadata.layout.pages = data.metadata.layout.pages.map((page) => ({
+			...page,
+			main: page.main.filter((id) => id !== "summary"),
+		}));
+		data.customSections = [
+			{
+				...data.sections.certifications,
+				id: "custom-1",
+				title: "Highlights",
+				type: "summary",
+				items: [{ id: "note-1", hidden: false, content: "<ul><li><strong>Custom bullet</strong></li></ul>" }],
+			} as never,
+		];
+		// The certification sits in a sidebar the page doesn't print; the summary is in the header (as Leafish draws it).
+		const layout = printed(
+			"page-1/region-header/header/section-summary/section-items/item-content",
+			itemKey("custom-1", "note-1"),
+		);
+		expect(measure({ data, layout }).checks.boldBullets.items).toEqual([
+			{ sectionId: "summary", itemId: null, roleId: null, text: "Header summary" },
+			{ sectionId: "custom-1", itemId: "note-1", roleId: null, text: "Custom bullet" },
 		]);
 	});
 
@@ -217,18 +269,28 @@ describe("measureResume", () => {
 		// Line breaks inside a value don't hide it.
 		const wrapped = [{ lines: ["david.kowalski@", "email.com +1 (555)", "291-4756"], links: pages[0]?.links ?? [] }];
 		expect(measure({ pages: wrapped }).checks.contact.pass).toBe(true);
+		// Nor does the main column's line landing between a sidebar value's halves: drawing order keeps it whole.
+		const columns = [
+			{
+				lines: ["david.kowalski@", "functional teams including designers", "email.com", "+1 (555) 291-4756"],
+				text: "David Kowalskidavid.kowalski@email.com+1 (555) 291-4756functional teams including designers",
+				links: pages[0]?.links ?? [],
+			},
+		];
+		expect(measure({ pages: columns }).checks.contact.pass).toBe(true);
+		expect(measure({ pages: columns.map(({ text: _text, ...page }) => page) }).checks.contact.pass).toBe(false);
 	});
 
-	it("names each website and visible profile URL that isn't a link in the PDF", () => {
+	it("names each website and printed profile URL that isn't a link in the PDF", () => {
 		const pages = [{ lines: samplePages()[0]?.lines ?? [], links: ["https://davidkowalski.games/"] }];
 		const profiles = sampleResumeData.sections.profiles.items;
 		expect(measure({ pages }).checks.links).toEqual({
 			pass: false,
 			missing: profiles.map((item) => ({ sectionId: "profiles", itemId: item.id, url: item.website.url })),
 		});
-		const data = structuredClone(sampleResumeData);
-		data.sections.profiles.hidden = true;
-		expect(measure({ data, pages }).checks.links).toEqual({ pass: true, missing: [] });
+		// Profiles the render didn't print (a full-width page drops its sidebar) aren't links it owes.
+		const layout = printed(itemKey("experience", "entry-1"));
+		expect(measure({ layout, pages }).checks.links).toEqual({ pass: true, missing: [] });
 	});
 
 	it("reports each line with an em dash", () => {

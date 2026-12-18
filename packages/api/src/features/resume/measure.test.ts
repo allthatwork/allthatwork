@@ -63,6 +63,50 @@ describe("measureRenderedResume", () => {
 	}, 60_000);
 });
 
+describe("measureRenderedResume on real templates", () => {
+	it("finds an email wrapped in a narrow sidebar on page 1", async () => {
+		const data = sample();
+		data.basics.email = "alexandra.longername.example@example-mail.com";
+		const result = await measureRenderedResume({ data, template: "glalie", targetPages: 3, minLastPageFill: 0 });
+		expect(result.measure.checks.contact).toMatchObject({ pass: true });
+		expect(result.measure.checks.contact.fields.map(({ field, found }) => ({ field, found }))).toEqual([
+			{ field: "email", found: true },
+			{ field: "phone", found: true },
+		]);
+	}, 60_000);
+
+	it("checks the summary Leafish prints in its header even when the layout doesn't place it", async () => {
+		const data = sample();
+		data.summary.content = "<ul><li><p><strong>Header summary bullet</strong></p></li></ul>";
+		data.metadata.layout.pages = data.metadata.layout.pages.map((page) => ({
+			...page,
+			main: page.main.filter((id) => id !== "summary"),
+			sidebar: page.sidebar.filter((id) => id !== "summary"),
+		}));
+		const result = await measureRenderedResume({ data, template: "leafish", targetPages: 3, minLastPageFill: 0 });
+		expect(result.pageText[0]).toContain("Header summary bullet");
+		expect(result.measure.checks.boldBullets.items).toEqual([
+			{ sectionId: "summary", itemId: null, roleId: null, text: "Header summary bullet" },
+		]);
+	}, 60_000);
+
+	it("doesn't check a sidebar a full-width page leaves out", async () => {
+		const data = sample();
+		const [certification, ...certifications] = data.sections.certifications.items;
+		if (!certification) throw new Error("The sample has a certification");
+		data.sections.certifications.items = [
+			{ ...certification, description: "<ul><li><b>Not printed</b></li></ul>" },
+			...certifications,
+		];
+		data.metadata.layout.pages = data.metadata.layout.pages.map((page) =>
+			page.sidebar.includes("certifications") ? { ...page, fullWidth: true } : page,
+		);
+		const result = await measureRenderedResume({ data, targetPages: 3, minLastPageFill: 0 });
+		expect(result.pageText.join("\n")).not.toContain("Not printed");
+		expect(result.measure.checks.boldBullets).toEqual({ pass: true, items: [] });
+	}, 60_000);
+});
+
 describe("readRenderedPages", () => {
 	it("reads each page's lines and links, and rejects bytes that aren't a PDF", async () => {
 		const { pdf } = await measureRenderedResume({ data: sample(), targetPages: 3 });

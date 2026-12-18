@@ -3,8 +3,7 @@ import type { ElementInfo, LayoutInfo } from "@formepdf/core";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { parse } from "node-html-parser";
 import { LIST_ROLE } from "./forme/to-forme";
-import { NODE_CONTENT_PREFIX, NODE_SOURCE_PREFIX, parseResumeNodeKey } from "./page-map";
-import { filterItems, filterSections } from "./templates/shared/filtering";
+import { decode, NODE_CONTENT_PREFIX, NODE_SOURCE_PREFIX, parseResumeNodeKey } from "./page-map";
 
 /**
  * Measures a rendered resume the way a reviewer would look at the printed pages: how many pages and how full the last
@@ -16,7 +15,12 @@ import { filterItems, filterSections } from "./templates/shared/filtering";
 export const DEFAULT_MIN_LAST_PAGE_FILL = 0.85;
 
 /** What the PDF says on one page: its text lines and the URLs of its links. */
-export type RenderedPageText = { lines: readonly string[]; links: readonly string[] };
+export type RenderedPageText = {
+	lines: readonly string[];
+	links: readonly string[];
+	/** Every text item in the order it was drawn, where a value wrapped in a narrow column stays in one piece. */
+	text?: string | undefined;
+};
 
 export type MeasureResumeInput = {
 	data: ResumeData;
@@ -61,14 +65,6 @@ export type ResumeMeasure = {
 // Forme leaves a box it failed to place at ±Number.MAX_VALUE.
 const placed = (element: ElementInfo) => Math.abs(element.y) < 1e6 && Math.abs(element.height) < 1e6;
 
-const decode = (value: string) => {
-	try {
-		return decodeURIComponent(value);
-	} catch {
-		return value;
-	}
-};
-
 /** How full each page is: the lowest text's bottom (see `extractPageMap`) divided by the page height. */
 function pageFills(pageMap: PageMap) {
 	return pageMap.pages.map((page) =>
@@ -76,7 +72,33 @@ function pageFills(pageMap: PageMap) {
 	);
 }
 
-type Span = { header?: number; body?: number };
+type Source = NonNullable<ElementInfo["sourceLocation"]>;
+
+/** Calls `visit` for every placed box with a page-map key (`rr-node:` or `rr-in:`), with the source it inherits. */
+function forEachKeyed(
+	layout: LayoutInfo,
+	visit: (key: string, element: ElementInfo, source: Source, page: number) => void,
+) {
+	for (const [pageIndex, page] of layout.pages.entries()) {
+		const walk = (element: ElementInfo, parentSource?: Source) => {
+			const source = element.sourceLocation ?? parentSource;
+			if (
+				source &&
+				placed(element) &&
+				(source.file.startsWith(NODE_SOURCE_PREFIX) || source.file.startsWith(NODE_CONTENT_PREFIX))
+			)
+				visit(source.file.slice(source.file.indexOf(":") + 1), element, source, pageIndex);
+			for (const child of element.children) walk(child, source);
+		};
+		for (const element of page.elements) walk(element);
+	}
+}
+
+/** An entry's key, as `entryPaginationRepairs` in `forme/render.ts` finds it. */
+const entryKey = (key: string) => key.match(/^(.+\/section-items\/item-[^/]+)/)?.[1];
+/** A role's key: an item inside an entry (`semantic/tree.ts` nests experience roles so). */
+const roleKey = (key: string) => key.match(/^(.+\/section-items\/item-[^/]+\/item-(?!header(?:\/|$))[^/]+)/)?.[1];
+const roleIdOf = (key: string) => decode(key.slice(key.lastIndexOf("/") + 1 + "item-".length));
 
 /** The section a key sits in: the path up to its `section-<id>` segment (see `parseResumeNodeKey`). */
 const sectionKey = (key: string) => {
@@ -86,6 +108,13 @@ const sectionKey = (key: string) => {
 	);
 	return index < 0 ? undefined : segments.slice(0, index + 1).join("/");
 };
+
+const itemOf = (key: string) => {
+	const target = parseResumeNodeKey(key);
+	return target?.kind === "item" ? { sectionId: target.sectionId, itemId: target.itemId } : undefined;
+};
+
+type Span = { header?: number; body?: number };
 
 /**
  * Where each entry's, role's and section's first heading line and first body line land, read from the layout's source
@@ -100,30 +129,16 @@ function pageBreaks(layout: LayoutInfo): ResumeMeasure["checks"]["pageBreaks"] {
 		span[part] ??= page;
 		spans.set(key, span);
 	};
-	for (const [pageIndex, page] of layout.pages.entries()) {
-		const visit = (element: ElementInfo, parentSource?: ElementInfo["sourceLocation"]) => {
-			const source = element.sourceLocation ?? parentSource;
-			if (
-				source &&
-				placed(element) &&
-				element.kind === "Text" &&
-				element.height > 0 &&
-				source.column !== LIST_ROLE.marker &&
-				(source.file.startsWith(NODE_SOURCE_PREFIX) || source.file.startsWith(NODE_CONTENT_PREFIX))
-			) {
-				const key = source.file.slice(source.file.indexOf(":") + 1);
-				const entry = key.match(/^(.+\/section-items\/item-[^/]+)/)?.[1];
-				if (entry) note(entries, entry, key.startsWith(`${entry}/item-header`) ? "header" : "body", pageIndex);
-				const role = key.match(/^(.+\/section-items\/item-[^/]+\/item-(?!header(?:\/|$))[^/]+)/)?.[1];
-				if (role) note(roles, role, key.startsWith(`${role}/item-header`) ? "header" : "body", pageIndex);
-				const section = sectionKey(key);
-				// A section's heading is drawn inside the section's own box; everything else sits deeper.
-				if (section) note(sections, section, key === section ? "header" : "body", pageIndex);
-			}
-			for (const child of element.children) visit(child, source);
-		};
-		for (const element of page.elements) visit(element);
-	}
+	forEachKeyed(layout, (key, element, source, page) => {
+		if (element.kind !== "Text" || element.height <= 0 || source.column === LIST_ROLE.marker) return;
+		const entry = entryKey(key);
+		if (entry) note(entries, entry, key.startsWith(`${entry}/item-header`) ? "header" : "body", page);
+		const role = roleKey(key);
+		if (role) note(roles, role, key.startsWith(`${role}/item-header`) ? "header" : "body", page);
+		const section = sectionKey(key);
+		// A section's heading is drawn inside the section's own box; everything else sits deeper.
+		if (section) note(sections, section, key === section ? "header" : "body", page);
+	});
 
 	const cut = (spans: Map<string, Span>) =>
 		[...spans].flatMap(([key, { header, body }]) =>
@@ -131,18 +146,13 @@ function pageBreaks(layout: LayoutInfo): ResumeMeasure["checks"]["pageBreaks"] {
 				? [{ key, headerPage: header + 1, bodyPage: body + 1 }]
 				: [],
 		);
-	const item = (key: string) => {
-		const target = parseResumeNodeKey(key);
-		return target?.kind === "item" ? { sectionId: target.sectionId, itemId: target.itemId } : undefined;
-	};
 	const cutEntries = cut(entries).flatMap(({ key, ...pages }) => {
-		const target = item(key);
+		const target = itemOf(key);
 		return target ? [{ ...target, ...pages }] : [];
 	});
 	const cutRoles = cut(roles).flatMap(({ key, ...pages }) => {
-		const split = key.lastIndexOf("/");
-		const target = item(key.slice(0, split));
-		return target ? [{ ...target, roleId: decode(key.slice(split + 1 + "item-".length)), ...pages }] : [];
+		const target = itemOf(key.slice(0, key.lastIndexOf("/")));
+		return target ? [{ ...target, roleId: roleIdOf(key), ...pages }] : [];
 	});
 	const cutHeadings = cut(sections).flatMap(({ key, headerPage, bodyPage }) => {
 		const target = parseResumeNodeKey(key);
@@ -156,24 +166,52 @@ function pageBreaks(layout: LayoutInfo): ResumeMeasure["checks"]["pageBreaks"] {
 	};
 }
 
-type DescribedItem = { id: string; hidden: boolean; description?: unknown; roles?: unknown; website?: unknown };
+type PrintedItem = { id: string; description?: unknown; content?: unknown; roles?: unknown; website?: unknown };
 
-/** The sections the layout places and that have something to show, with their visible items. */
-function visibleSections(data: ResumeData) {
-	const placedIds = [
-		...new Set(data.metadata.layout.pages.flatMap((page) => [...page.main, ...page.sidebar])),
-	] as string[];
-	return filterSections(placedIds, data).map((sectionId) => {
-		if (sectionId === "summary") return { sectionId, items: [] as DescribedItem[] };
-		const standard = (data.sections as Record<string, { items: DescribedItem[] } | undefined>)[sectionId];
+/**
+ * The sections, items and roles the render printed, read from the layout's keys rather than guessed from the data:
+ * a full-width page drops its sidebar, and some templates print the summary in their header wherever it's placed.
+ * Items come in the data's order, roles with them.
+ */
+function printedParts(data: ResumeData, layout: LayoutInfo) {
+	const sections = new Set<string>();
+	const items = new Set<string>();
+	const roles = new Set<string>();
+	const id = (...parts: string[]) => JSON.stringify(parts);
+	forEachKeyed(layout, (key) => {
+		const section = sectionKey(key);
+		const target = section ? parseResumeNodeKey(section) : undefined;
+		if (target?.kind === "section") sections.add(target.sectionId);
+		const entry = entryKey(key);
+		const item = entry ? itemOf(entry) : undefined;
+		if (!item) return;
+		items.add(id(item.sectionId, item.itemId));
+		const role = roleKey(key);
+		if (role) roles.add(id(item.sectionId, item.itemId, roleIdOf(role)));
+	});
+	return [...sections].map((sectionId) => {
+		const standard = (data.sections as Record<string, { items: PrintedItem[] } | undefined>)[sectionId];
 		const custom = data.customSections.find((section) => section.id === sectionId);
-		const items = (standard?.items ?? custom?.items ?? []) as DescribedItem[];
-		return { sectionId, items: filterItems(items, custom?.type ?? sectionId) };
+		const all = (standard?.items ?? custom?.items ?? []) as PrintedItem[];
+		return {
+			sectionId,
+			items: all
+				.filter((item) => items.has(id(sectionId, item.id)))
+				.map((item) => ({
+					item,
+					roles: (Array.isArray(item.roles) ? (item.roles as { id: string; description?: unknown }[]) : []).filter(
+						(role) => roles.has(id(sectionId, item.id, role.id)),
+					),
+				})),
+		};
 	});
 }
 
+type Printed = ReturnType<typeof printedParts>;
+
 /** Every list item in the HTML whose own text (not a nested list's) holds `<strong>` or `<b>`. */
-function boldListItems(html: string): string[] {
+function boldListItems(html: unknown): string[] {
+	if (typeof html !== "string") return [];
 	const root = parse(html);
 	return root.querySelectorAll("li").flatMap((li) => {
 		const bold = li.querySelectorAll("strong, b").some((mark) => mark.closest("li") === li);
@@ -181,21 +219,19 @@ function boldListItems(html: string): string[] {
 	});
 }
 
-function boldBullets(data: ResumeData): ResumeMeasure["checks"]["boldBullets"] {
+function boldBullets(data: ResumeData, printed: Printed): ResumeMeasure["checks"]["boldBullets"] {
 	const found: BoldBullet[] = [];
-	for (const { sectionId, items } of visibleSections(data)) {
+	for (const { sectionId, items } of printed) {
 		if (sectionId === "summary")
 			for (const text of boldListItems(data.summary.content))
 				found.push({ sectionId, itemId: null, roleId: null, text });
-		for (const item of items) {
-			if (typeof item.description === "string")
-				for (const text of boldListItems(item.description))
-					found.push({ sectionId, itemId: item.id, roleId: null, text });
-			if (!Array.isArray(item.roles)) continue;
-			for (const role of item.roles as { id: string; description?: unknown }[])
-				if (typeof role.description === "string")
-					for (const text of boldListItems(role.description))
-						found.push({ sectionId, itemId: item.id, roleId: role.id, text });
+		for (const { item, roles } of items) {
+			// A custom summary section's items keep their text in `content`.
+			for (const text of [...boldListItems(item.description), ...boldListItems(item.content)])
+				found.push({ sectionId, itemId: item.id, roleId: null, text });
+			for (const role of roles)
+				for (const text of boldListItems(role.description))
+					found.push({ sectionId, itemId: item.id, roleId: role.id, text });
 		}
 	}
 	return { pass: found.length === 0, items: found };
@@ -204,10 +240,12 @@ function boldBullets(data: ResumeData): ResumeMeasure["checks"]["boldBullets"] {
 const compact = (value: string) => value.replace(/\s+/g, "").toLowerCase();
 
 function contactLine(data: ResumeData, pages: readonly RenderedPageText[]): ResumeMeasure["checks"]["contact"] {
-	const firstPage = compact(pages[0]?.lines.join("\n") ?? "");
+	const firstPage = pages[0];
+	// Lines interleave two columns, so a value wrapped in a narrow sidebar is whole only in drawing order.
+	const texts = [compact(firstPage?.lines.join("\n") ?? ""), compact(firstPage?.text ?? "")];
 	const fields = (["email", "phone"] as const).flatMap((field) => {
 		const value = data.basics[field].trim();
-		return value ? [{ field, value, found: firstPage.includes(compact(value)) }] : [];
+		return value ? [{ field, value, found: texts.some((text) => text.includes(compact(value))) }] : [];
 	});
 	return { pass: fields.every((field) => field.found), fields };
 }
@@ -221,12 +259,16 @@ const sameUrl = (value: string) => {
 	}
 };
 
-function links(data: ResumeData, pages: readonly RenderedPageText[]): ResumeMeasure["checks"]["links"] {
+function links(
+	data: ResumeData,
+	printed: Printed,
+	pages: readonly RenderedPageText[],
+): ResumeMeasure["checks"]["links"] {
 	const inPdf = new Set(pages.flatMap((page) => page.links.map(sameUrl)));
 	const wanted: MissingLink[] = [];
 	if (data.basics.website.url.trim()) wanted.push({ sectionId: "basics", itemId: null, url: data.basics.website.url });
-	const profiles = visibleSections(data).find(({ sectionId }) => sectionId === "profiles");
-	for (const item of profiles?.items ?? []) {
+	const profiles = printed.find(({ sectionId }) => sectionId === "profiles");
+	for (const { item } of profiles?.items ?? []) {
 		const url = (item.website as { url?: unknown } | undefined)?.url;
 		if (typeof url === "string" && url.trim()) wanted.push({ sectionId: "profiles", itemId: item.id, url });
 	}
@@ -251,6 +293,7 @@ export function measureResume({
 	minLastPageFill,
 }: MeasureResumeInput): ResumeMeasure {
 	const fills = pageFills(pageMap);
+	const printed = printedParts(data, layout);
 	const lastPageFill = fills.at(-1) ?? 0;
 	const pageCount = pageMap.pages.length;
 	const checks: ResumeMeasure["checks"] = {
@@ -263,9 +306,9 @@ export function measureResume({
 			fills,
 		},
 		pageBreaks: pageBreaks(layout),
-		boldBullets: boldBullets(data),
+		boldBullets: boldBullets(data, printed),
 		contact: contactLine(data, pages),
-		links: links(data, pages),
+		links: links(data, printed, pages),
 		emDash: emDashes(pages),
 	};
 	return { pass: Object.values(checks).every((check) => check.pass), checks };

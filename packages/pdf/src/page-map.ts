@@ -117,7 +117,8 @@ export async function measureProposalPageFit(
 	};
 }
 
-const decode = (value: string) => {
+/** Reads a key part `semantic/node-keys.ts` encoded; a malformed one stays as it is. */
+export const decode = (value: string) => {
 	try {
 		return decodeURIComponent(value);
 	} catch {
