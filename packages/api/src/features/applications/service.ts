@@ -519,6 +519,22 @@ function applicationThreads(reader: DbOrTx, userId: string, applicationIds: stri
 		.where(and(eq(schema.agentThread.userId, userId), inArray(schema.agentThread.applicationId, applicationIds)));
 }
 
+/** A job saved already queued (Add application, CSV import) is queued like any other; one saved `building` is a claim. */
+async function settleNewJob(
+	tx: DbOrTx,
+	userId: string,
+	id: string,
+	status: ApplicationRow["targetingBuildStatus"] | undefined,
+) {
+	if (!status) return;
+	const settled = await settleBuildStatus(tx, { userId, applicationId: id, current: null, requested: status });
+	if (settled !== status)
+		await tx
+			.update(schema.application)
+			.set({ targetingBuildStatus: settled })
+			.where(and(eq(schema.application.id, id), eq(schema.application.userId, userId)));
+}
+
 /** Captured run IDs cannot cancel a newer conversation started after a restore. */
 async function stopApplicationRuns(threads: { runId: string | null }[]) {
 	await Promise.allSettled(
@@ -1023,20 +1039,7 @@ export const applicationService = {
 					stage: { status, laneId, closedReason },
 					at: stageEnteredAt ? atFromDateString(stageEnteredAt) : new Date(),
 				});
-				// A job created already queued is queued like any other; one created `building` is a claim.
-				if (fields.targetingBuildStatus) {
-					const buildStatus = await settleBuildStatus(tx, {
-						userId,
-						applicationId: id,
-						current: null,
-						requested: fields.targetingBuildStatus,
-					});
-					if (buildStatus !== fields.targetingBuildStatus)
-						await tx
-							.update(schema.application)
-							.set({ targetingBuildStatus: buildStatus })
-							.where(and(eq(schema.application.id, id), eq(schema.application.userId, userId)));
-				}
+				await settleNewJob(tx, userId, id, fields.targetingBuildStatus);
 				return id;
 			}),
 		);
@@ -1127,6 +1130,7 @@ export const applicationService = {
 			}
 			const rows = await tx.insert(schema.application).values(values).returning();
 			for (const row of rows) {
+				await settleNewJob(tx, input.userId, row.id, row.targetingBuildStatus);
 				await recordSentResume(await linkApplicationDirectory(tx, row), tx, true);
 				if (row.followUpAt) await syncFollowUp(tx, row);
 				if (row.coverLetterId)

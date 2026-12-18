@@ -8,7 +8,7 @@ import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { serverProviderId } from "../ai-providers/identity";
-import { resumeBuild } from "./resume-build";
+import { resumeBuild, runnableProcedures } from "./resume-build";
 import { cancelRunIn, retryRunIn, startRunIn } from "./service";
 
 /** The refusal an outside agent gets when it claims a job this account builds itself. */
@@ -95,8 +95,8 @@ const isActive = (status: string) => (ACTIVE_RUN_STATUSES as readonly string[]).
  *   no run here) it is refused, so the job never has two builders. Otherwise it stays `build` and nothing starts.
  * - Anything else is taken as given.
  *
- * "On" means switched on in the profile with a procedure marked as the resume build; with none marked, the switch
- * means nothing.
+ * "On" means switched on in the profile, with a usable connection and a procedure marked as the resume build, as the
+ * switch shows it in Settings; otherwise the switch means nothing.
  */
 export async function settleBuildStatus(
 	tx: DbOrTx,
@@ -125,16 +125,17 @@ export async function settleBuildStatus(
 		throw runActive();
 	}
 	if (requested !== "build" && requested !== "building") return requested;
-	const on = await builtInBuildsOn(tx, userId);
+	// On as the screen shows it: switched on, with a connection to build with.
+	const on = (await builtInBuildsOn(tx, userId)) && (await hasUsableConnection(tx, userId));
 	if (requested === "building") {
 		if (on && current !== "building") throw claimRefused();
 		return requested;
 	}
-	if (!on || !(await hasUsableConnection(tx, userId))) return requested;
+	if (!on) return requested;
 	if (current === "building") throw buildingOutside();
-	const registry = { [procedure.name]: procedure };
-	if (last?.status === "failed") await retryRunIn(tx, userId, last.id, registry);
-	else await startRunIn(tx, { userId, procedure: procedure.name, applicationId }, registry);
+	// Retry build goes on where the run failed; a job that moved on since (built, cleared) gets a new run.
+	if (last?.status === "failed" && current === "failed") await retryRunIn(tx, userId, last.id, runnableProcedures());
+	else await startRunIn(tx, { userId, procedure: procedure.name, applicationId }, runnableProcedures());
 	return "building";
 }
 

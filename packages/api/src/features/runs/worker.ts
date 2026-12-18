@@ -26,8 +26,7 @@ import {
 	toRunPause,
 	waitingPause,
 } from "./procedure";
-import { procedures } from "./procedures";
-import { cardFollowsRun } from "./resume-build";
+import { cardFollowsRun, runnableProcedures } from "./resume-build";
 import { stepsOf } from "./service";
 
 type Run = typeof tables.careerRun.$inferSelect;
@@ -190,7 +189,7 @@ const release = (run: Run, values: Partial<typeof tables.careerRun.$inferInsert>
  * finishes. The lease is renewed on a heartbeat while they work. Then the run is released: queued for its next step,
  * paused, completed or failed.
  */
-export async function workRun(run: Run, registry: ProcedureRegistry = procedures, stop?: AbortSignal) {
+export async function workRun(run: Run, registry: ProcedureRegistry = runnableProcedures(), stop?: AbortSignal) {
 	const procedure = registry[run.procedure];
 	if (!procedure) return release(run, { status: "failed", error: "This run's procedure no longer exists." });
 	const steps = await stepsOf(db, run.id);
@@ -411,7 +410,7 @@ const waitingKeys = (steps: readonly Step[], now = new Date()) =>
 	new Set(steps.filter((step) => waitingPause(step, now)).map((step) => step.key));
 
 /** Claims and works one run. False when there was nothing to claim. */
-export async function workNextRun(registry: ProcedureRegistry = procedures, stop?: AbortSignal) {
+export async function workNextRun(registry: ProcedureRegistry = runnableProcedures(), stop?: AbortSignal) {
 	const run = await claimRun();
 	if (!run) return false;
 	await workRun(run, registry, stop);
@@ -422,11 +421,12 @@ export async function workNextRun(registry: ProcedureRegistry = procedures, stop
  * The worker's loop: one run at a time, a pause when there's nothing to do. It ends after the current claim once
  * `stop` is aborted; a step still working sees the abort on its signal.
  */
-export async function runWorker(stop: AbortSignal, registry: ProcedureRegistry = procedures) {
+export async function runWorker(stop: AbortSignal, registry?: ProcedureRegistry) {
 	while (!stop.aborted) {
 		let worked = false;
 		try {
-			worked = await workNextRun(registry, stop);
+			// Read on each claim, so the marked resume build is always among the procedures worked.
+			worked = await workNextRun(registry ?? runnableProcedures(), stop);
 		} catch {
 			// No run details: they can hold the account's data. The run's lease brings it back later.
 			console.error("[runs] A run could not be worked. It will be tried again.");

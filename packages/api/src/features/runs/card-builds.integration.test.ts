@@ -362,6 +362,59 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			expect(await statusOf()).toBe("built");
 		}));
 
+	it("a job that moved on from a failed run gets a new run when queued, not the old one", () =>
+		inDb(async () => {
+			await turnOn();
+			stub.control.failReview = true;
+			await setStatus("build");
+			const failed = await onlyRun();
+			await drive(failed.id);
+			stub.control.failReview = false;
+			// Marked built from outside, then rebuilt: a new run, from the first step.
+			await setStatus("built");
+			await setStatus("build");
+			const runs = await runsOf();
+			expect(runs.map((run) => run.status)).toEqual(["failed", "queued"]);
+			await drive(runs[1]?.id ?? "");
+			expect(stub.count("draft")).toBe(2);
+			expect(await statusOf()).toBe("built");
+		}));
+
+	it("the server's worker, given no procedures, works the marked resume build", () =>
+		inDb(async () => {
+			await turnOn();
+			await setStatus("build");
+			const run = await onlyRun();
+			for (let i = 0; i < 5 && (await runOf(run.id)).status === "queued"; i++) await workNextRun();
+			expect(await runOf(run.id)).toMatchObject({ status: "completed" });
+			expect(await statusOf()).toBe("built");
+		}));
+
+	it("a CSV import queues jobs like any queue, and a row that claims one is refused while on", () =>
+		inDb(async () => {
+			await turnOn();
+			await client().applications.import({
+				items: [
+					{ company: "Queued Co", role: "Engineer", targetingBuildStatus: "build" },
+					{ company: "Built Co", role: "Engineer", targetingBuildStatus: "built" },
+				],
+			});
+			const imported = await db
+				.select({ id: tables.application.id, company: tables.application.company })
+				.from(tables.application)
+				.where(eq(tables.application.userId, "alice"));
+			const id = (company: string) => imported.find((row) => row.company === company)?.id ?? "";
+			expect(await statusOf(id("Queued Co"))).toBe("building");
+			expect(await runsOf(id("Queued Co"))).toHaveLength(1);
+			expect(await statusOf(id("Built Co"))).toBe("built");
+			expect(await runsOf(id("Built Co"))).toEqual([]);
+			await expect(
+				client().applications.import({
+					items: [{ company: "Claimed Co", role: "Engineer", targetingBuildStatus: "building" }],
+				}),
+			).rejects.toMatchObject({ data: { reason: BUILT_IN_BUILDS_ON } });
+		}));
+
 	it("Rebuild on a built job starts a new run", () =>
 		inDb(async () => {
 			await turnOn();
@@ -418,16 +471,23 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 
 	it("with no usable connection, or no procedure marked as the resume build, queuing starts nothing", () =>
 		inDb(async () => {
-			// Switched on with no connection.
+			// Switched on with no connection: off as the screen shows it, so an outside agent can still claim the job.
 			await switchBuilds(true);
 			await expect(setStatus("build")).resolves.toMatchObject({ targetingBuildStatus: "build" });
 			expect(await runsOf()).toEqual([]);
-			// A connection that is switched off isn't usable either.
+			await expect(setStatus("building")).resolves.toMatchObject({ targetingBuildStatus: "building" });
+			expect(await runsOf()).toEqual([]);
+			// A connection that is switched off isn't usable either, nor one whose test failed.
 			await connect();
 			await db.update(tables.aiProvider).set({ enabled: false });
 			await setStatus("build", "job-2");
 			expect(await runsOf("job-2")).toEqual([]);
 			expect(await statusOf("job-2")).toBe("build");
+			await db.update(tables.aiProvider).set({ enabled: true, testStatus: "failure" });
+			await setStatus(null, "job-2");
+			await setStatus("build", "job-2");
+			expect(await runsOf("job-2")).toEqual([]);
+			await db.update(tables.aiProvider).set({ testStatus: "success" });
 			// Usable, but no procedure marked: the switch means nothing, and an outside claim works.
 			await db.update(tables.aiProvider).set({ enabled: true });
 			markResumeBuild(null);
