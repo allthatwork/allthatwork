@@ -377,6 +377,27 @@ describe("measureResume", () => {
 		expect(measure({ layout, pages }).checks.links).toEqual({ pass: true, missing: [], unreadPages: [] });
 	});
 
+	it("checks the links of a custom profiles section too", () => {
+		const data = structuredClone(sampleResumeData);
+		const [profile] = data.sections.profiles.items;
+		if (!profile) throw new Error("The sample has a profile");
+		data.customSections = [
+			{
+				...data.sections.profiles,
+				id: "custom-profiles",
+				title: "Elsewhere",
+				type: "profiles",
+				items: [{ ...profile, id: "elsewhere-1", website: { ...profile.website, url: "linkedin.com/in/x" } }],
+			} as never,
+		];
+		const layout = samplePrinted(data, itemKey("custom-profiles", "elsewhere-1"));
+		expect(measure({ data, layout }).checks.links).toEqual({
+			pass: false,
+			missing: [{ sectionId: "custom-profiles", itemId: "elsewhere-1", url: "linkedin.com/in/x" }],
+			unreadPages: [],
+		});
+	});
+
 	it("reports each line with an em dash", () => {
 		const pages = [...samplePages(), pageOf(["Plain line", "Lead \u2014 Platform"])];
 		expect(measure({ pages }).checks.emDash).toEqual({

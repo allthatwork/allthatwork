@@ -211,7 +211,10 @@ describe("Unread text never passes", () => {
 		});
 		await expect(
 			measureRenderedResume({ data: sample(), targetPages: 3, signal: AbortSignal.abort() }),
-		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		).rejects.toMatchObject({
+			code: "INTERNAL_SERVER_ERROR",
+			message: "The rendered PDF could not be read back to measure it.",
+		});
 	}, 60_000);
 
 	it("produces no measure for a PDF over the reader's byte cap", async () => {

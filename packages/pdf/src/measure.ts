@@ -288,11 +288,15 @@ function links(
 	const inPdf = new Set(pages.flatMap((page) => page.links.map(sameUrl)));
 	const wanted: MissingLink[] = [];
 	if (data.basics.website.url.trim()) wanted.push({ sectionId: "basics", itemId: null, url: data.basics.website.url });
-	const profiles = printed.find(({ sectionId }) => sectionId === "profiles");
-	for (const { item } of profiles?.items ?? []) {
-		const url = (item.website as { url?: unknown } | undefined)?.url;
-		if (typeof url === "string" && url.trim()) wanted.push({ sectionId: "profiles", itemId: item.id, url });
-	}
+	// The built-in profiles section and any custom section of the profiles type.
+	const isProfiles = (sectionId: string) =>
+		sectionId === "profiles" ||
+		data.customSections.some((section) => section.id === sectionId && section.type === "profiles");
+	for (const { sectionId, items } of printed.filter(({ sectionId }) => isProfiles(sectionId)))
+		for (const { item } of items) {
+			const url = (item.website as { url?: unknown } | undefined)?.url;
+			if (typeof url === "string" && url.trim()) wanted.push({ sectionId, itemId: item.id, url });
+		}
 	const missing = wanted.filter(({ url }) => !inPdf.has(sameUrl(url)));
 	return { pass: missing.length === 0 && unreadPages.length === 0, missing, unreadPages };
 }

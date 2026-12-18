@@ -1,6 +1,7 @@
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Template } from "@reactive-resume/schema/templates";
 import { createHash } from "node:crypto";
+import { ORPCError } from "@orpc/server";
 import { DEFAULT_MIN_LAST_PAGE_FILL, measureResume } from "@reactive-resume/pdf/measure";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { readRenderedPages } from "./pdf-analysis";
@@ -33,7 +34,14 @@ export async function measureRenderedResume({
 	// Loaded on use, as the export does: the renderer and its WASM stay out of server startup.
 	const { renderResumeForChecks } = await import("@reactive-resume/pdf/server");
 	const rendered = await renderResumeForChecks({ data: parsed, template, uploadOrigin });
-	const read = await readRenderedPages(rendered.pdf, signal);
+	// The server made this PDF, so a failed read (a page it can't read, the timeout, the caller's signal) is no upload
+	// problem: it surfaces as the server's, and no measure comes back.
+	const read = await readRenderedPages(rendered.pdf, signal).catch((cause: unknown) => {
+		throw new ORPCError("INTERNAL_SERVER_ERROR", {
+			message: "The rendered PDF could not be read back to measure it.",
+			cause,
+		});
+	});
 	const measure = measureResume({
 		data: parsed,
 		layout: rendered.layout,
