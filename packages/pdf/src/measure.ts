@@ -16,17 +16,24 @@ export const DEFAULT_MIN_LAST_PAGE_FILL = 0.85;
 
 /** What the PDF says on one page: its text lines and the URLs of its links. */
 export type RenderedPageText = {
+	/** The page's lines in reading order, as a reader lays them out; a reader may cut them short (the ATS caps). */
 	lines: readonly string[];
 	links: readonly string[];
-	/** Every text item in the order it was drawn, where a value wrapped in a narrow column stays in one piece. */
-	text?: string | undefined;
+	/**
+	 * Every character the page draws, uncapped, in drawing order, with a line break where a line ends. The text checks
+	 * read this, so no cap on `lines` hides anything; a value wrapped in a narrow column stays in one piece here too.
+	 */
+	text: string;
 };
 
 export type MeasureResumeInput = {
 	data: ResumeData;
 	layout: LayoutInfo;
 	pageMap: PageMap;
-	/** One entry per PDF page, in order. A reader that stops early (its page cap) leaves the rest unread. */
+	/**
+	 * One entry per PDF page, in order. A reader that stops early (its page cap) leaves the rest unread, and then no check
+	 * that reads the PDF's text or links can pass.
+	 */
 	pages: readonly RenderedPageText[];
 	targetPages: number;
 	/** 0 to 1: the lowest content's bottom divided by the page height. */
@@ -57,9 +64,9 @@ export type ResumeMeasure = {
 		};
 		pageBreaks: { pass: boolean; entries: CutEntry[]; roles: CutRole[]; headings: CutHeading[] };
 		boldBullets: { pass: boolean; items: BoldBullet[] };
-		/** Page 1 unread counts as each value missing. */
-		contact: { pass: boolean; fields: ContactField[] };
-		/** A URL missing from the pages read may sit on an unread one; it's reported missing all the same. */
+		/** Can't pass while a page went unread, like every check that reads the PDF's text. */
+		contact: { pass: boolean; fields: ContactField[]; unreadPages: number[] };
+		/** Can't pass while a page went unread; a URL missing from the pages read may sit on one. */
 		links: { pass: boolean; missing: MissingLink[]; unreadPages: number[] };
 		/** Can't pass while a page went unread: an em dash there would go unseen. */
 		emDash: { pass: boolean; lines: EmDashLine[]; unreadPages: number[] };
@@ -248,7 +255,11 @@ function boldBullets(data: ResumeData, printed: Printed): ResumeMeasure["checks"
 
 const compact = (value: string) => value.replace(/\s+/g, "").toLowerCase();
 
-function contactLine(data: ResumeData, pages: readonly RenderedPageText[]): ResumeMeasure["checks"]["contact"] {
+function contactLine(
+	data: ResumeData,
+	pages: readonly RenderedPageText[],
+	unreadPages: number[],
+): ResumeMeasure["checks"]["contact"] {
 	const firstPage = pages[0];
 	// Lines interleave two columns, so a value wrapped in a narrow sidebar is whole only in drawing order.
 	const texts = [compact(firstPage?.lines.join("\n") ?? ""), compact(firstPage?.text ?? "")];
@@ -256,7 +267,7 @@ function contactLine(data: ResumeData, pages: readonly RenderedPageText[]): Resu
 		const value = data.basics[field].trim();
 		return value ? [{ field, value, found: texts.some((text) => text.includes(compact(value))) }] : [];
 	});
-	return { pass: fields.every((field) => field.found), fields };
+	return { pass: fields.every((field) => field.found) && unreadPages.length === 0, fields, unreadPages };
 }
 
 /** Compares URLs the way a PDF writes them: `toSafeLink` sends each through `URL`, which adds a bare origin's slash. */
@@ -283,12 +294,16 @@ function links(
 		if (typeof url === "string" && url.trim()) wanted.push({ sectionId: "profiles", itemId: item.id, url });
 	}
 	const missing = wanted.filter(({ url }) => !inPdf.has(sameUrl(url)));
-	return { pass: missing.length === 0, missing, unreadPages };
+	return { pass: missing.length === 0 && unreadPages.length === 0, missing, unreadPages };
 }
 
 function emDashes(pages: readonly RenderedPageText[], unreadPages: number[]): ResumeMeasure["checks"]["emDash"] {
+	// The uncapped text: a line a reader cut short, or text past its character budget, still counts.
 	const lines = pages.flatMap((page, index) =>
-		page.lines.filter((line) => line.includes("\u2014")).map((text) => ({ page: index + 1, text })),
+		page.text
+			.split("\n")
+			.filter((line) => line.includes("\u2014"))
+			.map((text) => ({ page: index + 1, text: text.trim() })),
 	);
 	return { pass: lines.length === 0 && unreadPages.length === 0, lines, unreadPages };
 }
@@ -322,7 +337,7 @@ export function measureResume({
 		},
 		pageBreaks: pageBreaks(layout),
 		boldBullets: boldBullets(data, printed),
-		contact: contactLine(data, pages),
+		contact: contactLine(data, pages, unreadPages),
 		links: links(data, printed, pages, unreadPages),
 		emDash: emDashes(pages, unreadPages),
 	};

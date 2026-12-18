@@ -1,6 +1,7 @@
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
+import { measureResume } from "@reactive-resume/pdf/measure";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { measureRenderedResume } from "./measure";
 import { readRenderedPages } from "./pdf-analysis";
@@ -107,7 +108,28 @@ describe("measureRenderedResume on real templates", () => {
 	}, 60_000);
 });
 
-describe("measureRenderedResume past the reader's page cap", () => {
+/** A one-page PDF drawing `text` in one run with tiny Helvetica, so it stays on the page (WinAnsi: 0x97 is the em dash). */
+function onePagePdf(text: string) {
+	const stream = `BT /F1 0.4 Tf 10 700 Td (${text}) Tj ET`;
+	const objects = [
+		"<< /Type /Catalog /Pages 2 0 R >>",
+		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+		`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+	];
+	let pdf = "%PDF-1.4\n";
+	const offsets = objects.map((object, index) => {
+		const offset = pdf.length;
+		pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+		return offset;
+	});
+	const xref = pdf.length;
+	pdf += `xref\n0 6\n0000000000 65535 f \n${offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+	return new Uint8Array(Buffer.from(pdf, "latin1"));
+}
+
+describe("Unread text never passes", () => {
 	it("doesn't pass when pages go unread: a 31-page PDF with an em dash on page 31", async () => {
 		const data = sample();
 		data.basics.website.url = "";
@@ -137,10 +159,66 @@ describe("measureRenderedResume past the reader's page cap", () => {
 		expect(result.truncated).toBe(true);
 		expect(result.pageText).toHaveLength(30);
 		expect(result.measure.checks.emDash).toEqual({ pass: false, lines: [], unreadPages: [31] });
-		expect(result.measure.checks.links.unreadPages).toEqual([31]);
-		expect(failing(result)).toEqual(["emDash"]);
+		expect(result.measure.checks.links).toEqual({ pass: false, missing: [], unreadPages: [31] });
+		expect(result.measure.checks.contact).toMatchObject({ pass: false, unreadPages: [31] });
+		expect(result.measure.checks.contact.fields.every((field) => field.found)).toBe(true);
+		expect(failing(result)).toEqual(["contact", "links", "emDash"]);
 		expect(result.measure.pass).toBe(false);
 	}, 120_000);
+
+	it("finds an em dash past the reader's 100,000-character budget, on a page within its page cap", async () => {
+		const data = sample();
+		data.basics.website.url = "";
+		const paragraph = "Ordinary experience text that fills the page with plain words. ".repeat(20);
+		data.summary.content = `${Array.from({ length: 90 }, () => `<p>${paragraph}</p>`).join("")}<p>Final \u2014 page</p>`;
+		data.metadata.layout.pages = [{ fullWidth: true, main: ["summary"], sidebar: [] }];
+
+		const result = await measureRenderedResume({ data, targetPages: 1, minLastPageFill: 0 });
+		const pageCount = result.measure.checks.length.pageCount;
+		expect(pageCount).toBeLessThanOrEqual(30);
+		expect(result.truncated).toBe(false);
+		expect(result.pageText.join("").length).toBeGreaterThan(100_000);
+		// The reader's capped lines lost the dash; the uncapped text the checks read has it.
+		const read = await readRenderedPages(result.pdf);
+		expect(read.pages.some((page) => page.lines.some((line) => line.includes("\u2014")))).toBe(false);
+		expect(result.measure.checks.emDash).toEqual({
+			pass: false,
+			lines: [{ page: pageCount, text: "Final \u2014 page" }],
+			unreadPages: [],
+		});
+	}, 120_000);
+
+	it("finds an em dash in a line the reader cut at its line length cap", async () => {
+		const read = await readRenderedPages(onePagePdf(`${"x".repeat(1_200)} Lead \x97 Platform`));
+		const [page] = read.pages;
+		expect(page?.lines.join("")).not.toContain("\u2014");
+		expect(page?.text).toContain("Lead \u2014 Platform");
+		const { emDash } = measureResume({
+			data: sample(),
+			layout: { pages: [] },
+			pageMap: { pages: [{ width: 612, height: 792 }], nodes: [] },
+			pages: read.pages,
+			targetPages: 1,
+			minLastPageFill: 0,
+		}).checks;
+		expect(emDash.pass).toBe(false);
+		expect(emDash.lines[0]?.text).toMatch(/Lead \u2014 Platform$/);
+	});
+
+	it("produces no measure when the reader stops at its timeout or the caller's signal", async () => {
+		await expect(readRenderedPages(onePagePdf("Plain"), AbortSignal.abort())).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+		});
+		await expect(
+			measureRenderedResume({ data: sample(), targetPages: 3, signal: AbortSignal.abort() }),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+	}, 60_000);
+
+	it("produces no measure for a PDF over the reader's byte cap", async () => {
+		const large = new Uint8Array(25_000_001);
+		large.set(onePagePdf("Plain"));
+		await expect(readRenderedPages(large)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+	});
 });
 
 describe("readRenderedPages", () => {

@@ -78,7 +78,7 @@ describe("measureRenderedResume hands on the render's bytes intact", () => {
 		const pdf = Buffer.from(result.pdf);
 		for (const [, make] of forms(result.pdf)) {
 			const read = await readRenderedPages(make());
-			expect(read.pages.map((page) => page.lines.join("\n"))).toEqual(result.pageText);
+			expect(read.pages.map((page) => page.text)).toEqual(result.pageText);
 		}
 		unchanged(result.pdf, pdf);
 	}, 60_000);

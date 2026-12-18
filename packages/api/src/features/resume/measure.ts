@@ -46,8 +46,11 @@ export async function measureRenderedResume({
 		measure,
 		pdf: rendered.pdf,
 		sha256: createHash("sha256").update(rendered.pdf).digest("hex"),
-		/** The text of each page read. Past the reader's page cap the rest stays unread, and the measure can't pass. */
-		pageText: read.pages.map((page) => page.lines.join("\n")),
+		/**
+		 * Every character each page read draws, uncapped, as the checks read it. Past the reader's page cap the rest stays
+		 * unread, and the measure can't pass.
+		 */
+		pageText: read.pages.map((page) => page.text),
 		truncated: read.truncated,
 		warnings: rendered.warnings,
 	};

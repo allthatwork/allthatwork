@@ -51,16 +51,25 @@ const samplePrinted = (data: ResumeData = sampleResumeData, ...extra: string[]) 
 		...extra,
 	);
 
+/** A page as the reader gives it: its lines and, unless given, the same text uncapped. */
+const pageOf = (lines: string[], links: string[] = [], text = lines.join("\n")): RenderedPageText => ({
+	lines,
+	links,
+	text,
+});
+
+const SAMPLE_LINKS = [
+	"https://davidkowalski.games/",
+	"https://github.com/dkowalski-dev",
+	"https://linkedin.com/in/davidkowalski",
+];
+
 /** What the sample's first page says, with its contact line and every link it should carry. */
 const samplePages = (): RenderedPageText[] => [
-	{
-		lines: ["David Kowalski", "david.kowalski@email.com +1 (555) 291-4756 Seattle, WA davidkowalski.games"],
-		links: [
-			"https://davidkowalski.games/",
-			"https://github.com/dkowalski-dev",
-			"https://linkedin.com/in/davidkowalski",
-		],
-	},
+	pageOf(
+		["David Kowalski", "david.kowalski@email.com +1 (555) 291-4756 Seattle, WA davidkowalski.games"],
+		SAMPLE_LINKS,
+	),
 ];
 
 const measure = (input: Partial<MeasureResumeInput> = {}) =>
@@ -90,7 +99,7 @@ describe("measureResume", () => {
 	});
 
 	it("fails the length check one page over the target and reports each page's fill", () => {
-		const pages = [...samplePages(), { lines: ["Page 2"], links: [] }, { lines: ["Page 3"], links: [] }];
+		const pages = [...samplePages(), pageOf(["Page 2"]), pageOf(["Page 3"])];
 		const result = measure({ pageMap: pageMapOf(780, 760, 400), pages, targetPages: 2, minLastPageFill: 0 });
 		expect(result.pass).toBe(false);
 		expect(result.checks.length).toEqual({
@@ -333,34 +342,30 @@ describe("measureResume", () => {
 	});
 
 	it("fails the contact check when the phone isn't on page 1, and skips fields the resume leaves empty", () => {
-		const pages = [{ lines: ["david.kowalski@email.com"], links: samplePages()[0]?.links ?? [] }];
+		const pages = [pageOf(["david.kowalski@email.com"], SAMPLE_LINKS)];
 		expect(measure({ pages }).checks.contact).toEqual({
 			pass: false,
 			fields: [
 				{ field: "email", value: "david.kowalski@email.com", found: true },
 				{ field: "phone", value: "+1 (555) 291-4756", found: false },
 			],
+			unreadPages: [],
 		});
 		const data = structuredClone(sampleResumeData);
 		data.basics.phone = "";
 		expect(measure({ data, pages }).checks.contact.pass).toBe(true);
 		// Line breaks inside a value don't hide it.
-		const wrapped = [{ lines: ["david.kowalski@", "email.com +1 (555)", "291-4756"], links: pages[0]?.links ?? [] }];
+		const wrapped = [pageOf(["david.kowalski@", "email.com +1 (555)", "291-4756"], SAMPLE_LINKS)];
 		expect(measure({ pages: wrapped }).checks.contact.pass).toBe(true);
 		// Nor does the main column's line landing between a sidebar value's halves: drawing order keeps it whole.
-		const columns = [
-			{
-				lines: ["david.kowalski@", "functional teams including designers", "email.com", "+1 (555) 291-4756"],
-				text: "David Kowalskidavid.kowalski@email.com+1 (555) 291-4756functional teams including designers",
-				links: pages[0]?.links ?? [],
-			},
-		];
-		expect(measure({ pages: columns }).checks.contact.pass).toBe(true);
-		expect(measure({ pages: columns.map(({ text: _text, ...page }) => page) }).checks.contact.pass).toBe(false);
+		const lines = ["david.kowalski@", "functional teams including designers", "email.com", "+1 (555) 291-4756"];
+		const drawn = "David Kowalski\ndavid.kowalski@\nemail.com\n+1 (555) 291-4756\nfunctional teams including designers";
+		expect(measure({ pages: [pageOf(lines, SAMPLE_LINKS, drawn)] }).checks.contact.pass).toBe(true);
+		expect(measure({ pages: [pageOf(lines, SAMPLE_LINKS)] }).checks.contact.pass).toBe(false);
 	});
 
 	it("names each website and printed profile URL that isn't a link in the PDF", () => {
-		const pages = [{ lines: samplePages()[0]?.lines ?? [], links: ["https://davidkowalski.games/"] }];
+		const pages = [pageOf(samplePages()[0]?.lines.slice() ?? [], ["https://davidkowalski.games/"])];
 		const profiles = sampleResumeData.sections.profiles.items;
 		expect(measure({ pages }).checks.links).toEqual({
 			pass: false,
@@ -373,7 +378,7 @@ describe("measureResume", () => {
 	});
 
 	it("reports each line with an em dash", () => {
-		const pages = [...samplePages(), { lines: ["Plain line", "Lead \u2014 Platform"], links: [] }];
+		const pages = [...samplePages(), pageOf(["Plain line", "Lead \u2014 Platform"])];
 		expect(measure({ pages }).checks.emDash).toEqual({
 			pass: false,
 			lines: [{ page: 2, text: "Lead \u2014 Platform" }],
@@ -381,35 +386,45 @@ describe("measureResume", () => {
 		});
 	});
 
-	it("doesn't pass a check that reads page text while pages went unread", () => {
+	it("doesn't pass a check that reads the PDF's text or links while pages went unread", () => {
 		// Three pages rendered, the reader stopped after the first (its page cap).
 		const pageMap = pageMapOf(780, 780, 780);
 		const read = measure({ pageMap, targetPages: 3 });
 		expect(read.checks.emDash).toEqual({ pass: false, lines: [], unreadPages: [2, 3] });
-		// Every link was found on the pages read, so none is missing; the unread pages are named.
-		expect(read.checks.links).toEqual({ pass: true, missing: [], unreadPages: [2, 3] });
-		// A link that may sit on an unread page is still missing.
-		const fewer = [{ lines: samplePages()[0]?.lines ?? [], links: ["https://davidkowalski.games/"] }];
-		expect(measure({ pageMap, targetPages: 3, pages: fewer }).checks.links).toMatchObject({
-			pass: false,
-			unreadPages: [2, 3],
-		});
-		// Page 1 is what the contact check reads: read, it counts; unread, each value is missing.
-		expect(read.checks.contact.pass).toBe(true);
+		// Every link was found and the contact line is on page 1, but the unread pages could hold what they look for.
+		expect(read.checks.links).toEqual({ pass: false, missing: [], unreadPages: [2, 3] });
+		expect(read.checks.contact).toMatchObject({ pass: false, unreadPages: [2, 3] });
+		expect(read.checks.contact.fields.every((field) => field.found)).toBe(true);
+		// Nothing read at all: each value is missing too.
 		expect(measure({ pageMap, targetPages: 3, pages: [] }).checks.contact).toMatchObject({
 			pass: false,
 			fields: [
 				{ field: "email", found: false },
 				{ field: "phone", found: false },
 			],
+			unreadPages: [1, 2, 3],
 		});
+		// The checks that read the render, not the PDF's text, are unaffected.
+		expect(read.checks.length.pass).toBe(true);
+		expect(read.checks.pageBreaks.pass).toBe(true);
+		expect(read.checks.boldBullets.pass).toBe(true);
 		expect(read.pass).toBe(false);
-		// Every page read: nothing is unread.
-		const all = [...samplePages(), { lines: [], links: [] }, { lines: [], links: [] }];
-		expect(measure({ pageMap, targetPages: 3, pages: all }).checks.emDash).toEqual({
-			pass: true,
-			lines: [],
-			unreadPages: [],
-		});
+		// Every page read: nothing is unread, and the same checks pass.
+		const all = measure({ pageMap, targetPages: 3, pages: [...samplePages(), pageOf([]), pageOf([])] });
+		expect(all.pass).toBe(true);
+		expect(all.checks.emDash).toEqual({ pass: true, lines: [], unreadPages: [] });
+	});
+
+	it("reads the uncapped text, so a dash past a reader's line or character cap still counts", () => {
+		// The reader cut the line short (as the ATS line builder does past its caps); the uncapped text has the dash.
+		const long = `${"x".repeat(1_200)} Lead \u2014 Platform`;
+		const pages = [...samplePages(), pageOf([long.slice(0, 1_000)], [], `Plain line\n${long}`)];
+		const { emDash } = measure({ pages, pageMap: pageMapOf(780, 780), targetPages: 2 }).checks;
+		expect(emDash).toEqual({ pass: false, lines: [{ page: 2, text: long }], unreadPages: [] });
+		// Text past a document's character budget reaches the reader's lines as nothing at all.
+		const budget = [...samplePages(), pageOf([], [], "Final \u2014 page")];
+		expect(measure({ pages: budget, pageMap: pageMapOf(780, 780), targetPages: 2 }).checks.emDash.lines).toEqual([
+			{ page: 2, text: "Final \u2014 page" },
+		]);
 	});
 });
