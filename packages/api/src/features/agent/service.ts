@@ -1361,30 +1361,39 @@ export const agentService = {
 							)
 						)[0]
 					: undefined;
-			const existing = await live();
-			if (existing?.aiProviderId) return existing;
+			// The connection this start gives, the one passed or the default: resolved once, and only when it's needed.
+			let resolved: ReturnType<typeof aiProvidersService.getDefaultRunnable> | undefined;
+			const given = () =>
+				(resolved ??= input.aiProviderId
+					? aiProvidersService.getRunnableById({ id: input.aiProviderId, userId: input.userId })
+					: aiProvidersService.getDefaultRunnable({ userId: input.userId }));
+			/**
+			 * Every way out of start returns through here. A conversation that has a connection keeps it; one without (its
+			 * connection was deleted, or an import or an unarchive brought it back without one) takes the given one, so a
+			 * subject's one conversation is never stuck read-only. With no usable connection at all it's returned to read.
+			 */
+			const connected = async (thread: ReturnType<typeof toThreadSummary>) => {
+				if (thread.aiProviderId) return thread;
+				const provider = await given();
+				if (!provider) return thread;
+				await db
+					.update(schema.agentThread)
+					.set({ aiProviderId: provider.id })
+					.where(and(eq(schema.agentThread.id, thread.id), isNull(schema.agentThread.aiProviderId)));
+				const [current] = await threadSummaries(
+					and(eq(schema.agentThread.id, thread.id), eq(schema.agentThread.userId, input.userId)),
+				);
+				return current ?? thread;
+			};
 
-			const provider = input.aiProviderId
-				? await aiProvidersService.getRunnableById({
-						id: input.aiProviderId,
-						userId: input.userId,
-					})
-				: await aiProvidersService.getDefaultRunnable({ userId: input.userId });
-			// With no usable connection at all, a conversation that has none can still be read.
-			if (!provider && existing) return existing;
+			const existing = await live();
+			if (existing) return connected(existing);
+
+			const provider = await given();
 			if (!provider)
 				throw new ORPCError("BAD_REQUEST", {
 					message: "Test and turn on an AI provider in Settings → AI & developer first.",
 				});
-			if (existing) {
-				// Its connection was deleted, or it came in through an import: it takes this one, or the subject's one
-				// conversation would stay read-only.
-				await db
-					.update(schema.agentThread)
-					.set({ aiProviderId: provider.id })
-					.where(and(eq(schema.agentThread.id, existing.id), isNull(schema.agentThread.aiProviderId)));
-				return (await live()) ?? existing;
-			}
 
 			const [thread] = await db
 				.insert(schema.agentThread)
@@ -1404,20 +1413,23 @@ export const agentService = {
 				.onConflictDoNothing()
 				.returning();
 			if (!thread) {
+				// Another start, an import or an unarchive wrote the subject's live conversation first.
 				const raced = await live();
-				if (raced) return raced;
+				if (raced) return connected(raced);
 				throw new Error("AGENT_THREAD_CREATE_FAILED");
 			}
 
-			return toThreadSummary({
-				...thread,
-				...(!described || !document
-					? {}
-					: document.kind === "resume"
-						? { resumeName: described.name }
-						: { coverLetterName: described.name }),
-				providerLabel: provider.label,
-			});
+			return connected(
+				toThreadSummary({
+					...thread,
+					...(!described || !document
+						? {}
+						: document.kind === "resume"
+							? { resumeName: described.name }
+							: { coverLetterName: described.name }),
+					providerLabel: provider.label,
+				}),
+			);
 		},
 
 		get: async (input: { id: string; userId: string }) => {

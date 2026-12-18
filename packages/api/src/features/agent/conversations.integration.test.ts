@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
@@ -306,6 +306,123 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 			id: imported?.id,
 			aiProviderId: "provider",
 		});
+	});
+
+	it("returns a conversation with a connection on every way out of start, and keeps the one it had", async () => {
+		const kinds = [
+			{
+				kind: "application",
+				make: () => application(`path-${randomUUID()}`),
+				start: (subject: string) => ({ scope: "application" as const, applicationId: subject }),
+				columns: (subject: string) => ({ scope: "application", application_id: subject }),
+			},
+			{
+				kind: "resume",
+				make: () => resume(`path-${randomUUID()}`),
+				start: (subject: string) => ({ resumeId: subject }),
+				columns: (subject: string) => ({ scope: "document", source_resume_id: subject, working_resume_id: subject }),
+			},
+			{
+				kind: "letter",
+				make: async () => {
+					const id = randomUUID();
+					await db()
+						.insert(tables.coverLetter)
+						.values({
+							id,
+							userId,
+							name: "Letter",
+							content: "<p>Hi</p>",
+							style: copyCoverLetterStyle(defaultResumeData),
+						});
+					return id;
+				},
+				start: (subject: string) => ({ coverLetterId: subject }),
+				columns: (subject: string) => ({ scope: "document", cover_letter_id: subject }),
+			},
+		];
+		const insert = async (
+			client: Pool | PoolClient,
+			columns: Record<string, string>,
+			extra: Record<string, unknown>,
+		) => {
+			const values = { id: randomUUID(), user_id: userId, title: "Other", ...columns, ...extra };
+			const names = Object.keys(values);
+			await client.query(
+				`INSERT INTO agent_threads (${names.join(", ")}) VALUES (${names.map((_, index) => `$${index + 1}`).join(", ")})`,
+				Object.values(values),
+			);
+			return values.id;
+		};
+		// Writes in an open transaction while start runs: start's lookup misses it, its insert waits on it, then loses.
+		const whileStarting = async (
+			write: (client: PoolClient) => Promise<string>,
+			starting: () => Promise<{ id: string; aiProviderId: string | null }>,
+		) => {
+			const holder = await pool.connect();
+			try {
+				await holder.query("BEGIN");
+				const id = await write(holder);
+				const pid = (await holder.query("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
+				const pending = starting();
+				for (let tries = 0; tries < 100; tries++) {
+					const waiting = await pool.query(
+						"SELECT count(*)::int AS n FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))",
+						[pid],
+					);
+					if (waiting.rows[0]?.n > 0) break;
+					await new Promise((resolve) => setTimeout(resolve, 50));
+				}
+				await holder.query("COMMIT");
+				return { id, result: await pending };
+			} finally {
+				holder.release();
+			}
+		};
+
+		for (const { kind, make, start, columns } of kinds)
+			for (const had of ["other-provider", null]) {
+				const expected = had ?? "provider";
+				const label = { kind, had };
+				// Found on the first lookup.
+				const first = await make();
+				const found = await insert(pool, columns(first), { ai_provider_id: had });
+				expect({ ...label, ...(await agent.threads.start({ userId, ...start(first) })) }).toMatchObject({
+					...label,
+					id: found,
+					aiProviderId: expected,
+				});
+				// Created.
+				const fresh = await make();
+				expect({ ...label, ...(await agent.threads.start({ userId, ...start(fresh) })) }).toMatchObject({
+					...label,
+					aiProviderId: "provider",
+				});
+				// Lost the insert to another start (it has a connection) or an import (it has none).
+				const racedSubject = await make();
+				const raced = await whileStarting(
+					(client) => insert(client, columns(racedSubject), { ai_provider_id: had }),
+					() => agent.threads.start({ userId, ...start(racedSubject) }),
+				);
+				expect({ ...label, ...raced.result }).toMatchObject({ ...label, id: raced.id, aiProviderId: expected });
+				// Lost the insert to an unarchive.
+				const unarchivedSubject = await make();
+				const archived = await insert(pool, columns(unarchivedSubject), {
+					ai_provider_id: had,
+					status: "archived",
+					archived_at: new Date(),
+				});
+				const unarchived = await whileStarting(
+					async (client) => {
+						await client.query("UPDATE agent_threads SET status = 'active', archived_at = NULL WHERE id = $1", [
+							archived,
+						]);
+						return archived;
+					},
+					() => agent.threads.start({ userId, ...start(unarchivedSubject) }),
+				);
+				expect({ ...label, ...unarchived.result }).toMatchObject({ ...label, id: archived, aiProviderId: expected });
+			}
 	});
 
 	it("leaves a conversation without a connection as it is when the account has no usable connection", async () => {

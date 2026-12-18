@@ -82,7 +82,8 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 	const recipientsPending = linked.isLoading || (ownCopy && threads.isLoading);
 	const madeBy = [
 		...new Set(
-			[review?.tailoringConnection, connection].map((made) => [made?.label, made?.model].filter(Boolean).join(" · ")),
+			// What made the result, as saved with it; a result from before that was saved names the default, as it did.
+			(review?.madeBy ?? [connection]).map((made) => [made?.label, made?.model].filter(Boolean).join(" · ")),
 		),
 	].filter(Boolean);
 	const [decisions, setDecisions] = useState<ProposalApplications>({});

@@ -14,6 +14,8 @@ const data = vi.hoisted(() => ({
 	resume: { applicationId: null as string | null },
 	threads: [] as Array<Record<string, unknown>>,
 }));
+// The account's default connection as the screen reads it now; a test changes it to show what a result keeps.
+const defaults = vi.hoisted(() => ({ provider: { label: "Default gateway", model: "m1" } }));
 const workspace = vi.hoisted(() => ({
 	answers: [{ id: "written", question: "Why us?", answer: "Written by hand", factIds: [] as string[] }],
 	save: vi.fn(async (next: { answers: { id: string; question: string; answer: string; factIds: string[] }[] }) => {
@@ -24,7 +26,7 @@ const workspace = vi.hoisted(() => ({
 
 vi.mock("../hooks", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../hooks")>()),
-	useDefaultProvider: () => ({ provider: { label: "Default gateway", model: "m1" } }),
+	useDefaultProvider: () => ({ provider: defaults.provider }),
 	useWorkspace: () => ({ settled: async () => ({ answers: workspace.answers }), save: workspace.save }),
 }));
 vi.mock("@tanstack/react-router", () => ({
@@ -134,13 +136,44 @@ it("names the conversation's connection and the default one before Prepare sends
 	];
 	cleanup();
 	sessionStorage.clear();
-	view({ id: "job-orphan" });
+	view({ id: "job" });
 	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
 	expect(
 		await screen.findByText(
 			"Sends the posting, your linked resume and Knowledge that's switched on to Default gateway. Your provider may charge.",
 		),
 	).toBeVisible();
+	// The conversation was switched to another connection since: the line names that one.
+	data.threads = [
+		{
+			scope: "document",
+			workingResumeId: "copy",
+			coverLetterId: null,
+			archivedAt: null,
+			providerLabel: "Switched gateway",
+		},
+	];
+	cleanup();
+	sessionStorage.clear();
+	view({ id: "job" });
+	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
+	expect(
+		await screen.findByText(
+			"Sends the posting, your linked resume and Knowledge that's switched on to Switched gateway, Default gateway. Your provider may charge.",
+		),
+	).toBeVisible();
+	// The default changed: the line names the new one.
+	defaults.provider = { label: "New default", model: "m9" };
+	cleanup();
+	sessionStorage.clear();
+	view({ id: "job" });
+	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
+	expect(
+		await screen.findByText(
+			"Sends the posting, your linked resume and Knowledge that's switched on to Switched gateway, New default. Your provider may charge.",
+		),
+	).toBeVisible();
+	defaults.provider = { label: "Default gateway", model: "m1" };
 	// A resume that isn't the job's own gets a new copy, whose conversation starts on the default connection.
 	data.resume = { applicationId: "another-job" };
 	cleanup();
@@ -154,25 +187,69 @@ it("names the conversation's connection and the default one before Prepare sends
 	).toBeVisible();
 });
 
-it("says which connections made the drafts", async () => {
+it("names the connections saved with a result, whatever changed since, and the default for an older result", async () => {
 	i18n.loadAndActivate({ locale: "en", messages: {} });
-	const review: ApplicationReview = {
-		threadId: "thread",
-		assistantText: "",
-		generationStatus: "ready",
-		tailoringConnection: { label: "Other gateway", model: "m2" },
-		resume: { id: "resume", data: defaultResumeData, updatedAt: new Date(), isLocked: false },
-		sets: [],
-		letter: null,
-		answers: [],
-		failed: [],
+	const result = (id: string, madeBy?: ApplicationReview["madeBy"]) => {
+		const review: ApplicationReview = {
+			threadId: "thread",
+			assistantText: "",
+			generationStatus: "ready",
+			...(madeBy ? { madeBy } : {}),
+			resume: { id: "resume", data: defaultResumeData, updatedAt: new Date(), isLocked: false },
+			sets: [],
+			letter: null,
+			answers: [],
+			failed: [],
+		};
+		sessionStorage.setItem(`career-draft:owner:prepare-review:${id}`, JSON.stringify(review));
 	};
-	sessionStorage.setItem("career-draft:owner:prepare-review:made", JSON.stringify(review));
-	view({ id: "made", company: "Acme", role: "Designer" });
-	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
-	expect(
-		await screen.findByText(
-			"Drafts for Acme · Designer, made by Other gateway · m2, Default gateway · m1. Nothing is sent to the employer.",
-		),
-	).toBeVisible();
+	const headline = async (id: string, text: string) => {
+		cleanup();
+		view({ id, company: "Acme", role: "Designer" });
+		fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
+		expect(
+			await screen.findByText(`Drafts for Acme · Designer, made by ${text}. Nothing is sent to the employer.`),
+		).toBeVisible();
+	};
+	sessionStorage.clear();
+	data.resume = { applicationId: "made" };
+	data.threads = [
+		{
+			scope: "document",
+			workingResumeId: "copy",
+			coverLetterId: null,
+			archivedAt: null,
+			providerLabel: "Review gateway",
+		},
+	];
+
+	// Made by one connection: reopened after the default changed, it still names that one only.
+	result("one", [{ label: "Review gateway", model: "m2" }]);
+	defaults.provider = { label: "Drafts gateway", model: "m3" };
+	await headline("one", "Review gateway · m2");
+	// Made by two: both, as saved.
+	result("two", [
+		{ label: "Review gateway", model: "m2" },
+		{ label: "Default gateway", model: "m1" },
+	]);
+	await headline("two", "Review gateway · m2, Default gateway · m1");
+	// The conversation switched to another connection since, or its connection was deleted: the saved names stay.
+	data.threads = [
+		{
+			scope: "document",
+			workingResumeId: "copy",
+			coverLetterId: null,
+			archivedAt: null,
+			providerLabel: "Switched gateway",
+		},
+	];
+	await headline("one", "Review gateway · m2");
+	data.threads = [
+		{ scope: "document", workingResumeId: "copy", coverLetterId: null, archivedAt: null, providerLabel: null },
+	];
+	await headline("one", "Review gateway · m2");
+	// A result saved before the connections were saved with it shows what it showed before: the default.
+	result("older");
+	await headline("older", "Drafts gateway · m3");
+	defaults.provider = { label: "Default gateway", model: "m1" };
 });

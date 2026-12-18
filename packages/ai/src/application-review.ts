@@ -9,8 +9,8 @@ export const applicationReviewSchema = z.object({
 	threadId: z.string().nullable(),
 	assistantText: z.string().default(""),
 	generationStatus: z.enum(["ready", "interrupted"]),
-	/** The connection the resume's conversation answered on; letters and answers use the default one. */
-	tailoringConnection: z.object({ label: z.string(), model: z.string() }).nullable().optional(),
+	/** The connections that made these drafts, saved with them; results from before it was saved have none. */
+	madeBy: z.array(z.object({ label: z.string(), model: z.string() })).optional(),
 	resume: z.object({
 		id: z.string(),
 		data: resumeDataSchema,

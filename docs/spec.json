@@ -49484,27 +49484,23 @@
 											],
 											"type": "string"
 										},
-										"tailoringConnection": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"label": {
-															"type": "string"
-														},
-														"model": {
-															"type": "string"
-														}
+										"madeBy": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"label": {
+														"type": "string"
 													},
-													"required": [
-														"label",
-														"model"
-													]
+													"model": {
+														"type": "string"
+													}
 												},
-												{
-													"type": "null"
-												}
-											]
+												"required": [
+													"label",
+													"model"
+												]
+											}
 										},
 										"resume": {
 											"type": "object",

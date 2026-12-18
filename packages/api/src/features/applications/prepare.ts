@@ -3,6 +3,7 @@ import z from "zod";
 import { applicationReviewSchema } from "@reactive-resume/ai/application-review";
 import { askUserQuestionInputSchema, proposeEditsOutputSchema } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
+import { aiProvidersService } from "../ai-providers/service";
 import { generateCareer } from "../career/generate";
 import { draftLetterBody } from "../cover-letters/draft";
 import { coverLetterService } from "../cover-letters/service";
@@ -22,6 +23,8 @@ export async function prepareApplication(
 ) {
 	const signal = AbortSignal.any([AbortSignal.timeout(240_000), ...(input.signal ? [input.signal] : [])]);
 	const tailoring = await reviewApplicationResume({ userId: input.userId, id: input.id, signal });
+	// The letter and the answers both run on this one connection, so the result can name what made them.
+	const drafter = await aiProvidersService.getDefaultRunnable({ userId: input.userId });
 	const [application, resume] = await Promise.all([
 		applicationService.getById({ id: input.id, userId: input.userId }),
 		resumeService.getById({ id: tailoring.resumeId, userId: input.userId }),
@@ -67,6 +70,7 @@ export async function prepareApplication(
 			variant: "draft",
 			includeProvenance: true,
 			signal,
+			providerId: drafter?.id,
 		});
 		let text = "";
 		const ids: string[] = [];
@@ -92,6 +96,7 @@ export async function prepareApplication(
 						locale: input.locale,
 						task: { task: "answer", question, answer: "" },
 						signal,
+						providerId: drafter?.id ?? null,
 					});
 					if (!result.answer) throw new ORPCError("BAD_GATEWAY");
 					return {
@@ -112,6 +117,11 @@ export async function prepareApplication(
 		),
 	]);
 	signal.throwIfAborted();
+	const kept = answers.filter((answer) => answer !== null);
+	const made = [
+		...(tailoring.turn.some((message) => message.role === "assistant") ? [tailoring.connection] : []),
+		...(drafter && (letter || kept.length > 0) ? [{ label: drafter.label, model: drafter.model }] : []),
+	];
 	return {
 		threadId: tailoring.conversation?.thread.id ?? null,
 		assistantText: tailoring.turn
@@ -126,11 +136,14 @@ export async function prepareApplication(
 			)
 			.join("\n\n"),
 		generationStatus: tailoring.generationStatus,
-		tailoringConnection: tailoring.connection,
+		madeBy: made.filter(
+			(connection, index) =>
+				made.findIndex((other) => other.label === connection.label && other.model === connection.model) === index,
+		),
 		resume,
 		sets,
 		letter,
-		answers: answers.filter((answer) => answer !== null),
+		answers: kept,
 		failed,
 	};
 }
