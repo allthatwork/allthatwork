@@ -559,7 +559,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 				const pickerId = `${id}-reviewer-${i}`;
 				return (
 					<div key={i} className={subRow}>
-						<span className={subText}>
+						<span className={cn(subText, "max-sm:basis-0")}>
 							<label htmlFor={pickerId} className={subTitle}>
 								<Trans>Reviewer {letter}</Trans>
 							</label>
@@ -577,7 +577,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						<Combobox
 							id={pickerId}
 							aria-label={t`Reviewer ${letter}`}
-							className={pickerClassName}
+							className={cn(pickerClassName, "max-sm:order-2 max-sm:basis-full")}
 							showClear={false}
 							options={connections.map(option)}
 							value={gone ? null : reviewerId}
@@ -586,7 +586,8 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						<IconButton
 							icon="x"
 							size="icon-sm"
-							className="max-sm:size-9"
+							// On phones it sits beside the reviewer's name, so the picker gets the whole width.
+							className="max-sm:order-1 max-sm:size-9"
 							label={t`Remove reviewer ${letter}`}
 							// The last reviewer that still works stays, so a removal never leaves the lineup without one.
 							disabled={saved.length === 1 || (!gone && lineup.mode === "manual" && lineup.reviewers.length === 1)}
