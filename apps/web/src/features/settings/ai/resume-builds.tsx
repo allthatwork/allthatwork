@@ -607,9 +607,10 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 							{position}
 						</span>
 						{fallback ? (
-							<span className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0">
-								<span className="max-w-full min-w-0 truncate font-medium text-ink">{fallback.label}</span>
-								<code className="max-w-full min-w-0 truncate font-mono text-xs text-ink-3">{fallback.model}</code>
+							<span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 [overflow-wrap:anywhere] max-sm:flex-col max-sm:items-start">
+								{/* The row has no picker to show the whole name, so a long name or model id wraps in its column. */}
+								<span className="max-w-full min-w-0 font-medium text-ink">{fallback.label}</span>
+								<code className="max-w-full min-w-0 font-mono text-xs text-ink-3">{fallback.model}</code>
 							</span>
 						) : (
 							<span className="flex min-w-0 flex-1 flex-col gap-1 max-sm:order-2 max-sm:basis-full">
