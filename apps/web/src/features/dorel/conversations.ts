@@ -1,0 +1,57 @@
+import type { RouterOutput } from "@/libs/orpc/client";
+
+export type Conversation = RouterOutput["agent"]["threads"]["list"][number];
+
+type Dated = { id: string; lastMessageAt: Date; archivedAt: Date | null; scope: Conversation["scope"] };
+
+/** Newest message first; the list's own order, kept when two share a time. */
+export const newestFirst = <T extends Dated>(threads: readonly T[]) =>
+	threads.toSorted((a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime());
+
+/** Live conversations are the list; archived ones, and every one from before Dorel, sit behind Earlier conversations. */
+export const isLive = (thread: Pick<Dated, "archivedAt">) => thread.archivedAt === null;
+
+/** Resume and letter conversations open in their editor; the rest open on Dorel's page. */
+export const opensHere = (thread: Pick<Dated, "scope">) => thread.scope !== "document";
+
+/** Rows under one heading per day, newest day first. `dayOf` names the day in the account's time zone. */
+export function groupByDay<T extends Dated>(threads: readonly T[], dayOf: (date: Date) => string) {
+	const days: { day: string; threads: T[] }[] = [];
+	for (const thread of newestFirst(threads)) {
+		const day = dayOf(thread.lastMessageAt);
+		const last = days.at(-1);
+		if (last?.day === day) last.threads.push(thread);
+		else days.push({ day, threads: [thread] });
+	}
+	return days;
+}
+
+// ---- The conversation you were last in, per account, in this browser ----
+
+const lastKey = (userId: string) => `dorel-last:${userId}`;
+
+export function readLastConversation(userId: string): string | null {
+	try {
+		return localStorage.getItem(lastKey(userId));
+	} catch {
+		return null;
+	}
+}
+
+export function writeLastConversation(userId: string, id: string) {
+	try {
+		localStorage.setItem(lastKey(userId), id);
+	} catch {
+		// A convenience: without storage the page opens on the newest conversation.
+	}
+}
+
+/**
+ * The conversation the page opens on: the one you were last in, while it is live; else the newest live one that opens
+ * here; else null, a new chat. One archived or deleted since (gone from the list) is passed over.
+ */
+export function openingConversation(threads: readonly Dated[], lastId: string | null): string | null {
+	const live = threads.filter((thread) => isLive(thread) && opensHere(thread));
+	if (lastId && live.some((thread) => thread.id === lastId)) return lastId;
+	return newestFirst(live)[0]?.id ?? null;
+}

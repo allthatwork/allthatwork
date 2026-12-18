@@ -70,6 +70,25 @@ function useDocumentSearch(search: string, type: "resume" | "letter", limit: num
 	};
 }
 
+/**
+ * Conversations of every kind whose title or any message holds the words, found by the server. They show only for the
+ * text that found them, and whatever cmdk would match on: a word from the third message isn't in the title.
+ */
+function useThreadSearch(search: string, enabled = true) {
+	const [q] = useDebounceValue(search.trim().slice(0, 500), 200);
+	const tooLong = search.trim().length > 500;
+	const query = useQuery({
+		...orpc.agent.threads.list.queryOptions({ input: { query: q } }),
+		enabled: enabled && !tooLong && q !== "",
+		placeholderData: (previous) => previous,
+	});
+	const current = !tooLong && q !== "" && q === search.trim() && !query.isPlaceholderData;
+	return {
+		threads: current ? (query.data ?? []) : [],
+		settled: tooLong || (current && !query.isFetching) || query.isError,
+	};
+}
+
 const documentKeywords = (document: Document) => [
 	document.name,
 	...document.tags,
@@ -106,15 +125,13 @@ function RootMatches() {
 	const resumes = useDocumentSearch(search, "resume", PREVIEW + 1, typing);
 	const letters = useDocumentSearch(search, "letter", LETTER_PREVIEW + 1, typing);
 	const { data: applications } = useQuery({ ...applicationsListQueryOptions(), enabled: typing });
-	const { data: threads } = useQuery({ ...orpc.agent.threads.list.queryOptions(), enabled: typing });
+	const found = useThreadSearch(search, typing);
 	const setSelected = useCommandPaletteStore((state) => state.setSelected);
 	const selectionMoved = useCommandPaletteStore((state) => state.selectionMoved);
 	const matchingApplications = (applications ?? []).filter((application) =>
 		matchesSearch(search, applicationValues(application)),
 	);
-	const matchingThreads = (threads ?? [])
-		.filter((thread) => thread.scope === "document")
-		.filter((thread) => matchesSearch(search, [thread.title, thread.resumeName, thread.coverLetterName]));
+	const matchingThreads = found.threads;
 	// Matches load after the typing settles, when cmdk has already highlighted a command; the top match takes over so
 	// Enter opens it.
 	const topMatch = typing
@@ -133,7 +150,7 @@ function RootMatches() {
 	}, [topMatch, setSelected, selectionMoved, search]);
 	// Nothing matched once every search has answered: no document, application, conversation or command.
 	const matches = useCommandState((state) => state.filtered.count);
-	const settled = !resumes.loading && !letters.loading && applications !== undefined && threads !== undefined;
+	const settled = !resumes.loading && !letters.loading && applications !== undefined && found.settled;
 	const nothing = typing && settled && matches === 0;
 	if (!typing) return null;
 
@@ -248,7 +265,7 @@ function RootMatches() {
 				</CommandGroup>
 			)}
 			{matchingThreads.length > 0 && (
-				<CommandGroup heading={<Trans>Conversations with {ASSISTANT_NAME}</Trans>}>
+				<CommandGroup forceMount heading={<Trans>Conversations with {ASSISTANT_NAME}</Trans>}>
 					{matchingThreads.slice(0, PREVIEW).map((thread) => (
 						<ThreadItem key={thread.id} thread={thread} onOpen={reset} />
 					))}
@@ -451,10 +468,11 @@ function ApplicationsPage({ page }: SearchPageProps) {
 function ThreadsPage({ page }: SearchPageProps) {
 	const reset = useCommandPaletteStore((state) => state.reset);
 	const search = useCommandPaletteStore((state) => state.search);
-	const { data: threads, isLoading } = useQuery(orpc.agent.threads.list.queryOptions());
-	const filteredThreads = (threads ?? [])
-		.filter((thread) => thread.scope === "document")
-		.filter((thread) => matchesSearch(search, [thread.title, thread.resumeName, thread.coverLetterName]));
+	const typing = search.trim().length > 0;
+	const all = useQuery({ ...orpc.agent.threads.list.queryOptions(), enabled: !typing });
+	const found = useThreadSearch(search, typing);
+	const filteredThreads = typing ? found.threads : (all.data ?? []);
+	const isLoading = typing ? !found.settled : all.isLoading;
 
 	return (
 		<BaseCommandGroup page={page} heading={<Trans>Conversations with {ASSISTANT_NAME}</Trans>}>
@@ -463,39 +481,36 @@ function ThreadsPage({ page }: SearchPageProps) {
 					<Trans>Loading conversations…</Trans>
 				</CommandLoading>
 			) : (
-				filteredThreads.map((thread) => <ThreadItem key={thread.id} thread={thread} onOpen={reset} />)
+				filteredThreads.map((thread) => (
+					<ThreadItem key={thread.id} thread={thread} onOpen={reset} forceMount={typing} />
+				))
 			)}
 		</BaseCommandGroup>
 	);
 }
 
-type ThreadItemProps = { thread: Thread; onOpen: () => void };
+type ThreadItemProps = { thread: Thread; onOpen: () => void; forceMount?: boolean };
 
-/** A conversation opens its document with the assistant showing it. */
-function ThreadItem({ thread, onOpen }: ThreadItemProps) {
+/** A conversation opens where it lives: its editor, its application's workspace or Dorel's page. */
+function ThreadItem({ thread, onOpen, forceMount = true }: ThreadItemProps) {
 	const navigate = useNavigate();
-	const documentName = thread.coverLetterName ?? thread.resumeName ?? "";
+	const documentName = thread.coverLetterName ?? thread.resumeName;
+	const note = documentName ?? (thread.scope === "application" ? t`Application` : t`Chat`);
 	const open = async () => {
-		if (thread.coverLetterId)
-			await navigate({
-				to: "/builder/letter/$coverLetterId",
-				params: { coverLetterId: thread.coverLetterId },
-				search: { assistant: thread.id },
-			});
-		else if (thread.workingResumeId)
-			await navigate({
-				to: "/builder/$resumeId",
-				params: { resumeId: thread.workingResumeId },
-				search: { assistant: thread.id },
-			});
+		await navigate({ to: "/agent/$threadId", params: { threadId: thread.id } });
 		onOpen();
 	};
 
 	return (
-		<CommandItem value={`thread.${thread.id}`} keywords={[thread.title, documentName]} onSelect={() => void open()}>
+		<CommandItem
+			forceMount={forceMount}
+			value={`thread.${thread.id}`}
+			keywords={[thread.title, documentName ?? ""]}
+			onSelect={() => void open()}
+		>
 			<Icon name="chat-text" />
 			<span className="min-w-0 truncate">{thread.title}</span>
-			<RowNote>{documentName}</RowNote>
+			<RowNote>{note}</RowNote>
 		</CommandItem>
 	);
 }

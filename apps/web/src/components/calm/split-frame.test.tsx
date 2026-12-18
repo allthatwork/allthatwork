@@ -137,3 +137,15 @@ it("shows one pane under 880px: the list, or the detail while it's open", () => 
 	expect(screen.getByRole("region", { name: "Applications" }).hidden).toBe(false);
 	expect(screen.getByRole("region", { name: "Details" }).hidden).toBe(false);
 });
+
+it("lets the page decide when both panes show, whatever the frame's width", () => {
+	width = 700;
+	const onWideChange = vi.fn();
+	const { rerender } = render(frame({ wide: true, onWideChange }));
+	expect(screen.getByRole("separator", { name: "Resize panes" })).toBeTruthy();
+	expect(onWideChange).toHaveBeenLastCalledWith(true);
+	width = 1200;
+	rerender(frame({ wide: false, onWideChange }));
+	expect(screen.queryByRole("separator")).toBeNull();
+	expect(onWideChange).toHaveBeenLastCalledWith(false);
+});

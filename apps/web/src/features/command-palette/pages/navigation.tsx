@@ -38,6 +38,15 @@ export function JumpItems() {
 			</CommandItem>
 			<CommandItem
 				disabled={!session}
+				keywords={[ASSISTANT_NAME, t`Coach`, t`Assistant`, t`Chat`, t`Conversations`]}
+				value="navigation.dorel"
+				onSelect={() => go("/dashboard/dorel")}
+			>
+				<Icon name="sparkle" />
+				{ASSISTANT_NAME}
+			</CommandItem>
+			<CommandItem
+				disabled={!session}
 				keywords={[t`Documents`, t`Resumes`, t`Cover letters`]}
 				value="navigation.documents"
 				onSelect={() => go("/dashboard/documents")}
@@ -194,14 +203,6 @@ export function MoreItems() {
 			{session && (
 				<>
 					{/* Career's own places, so ⌘K reaches them by name. */}
-					<CommandItem
-						keywords={[ASSISTANT_NAME, t`Coach`, t`Career coach`, t`Chat`]}
-						value="navigation.career.coach"
-						onSelect={() => go("/dashboard/career/coach")}
-					>
-						<Icon name="chat-text" />
-						{ASSISTANT_NAME}
-					</CommandItem>
 					<CommandItem
 						keywords={[t`Knowledge`, t`Facts`, t`Stories`]}
 						value="navigation.career.knowledge"

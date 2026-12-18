@@ -231,7 +231,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 								}
 							/>
 							<UsedRow
-								to="/dashboard/career/coach/{-$conversationId}"
+								to="/dashboard/dorel/{-$conversationId}"
 								title={ASSISTANT_NAME}
 								subtitle={<Trans>Sent with a message while Knowledge is switched on, and never otherwise.</Trans>}
 							/>
@@ -389,7 +389,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 }
 
 type UsedRowProps = {
-	to: "/dashboard/career" | "/dashboard/career/offers" | "/dashboard/career/coach/{-$conversationId}";
+	to: "/dashboard/career" | "/dashboard/career/offers" | "/dashboard/dorel/{-$conversationId}";
 	title: ReactNode;
 	subtitle: ReactNode;
 };

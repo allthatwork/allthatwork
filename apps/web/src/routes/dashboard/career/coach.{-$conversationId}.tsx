@@ -1,20 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import z from "zod";
-import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { CoachPage } from "@/features/career/coach";
-import { getPageTitle } from "@/libs/seo";
 
+// Coach's page became Dorel's page: old links and bookmarks open the same conversation there.
 export const Route = createFileRoute("/dashboard/career/coach/{-$conversationId}")({
-	head: () => ({ meta: [{ title: getPageTitle(ASSISTANT_NAME) }] }),
-	// `offers`: saved offer ids to add as context ("Plan what to ask" from Offers).
 	validateSearch: z.object({ offers: z.array(z.string()).max(2).optional().catch(undefined) }),
-	component: RouteComponent,
+	beforeLoad: ({ params, search }) => {
+		throw redirect({
+			to: "/dashboard/dorel/{-$conversationId}",
+			params: { conversationId: params.conversationId },
+			search: search.offers ? { offers: search.offers } : {},
+			replace: true,
+		});
+	},
 });
-
-function RouteComponent() {
-	const { conversationId } = Route.useParams();
-	const { offers } = Route.useSearch();
-	// Not keyed by the conversation: the page keeps a new conversation's chat mounted (and streaming) when the URL moves
-	// to its id, and starts a fresh one for any other change.
-	return <CoachPage conversationId={conversationId} offerIds={offers ?? []} />;
-}

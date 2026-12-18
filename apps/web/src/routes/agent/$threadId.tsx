@@ -25,7 +25,7 @@ export const Route = createFileRoute("/agent/$threadId")({
 				search: { assistant: params.threadId },
 				replace: true,
 			});
-		// A coach conversation has no document: it opens in Career, or in its application's workspace.
+		// A conversation with no document opens on Dorel's page, or in its application's workspace.
 		const thread = detail?.thread;
 		if (thread?.scope === "application" && thread.applicationId)
 			throw redirect({
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/agent/$threadId")({
 			});
 		if (thread?.scope === "career")
 			throw redirect({
-				to: "/dashboard/career/coach/{-$conversationId}",
+				to: "/dashboard/dorel/{-$conversationId}",
 				params: { conversationId: params.threadId },
 				replace: true,
 			});
