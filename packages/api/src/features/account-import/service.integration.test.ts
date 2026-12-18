@@ -632,6 +632,17 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(settings.added).toMatchObject({ resumeRules: 1 });
 		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: newBase });
 
+		// Restoring into the account that owns the base resume keeps it, without the documents.
+		await service.run(ownerId, {
+			area: "settings",
+			ids: {},
+			preferences: null,
+			aiLimits: null,
+			profile: null,
+			resumeRules: exported.career.resumeRules,
+		});
+		expect(await careerService.resumeRules(ownerId)).toEqual(rules);
+
 		// Without the documents, or with a base id the account doesn't own, the base resume is dropped.
 		await service.run(newId, {
 			area: "settings",

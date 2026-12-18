@@ -754,7 +754,7 @@ const appliedFields = (row: typeof tables.application.$inferSelect) => ({
 	followUpDateOnly: row.followUpDateOnly,
 });
 
-async function isLiveResume(client: DbOrTx, userId: string, id: string) {
+export async function isLiveResume(client: DbOrTx, userId: string, id: string) {
 	const [resume] = await client
 		.select({ id: tables.resume.id })
 		.from(tables.resume)
