@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BUILD_MODELS_LIST_MAX, careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { BUILD_MODELS_LIST_MAX, buildModelsSchema, careerProfileDataSchema } from "@reactive-resume/schema/career";
 
 // The account on the "server": its connections and its saved profile, which a save changes as the API does.
 const server = vi.hoisted(() => ({
@@ -453,18 +453,92 @@ describe("Choose myself", () => {
 		await waitFor(() => expect(saved()).toMatchObject({ writer: "anthropic", fallbacks: [] }));
 	});
 
+	// One role each: the writer the lineup actually uses is never offered as a fallback.
+	it("doesn't offer the stand-in writer in Add a fallback when the saved writer is switched off", async () => {
+		server.providers = [...FOUR, provider("mistral", "Mistral", "mistral-large", { enabled: false })];
+		server.profile = profile({ mode: "manual", writer: "mistral", fallbacks: [], reviewers: ["openai"] });
+		mount();
+		await screen.findByRole("combobox", { name: "Add a fallback" });
+		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
+			"Anthropic Claude writes until you pick another.",
+		);
+		fireEvent.click(picker("Add a fallback"));
+		const options = (await screen.findAllByRole("option")).map((option) => option.textContent);
+		expect(options).not.toContain("Anthropic Claude · claude-sonnet-4-5");
+		expect(options).toContain("OpenAI · gpt-5");
+	});
+
+	it("doesn't offer the stand-in writer in a gone fallback's picker", async () => {
+		server.profile = profile({ mode: "manual", writer: "deleted", fallbacks: ["deleted-too"], reviewers: ["openai"] });
+		mount();
+		await screen.findByRole("combobox", { name: "Fallback 1" });
+		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
+			"Anthropic Claude writes until you pick another.",
+		);
+		fireEvent.click(picker("Fallback 1"));
+		const options = (await screen.findAllByRole("option")).map((option) => option.textContent);
+		expect(options).not.toContain("Anthropic Claude · claude-sonnet-4-5");
+	});
+
+	it("drops a gone fallback filled with the stand-in writer when one connection is left", async () => {
+		server.providers = [ANTHROPIC];
+		server.profile = profile({
+			mode: "manual",
+			writer: "deleted",
+			fallbacks: ["deleted-too"],
+			reviewers: ["anthropic"],
+		});
+		mount();
+		await screen.findByRole("combobox", { name: "Fallback 1" });
+		await choose("Fallback 1", "Anthropic Claude · claude-sonnet-4-5");
+		await waitFor(() => expect(saved().fallbacks).toEqual([]));
+	});
+
+	// The storage bound: filling the lists when Choose myself is picked never makes a save the schema refuses.
+	it.each([99, 100, 101, 102])(
+		"seeds a valid choice from %i connections",
+		async (count) => {
+			server.providers = Array.from({ length: count }, (_, i) =>
+				provider(`c${i}`, `Connection ${i}`, `model-${i}`, { isDefault: i === 0 }),
+			);
+			mount();
+			fireEvent.click(await screen.findByRole("radio", { name: "Choose myself" }));
+			await waitFor(() => expect(saved()?.mode).toBe("manual"));
+			expect(saved().fallbacks).toHaveLength(Math.min(count - 1, BUILD_MODELS_LIST_MAX));
+			expect(buildModelsSchema.safeParse(saved()).success).toBe(true);
+		},
+		30_000,
+	);
+
 	describe("who reviews when each fallback writes", () => {
-		it("names the sole reviewer when a same-model backup writes, and the wait when that reviewer writes", async () => {
+		it("names the sole reviewer when a same-model backup writes, and the backup in the writer's seat when that reviewer writes", async () => {
 			server.providers = [ANTHROPIC, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5"), OPENAI];
 			const section = await group();
 			expect(section.textContent).toContain(
 				"If Anthropic Claude is at its limit, Claude backup writes instead, then OpenAI.",
 			);
 			expect(section.textContent).toContain("When Claude backup writes, OpenAI reviews it.");
-			expect(section.textContent).toContain(
-				"When OpenAI writes, it doesn't review its own draft: the build waits for Anthropic Claude to come back and review it.",
-			);
+			// The backup runs the first writer's model, so it takes that seat and the run doesn't wait.
+			expect(section.textContent).toContain("When OpenAI writes, Claude backup reviews it.");
+			expect(section.textContent).not.toContain("waits");
 			expect(section.textContent).not.toContain("When a fallback writes");
+		});
+
+		it("says a same-model backup reviews its own draft in its model's seat when there is one model", async () => {
+			server.providers = [ANTHROPIC, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5")];
+			const section = await group();
+			expect(section.textContent).toContain(
+				"When Claude backup writes, it reviews its own draft in its model's seat, labelled not independent.",
+			);
+		});
+
+		it("promises nothing about one model at its limit when two reviewers share a model", async () => {
+			server.profile = profile({ mode: "manual", writer: "anthropic", reviewers: ["openai", "openai", "gemini"] });
+			mount();
+			await screen.findByText("Reviewer C");
+			const section = screen.getByRole("region", { name: "Resume builds" });
+			expect(section.textContent).toContain("The review round counts once two of the three reviewers have answered.");
+			expect(section.textContent).not.toContain("never blocks a build");
 		});
 
 		it("lists the reviewers for a fallback outside the reviewers", async () => {

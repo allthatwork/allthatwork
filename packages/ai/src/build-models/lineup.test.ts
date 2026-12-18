@@ -267,6 +267,20 @@ describe("runReviewers", () => {
 		expect(run.independent).toBe(true);
 	});
 
+	it("lets a fallback on the writer's model take the writer's seat instead of waiting", () => {
+		const backup = c("claude-2", "anthropic/claude-sonnet-4-5");
+		// One model: the backup reviews its own draft, labelled, and the run doesn't wait.
+		const single = runReviewers(auto([anthropic, backup]), backup);
+		expect(single).toMatchObject({ waitsForWriter: false, independent: false, quorum: 1 });
+		expect(single.reviewers).toEqual([{ connection: backup, letter: "A", sameModelAs: { role: "writer" } }]);
+		// Two models: when the only reviewer writes, the backup reviews in the first writer's place.
+		const two = runReviewers(auto([anthropic, backup, openai]), openai);
+		expect(two).toMatchObject({ waitsForWriter: false, independent: true });
+		expect(reviewerIds(two.reviewers)).toEqual(["claude-2"]);
+		// With no other connection on the writer's model the run still waits.
+		expect(runReviewers(auto([anthropic, openai]), openai).waitsForWriter).toBe(true);
+	});
+
 	it("in manual keeps every reviewer and labels the one on the fallback's model", () => {
 		const lineup = buildLineup({
 			connections: SIX.slice(0, 4),

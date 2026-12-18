@@ -23606,6 +23606,10 @@ msgstr ""
 msgid "The review round counts once {answered} of the {total} reviewers have answered, so one model at its limit never blocks a build."
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "The review round counts once {answered} of the {total} reviewers have answered."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "समीक्षक को हर एक का चरण और तिथियाँ दिखती हैं। टिप्पणियाँ, संपर्क और वेतन निजी रहते हैं।"
@@ -26306,7 +26310,15 @@ msgid "What's working"
 msgstr "क्या काम कर रहा है?"
 
 #: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} review it, some labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
 msgid "When {wrote} writes, {reviewers} review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} reviews it, labelled not independent."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -26319,6 +26331,10 @@ msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it reviews its own draft in its model's seat, labelled not independent."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx

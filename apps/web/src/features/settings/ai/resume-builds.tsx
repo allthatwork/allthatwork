@@ -60,7 +60,13 @@ export function ResumeBuildsSection() {
 	// With one connection or none the mode's own rows aren't shown, so its gone rows are listed on their own.
 	const goneRows =
 		connections.length > 1 ? null : (
-			<GoneRows connections={connections} choice={choice} gone={savedGone(connections, choice)} set={set} />
+			<GoneRows
+				connections={connections}
+				choice={choice}
+				gone={savedGone(connections, choice)}
+				writerId={lineup?.writer.id}
+				set={set}
+			/>
 		);
 
 	return (
@@ -122,8 +128,9 @@ function Builds({ connections, choice, lineup, set, auto, goneRows }: BuildsProp
 			...choice,
 			mode,
 			writer: picked.writer.id,
-			fallbacks: picked.fallbacks.map((connection) => connection.id),
-			reviewers: picked.reviewers.map((reviewer) => reviewer.connection.id),
+			// The saved lists are bounded; past it the rest of the connections simply aren't fallbacks.
+			fallbacks: picked.fallbacks.slice(0, BUILD_MODELS_LIST_MAX).map((connection) => connection.id),
+			reviewers: picked.reviewers.slice(0, BUILD_MODELS_LIST_MAX).map((reviewer) => reviewer.connection.id),
 		});
 	};
 
@@ -186,14 +193,19 @@ const ownLook = () =>
 	t`A second look by the same model, not an independent review. It carries this label on every build.`;
 
 /** When a review round counts, from the lineup's quorum. */
-function roundLine(reviewers: number, quorum: number) {
-	if (quorum === reviewers)
+function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum">) {
+	const reviewers = lineup.reviewers.length;
+	if (lineup.quorum === reviewers)
 		return reviewers === 1
 			? t`With one reviewer, it must answer before the review round counts.`
 			: t`With two reviewers, both must answer before the review round counts.`;
-	const answered = countWord(quorum);
+	const answered = countWord(lineup.quorum);
 	const total = countWord(reviewers);
-	return t`The review round counts once ${answered} of the ${total} reviewers have answered, so one model at its limit never blocks a build.`;
+	// The promise holds only when each reviewer is on its own model: one model at its limit then costs one answer.
+	const ownModels = lineup.reviewers.every((reviewer) => reviewer.sameModelAs?.role !== "reviewer");
+	return ownModels
+		? t`The review round counts once ${answered} of the ${total} reviewers have answered, so one model at its limit never blocks a build.`
+		: t`The review round counts once ${answered} of the ${total} reviewers have answered.`;
 }
 
 /** "two", "three": the mockup's words for small counts, digits past ten. */
@@ -316,6 +328,18 @@ function RunLine({ writer, fallback, run }: RunLineProps) {
 				labelled not independent.
 			</Trans>
 		);
+	if (run.reviewers.length === 1 && run.reviewers[0]?.connection.id === fallback.id)
+		return <Trans>When {wrote} writes, it reviews its own draft in its model's seat, labelled not independent.</Trans>;
+	if (!run.independent)
+		return run.reviewers.length === 1 ? (
+			<Trans>
+				When {wrote} writes, {reviewers} reviews it, labelled not independent.
+			</Trans>
+		) : (
+			<Trans>
+				When {wrote} writes, {reviewers} review it, some labelled not independent.
+			</Trans>
+		);
 	return run.reviewers.length === 1 ? (
 		<Trans>
 			When {wrote} writes, {reviewers} reviews it.
@@ -390,7 +414,7 @@ function Picked({ lineup }: LineupProps) {
 			<p className="text-[15px]/6 [overflow-wrap:anywhere] text-ink-2">{say}</p>
 			<Verdict independent={lineup.independent}>{verdict}</Verdict>
 			<FallbackLine lineup={lineup} />
-			{lineup.independent && <p className={quiet}>{roundLine(lineup.reviewers.length, lineup.quorum)}</p>}
+			{lineup.independent && <p className={quiet}>{roundLine(lineup)}</p>}
 			{more && <p className={quiet}>{more}</p>}
 		</div>
 	);
@@ -449,11 +473,13 @@ type GoneRowsProps = {
 	connections: BuildConnection[];
 	choice: BuildModels;
 	gone: SavedGone;
+	/** The writer the lineup actually uses, which may stand in for a gone one. */
+	writerId: string | undefined;
 	set: (next: BuildModels) => void;
 };
 
 /** Each saved choice whose connection was deleted or switched off: its row, an empty picker and the line. */
-function GoneRows({ connections, choice, gone, set }: GoneRowsProps) {
+function GoneRows({ connections, choice, gone, writerId, set }: GoneRowsProps) {
 	const id = useId();
 	const replace = (list: string[] | undefined, index: number, next: string) =>
 		(list ?? []).map((item, k) => (k === index ? next : item));
@@ -482,7 +508,7 @@ function GoneRows({ connections, choice, gone, set }: GoneRowsProps) {
 				apply: (next: string) => ({
 					...choice,
 					fallbacks:
-						next === choice.writer || choice.fallbacks?.includes(next)
+						next === choice.writer || next === writerId || choice.fallbacks?.includes(next)
 							? (choice.fallbacks ?? []).filter((_, k) => k !== index)
 							: replace(choice.fallbacks, index, next),
 				}),
@@ -536,8 +562,10 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 	// A fallback that was deleted or switched off keeps its place, with an empty picker, until another is picked.
 	const fallbacks = choice.fallbacks ?? [];
 	const saved = choice.reviewers ?? [];
+	// One role each: never offer a connection that already writes, the stand-in writer included, or stands by.
 	const free = connections.filter(
-		(connection) => connection.id !== choice.writer && !fallbacks.includes(connection.id),
+		(connection) =>
+			connection.id !== choice.writer && connection.id !== lineup.writer.id && !fallbacks.includes(connection.id),
 	);
 	const setFallbacks = (next: string[]) => set({ ...choice, fallbacks: next });
 	const move = (from: number, to: number) => {
@@ -792,7 +820,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 			{lineup.mode === "manual" ? (
 				<div className="pt-0.5 pb-1.5">
 					<Verdict independent={lineup.independent}>{verdict}</Verdict>
-					<p className={quiet}>{roundLine(total, lineup.quorum)}</p>
+					<p className={quiet}>{roundLine(lineup)}</p>
 				</div>
 			) : (
 				<>

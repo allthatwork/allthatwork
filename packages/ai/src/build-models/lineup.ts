@@ -162,7 +162,7 @@ export type BuildRunReview = {
 	reviewers: BuildReviewer[];
 	independent: boolean;
 	quorum: number;
-	/** No one else could review, so the run waits for the first writer's model to come back and review. */
+	/** No one else could review and no other connection runs the first writer's model, so the run waits for it. */
 	waitsForWriter: boolean;
 };
 
@@ -175,8 +175,14 @@ export function runReviewers(lineup: BuildLineup, wrote: BuildConnection): Build
 	const kept = lineup.fallbackSkipsOwnReview
 		? lineup.reviewers.filter((reviewer) => !sameModel(reviewer.connection, wrote))
 		: lineup.reviewers;
-	const waitsForWriter = kept.length === 0;
-	const reviewers = judge(wrote, waitsForWriter ? [{ connection: lineup.writer, letter: reviewerLetter(0) }] : kept);
+	// With no one else left, the seat goes to the first writer's model: another connection on that model takes it
+	// (the one that wrote included, as a labelled second look), or the run waits for the first writer to come back.
+	const seat = kept.length ? null : lineup.fallbacks.find((fallback) => sameModel(fallback, lineup.writer));
+	const waitsForWriter = kept.length === 0 && !seat;
+	const reviewers = judge(
+		wrote,
+		kept.length ? kept : [{ connection: seat ?? lineup.writer, letter: reviewerLetter(0) }],
+	);
 	return {
 		reviewers,
 		independent: reviewers.every((reviewer) => !reviewer.sameModelAs),
