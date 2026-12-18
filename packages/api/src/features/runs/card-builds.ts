@@ -15,6 +15,8 @@ import { cancelRunIn, retryRunIn, startRunIn } from "./service";
 export const BUILT_IN_BUILDS_ON = "built-in-builds-on";
 /** The refusal when a job already has a build run here. */
 export const BUILD_RUN_ACTIVE = "build-run-active";
+/** The refusal when built-in builds would start on a job an outside agent is building. */
+export const BUILDING_OUTSIDE = "building-outside";
 
 const claimRefused = () =>
 	new ORPCError("CONFLICT", {
@@ -26,6 +28,13 @@ const runActive = () =>
 	new ORPCError("CONFLICT", {
 		message: `${ASSISTANT_NAME} is building this job. Clear its build status to cancel that build first.`,
 		data: { reason: BUILD_RUN_ACTIVE },
+	});
+
+const buildingOutside = () =>
+	new ORPCError("CONFLICT", {
+		message:
+			"An outside agent is building this job. Clear its build status to take it back from that agent, then queue it again.",
+		data: { reason: BUILDING_OUTSIDE },
 	});
 
 /** A connection the account's AI features can use now: the server's own, or a tested one that is switched on. */
@@ -82,7 +91,8 @@ const isActive = (status: string) => (ACTIVE_RUN_STATUSES as readonly string[]).
  * - `building` from outside is refused while built-in builds are on, and taken as given while they're off. A job that
  *   already reads `building` without a run here was claimed before, so saving it again is no claim.
  * - `build` with built-in builds on, a usable connection and a resume build marked: retries the last run when it failed,
- *   or starts a new one, and the job reads `building`. Otherwise it stays `build` and nothing starts.
+ *   or starts a new one, and the job reads `building`; on a job an outside agent is building (it reads `building` with
+ *   no run here) it is refused, so the job never has two builders. Otherwise it stays `build` and nothing starts.
  * - Anything else is taken as given.
  *
  * "On" means switched on in the profile with a procedure marked as the resume build; with none marked, the switch
@@ -121,6 +131,7 @@ export async function settleBuildStatus(
 		return requested;
 	}
 	if (!on || !(await hasUsableConnection(tx, userId))) return requested;
+	if (current === "building") throw buildingOutside();
 	const registry = { [procedure.name]: procedure };
 	if (last?.status === "failed") await retryRunIn(tx, userId, last.id, registry);
 	else await startRunIn(tx, { userId, procedure: procedure.name, applicationId }, registry);

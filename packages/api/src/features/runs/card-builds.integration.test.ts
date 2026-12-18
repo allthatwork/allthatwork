@@ -13,7 +13,7 @@ import * as tables from "@reactive-resume/db/schema";
 import { truncateCascade } from "../../test-database";
 import { applicationsRouter } from "../applications/router";
 import { careerRouter } from "../career/router";
-import { BUILD_RUN_ACTIVE, BUILT_IN_BUILDS_ON } from "./card-builds";
+import { BUILD_RUN_ACTIVE, BUILDING_OUTSIDE, BUILT_IN_BUILDS_ON } from "./card-builds";
 import { defineProcedure, needsInput } from "./procedure";
 import { markResumeBuild } from "./resume-build";
 import { runsRouter } from "./router";
@@ -267,6 +267,63 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			await expect(setStatus("building")).resolves.toMatchObject({ targetingBuildStatus: "building" });
 			await expect(setStatus("built")).resolves.toMatchObject({ targetingBuildStatus: "built" });
 			expect(await runsOf()).toEqual([]);
+		}));
+
+	it("queuing a job an outside agent is building is refused while built-in builds are on, so it never has two builders", () =>
+		inDb(async () => {
+			await connect();
+			await setStatus("building");
+			await switchBuilds(true);
+			await expect(setStatus("build")).rejects.toMatchObject({ code: "CONFLICT", data: { reason: BUILDING_OUTSIDE } });
+			expect(await statusOf()).toBe("building");
+			expect(await runsOf()).toEqual([]);
+			// Taken back from the agent (cleared), it can be queued here.
+			await setStatus(null);
+			await expect(setStatus("build")).resolves.toMatchObject({ targetingBuildStatus: "building" });
+			expect(await runsOf()).toHaveLength(1);
+		}));
+
+	it("two queues of the same job at once start one run", () =>
+		inDb(async () => {
+			await turnOn();
+			const results = await Promise.all([setStatus("build"), setStatus("build")]);
+			expect(results.map((result) => result.targetingBuildStatus)).toEqual(["building", "building"]);
+			expect(await runsOf()).toHaveLength(1);
+		}));
+
+	it("a run that fails because its procedure is gone leaves the job failed", () =>
+		inDb(async () => {
+			await turnOn();
+			await setStatus("build");
+			const run = await onlyRun();
+			await workNextRun({});
+			expect(await runOf(run.id)).toMatchObject({ status: "failed" });
+			expect(await statusOf()).toBe("failed");
+		}));
+
+	it("a banned account's build run is canceled and its job reads not queued", () =>
+		inDb(async () => {
+			await turnOn();
+			await setStatus("build");
+			const run = await onlyRun();
+			await db.update(tables.user).set({ banned: true }).where(eq(tables.user.id, "alice"));
+			expect(await workNextRun(stub.registry)).toBe(false);
+			expect(await runOf(run.id)).toMatchObject({ status: "canceled" });
+			expect(await statusOf()).toBeNull();
+		}));
+
+	it("off after a failed build: Retry build queues the job for an outside agent and retries nothing here", () =>
+		inDb(async () => {
+			await turnOn();
+			stub.control.failReview = true;
+			await setStatus("build");
+			const run = await onlyRun();
+			await drive(run.id);
+			expect(await statusOf()).toBe("failed");
+			await switchBuilds(false);
+			await expect(setStatus("build")).resolves.toMatchObject({ targetingBuildStatus: "build" });
+			expect(await runOf(run.id)).toMatchObject({ status: "failed" });
+			expect(await workNextRun(stub.registry)).toBe(false);
 		}));
 
 	it("a failed run leaves the job failed, and Retry build continues the same run at the failed step", () =>
