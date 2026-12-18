@@ -113,8 +113,9 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("cover-letter owned
 		status: "accepted" | "pending" | "rejected" = "pending",
 		after = kind === "letter" ? "<p>Rewritten</p>" : "<p>Original</p><p>Added</p>",
 	) {
+		// Archived, since a document has one live conversation and these tests give one several, from either account.
 		await getPool().query(
-			`INSERT INTO agent_threads (id,user_id,title,working_resume_id,cover_letter_id) VALUES ($1,$2,'Proposal',$3,$4)`,
+			`INSERT INTO agent_threads (id,user_id,title,working_resume_id,cover_letter_id,status,archived_at) VALUES ($1,$2,'Proposal',$3,$4,'archived',now())`,
 			[id, owner, kind === "resume" ? documentId : null, kind === "letter" ? documentId : null],
 		);
 		await getPool().query(
