@@ -12,6 +12,7 @@ export async function main() {
 	await initializeAuth();
 	const { startCareerScheduler } = await import("./startup/career-scheduler");
 	const { startStorageCleanupScheduler } = await import("./startup/storage-cleanup");
+	const { startRunWorker } = await import("./startup/run-worker");
 
 	// Safety net: Node crashes the whole process on an unhandled rejection. One request's
 	// stray promise must not take the server down for everyone, so log and keep serving.
@@ -37,23 +38,26 @@ export async function main() {
 	);
 	const careerScheduler = startCareerScheduler();
 	const storageCleanupScheduler = startStorageCleanupScheduler();
+	const runWorker = startRunWorker();
 
 	let shuttingDown = false;
 	const shutdown = () => {
 		if (shuttingDown) return;
 		shuttingDown = true;
-		// Stop accepting HTTP and scheduled work, then drain both before exiting.
+		// Stop accepting HTTP, scheduled work and runs, then drain them all before exiting.
 		const httpDrain = new Promise<void>((resolve, reject) => {
 			server.close((error) => {
 				if (error) reject(error);
 				else resolve();
 			});
 		});
-		void Promise.allSettled([httpDrain, careerScheduler.stop(), storageCleanupScheduler.stop()]).then((results) => {
-			const failed = results.some((result) => result.status === "rejected");
-			if (failed) console.error("Failed to drain server work during shutdown.");
-			process.exit(failed ? 1 : 0);
-		});
+		void Promise.allSettled([httpDrain, careerScheduler.stop(), storageCleanupScheduler.stop(), runWorker.stop()]).then(
+			(results) => {
+				const failed = results.some((result) => result.status === "rejected");
+				if (failed) console.error("Failed to drain server work during shutdown.");
+				process.exit(failed ? 1 : 0);
+			},
+		);
 	};
 	process.once("SIGTERM", shutdown);
 	process.once("SIGINT", shutdown);

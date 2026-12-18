@@ -1,0 +1,326 @@
+import type { ProcedureRegistry } from "./procedures";
+import type { DbOrTx } from "@reactive-resume/db/client";
+import type { RunPause } from "@reactive-resume/schema/runs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { db } from "@reactive-resume/db/client";
+import * as tables from "@reactive-resume/db/schema";
+import { generateId } from "@reactive-resume/utils/string";
+import {
+	RUN_CLAIM_CANDIDATES,
+	RUN_ERROR_CHARS,
+	RUN_HEARTBEAT_MS,
+	RUN_LEASE_MS,
+	RUN_RETRY_DELAY_MS,
+	RUN_STEP_ATTEMPTS,
+	RUN_WORKER_IDLE_MS,
+} from "./limits";
+import { isPause, nextWork, staleAfter, toJson, toRunPause } from "./procedure";
+import { procedures } from "./procedures";
+
+type Run = typeof tables.careerRun.$inferSelect;
+type Step = typeof tables.careerRunStep.$inferSelect;
+type Outcome = "done" | "threw" | "failed" | "interrupted" | "lost" | { pause: RunPause };
+
+/**
+ * Claims the oldest waiting run whose owner has no other run working, the way `career/jobs.ts` claims a job: waiting
+ * rows are skipped when locked, the owner is locked without waiting, and the owner's other runs are checked again
+ * under that lock. A run whose lease expired (its worker died) is waiting again. Runs of banned accounts are canceled.
+ */
+export function claimRun() {
+	return db.transaction(async (tx) => {
+		const now = new Date();
+		const candidates = await tx
+			.select()
+			.from(tables.careerRun)
+			.where(
+				and(
+					or(
+						and(
+							eq(tables.careerRun.status, "queued"),
+							or(isNull(tables.careerRun.runAfter), lte(tables.careerRun.runAfter, now)),
+						),
+						and(
+							eq(tables.careerRun.status, "paused"),
+							isNotNull(tables.careerRun.runAfter),
+							lte(tables.careerRun.runAfter, now),
+						),
+						and(eq(tables.careerRun.status, "running"), lte(tables.careerRun.leaseUntil, now)),
+					),
+					sql`not exists (select 1 from career_run as working where working.user_id = ${tables.careerRun.userId} and working.status = 'running' and working.id <> ${tables.careerRun.id} and working.lease_until > ${now})`,
+				),
+			)
+			.orderBy(asc(tables.careerRun.createdAt))
+			.limit(RUN_CLAIM_CANDIDATES)
+			.for("update", { skipLocked: true });
+		for (const run of candidates) {
+			// Account writers take the user lock before a run's; never wait for that lock in reverse order.
+			const [owner] = await tx
+				.select({ id: tables.user.id, banned: tables.user.banned, banExpires: tables.user.banExpires })
+				.from(tables.user)
+				.where(eq(tables.user.id, run.userId))
+				.for("no key update", { skipLocked: true });
+			if (!owner) continue;
+			if (owner.banned && (!owner.banExpires || owner.banExpires > now)) {
+				await tx
+					.update(tables.careerRun)
+					.set({ status: "canceled", lease: null, leaseUntil: null, runAfter: null })
+					.where(eq(tables.careerRun.id, run.id));
+				continue;
+			}
+			const [working] = await tx
+				.select({ id: tables.careerRun.id })
+				.from(tables.careerRun)
+				.where(
+					and(
+						eq(tables.careerRun.userId, run.userId),
+						eq(tables.careerRun.status, "running"),
+						sql`${tables.careerRun.id} <> ${run.id}`,
+						sql`${tables.careerRun.leaseUntil} > ${now}`,
+					),
+				)
+				.limit(1);
+			if (working) continue;
+			const [claimed] = await tx
+				.update(tables.careerRun)
+				.set({
+					status: "running",
+					attempts: run.attempts + 1,
+					lease: generateId(),
+					leaseUntil: new Date(Date.now() + RUN_LEASE_MS),
+					pauseReason: null,
+					runAfter: null,
+				})
+				.where(eq(tables.careerRun.id, run.id))
+				.returning();
+			if (claimed) return claimed;
+		}
+		return null;
+	});
+}
+
+/** Runs `write` only while this worker still holds the run; once it's canceled or taken over, nothing is saved. */
+function whileHeld<T>(run: Run, write: (tx: DbOrTx) => Promise<T>) {
+	return db.transaction(async (tx) => {
+		const [held] = await tx
+			.select({ id: tables.careerRun.id })
+			.from(tables.careerRun)
+			.where(
+				and(
+					eq(tables.careerRun.id, run.id),
+					eq(tables.careerRun.lease, run.lease ?? ""),
+					eq(tables.careerRun.status, "running"),
+				),
+			)
+			.for("update");
+		return held ? { value: await write(tx) } : null;
+	});
+}
+
+const stepsOf = (client: DbOrTx, runId: string) =>
+	client
+		.select()
+		.from(tables.careerRunStep)
+		.where(eq(tables.careerRunStep.runId, runId))
+		.orderBy(asc(tables.careerRunStep.position));
+
+const errorText = (error: unknown) =>
+	(error instanceof Error && error.message ? error.message : "The step failed.").slice(0, RUN_ERROR_CHARS);
+
+/** Releases the run with its outcome; a no-op once the run is no longer this worker's. */
+const release = (run: Run, values: Partial<typeof tables.careerRun.$inferInsert>) =>
+	whileHeld(run, (tx) =>
+		tx
+			.update(tables.careerRun)
+			.set({ lease: null, leaseUntil: null, ...values })
+			.where(eq(tables.careerRun.id, run.id)),
+	);
+
+/**
+ * Works one claimed run: its next step, or every unfinished step of its next group side by side, each saved as it
+ * finishes. The lease is renewed on a heartbeat while they work. Then the run is released: queued for its next step,
+ * paused, completed or failed.
+ */
+export async function workRun(run: Run, registry: ProcedureRegistry = procedures, stop?: AbortSignal) {
+	const procedure = registry[run.procedure];
+	if (!procedure) return release(run, { status: "failed", error: "This run's procedure no longer exists." });
+	const steps = await stepsOf(db, run.id);
+	const keys = steps.map((step) => step.key).join("\n");
+	if (keys !== procedure.steps.map((step) => step.key).join("\n"))
+		return release(run, { status: "failed", error: "The procedure changed since this run started." });
+
+	const next = nextWork(procedure, steps);
+	if (next.kind !== "work") return settle(run, procedure, []);
+
+	const lost = new AbortController();
+	const signal = stop ? AbortSignal.any([lost.signal, stop]) : lost.signal;
+	const heartbeat = setInterval(() => {
+		void db
+			.update(tables.careerRun)
+			.set({ leaseUntil: new Date(Date.now() + RUN_LEASE_MS) })
+			.where(
+				and(
+					eq(tables.careerRun.id, run.id),
+					eq(tables.careerRun.lease, run.lease ?? ""),
+					eq(tables.careerRun.status, "running"),
+				),
+			)
+			.returning({ id: tables.careerRun.id })
+			.then((held) => {
+				if (!held.length) lost.abort();
+			})
+			// A missed beat is retried on the next one; the lease outlasts several.
+			.catch(() => {});
+	}, RUN_HEARTBEAT_MS);
+	heartbeat.unref();
+
+	const byKey = new Map(steps.map((step) => [step.key, step]));
+	let outcomes: Outcome[];
+	try {
+		outcomes = await Promise.all(
+			next.keys.map((key) => workStep(run, procedure, byKey, key, { signal, lost: lost.signal, stop })),
+		);
+	} finally {
+		clearInterval(heartbeat);
+	}
+	if (outcomes.includes("lost")) return null;
+	return settle(run, procedure, outcomes);
+}
+
+type Signals = { signal: AbortSignal; lost: AbortSignal; stop: AbortSignal | undefined };
+
+async function workStep(
+	run: Run,
+	procedure: NonNullable<ProcedureRegistry[string]>,
+	steps: ReadonlyMap<string, Step>,
+	key: string,
+	{ signal, lost, stop }: Signals,
+): Promise<Outcome> {
+	const definition = procedure.steps.find((step) => step.key === key);
+	const step = steps.get(key);
+	if (!definition || !step) return "failed";
+	// Tries already used up, by workers that died on this step: it fails without running again.
+	const exhausted = step.attempts >= RUN_STEP_ATTEMPTS;
+	const started = await whileHeld(run, (tx) =>
+		tx
+			.update(tables.careerRunStep)
+			.set(
+				exhausted
+					? { status: "failed", error: "The worker stopped while running this step.", finishedAt: new Date() }
+					: { status: "running", attempts: step.attempts + 1, error: null, startedAt: new Date(), finishedAt: null },
+			)
+			.where(eq(tables.careerRunStep.id, step.id)),
+	);
+	if (!started) return "lost";
+	if (exhausted) return "failed";
+
+	const inputs = Object.fromEntries((definition.reads ?? []).map((read) => [read, steps.get(read)?.output ?? null]));
+	try {
+		const result = await definition.run({
+			run: { id: run.id, userId: run.userId, applicationId: run.applicationId },
+			inputs,
+			input: step.input ?? null,
+			signal,
+		});
+		if (lost.aborted) return "lost";
+		if (isPause(result)) {
+			// A pause isn't a failed try.
+			const saved = await whileHeld(run, (tx) =>
+				tx
+					.update(tables.careerRunStep)
+					.set({ status: "pending", attempts: step.attempts })
+					.where(eq(tables.careerRunStep.id, step.id)),
+			);
+			return saved ? { pause: toRunPause(result.pause, key) } : "lost";
+		}
+		const output = toJson(result.output);
+		const saved = await whileHeld(run, async (tx) => {
+			const current = await stepsOf(tx, run.id);
+			const stale = staleAfter(procedure, current, key, step.output, output);
+			await tx
+				.update(tables.careerRunStep)
+				.set({
+					status: "done",
+					attempts: 0,
+					output,
+					model: result.model ?? null,
+					usage: result.usage ?? null,
+					error: null,
+					finishedAt: new Date(),
+				})
+				.where(eq(tables.careerRunStep.id, step.id));
+			if (stale.length)
+				await tx
+					.update(tables.careerRunStep)
+					.set({ status: "stale" })
+					.where(and(eq(tables.careerRunStep.runId, run.id), inArray(tables.careerRunStep.key, stale)));
+		});
+		return saved ? "done" : "lost";
+	} catch (error) {
+		if (lost.aborted) return "lost";
+		// Stopped by a shutdown: the step starts again on the next claim, and the interrupted try doesn't count.
+		const interrupted = Boolean(stop?.aborted);
+		const failed = !interrupted && step.attempts + 1 >= RUN_STEP_ATTEMPTS;
+		const saved = await whileHeld(run, (tx) =>
+			tx
+				.update(tables.careerRunStep)
+				.set(
+					interrupted
+						? { status: "pending", attempts: step.attempts }
+						: {
+								status: failed ? "failed" : "pending",
+								error: errorText(error),
+								finishedAt: failed ? new Date() : null,
+							},
+				)
+				.where(eq(tables.careerRunStep.id, step.id)),
+		);
+		if (!saved) return "lost";
+		return interrupted ? "interrupted" : failed ? "failed" : "threw";
+	}
+}
+
+/** Releases the run after its steps were worked: paused, queued for what's next, completed or failed. */
+async function settle(run: Run, procedure: NonNullable<ProcedureRegistry[string]>, outcomes: readonly Outcome[]) {
+	const pause = outcomes.find((outcome) => typeof outcome === "object");
+	if (pause)
+		return release(run, {
+			status: "paused",
+			pauseReason: pause.pause,
+			runAfter: pause.pause.kind === "provider-limit" ? new Date(pause.pause.until) : null,
+		});
+	const steps = await stepsOf(db, run.id);
+	const next = nextWork(procedure, steps);
+	if (next.kind === "complete") return release(run, { status: "completed", error: null });
+	if (next.kind === "failed") {
+		const failed = steps.find((step) => next.keys.includes(step.key) && step.error);
+		return release(run, { status: "failed", error: failed?.error ?? "A step failed." });
+	}
+	const threw = outcomes.includes("threw");
+	return release(run, { status: "queued", runAfter: threw ? new Date(Date.now() + RUN_RETRY_DELAY_MS) : null });
+}
+
+/** Claims and works one run. False when there was nothing to claim. */
+export async function workNextRun(registry: ProcedureRegistry = procedures, stop?: AbortSignal) {
+	const run = await claimRun();
+	if (!run) return false;
+	await workRun(run, registry, stop);
+	return true;
+}
+
+/**
+ * The worker's loop: one run at a time, a pause when there's nothing to do. It ends after the current claim once
+ * `stop` is aborted; a step still working sees the abort on its signal.
+ */
+export async function runWorker(stop: AbortSignal, registry: ProcedureRegistry = procedures) {
+	while (!stop.aborted) {
+		let worked = false;
+		try {
+			worked = await workNextRun(registry, stop);
+		} catch {
+			// No run details: they can hold the account's data. The run's lease brings it back later.
+			console.error("[runs] A run could not be worked. It will be tried again.");
+		}
+		if (!worked && !stop.aborted) await sleep(RUN_WORKER_IDLE_MS, undefined, { signal: stop }).catch(() => {});
+	}
+}

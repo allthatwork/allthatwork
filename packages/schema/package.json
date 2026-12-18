@@ -16,6 +16,7 @@
 		"./directory": "./src/directory.ts",
 		"./directory-names": "./src/directory-names.ts",
 		"./career": "./src/career.ts",
+		"./runs": "./src/runs.ts",
 		"./cover-letter/data": "./src/cover-letter/data.ts",
 		"./applications/*": "./src/applications/*.ts",
 		"./icons": "./src/icons.ts",
