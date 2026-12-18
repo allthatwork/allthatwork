@@ -23,7 +23,7 @@ import {
 	ToolLoopAgent,
 	wrapLanguageModel,
 } from "ai";
-import { and, asc, count, desc, eq, getColumns, gt, inArray, isNull, sql } from "drizzle-orm";
+import { type SQL, and, asc, count, desc, eq, getColumns, gt, inArray, isNull, sql } from "drizzle-orm";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { agentWebSources } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
@@ -34,6 +34,7 @@ import { canApplyTo, withEditedText } from "@reactive-resume/resume/proposals";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
 import { buildConversationTitle, generateId } from "@reactive-resume/utils/string";
 import { secondsToMs } from "@reactive-resume/utils/time";
+import { isUniqueViolation } from "../../db-errors";
 import { aiProvidersService } from "../ai-providers/service";
 import { assertAgentEnvironment } from "../ai/credentials";
 import { approvedAiProviderId } from "../ai/destination";
@@ -196,6 +197,7 @@ type AttachmentModelInput = {
 
 type ThreadSummaryRow = AgentThreadRecord & {
 	firstMessage?: string | null;
+	messageCount?: number;
 	resumeName?: string | null;
 	coverLetterName?: string | null;
 	providerLabel?: string | null;
@@ -209,6 +211,7 @@ function toThreadSummary(row: ThreadSummaryRow) {
 		...(row.firstMessage !== undefined
 			? { firstMessage: row.firstMessage ? buildConversationTitle(row.firstMessage, "", 160) || null : null }
 			: {}),
+		...(row.messageCount !== undefined ? { messageCount: row.messageCount } : {}),
 		status: row.status,
 		scope: (row.scope ?? "document") as "document" | "application" | "career",
 		applicationId: row.applicationId ?? null,
@@ -1177,6 +1180,12 @@ const threadSummarySelection = {
 			order by ${schema.agentMessage.sequence} asc limit 1
 		) opening
 	)`,
+	messageCount: sql<number>`(
+		select count(*)::int from ${schema.agentMessage}
+		where ${schema.agentMessage.threadId} = ${schema.agentThread.id}
+			and ${schema.agentMessage.userId} = ${schema.agentThread.userId}
+			and ${schema.agentMessage.role} in ('user', 'assistant')
+	)`,
 	resumeName: schema.resume.name,
 	coverLetterName: schema.coverLetter.name,
 	providerLabel: schema.aiProvider.label,
@@ -1200,6 +1209,11 @@ function repointableTo(targetId: string, userId: string) {
 			where target.id = ${targetId} and target.user_id = ${userId} and target.trashed_at is null and target.archived_at is null
 				and source.id = ${schema.agentThread.sourceResumeId} and source.user_id = ${userId}
 				and target.id <> source.id and target.data = source.data
+		)
+		and not exists (
+			select 1 from agent_threads other
+			where other.working_resume_id = ${targetId} and other.scope = 'document' and other.cover_letter_id is null
+				and other.archived_at is null and other.deleted_at is null
 		)`;
 }
 
@@ -1235,33 +1249,65 @@ async function describeDocument(userId: string, document: AssistantDocument | nu
 	}
 }
 
+/** Conversation rows with their document, connection and outcome, newest first. */
+async function threadSummaries(where: SQL | undefined) {
+	const rows = await db
+		.select(threadSummarySelection)
+		.from(schema.agentThread)
+		.leftJoin(schema.resume, eq(schema.agentThread.workingResumeId, schema.resume.id))
+		.leftJoin(schema.coverLetter, eq(schema.agentThread.coverLetterId, schema.coverLetter.id))
+		.leftJoin(schema.aiProvider, eq(schema.agentThread.aiProviderId, schema.aiProvider.id))
+		.where(where)
+		.orderBy(desc(schema.agentThread.lastMessageAt));
+	return rows.map(toThreadSummary);
+}
+
+/** A title or any message's text that contains `query`, ignoring case, read from the text parts as firstMessage reads them. */
+function threadMatches(query: string) {
+	const pattern = `%${query.replaceAll(/[\\%_]/g, "\\$&")}%`;
+	return sql`(${schema.agentThread.title} ilike ${pattern} or exists (
+		select 1 from ${schema.agentMessage}, jsonb_array_elements(${schema.agentMessage.uiMessage} -> 'parts') part(value)
+		where ${schema.agentMessage.threadId} = ${schema.agentThread.id}
+			and ${schema.agentMessage.userId} = ${schema.agentThread.userId}
+			and part.value ->> 'type' = 'text' and part.value ->> 'text' ilike ${pattern}
+	))`;
+}
+
+type ThreadSubject = Pick<AgentThreadRecord, "scope" | "applicationId" | "workingResumeId" | "coverLetterId">;
+
+/** What the live-conversation indexes on agent_threads say a subject already has. */
+const SUBJECT_TAKEN = {
+	application: "This application already has a conversation.",
+	resume: "This resume already has a conversation.",
+	letter: "This cover letter already has a conversation.",
+};
+const subjectTaken = (thread: ThreadSubject) =>
+	thread.scope === "application"
+		? SUBJECT_TAKEN.application
+		: thread.coverLetterId
+			? SUBJECT_TAKEN.letter
+			: SUBJECT_TAKEN.resume;
+
 export const agentService = {
 	threads: {
 		/** Every conversation, newest first, with its document and outcome, for past conversations. */
-		list: async (input: { userId: string }) => {
+		list: async (input: { userId: string; query?: string | undefined }) => {
 			assertAgentEnvironment();
 
-			const rows = await db
-				.select(threadSummarySelection)
-				.from(schema.agentThread)
-				.leftJoin(schema.resume, eq(schema.agentThread.workingResumeId, schema.resume.id))
-				.leftJoin(schema.coverLetter, eq(schema.agentThread.coverLetterId, schema.coverLetter.id))
-				.leftJoin(schema.aiProvider, eq(schema.agentThread.aiProviderId, schema.aiProvider.id))
-				.where(
-					and(
-						and(
-							eq(schema.agentThread.userId, input.userId),
-							availableApplicationContext(input.userId, schema.agentThread.applicationId),
-						),
-						isNull(schema.agentThread.deletedAt),
-					),
-				)
-				.orderBy(desc(schema.agentThread.lastMessageAt));
-
-			return rows.map(toThreadSummary);
+			return await threadSummaries(
+				and(
+					eq(schema.agentThread.userId, input.userId),
+					availableApplicationContext(input.userId, schema.agentThread.applicationId),
+					isNull(schema.agentThread.deletedAt),
+					input.query ? threadMatches(input.query) : undefined,
+				),
+			);
 		},
 
-		/** A new conversation about one document, which the assistant reads and proposes edits to. */
+		/**
+		 * The live conversation about one application, resume or letter, created when it has none; a career conversation is
+		 * always new. An existing one keeps its own connection.
+		 */
 		start: async (input: StartThreadInput) => {
 			assertAgentEnvironment();
 
@@ -1286,6 +1332,31 @@ export const agentService = {
 							id: document.id,
 							userId: input.userId,
 						});
+
+			const subject =
+				scope === "application"
+					? eq(schema.agentThread.applicationId, input.applicationId ?? "")
+					: document?.kind === "letter"
+						? eq(schema.agentThread.coverLetterId, document.id)
+						: document
+							? and(isNull(schema.agentThread.coverLetterId), eq(schema.agentThread.workingResumeId, document.id))
+							: undefined;
+			const live = async () =>
+				subject
+					? (
+							await threadSummaries(
+								and(
+									eq(schema.agentThread.userId, input.userId),
+									eq(schema.agentThread.scope, scope),
+									subject,
+									isNull(schema.agentThread.archivedAt),
+									isNull(schema.agentThread.deletedAt),
+								),
+							)
+						)[0]
+					: undefined;
+			const existing = await live();
+			if (existing) return existing;
 
 			const provider = input.aiProviderId
 				? await aiProvidersService.getRunnableById({
@@ -1312,8 +1383,14 @@ export const agentService = {
 							: { coverLetterId: document.id }),
 					title: "New conversation",
 				})
+				// Two starts at once: the live-conversation index lets one insert, and the other reads that row.
+				.onConflictDoNothing()
 				.returning();
-			if (!thread) throw new Error("AGENT_THREAD_CREATE_FAILED");
+			if (!thread) {
+				const raced = await live();
+				if (raced) return raced;
+				throw new Error("AGENT_THREAD_CREATE_FAILED");
+			}
 
 			return toThreadSummary({
 				...thread,
@@ -1388,8 +1465,8 @@ export const agentService = {
 		},
 
 		/**
-		 * Switches the model a conversation uses ("Switch model"), renames it, or moves it once from the resume it started
-		 * on to a copy of it (see repointableTo).
+		 * Switches the model a conversation uses ("Switch model"), renames it, archives or unarchives it, or moves it once
+		 * from the resume it started on to a copy of it (see repointableTo).
 		 */
 		update: async (input: {
 			id: string;
@@ -1397,6 +1474,7 @@ export const agentService = {
 			aiProviderId?: string | undefined;
 			title?: string | undefined;
 			workingResumeId?: string | undefined;
+			archived?: boolean | undefined;
 		}) => {
 			assertAgentEnvironment();
 
@@ -1406,6 +1484,7 @@ export const agentService = {
 			const provider = input.aiProviderId
 				? await aiProvidersService.getRunnableById({ id: input.aiProviderId, userId: input.userId })
 				: null;
+			if (input.archived && thread.activeRunId) await requestRunCancellation(thread.activeRunId, "USER_ARCHIVED");
 
 			const [updated] = await db
 				.update(schema.agentThread)
@@ -1413,6 +1492,11 @@ export const agentService = {
 					...(provider ? { aiProviderId: provider.id } : {}),
 					...(input.title ? { title: input.title } : {}),
 					...(input.workingResumeId ? { workingResumeId: input.workingResumeId } : {}),
+					...(input.archived === undefined
+						? {}
+						: input.archived
+							? { status: "archived", archivedAt: new Date() }
+							: { status: "active", archivedAt: null }),
 				})
 				.where(
 					and(
@@ -1425,7 +1509,14 @@ export const agentService = {
 						input.workingResumeId ? repointableTo(input.workingResumeId, input.userId) : undefined,
 					),
 				)
-				.returning();
+				.returning()
+				.catch((error: unknown) => {
+					// Unarchiving, or a re-point racing a new conversation, meets the subject's live conversation.
+					if (!isUniqueViolation(error)) throw error;
+					throw new ORPCError("CONFLICT", {
+						message: input.workingResumeId ? REPOINT_REFUSED : subjectTaken(thread),
+					});
+				});
 			if (!updated)
 				throw input.workingResumeId
 					? new ORPCError("CONFLICT", { message: REPOINT_REFUSED })

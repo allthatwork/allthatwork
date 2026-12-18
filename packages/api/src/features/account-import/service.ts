@@ -748,6 +748,19 @@ async function importJobSearch(userId: string, input: AreaInput<"jobSearch">) {
 	return report.result();
 }
 
+/** The application, resume or letter a conversation is the live one for, as the agent_threads indexes key it. */
+function liveSubject(thread: {
+	scope?: string;
+	applicationId?: string | null;
+	workingResumeId?: string | null;
+	coverLetterId?: string | null;
+}) {
+	if (thread.scope === "application") return thread.applicationId ? `application:${thread.applicationId}` : null;
+	if (thread.scope !== "document") return null;
+	if (thread.coverLetterId) return `letter:${thread.coverLetterId}`;
+	return thread.workingResumeId ? `resume:${thread.workingResumeId}` : null;
+}
+
 async function importCoach(userId: string, input: AreaInput<"coach">) {
 	const report = new Report();
 	const threads = readAll(report, "threads", records.threadRecord, input.threads);
@@ -793,6 +806,30 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 				}),
 			];
 		});
+		// One live conversation per application, resume and letter: the account's own and then the newest stay live.
+		const taken = new Set(
+			(
+				await tx
+					.select()
+					.from(schema.agentThread)
+					.where(
+						and(
+							eq(schema.agentThread.userId, userId),
+							isNull(schema.agentThread.archivedAt),
+							isNull(schema.agentThread.deletedAt),
+						),
+					)
+			).map(liveSubject),
+		);
+		const newestFirst = threadRows.toSorted(
+			(a, b) => (b.lastMessageAt?.getTime() ?? 0) - (a.lastMessageAt?.getTime() ?? 0),
+		);
+		for (const row of newestFirst) {
+			const subject = row.archivedAt ? null : liveSubject(row);
+			if (!subject) continue;
+			if (taken.has(subject)) Object.assign(row, { status: "archived", archivedAt: new Date() });
+			else taken.add(subject);
+		}
 		for (const part of chunks(threadRows)) await tx.insert(schema.agentThread).values(part);
 		report.add("threads", threadRows.length);
 

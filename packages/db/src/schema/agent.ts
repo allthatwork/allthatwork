@@ -117,6 +117,21 @@ export const agentThread = pg.pgTable(
 		// Looked up when the row it points to is deleted.
 		pg.index().on(t.sourceResumeId),
 		pg.index().on(t.applicationId),
+		// One live conversation per application, per resume and per letter; archived and deleted ones don't count.
+		pg
+			.uniqueIndex("agent_threads_live_application_id_index")
+			.on(t.applicationId)
+			.where(sql`${t.scope} = 'application' and ${t.archivedAt} is null and ${t.deletedAt} is null`),
+		pg
+			.uniqueIndex("agent_threads_live_working_resume_id_index")
+			.on(t.workingResumeId)
+			.where(
+				sql`${t.scope} = 'document' and ${t.coverLetterId} is null and ${t.archivedAt} is null and ${t.deletedAt} is null`,
+			),
+		pg
+			.uniqueIndex("agent_threads_live_cover_letter_id_index")
+			.on(t.coverLetterId)
+			.where(sql`${t.scope} = 'document' and ${t.archivedAt} is null and ${t.deletedAt} is null`),
 	],
 );
 
