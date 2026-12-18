@@ -76,9 +76,9 @@ export async function readRenderedPages(pdf: Uint8Array, signal?: AbortSignal) {
 			// A page whose text or links couldn't be read would look empty, and an empty page passes the text checks.
 			if (harvested.textReadFailed || harvested.annotationReadFailed) throw new Error("A page could not be read.");
 			return harvested;
-			// Our own renders read strictly: where pdf.js would recover from an error in a page's content (and drop what
-			// follows it), the read fails instead.
 		},
+		// Our own renders read strictly: where pdf.js would recover from an error in a page's content (and drop what
+		// follows it), the read fails instead.
 		true,
 	);
 	const document = buildExtractedDocument(raw);
