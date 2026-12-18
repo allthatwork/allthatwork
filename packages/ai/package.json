@@ -8,6 +8,7 @@
 		"./defaults": "./src/defaults.ts",
 		"./models": "./src/models.ts",
 		"./task-models": "./src/task-models.ts",
+		"./build-models": "./src/build-models/lineup.ts",
 		"./prompts": "./src/prompts.ts",
 		"./reasoning": "./src/reasoning.ts",
 		"./tools/agent-tool-contracts": "./src/tools/agent-tool-contracts.ts",

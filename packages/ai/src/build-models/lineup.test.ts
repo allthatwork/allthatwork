@@ -1,0 +1,285 @@
+import type { BuildConnection } from "./lineup";
+import { describe, expect, it } from "vite-plus/test";
+import { buildLineup, modelKey, reviewerLetter, roundQuorum, runReviewers } from "./lineup";
+
+const c = (id: string, model: string): BuildConnection => ({ id, label: id, model });
+const SIX = [
+	c("anthropic", "claude-sonnet-4-5"),
+	c("openai", "gpt-5"),
+	c("gemini", "gemini-2.5-pro"),
+	c("mistral", "mistral-large"),
+	c("deepseek", "deepseek-chat"),
+	c("ollama", "qwen3:32b"),
+];
+const [anthropic, openai, gemini, mistral, deepseek, ollama] = SIX as [
+	BuildConnection,
+	BuildConnection,
+	BuildConnection,
+	BuildConnection,
+	BuildConnection,
+	BuildConnection,
+];
+const ids = (list: { id: string }[]) => list.map((item) => item.id);
+const reviewerIds = (list: { connection: BuildConnection }[]) => list.map((reviewer) => reviewer.connection.id);
+
+describe("modelKey", () => {
+	it("drops the vendor prefix before the last slash and ignores case", () => {
+		expect(modelKey(c("a", "openrouter/OpenAI/GPT-5"))).toBe(modelKey(c("b", "gpt-5")));
+		expect(modelKey(c("a", " Claude-Sonnet-4-5 "))).toBe("claude-sonnet-4-5");
+		expect(modelKey(c("a", "gpt-5"))).not.toBe(modelKey(c("b", "gpt-5-mini")));
+	});
+});
+
+describe("buildLineup in auto", () => {
+	it("has no lineup without a connection", () => {
+		expect(buildLineup({ connections: [], defaultId: null, choice: { mode: "auto" } })).toBeNull();
+	});
+
+	// The table from the card: one connection reviews its own draft, then one review per other model, up to three.
+	it.each([
+		[1, [], ["anthropic"], false, 1],
+		[2, ["ollama"], ["ollama"], true, 1],
+		[3, ["openai", "gemini"], ["openai", "gemini"], true, 2],
+		[4, ["openai", "gemini", "mistral"], ["openai", "gemini", "mistral"], true, 2],
+		[5, ["openai", "gemini", "mistral", "deepseek"], ["openai", "gemini", "mistral"], true, 2],
+		[6, ["openai", "gemini", "mistral", "deepseek", "ollama"], ["openai", "gemini", "mistral"], true, 2],
+	])(
+		"with %i connections the default writes and the reviewers are %#",
+		(count, fallbacks, reviewers, independent, quorum) => {
+			const connections = count === 2 ? [anthropic, ollama] : SIX.slice(0, count);
+			const lineup = buildLineup({ connections, defaultId: "anthropic", choice: { mode: "auto" } });
+			expect(lineup?.writer.id).toBe("anthropic");
+			expect(ids(lineup?.fallbacks ?? [])).toEqual(fallbacks);
+			expect(reviewerIds(lineup?.reviewers ?? [])).toEqual(reviewers);
+			expect(lineup?.reviewers.map((reviewer) => reviewer.letter)).toEqual(["A", "B", "C"].slice(0, reviewers.length));
+			expect(lineup?.independent).toBe(independent);
+			expect(lineup?.quorum).toBe(quorum);
+			expect(lineup?.models).toBe(count);
+			expect(lineup?.fallbackSkipsOwnReview).toBe(true);
+		},
+	);
+
+	it("labels one connection's review of its own draft as not independent", () => {
+		const lineup = buildLineup({ connections: [ollama], defaultId: "ollama", choice: { mode: "auto" } });
+		expect(lineup?.reviewers).toEqual([{ connection: ollama, letter: "A", sameModelAs: { role: "writer" } }]);
+		expect(lineup?.fallbacks).toEqual([]);
+	});
+
+	it("never puts two reviews on one model, and the default writes wherever it is in the list", () => {
+		const twin = c("openai-2", "openai/GPT-5");
+		const lineup = buildLineup({
+			connections: [openai, twin, anthropic, gemini],
+			defaultId: "anthropic",
+			choice: { mode: "auto" },
+		});
+		expect(lineup?.writer.id).toBe("anthropic");
+		expect(ids(lineup?.fallbacks ?? [])).toEqual(["openai", "openai-2", "gemini"]);
+		expect(reviewerIds(lineup?.reviewers ?? [])).toEqual(["openai", "gemini"]);
+		expect(lineup?.models).toBe(3);
+	});
+
+	it("reviews its own draft when every connection runs the writer's model", () => {
+		const lineup = buildLineup({
+			connections: [anthropic, c("claude-2", "anthropic/claude-sonnet-4-5")],
+			defaultId: "anthropic",
+			choice: { mode: "auto" },
+		});
+		expect(reviewerIds(lineup?.reviewers ?? [])).toEqual(["anthropic"]);
+		expect(lineup?.independent).toBe(false);
+	});
+
+	it("writes with the first connection when the default isn't usable", () => {
+		const lineup = buildLineup({ connections: [openai, gemini], defaultId: "gone", choice: { mode: "auto" } });
+		expect(lineup?.writer.id).toBe("openai");
+	});
+
+	it("ignores a saved choice when there is only one connection, in every mode", () => {
+		for (const choice of [
+			{ mode: "one" as const, one: "gemini" },
+			{ mode: "manual" as const, writer: "gemini", reviewers: ["gemini", "gemini"] },
+		]) {
+			const lineup = buildLineup({ connections: [ollama], defaultId: "ollama", choice });
+			expect(lineup?.mode).toBe("auto");
+			expect(reviewerIds(lineup?.reviewers ?? [])).toEqual(["ollama"]);
+			expect(lineup?.independent).toBe(false);
+		}
+	});
+});
+
+describe("buildLineup in one", () => {
+	it("writes and reviews once on the chosen connection, with no fallbacks", () => {
+		const lineup = buildLineup({
+			connections: SIX.slice(0, 4),
+			defaultId: "anthropic",
+			choice: { mode: "one", one: "gemini" },
+		});
+		expect(lineup?.writer.id).toBe("gemini");
+		expect(lineup?.fallbacks).toEqual([]);
+		expect(lineup?.reviewers).toEqual([{ connection: gemini, letter: "A", sameModelAs: { role: "writer" } }]);
+		expect(lineup?.independent).toBe(false);
+		expect(lineup?.quorum).toBe(1);
+	});
+
+	it("uses the default connection when none was chosen, or the chosen one is gone", () => {
+		const unset = buildLineup({ connections: SIX.slice(0, 4), defaultId: "openai", choice: { mode: "one" } });
+		expect(unset?.writer.id).toBe("openai");
+		expect(unset?.gone.one).toBe(false);
+		const gone = buildLineup({
+			connections: SIX.slice(0, 4),
+			defaultId: "openai",
+			choice: { mode: "one", one: "deleted" },
+		});
+		expect(gone?.writer.id).toBe("openai");
+		expect(gone?.gone.one).toBe(true);
+	});
+});
+
+describe("buildLineup in manual", () => {
+	const four = SIX.slice(0, 4);
+
+	it("uses the saved lineup, and a reviewer on the writer's or an earlier reviewer's model is not independent", () => {
+		const lineup = buildLineup({
+			connections: four,
+			defaultId: "anthropic",
+			choice: {
+				mode: "manual",
+				writer: "anthropic",
+				fallbacks: ["gemini", "openai"],
+				reviewers: ["openai", "gemini", "anthropic", "openai"],
+			},
+		});
+		expect(lineup?.mode).toBe("manual");
+		expect(ids(lineup?.fallbacks ?? [])).toEqual(["gemini", "openai"]);
+		expect(lineup?.reviewers.map(({ letter, sameModelAs }) => [letter, sameModelAs])).toEqual([
+			["A", null],
+			["B", null],
+			["C", { role: "writer" }],
+			["D", { role: "reviewer", letter: "A" }],
+		]);
+		expect(lineup?.independent).toBe(false);
+		expect(lineup?.quorum).toBe(3);
+		expect(lineup?.fallbackSkipsOwnReview).toBe(false);
+	});
+
+	it("takes any number of reviewers, lettered past Z", () => {
+		const reviewers = Array.from({ length: 28 }, () => "openai");
+		const lineup = buildLineup({
+			connections: four,
+			defaultId: "anthropic",
+			choice: { mode: "manual", writer: "anthropic", reviewers },
+		});
+		expect(lineup?.reviewers).toHaveLength(28);
+		expect(lineup?.reviewers.at(-1)?.letter).toBe("AB");
+		expect(lineup?.quorum).toBe(27);
+	});
+
+	it("skips a deleted or switched-off writer for the first usable fallback, then the default", () => {
+		const toFallback = buildLineup({
+			connections: four,
+			defaultId: "anthropic",
+			choice: {
+				mode: "manual",
+				writer: "deleted",
+				fallbacks: ["deleted-too", "gemini", "openai"],
+				reviewers: ["mistral"],
+			},
+		});
+		expect(toFallback?.writer.id).toBe("gemini");
+		expect(ids(toFallback?.fallbacks ?? [])).toEqual(["openai"]);
+		expect(toFallback?.gone.writer).toBe(true);
+		const toDefault = buildLineup({
+			connections: four,
+			defaultId: "openai",
+			choice: { mode: "manual", writer: "deleted", fallbacks: [], reviewers: ["mistral"] },
+		});
+		expect(toDefault?.writer.id).toBe("openai");
+	});
+
+	it("drops a deleted reviewer and says which row it was", () => {
+		const lineup = buildLineup({
+			connections: four,
+			defaultId: "anthropic",
+			choice: { mode: "manual", writer: "anthropic", reviewers: ["openai", "deleted", "gemini"] },
+		});
+		expect(reviewerIds(lineup?.reviewers ?? [])).toEqual(["openai", "gemini"]);
+		expect(lineup?.reviewers.map((reviewer) => reviewer.letter)).toEqual(["A", "C"]);
+		expect(lineup?.gone).toEqual({ one: false, writer: false, reviewers: [1] });
+	});
+
+	it("is the automatic lineup when no saved reviewer is left", () => {
+		const lineup = buildLineup({
+			connections: four,
+			defaultId: "anthropic",
+			choice: { mode: "manual", writer: "gemini", reviewers: ["deleted"] },
+		});
+		expect(lineup?.mode).toBe("auto");
+		expect(lineup?.writer.id).toBe("anthropic");
+		expect(reviewerIds(lineup?.reviewers ?? [])).toEqual(["openai", "gemini", "mistral"]);
+		expect(lineup?.gone.reviewers).toEqual([0]);
+	});
+});
+
+describe("roundQuorum", () => {
+	it("needs every reviewer with one or two and all but one from three", () => {
+		expect([1, 2, 3, 4, 5].map(roundQuorum)).toEqual([1, 2, 2, 3, 4]);
+	});
+});
+
+describe("reviewerLetter", () => {
+	it("letters A to Z, then AA", () => {
+		expect([0, 1, 25, 26, 27, 51, 52].map(reviewerLetter)).toEqual(["A", "B", "Z", "AA", "AB", "AZ", "BA"]);
+	});
+});
+
+describe("runReviewers", () => {
+	const auto = (connections: BuildConnection[]) => {
+		const lineup = buildLineup({ connections, defaultId: connections[0]?.id, choice: { mode: "auto" } });
+		if (!lineup) throw new Error("no lineup");
+		return lineup;
+	};
+
+	it("keeps the lineup's reviewers when the writer wrote", () => {
+		const lineup = auto([ollama]);
+		expect(runReviewers(lineup, ollama)).toEqual({
+			reviewers: lineup.reviewers,
+			independent: false,
+			quorum: 1,
+			waitsForWriter: false,
+		});
+	});
+
+	it("in auto leaves a fallback's own review out and the others still review", () => {
+		const run = runReviewers(auto(SIX.slice(0, 4)), openai);
+		expect(reviewerIds(run.reviewers)).toEqual(["gemini", "mistral"]);
+		expect(run.reviewers.map((reviewer) => reviewer.letter)).toEqual(["B", "C"]);
+		expect(run).toMatchObject({ independent: true, quorum: 2, waitsForWriter: false });
+	});
+
+	it("in auto with two models waits for the first writer to come back and review", () => {
+		const run = runReviewers(auto([anthropic, ollama]), ollama);
+		expect(run.waitsForWriter).toBe(true);
+		expect(run.reviewers).toEqual([{ connection: anthropic, letter: "A", sameModelAs: null }]);
+		expect(run.independent).toBe(true);
+	});
+
+	it("in manual keeps every reviewer and labels the one on the fallback's model", () => {
+		const lineup = buildLineup({
+			connections: SIX.slice(0, 4),
+			defaultId: "anthropic",
+			choice: { mode: "manual", writer: "anthropic", fallbacks: ["openai"], reviewers: ["openai", "gemini"] },
+		});
+		if (!lineup) throw new Error("no lineup");
+		const run = runReviewers(lineup, openai);
+		expect(run.reviewers.map(({ letter, sameModelAs }) => [letter, sameModelAs])).toEqual([
+			["A", { role: "writer" }],
+			["B", null],
+		]);
+		expect(run).toMatchObject({ independent: false, quorum: 2, waitsForWriter: false });
+	});
+
+	it("keeps deepseek out of a four-model auto lineup but ready as a fallback", () => {
+		const lineup = auto([anthropic, openai, gemini, mistral, deepseek]);
+		expect(ids(lineup.fallbacks)).toContain("deepseek");
+		expect(reviewerIds(runReviewers(lineup, deepseek).reviewers)).toEqual(["openai", "gemini", "mistral"]);
+	});
+});

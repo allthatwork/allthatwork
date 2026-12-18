@@ -266,6 +266,20 @@ For example, this sets a word cap, a headline for a lane and one rejected claim:
 
 Resume rules come with your data when you [export it](/guides/exporting-your-data).
 
+## Choose the models for resume builds
+
+**Settings → AI → Resume builds**, right under **Connections**, says which connections write a resume package and which review it. Only connections that are on and tested count, the server's own AI included. Nothing reads this setting yet: it is used once Dorel builds resume packages. Today's AI features keep using your default connection.
+
+**Writer and reviewers** has three choices, and each change saves at once:
+
+- **Dorel picks** (the default): your default connection writes, your other connections stand by in list order when it is at its limit, and each other model reviews the draft blind once, up to three reviewers. Dorel never runs two reviews on the same model. One model gives one review of its own draft, two models one review, three models two, and four or more three. When a fallback writes, its own review is left out of that run and the others still review; with two models, the build waits for the first model to come back and review. The group says in plain sentences what it picked and why.
+- **One model**: one connection, your default unless you pick another, writes and then reviews its draft once. There is no fallback, so a build at its limit pauses and resumes later.
+- **Choose myself**: starts from what Dorel picked. Pick the writer, put the fallbacks in order (move them up and down, remove them, or add a connection that isn't writing already), and add as many reviewers as you like, lettered A, B, C and on. One connection can review more than once. Each reviewer adds one request per review round, and the last one can't be removed.
+
+Two connections count as the same model when their model names match, ignoring the vendor prefix before the last slash and case. A review is labelled **Not independent** when its model is the writer's or an earlier reviewer's, and so is any review with a single model. A review round counts once all but one reviewer has answered when there are three or more, and needs every reviewer when there are one or two.
+
+When a connection you chose is deleted or switched off, it is skipped: a missing writer is replaced by the first fallback that works, or by your default; a missing reviewer is left out, and with no reviewer left the lineup is the one Dorel picks. Its row shows an empty picker and asks you to pick another. With a single connection there is nothing to choose, so the group only says what it does. The choice is part of your career preferences, so **Export everything** and import carry it.
+
 ## Connect from Dorel instead
 
 If no provider is connected yet, opening Dorel in the editor shows **Connect an AI provider** with OpenAI, Anthropic and **Other · OpenAI-compatible**. Enter your key and model there and select **Connect**. It saves and tests the provider the same way as settings. Every gated task also has **Set up AI**, which opens the same setup without leaving your work. Existing saved connections show repair controls instead of first-run copy. For the other providers, use **AI**.

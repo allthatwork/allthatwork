@@ -122,8 +122,8 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 		setStatus((current) => ({ ...current, saving: true, failed: false }));
 		const operation = saves.current.then(() => {
 			if (generation.current !== getAccountGeneration()) throw new Error("Account changed");
-			// A recovered Preferences draft must not restore an old Facts memory choice.
-			return client.career.updateProfile({ ...next, memoryMode: undefined });
+			// A recovered Preferences draft must not restore an old Facts memory choice or Settings › AI build models.
+			return client.career.updateProfile({ ...next, memoryMode: undefined, buildModels: undefined });
 		});
 		saves.current = operation.catch(() => undefined);
 		operation
@@ -132,6 +132,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 				queryClient.setQueryData(orpc.career.profile.queryKey(), (current: CareerProfileData | undefined) => ({
 					...next,
 					memoryMode: current?.memoryMode ?? next.memoryMode,
+					buildModels: current?.buildModels ?? next.buildModels,
 				}));
 				setSaved(next);
 				kept.clear(next);

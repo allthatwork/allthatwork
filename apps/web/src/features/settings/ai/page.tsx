@@ -18,16 +18,18 @@ import { ApiKeysSection } from "./api-keys";
 import { ConnectedAppsSection } from "./connected-apps";
 import { McpSection } from "./mcp";
 import { ProvidersSection } from "./providers";
+import { ResumeBuildsSection } from "./resume-builds";
 import { AiUsageSection } from "./usage";
 import { WebAccessSection } from "./web-access";
 import { useProfile } from "@/features/career/knowledge/preferences";
 
-/** What the app's own AI features run on: connections, this week's use, web access, and what AI may use. */
+/** What the app's own AI features run on: connections, which of them build resumes, this week's use, web access, and what AI may use. */
 export function AiSettings() {
 	const { hasUsableProvider } = useHasUsableAiProvider();
 	return (
 		<>
 			<ProvidersSection />
+			<ResumeBuildsSection />
 			{/* With no connection there is nothing to count. */}
 			{hasUsableProvider && <AiUsageSection />}
 			<WebAccessSection />

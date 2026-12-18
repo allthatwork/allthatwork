@@ -1,0 +1,275 @@
+// @vitest-environment happy-dom
+import type { BuildModels, CareerProfileData } from "@reactive-resume/schema/career";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+
+// The account on the "server": its connections and its saved profile, which a save changes as the API does.
+const server = vi.hoisted(() => ({
+	providers: [] as object[],
+	profile: {} as Record<string, unknown>,
+	save: vi.fn(),
+}));
+vi.mock("@/libs/orpc/client", () => {
+	const endpoint = (name: string, read: () => unknown) => ({
+		key: () => [name],
+		queryKey: () => [name],
+		queryOptions: () => ({ queryKey: [name], queryFn: async () => structuredClone(read()), retry: false }),
+	});
+	return {
+		orpc: {
+			aiProviders: { list: endpoint("providers", () => server.providers) },
+			career: {
+				profile: endpoint("profile", () => server.profile),
+				updateProfile: {
+					key: () => ["updateProfile"],
+					mutationOptions: () => ({ mutationFn: server.save }),
+				},
+			},
+		},
+	};
+});
+vi.mock("@tanstack/react-router", () => ({
+	useRouteContext: () => ({ session: { user: { id: "alice" } } }),
+	createLink: (component: unknown) => component,
+	Link: () => null,
+}));
+
+import { ResumeBuildsSection } from "./resume-builds";
+
+const provider = (id: string, label: string, model: string, extra: object = {}) => ({
+	id,
+	label,
+	model,
+	enabled: true,
+	testStatus: "success",
+	isDefault: false,
+	...extra,
+});
+const ANTHROPIC = provider("anthropic", "Anthropic Claude", "claude-sonnet-4-5", { isDefault: true });
+const OPENAI = provider("openai", "OpenAI", "gpt-5");
+const GEMINI = provider("gemini", "Google Gemini", "gemini-2.5-pro");
+const MISTRAL = provider("mistral", "Mistral", "mistral-large");
+const DEEPSEEK = provider("deepseek", "DeepSeek", "deepseek-chat");
+const OLLAMA = provider("ollama", "Ollama", "qwen3:32b");
+const FOUR = [ANTHROPIC, OPENAI, GEMINI, OLLAMA];
+
+const profile = (buildModels?: BuildModels): CareerProfileData =>
+	careerProfileDataSchema.parse(buildModels ? { buildModels } : {});
+
+beforeEach(() => {
+	i18n.loadAndActivate({ locale: "en", messages: {} });
+	server.providers = FOUR;
+	server.profile = profile();
+	server.save.mockReset();
+	server.save.mockImplementation(async (input: { buildModels: BuildModels }) => {
+		server.profile = { ...server.profile, ...input };
+		return server.profile;
+	});
+});
+afterEach(cleanup);
+
+const mount = () =>
+	render(
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+				<ResumeBuildsSection />
+			</QueryClientProvider>
+		</I18nProvider>,
+	);
+const group = async () => {
+	mount();
+	await screen.findByText("Writer and reviewers");
+	return screen.getByRole("region", { name: "Resume builds" });
+};
+const saved = () => server.save.mock.calls.at(-1)?.[0].buildModels as BuildModels;
+const picker = (name: string) => screen.getByRole("combobox", { name });
+const choose = async (name: string, option: string) => {
+	fireEvent.click(picker(name));
+	fireEvent.click(await screen.findByRole("option", { name: option }));
+};
+const status = () => screen.getByRole("status");
+
+describe("Dorel picks", () => {
+	it("says what it picked for four models: three reviews, labelled independent", async () => {
+		const section = await group();
+		expect(section.textContent).toContain(
+			"Anthropic Claude writes, because it is your default connection. OpenAI, Google Gemini and Ollama each review the draft blind, one review for each of your other models.",
+		);
+		expect(within(status()).getByText("Independent review")).toBeVisible();
+		expect(status().textContent).toContain("Three reviews. No reviewer shares a model");
+		expect(section.textContent).toContain(
+			"If Anthropic Claude is at its limit, OpenAI writes instead, then Google Gemini and Ollama.",
+		);
+		expect(section.textContent).toContain(
+			"When a fallback writes, its own review is left out of that run and the others still review.",
+		);
+		expect(section.textContent).toContain(
+			"The review round counts once two of the three reviewers have answered, so one model at its limit never blocks a build.",
+		);
+		expect(screen.getByRole("radio", { name: "Dorel picks" })).toBeChecked();
+	});
+
+	it("uses three of six models and says more can be added under Choose myself", async () => {
+		server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK, OLLAMA];
+		const section = await group();
+		expect(section.textContent).toContain("OpenAI, Google Gemini and Mistral each review the draft blind.");
+		expect(section.textContent).toContain("You have six models, so it uses three");
+	});
+
+	it("gives two models one review, and the fallback waits for the writer to review", async () => {
+		server.providers = [ANTHROPIC, OLLAMA];
+		const section = await group();
+		expect(section.textContent).toContain(
+			"Ollama reviews the draft blind. It is your only other model, so there is one review.",
+		);
+		expect(status().textContent).toContain("One review.");
+		expect(section.textContent).toContain(
+			"A fallback doesn't review its own draft, so Anthropic Claude reviews it once it is back.",
+		);
+		expect(section.textContent).toContain("With one reviewer, it must answer before the review round counts.");
+	});
+
+	it("has no mode control with one connection, and labels its own review not independent", async () => {
+		server.providers = [OLLAMA];
+		server.profile = profile({ mode: "manual", writer: "ollama", reviewers: ["ollama"] });
+		const section = await group();
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+		expect(section.textContent).toContain("You have one connection, so there is nothing to choose.");
+		expect(section.textContent).toContain(
+			"Ollama writes the draft and then reviews it once, because it is the only model you have set up.",
+		);
+		expect(within(status()).getByText("Not independent")).toBeVisible();
+		expect(section.textContent).toContain(
+			"There is no fallback. If Ollama is at its limit, the build pauses and resumes later.",
+		);
+	});
+
+	it("shows the no connection state", async () => {
+		server.providers = [provider("off", "Off", "gpt-5", { enabled: false })];
+		const section = await group();
+		expect(section.textContent).toContain("Nothing to set up. When you add a connection, Dorel picks the writer");
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+	});
+});
+
+describe("One model", () => {
+	it("shows one picker on the default, the label, and keeps the choice after a reload", async () => {
+		mount();
+		fireEvent.click(await screen.findByRole("radio", { name: "One model" }));
+		await waitFor(() => expect(saved()).toEqual({ mode: "one" }));
+		expect(screen.getAllByRole("combobox")).toHaveLength(1);
+		expect(picker("Model").textContent).toContain("Anthropic Claude · claude-sonnet-4-5");
+		expect(within(status()).getByText("Not independent")).toBeVisible();
+		await choose("Model", "Google Gemini · gemini-2.5-pro");
+		await waitFor(() => expect(saved()).toEqual({ mode: "one", one: "gemini" }));
+		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
+			"If Google Gemini is at its limit, the build pauses",
+		);
+
+		cleanup();
+		mount();
+		expect(await screen.findByRole("radio", { name: "One model" })).toBeChecked();
+		expect(picker("Model").textContent).toContain("Google Gemini");
+	});
+});
+
+describe("Choose myself", () => {
+	it("starts from what Dorel picked", async () => {
+		mount();
+		fireEvent.click(await screen.findByRole("radio", { name: "Choose myself" }));
+		await waitFor(() =>
+			expect(saved()).toEqual({
+				mode: "manual",
+				writer: "anthropic",
+				fallbacks: ["openai", "gemini", "ollama"],
+				reviewers: ["openai", "gemini", "ollama"],
+			}),
+		);
+		expect(picker("Writer").textContent).toContain("Anthropic Claude");
+		expect(picker("Reviewer C").textContent).toContain("Ollama");
+	});
+
+	it("adds a fifth reviewer, labels one on the writer's model, and never removes the last", async () => {
+		server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK, OLLAMA];
+		server.profile = profile({
+			mode: "manual",
+			writer: "anthropic",
+			fallbacks: [],
+			reviewers: ["openai", "gemini", "mistral", "deepseek"],
+		});
+		mount();
+		await screen.findByText("Reviewer D");
+		await choose("Add a reviewer", "Anthropic Claude · claude-sonnet-4-5");
+		await waitFor(() => expect(saved().reviewers).toEqual(["openai", "gemini", "mistral", "deepseek", "anthropic"]));
+		const fifth = (await screen.findByText("Reviewer E")).closest("div") as HTMLElement;
+		expect(within(fifth).getByText("Not independent")).toBeVisible();
+		expect(within(fifth).getByText("Same model as the writer")).toBeVisible();
+		expect(status().textContent).toContain(
+			"Four of five reviews are independent. The review still runs, with the other one labelled.",
+		);
+		expect(screen.getByText(/once four of the five reviewers have answered/)).toBeVisible();
+		expect(
+			screen.getByText("Each reviewer adds one request per review round, so a long list costs more."),
+		).toBeVisible();
+
+		for (const letter of ["E", "D", "C", "B"]) {
+			fireEvent.click(screen.getByRole("button", { name: `Remove reviewer ${letter}` }));
+			await waitFor(() => expect(screen.queryByText(`Reviewer ${letter}`)).toBeNull());
+		}
+		expect(saved().reviewers).toEqual(["openai"]);
+		expect(screen.getByRole("button", { name: "Remove reviewer A" })).toBeDisabled();
+	});
+
+	it("labels a reviewer on an earlier reviewer's model", async () => {
+		server.profile = profile({ mode: "manual", writer: "anthropic", reviewers: ["openai", "openai"] });
+		mount();
+		const second = (await screen.findByText("Reviewer B")).closest("div") as HTMLElement;
+		expect(within(second).getByText("Same model as reviewer A")).toBeVisible();
+	});
+
+	it("moves, removes and adds fallbacks, offering only connections not already writing", async () => {
+		server.profile = profile({
+			mode: "manual",
+			writer: "anthropic",
+			fallbacks: ["openai", "gemini"],
+			reviewers: ["ollama"],
+		});
+		mount();
+		fireEvent.click(await screen.findByRole("button", { name: "Move Google Gemini up" }));
+		await waitFor(() => expect(saved().fallbacks).toEqual(["gemini", "openai"]));
+		expect(screen.getByRole("button", { name: "Move Google Gemini up" })).toBeDisabled();
+		fireEvent.click(screen.getByRole("button", { name: "Move Google Gemini down" }));
+		await waitFor(() => expect(saved().fallbacks).toEqual(["openai", "gemini"]));
+		fireEvent.click(screen.getByRole("button", { name: "Remove OpenAI from the fallback order" }));
+		await waitFor(() => expect(saved().fallbacks).toEqual(["gemini"]));
+
+		fireEvent.click(picker("Add a fallback"));
+		const options = (await screen.findAllByRole("option")).map((option) => option.textContent);
+		expect(options).toEqual(["OpenAI · gpt-5", "Ollama · qwen3:32b"]);
+		fireEvent.click(screen.getByRole("option", { name: "Ollama · qwen3:32b" }));
+		await waitFor(() => expect(saved().fallbacks).toEqual(["gemini", "ollama"]));
+	});
+
+	it("asks to pick another when a saved connection is deleted, and leaves it out of the lineup", async () => {
+		server.profile = profile({
+			mode: "manual",
+			writer: "deleted",
+			fallbacks: ["gemini"],
+			reviewers: ["openai", "deleted"],
+		});
+		mount();
+		await screen.findByText("Reviewer B");
+		expect(screen.getAllByText("This connection is gone. Pick another.")).toHaveLength(2);
+		expect(picker("Writer").textContent).not.toContain("Anthropic");
+		expect(picker("Reviewer B").textContent).not.toContain("·");
+		// Google Gemini, the first fallback, writes; only OpenAI reviews.
+		expect(status().textContent).toContain("One review. No reviewer shares a model with the writer.");
+		await choose("Reviewer B", "Ollama · qwen3:32b");
+		await waitFor(() => expect(saved().reviewers).toEqual(["openai", "ollama"]));
+		expect(screen.getAllByText("This connection is gone. Pick another.")).toHaveLength(1);
+	});
+});

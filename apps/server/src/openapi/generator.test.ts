@@ -106,6 +106,7 @@ describe("generateOpenApiSpec", () => {
 								"maxOfficeDays",
 								"noticeWeeks",
 								"memoryMode",
+								"buildModels",
 							],
 						},
 					},
@@ -126,6 +127,8 @@ describe("generateOpenApiSpec", () => {
 		}
 		const input = getRequestSchema(view, "/career/profile", "patch");
 		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.memoryMode.default");
+		// A legacy full save that leaves out the resume build models keeps the saved ones.
+		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.buildModels.default");
 		for (const field of ["targetRoles", "locations"]) {
 			expect(input).toHaveProperty(
 				`properties.${field}.items.description`,

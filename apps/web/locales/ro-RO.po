@@ -181,6 +181,11 @@ msgstr "{0, plural, =1 {Modificare aplicată} few {# modificări aplicate} other
 msgid "{0, plural, =1 {Fit to one page} other {Fit to # pages}}"
 msgstr "{0, plural, =1 {Încadrare pe o pagină} one {Încadrare pe # pagină} few {Încadrare pe # pagini} other {Încadrare pe # de pagini}}"
 
+#. placeholder {0}: reviewers.length
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{0, plural, =1 {One review. Dorel never runs two reviews on the same model, so two models give one.} =2 {Two reviews. Dorel never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
+msgstr ""
+
 #. placeholder {0}: documents.length
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, =2 {These are the tags both share. A tag you add goes on both; a tag you remove comes off both. Locked documents are left as they are.} other {These are the tags they all share. A tag you add goes on every one; a tag you remove comes off every one. Locked documents are left as they are.}}"
@@ -1363,6 +1368,22 @@ msgstr "{0}. Se deschide în Carieră → Oferte."
 msgid "{0}× budget"
 msgstr "{0}× bugetul"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a} and {b} each review the draft blind, one review for each of your other models."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a} reviews the draft blind. It is your only other model, so there is one review."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a}, {b} and {c} each review the draft blind, one review for each of your other models."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a}, {b} and {c} each review the draft blind."
+msgstr ""
+
 #. placeholder {0}: i18n.number(proposals.length)
 #: src/features/assistant/conversation.tsx
 msgid "{accepted} of {0} applied"
@@ -1588,6 +1609,14 @@ msgstr "{count, plural, =0 {Candidaturile sale se mută în etapa aleasă. Istor
 #: src/features/resume/editor/write/section-view.tsx
 msgid "{count, plural, =0 {Nothing to remove yet.} one {Removes its # entry. Undo brings it back.} other {Removes all # entries. Undo brings them back.}}"
 msgstr "{count, plural, =0 {Nimic de eliminat încă.} one {Elimină # intrare. Anulare o readuce.} few {Elimină toate cele # intrări. Anulare le readuce.} other {Elimină toate cele # de intrări. Anulare le readuce.}}"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{count, plural, =1 {one} =2 {two} =3 {three} =4 {four} =5 {five} =6 {six} =7 {seven} =8 {eight} =9 {nine} =10 {ten} other {#}}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{count, plural, =1 {One} =2 {Two} =3 {Three} =4 {Four} =5 {Five} =6 {Six} =7 {Seven} =8 {Eight} =9 {Nine} =10 {Ten} other {#}}"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {# application closed} other {# applications closed}}"
@@ -1898,6 +1927,14 @@ msgstr "cu {gap} sub"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # lipsă} few {· # lipsuri} other {· # de lipsuri}}"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the others labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the others labelled.}}"
+msgstr ""
 
 #: src/features/career/today-brief.ts
 msgid "{interviews, plural, one {# interview} other {# interviews}}"
@@ -2368,6 +2405,10 @@ msgstr "{toCheck, plural, one {# de verificat} other {# de verificat}}"
 msgid "{toConfirm, plural, one {# edit adds a new detail, so accept it on its own once you've checked it.} other {# edits add new details, so accept each on its own once you've checked it.}}"
 msgstr "{toConfirm, plural, one {# editare adaugă un detaliu nou, așa că acceptați-o separat după ce o verificați.} few {# editări adaugă detalii noi, așa că acceptați-le separat după ce le verificați.} other {# de editări adaugă detalii noi, așa că acceptați-le separat după ce le verificați.}}"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{total, plural, =1 {One review. No reviewer shares a model with the writer.} =2 {Two reviews. No reviewer shares a model with the writer or with another reviewer.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
+msgstr ""
+
 # machine-translated
 #: src/features/career/knowledge/groups.tsx
 msgid "{total, plural, one {# fact} other {# facts}}"
@@ -2481,6 +2522,14 @@ msgstr "{words, plural, one {# cuvânt} other {# cuvinte}}"
 #: src/features/career/workspace/apply.tsx
 msgid "{words} of {shownLimit} words"
 msgstr "{words} din {shownLimit} cuvinte"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{writer} writes the draft and then reviews it once, because it is the only model you have set up."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{writer} writes, because it is your default connection."
+msgstr ""
 
 # machine-translated
 #: src/features/applications/components/filters/filter-bar.tsx
@@ -2779,6 +2828,10 @@ msgstr "Un fapt din această poveste este dezactivat sau s-a schimbat. Editează
 msgid "A fact you've since forgotten"
 msgstr "Un fapt pe care l-ați uitat între timp"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "A fallback doesn't review its own draft, so {writer} reviews it once it is back."
+msgstr ""
+
 #: src/features/documents/import/import-page.tsx
 msgid "A file exported from this app, version 4 included. Comes in exactly as it is."
 msgstr "Un fișier exportat din această aplicație, inclusiv versiunea 4. Este importat exact așa cum este."
@@ -2940,6 +2993,10 @@ msgstr "O programare nu trece niciodată singură la altă conexiune."
 #: src/features/settings/ai/web-access.tsx
 msgid "A search service gives more reliable results."
 msgstr "Un serviciu de căutare oferă rezultate mai fiabile."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "A second look by the same model, not an independent review. It carries this label on every build."
+msgstr ""
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
@@ -3190,6 +3247,14 @@ msgstr "Adăugați {suggestion}"
 msgid "Add a connection"
 msgstr "Adăugați o conexiune"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a connection on a fourth model to get a third review."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a connection on another model and Dorel uses it for an independent review."
+msgstr ""
+
 #: src/features/career/workspace/overview.tsx
 msgid "Add a contact"
 msgstr "Adăugați un contact"
@@ -3209,6 +3274,10 @@ msgstr "Adaugă un fapt"
 #: src/features/career/knowledge/facts.tsx
 msgid "Add a fact to {group}"
 msgstr "Adăugați un fapt în {group}"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a fallback"
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "Add a job"
@@ -3279,6 +3348,10 @@ msgstr "Adăugați o referință"
 #: src/features/resume/editor/write/improve.tsx
 msgid "Add a result"
 msgstr "Adăugați un rezultat"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a reviewer"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Add a role"
@@ -4558,6 +4631,10 @@ msgstr "Aranjați secțiunile…"
 #: src/features/resume/editor/write/write-panel.tsx
 msgid "Arrange sections"
 msgstr "Aranjați secțiunile"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not another reviewer's."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "As written on the page"
@@ -6048,6 +6125,10 @@ msgstr "Alegeți documentele și pregătiți răspunsurile pentru formular"
 #: src/features/settings/ai/provider-model.tsx
 msgid "Choose model"
 msgstr "Alege modelul"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Choose myself"
+msgstr ""
 
 # machine-translated
 #: src/features/applications/components/suggestion-combobox.tsx
@@ -9119,6 +9200,18 @@ msgstr "Făcut"
 msgid "Done · {0}"
 msgstr "Gata · {0}"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Dorel picks"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Dorel picks them from your connections."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Dorel picks up to three reviewers. You have {models} models, so it uses three, and you can add more under Choose myself."
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/resume/editor/chrome/bar.tsx
@@ -9305,6 +9398,10 @@ msgstr "Redactarea sa oprit. Nu s-a schimbat nimic pe pagină."
 msgid "Drafts for {0} · {1}, made by {2}. Nothing is sent to the employer."
 msgstr "Ciorne pentru {0} · {1}, create de {2}. Nimic nu este trimis angajatorului."
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Drafts the resume package."
+msgstr ""
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
 msgid "Drag a section by its handle, or move it from its menu."
 msgstr "Trageți o secțiune de mâner sau mutați-o din meniul ei."
@@ -9416,6 +9513,10 @@ msgstr ""
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "Fiecare copiază întrebările și deschide Mesaje pentru acea candidatură. Nimic nu este trimis până nu îl trimiteți."
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Each model you add gives one more review, up to three."
+msgstr ""
+
 # machine-translated
 #: src/features/career/workspace/fit.tsx
 msgid "Each requirement in the posting is checked against the facts and stories in your Knowledge. A gap means your Knowledge doesn't show it yet, not that you can't do it."
@@ -9424,6 +9525,10 @@ msgstr "Fiecare cerință din anunț este verificată pe baza faptelor și pove�
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Each requirement, with the evidence for it"
 msgstr "Fiecare cerință, cu dovezile pentru ea"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Each reviewer adds one request per review round, so a long list costs more."
+msgstr ""
 
 #. placeholder {0}: stamp(row.lastSeenAt, now)
 #: src/features/career/today.tsx
@@ -10347,6 +10452,10 @@ msgstr "A eșuat"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "Eșuat · {0} · deschideți pentru a verifica"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Fallback order"
+msgstr ""
 
 #: src/features/settings/profile.tsx
 msgid "Family name"
@@ -11833,6 +11942,14 @@ msgstr "ID {clientId}"
 msgid "Identical copies are skipped. Edit the imported text to keep a distinct fact."
 msgstr "Copiile identice sunt omise. Editați textul importat pentru a păstra un fapt distinct."
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "If {writer} is at its limit, {next} writes instead, then {then}."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "If {writer} is at its limit, {next} writes instead."
+msgstr ""
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "If an account uses that address, a reset link is on its way."
 msgstr "Dacă un cont folosește acea adresă, un link de resetare este pe drum."
@@ -12208,6 +12325,10 @@ msgstr "Măriți spațierea între rânduri, astfel încât două rânduri să n
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Indent"
 msgstr "Mărire indentare"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Independent review"
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Indonesian"
@@ -14407,6 +14528,7 @@ msgid "mixed format"
 msgstr "format mixt"
 
 #: src/features/settings/ai/provider-model.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Model"
 msgstr "Model"
 
@@ -14579,10 +14701,12 @@ msgid "Move {label}"
 msgstr "Mutați {label}"
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Move {label} down"
 msgstr "Mutați {label} mai jos"
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Move {label} up"
 msgstr "Mutați {label} mai sus"
 
@@ -15589,6 +15713,10 @@ msgstr "Nicio candidatură deschisă."
 msgid "No open issues"
 msgstr "Fără probleme deschise"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No other connection to fall back on. If the writer is at its limit, the build pauses and resumes later."
+msgstr ""
+
 #. placeholder {0}: categoryHint(lane)
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "No other stage counts as {0}. Add one first, so its applications have somewhere to go."
@@ -15807,6 +15935,10 @@ msgctxt "Entry header accent"
 msgid "None"
 msgstr "Fără"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "None of the {reviews} reviews is independent. They still run, each labelled."
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "None selected"
@@ -15968,6 +16100,10 @@ msgstr "Nu este în CV-ul dvs."
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not in your resume · add only if true"
 msgstr "Nu în CV-ul dvs. · adăugați numai dacă este adevărat"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Not independent"
+msgstr ""
 
 #: src/features/documents/document-card.tsx
 msgid "Not linked"
@@ -16252,6 +16388,10 @@ msgstr "Nimic de corectat. Paginile rămase pur și simplu nu au fost acoperite 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Nothing to review"
 msgstr "Nimic de revizuit"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Nothing to set up. When you add a connection, Dorel picks the writer and the reviewers from it and says here what it picked."
+msgstr ""
 
 #: src/features/ats-checker/checker.tsx
 #: src/features/ats-checker/report/report-view.tsx
@@ -16548,9 +16688,21 @@ msgstr "O singură linie"
 msgid "One line per skill"
 msgstr "Un rând pe abilitate"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One model"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One model and one review, so a build uses fewer requests and finishes sooner."
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "One model for everything"
 msgstr "Un singur model pentru tot"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One model writes and reviews. Each change saves at once."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "One named field"
@@ -19223,6 +19375,10 @@ msgstr "Eliminați {chip}"
 msgid "Remove {country}"
 msgstr "Eliminați {country}"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Remove {label} from the fallback order"
+msgstr ""
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Remove {label}…"
 msgstr "Eliminați {label}…"
@@ -19296,6 +19452,10 @@ msgstr "Eliminați întrebarea"
 #: src/features/settings/profile.tsx
 msgid "Remove reference"
 msgstr "Eliminați referința"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Remove reviewer {letter}"
+msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Remove role"
@@ -19851,6 +20011,10 @@ msgstr "Generarea CV-ului este în curs"
 msgid "resume builder"
 msgstr "pentru crearea CV-urilor"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Resume builds"
+msgstr ""
+
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Resume changed since this review. Review these suggestions as out of date or run again."
 msgstr "CV-ul s-a modificat de la această revizuire. Tratați aceste sugestii ca depășite sau rulați din nou."
@@ -20163,6 +20327,14 @@ msgstr "Răspuns revizuit"
 msgid "Reviewed answer saved"
 msgstr "Răspuns revizuit salvat"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Reviewer {letter}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Reviewers"
+msgstr ""
+
 # machine-translated
 #: src/features/applications/components/detail/assessments.tsx
 msgid "Reviewers · round {round}"
@@ -20387,6 +20559,14 @@ msgstr "Sam, Fieldnote"
 #: src/features/career/workspace/apply.tsx
 msgid "Same length"
 msgstr "Aceeași lungime"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Same model as reviewer {letter}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Same model as the writer"
+msgstr ""
 
 # machine-translated
 #: src/features/career/knowledge/import-comparison.tsx
@@ -23931,6 +24111,10 @@ msgstr "Oferta menționează acțiuni fără valoare."
 msgid "The offers you chose to compare, with their terms"
 msgstr "Ofertele pe care ați ales să le comparați, cu condițiile lor"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "The one review is not independent. It still runs, labelled."
+msgstr ""
+
 #: src/features/documents/import/import-page.tsx
 msgid "The open format other resume builders export. Comes in exactly as it is."
 msgstr "Formatul deschis exportat de alte instrumente de creare a CV-urilor. Este importat exact așa cum este."
@@ -24072,6 +24256,10 @@ msgstr "Revizuirea nu s-a putut termina. Încearcă din nou."
 msgid "The review didn't finish."
 msgstr "Revizuirea nu s-a încheiat."
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "The review round counts once {answered} of the {total} reviewers have answered, so one model at its limit never blocks a build."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "Evaluatorul vede etapa și datele fiecăreia. Notițele, contactele și salariul rămân private."
@@ -24200,6 +24388,10 @@ msgstr "Apoi introdu codul din 6 cifre din aplicație."
 #: src/features/ats-checker/messages.ts
 msgid "There is a gap between two dated roles."
 msgstr "Există o pauză între două roluri cu date."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "There is no fallback. If {writer} is at its limit, the build pauses and resumes later."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "There is no link to a profile, portfolio or repository."
@@ -24344,6 +24536,10 @@ msgstr ""
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Aceasta confirmă că adresa vă aparține, ceea ce vă menține contul în siguranță."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "This connection is gone. Pick another."
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "This connection request is invalid or has expired. Start the connection again from your client."
@@ -25131,6 +25327,10 @@ msgstr "Coșul de gunoi este gol"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "Coșul de gunoi era deja gol"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is labelled not independent."
+msgstr ""
 
 #: src/features/career/shared.tsx
 msgid "Trimming words"
@@ -26830,6 +27030,14 @@ msgstr "Ce vă preocupă în legătură cu căutarea?"
 msgid "What's working"
 msgstr "Ce merge"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When a fallback writes, its own review is left out of that run and the others still review."
+msgstr ""
+
 # machine-translated
 #: src/features/career/workspace/questions.tsx
 msgid "When a resume is targeted at this job, what it looked for and couldn't find in your Knowledge shows up here as questions. Each answer is saved to Knowledge, so the next resume can use it."
@@ -27021,6 +27229,14 @@ msgstr ""
 msgid "With AI"
 msgstr "Cu AI"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "With one reviewer, it must answer before the review round counts."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "With two reviewers, both must answer before the review round counts."
+msgstr ""
+
 #: src/features/homepage/remember.tsx
 msgid "Within a quarter, activation went from 31% to 44%."
 msgstr "Într-un trimestru, activarea a urcat de la 31% la 44%."
@@ -27211,10 +27427,18 @@ msgstr "Scrieți răspunsul sau redactați unul din Cunoștințele dvs."
 msgid "Write your professional resume"
 msgstr "Scrie-ți CV-ul profesional"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Writer"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Writer"
 msgstr "Scriitor"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Writer and reviewers"
+msgstr ""
 
 #: src/features/career/schedules.tsx
 msgid "Writes a briefing before an interview"
@@ -27223,6 +27447,10 @@ msgstr "Scrie un briefing înainte de un interviu"
 #: src/features/career/schedule-sheet.tsx
 msgid "Writes a briefing before an interview: likely questions, who you'll meet and stories to tell."
 msgstr "Scrie un briefing înainte de un interviu: întrebări probabile, cu cine vă veți întâlni și povești de spus."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Writes the draft, then reviews it once."
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Writes the greeting, sign-off and date, and the language a new draft uses. Your own words stay as you wrote them."
@@ -27383,6 +27611,10 @@ msgstr "Ați anulat autentificarea înainte de a se finaliza."
 msgid "You choose what it reads, then edit the list. Nothing is searched or scheduled."
 msgstr "Alegeți ce citește, apoi editați lista. Nu se caută și nu se programează nimic."
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "You choose. It starts from what Dorel picked, and each change saves at once."
+msgstr ""
+
 #: src/features/documents/new-document-dialog.tsx
 msgid "You don't have a resume to copy yet. Import or create a resume first, then return to copy it for this job."
 msgstr "Încă nu aveți un CV de copiat. Importați sau creați mai întâi un CV, apoi reveniți pentru a-l copia pentru această lucrare."
@@ -27394,6 +27626,10 @@ msgstr "Introduceți singur condițiile și nu se face nicio cerere AI. Lăsați
 #: src/features/career/workspace/debrief.tsx
 msgid "You forgot this before, so it wasn't saved again."
 msgstr "Ați cerut anterior să fie uitat, așa că nu a fost salvat din nou."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "You have one connection, so there is nothing to choose."
+msgstr ""
 
 # machine-translated
 #: src/features/career/today.tsx

@@ -12,6 +12,7 @@ import { FOUND_BY_IN_APP_SEARCH } from "@reactive-resume/schema/applications/dat
 import { formatBoardPay, boardSourceName } from "@reactive-resume/schema/boards";
 import {
 	careerProfileDataSchema,
+	preferencesForAi,
 	careerImportFactsInputSchema,
 	type CareerImportFactsResult,
 	careerWorkspaceSchema,
@@ -349,7 +350,7 @@ function knowledgeSignature(
 	const hasRules = rules.privateGroups.length > 0 || rules.overrides.length > 0;
 	return hash(
 		JSON.stringify([
-			profile,
+			preferencesForAi(profile),
 			timezone,
 			facts
 				.map(({ id, applicationId, text, category, status, revisions, source, updatedAt, group }) => ({
@@ -2070,8 +2071,11 @@ export const careerService = {
 					changed(expectedSources.facts, facts) ||
 					changed(expectedSources.stories, stories) ||
 					!isDeepStrictEqual(
-						{ ...careerProfileDataSchema.parse(profile?.data ?? {}), timezone: owner?.timezone ?? "UTC" },
-						expectedSources.profile,
+						preferencesForAi({
+							...careerProfileDataSchema.parse(profile?.data ?? {}),
+							timezone: owner?.timezone ?? "UTC",
+						}),
+						preferencesForAi(expectedSources.profile),
 					)
 				)
 					throw new ORPCError("CONFLICT", { message: "Shared Knowledge changed. Start a new reply." });

@@ -1,0 +1,610 @@
+import type { BuildConnection, BuildLineup, BuildReviewer } from "@reactive-resume/ai/build-models";
+import type { BuildModels } from "@reactive-resume/schema/career";
+import type { ReactNode } from "react";
+import { i18n } from "@lingui/core";
+import { plural, t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { useId } from "react";
+import { buildLineup, reviewerLetter, runReviewers } from "@reactive-resume/ai/build-models";
+import { Badge } from "@reactive-resume/ui/components/badge";
+import { Icon } from "@reactive-resume/ui/components/icon";
+import { IconButton } from "@reactive-resume/ui/components/icon-button";
+import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
+import { cn } from "@reactive-resume/utils/style";
+import { useHasUsableAiProvider } from "../integrations/hooks/use-has-usable-ai-provider";
+import { SettingsRow, SettingsSection, subRowClassName } from "../section";
+import { Combobox } from "@/components/ui/combobox";
+import { useProfile } from "@/features/career/knowledge/preferences";
+
+type Mode = BuildModels["mode"];
+
+/** Wider than a settings picker, to fit "Connection · model"; beside its row's buttons on phones. */
+const pickerClassName = "w-[300px] max-sm:w-auto max-sm:min-w-0 max-sm:flex-1";
+const subRow = cn(subRowClassName, "max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-1.5 max-sm:py-2");
+const subText = "flex min-w-0 flex-1 flex-col max-sm:basis-full";
+const subTitle = "text-sm/5 font-medium text-ink";
+const quiet = "mt-1 text-[13px]/[18px] text-ink-3";
+
+const name = (connection: BuildConnection) => <b className="font-semibold text-ink">{connection.label}</b>;
+const option = (connection: BuildConnection) => ({
+	value: connection.id,
+	label: `${connection.label} · ${connection.model}`,
+});
+
+/** Settings → AI → Resume builds: which connections write a resume package and which review it. */
+export function ResumeBuildsSection() {
+	const { usableProviders, providers, isUnavailable } = useHasUsableAiProvider();
+	const { profile, save } = useProfile();
+	// Never show a lineup that wasn't read from the saved choice and the account's connections.
+	if (!profile || isUnavailable) return null;
+	const connections = usableProviders.map(({ id, label, model }) => ({ id, label, model }));
+	const defaultId = providers.find((provider) => provider.isDefault)?.id;
+	const choice = profile.buildModels;
+	const lineup = buildLineup({ connections, defaultId, choice });
+	const set = (next: BuildModels) => save({ buildModels: next });
+
+	return (
+		<SettingsSection title={<Trans>Resume builds</Trans>}>
+			{lineup ? (
+				<Builds
+					connections={connections}
+					choice={choice}
+					lineup={lineup}
+					set={set}
+					auto={() => buildLineup({ connections, defaultId, choice: { mode: "auto" } }) ?? lineup}
+				/>
+			) : (
+				<SettingsRow
+					title={<Trans>Writer and reviewers</Trans>}
+					description={
+						<Trans>
+							Nothing to set up. When you add a connection, Dorel picks the writer and the reviewers from it and says
+							here what it picked.
+						</Trans>
+					}
+				/>
+			)}
+		</SettingsSection>
+	);
+}
+
+type BuildsProps = {
+	connections: BuildConnection[];
+	choice: BuildModels;
+	lineup: BuildLineup;
+	set: (next: BuildModels) => void;
+	/** What Dorel picks, which Choose myself starts from. */
+	auto: () => BuildLineup;
+};
+
+function Builds({ connections, choice, lineup, set, auto }: BuildsProps) {
+	const titleId = useId();
+	// With one connection there is nothing to choose, whatever was saved.
+	const view: Mode = connections.length > 1 ? choice.mode : "auto";
+	const descriptions: Record<Mode, string> = {
+		auto:
+			connections.length > 1
+				? t`Dorel picks them from your connections.`
+				: t`You have one connection, so there is nothing to choose.`,
+		one: t`One model writes and reviews. Each change saves at once.`,
+		manual: t`You choose. It starts from what Dorel picked, and each change saves at once.`,
+	};
+	const choose = (mode: Mode) => {
+		if (mode !== "manual" || choice.reviewers?.length) return set({ ...choice, mode });
+		const picked = auto();
+		set({
+			...choice,
+			mode,
+			writer: picked.writer.id,
+			fallbacks: picked.fallbacks.map((connection) => connection.id),
+			reviewers: picked.reviewers.map((reviewer) => reviewer.connection.id),
+		});
+	};
+
+	return (
+		<>
+			<SettingsRow
+				className="items-start max-sm:flex-wrap max-sm:[&>span:first-child]:basis-full max-sm:[&>span:last-child]:w-full"
+				title={<span id={titleId}>{t`Writer and reviewers`}</span>}
+				description={descriptions[view]}
+			>
+				{connections.length > 1 && (
+					<SegmentedControl
+						aria-labelledby={titleId}
+						value={view}
+						className="max-sm:flex max-sm:w-full"
+						onValueChange={(mode) => choose(mode as Mode)}
+					>
+						<SegmentedControlItem value="auto">
+							<Trans>Dorel picks</Trans>
+						</SegmentedControlItem>
+						<SegmentedControlItem value="one">
+							<Trans>One model</Trans>
+						</SegmentedControlItem>
+						<SegmentedControlItem value="manual">
+							<Trans>Choose myself</Trans>
+						</SegmentedControlItem>
+					</SegmentedControl>
+				)}
+			</SettingsRow>
+			{view === "auto" && <Picked lineup={lineup} />}
+			{view === "one" && <OneModel connections={connections} choice={choice} lineup={lineup} set={set} />}
+			{view === "manual" && <Manual connections={connections} choice={choice} lineup={lineup} set={set} />}
+		</>
+	);
+}
+
+type VerdictProps = { independent: boolean; children: ReactNode };
+
+function Verdict({ independent, children }: VerdictProps) {
+	return (
+		<p role="status" className="mt-3 text-[13px]/[22px] text-ink-2">
+			{independent ? (
+				<Badge variant="accent" className="me-2 align-middle">
+					<Icon name="check" />
+					<Trans>Independent review</Trans>
+				</Badge>
+			) : (
+				<Badge variant="warn" className="me-2 align-middle">
+					<Icon name="warning" />
+					<Trans>Not independent</Trans>
+				</Badge>
+			)}
+			<span>{children}</span>
+		</p>
+	);
+}
+
+const ownLook = () =>
+	t`A second look by the same model, not an independent review. It carries this label on every build.`;
+
+/** When a review round counts, from the lineup's quorum. */
+function roundLine(reviewers: number, quorum: number) {
+	if (reviewers === 1) return t`With one reviewer, it must answer before the review round counts.`;
+	if (reviewers === 2) return t`With two reviewers, both must answer before the review round counts.`;
+	const answered = countWord(quorum);
+	const total = countWord(reviewers);
+	return t`The review round counts once ${answered} of the ${total} reviewers have answered, so one model at its limit never blocks a build.`;
+}
+
+/** "two", "three": the mockup's words for small counts, digits past ten. */
+const countWord = (count: number) =>
+	plural(count, {
+		1: "one",
+		2: "two",
+		3: "three",
+		4: "four",
+		5: "five",
+		6: "six",
+		7: "seven",
+		8: "eight",
+		9: "nine",
+		10: "ten",
+		other: "#",
+	});
+
+/** "Two" at the start of a sentence. */
+const CountWord = (count: number) =>
+	plural(count, {
+		1: "One",
+		2: "Two",
+		3: "Three",
+		4: "Four",
+		5: "Five",
+		6: "Six",
+		7: "Seven",
+		8: "Eight",
+		9: "Nine",
+		10: "Ten",
+		other: "#",
+	});
+
+/** Names in a list, each in bold: "A, B and C". */
+function names(connections: BuildConnection[]) {
+	const parts = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).formatToParts(
+		connections.map((connection) => connection.id),
+	);
+	return parts.map((part, i) => {
+		const connection = part.type === "element" ? connections.find((item) => item.id === part.value) : undefined;
+		return <span key={i}>{connection ? name(connection) : part.value}</span>;
+	});
+}
+
+/** What happens when the writer is at its limit: the fallbacks in order, and who reviews then. */
+type LineupProps = { lineup: BuildLineup };
+
+function FallbackLine({ lineup }: LineupProps) {
+	const writer = name(lineup.writer);
+	const [first, ...rest] = lineup.fallbacks;
+	if (!first)
+		return (
+			<p className={quiet}>
+				<Trans>There is no fallback. If {writer} is at its limit, the build pauses and resumes later.</Trans>
+			</p>
+		);
+	const next = name(first);
+	const then = names(rest);
+	const order = rest.length ? (
+		<Trans>
+			If {writer} is at its limit, {next} writes instead, then {then}.
+		</Trans>
+	) : (
+		<Trans>
+			If {writer} is at its limit, {next} writes instead.
+		</Trans>
+	);
+	// Who reviews when the first fallback writes comes from the run's own rule.
+	const run = lineup.fallbackSkipsOwnReview ? runReviewers(lineup, first) : null;
+	const after = !run ? null : run.waitsForWriter ? (
+		<Trans>A fallback doesn't review its own draft, so {writer} reviews it once it is back.</Trans>
+	) : lineup.reviewers.length > 2 ? (
+		<Trans>When a fallback writes, its own review is left out of that run and the others still review.</Trans>
+	) : lineup.reviewers.length === 2 ? (
+		<Trans>When a fallback writes, its own review is left out of that run and the other one still reviews.</Trans>
+	) : null;
+	return (
+		<p className={quiet}>
+			{order} {after}
+		</p>
+	);
+}
+
+/** Dorel picks: what it picked and why, in sentences. */
+function Picked({ lineup }: LineupProps) {
+	const writer = name(lineup.writer);
+	const reviewers = lineup.reviewers.map((reviewer) => reviewer.connection);
+	const [a, b, c] = reviewers.map(name);
+	const writes = <Trans>{writer} writes, because it is your default connection.</Trans>;
+	const each = lineup.models === reviewers.length + 1;
+	const say = !lineup.independent ? (
+		<Trans>{writer} writes the draft and then reviews it once, because it is the only model you have set up.</Trans>
+	) : reviewers.length === 1 ? (
+		<>
+			{writes} <Trans>{a} reviews the draft blind. It is your only other model, so there is one review.</Trans>
+		</>
+	) : reviewers.length === 2 ? (
+		<>
+			{writes}{" "}
+			<Trans>
+				{a} and {b} each review the draft blind, one review for each of your other models.
+			</Trans>
+		</>
+	) : each ? (
+		<>
+			{writes}{" "}
+			<Trans>
+				{a}, {b} and {c} each review the draft blind, one review for each of your other models.
+			</Trans>
+		</>
+	) : (
+		<>
+			{writes}{" "}
+			<Trans>
+				{a}, {b} and {c} each review the draft blind.
+			</Trans>
+		</>
+	);
+	const verdict = !lineup.independent
+		? ownLook()
+		: plural(reviewers.length, {
+				1: "One review. Dorel never runs two reviews on the same model, so two models give one.",
+				2: "Two reviews. Dorel never runs two reviews on the same model, so three models give two.",
+				3: "Three reviews. No reviewer shares a model with the writer or with another reviewer.",
+				other: "# reviews. No reviewer shares a model with the writer or with another reviewer.",
+			});
+	const models = countWord(lineup.models);
+	const more = !lineup.independent
+		? t`Add a connection on another model and Dorel uses it for an independent review.`
+		: reviewers.length === 1
+			? t`Each model you add gives one more review, up to three.`
+			: reviewers.length === 2
+				? t`Add a connection on a fourth model to get a third review.`
+				: each
+					? null
+					: t`Dorel picks up to three reviewers. You have ${models} models, so it uses three, and you can add more under Choose myself.`;
+	return (
+		<div className="pt-0.5 pb-1.5">
+			<p className="text-[15px]/6 text-ink-2">{say}</p>
+			<Verdict independent={lineup.independent}>{verdict}</Verdict>
+			<FallbackLine lineup={lineup} />
+			{lineup.independent && <p className={quiet}>{roundLine(lineup.reviewers.length, lineup.quorum)}</p>}
+			{more && <p className={quiet}>{more}</p>}
+		</div>
+	);
+}
+
+type ChoiceProps = {
+	connections: BuildConnection[];
+	choice: BuildModels;
+	lineup: BuildLineup;
+	set: (next: BuildModels) => void;
+};
+
+const Gone = () => (
+	<span className="text-[13px]/[18px] text-warn-text">
+		<Trans>This connection is gone. Pick another.</Trans>
+	</span>
+);
+
+/** One model: one picker, preselected with the default connection. */
+function OneModel({ connections, choice, lineup, set }: ChoiceProps) {
+	const id = useId();
+	return (
+		<>
+			<div className={subRow}>
+				<span className={subText}>
+					<label htmlFor={id} className={subTitle}>
+						<Trans>Model</Trans>
+					</label>
+					<span className="text-[13px]/[18px] text-ink-3">
+						<Trans>Writes the draft, then reviews it once.</Trans>
+					</span>
+					{lineup.gone.one && <Gone />}
+				</span>
+				<Combobox
+					id={id}
+					aria-label={t`Model`}
+					className={pickerClassName}
+					showClear={false}
+					options={connections.map(option)}
+					value={lineup.gone.one ? null : lineup.writer.id}
+					onValueChange={(next) => next && set({ ...choice, one: next })}
+				/>
+			</div>
+			<div className="pt-0.5 pb-1.5">
+				<Verdict independent={false}>{ownLook()}</Verdict>
+				<p className={quiet}>
+					<Trans>One model and one review, so a build uses fewer requests and finishes sooner.</Trans>
+				</p>
+				<FallbackLine lineup={lineup} />
+			</div>
+		</>
+	);
+}
+
+function reason(reviewer: BuildReviewer | undefined) {
+	const same = reviewer?.sameModelAs;
+	if (!same) return null;
+	if (same.role === "writer") return t`Same model as the writer`;
+	const letter = same.letter;
+	return t`Same model as reviewer ${letter}`;
+}
+
+/** Choose myself: the writer, the fallback order, and the reviewers, a list of any length. */
+function Manual({ connections, choice, lineup, set }: ChoiceProps) {
+	const id = useId();
+	const usable = (connectionId: string) => connections.find((connection) => connection.id === connectionId);
+	const writerGone = !choice.writer || lineup.gone.writer;
+	// A fallback that was deleted or switched off just drops out of the order.
+	const fallbacks = (choice.fallbacks ?? []).flatMap((fallback) =>
+		fallback !== choice.writer ? (usable(fallback) ?? []) : [],
+	);
+	const saved = choice.reviewers ?? [];
+	const free = connections.filter((connection) => connection.id !== choice.writer && !fallbacks.includes(connection));
+	const setFallbacks = (next: BuildConnection[]) => set({ ...choice, fallbacks: next.map((item) => item.id) });
+	const move = (from: number, to: number) => {
+		const next = [...fallbacks];
+		next.splice(to, 0, ...next.splice(from, 1));
+		setFallbacks(next);
+	};
+	const setReviewers = (next: string[]) => set({ ...choice, reviewers: next });
+	const independent = lineup.reviewers.filter((reviewer) => !reviewer.sameModelAs).length;
+	const total = lineup.reviewers.length;
+	const reviews = countWord(total);
+	const Independent = CountWord(independent);
+	const verdict =
+		independent === total
+			? plural(total, {
+					1: "One review. No reviewer shares a model with the writer.",
+					2: "Two reviews. No reviewer shares a model with the writer or with another reviewer.",
+					3: "Three reviews. No reviewer shares a model with the writer or with another reviewer.",
+					other: "# reviews. No reviewer shares a model with the writer or with another reviewer.",
+				})
+			: total === 1
+				? t`The one review is not independent. It still runs, labelled.`
+				: independent === 0
+					? t`None of the ${reviews} reviews is independent. They still run, each labelled.`
+					: total - independent === 1
+						? plural(independent, {
+								one: `${Independent} of ${reviews} reviews is independent. The review still runs, with the other one labelled.`,
+								other: `${Independent} of ${reviews} reviews are independent. The review still runs, with the other one labelled.`,
+							})
+						: plural(independent, {
+								one: `${Independent} of ${reviews} reviews is independent. The review still runs, with the others labelled.`,
+								other: `${Independent} of ${reviews} reviews are independent. The review still runs, with the others labelled.`,
+							});
+
+	return (
+		<>
+			<div className={subRow}>
+				<span className={subText}>
+					<label htmlFor={id} className={subTitle}>
+						<Trans>Writer</Trans>
+					</label>
+					<span className="text-[13px]/[18px] text-ink-3">
+						<Trans>Drafts the resume package.</Trans>
+					</span>
+					{writerGone && <Gone />}
+				</span>
+				<Combobox
+					id={id}
+					aria-label={t`Writer`}
+					className={pickerClassName}
+					showClear={false}
+					options={connections.map(option)}
+					value={writerGone ? null : (choice.writer ?? null)}
+					onValueChange={(next) =>
+						next &&
+						set({
+							...choice,
+							writer: next,
+							fallbacks: (choice.fallbacks ?? []).filter((fallback) => fallback !== next),
+						})
+					}
+				/>
+				{/* Keeps the writer's picker in line with the reviewers' pickers, which have a remove button after them. */}
+				<span aria-hidden className="w-7 shrink-0 max-sm:hidden" />
+			</div>
+			<div className={cn(subRowClassName, "min-h-0 pt-3.5 pb-1")}>
+				<span className={subText}>
+					<span className={subTitle}>
+						<Trans>Fallback order</Trans>
+					</span>
+					<span className="max-w-[520px] text-[13px]/[18px] text-ink-3">
+						<Trans>
+							Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is
+							labelled not independent.
+						</Trans>
+					</span>
+				</span>
+			</div>
+			{fallbacks.map((fallback, i) => {
+				const label = fallback.label;
+				return (
+					<div key={fallback.id} className={subRowClassName}>
+						<span
+							aria-hidden
+							className="grid size-6 shrink-0 place-items-center rounded-xs bg-sunken text-xs font-semibold text-ink-2"
+						>
+							{i + 1}
+						</span>
+						<span className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0">
+							<span className="truncate font-medium text-ink">{fallback.label}</span>
+							<code className="truncate font-mono text-xs text-ink-3">{fallback.model}</code>
+						</span>
+						<span className="flex shrink-0 gap-0.5">
+							<IconButton
+								icon="arrow-up"
+								size="icon-sm"
+								label={t`Move ${label} up`}
+								disabled={i === 0}
+								onClick={() => move(i, i - 1)}
+							/>
+							<IconButton
+								icon="arrow-down"
+								size="icon-sm"
+								label={t`Move ${label} down`}
+								disabled={i === fallbacks.length - 1}
+								onClick={() => move(i, i + 1)}
+							/>
+							<IconButton
+								icon="x"
+								size="icon-sm"
+								label={t`Remove ${label} from the fallback order`}
+								onClick={() => setFallbacks(fallbacks.filter((_, k) => k !== i))}
+							/>
+						</span>
+					</div>
+				);
+			})}
+			{free.length ? (
+				<div className={subRowClassName}>
+					<span
+						aria-hidden
+						className="grid size-6 shrink-0 place-items-center rounded-xs text-ink-3 outline-1 -outline-offset-1 outline-line-2 outline-dashed"
+					>
+						<Icon name="plus" size={14} />
+					</span>
+					<Combobox
+						aria-label={t`Add a fallback`}
+						placeholder={t`Add a fallback`}
+						className={pickerClassName}
+						showClear={false}
+						options={free.map(option)}
+						value={null}
+						onValueChange={(next) => {
+							const added = next ? usable(next) : undefined;
+							if (added) setFallbacks([...fallbacks, added]);
+						}}
+					/>
+				</div>
+			) : (
+				!fallbacks.length && (
+					<p className={cn(subRowClassName, "min-h-0 py-1.5 text-[13px]/[18px] text-ink-3")}>
+						<Trans>
+							No other connection to fall back on. If the writer is at its limit, the build pauses and resumes later.
+						</Trans>
+					</p>
+				)
+			)}
+			<div className={cn(subRowClassName, "min-h-0 pt-3.5 pb-1")}>
+				<span className={subText}>
+					<span className={subTitle}>
+						<Trans>Reviewers</Trans>
+					</span>
+					<span className="max-w-[520px] text-[13px]/[18px] text-ink-3">
+						<Trans>
+							As many as you like, from one up. Each scores the draft blind. A review is independent when its model is
+							not the writer's and not another reviewer's.
+						</Trans>
+					</span>
+				</span>
+			</div>
+			{saved.map((reviewerId, i) => {
+				const letter = reviewerLetter(i);
+				const gone = lineup.gone.reviewers.includes(i);
+				const why = gone ? null : reason(lineup.reviewers.find((reviewer) => reviewer.letter === letter));
+				const pickerId = `${id}-reviewer-${i}`;
+				return (
+					<div key={i} className={subRow}>
+						<span className={subText}>
+							<label htmlFor={pickerId} className={subTitle}>
+								<Trans>Reviewer {letter}</Trans>
+							</label>
+							{gone && <Gone />}
+							{why && (
+								<span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+									<Badge variant="warn">
+										<Icon name="warning" />
+										<Trans>Not independent</Trans>
+									</Badge>
+									<span className="text-[13px]/[18px] text-ink-3">{why}</span>
+								</span>
+							)}
+						</span>
+						<Combobox
+							id={pickerId}
+							aria-label={t`Reviewer ${letter}`}
+							className={pickerClassName}
+							showClear={false}
+							options={connections.map(option)}
+							value={gone ? null : reviewerId}
+							onValueChange={(next) => next && setReviewers(saved.map((item, k) => (k === i ? next : item)))}
+						/>
+						<IconButton
+							icon="x"
+							size="icon-sm"
+							label={t`Remove reviewer ${letter}`}
+							disabled={saved.length === 1}
+							onClick={() => setReviewers(saved.filter((_, k) => k !== i))}
+						/>
+					</div>
+				);
+			})}
+			<div className={subRowClassName}>
+				<span
+					aria-hidden
+					className="grid size-6 shrink-0 place-items-center rounded-xs text-ink-3 outline-1 -outline-offset-1 outline-line-2 outline-dashed"
+				>
+					<Icon name="plus" size={14} />
+				</span>
+				<Combobox
+					aria-label={t`Add a reviewer`}
+					placeholder={t`Add a reviewer`}
+					className={pickerClassName}
+					showClear={false}
+					options={connections.map(option)}
+					value={null}
+					onValueChange={(next) => next && setReviewers([...saved, next])}
+				/>
+			</div>
+			<p className={cn(subRowClassName, "min-h-0 pt-1.5 pb-1 text-[13px]/[18px] text-ink-3")}>
+				<Trans>Each reviewer adds one request per review round, so a long list costs more.</Trans>
+			</p>
+			<div className="pt-0.5 pb-1.5">
+				<Verdict independent={lineup.independent}>{verdict}</Verdict>
+				<p className={quiet}>{roundLine(total, lineup.quorum)}</p>
+			</div>
+		</>
+	);
+}

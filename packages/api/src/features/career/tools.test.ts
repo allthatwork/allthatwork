@@ -112,3 +112,16 @@ it("updates a saved story only when it hasn't changed since the proposal read it
 	await execute({ ...story, id: "story-1", basedOn: updatedAt.toISOString() }, {});
 	expect(saveStory).toHaveBeenCalledWith("alice", { ...story, applicationId: null }, "story-1", "v1");
 });
+
+it("shares the user's preferences with the coach without the models that build resumes", () => {
+	const context = {
+		application: null,
+		profile: { memoryMode: "off", priorities: "Calm teams", buildModels: { mode: "one", one: "connection-1" } },
+		facts: [],
+		stories: [],
+		limits: { coachFacts: 5, coachStories: 5 },
+	} as unknown as Parameters<typeof buildCareerInstructions>[0]["context"];
+	const instructions = buildCareerInstructions({ context, shareApplication: false, shareMemory: true, tab: undefined });
+	expect(instructions).toContain("Calm teams");
+	expect(instructions).not.toMatch(/buildModels|connection-1/);
+});
