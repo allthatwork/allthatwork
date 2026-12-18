@@ -754,6 +754,14 @@ const appliedFields = (row: typeof tables.application.$inferSelect) => ({
 	followUpDateOnly: row.followUpDateOnly,
 });
 
+async function isLiveResume(client: DbOrTx, userId: string, id: string) {
+	const [resume] = await client
+		.select({ id: tables.resume.id })
+		.from(tables.resume)
+		.where(and(eq(tables.resume.id, id), eq(tables.resume.userId, userId), isNull(tables.resume.trashedAt)));
+	return resume !== undefined;
+}
+
 export const careerService = {
 	memoryVersion,
 	/**
@@ -855,25 +863,16 @@ export const careerService = {
 			.select({ resumeRules: tables.careerProfile.resumeRules })
 			.from(tables.careerProfile)
 			.where(eq(tables.careerProfile.userId, userId));
-		return resumeRulesSchema.parse(row?.resumeRules ?? {});
+		const rules = resumeRulesSchema.parse(row?.resumeRules ?? {});
+		// A base resume trashed or deleted since reads as none, so the rules can be saved back unchanged.
+		if (rules.baseResumeId && !(await isLiveResume(db, userId, rules.baseResumeId))) rules.baseResumeId = null;
+		return rules;
 	},
 	saveResumeRules: async (userId: string, rules: ResumeRules) => {
 		await db.transaction(async (tx) => {
 			await lockUser(tx, userId);
-			if (rules.baseResumeId) {
-				const [resume] = await tx
-					.select({ id: tables.resume.id })
-					.from(tables.resume)
-					.where(
-						and(
-							eq(tables.resume.id, rules.baseResumeId),
-							eq(tables.resume.userId, userId),
-							isNull(tables.resume.trashedAt),
-						),
-					);
-				if (!resume)
-					throw new ORPCError("BAD_REQUEST", { message: "The base resume must be one of your resumes, not in Trash." });
-			}
+			if (rules.baseResumeId && !(await isLiveResume(tx, userId, rules.baseResumeId)))
+				throw new ORPCError("BAD_REQUEST", { message: "The base resume must be one of your resumes, not in Trash." });
 			await tx
 				.insert(tables.careerProfile)
 				.values({ userId, data: careerProfileDataSchema.parse({}), resumeRules: rules })

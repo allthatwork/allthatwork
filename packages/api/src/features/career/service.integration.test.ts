@@ -3025,6 +3025,17 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await service.resumeRules("alice")).toEqual(resumeRulesSchema.parse({}));
 	});
 
+	it("reads a base resume trashed since it was saved as none, so the rules save back unchanged", async () => {
+		const rules = resumeRulesSchema.parse({ notes: ["Keep bullets to one line."], baseResumeId: "shared-resume" });
+		await service.saveResumeRules("alice", rules);
+		await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, "shared-resume"));
+		const read = await service.resumeRules("alice");
+		expect(read).toEqual({ ...rules, baseResumeId: null });
+		await expect(
+			service.saveResumeRules("alice", { ...read, notes: [...read.notes, "No acronyms."] }),
+		).resolves.toEqual({ ...read, notes: ["Keep bullets to one line.", "No acronyms."] });
+	});
+
 	it("shares only as many facts and stories with the coach as the limits allow", async () => {
 		const facts = [];
 		for (const text of ["I lead incident reviews.", "I mentor engineers.", "I run the on-call rota."])
