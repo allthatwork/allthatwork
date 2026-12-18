@@ -49,7 +49,7 @@ export const threadsRouter = {
 			operationId: "startAgentThread",
 			summary: "Start a document, application or career conversation",
 			description:
-				"Starts an assistant conversation about one resume or cover letter, using the given tested provider or the default one. The assistant reads the document and proposes edits; it never changes the document itself. An application, a resume and a letter each have one live conversation: when it exists it is returned as it is, on its own model.",
+				"Starts an assistant conversation about one resume or cover letter, using the given tested provider or the default one. The assistant reads the document and proposes edits; it never changes the document itself. An application, a resume and a letter each have one live conversation: when it exists it is returned on its own model, and one without a model (its connection was deleted, or it was imported) takes the given provider or the default one.",
 		})
 		.input(
 			z

@@ -1,7 +1,7 @@
 import type { Application } from "@/features/applications/types";
 // @vitest-environment happy-dom
 import type { ApplicationReview } from "@reactive-resume/ai/application-review";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -128,11 +128,25 @@ it("names the conversation's connection and the default one before Prepare sends
 			"Sends the posting, your linked resume and Knowledge that's switched on to Other gateway, Default gateway. Your provider may charge.",
 		),
 	).toBeVisible();
+	// The copy's conversation without a connection gets the default one when the review starts it.
+	data.threads = [
+		{ scope: "document", workingResumeId: "copy", coverLetterId: null, archivedAt: null, providerLabel: null },
+	];
+	cleanup();
+	sessionStorage.clear();
+	view({ id: "job-orphan" });
+	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
+	expect(
+		await screen.findByText(
+			"Sends the posting, your linked resume and Knowledge that's switched on to Default gateway. Your provider may charge.",
+		),
+	).toBeVisible();
 	// A resume that isn't the job's own gets a new copy, whose conversation starts on the default connection.
 	data.resume = { applicationId: "another-job" };
+	cleanup();
 	sessionStorage.clear();
 	view({ id: "job-2" });
-	fireEvent.click(screen.getAllByRole("button", { name: "Prepare drafts" }).at(-1) as HTMLElement);
+	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
 	expect(
 		await screen.findByText(
 			"Sends the posting, your linked resume and Knowledge that's switched on to Default gateway. Your provider may charge.",

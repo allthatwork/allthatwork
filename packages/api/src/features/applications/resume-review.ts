@@ -36,7 +36,8 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 	const fallback = await aiProvidersService.getDefaultRunnable({ userId: input.userId });
 	if (!fallback) throw new ORPCError("BAD_REQUEST", { message: "Set up an enabled, tested AI provider first." });
 	const copy = input.alwaysCopy || resume.applicationId !== application.id;
-	// The job's own copy answers in its conversation, on that conversation's connection; a new copy's starts on the default.
+	// The job's own copy answers in its conversation, on that conversation's connection (start gives one that has none the
+	// default); a new copy's starts on the default.
 	const own = copy
 		? null
 		: await agentService.threads.start({ userId: input.userId, resumeId: resume.id, aiProviderId: fallback.id });
@@ -102,7 +103,6 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 				: ("ready" as const),
 		...(conversation ? { conversation } : {}),
 		turn,
-		// A conversation without a connection (its connection was deleted) refuses the message, so nothing was sent.
-		connection: own && !own.aiProviderId ? null : { label: provider.label, model: provider.model },
+		connection: { label: provider.label, model: provider.model },
 	};
 }

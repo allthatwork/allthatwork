@@ -1312,7 +1312,7 @@ export const agentService = {
 
 		/**
 		 * The live conversation about one application, resume or letter, created when it has none; a career conversation is
-		 * always new. An existing one keeps its own connection.
+		 * always new. An existing one keeps its own connection, unless it has none: then it takes the one passed or the default.
 		 */
 		start: async (input: StartThreadInput) => {
 			assertAgentEnvironment();
@@ -1362,7 +1362,7 @@ export const agentService = {
 						)[0]
 					: undefined;
 			const existing = await live();
-			if (existing) return existing;
+			if (existing?.aiProviderId) return existing;
 
 			const provider = input.aiProviderId
 				? await aiProvidersService.getRunnableById({
@@ -1370,10 +1370,21 @@ export const agentService = {
 						userId: input.userId,
 					})
 				: await aiProvidersService.getDefaultRunnable({ userId: input.userId });
+			// With no usable connection at all, a conversation that has none can still be read.
+			if (!provider && existing) return existing;
 			if (!provider)
 				throw new ORPCError("BAD_REQUEST", {
 					message: "Test and turn on an AI provider in Settings → AI & developer first.",
 				});
+			if (existing) {
+				// Its connection was deleted, or it came in through an import: it takes this one, or the subject's one
+				// conversation would stay read-only.
+				await db
+					.update(schema.agentThread)
+					.set({ aiProviderId: provider.id })
+					.where(and(eq(schema.agentThread.id, existing.id), isNull(schema.agentThread.aiProviderId)));
+				return (await live()) ?? existing;
+			}
 
 			const [thread] = await db
 				.insert(schema.agentThread)

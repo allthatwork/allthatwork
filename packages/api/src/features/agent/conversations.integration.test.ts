@@ -52,6 +52,8 @@ vi.mock("../ai/service", async (importOriginal) => {
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL ?? process.env.COVER_LETTER_TEST_DATABASE_URL;
 const userId = "alice";
 const strangerId = "mallory";
+// An account with no AI connection at all.
+const nobodyId = "nora";
 
 describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 	const schemaName = `agent_conversations_${randomUUID().replaceAll("-", "")}`;
@@ -104,7 +106,7 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		}
 		agent = (await import("./service")).agentService;
 		const { encryptCredential } = await import("../ai/credentials");
-		for (const id of [userId, strangerId])
+		for (const id of [userId, strangerId, nobodyId])
 			await db()
 				.insert(tables.user)
 				.values({
@@ -246,22 +248,113 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		}
 	});
 
-	it("returns a subject's conversation whose connection was deleted as it is stored, without one", async () => {
+	it("gives a subject's conversation without a connection the one passed or the default, and keeps one it has", async () => {
+		const withoutConnection = async (thread: { id: string }) =>
+			pool.query("UPDATE agent_threads SET ai_provider_id = NULL WHERE id = $1", [thread.id]);
+
+		// A resume's conversation whose connection was deleted takes the connection passed in.
 		const resumeId = await resume(`orphan-${randomUUID()}`);
-		const thread = await agent.threads.start({ userId, resumeId, aiProviderId: "other-provider" });
-		await pool.query("UPDATE agent_threads SET ai_provider_id = NULL WHERE id = $1", [thread.id]);
+		const resumeThread = await agent.threads.start({ userId, resumeId });
+		await withoutConnection(resumeThread);
+		await expect(agent.threads.start({ userId, resumeId, aiProviderId: "other-provider" })).resolves.toMatchObject({
+			id: resumeThread.id,
+			aiProviderId: "other-provider",
+			providerLabel: "other-provider",
+		});
+		// Once it has one, it keeps it: the connection passed in is ignored.
 		await expect(agent.threads.start({ userId, resumeId, aiProviderId: "provider" })).resolves.toMatchObject({
-			id: thread.id,
+			id: resumeThread.id,
+			aiProviderId: "other-provider",
+		});
+
+		// An application's conversation whose connection was deleted takes the default when none is passed.
+		const applicationId = await application(`orphan-${randomUUID()}`);
+		const applicationThread = await agent.threads.start({ userId, scope: "application", applicationId });
+		await withoutConnection(applicationThread);
+		await expect(agent.threads.start({ userId, scope: "application", applicationId })).resolves.toMatchObject({
+			id: applicationThread.id,
+			aiProviderId: "provider",
+		});
+
+		// A letter's conversation brought in by an account import has no connection; the next start gives it the default.
+		const letterId = randomUUID();
+		await db()
+			.insert(tables.coverLetter)
+			.values({
+				id: letterId,
+				userId,
+				name: "Letter",
+				content: "<p>Hi</p>",
+				style: copyCoverLetterStyle(defaultResumeData),
+			});
+		const { accountImportService } = await import("../account-import/service");
+		const { accountImportDto } = await import("../../dto/account-import");
+		await accountImportService.run(
+			userId,
+			accountImportDto.run.input.parse({
+				area: "coach",
+				mode: "append",
+				ids: { letter: { "old-letter": letterId } },
+				threads: [{ id: "old", scope: "document", coverLetterId: "old-letter", title: "Imported", status: "active" }],
+				messages: [],
+				transcripts: [],
+			}),
+		);
+		const [imported] = (await agent.threads.list({ userId })).filter((thread) => thread.coverLetterId === letterId);
+		expect(imported).toMatchObject({ title: "Imported", aiProviderId: null, archivedAt: null });
+		await expect(agent.threads.start({ userId, coverLetterId: letterId })).resolves.toMatchObject({
+			id: imported?.id,
+			aiProviderId: "provider",
+		});
+	});
+
+	it("leaves a conversation without a connection as it is when the account has no usable connection", async () => {
+		const data = structuredClone(defaultResumeData);
+		await db().insert(tables.resume).values({ id: "nora-resume", userId: nobodyId, name: "Nora", slug: "nora", data });
+		const [thread] = await db()
+			.insert(tables.agentThread)
+			.values({
+				userId: nobodyId,
+				scope: "document",
+				sourceResumeId: "nora-resume",
+				workingResumeId: "nora-resume",
+				title: "Earlier",
+			})
+			.returning();
+		await expect(agent.threads.start({ userId: nobodyId, resumeId: "nora-resume" })).resolves.toMatchObject({
+			id: thread?.id,
 			aiProviderId: null,
 		});
-		// As for any conversation without a connection, a message to it is refused until a model is chosen.
 		await expect(
 			agent.messages.send({
-				userId,
-				threadId: thread.id,
+				userId: nobodyId,
+				threadId: thread?.id ?? "",
 				message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Hello?" }] },
 			}),
 		).rejects.toThrow("read-only");
+
+		// A job review there sends nothing and says why, before it makes or writes anything.
+		await db()
+			.insert(tables.application)
+			.values({
+				id: "nora-job",
+				userId: nobodyId,
+				company: "Northwind Fiction",
+				role: "Designer",
+				resumeId: "nora-resume",
+				jobDescription: "Accessible design.",
+				requirements: ["Accessible design"],
+			});
+		await pool.query("UPDATE resume SET application_id = 'nora-job' WHERE id = 'nora-resume'");
+		const { reviewApplicationResume } = await import("../applications/resume-review");
+		await expect(reviewApplicationResume({ userId: nobodyId, id: "nora-job" })).rejects.toThrow(
+			"Set up an enabled, tested AI provider first.",
+		);
+		const { rows } = await pool.query(
+			"SELECT (SELECT count(*) FROM agent_threads WHERE user_id = $1)::int AS threads, (SELECT count(*) FROM agent_messages WHERE user_id = $1)::int AS messages, (SELECT count(*) FROM resume WHERE user_id = $1)::int AS resumes",
+			[nobodyId],
+		);
+		expect(rows[0]).toEqual({ threads: 1, messages: 0, resumes: 1 });
 	});
 
 	it("finds a conversation by a word only in its third message, ignoring case, and never another account's", async () => {
@@ -430,12 +523,19 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		const [row] = (await agent.threads.list({ userId })).filter((thread) => thread.workingResumeId === copy);
 		expect(row?.messageCount).toBe(4);
 
-		// A conversation whose connection was deleted keeps it that way (start returns it as stored): its message is
-		// refused, so the review reports no connection and no turn, and says it didn't finish.
+		// A conversation whose connection was deleted gets the default through start, and the review runs there.
 		await pool.query("UPDATE agent_threads SET ai_provider_id = NULL WHERE id = $1", [first.conversation?.thread.id]);
 		const orphaned = await reviewApplicationResume({ userId, id: applicationId });
-		expect(orphaned).toMatchObject({ resumeId: copy, generationStatus: "interrupted", connection: null, turn: [] });
-		expect(orphaned.conversation?.thread).toMatchObject({ id: first.conversation?.thread.id, aiProviderId: null });
+		expect(orphaned).toMatchObject({
+			resumeId: copy,
+			generationStatus: "ready",
+			connection: { label: "provider", model: "fixture" },
+		});
+		expect(orphaned.turn).toHaveLength(2);
+		expect(orphaned.conversation?.thread).toMatchObject({
+			id: first.conversation?.thread.id,
+			aiProviderId: "provider",
+		});
 
 		// Tailoring a resume that isn't the job's own makes a new copy, whose conversation starts on the default connection.
 		const fresh = await reviewApplicationResume({ userId, id: applicationId, alwaysCopy: true });
