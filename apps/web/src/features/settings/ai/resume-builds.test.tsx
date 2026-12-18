@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { BUILD_MODELS_LIST_MAX, careerProfileDataSchema } from "@reactive-resume/schema/career";
 
 // The account on the "server": its connections and its saved profile, which a save changes as the API does.
 const server = vi.hoisted(() => ({
@@ -287,5 +287,79 @@ describe("Choose myself", () => {
 		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
 			"Anthropic Claude writes, because it is your default connection. OpenAI, Google Gemini and Ollama each review the draft blind",
 		);
+	});
+
+	// Build note 7: every kind of row keeps its place when its connection is deleted or switched off.
+	describe.each([
+		["deleted", FOUR],
+		["switched off", [...FOUR, provider("mistral", "Mistral", "mistral-large", { enabled: false })]],
+	])("when the saved connection was %s", (_cause, providers) => {
+		beforeEach(() => {
+			server.providers = providers;
+		});
+		const gone = "This connection is gone. Pick another.";
+
+		it("keeps the One model row with an empty picker", async () => {
+			server.profile = profile({ mode: "one", one: "mistral" });
+			mount();
+			await screen.findByText(gone);
+			expect(picker("Model").textContent).not.toContain("·");
+		});
+
+		it("keeps the writer row with an empty picker", async () => {
+			server.profile = profile({ mode: "manual", writer: "mistral", reviewers: ["openai"] });
+			mount();
+			await screen.findByText(gone);
+			expect(picker("Writer").textContent).not.toContain("·");
+		});
+
+		it("keeps a fallback's place with an empty picker, and another can be picked there", async () => {
+			server.profile = profile({
+				mode: "manual",
+				writer: "anthropic",
+				fallbacks: ["mistral", "openai"],
+				reviewers: ["gemini"],
+			});
+			mount();
+			await screen.findByText(gone);
+			expect(picker("Fallback 1").textContent).not.toContain("·");
+			expect(screen.getByRole("button", { name: "Move OpenAI up" })).toBeEnabled();
+			await choose("Fallback 1", "Ollama · qwen3:32b");
+			await waitFor(() => expect(saved().fallbacks).toEqual(["ollama", "openai"]));
+			expect(screen.queryByText(gone)).toBeNull();
+		});
+
+		it("keeps a reviewer row with an empty picker", async () => {
+			server.profile = profile({ mode: "manual", writer: "anthropic", reviewers: ["openai", "mistral"] });
+			mount();
+			await screen.findByText(gone);
+			expect(picker("Reviewer B").textContent).not.toContain("·");
+		});
+	});
+
+	it("stops offering Add at the saved lists' bound instead of failing to save", async () => {
+		const many = (prefix: string) => Array.from({ length: BUILD_MODELS_LIST_MAX }, (_, i) => `${prefix}-${i}`);
+		server.profile = profile({
+			mode: "manual",
+			writer: "anthropic",
+			fallbacks: many("gone-fallback"),
+			reviewers: many("gone-reviewer"),
+		});
+		mount();
+		await screen.findByText("Reviewer A");
+		expect(screen.queryByRole("combobox", { name: "Add a reviewer" })).toBeNull();
+		expect(screen.queryByRole("combobox", { name: "Add a fallback" })).toBeNull();
+
+		cleanup();
+		server.profile = profile({
+			mode: "manual",
+			writer: "anthropic",
+			fallbacks: many("gone-fallback").slice(1),
+			reviewers: many("gone-reviewer").slice(1),
+		});
+		mount();
+		await screen.findByText("Reviewer A");
+		expect(picker("Add a reviewer")).toBeVisible();
+		expect(picker("Add a fallback")).toBeVisible();
 	});
 });

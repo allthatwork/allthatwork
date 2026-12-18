@@ -3914,6 +3914,10 @@ msgstr "toate"
 msgid "All"
 msgstr "Toate"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "All {all} reviewers must answer before the review round counts."
+msgstr ""
+
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
 msgid "All AI requests"
@@ -9209,7 +9213,7 @@ msgid "Dorel picks them from your connections."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks up to three reviewers. You have {models} models, so it uses three, and you can add more under Choose myself."
+msgid "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
 msgstr ""
 
 #: src/features/career/workspace/apply.tsx
@@ -9514,7 +9518,7 @@ msgid "Each copies its questions and opens that application's Messages. Nothing 
 msgstr "Fiecare copiază întrebările și deschide Mesaje pentru acea candidatură. Nimic nu este trimis până nu îl trimiteți."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Each model you add gives one more review, up to three."
+msgid "Each model you add gives one more review, up to {most}."
 msgstr ""
 
 # machine-translated
@@ -10452,6 +10456,14 @@ msgstr "A eșuat"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "Eșuat · {0} · deschideți pentru a verifica"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "fallback {position}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Fallback {position}"
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Fallback order"

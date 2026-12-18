@@ -3807,6 +3807,10 @@ msgstr "all"
 msgid "All"
 msgstr "All"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "All {all} reviewers must answer before the review round counts."
+msgstr "All {all} reviewers must answer before the review round counts."
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "All AI requests"
 msgstr "All AI requests"
@@ -8963,8 +8967,8 @@ msgid "Dorel picks them from your connections."
 msgstr "Dorel picks them from your connections."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks up to three reviewers. You have {models} models, so it uses three, and you can add more under Choose myself."
-msgstr "Dorel picks up to three reviewers. You have {models} models, so it uses three, and you can add more under Choose myself."
+msgid "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
+msgstr "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/practise.tsx
@@ -9264,8 +9268,8 @@ msgid "Each copies its questions and opens that application's Messages. Nothing 
 msgstr "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Each model you add gives one more review, up to three."
-msgstr "Each model you add gives one more review, up to three."
+msgid "Each model you add gives one more review, up to {most}."
+msgstr "Each model you add gives one more review, up to {most}."
 
 #: src/features/career/workspace/fit.tsx
 msgid "Each requirement in the posting is checked against the facts and stories in your Knowledge. A gap means your Knowledge doesn't show it yet, not that you can't do it."
@@ -10175,6 +10179,14 @@ msgstr "Failed"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "Failed · {0} · open to check it"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "fallback {position}"
+msgstr "fallback {position}"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Fallback {position}"
+msgstr "Fallback {position}"
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Fallback order"

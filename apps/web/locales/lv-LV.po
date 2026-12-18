@@ -3807,6 +3807,10 @@ msgstr "visi"
 msgid "All"
 msgstr "Visi"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "All {all} reviewers must answer before the review round counts."
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "All AI requests"
 msgstr ""
@@ -8963,7 +8967,7 @@ msgid "Dorel picks them from your connections."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks up to three reviewers. You have {models} models, so it uses three, and you can add more under Choose myself."
+msgid "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
 msgstr ""
 
 #: src/features/career/workspace/apply.tsx
@@ -9264,7 +9268,7 @@ msgid "Each copies its questions and opens that application's Messages. Nothing 
 msgstr "Katrs nokopē savus jautājumus un atver šī pieteikuma Ziņojumus. Nekas netiek nosūtīts, kamēr to nenosūtāt."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Each model you add gives one more review, up to three."
+msgid "Each model you add gives one more review, up to {most}."
 msgstr ""
 
 #: src/features/career/workspace/fit.tsx
@@ -10175,6 +10179,14 @@ msgstr "Neizdevās"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "Neizdevās · {0} · atveriet, lai pārbaudītu"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "fallback {position}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Fallback {position}"
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Fallback order"

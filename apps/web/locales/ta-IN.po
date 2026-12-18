@@ -3807,6 +3807,10 @@ msgstr "அனைத்தும்"
 msgid "All"
 msgstr "அனைத்து"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "All {all} reviewers must answer before the review round counts."
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "All AI requests"
 msgstr ""
@@ -8963,7 +8967,7 @@ msgid "Dorel picks them from your connections."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Dorel picks up to three reviewers. You have {models} models, so it uses three, and you can add more under Choose myself."
+msgid "Dorel picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
 msgstr ""
 
 #: src/features/career/workspace/apply.tsx
@@ -9264,7 +9268,7 @@ msgid "Each copies its questions and opens that application's Messages. Nothing 
 msgstr "ஒவ்வொன்றும் அதன் கேள்விகளை நகலெடுத்து அந்த விண்ணப்பத்தின் செய்திகளைத் திறக்கும். நீங்கள் அனுப்பும் வரை எதுவும் அனுப்பப்படாது."
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Each model you add gives one more review, up to three."
+msgid "Each model you add gives one more review, up to {most}."
 msgstr ""
 
 #: src/features/career/workspace/fit.tsx
@@ -10175,6 +10179,14 @@ msgstr "தோல்வியடைந்தது"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "தோல்வி · {0} · சரிபார்க்கத் திறக்கவும்"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "fallback {position}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Fallback {position}"
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Fallback order"

@@ -5,7 +5,8 @@ import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useId } from "react";
-import { buildLineup, reviewerLetter, runReviewers } from "@reactive-resume/ai/build-models";
+import { AUTO_REVIEWERS_MAX, buildLineup, reviewerLetter, runReviewers } from "@reactive-resume/ai/build-models";
+import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
@@ -160,8 +161,12 @@ const ownLook = () =>
 
 /** When a review round counts, from the lineup's quorum. */
 function roundLine(reviewers: number, quorum: number) {
-	if (reviewers === 1) return t`With one reviewer, it must answer before the review round counts.`;
-	if (reviewers === 2) return t`With two reviewers, both must answer before the review round counts.`;
+	if (quorum === reviewers) {
+		if (reviewers === 1) return t`With one reviewer, it must answer before the review round counts.`;
+		if (reviewers === 2) return t`With two reviewers, both must answer before the review round counts.`;
+		const all = countWord(reviewers);
+		return t`All ${all} reviewers must answer before the review round counts.`;
+	}
 	const answered = countWord(quorum);
 	const total = countWord(reviewers);
 	return t`The review round counts once ${answered} of the ${total} reviewers have answered, so one model at its limit never blocks a build.`;
@@ -246,9 +251,9 @@ function FallbackLine({ lineup }: LineupProps) {
 		);
 	const after = !run ? null : run.waitsForWriter ? (
 		<Trans>A fallback doesn't review its own draft, so {writer} reviews it once it is back.</Trans>
-	) : lineup.reviewers.length > 2 ? (
+	) : run.reviewers.length === lineup.reviewers.length ? null : run.reviewers.length > 1 ? (
 		<Trans>When a fallback writes, its own review is left out of that run and the others still review.</Trans>
-	) : lineup.reviewers.length === 2 ? (
+	) : run.reviewers.length === 1 ? (
 		<Trans>When a fallback writes, its own review is left out of that run and the other one still reviews.</Trans>
 	) : null;
 	return (
@@ -302,15 +307,16 @@ function Picked({ lineup }: LineupProps) {
 				other: "# reviews. No reviewer shares a model with the writer or with another reviewer.",
 			});
 	const models = countWord(lineup.models);
+	const most = countWord(AUTO_REVIEWERS_MAX);
 	const more = !lineup.independent
 		? t`Add a connection on another model and Dorel uses it for an independent review.`
 		: reviewers.length === 1
-			? t`Each model you add gives one more review, up to three.`
+			? t`Each model you add gives one more review, up to ${most}.`
 			: reviewers.length === 2
 				? t`Add a connection on a fourth model to get a third review.`
 				: each
 					? null
-					: t`Dorel picks up to three reviewers. You have ${models} models, so it uses three, and you can add more under Choose myself.`;
+					: t`Dorel picks up to ${most} reviewers. You have ${models} models, so it uses ${most}, and you can add more under Choose myself.`;
 	return (
 		<div className="pt-0.5 pb-1.5">
 			<p className="text-[15px]/6 text-ink-2">{say}</p>
@@ -361,7 +367,7 @@ function OneModel({ connections, choice, lineup, set }: ChoiceProps) {
 				/>
 			</div>
 			<div className="pt-0.5 pb-1.5">
-				<Verdict independent={false}>{ownLook()}</Verdict>
+				<Verdict independent={lineup.independent}>{ownLook()}</Verdict>
 				<p className={quiet}>
 					<Trans>One model and one review, so a build uses fewer requests and finishes sooner.</Trans>
 				</p>
@@ -384,13 +390,13 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 	const id = useId();
 	const usable = (connectionId: string) => connections.find((connection) => connection.id === connectionId);
 	const writerGone = !choice.writer || lineup.gone.writer;
-	// A fallback that was deleted or switched off just drops out of the order.
-	const fallbacks = (choice.fallbacks ?? []).flatMap((fallback) =>
-		fallback !== choice.writer ? (usable(fallback) ?? []) : [],
-	);
+	// A fallback that was deleted or switched off keeps its place, with an empty picker, until another is picked.
+	const fallbacks = choice.fallbacks ?? [];
 	const saved = choice.reviewers ?? [];
-	const free = connections.filter((connection) => connection.id !== choice.writer && !fallbacks.includes(connection));
-	const setFallbacks = (next: BuildConnection[]) => set({ ...choice, fallbacks: next.map((item) => item.id) });
+	const free = connections.filter(
+		(connection) => connection.id !== choice.writer && !fallbacks.includes(connection.id),
+	);
+	const setFallbacks = (next: string[]) => set({ ...choice, fallbacks: next });
 	const move = (from: number, to: number) => {
 		const next = [...fallbacks];
 		next.splice(to, 0, ...next.splice(from, 1));
@@ -467,21 +473,37 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 					</span>
 				</span>
 			</div>
-			{fallbacks.map((fallback, i) => {
-				const label = fallback.label;
+			{fallbacks.map((fallbackId, i) => {
+				const fallback = lineup.gone.fallbacks.includes(i) ? undefined : usable(fallbackId);
+				const position = i + 1;
+				const label = fallback?.label ?? t`fallback ${position}`;
 				return (
-					<div key={fallback.id} className={subRowClassName}>
+					<div key={`${i}-${fallbackId}`} className={cn(subRowClassName, !fallback && "max-sm:flex-wrap max-sm:py-2")}>
 						<span
 							aria-hidden
 							className="grid size-6 shrink-0 place-items-center rounded-xs bg-sunken text-xs font-semibold text-ink-2"
 						>
-							{i + 1}
+							{position}
 						</span>
-						<span className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0">
-							<span className="truncate font-medium text-ink">{fallback.label}</span>
-							<code className="truncate font-mono text-xs text-ink-3">{fallback.model}</code>
-						</span>
-						<span className="flex shrink-0 gap-0.5">
+						{fallback ? (
+							<span className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0">
+								<span className="truncate font-medium text-ink">{fallback.label}</span>
+								<code className="truncate font-mono text-xs text-ink-3">{fallback.model}</code>
+							</span>
+						) : (
+							<span className="flex min-w-0 flex-1 flex-col gap-1 max-sm:order-2 max-sm:basis-full">
+								<Combobox
+									aria-label={t`Fallback ${position}`}
+									className={pickerClassName}
+									showClear={false}
+									options={free.map(option)}
+									value={null}
+									onValueChange={(next) => next && setFallbacks(fallbacks.map((item, k) => (k === i ? next : item)))}
+								/>
+								<Gone />
+							</span>
+						)}
+						<span className="flex shrink-0 gap-0.5 max-sm:ms-auto">
 							<IconButton
 								icon="arrow-up"
 								size="icon-sm"
@@ -509,7 +531,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 					</div>
 				);
 			})}
-			{free.length ? (
+			{free.length && fallbacks.length < BUILD_MODELS_LIST_MAX ? (
 				<div className={subRowClassName}>
 					<span
 						aria-hidden
@@ -525,8 +547,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						options={free.map(option)}
 						value={null}
 						onValueChange={(next) => {
-							const added = next ? usable(next) : undefined;
-							if (added) setFallbacks([...fallbacks, added]);
+							if (next) setFallbacks([...fallbacks, next]);
 						}}
 					/>
 				</div>
@@ -596,23 +617,26 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 					</div>
 				);
 			})}
-			<div className={subRowClassName}>
-				<span
-					aria-hidden
-					className="grid size-6 shrink-0 place-items-center rounded-xs text-ink-3 outline-1 -outline-offset-1 outline-line-2 outline-dashed"
-				>
-					<Icon name="plus" size={14} />
-				</span>
-				<Combobox
-					aria-label={t`Add a reviewer`}
-					placeholder={t`Add a reviewer`}
-					className={pickerClassName}
-					showClear={false}
-					options={connections.map(option)}
-					value={null}
-					onValueChange={(next) => next && setReviewers([...saved, next])}
-				/>
-			</div>
+			{/* The saved list has a storage bound nobody reaches; at it, adding stops instead of failing to save. */}
+			{saved.length < BUILD_MODELS_LIST_MAX && (
+				<div className={subRowClassName}>
+					<span
+						aria-hidden
+						className="grid size-6 shrink-0 place-items-center rounded-xs text-ink-3 outline-1 -outline-offset-1 outline-line-2 outline-dashed"
+					>
+						<Icon name="plus" size={14} />
+					</span>
+					<Combobox
+						aria-label={t`Add a reviewer`}
+						placeholder={t`Add a reviewer`}
+						className={pickerClassName}
+						showClear={false}
+						options={connections.map(option)}
+						value={null}
+						onValueChange={(next) => next && setReviewers([...saved, next])}
+					/>
+				</div>
+			)}
 			<p className={cn(subRowClassName, "min-h-0 pt-1.5 pb-1 text-[13px]/[18px] text-ink-3")}>
 				<Trans>Each reviewer adds one request per review round, so a long list costs more.</Trans>
 			</p>

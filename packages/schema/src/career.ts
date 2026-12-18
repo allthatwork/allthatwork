@@ -67,6 +67,8 @@ export const memoryModeSchema = z.enum(["ask", "auto", "off"]);
 export type MemoryMode = z.infer<typeof memoryModeSchema>;
 
 const connectionIdSchema = z.string().min(1).max(200);
+/** A storage bound on each saved list, not a cap the screen offers: Settings stops offering "Add" at it. */
+export const BUILD_MODELS_LIST_MAX = 100;
 /**
  * Which AI connections write and review a resume build (Settings → AI → Resume builds), each a connection id. `auto`
  * picks from the account's connections, `one` uses `one` (or the default) for both, `manual` uses what is saved.
@@ -75,9 +77,9 @@ export const buildModelsSchema = z.object({
 	mode: z.enum(["auto", "one", "manual"]),
 	one: connectionIdSchema.nullish(),
 	writer: connectionIdSchema.nullish(),
-	fallbacks: z.array(connectionIdSchema).max(100).optional(),
+	fallbacks: z.array(connectionIdSchema).max(BUILD_MODELS_LIST_MAX).optional(),
 	/** A list of any length from the user's point of view; the bound only guards the stored JSON. */
-	reviewers: z.array(connectionIdSchema).max(100).optional(),
+	reviewers: z.array(connectionIdSchema).max(BUILD_MODELS_LIST_MAX).optional(),
 });
 export type BuildModels = z.infer<typeof buildModelsSchema>;
 

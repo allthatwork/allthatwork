@@ -1,6 +1,8 @@
 import type { BuildModels } from "@reactive-resume/schema/career";
 import { AUTO_REVIEWERS_MAX, ROUND_SPARES_FROM } from "./limits";
 
+export { AUTO_REVIEWERS_MAX };
+
 /**
  * Which connections write and review a resume build. One function for the settings screen and for a run, so the two
  * can't disagree. Text is left to the caller: this returns the facts the sentences are made from.
@@ -34,8 +36,8 @@ export type BuildLineup = {
 	models: number;
 	/** In `auto` a fallback that writes doesn't review its own draft; elsewhere its review runs, labelled. */
 	fallbackSkipsOwnReview: boolean;
-	/** Saved connections that were deleted or switched off: the One model choice, the writer, and reviewer rows. */
-	gone: { one: boolean; writer: boolean; reviewers: number[] };
+	/** Saved connections that were deleted or switched off: the One model choice, the writer, and fallback and reviewer rows. */
+	gone: { one: boolean; writer: boolean; fallbacks: number[]; reviewers: number[] };
 };
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -101,10 +103,14 @@ export function buildLineup(input: {
 	if (!fallbackDefault) return null;
 	const models = new Set(connections.map(modelKey)).size;
 	const savedReviewers = choice.reviewers ?? [];
+	// Rows of a saved list whose connection can't be used: they keep their place on the screen.
+	const goneRows = (ids: string[] | undefined) =>
+		choice.mode === "manual" ? (ids ?? []).flatMap((id, i) => (usable(id) ? [] : [i])) : [];
 	const gone = {
 		one: choice.mode === "one" && !!choice.one && !usable(choice.one),
 		writer: choice.mode === "manual" && !!choice.writer && !usable(choice.writer),
-		reviewers: choice.mode === "manual" ? savedReviewers.flatMap((id, i) => (usable(id) ? [] : [i])) : ([] as number[]),
+		fallbacks: goneRows(choice.fallbacks),
+		reviewers: goneRows(savedReviewers),
 	};
 	const own = (writer: BuildConnection) => [{ connection: writer, letter: reviewerLetter(0) }];
 

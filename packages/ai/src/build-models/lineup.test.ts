@@ -187,6 +187,7 @@ describe("buildLineup in manual", () => {
 		expect(toFallback?.writer.id).toBe("gemini");
 		expect(ids(toFallback?.fallbacks ?? [])).toEqual(["openai"]);
 		expect(toFallback?.gone.writer).toBe(true);
+		expect(toFallback?.gone.fallbacks).toEqual([0]);
 		const toDefault = buildLineup({
 			connections: four,
 			defaultId: "openai",
@@ -203,7 +204,7 @@ describe("buildLineup in manual", () => {
 		});
 		expect(reviewerIds(lineup?.reviewers ?? [])).toEqual(["openai", "gemini"]);
 		expect(lineup?.reviewers.map((reviewer) => reviewer.letter)).toEqual(["A", "C"]);
-		expect(lineup?.gone).toEqual({ one: false, writer: false, reviewers: [1] });
+		expect(lineup?.gone).toEqual({ one: false, writer: false, fallbacks: [], reviewers: [1] });
 	});
 
 	it("is the automatic lineup when no saved reviewer is left", () => {
