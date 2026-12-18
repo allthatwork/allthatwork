@@ -6,6 +6,7 @@
 	"exports": {
 		"./icons": "./src/forme/phosphor-icons/all.ts",
 		"./browser": "./src/browser.tsx",
+		"./measure": "./src/measure.ts",
 		"./page-map": "./src/page-map.ts",
 		"./semantic-legacy": "./src/semantic/legacy-converter.ts",
 		"./semantic-tree": "./src/semantic/tree.ts",

@@ -1,0 +1,80 @@
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vite-plus/test";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
+import { measureRenderedResume } from "./measure";
+import { readRenderedPages } from "./pdf-analysis";
+
+// The sample's picture points at a web path that doesn't exist in Node; hide it so renders stay quiet.
+const sample = (): ResumeData => {
+	const data = structuredClone(sampleResumeData);
+	data.picture.hidden = true;
+	return data;
+};
+
+const failing = (result: Awaited<ReturnType<typeof measureRenderedResume>>) =>
+	Object.entries(result.measure.checks).flatMap(([name, check]) => (check.pass ? [] : [name]));
+
+describe("measureRenderedResume", () => {
+	it("passes every check on the sample at its own length but the last page fill, and all of them with no fill rule", async () => {
+		const { pageCount } = (await measureRenderedResume({ data: sample(), targetPages: 1 })).measure.checks.length;
+		const result = await measureRenderedResume({ data: sample(), targetPages: pageCount });
+		expect(failing(result)).toEqual(["length"]);
+		expect(result.measure.checks.length).toMatchObject({ pageCount, targetPages: pageCount, minLastPageFill: 0.85 });
+		expect(result.measure.checks.length.lastPageFill).toBeLessThan(0.85);
+		expect(result.measure.checks.contact.fields.map(({ field, found }) => ({ field, found }))).toEqual([
+			{ field: "email", found: true },
+			{ field: "phone", found: true },
+		]);
+
+		const unruled = await measureRenderedResume({ data: sample(), targetPages: pageCount, minLastPageFill: 0 });
+		expect(unruled.measure.pass).toBe(true);
+		// The bytes measured are the bytes returned: reading them doesn't take them away.
+		expect(unruled.pdf.subarray(0, 5)).toEqual(new TextEncoder().encode("%PDF-"));
+		expect(unruled.sha256).toBe(createHash("sha256").update(unruled.pdf).digest("hex"));
+		expect(unruled.pageText).toHaveLength(pageCount);
+		expect(unruled.pageText[0]).toContain("David Kowalski");
+	}, 60_000);
+
+	it("fails exactly the length, bold bullet and link checks for a bold bullet, a third page and a missing link", async () => {
+		const data = sample();
+		const [entry, ...entries] = data.sections.experience.items;
+		const [profile, ...profiles] = data.sections.profiles.items;
+		if (!entry || !profile) throw new Error("The sample has an experience entry and a profile");
+		data.sections.experience.items = [
+			{ ...entry, description: entry.description.replace("<li><p>Lead", "<li><p><strong>Lead</strong>") },
+			...entries,
+		];
+		// Without a protocol the URL can't be a link, so the PDF prints the label alone.
+		data.sections.profiles.items = [
+			{ ...profile, website: { ...profile.website, url: "github.com/dkowalski-dev" } },
+			...profiles,
+		];
+
+		const result = await measureRenderedResume({ data, targetPages: 2, minLastPageFill: 0 });
+		expect(failing(result)).toEqual(["length", "boldBullets", "links"]);
+		const { length, boldBullets, links } = result.measure.checks;
+		expect(length).toMatchObject({ pageCount: 3, targetPages: 2 });
+		expect(length.fills).toHaveLength(3);
+		expect(boldBullets.items).toEqual([
+			{ sectionId: "experience", itemId: entry.id, roleId: null, text: expect.stringMatching(/^Lead gameplay/) },
+		]);
+		expect(links.missing).toEqual([{ sectionId: "profiles", itemId: profile.id, url: "github.com/dkowalski-dev" }]);
+	}, 60_000);
+});
+
+describe("readRenderedPages", () => {
+	it("reads each page's lines and links, and rejects bytes that aren't a PDF", async () => {
+		const { pdf } = await measureRenderedResume({ data: sample(), targetPages: 3 });
+		const read = await readRenderedPages(pdf);
+		expect(read.truncated).toBe(false);
+		expect(read.pages).toHaveLength(read.pageCount);
+		expect(read.pages[0]?.lines.join("\n")).toContain("david.kowalski@email.com");
+		expect(read.pages[0]?.links).toEqual(
+			expect.arrayContaining(["https://github.com/dkowalski-dev", "https://linkedin.com/in/davidkowalski"]),
+		);
+		await expect(readRenderedPages(new TextEncoder().encode("not a PDF"))).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+		});
+	}, 60_000);
+});

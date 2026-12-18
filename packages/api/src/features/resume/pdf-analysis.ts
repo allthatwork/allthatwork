@@ -1,15 +1,22 @@
+import type { PdfDocumentLike } from "@reactive-resume/resume/ats-pdf";
 import { ORPCError } from "@orpc/server";
-import { harvestPdfDocument } from "@reactive-resume/resume/ats-pdf";
+import { buildExtractedDocument, harvestPdfDocument } from "@reactive-resume/resume/ats-pdf";
 
-/** Server adapter for the same bounded extraction used by the browser's checker and importer. */
-export async function extractPdf(file: File, signal?: AbortSignal, operatorBudgetMs = 30_000) {
-	const data = new Uint8Array(await file.arrayBuffer());
-	if (file.size > 25_000_000 || ![0x25, 0x50, 0x44, 0x46].every((byte, index) => data[index] === byte)) {
+const MAX_PDF_BYTES = 25_000_000;
+const READ_TIMEOUT_MS = 45_000;
+
+/** Opens a PDF with pdf.js under the caps every server reader shares: 25 MB, real PDF bytes and a 45 second limit. */
+async function readPdf<T>(
+	data: Uint8Array,
+	signal: AbortSignal | undefined,
+	read: (document: PdfDocumentLike, signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+	if (data.byteLength > MAX_PDF_BYTES || ![0x25, 0x50, 0x44, 0x46].every((byte, index) => data[index] === byte)) {
 		throw new ORPCError("BAD_REQUEST", { message: "Provide a PDF no larger than 25 MB." });
 	}
 	const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
 	const task = getDocument({ data, fontExtraProperties: true, useSystemFonts: false });
-	const timeout = AbortSignal.timeout(45_000);
+	const timeout = AbortSignal.timeout(READ_TIMEOUT_MS);
 	const aborted = signal ? AbortSignal.any([signal, timeout]) : timeout;
 	const cancel = () => {
 		void task.destroy().catch(() => {});
@@ -17,12 +24,7 @@ export async function extractPdf(file: File, signal?: AbortSignal, operatorBudge
 	aborted.addEventListener("abort", cancel, { once: true });
 	try {
 		aborted.throwIfAborted();
-		const document = await task.promise;
-		return await harvestPdfDocument(document, {
-			file: { name: file.name, sizeBytes: file.size, magicBytesOk: true },
-			signal: aborted,
-			operatorBudgetMs,
-		});
+		return await read(await task.promise, aborted);
 	} catch (cause) {
 		throw new ORPCError("BAD_REQUEST", {
 			message: "The PDF could not be read. Use an unencrypted PDF with a readable text layer.",
@@ -32,4 +34,41 @@ export async function extractPdf(file: File, signal?: AbortSignal, operatorBudge
 		aborted.removeEventListener("abort", cancel);
 		await task.destroy().catch(() => {});
 	}
+}
+
+/** Server adapter for the same bounded extraction used by the browser's checker and importer. */
+export async function extractPdf(file: File, signal?: AbortSignal, operatorBudgetMs = 30_000) {
+	if (file.size > MAX_PDF_BYTES) throw new ORPCError("BAD_REQUEST", { message: "Provide a PDF no larger than 25 MB." });
+	return readPdf(new Uint8Array(await file.arrayBuffer()), signal, (document, aborted) =>
+		harvestPdfDocument(document, {
+			file: { name: file.name, sizeBytes: file.size, magicBytesOk: true },
+			signal: aborted,
+			operatorBudgetMs,
+		}),
+	);
+}
+
+/**
+ * What a PDF says on each page: its text lines, in reading order, and the URLs of its links. Reads with the same
+ * reader, caps and timeout as `extractPdf`, skipping the operator pass the ATS checks need.
+ */
+export async function readRenderedPages(pdf: Uint8Array, signal?: AbortSignal) {
+	// pdf.js takes over the buffer it reads; the caller keeps its bytes.
+	const raw = await readPdf(pdf.slice(), signal, (document, aborted) =>
+		harvestPdfDocument(document, {
+			file: { name: "resume.pdf", sizeBytes: pdf.byteLength, magicBytesOk: true },
+			signal: aborted,
+			operatorBudgetMs: 0,
+		}),
+	);
+	const document = buildExtractedDocument(raw);
+	return {
+		pageCount: raw.pageCount,
+		/** Only the first pages are read past the reader's page cap. */
+		truncated: raw.truncated,
+		pages: document.pages.map((page) => ({
+			lines: page.lines.map((line) => line.text),
+			links: raw.links.flatMap((link) => (link.page === page.pageNumber && link.url ? [link.url] : [])),
+		})),
+	};
 }
