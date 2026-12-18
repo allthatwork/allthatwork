@@ -91,6 +91,10 @@ describe("buildLineup in auto", () => {
 	it("writes with the first connection when the default isn't usable", () => {
 		const lineup = buildLineup({ connections: [openai, gemini], defaultId: "gone", choice: { mode: "auto" } });
 		expect(lineup?.writer.id).toBe("openai");
+		expect(lineup?.writerIsDefault).toBe(false);
+		expect(
+			buildLineup({ connections: [openai, gemini], defaultId: "gemini", choice: { mode: "auto" } })?.writerIsDefault,
+		).toBe(true);
 	});
 
 	it("ignores a saved choice when there is only one connection, in every mode", () => {

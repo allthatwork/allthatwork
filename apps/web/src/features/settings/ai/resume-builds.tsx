@@ -161,12 +161,10 @@ const ownLook = () =>
 
 /** When a review round counts, from the lineup's quorum. */
 function roundLine(reviewers: number, quorum: number) {
-	if (quorum === reviewers) {
-		if (reviewers === 1) return t`With one reviewer, it must answer before the review round counts.`;
-		if (reviewers === 2) return t`With two reviewers, both must answer before the review round counts.`;
-		const all = countWord(reviewers);
-		return t`All ${all} reviewers must answer before the review round counts.`;
-	}
+	if (quorum === reviewers)
+		return reviewers === 1
+			? t`With one reviewer, it must answer before the review round counts.`
+			: t`With two reviewers, both must answer before the review round counts.`;
 	const answered = countWord(quorum);
 	const total = countWord(reviewers);
 	return t`The review round counts once ${answered} of the ${total} reviewers have answered, so one model at its limit never blocks a build.`;
@@ -268,7 +266,11 @@ function Picked({ lineup }: LineupProps) {
 	const writer = name(lineup.writer);
 	const reviewers = lineup.reviewers.map((reviewer) => reviewer.connection);
 	const [a, b, c] = reviewers.map(name);
-	const writes = <Trans>{writer} writes, because it is your default connection.</Trans>;
+	const writes = lineup.writerIsDefault ? (
+		<Trans>{writer} writes, because it is your default connection.</Trans>
+	) : (
+		<Trans>{writer} writes, because your default connection is switched off or not working.</Trans>
+	);
 	const each = lineup.models === reviewers.length + 1;
 	const say = !lineup.independent ? (
 		<Trans>{writer} writes the draft and then reviews it once, because it is the only model you have set up.</Trans>
@@ -407,14 +409,12 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 	const total = lineup.reviewers.length;
 	const reviews = countWord(total);
 	const Independent = CountWord(independent);
+	const Total = CountWord(total);
 	const verdict =
 		independent === total
-			? plural(total, {
-					1: "One review. No reviewer shares a model with the writer.",
-					2: "Two reviews. No reviewer shares a model with the writer or with another reviewer.",
-					3: "Three reviews. No reviewer shares a model with the writer or with another reviewer.",
-					other: "# reviews. No reviewer shares a model with the writer or with another reviewer.",
-				})
+			? total === 1
+				? t`One review. No reviewer shares a model with the writer.`
+				: t`${Total} reviews. No reviewer shares a model with the writer or with another reviewer.`
 			: total === 1
 				? t`The one review is not independent. It still runs, labelled.`
 				: independent === 0

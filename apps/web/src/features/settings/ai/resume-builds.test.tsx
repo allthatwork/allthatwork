@@ -148,6 +148,14 @@ describe("Dorel picks", () => {
 		);
 	});
 
+	it("says why another connection writes when the default is switched off", async () => {
+		server.providers = [{ ...ANTHROPIC, enabled: false }, OPENAI, GEMINI];
+		const section = await group();
+		expect(section.textContent).toContain(
+			"OpenAI writes, because your default connection is switched off or not working.",
+		);
+	});
+
 	it("shows the no connection state", async () => {
 		server.providers = [provider("off", "Off", "gpt-5", { enabled: false })];
 		const section = await group();
@@ -222,6 +230,21 @@ describe("Choose myself", () => {
 		}
 		expect(saved().reviewers).toEqual(["openai"]);
 		expect(screen.getByRole("button", { name: "Remove reviewer A" })).toBeDisabled();
+	});
+
+	it("words five independent reviews as the mockup does", async () => {
+		server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK, OLLAMA];
+		server.profile = profile({
+			mode: "manual",
+			writer: "anthropic",
+			reviewers: ["openai", "gemini", "mistral", "deepseek", "ollama"],
+		});
+		mount();
+		await screen.findByText("Reviewer E");
+		expect(status().textContent).toContain(
+			"Five reviews. No reviewer shares a model with the writer or with another reviewer.",
+		);
+		expect(screen.getByText(/once four of the five reviewers have answered/)).toBeVisible();
 	});
 
 	it("labels a reviewer on an earlier reviewer's model", async () => {

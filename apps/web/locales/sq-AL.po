@@ -2342,10 +2342,6 @@ msgstr "{toCheck, plural, one {# për të kontrolluar} other {# për të kontrol
 msgid "{toConfirm, plural, one {# edit adds a new detail, so accept it on its own once you've checked it.} other {# edits add new details, so accept each on its own once you've checked it.}}"
 msgstr "{toConfirm, plural, one {# redaktim shton një detaj të ri, prandaj pranoje veç e veç pasi ta kesh kontrolluar.} other {# redaktime shtojnë detaje të reja, prandaj pranoji secilin veç e veç pasi t'i kesh kontrolluar.}}"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{total, plural, =1 {One review. No reviewer shares a model with the writer.} =2 {Two reviews. No reviewer shares a model with the writer or with another reviewer.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
-msgstr ""
-
 #: src/features/career/knowledge/groups.tsx
 msgid "{total, plural, one {# fact} other {# facts}}"
 msgstr ""
@@ -2360,6 +2356,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "{total} contacts"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{Total} reviews. No reviewer shares a model with the writer or with another reviewer."
 msgstr ""
 
 #. A resume section's entries: how many there are, and how many of them print
@@ -2459,6 +2459,10 @@ msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{writer} writes, because it is your default connection."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{writer} writes, because your default connection is switched off or not working."
 msgstr ""
 
 #: src/features/applications/components/filters/filter-bar.tsx
@@ -3806,10 +3810,6 @@ msgstr "të gjitha"
 #: src/features/trash/trash-page.tsx
 msgid "All"
 msgstr "Të gjitha"
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "All {all} reviewers must answer before the review round counts."
-msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "All AI requests"
@@ -16253,6 +16253,10 @@ msgstr "një për rresht · redaktoni lirisht"
 #: src/features/documents/import/import-page.tsx
 msgid "One request to your AI connection. The file was sent to it."
 msgstr "Një kërkesë te lidhja juaj AI. Skedari iu dërgua asaj."
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One review. No reviewer shares a model with the writer."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "One scheduled discovery run"

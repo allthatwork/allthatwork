@@ -34,6 +34,8 @@ export type BuildLineup = {
 	quorum: number;
 	/** How many different models the usable connections run. */
 	models: number;
+	/** The default connection writes; false when the default is switched off or not working and another stands in. */
+	writerIsDefault: boolean;
 	/** In `auto` a fallback that writes doesn't review its own draft; elsewhere its review runs, labelled. */
 	fallbackSkipsOwnReview: boolean;
 	/** Saved connections that were deleted or switched off: the One model choice, the writer, and fallback and reviewer rows. */
@@ -73,7 +75,7 @@ function lineupOf(
 	writer: BuildConnection,
 	fallbacks: BuildConnection[],
 	reviewers: Omit<BuildReviewer, "sameModelAs">[],
-	rest: Pick<BuildLineup, "models" | "gone">,
+	rest: Pick<BuildLineup, "models" | "gone" | "writerIsDefault">,
 ): BuildLineup {
 	const judged = judge(writer, reviewers);
 	return {
@@ -100,6 +102,7 @@ export function buildLineup(input: {
 	const { connections, choice } = input;
 	const usable = (id: string | null | undefined) => connections.find((connection) => connection.id === id);
 	const fallbackDefault = usable(input.defaultId) ?? connections[0];
+	const writerIs = (writer: BuildConnection) => ({ models, gone, writerIsDefault: writer.id === input.defaultId });
 	if (!fallbackDefault) return null;
 	const models = new Set(connections.map(modelKey)).size;
 	const savedReviewers = choice.reviewers ?? [];
@@ -124,13 +127,13 @@ export function buildLineup(input: {
 			)
 			.slice(0, AUTO_REVIEWERS_MAX)
 			.map((connection, i) => ({ connection, letter: reviewerLetter(i) }));
-		return lineupOf("auto", writer, others, reviewers.length ? reviewers : own(writer), { models, gone });
+		return lineupOf("auto", writer, others, reviewers.length ? reviewers : own(writer), writerIs(writer));
 	};
 
 	if (connections.length === 1 || choice.mode === "auto") return auto();
 	if (choice.mode === "one") {
 		const writer = usable(choice.one) ?? fallbackDefault;
-		return lineupOf("one", writer, [], own(writer), { models, gone });
+		return lineupOf("one", writer, [], own(writer), writerIs(writer));
 	}
 	const reviewers = savedReviewers.flatMap((id, i) => {
 		const connection = usable(id);
@@ -142,7 +145,7 @@ export function buildLineup(input: {
 	const fallbacks = savedFallbacks.filter(
 		(connection, i) => connection !== writer && savedFallbacks.indexOf(connection) === i,
 	);
-	return lineupOf("manual", writer, fallbacks, reviewers, { models, gone });
+	return lineupOf("manual", writer, fallbacks, reviewers, writerIs(writer));
 }
 
 export type BuildRunReview = {
