@@ -57,6 +57,13 @@ it("shows server week, connection/action/model totals and refreshes without prov
 	expect(screen.queryByText("Removed connection · openai")).toBeNull();
 });
 
+it("labels a resume build's requests Resume builds", async () => {
+	api.read.mockResolvedValue({ ...report, requests: 4, groups: [{ ...row, action: "resume-build", requests: 4 }] });
+	mount();
+	fireEvent.click(await screen.findByRole("button", { name: /By connection/ }));
+	expect(await screen.findByText("Resume builds · fast · Removed connection · 4")).toBeVisible();
+});
+
 it("replaces stale totals with an honest failure and retries through the visible refresh control", async () => {
 	api.read.mockResolvedValueOnce(report).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(report);
 	mount();

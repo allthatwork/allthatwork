@@ -1,7 +1,9 @@
 import type { ProcedureRegistry } from "../runs/procedures";
+import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -10,7 +12,10 @@ import * as tables from "@reactive-resume/db/schema";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { truncateCascade } from "../../test-database";
+import { encryptCredential } from "../ai/credentials";
+import { readWeeklyAiUsage } from "../ai/usage";
 import { defineProcedure, StepFailed } from "../runs/procedure";
+import { callWriter } from "./model";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -31,7 +36,15 @@ vi.mock("../runs/limits", () => ({
 vi.mock("@reactive-resume/env/server", async (original) => {
 	const actual = await original<typeof import("@reactive-resume/env/server")>();
 	return {
-		env: { ...actual.env, AI_PROVIDER: undefined, AI_MODEL: undefined, AI_API_KEY: undefined, AI_BASE_URL: undefined },
+		env: {
+			...actual.env,
+			AI_PROVIDER: undefined,
+			AI_MODEL: undefined,
+			AI_API_KEY: undefined,
+			AI_BASE_URL: undefined,
+			// The stand-in provider below listens on this machine.
+			FLAG_ALLOW_UNSAFE_AI_BASE_URL: true,
+		},
 	};
 });
 // No test reads the web: the posting link's page is whatever the test says.
@@ -452,6 +465,53 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		const third = await start();
 		await drive(third.id);
 		expect((await setupOf(third.id)).copyId).not.toBe(copyId);
+	});
+
+	it("records a writer's request as a resume build, which AI usage lists", async () => {
+		// A stand-in OpenAI-compatible provider on this machine: no test calls a real model.
+		const server = createServer((request, response) => {
+			request.resume();
+			request.on("end", () => {
+				response.writeHead(200, { "content-type": "application/json" });
+				response.end(
+					JSON.stringify({
+						id: "stand-in",
+						object: "chat.completion",
+						created: 1,
+						model: "made-up-model-first",
+						choices: [{ index: 0, message: { role: "assistant", content: "A made-up draft." }, finish_reason: "stop" }],
+						usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 },
+					}),
+				);
+			});
+		});
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+		try {
+			const { port } = server.address() as AddressInfo;
+			await getDb()
+				.update(tables.aiProvider)
+				.set({
+					provider: "openai-compatible",
+					baseUrl: `http://127.0.0.1:${port}/v1`,
+					...encryptCredential("made-up-key"),
+				})
+				.where(eq(tables.aiProvider.id, "first"));
+			const connection = { id: "first", label: "Made-up first", model: "made-up-model-first" };
+			const reply = await callWriter({
+				userId: "alice",
+				system: "Write.",
+				content: [{ type: "text", text: "The posting." }],
+				signal: new AbortController().signal,
+				lineup: { writer: connection, fallbacks: [] },
+			});
+			expect(reply).toMatchObject({ text: "A made-up draft.", writtenBy: { connection, fellBackFrom: [] } });
+			const week = await readWeeklyAiUsage("alice", new Date(), true);
+			expect(week.groups).toEqual([
+				expect.objectContaining({ action: "resume-build", providerId: "first", requests: 1 }),
+			]);
+		} finally {
+			server.close();
+		}
 	});
 
 	describe("base resume", () => {
