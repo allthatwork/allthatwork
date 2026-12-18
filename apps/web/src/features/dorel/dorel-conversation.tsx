@@ -296,8 +296,9 @@ export function DorelConversation({
 	);
 
 	const kind = summary?.scope === "application" ? t`Application` : t`Chat`;
+	const started = summary ? startedAt(summary.createdAt) : "";
 	const line = summary
-		? t`${kind} · you started it ${startedAt(summary.createdAt)}`
+		? t`${kind} · you started it ${started}`
 		: t`Ask anything. It gets its title from your first message.`;
 	const title = summary ? titleFor(summary) : t`New chat`;
 

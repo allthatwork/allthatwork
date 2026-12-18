@@ -375,7 +375,6 @@ msgstr ""
 #. placeholder {0}: current.knowledge.facts
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -529,7 +528,7 @@ msgstr "{0, plural, one {# bewaarde item} other {# bewaarde items}}"
 #. placeholder {0}: offerIds.length
 #. placeholder {0}: used.offers.length
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {# saved offer} other {# saved offers}}"
 msgstr "{0, plural, one {# gestoorde aanbod} other {# gestoorde aanbiedinge}}"
 
@@ -568,7 +567,6 @@ msgstr "{0, plural, one {# afdeling} other {# afdelings}} · {1, plural, one {# 
 #. placeholder {0}: current.knowledge.stories
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/overview.tsx
@@ -649,6 +647,11 @@ msgstr "{0, plural, one {Gestaaf deur # feit in jou Kennis} other {Gestaaf deur 
 msgid "{0, plural, one {Backed by # fact} other {Backed by # facts}}"
 msgstr "{0, plural, one {Gestaaf deur # feit} other {Gestaaf deur # feite}}"
 
+#. placeholder {0}: thread.messageCount ?? 0
+#: src/features/dorel/conversation-list.tsx
+msgid "{0, plural, one {Chat · # message} other {Chat · # messages}}"
+msgstr ""
+
 #. placeholder {0}: issues.count
 #: src/features/resume/share/download-menu.tsx
 msgid "{0, plural, one {Check has # thing to review. You can still download.} other {Check has # things to review. You can still download.}}"
@@ -705,7 +708,7 @@ msgid "{0, plural, one {Keep one, archive # copy} other {Keep one, archive # cop
 msgstr ""
 
 #. placeholder {0}: knowledge.kept
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {Knowledge · # fact} other {Knowledge · # facts}}"
 msgstr "{0, plural, one {Kennis · # feit} other {Kennis · # feite}}"
 
@@ -1146,6 +1149,7 @@ msgstr "{0} van {1} kontroles"
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{0} van {1} wysigings aanvaar"
 
@@ -1428,10 +1432,6 @@ msgstr ""
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
-msgstr ""
-
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
 msgstr ""
@@ -1448,14 +1448,15 @@ msgstr ""
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1732,11 +1733,6 @@ msgstr "{count} · almal uit jou CV {resumeName}"
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "{date} · about {about}"
-msgstr "{date} · oor {about}"
-
 #: src/routes/dashboard/applications/index.tsx
 msgid "{days, plural, one {{company}: no reply for # day. A short follow-up is usually fine now.} other {{company}: no reply for # days. A short follow-up is usually fine now.}}"
 msgstr "{days, plural, one {{company}: geen antwoord vir # dag nie. ’n Kort opvolg is gewoonlik nou goed.} other {{company}: geen antwoord vir # dae nie. ’n Kort opvolg is gewoonlik nou goed.}}"
@@ -1852,10 +1848,6 @@ msgstr "{factCount, plural, one {# feit} other {# feite}}"
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, one {# Kennis-feit} other {# Kennis-feite}}"
 
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {# feit} other {# feite}}"
@@ -1937,6 +1929,10 @@ msgstr "{item} is neergesit waar dit begin het. Niks is geskuif nie."
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# aansoek het intussen verander, so dit behou sy nuwer fase} other {# aansoeke het intussen verander, so hulle behou hul nuwer fase}}"
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · you started it {started}"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2687,10 +2683,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "’n Verbinding vra apart vir spraak en kan tokens op jou rekening gebruik. Jou blaaier se spraak is gratis, maar die maker daarvan kan die klank verwerk. Die bediener bewaar transkripsies, nooit opnames nie."
-
-#: src/features/career/coach.tsx
-msgid "A conversation about one job also opens from its application."
-msgstr "’n Gesprek oor een werk maak ook vanaf sy aansoek oop."
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
@@ -4086,6 +4078,10 @@ msgstr "Antwoorde"
 msgid "Answers copied"
 msgstr "Antwoorde gekopieer"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "Antwoorde saam met die aansoek gestuur"
@@ -4175,6 +4171,8 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Application"
 msgstr "Aansoek"
@@ -4266,14 +4264,13 @@ msgid "applications"
 msgstr ""
 
 #: src/features/applications/components/applications-split.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/shell.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
@@ -4440,6 +4437,8 @@ msgstr "Arabies"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
@@ -4480,6 +4479,10 @@ msgstr "{archived} van {0} is geargiveer."
 msgid "Archived {archivedCount}"
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Archived conversations, and the Coach and Assistant conversations from before {ASSISTANT_NAME}, are kept to read."
+msgstr ""
+
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
 msgstr "Geargiveerde dokumente is versteek en word nie gedeel nie. Hulle bly hier totdat jy hulle uit die argief haal."
@@ -4498,6 +4501,10 @@ msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Archived: “{quote}”"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Archived. Unarchive it to continue."
 msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
@@ -4564,17 +4571,16 @@ msgstr "Vra {company}"
 msgid "Ask about this application…"
 msgstr "Vra oor hierdie aansoek…"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "Ask about your next career step…"
-msgstr "Vra oor jou volgende loopbaanstap…"
-
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "Vra oor jou soektog, of bring ’n prestasie wat jy beter wil verduidelik. Antwoorde gebruik wat hieronder aangeskakel is, en elkeen wys wat daarmee gestuur is."
 
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Ask anything. It gets its title from your first message."
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -4585,7 +4591,6 @@ msgstr "Vra albei"
 msgid "Ask each time"
 msgstr "Vra elke keer"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
@@ -4743,7 +4748,6 @@ msgstr "Gemagtig om in {name} te werk"
 msgid "Automatic"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Automatically"
@@ -4796,6 +4800,10 @@ msgstr "Terug"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to {0}"
 msgstr "Terug na {0}"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Back to {ASSISTANT_NAME}'s conversations"
+msgstr ""
 
 #. Action returning a signed-in user to the page where they manage linked providers
 #: src/features/auth/pages/error.tsx
@@ -5467,10 +5475,6 @@ msgstr "Loopbaan"
 msgid "Career chat"
 msgstr "Loopbaangesprek"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Career coach"
-msgstr "Loopbaanafrigter"
-
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Career conversations with {ASSISTANT_NAME}"
 msgstr ""
@@ -5493,7 +5497,6 @@ msgstr "Katalaans"
 msgid "Certifications"
 msgstr "Sertifiserings"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -5622,6 +5625,8 @@ msgid "Charts appear here once you've sent 3 applications."
 msgstr "Grafieke verskyn hier sodra jy 3 aansoeke gestuur het."
 
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/command-palette/pages/resumes.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "Gesels"
 
@@ -6157,7 +6162,6 @@ msgstr "maak toe"
 #: src/features/applications/components/views/manage-views-sheet.tsx
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/assistant/translate-resume.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/offer-entry.tsx
@@ -6757,7 +6761,11 @@ msgstr "Bydrae onduidelik"
 msgid "Conversation"
 msgstr "Gesprek"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
+msgid "Conversation archived"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation copied"
 msgstr "Gesprek gekopieer"
 
@@ -6769,15 +6777,20 @@ msgstr "Gesprek uitgevee"
 msgid "Conversation kept in view"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation name"
 msgstr "Gespreksnaam"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Conversation with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "Gesprekke"
@@ -6852,7 +6865,7 @@ msgstr "Kopieer antwoorde"
 msgid "Copy codes"
 msgstr "Kopieer kodes"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "Kopieer gesprek"
 
@@ -7004,6 +7017,10 @@ msgstr "Kon nie die dokument argiveer nie. Probeer weer."
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
 msgstr "Kon nie die gekose dokumente argiveer nie. Probeer weer."
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't archive this conversation. Try again."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -7516,7 +7533,7 @@ msgstr "Kon nie die dokument hernoem nie. Probeer weer."
 msgid "Couldn't rename the passkey. Try again."
 msgstr "Kon nie die pasleutel hernoem nie. Probeer weer."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
 msgid "Couldn't rename this conversation. Try again."
 msgstr "Kon nie hierdie gesprek hernoem nie. Probeer weer."
 
@@ -7803,7 +7820,6 @@ msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "Kon nie begin opneem nie. Kies 'n klanklêer, of tik jou antwoord."
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't start the conversation. Try again."
 msgstr "Kon nie die gesprek begin nie. Probeer weer."
@@ -7817,8 +7833,8 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "Kon geen poste voorstel nie. Probeer weer of voer poste handmatig in."
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "Kon nie verbindings wissel nie. Probeer weer."
 
@@ -7864,6 +7880,10 @@ msgstr "Kon nie die gekose dokumente uit die argief haal nie. Probeer weer."
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
 msgstr "Kon hulle nie uit die argief haal nie. Probeer weer."
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't unarchive this conversation. Try again."
+msgstr ""
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -8475,10 +8495,11 @@ msgid "Degree"
 msgstr "Graad"
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Delete"
 msgstr "Vee uit"
@@ -8930,7 +8951,7 @@ msgstr "Begin dit met wat jy gedoen het?"
 msgid "Does it use AI?"
 msgstr "Gebruik dit AI?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Does this offer meet what I want?"
 msgstr "Voldoen hierdie aanbod aan wat ek wil hê?"
 
@@ -9289,6 +9310,10 @@ msgstr "Elke vereiste, met die bewyse daarvoor"
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Each reviewer adds one request per review round, so a long list costs more."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Earlier conversations"
 msgstr ""
 
 #. placeholder {0}: stamp(row.lastSeenAt, now)
@@ -9890,6 +9915,10 @@ msgstr "Elke 3 dae"
 msgid "Every 30 days"
 msgstr ""
 
+#: src/features/career/career-page.tsx
+msgid "Every conversation, and a new chat"
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Every day"
 msgstr "Elke dag"
@@ -10153,10 +10182,6 @@ msgstr ""
 msgid "Facts"
 msgstr "Feite"
 
-#: src/features/career/coach.tsx
-msgid "Facts from my messages"
-msgstr "Feite uit my boodskappe"
-
 #: src/features/career/knowledge/budget.tsx
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Facts in each action"
@@ -10170,9 +10195,8 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "Feite, stories en voorkeure wat in Kennis aangeskakel is"
 
@@ -11295,11 +11319,11 @@ msgid "Help me prepare for a first call"
 msgstr "Help my om vir ’n eerste oproep voor te berei"
 
 #. placeholder {0}: starter.company
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me prepare for my {0} interview."
 msgstr "Help my om vir my {0}-onderhoud voor te berei."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
 msgstr "Help my om 'n prestasie in 'n storie met Situasie, Taak, Aksie, Resultaat en Refleksie om te skep."
 
@@ -11307,7 +11331,7 @@ msgstr "Help my om 'n prestasie in 'n storie met Situasie, Taak, Aksie, Resultaa
 msgid "Help me turn an accomplishment into a story"
 msgstr "Help my om ’n prestasie in ’n storie te omskep"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me weigh the offer I have against what I want."
 msgstr "Help my om die aanbod wat ek het, teen wat ek wil hê, op te weeg."
 
@@ -11945,6 +11969,10 @@ msgstr "In ander voorwaardes, nie vergelyk nie"
 #: src/features/career/offers.tsx
 msgid "In progress"
 msgstr "Aan die gang"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "In the editor · {edits}"
+msgstr ""
 
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "in the last"
@@ -12703,7 +12731,6 @@ msgstr "Vriendelike groete,"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -12728,7 +12755,7 @@ msgstr "Kennis het verander op {0}. Boodskappe hierbo word nie meer na die KI ge
 msgid "Knowledge choices for applications"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge couldn't load. Try again or switch Knowledge off before sending."
 msgstr "Kennis kon nie laai nie. Probeer weer of skakel Kennis af voordat jy stuur."
 
@@ -12744,8 +12771,8 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
 
@@ -13522,7 +13549,7 @@ msgstr "Laai tans dokumente…"
 msgid "Loading interviews…"
 msgstr "Laai onderhoude…"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Loading Knowledge before you send…"
 msgstr "Laai Kennis voordat jy stuur…"
 
@@ -14074,6 +14101,7 @@ msgstr "In die inskrywing bo ingesmelt"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Message {ASSISTANT_NAME}"
 msgstr ""
 
@@ -14217,7 +14245,8 @@ msgstr "Meer vir {0}"
 msgid "More for {name}"
 msgstr "Meer vir {name}"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "More for {title}"
 msgstr "Meer vir {title}"
 
@@ -14664,7 +14693,6 @@ msgstr "Nepalees"
 msgid "Network"
 msgstr "Netwerk"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -14684,7 +14712,6 @@ msgstr ""
 msgid "never used"
 msgstr "nooit gebruik nie"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/documents/document-card.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -14711,6 +14738,11 @@ msgstr "Nuwe aansoek"
 msgid "New backup codes"
 msgstr "Nuwe rugsteunkodes"
 
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
+msgid "New chat"
+msgstr ""
+
 #: src/features/settings/account/backup-codes.tsx
 msgid "New codes"
 msgstr "Nuwe kodes"
@@ -14721,7 +14753,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "Nuwe gesprek"
@@ -15057,6 +15088,14 @@ msgstr "Geen konvensionele afdelingsopskrifte is gevind nie."
 msgid "No conversations about this document yet."
 msgstr "Nog geen gesprekke oor hierdie dokument nie."
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What you ask appears here."
+msgstr ""
+
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "Geen lande gevind nie."
@@ -15103,7 +15142,12 @@ msgstr "Geen dokumente of antwoorde is gekoppel nie. Dit teken die aansoek as ge
 msgid "No duplicates found."
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No earlier conversations."
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "geen wysigings nie"
 
@@ -15506,10 +15550,6 @@ msgstr ""
 msgid "None selected"
 msgstr "Geen gekies nie"
 
-#: src/features/career/career-page.tsx
-msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
-msgstr ""
-
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
 msgstr ""
@@ -15861,8 +15901,8 @@ msgstr "Daar word nie aansoek gedoen of iets geskep voordat jy kies nie."
 msgid "Nothing is created until you have checked what was read."
 msgstr "Niks word geskep totdat jy nagegaan het wat gelees is nie."
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "Niks word gestuur totdat jy ’n verbinding vir hierdie gesprek kies nie."
 
@@ -15982,7 +16022,6 @@ msgid "Notifications"
 msgstr "Kennisgewings"
 
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/homepage/prepare.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Now"
@@ -16157,6 +16196,10 @@ msgstr ""
 msgid "On · a code from your authenticator app at sign-in"
 msgstr "Aan · ’n kode van jou verifikasietoep by aanmelding"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "on {day} at {at}"
+msgstr ""
+
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "On a row"
 msgstr "Op ’n ry"
@@ -16241,6 +16284,10 @@ msgstr "Een reël"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "One line per skill"
 msgstr "Een reël per vaardigheid"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "One model"
@@ -17634,7 +17681,6 @@ msgstr "Verkies 'n enkele kolom, of hou die sykolom tot kort, selfstandige lyste
 msgid "Preference"
 msgstr "Voorkeur"
 
-#: src/features/career/coach.tsx
 #: src/features/career/role-suggestions.tsx
 msgid "preferences"
 msgstr "voorkeure"
@@ -18519,10 +18565,6 @@ msgstr "Uit geheue"
 msgid "Recent"
 msgstr "Onlangs"
 
-#: src/features/career/career-page.tsx
-msgid "Recent conversations"
-msgstr "Onlangse gesprekke"
-
 #: src/features/career/today.tsx
 msgid "Recent documents"
 msgstr ""
@@ -18792,10 +18834,6 @@ msgstr "Net vir {name} onthou: “{text}”"
 msgid "Remembered: “{text}”"
 msgstr "Onthou: “{text}”"
 
-#: src/features/career/coach.tsx
-msgid "Remembering"
-msgstr "Onthou"
-
 #: src/features/career/schedule-sheet.tsx
 msgid "Remind me"
 msgstr "Herinner my"
@@ -19015,8 +19053,9 @@ msgid "Removing copies"
 msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/editor/write/section-view.tsx
 #: src/features/resume/share/history-tab.tsx
 #: src/features/settings/account/security.tsx
@@ -19039,10 +19078,6 @@ msgstr "Hernoem letter"
 #: src/features/resume/share/history-tab.tsx
 msgid "Rename or delete {title}"
 msgstr "Hernoem of vee {title} uit"
-
-#: src/features/career/coach.tsx
-msgid "Rename or delete this conversation"
-msgstr "Hernoem of vee hierdie gesprek uit"
 
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Rename section"
@@ -20561,6 +20596,7 @@ msgstr "Geskeduleerde werk is nie op hierdie bediener beskikbaar nie."
 #: src/features/career/career-page.tsx
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/career/schedules.tsx
 msgid "Schedules"
@@ -20645,6 +20681,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Search conversations"
 msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
@@ -21047,10 +21087,6 @@ msgstr "Stuur ’n opvolg"
 #: src/features/career/today.tsx
 msgid "Send a follow-up to {company}"
 msgstr "Stuur ’n opvolg aan {company}"
-
-#: src/features/career/career-page.tsx
-msgid "Send a message first, then attach files."
-msgstr "Stuur eers ’n boodskap, heg dan lêers aan."
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Send a new link"
@@ -22044,7 +22080,7 @@ msgstr "Bron: {0} · omvang: {1} · hersiening {2}"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Sources"
 msgstr "Bronne"
 
@@ -22602,8 +22638,7 @@ msgstr ""
 msgid "Suggests cuts, never deletes on its own"
 msgstr "Stel snitte voor, vee nooit op sy eie uit nie"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Summaries of your open applications"
 msgstr "Opsommings van jou oop aansoeke"
 
@@ -22813,6 +22848,10 @@ msgstr "Tuisopdrag"
 
 #: src/features/career/offers.tsx
 msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "Talk to {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -23475,7 +23514,7 @@ msgstr "Die aanbod gee geen basiese salaris nie."
 msgid "The offer names equity without a value."
 msgstr "Die aanbod noem aandele sonder ’n waarde."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "The offers you chose to compare, with their terms"
 msgstr "Die aanbiedinge wat jy gekies het om te vergelyk, met hul voorwaardes"
 
@@ -23915,7 +23954,7 @@ msgstr "Hierdie gesprek kon nie oopgemaak word nie."
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "Hierdie gesprek kon nie oopgemaak word nie. Verfris die bladsy om weer te probeer."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "This conversation's AI connection is unavailable. Its history stays here. Fix the saved connection or choose a model before sending again."
 msgstr "Hierdie gesprek se KI-verbinding is nie beskikbaar nie. Sy geskiedenis bly hier. Herstel die bewaarde verbinding of kies ’n model voordat jy weer stuur."
 
@@ -24489,6 +24528,7 @@ msgstr "vandag"
 #: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/share/share-panel.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -24513,6 +24553,10 @@ msgstr "vandag {0}"
 msgid "Today {time}"
 msgstr "Vandag {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "today at {at}"
+msgstr ""
+
 #. placeholder {0}: time(item.createdAt)
 #: src/features/career/workspace/saved.tsx
 msgid "today, {0}"
@@ -24536,8 +24580,9 @@ msgid "today, {time}"
 msgstr "vandag, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "Vandag, Kennis, aanbiedinge en skedules werk daarsonder."
 
@@ -24970,6 +25015,8 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"
 msgstr "Haal uit die argief"
 
@@ -25009,6 +25056,7 @@ msgstr "Ingetoë"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/directory/watch.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/actions.ts
 #: src/features/homepage/write.tsx
 #: src/features/resume/builder/undo-toast.ts
 #: src/features/resume/editor/proposals/proposals.ts
@@ -26099,7 +26147,7 @@ msgid "What happened, in your own words. It's saved to Knowledge as written."
 msgstr ""
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What interview answers should I practice?"
 msgstr "Watter onderhoudantwoorde moet ek oefen?"
 
@@ -26140,7 +26188,7 @@ msgid "What it sends to {providerLabel}"
 msgstr "Wat dit na {providerLabel} stuur"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What kinds of roles fit what I've done so far?"
 msgstr "Watter soort poste pas by wat ek tot dusver gedoen het?"
 
@@ -26156,11 +26204,11 @@ msgstr "Wat vir jou saak maak"
 msgid "What should change?"
 msgstr "Wat moet verander?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding on this offer?"
 msgstr "Wat behoort ek te vra voordat ek oor hierdie aanbod besluit?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding?"
 msgstr "Wat behoort ek te vra voordat ek besluit?"
 
@@ -26310,17 +26358,13 @@ msgstr ""
 msgid "What's it for?"
 msgstr "Waarvoor is dit?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from these offers that I should get in writing?"
 msgstr "Wat ontbreek aan hierdie aanbiede wat ek in skrif behoort te kry?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from this offer that I should get in writing?"
 msgstr "Wat ontbreek aan hierdie aanbod wat ek in skrif behoort te kry?"
-
-#: src/features/career/career-page.tsx
-msgid "What's on your mind about your search?"
-msgstr "Wat lê op jou hart oor jou soektog?"
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
@@ -26444,11 +26488,11 @@ msgstr "Watter nuwe rolle pas by my prioriteite?"
 msgid "Which of my offers fits what I want?"
 msgstr "Watter van my aanbiedinge pas by wat ek wil hê?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "Watter aanbod pas beter by my vereistes?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which opportunities best match my priorities?"
 msgstr "Watter geleenthede pas die beste by my prioriteite?"
 
@@ -26847,6 +26891,7 @@ msgid "Yes. Import a PDF, a LinkedIn data export, a JSON Resume file or a Reacti
 msgstr "Ja. Voer 'n PDF, 'n LinkedIn data-uitvoer, 'n JSON Resume-lêer of 'n Reactive Resume-uitvoer in, en gaan voort waar dit opgehou het. Met 'n KI-verskaffer opgestel, werk Word-dokumente ook."
 
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Yesterday"
 msgstr "Gister"
 
@@ -26854,8 +26899,12 @@ msgstr "Gister"
 msgid "Yesterday {time}"
 msgstr "Gister {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "yesterday at {at}"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "You"
 msgstr "Jy"
 
@@ -27007,9 +27056,8 @@ msgstr "Jou aksent, leesalleen"
 msgid "Your account was deleted."
 msgstr "Jou rekening is uitgevee."
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "Jou KI"
 

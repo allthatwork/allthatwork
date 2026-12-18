@@ -1,0 +1,102 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { groupByDay, openingConversation, readLastConversation, writeLastConversation } from "./conversations";
+
+type Row = { id: string; lastMessageAt: Date; archivedAt: Date | null; scope: "career" | "application" | "document" };
+const row = (id: string, at: string, extra: Partial<Row> = {}): Row => ({
+	id,
+	lastMessageAt: new Date(at),
+	archivedAt: null,
+	scope: "career",
+	...extra,
+});
+
+// The account's day, here Los Angeles, whatever this machine's zone is.
+const dayIn = (timeZone: string) => (date: Date) =>
+	new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+
+describe("groupByDay", () => {
+	it("puts rows under one heading per day in the account's time zone, newest day and newest row first", () => {
+		const rows = [
+			row("monday-noon", "2026-12-14T20:00:00Z"),
+			// 03:30 UTC on the 18th is still the evening of the 17th in Los Angeles.
+			row("wednesday-night", "2026-12-18T03:30:00Z"),
+			row("thursday-morning", "2026-12-18T17:00:00Z"),
+			row("wednesday-morning", "2026-12-17T16:00:00Z"),
+		];
+		const days = groupByDay(rows, dayIn("America/Los_Angeles"));
+		expect(days.map((day) => [day.day, day.threads.map((thread) => thread.id)])).toEqual([
+			["12/18/2026", ["thursday-morning"]],
+			["12/17/2026", ["wednesday-night", "wednesday-morning"]],
+			["12/14/2026", ["monday-noon"]],
+		]);
+		// In UTC the late one belongs to the 18th.
+		expect(groupByDay(rows, dayIn("UTC"))[0]?.threads.map((thread) => thread.id)).toEqual([
+			"thursday-morning",
+			"wednesday-night",
+		]);
+	});
+
+	it("gives no headings for no rows", () => {
+		expect(groupByDay([], dayIn("UTC"))).toEqual([]);
+	});
+});
+
+describe("the conversation the page opens on", () => {
+	const threads = [
+		row("newest", "2026-12-18T10:00:00Z"),
+		row("older", "2026-12-16T10:00:00Z"),
+		row("archived", "2026-12-17T10:00:00Z", { archivedAt: new Date("2026-12-17T11:00:00Z") }),
+		row("resume", "2026-12-18T12:00:00Z", { scope: "document" }),
+		row("job", "2026-12-15T10:00:00Z", { scope: "application" }),
+	];
+
+	it("is the one you were last in while it is live", () => {
+		expect(openingConversation(threads, "older")).toBe("older");
+		expect(openingConversation(threads, "job")).toBe("job");
+	});
+
+	it("is the newest live one that opens on the page when the last one was archived or deleted", () => {
+		expect(openingConversation(threads, "archived")).toBe("newest");
+		// Deleted: gone from the list.
+		expect(openingConversation(threads, "deleted-since")).toBe("newest");
+		expect(openingConversation(threads, null)).toBe("newest");
+	});
+
+	it("never opens a resume or letter conversation here: those open in their editor", () => {
+		expect(openingConversation(threads, "resume")).toBe("newest");
+		expect(openingConversation([threads[3] as Row], null)).toBeNull();
+	});
+
+	it("is a new chat when there is no live conversation", () => {
+		expect(openingConversation([], null)).toBeNull();
+		expect(openingConversation([threads[2] as Row], "archived")).toBeNull();
+	});
+});
+
+describe("the last conversation, kept per account", () => {
+	afterEach(() => {
+		localStorage.clear();
+		vi.restoreAllMocks();
+	});
+
+	it("is kept under dorel-last:<account> and read back for that account only", () => {
+		writeLastConversation("account-1", "thread-a");
+		writeLastConversation("account-2", "thread-b");
+		expect(localStorage.getItem("dorel-last:account-1")).toBe("thread-a");
+		expect(readLastConversation("account-1")).toBe("thread-a");
+		expect(readLastConversation("account-2")).toBe("thread-b");
+		expect(readLastConversation("account-3")).toBeNull();
+	});
+
+	it("falls back to nothing when storage is blocked", () => {
+		vi.spyOn(localStorage, "getItem").mockImplementation(() => {
+			throw new DOMException("blocked", "SecurityError");
+		});
+		vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+			throw new DOMException("blocked", "SecurityError");
+		});
+		expect(() => writeLastConversation("account-1", "thread-a")).not.toThrow();
+		expect(readLastConversation("account-1")).toBeNull();
+	});
+});

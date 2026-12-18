@@ -375,7 +375,6 @@ msgstr ""
 #. placeholder {0}: current.knowledge.facts
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -529,7 +528,7 @@ msgstr "{0, plural, one {# ಉಳಿಸಿದ ಐಟಂ} other {# ಉಳಿಸ�
 #. placeholder {0}: offerIds.length
 #. placeholder {0}: used.offers.length
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {# saved offer} other {# saved offers}}"
 msgstr "{0, plural, one {# ಉಳಿಸಿದ ಆಫರ್} other {# ಉಳಿಸಿದ ಆಫರ್‌ಗಳು}}"
 
@@ -568,7 +567,6 @@ msgstr "{0, plural, one {# ವಿಭಾಗ} other {# ವಿಭಾಗಗಳು}} 
 #. placeholder {0}: current.knowledge.stories
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/overview.tsx
@@ -649,6 +647,11 @@ msgstr "{0, plural, one {ನಿಮ್ಮ ಜ್ಞಾನದಲ್ಲಿನ # ಸ
 msgid "{0, plural, one {Backed by # fact} other {Backed by # facts}}"
 msgstr "{0, plural, one {# ಸಂಗತಿಯ ಬೆಂಬಲವಿದೆ} other {# ಸಂಗತಿಗಳ ಬೆಂಬಲವಿದೆ}}"
 
+#. placeholder {0}: thread.messageCount ?? 0
+#: src/features/dorel/conversation-list.tsx
+msgid "{0, plural, one {Chat · # message} other {Chat · # messages}}"
+msgstr ""
+
 #. placeholder {0}: issues.count
 #: src/features/resume/share/download-menu.tsx
 msgid "{0, plural, one {Check has # thing to review. You can still download.} other {Check has # things to review. You can still download.}}"
@@ -705,7 +708,7 @@ msgid "{0, plural, one {Keep one, archive # copy} other {Keep one, archive # cop
 msgstr ""
 
 #. placeholder {0}: knowledge.kept
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {Knowledge · # fact} other {Knowledge · # facts}}"
 msgstr "{0, plural, one {ಜ್ಞಾನ · # ಸಂಗತಿ} other {ಜ್ಞಾನ · # ಸಂಗತಿಗಳು}}"
 
@@ -1146,6 +1149,7 @@ msgstr "{1} ರಲ್ಲಿ {0} ಪರಿಶೀಲನೆಗಳು"
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{1} ನ {0} ಸಂಪಾದನೆಗಳನ್ನು ಸ್ವೀಕರಿಸಲಾಗಿದೆ"
 
@@ -1428,10 +1432,6 @@ msgstr ""
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
-msgstr ""
-
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
 msgstr ""
@@ -1448,14 +1448,15 @@ msgstr ""
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1732,11 +1733,6 @@ msgstr "{count} · ಎಲ್ಲವೂ ನಿಮ್ಮ {resumeName} ರೆಸ್�
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "{date} · about {about}"
-msgstr "{date} · ಸುಮಾರು {about}"
-
 #: src/routes/dashboard/applications/index.tsx
 msgid "{days, plural, one {{company}: no reply for # day. A short follow-up is usually fine now.} other {{company}: no reply for # days. A short follow-up is usually fine now.}}"
 msgstr "{days, plural, one {{company}: # ದಿನದಿಂದ ಯಾವುದೇ ಪ್ರತ್ಯುತ್ತರವಿಲ್ಲ. ಈಗ ಸಣ್ಣ ಫಾಲೋ-ಅಪ್ ಸಾಮಾನ್ಯವಾಗಿ ಸರಿ.} other {{company}: # ದಿನಗಳಿಂದ ಯಾವುದೇ ಪ್ರತ್ಯುತ್ತರವಿಲ್ಲ. ಈಗ ಸಣ್ಣ ಫಾಲೋ-ಅಪ್ ಸಾಮಾನ್ಯವಾಗಿ ಸರಿ.}}"
@@ -1852,10 +1848,6 @@ msgstr "{factCount, plural, one {# ಸಂಗತಿ} other {# ಸಂಗತಿಗ�
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, one {# ಜ್ಞಾನ ಸಂಗತಿ} other {# ಜ್ಞಾನ ಸಂಗತಿಗಳು}}"
 
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {# ಸಂಗತಿ} other {# ಸಂಗತಿಗಳು}}"
@@ -1937,6 +1929,10 @@ msgstr "{item} ಅನ್ನು ಆರಂಭದ ಸ್ಥಳದಲ್ಲೇ ಇ�
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {ಈ ನಡುವೆ # ಅರ್ಜಿ ಬದಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಅದು ತನ್ನ ಹೊಸ ಹಂತವನ್ನೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ} other {ಈ ನಡುವೆ # ಅರ್ಜಿ ಬದಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಅವು ತಮ್ಮ ಹೊಸ ಹಂತವನ್ನೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತವೆ}}"
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · you started it {started}"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2687,10 +2683,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "ಸಂಪರ್ಕವು ಮಾತಿಗೆ ಪ್ರತ್ಯೇಕವಾಗಿ ಶುಲ್ಕ ವಿಧಿಸುತ್ತದೆ ಮತ್ತು ನಿಮ್ಮ ಖಾತೆಯ ಟೋಕನ್‌ಗಳನ್ನು ಬಳಸಬಹುದು. ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನ ಮಾತು ಉಚಿತ, ಆದರೆ ಅದರ ತಯಾರಕರು ಆಡಿಯೊವನ್ನು ಸಂಸ್ಕರಿಸಬಹುದು. ಸರ್ವರ್ ಪ್ರತಿಲೇಖನಗಳನ್ನು ಇರಿಸುತ್ತದೆ, ರೆಕಾರ್ಡಿಂಗ್‌ಗಳನ್ನು ಎಂದಿಗೂ ಅಲ್ಲ."
-
-#: src/features/career/coach.tsx
-msgid "A conversation about one job also opens from its application."
-msgstr "ಒಂದು ಉದ್ಯೋಗದ ಕುರಿತ ಸಂಭಾಷಣೆ ಅದರ ಅರ್ಜಿಯಿಂದಲೂ ತೆರೆಯುತ್ತದೆ."
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
@@ -4086,6 +4078,10 @@ msgstr "ಉತ್ತರಗಳು"
 msgid "Answers copied"
 msgstr "ಉತ್ತರಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "ಅರ್ಜಿಯೊಂದಿಗೆ ಕಳುಹಿಸಿದ ಉತ್ತರಗಳು"
@@ -4175,6 +4171,8 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Application"
 msgstr "ಅರ್ಜಿ"
@@ -4266,14 +4264,13 @@ msgid "applications"
 msgstr ""
 
 #: src/features/applications/components/applications-split.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/shell.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
@@ -4440,6 +4437,8 @@ msgstr "ಅರೇಬಿಕ್"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
@@ -4480,6 +4479,10 @@ msgstr "{0} ದಾಖಲೆಗಳಲ್ಲಿ {archived} ಆರ್ಕೈವ್�
 msgid "Archived {archivedCount}"
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Archived conversations, and the Coach and Assistant conversations from before {ASSISTANT_NAME}, are kept to read."
+msgstr ""
+
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
 msgstr "ಆರ್ಕೈವ್‌ನಲ್ಲಿರುವ ದಾಖಲೆಗಳು ಮರೆಮಾಡಲ್ಪಡುತ್ತವೆ ಮತ್ತು ಅವುಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಲಾಗುವುದಿಲ್ಲ. ನೀವು ಅವುಗಳನ್ನು ಆರ್ಕೈವ್‌ನಿಂದ ಹೊರತೆಗೆಯುವವರೆಗೆ ಅವು ಇಲ್ಲಿಯೇ ಇರುತ್ತವೆ."
@@ -4498,6 +4501,10 @@ msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Archived: “{quote}”"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Archived. Unarchive it to continue."
 msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
@@ -4564,17 +4571,16 @@ msgstr "{company} ಗೆ ಕೇಳಿ"
 msgid "Ask about this application…"
 msgstr "ಈ ಅರ್ಜಿಯ ಬಗ್ಗೆ ಕೇಳಿ…"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "Ask about your next career step…"
-msgstr "ನಿಮ್ಮ ಮುಂದಿನ ವೃತ್ತಿಜೀವನದ ಹೆಜ್ಜೆಯ ಬಗ್ಗೆ ಕೇಳಿ…"
-
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "ನಿಮ್ಮ ಹುಡುಕಾಟದ ಬಗ್ಗೆ ಕೇಳಿ, ಅಥವಾ ಚೆನ್ನಾಗಿ ವಿವರಿಸಬೇಕಾದ ಒಂದು ಸಾಧನೆಯನ್ನು ತನ್ನಿ. ಉತ್ತರಗಳು ಕೆಳಗೆ ಆನ್ ಮಾಡಿರುವವುಗಳನ್ನು ಬಳಸುತ್ತವೆ, ಮತ್ತು ಪ್ರತಿಯೊಂದೂ ಅದರೊಂದಿಗೆ ಏನು ಕಳುಹಿಸಲಾಯಿತು ಎಂಬುದನ್ನು ತೋರಿಸುತ್ತದೆ."
 
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Ask anything. It gets its title from your first message."
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -4585,7 +4591,6 @@ msgstr "ಎರಡನ್ನೂ ಕೇಳಿ"
 msgid "Ask each time"
 msgstr "ಪ್ರತಿ ಬಾರಿ ಕೇಳಿ"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
@@ -4743,7 +4748,6 @@ msgstr "{name} ನಲ್ಲಿ ಕೆಲಸ ಮಾಡಲು ಅಧಿಕೃತ"
 msgid "Automatic"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Automatically"
@@ -4796,6 +4800,10 @@ msgstr "ಹಿಂದೆ"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to {0}"
 msgstr "{0} ಗೆ ಹಿಂದಿರುಗಿ"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Back to {ASSISTANT_NAME}'s conversations"
+msgstr ""
 
 #. Action returning a signed-in user to the page where they manage linked providers
 #: src/features/auth/pages/error.tsx
@@ -5467,10 +5475,6 @@ msgstr "ವೃತ್ತಿಜೀವನ"
 msgid "Career chat"
 msgstr "ವೃತ್ತಿ ಚಾಟ್"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Career coach"
-msgstr "ಕೆರಿಯರ್ ಕೋಚ್"
-
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Career conversations with {ASSISTANT_NAME}"
 msgstr ""
@@ -5493,7 +5497,6 @@ msgstr "ಕ್ಯಾಟಲನ್"
 msgid "Certifications"
 msgstr "ಪ್ರಮಾಣಪತ್ರಗಳು"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -5622,6 +5625,8 @@ msgid "Charts appear here once you've sent 3 applications."
 msgstr "ನೀವು 3 ಅರ್ಜಿಗಳನ್ನು ಕಳುಹಿಸಿದ ನಂತರ ಚಾರ್ಟ್‌ಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ."
 
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/command-palette/pages/resumes.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "ಚಾಟ್"
 
@@ -6157,7 +6162,6 @@ msgstr "ಮುಚ್ಚಿ"
 #: src/features/applications/components/views/manage-views-sheet.tsx
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/assistant/translate-resume.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/offer-entry.tsx
@@ -6757,7 +6761,11 @@ msgstr "ಕೊಡುಗೆ ಅಸ್ಪಷ್ಟವಾಗಿದೆ"
 msgid "Conversation"
 msgstr "ಸಂಭಾಷಣೆ"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
+msgid "Conversation archived"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation copied"
 msgstr "ಸಂಭಾಷಣೆಯನ್ನು ನಕಲಿಸಲಾಗಿದೆ"
 
@@ -6769,15 +6777,20 @@ msgstr "ಸಂಭಾಷಣೆಯನ್ನು ಅಳಿಸಲಾಗಿದೆ"
 msgid "Conversation kept in view"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation name"
 msgstr "ಸಂಭಾಷಣೆಯ ಹೆಸರು"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Conversation with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "ಸಂಭಾಷಣೆಗಳು"
@@ -6852,7 +6865,7 @@ msgstr "ಉತ್ತರಗಳನ್ನು ನಕಲಿಸಿ"
 msgid "Copy codes"
 msgstr "ಕೋಡ್‌ಗಳನ್ನು ನಕಲಿಸಿ"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "ಸಂಭಾಷಣೆಯನ್ನು ನಕಲಿಸಿ"
 
@@ -7004,6 +7017,10 @@ msgstr "ದಾಖಲೆಯನ್ನು ಆರ್ಕೈವ್‌ಗೆ ಸರಿ�
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
 msgstr "ಆಯ್ದ ದಾಖಲೆಗಳನ್ನು ಆರ್ಕೈವ್‌ಗೆ ಸರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't archive this conversation. Try again."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -7516,7 +7533,7 @@ msgstr "ದಾಖಲೆಯ ಹೆಸರು ಬದಲಾಯಿಸಲು ಸಾಧ
 msgid "Couldn't rename the passkey. Try again."
 msgstr "ಪಾಸ್‌ಕೀ ಹೆಸರು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
 msgid "Couldn't rename this conversation. Try again."
 msgstr "ಈ ಸಂಭಾಷಣೆಯ ಹೆಸರು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
@@ -7803,7 +7820,6 @@ msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "ರೆಕಾರ್ಡಿಂಗ್ ಪ್ರಾರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಆಡಿಯೊ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ನಿಮ್ಮ ಉತ್ತರವನ್ನು ಟೈಪ್ ಮಾಡಿ."
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't start the conversation. Try again."
 msgstr "ಸಂಭಾಷಣೆಯನ್ನು ಪ್ರಾರಂಭಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
@@ -7817,8 +7833,8 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "ಹುದ್ದೆಗಳನ್ನು ಸೂಚಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಹುದ್ದೆಗಳನ್ನು ಹಸ್ತಚಾಲಿತವಾಗಿ ನಮೂದಿಸಿ."
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "ಸಂಪರ್ಕಗಳನ್ನು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
@@ -7864,6 +7880,10 @@ msgstr "ಆಯ್ದ ದಾಖಲೆಗಳನ್ನು ಆರ್ಕೈವ್‌�
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
 msgstr "ದಾಖಲೆಗಳನ್ನು ಆರ್ಕೈವ್‌ನಿಂದ ಹೊರತೆಗೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't unarchive this conversation. Try again."
+msgstr ""
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -8475,10 +8495,11 @@ msgid "Degree"
 msgstr "ಪದವಿ"
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Delete"
 msgstr "ಅಳಿಸಿ"
@@ -8930,7 +8951,7 @@ msgstr "ಇದು ನೀವು ಮಾಡಿದ್ದರಿಂದ ಪ್ರಾರ
 msgid "Does it use AI?"
 msgstr "ಇದು AI ಅನ್ನು ಬಳಸುತ್ತದೆಯೇ?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Does this offer meet what I want?"
 msgstr "ಈ ಆಫರ್ ನನಗೆ ಬೇಕಾದಂತೆ ಇದೆಯೇ?"
 
@@ -9289,6 +9310,10 @@ msgstr "ಪ್ರತಿ ಅವಶ್ಯಕತೆ, ಅದರ ಪುರಾವೆ�
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Each reviewer adds one request per review round, so a long list costs more."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Earlier conversations"
 msgstr ""
 
 #. placeholder {0}: stamp(row.lastSeenAt, now)
@@ -9890,6 +9915,10 @@ msgstr "ಪ್ರತಿ 3 ದಿನಗಳಿಗೊಮ್ಮೆ"
 msgid "Every 30 days"
 msgstr ""
 
+#: src/features/career/career-page.tsx
+msgid "Every conversation, and a new chat"
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Every day"
 msgstr "ಪ್ರತಿದಿನ"
@@ -10153,10 +10182,6 @@ msgstr ""
 msgid "Facts"
 msgstr "ಸಂಗತಿಗಳು"
 
-#: src/features/career/coach.tsx
-msgid "Facts from my messages"
-msgstr "ನನ್ನ ಸಂದೇಶಗಳಿಂದ ಸಂಗತಿಗಳು"
-
 #: src/features/career/knowledge/budget.tsx
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Facts in each action"
@@ -10170,9 +10195,8 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "ಜ್ಞಾನದಲ್ಲಿ ಆನ್ ಮಾಡಿರುವ ಸಂಗತಿಗಳು, ಕಥೆಗಳು ಮತ್ತು ಆದ್ಯತೆಗಳು"
 
@@ -11295,11 +11319,11 @@ msgid "Help me prepare for a first call"
 msgstr "ಮೊದಲ ಕರೆಗೆ ತಯಾರಾಗಲು ಸಹಾಯ ಮಾಡಿ"
 
 #. placeholder {0}: starter.company
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me prepare for my {0} interview."
 msgstr "ನನ್ನ {0} ಸಂದರ್ಶನಕ್ಕೆ ತಯಾರಾಗಲು ಸಹಾಯ ಮಾಡಿ."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
 msgstr "ಒಂದು ಸಾಧನೆಯನ್ನು ಸನ್ನಿವೇಶ, ಕಾರ್ಯ, ಕ್ರಮ, ಫಲಿತಾಂಶ ಮತ್ತು ಆತ್ಮಾವಲೋಕನದ ಕಥೆಯಾಗಿ ರೂಪಿಸಲು ನನಗೆ ಸಹಾಯ ಮಾಡಿ."
 
@@ -11307,7 +11331,7 @@ msgstr "ಒಂದು ಸಾಧನೆಯನ್ನು ಸನ್ನಿವೇಶ, �
 msgid "Help me turn an accomplishment into a story"
 msgstr "ಸಾಧನೆಯನ್ನು ಕಥೆಯಾಗಿ ಮಾಡಲು ನನಗೆ ಸಹಾಯ ಮಾಡಿ"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me weigh the offer I have against what I want."
 msgstr "ನನಗಿರುವ ಆಫರ್ ಅನ್ನು ನನಗೆ ಬೇಕಾದದ್ದರೊಂದಿಗೆ ತೂಗಿ ನೋಡಲು ಸಹಾಯ ಮಾಡಿ."
 
@@ -11945,6 +11969,10 @@ msgstr "ಇತರ ಷರತ್ತುಗಳಲ್ಲಿ, ಹೋಲಿಸಲಾಗ
 #: src/features/career/offers.tsx
 msgid "In progress"
 msgstr "ಪ್ರಗತಿಯಲ್ಲಿದೆ"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "In the editor · {edits}"
+msgstr ""
 
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "in the last"
@@ -12703,7 +12731,6 @@ msgstr "ಆತ್ಮೀಯ ವಂದನೆಗಳು,"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -12728,7 +12755,7 @@ msgstr "ಜ್ಞಾನ {0} ರಂದು ಬದಲಾಯಿತು. ಮೇಲಿ�
 msgid "Knowledge choices for applications"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge couldn't load. Try again or switch Knowledge off before sending."
 msgstr "ಜ್ಞಾನವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕಳುಹಿಸುವ ಮೊದಲು ಜ್ಞಾನವನ್ನು ಆಫ್ ಮಾಡಿ."
 
@@ -12744,8 +12771,8 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
 
@@ -13522,7 +13549,7 @@ msgstr "ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಲೋಡ್ ಮ�
 msgid "Loading interviews…"
 msgstr "ಸಂದರ್ಶನಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Loading Knowledge before you send…"
 msgstr "ನೀವು ಕಳುಹಿಸುವ ಮೊದಲು ಜ್ಞಾನವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…"
 
@@ -14074,6 +14101,7 @@ msgstr "ಮೇಲಿನ ಐಟಂನೊಂದಿಗೆ ವಿಲೀನಗೊಳ�
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Message {ASSISTANT_NAME}"
 msgstr ""
 
@@ -14217,7 +14245,8 @@ msgstr "{0} ಗಾಗಿ ಇನ್ನಷ್ಟು"
 msgid "More for {name}"
 msgstr "{name} ಗಾಗಿ ಇನ್ನಷ್ಟು"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "More for {title}"
 msgstr "{title} ಗಾಗಿ ಇನ್ನಷ್ಟು"
 
@@ -14664,7 +14693,6 @@ msgstr "ನೇಪಾಳಿ"
 msgid "Network"
 msgstr "ನೆಟ್ವರ್ಕ್"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -14684,7 +14712,6 @@ msgstr ""
 msgid "never used"
 msgstr "ಎಂದಿಗೂ ಬಳಸಿಲ್ಲ"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/documents/document-card.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -14711,6 +14738,11 @@ msgstr "ಹೊಸ ಅರ್ಜಿ"
 msgid "New backup codes"
 msgstr "ಹೊಸ ಬ್ಯಾಕಪ್ ಕೋಡ್‌ಗಳು"
 
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
+msgid "New chat"
+msgstr ""
+
 #: src/features/settings/account/backup-codes.tsx
 msgid "New codes"
 msgstr "ಹೊಸ ಕೋಡ್‌ಗಳು"
@@ -14721,7 +14753,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "ಹೊಸ ಸಂಭಾಷಣೆ"
@@ -15057,6 +15088,14 @@ msgstr "ಯಾವುದೇ ಸಾಂಪ್ರದಾಯಿಕ ವಿಭಾಗ ಶ
 msgid "No conversations about this document yet."
 msgstr "ಈ ಡಾಕ್ಯುಮೆಂಟ್ ಕುರಿತು ಇನ್ನೂ ಯಾವುದೇ ಸಂಭಾಷಣೆಗಳಿಲ್ಲ."
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What you ask appears here."
+msgstr ""
+
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "ಯಾವುದೇ ದೇಶಗಳು ಕಂಡುಬಂದಿಲ್ಲ."
@@ -15103,7 +15142,12 @@ msgstr "ಡಾಕ್ಯುಮೆಂಟ್ ಅಥವಾ ಉತ್ತರಗಳು 
 msgid "No duplicates found."
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No earlier conversations."
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "ಯಾವುದೇ ಸಂಪಾದನೆಗಳಿಲ್ಲ"
 
@@ -15506,10 +15550,6 @@ msgstr ""
 msgid "None selected"
 msgstr "ಏನನ್ನೂ ಆಯ್ಕೆಯಾಗಿಲ್ಲ"
 
-#: src/features/career/career-page.tsx
-msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
-msgstr ""
-
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
 msgstr ""
@@ -15861,8 +15901,8 @@ msgstr "ನೀವು ಆಯ್ಕೆ ಮಾಡುವವರೆಗೆ ಯಾವು
 msgid "Nothing is created until you have checked what was read."
 msgstr "ಓದಿದ್ದನ್ನು ನೀವು ಪರಿಶೀಲಿಸುವವರೆಗೆ ಏನೂ ರಚನೆಯಾಗುವುದಿಲ್ಲ."
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "ಈ ಸಂಭಾಷಣೆಗಾಗಿ ನೀವು ಒಂದು ಕನೆಕ್ಷನ್ ಆಯ್ಕೆ ಮಾಡುವವರೆಗೆ ಏನನ್ನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ."
 
@@ -15982,7 +16022,6 @@ msgid "Notifications"
 msgstr "ಅಧಿಸೂಚನೆಗಳು"
 
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/homepage/prepare.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Now"
@@ -16157,6 +16196,10 @@ msgstr ""
 msgid "On · a code from your authenticator app at sign-in"
 msgstr "ಆನ್ · ಸೈನ್ ಇನ್ ಸಮಯದಲ್ಲಿ ನಿಮ್ಮ ದೃಢೀಕರಣ ಆ್ಯಪ್‌ನ ಕೋಡ್"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "on {day} at {at}"
+msgstr ""
+
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "On a row"
 msgstr "ಒಂದು ಸಾಲಿನಲ್ಲಿ"
@@ -16241,6 +16284,10 @@ msgstr "ಒಂದು ಸಾಲು"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "One line per skill"
 msgstr "ಪ್ರತಿ ಕೌಶಲ್ಯಕ್ಕೆ ಒಂದು ಸಾಲು"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "One model"
@@ -17634,7 +17681,6 @@ msgstr "ಒಂದೇ ಕಾಲಮ್ ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ �
 msgid "Preference"
 msgstr "ಆದ್ಯತೆ"
 
-#: src/features/career/coach.tsx
 #: src/features/career/role-suggestions.tsx
 msgid "preferences"
 msgstr "ಆದ್ಯತೆಗಳು"
@@ -18519,10 +18565,6 @@ msgstr "ನೆನಪಿಸಿಕೊಂಡದ್ದು"
 msgid "Recent"
 msgstr "ಇತ್ತೀಚಿನವು"
 
-#: src/features/career/career-page.tsx
-msgid "Recent conversations"
-msgstr "ಇತ್ತೀಚಿನ ಸಂಭಾಷಣೆಗಳು"
-
 #: src/features/career/today.tsx
 msgid "Recent documents"
 msgstr ""
@@ -18792,10 +18834,6 @@ msgstr "{name} ಗೆ ಮಾತ್ರ ನೆನಪಿಟ್ಟುಕೊಳ್ಳ
 msgid "Remembered: “{text}”"
 msgstr "ನೆನಪಿಡಲಾಗಿದೆ: “{text}”"
 
-#: src/features/career/coach.tsx
-msgid "Remembering"
-msgstr "ನೆನಪಿಡಲಾಗುತ್ತಿದೆ"
-
 #: src/features/career/schedule-sheet.tsx
 msgid "Remind me"
 msgstr "ನನಗೆ ನೆನಪಿಸಿ"
@@ -19015,8 +19053,9 @@ msgid "Removing copies"
 msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/editor/write/section-view.tsx
 #: src/features/resume/share/history-tab.tsx
 #: src/features/settings/account/security.tsx
@@ -19039,10 +19078,6 @@ msgstr "ಪತ್ರವನ್ನು ಮರುಹೆಸರಿಸಿ"
 #: src/features/resume/share/history-tab.tsx
 msgid "Rename or delete {title}"
 msgstr "{title} ಮರುಹೆಸರಿಸಿ ಅಥವಾ ಅಳಿಸಿ"
-
-#: src/features/career/coach.tsx
-msgid "Rename or delete this conversation"
-msgstr "ಈ ಸಂಭಾಷಣೆಯನ್ನು ಮರುಹೆಸರಿಸಿ ಅಥವಾ ಅಳಿಸಿ"
 
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Rename section"
@@ -20561,6 +20596,7 @@ msgstr "ಈ ಸರ್ವರ್‌ನಲ್ಲಿ ನಿಗದಿತ ಕೆಲಸ
 #: src/features/career/career-page.tsx
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/career/schedules.tsx
 msgid "Schedules"
@@ -20645,6 +20681,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Search conversations"
 msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
@@ -21047,10 +21087,6 @@ msgstr "ಮರುಸಂಪರ್ಕ ಸಂದೇಶ ಕಳುಹಿಸಿ"
 #: src/features/career/today.tsx
 msgid "Send a follow-up to {company}"
 msgstr "{company} ಗೆ ಮರುಸಂಪರ್ಕ ಸಂದೇಶ ಕಳುಹಿಸಿ"
-
-#: src/features/career/career-page.tsx
-msgid "Send a message first, then attach files."
-msgstr "ಮೊದಲು ಸಂದೇಶ ಕಳುಹಿಸಿ, ನಂತರ ಫೈಲ್‌ಗಳನ್ನು ಲಗತ್ತಿಸಿ."
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Send a new link"
@@ -22044,7 +22080,7 @@ msgstr "ಆಕರ: {0} · ವ್ಯಾಪ್ತಿ: {1} · ಪರಿಷ್ಕರ
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Sources"
 msgstr "ಮೂಲಗಳು"
 
@@ -22602,8 +22638,7 @@ msgstr ""
 msgid "Suggests cuts, never deletes on its own"
 msgstr "ಕಡಿತವನ್ನು ಸೂಚಿಸುತ್ತದೆ, ಎಂದಿಗೂ ತನ್ನದೇ ಆದ ಮೇಲೆ ಅಳಿಸುವುದಿಲ್ಲ"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Summaries of your open applications"
 msgstr "ನಿಮ್ಮ ತೆರೆದಿರುವ ಅರ್ಜಿಗಳ ಸಾರಾಂಶಗಳು"
 
@@ -22813,6 +22848,10 @@ msgstr "ಮನೆಯಲ್ಲಿ ಮಾಡಿ ಸಲ್ಲಿಸುವ ಕೆಲ
 
 #: src/features/career/offers.tsx
 msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "Talk to {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -23475,7 +23514,7 @@ msgstr "ಆಫರ್ ಮೂಲ ಸಂಬಳ ನೀಡುವುದಿಲ್ಲ."
 msgid "The offer names equity without a value."
 msgstr "ಆಫರ್ ಮೌಲ್ಯವಿಲ್ಲದೆ ಈಕ್ವಿಟಿ ಹೆಸರಿಸುತ್ತದೆ."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "The offers you chose to compare, with their terms"
 msgstr "ನೀವು ಹೋಲಿಸಲು ಆಯ್ಕೆಮಾಡಿದ ಆಫರ್‌ಗಳು, ಅವುಗಳ ನಿಯಮಗಳೊಂದಿಗೆ"
 
@@ -23915,7 +23954,7 @@ msgstr "ಈ ಸಂವಾದವನ್ನು ತೆರೆಯಲಾಗಲಿಲ್�
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "ಈ ಸಂಭಾಷಣೆಯನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "This conversation's AI connection is unavailable. Its history stays here. Fix the saved connection or choose a model before sending again."
 msgstr "ಈ ಸಂಭಾಷಣೆಯ AI ಕನೆಕ್ಷನ್ ಲಭ್ಯವಿಲ್ಲ. ಅದರ ಇತಿಹಾಸ ಇಲ್ಲೇ ಇರುತ್ತದೆ. ಮತ್ತೆ ಕಳುಹಿಸುವ ಮೊದಲು ಉಳಿಸಿದ ಕನೆಕ್ಷನ್ ಅನ್ನು ಸರಿಪಡಿಸಿ ಅಥವಾ ಒಂದು ಮಾಡೆಲ್ ಆಯ್ಕೆ ಮಾಡಿ."
 
@@ -24489,6 +24528,7 @@ msgstr "ಇಂದು"
 #: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/share/share-panel.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -24513,6 +24553,10 @@ msgstr "ಇಂದು {0}"
 msgid "Today {time}"
 msgstr "ಇಂದು {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "today at {at}"
+msgstr ""
+
 #. placeholder {0}: time(item.createdAt)
 #: src/features/career/workspace/saved.tsx
 msgid "today, {0}"
@@ -24536,8 +24580,9 @@ msgid "today, {time}"
 msgstr "ಇಂದು, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "ಇಂದು, ಜ್ಞಾನ, ಆಫರ್‌ಗಳು ಮತ್ತು ವೇಳಾಪಟ್ಟಿಗಳು ಅದಿಲ್ಲದೆ ಕೆಲಸ ಮಾಡುತ್ತವೆ."
 
@@ -24970,6 +25015,8 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"
 msgstr "ಆರ್ಕೈವ್‌ನಿಂದ ಹೊರತೆಗೆಯಿರಿ"
 
@@ -25009,6 +25056,7 @@ msgstr "ಸಂಯಮಿತ"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/directory/watch.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/actions.ts
 #: src/features/homepage/write.tsx
 #: src/features/resume/builder/undo-toast.ts
 #: src/features/resume/editor/proposals/proposals.ts
@@ -26099,7 +26147,7 @@ msgid "What happened, in your own words. It's saved to Knowledge as written."
 msgstr ""
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What interview answers should I practice?"
 msgstr "ನಾನು ಯಾವ ಸಂದರ್ಶನ ಉತ್ತರಗಳನ್ನು ಅಭ್ಯಾಸ ಮಾಡಬೇಕು?"
 
@@ -26140,7 +26188,7 @@ msgid "What it sends to {providerLabel}"
 msgstr "ಇದು {providerLabel} ಗೆ ಏನನ್ನು ಕಳುಹಿಸುತ್ತದೆ"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What kinds of roles fit what I've done so far?"
 msgstr "ಈವರೆಗೆ ನಾನು ಮಾಡಿದ್ದಕ್ಕೆ ಯಾವ ಬಗೆಯ ಹುದ್ದೆಗಳು ಹೊಂದುತ್ತವೆ?"
 
@@ -26156,11 +26204,11 @@ msgstr "ನಿಮಗೆ ಮುಖ್ಯವಾದದ್ದು"
 msgid "What should change?"
 msgstr "ಏನು ಬದಲಾಗಬೇಕು?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding on this offer?"
 msgstr "ಈ ಆಫರ್ ಬಗ್ಗೆ ನಿರ್ಧರಿಸುವ ಮೊದಲು ನಾನೇನು ಕೇಳಬೇಕು?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding?"
 msgstr "ನಿರ್ಧರಿಸುವ ಮೊದಲು ನಾನೇನು ಕೇಳಬೇಕು?"
 
@@ -26310,17 +26358,13 @@ msgstr ""
 msgid "What's it for?"
 msgstr "ಇದು ಯಾವುದಕ್ಕಾಗಿ?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from these offers that I should get in writing?"
 msgstr "ಲಿಖಿತದಲ್ಲಿ ಪಡೆಯಬೇಕಾದಿದ್ದು ಈ ಆಫರ್‌ಗಳಲ್ಲಿ ಏನು ಕಾಣೆಯಾಗಿದೆ?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from this offer that I should get in writing?"
 msgstr "ಲಿಖಿತದಲ್ಲಿ ಪಡೆಯಬೇಕಾದಿದ್ದು ಈ ಆಫರ್‌ನಲ್ಲಿ ಏನು ಕಾಣೆಯಾಗಿದೆ?"
-
-#: src/features/career/career-page.tsx
-msgid "What's on your mind about your search?"
-msgstr "ನಿಮ್ಮ ಹುಡುಕಾಟದ ಕುರಿತು ನಿಮ್ಮ ಮನಸ್ಸಿನಲ್ಲಿ ಏನಿದೆ?"
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
@@ -26444,11 +26488,11 @@ msgstr "ಯಾವ ಹೊಸ ಹುದ್ದೆಗಳು ನನ್ನ ಆದ್�
 msgid "Which of my offers fits what I want?"
 msgstr "ನನ್ನ ಯಾವ ಆಫರ್ ನನಗೆ ಬೇಕಾದುದಕ್ಕೆ ಹೊಂದುತ್ತದೆ?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "ಯಾವ ಆಫರ್ ನನ್ನ ಅಗತ್ಯಗಳಿಗೆ ಚೆನ್ನಾಗಿ ಹೊಂದುತ್ತದೆ?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which opportunities best match my priorities?"
 msgstr "ಯಾವ ಅವಕಾಶಗಳು ನನ್ನ ಆದ್ಯತೆಗಳಿಗೆ ಹೆಚ್ಚು ಹೊಂದಿಕೆಯಾಗುತ್ತವೆ?"
 
@@ -26847,6 +26891,7 @@ msgid "Yes. Import a PDF, a LinkedIn data export, a JSON Resume file or a Reacti
 msgstr "ಹೌದು. PDF, LinkedIn ಡೇಟಾ ರಫ್ತು, JSON Resume ಫೈಲ್ ಅಥವಾ Reactive Resume ರಫ್ತು ಆಮದು ಮಾಡಿ, ನಂತರ ಅದನ್ನು ಎಲ್ಲಿ ನಿಲ್ಲಿಸಿದೆಯೋ ಅಲ್ಲಿಂದ ಎತ್ತಿಕೊಳ್ಳಿ. AI ಪೂರೈಕೆದಾರರನ್ನು ಹೊಂದಿಸುವುದರೊಂದಿಗೆ, Word ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಸಹ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತವೆ."
 
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Yesterday"
 msgstr "ನಿನ್ನೆ"
 
@@ -26854,8 +26899,12 @@ msgstr "ನಿನ್ನೆ"
 msgid "Yesterday {time}"
 msgstr "ನಿನ್ನೆ {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "yesterday at {at}"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "You"
 msgstr "ನೀವು"
 
@@ -27007,9 +27056,8 @@ msgstr "ನಿಮ್ಮ ಹೈಲೈಟ್, ಓದಲು ಮಾತ್ರ"
 msgid "Your account was deleted."
 msgstr "ನಿಮ್ಮ ಖಾತೆಯನ್ನು ಅಳಿಸಲಾಗಿದೆ."
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "ನಿಮ್ಮ AI"
 

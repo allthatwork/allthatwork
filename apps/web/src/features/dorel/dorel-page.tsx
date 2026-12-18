@@ -213,8 +213,10 @@ function DorelHeader() {
 	);
 }
 
+type FullHeightProps = { children: ReactNode };
+
 /** Fills the window under the page's own top edge, above the phone's tab bar, so the conversation scrolls inside. */
-function FullHeight({ children }: { children: ReactNode }) {
+function FullHeight({ children }: FullHeightProps) {
 	const ref = useRef<HTMLDivElement>(null);
 	const [height, setHeight] = useState<number | null>(null);
 	useLayoutEffect(() => {
