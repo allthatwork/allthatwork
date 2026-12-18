@@ -102,6 +102,7 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 				: ("ready" as const),
 		...(conversation ? { conversation } : {}),
 		turn,
-		connection: { label: provider.label, model: provider.model },
+		// A conversation without a connection (its connection was deleted) refuses the message, so nothing was sent.
+		connection: own && !own.aiProviderId ? null : { label: provider.label, model: provider.model },
 	};
 }

@@ -430,6 +430,13 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		const [row] = (await agent.threads.list({ userId })).filter((thread) => thread.workingResumeId === copy);
 		expect(row?.messageCount).toBe(4);
 
+		// A conversation whose connection was deleted keeps it that way (start returns it as stored): its message is
+		// refused, so the review reports no connection and no turn, and says it didn't finish.
+		await pool.query("UPDATE agent_threads SET ai_provider_id = NULL WHERE id = $1", [first.conversation?.thread.id]);
+		const orphaned = await reviewApplicationResume({ userId, id: applicationId });
+		expect(orphaned).toMatchObject({ resumeId: copy, generationStatus: "interrupted", connection: null, turn: [] });
+		expect(orphaned.conversation?.thread).toMatchObject({ id: first.conversation?.thread.id, aiProviderId: null });
+
 		// Tailoring a resume that isn't the job's own makes a new copy, whose conversation starts on the default connection.
 		const fresh = await reviewApplicationResume({ userId, id: applicationId, alwaysCopy: true });
 		expect(fresh.resumeId).not.toBe(copy);
