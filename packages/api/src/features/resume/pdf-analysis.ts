@@ -5,7 +5,11 @@ import { buildExtractedDocument, harvestPdfDocument } from "@reactive-resume/res
 const MAX_PDF_BYTES = 25_000_000;
 const READ_TIMEOUT_MS = 45_000;
 
-/** Opens a PDF with pdf.js under the caps every server reader shares: 25 MB, real PDF bytes and a 45 second limit. */
+/**
+ * Opens a PDF with pdf.js under the caps every server reader shares: 25 MB, real PDF bytes and a 45 second limit. Any
+ * bytes the type accepts read the same: pdf.js refuses a Node `Buffer` and takes over the buffer it's given, so it
+ * reads its own plain copy, whatever view the caller holds, and the caller's bytes stay as they were.
+ */
 async function readPdf<T>(
 	data: Uint8Array,
 	signal: AbortSignal | undefined,
@@ -15,7 +19,9 @@ async function readPdf<T>(
 		throw new ORPCError("BAD_REQUEST", { message: "Provide a PDF no larger than 25 MB." });
 	}
 	const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-	const task = getDocument({ data, fontExtraProperties: true, useSystemFonts: false });
+	const copy = new Uint8Array(data.byteLength);
+	copy.set(data);
+	const task = getDocument({ data: copy, fontExtraProperties: true, useSystemFonts: false });
 	const timeout = AbortSignal.timeout(READ_TIMEOUT_MS);
 	const aborted = signal ? AbortSignal.any([signal, timeout]) : timeout;
 	const cancel = () => {
@@ -53,8 +59,7 @@ export async function extractPdf(file: File, signal?: AbortSignal, operatorBudge
  * reader, caps and timeout as `extractPdf`, skipping the operator pass the ATS checks need.
  */
 export async function readRenderedPages(pdf: Uint8Array, signal?: AbortSignal) {
-	// pdf.js takes over the buffer it reads; the caller keeps its bytes.
-	const raw = await readPdf(pdf.slice(), signal, async (document, aborted) => {
+	const raw = await readPdf(pdf, signal, async (document, aborted) => {
 		const harvested = await harvestPdfDocument(document, {
 			file: { name: "resume.pdf", sizeBytes: pdf.byteLength, magicBytesOk: true },
 			signal: aborted,
