@@ -494,7 +494,8 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 							<span className="flex min-w-0 flex-1 flex-col gap-1 max-sm:order-2 max-sm:basis-full">
 								<Combobox
 									aria-label={t`Fallback ${position}`}
-									className={pickerClassName}
+									// In this column the picker keeps its height on phones, where the shared class makes it grow sideways.
+									className={cn(pickerClassName, "max-sm:w-full max-sm:flex-none")}
 									showClear={false}
 									options={free.map(option)}
 									value={null}
