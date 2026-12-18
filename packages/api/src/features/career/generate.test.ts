@@ -119,6 +119,16 @@ describe("application action sizes", () => {
 		mocks.save.mockReset().mockImplementation(async (item: unknown) => item);
 	});
 
+	it("sends the user's preferences without the models that build resumes", async () => {
+		mocks.context = {
+			...contextWith({}),
+			profile: { priorities: "Calm teams", buildModels: { mode: "one", one: "connection-1" } },
+		};
+		await generateCareer({ userId: "u1", applicationId: "a1", locale: "en-US", task: { task: "fit" } });
+		expect(lastPrompt()).toContain("Calm teams");
+		expect(lastPrompt()).not.toMatch(/buildModels|connection-1/);
+	});
+
 	it("cuts the targeting note at 6,000 characters by default, and sends a 40,000-character note whole at 50,000", async () => {
 		expect((await promptFor({})).application.targeting.notes).toHaveLength(6000);
 		expect((await promptFor({ actionTargetingNotesChars: 50_000 })).application.targeting.notes).toHaveLength(40_000);

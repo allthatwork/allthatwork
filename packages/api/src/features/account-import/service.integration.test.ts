@@ -736,4 +736,35 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		const companies = await getDb().select().from(tables.company).where(eq(tables.company.userId, trashedId));
 		expect(companies.map((company) => company.name)).toEqual(["Kept Co"]);
 	});
+
+	it("saves the models that build resumes, reads them back, and carries them through export and import", async () => {
+		const { careerService } = await import("../career/service");
+		const buildModels = {
+			mode: "manual" as const,
+			writer: "conn-writer",
+			fallbacks: ["conn-b", "conn-a"],
+			reviewers: ["conn-a", "conn-c", "conn-a"],
+		};
+		expect((await careerService.profile(otherId)).buildModels).toEqual({ mode: "auto" });
+		await careerService.saveProfile(otherId, { buildModels });
+		expect((await careerService.profile(otherId)).buildModels).toEqual(buildModels);
+		// Saving other preferences keeps the choice.
+		await careerService.saveProfile(otherId, { priorities: "Calm teams" });
+		expect((await careerService.profile(otherId)).buildModels).toEqual(buildModels);
+
+		const exported = JSON.parse(JSON.stringify(await careerService.exportData(otherId))) as {
+			profile: Record<string, unknown>;
+		};
+		expect(exported.profile).toMatchObject({ buildModels });
+		const settings = await service.run(userId, {
+			area: "settings",
+			ids: {},
+			preferences: null,
+			aiLimits: null,
+			resumeRules: null,
+			profile: exported.profile,
+		});
+		expect(settings.added).toMatchObject({ profile: 1 });
+		expect((await careerService.profile(userId)).buildModels).toEqual(buildModels);
+	});
 });

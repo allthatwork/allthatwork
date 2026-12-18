@@ -2,7 +2,12 @@ import type { DbOrTx } from "@reactive-resume/db/client";
 import type { GenerateTask, SavedItemData } from "@reactive-resume/schema/career";
 import { ORPCError } from "@orpc/client";
 import z from "zod";
-import { careerWorkspaceSchema, fitRequirementSchema, savedItemDataSchema } from "@reactive-resume/schema/career";
+import {
+	careerWorkspaceSchema,
+	fitRequirementSchema,
+	preferencesForAi,
+	savedItemDataSchema,
+} from "@reactive-resume/schema/career";
 import { promptFact, promptStory } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
 import { isHighSurrogate, largestFitting } from "@reactive-resume/utils/text";
@@ -301,7 +306,7 @@ export async function generateCareer(input: GenerateInput) {
 	const prompt = JSON.stringify({
 		locale: input.locale,
 		now: new Date().toISOString(),
-		preferences: context.profile,
+		preferences: preferencesForAi(context.profile),
 		application: application
 			? {
 					company: application.company,

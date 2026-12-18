@@ -66,6 +66,23 @@ export type CareerFactCorrection = z.infer<typeof careerFactCorrectionSchema>;
 export const memoryModeSchema = z.enum(["ask", "auto", "off"]);
 export type MemoryMode = z.infer<typeof memoryModeSchema>;
 
+const connectionIdSchema = z.string().min(1).max(200);
+/** A storage bound on each saved list, not a cap the screen offers: Settings stops offering "Add" at it. */
+export const BUILD_MODELS_LIST_MAX = 100;
+/**
+ * Which AI connections write and review a resume build (Settings → AI → Resume builds), each a connection id. `auto`
+ * picks from the account's connections, `one` uses `one` (or the default) for both, `manual` uses what is saved.
+ */
+export const buildModelsSchema = z.object({
+	mode: z.enum(["auto", "one", "manual"]),
+	one: connectionIdSchema.nullish(),
+	writer: connectionIdSchema.nullish(),
+	fallbacks: z.array(connectionIdSchema).max(BUILD_MODELS_LIST_MAX).optional(),
+	/** A list of any length from the user's point of view; the bound only guards the stored JSON. */
+	reviewers: z.array(connectionIdSchema).max(BUILD_MODELS_LIST_MAX).optional(),
+});
+export type BuildModels = z.infer<typeof buildModelsSchema>;
+
 const currencySchema = z.string().regex(/^[A-Z]{3}$/);
 const payPeriodSchema = z.enum(["hour", "month", "year"]);
 // Normalized length bounds belong to the output, not the raw OpenAPI input.
@@ -103,6 +120,7 @@ export const careerProfileUpdateSchema = z
 		 * time zone), [] is anywhere. No default, so a save that leaves it out keeps the stored value.
 		 */
 		searchRegions: searchRegionsSchema,
+		buildModels: buildModelsSchema,
 	})
 	.partial();
 export type CareerProfileUpdate = z.infer<typeof careerProfileUpdateSchema>;
@@ -118,8 +136,12 @@ export const careerProfileDataSchema = careerProfileUpdateSchema.extend({
 	maxOfficeDays: careerProfileUpdateSchema.shape.maxOfficeDays.default(null),
 	noticeWeeks: careerProfileUpdateSchema.shape.noticeWeeks.default(null),
 	memoryMode: careerProfileUpdateSchema.shape.memoryMode.default("ask"),
+	buildModels: careerProfileUpdateSchema.shape.buildModels.default({ mode: "auto" }),
 });
 export type CareerProfileData = z.infer<typeof careerProfileDataSchema>;
+
+/** The preferences the AI reads: which models build resumes is a setting for the runner, not about the person. */
+export const preferencesForAi = <T extends CareerProfileData>({ buildModels: _, ...preferences }: T) => preferences;
 
 /**
  * How much Knowledge each AI request may carry and how long it may run (Settings → AI & developer → AI limits). The

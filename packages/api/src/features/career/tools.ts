@@ -5,7 +5,7 @@ import z from "zod";
 import { careerSystemPromptTemplate } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import { application, applicationLane, careerArtifact } from "@reactive-resume/db/schema";
-import { careerStoryInputSchema, factCategorySchema } from "@reactive-resume/schema/career";
+import { careerStoryInputSchema, factCategorySchema, preferencesForAi } from "@reactive-resume/schema/career";
 import { coachQuery, rankByRelevance, relevanceScores, storyText, terms } from "@reactive-resume/utils/relevance";
 import { activeApplications } from "../applications/access";
 import { careerService, modelFact } from "./service";
@@ -112,7 +112,7 @@ export function buildCareerInstructions(
 			: {}),
 		...(input.shareMemory
 			? {
-					preferences: context.profile,
+					preferences: preferencesForAi(context.profile),
 					facts: rankByRelevance(context.facts, (fact) => fact.text, query).slice(0, context.limits.coachFacts),
 					stories: rankByRelevance(context.stories, (story) => storyText(story.data), query).slice(
 						0,

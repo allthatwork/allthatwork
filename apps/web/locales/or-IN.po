@@ -177,6 +177,11 @@ msgstr "{0, plural, =1 {ସମ୍ପାଦନା ପ୍ରୟୋଗ ହେଲା
 msgid "{0, plural, =1 {Fit to one page} other {Fit to # pages}}"
 msgstr "{0, plural, =1 {ଗୋଟିଏ ପୃଷ୍ଠାରେ ଖାପ ଖୁଆନ୍ତୁ} other {# ପୃଷ୍ଠାରେ ଖାପ ଖୁଆନ୍ତୁ}}"
 
+#. placeholder {0}: reviewers.length
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{0, plural, =1 {One review. {ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.} =2 {Two reviews. {ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
+msgstr ""
+
 #. placeholder {0}: documents.length
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, =2 {These are the tags both share. A tag you add goes on both; a tag you remove comes off both. Locked documents are left as they are.} other {These are the tags they all share. A tag you add goes on every one; a tag you remove comes off every one. Locked documents are left as they are.}}"
@@ -1320,6 +1325,22 @@ msgstr "{0}। କ୍ୟାରିଅର୍ → ଅଫର୍ରେ ଖୋଲା�
 msgid "{0}× budget"
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a} and {b} each review the draft blind, one review for each of your other models."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a} reviews the draft blind. It is your only other model, so there is one review."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a}, {b} and {c} each review the draft blind, one review for each of your other models."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{a}, {b} and {c} each review the draft blind."
+msgstr ""
+
 #. placeholder {0}: i18n.number(proposals.length)
 #: src/features/assistant/conversation.tsx
 msgid "{accepted} of {0} applied"
@@ -1435,6 +1456,18 @@ msgstr ""
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks them from your connections."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{ASSISTANT_NAME} picks up to {most} reviewers. You have {models} models, so it uses {most}, and you can add more under Choose myself."
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "{ASSISTANT_NAME} proposes each fact in the chat. Nothing is saved until you agree."
 msgstr ""
@@ -1541,6 +1574,14 @@ msgstr "{count, plural, =0 {ଏହାର ଆବେଦନଗୁଡ଼ିକ ଆ�
 #: src/features/resume/editor/write/section-view.tsx
 msgid "{count, plural, =0 {Nothing to remove yet.} one {Removes its # entry. Undo brings it back.} other {Removes all # entries. Undo brings them back.}}"
 msgstr "{count, plural, =0 {ଏପର୍ଯ୍ୟନ୍ତ କାଢ଼ିବାକୁ କିଛି ନାହିଁ।} one {ଏହାର # ଏଣ୍ଟ୍ରି କାଢ଼େ। ପୂର୍ବବତ୍ ଏହାକୁ ଫେରାଇ ଆଣେ।} other {ସମସ୍ତ # ଏଣ୍ଟ୍ରି କାଢ଼େ। ପୂର୍ବବତ୍ ସେଗୁଡ଼ିକୁ ଫେରାଇ ଆଣେ।}}"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{count, plural, =1 {one} =2 {two} =3 {three} =4 {four} =5 {five} =6 {six} =7 {seven} =8 {eight} =9 {nine} =10 {ten} other {#}}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{count, plural, =1 {One} =2 {Two} =3 {Three} =4 {Four} =5 {Five} =6 {Six} =7 {Seven} =8 {Eight} =9 {Nine} =10 {Ten} other {#}}"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {# application closed} other {# applications closed}}"
@@ -1844,6 +1885,14 @@ msgstr "ଏହାର ତଳେ {gap}"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # ବ୍ୟବଧାନ} other {· # ବ୍ୟବଧାନ}}"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the others labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the others labelled.}}"
+msgstr ""
 
 #: src/features/career/today-brief.ts
 msgid "{interviews, plural, one {# interview} other {# interviews}}"
@@ -2222,6 +2271,10 @@ msgstr "{stage} · {sentOn} ରେ ଚିଠି ପଠାଗଲା"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · ଏପର୍ଯ୍ୟନ୍ତ ଆବେଦନ କରାଯାଇନାହିଁ"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{standIn} writes until you pick another."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{total} ମଧ୍ୟରୁ {start}–{end}"
@@ -2321,6 +2374,10 @@ msgstr ""
 msgid "{total} contacts"
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{Total} reviews. No reviewer shares a model with the writer or with another reviewer."
+msgstr ""
+
 #. A resume section's entries: how many there are, and how many of them print
 #. placeholder {0}: i18n.number(printed)
 #: src/features/resume/editor/write/section-view.tsx
@@ -2411,6 +2468,18 @@ msgstr "{words, plural, one {# ଶବ୍ଦ |} other {# ଶବ୍ଦ |}}"
 #: src/features/career/workspace/apply.tsx
 msgid "{words} of {shownLimit} words"
 msgstr "{shownLimit} ଶବ୍ଦ ମଧ୍ୟରୁ {words}"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{writer} writes the draft and then reviews it once, because it is the only model you have set up."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{writer} writes, because it is your default connection."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "{writer} writes, because your default connection is switched off or not working."
+msgstr ""
 
 #: src/features/applications/components/filters/filter-bar.tsx
 msgid "+ and −"
@@ -2852,6 +2921,10 @@ msgstr "ସମୟସୂଚୀ କେବେ ନିଜେ ଅନ୍ୟ ସଂଯ�
 msgid "A search service gives more reliable results."
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "A second look by the same model, not an independent review. It carries this label on every build."
+msgstr ""
+
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "ତୁମର ଶବ୍ଦ ଉପରେ ଦ୍ୱିତୀୟ ମତ |"
@@ -3098,6 +3171,14 @@ msgstr "{suggestion} ଯୋଗ କରନ୍ତୁ"
 msgid "Add a connection"
 msgstr "ଏକ ସଂଯୋଗ ଯୋଡନ୍ତୁ"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a connection on a fourth model to get a third review."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a connection on another model and {ASSISTANT_NAME} uses it for an independent review."
+msgstr ""
+
 #: src/features/career/workspace/overview.tsx
 msgid "Add a contact"
 msgstr "ଏକ ଯୋଗାଯୋଗ ଯୋଡନ୍ତୁ"
@@ -3115,6 +3196,10 @@ msgstr "ଏକ ତଥ୍ୟ ଯୋଡନ୍ତୁ।"
 
 #: src/features/career/knowledge/facts.tsx
 msgid "Add a fact to {group}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a fallback"
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -3184,6 +3269,10 @@ msgstr "ଏକ ରେଫରେନ୍ସ ଯୋଡନ୍ତୁ"
 #: src/features/resume/editor/write/improve.tsx
 msgid "Add a result"
 msgstr "ଏକ ଫଳାଫଳ ଯୋଡନ୍ତୁ |"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Add a reviewer"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Add a role"
@@ -4422,6 +4511,10 @@ msgstr "ଏହାର ବିଭାଗ ସଜାନ୍ତୁ…"
 #: src/features/resume/editor/write/write-panel.tsx
 msgid "Arrange sections"
 msgstr "ବିଭାଗ ସଜାନ୍ତୁ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not an earlier reviewer's."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "As written on the page"
@@ -5880,6 +5973,10 @@ msgstr "ଡକ୍ୟୁମେଣ୍ଟ ବାଛନ୍ତୁ ଓ ଆପଣଙ୍
 #: src/features/settings/ai/provider-model.tsx
 msgid "Choose model"
 msgstr "ମଡେଲ୍ ବାଛନ୍ତୁ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Choose myself"
+msgstr ""
 
 #: src/features/applications/components/suggestion-combobox.tsx
 msgid "Choose or type…"
@@ -9059,6 +9156,10 @@ msgstr "ଡ୍ରାଫ୍ଟ ବନ୍ଦ ହୋଇଗଲା | ପୃଷ୍ଠ�
 msgid "Drafts for {0} · {1}, made by {2}. Nothing is sent to the employer."
 msgstr "{0} · {1} ପାଇଁ ଡ୍ରାଫ୍ଟ, {2} ଦ୍ୱାରା ତିଆରି। ନିଯୁକ୍ତିଦାତାଙ୍କୁ କିଛି ପଠାଯାଏ ନାହିଁ।"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Drafts the resume package."
+msgstr ""
+
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
 msgid "Drag a section by its handle, or move it from its menu."
 msgstr "ଏକ ବିଭାଗକୁ ଏହାର ହ୍ୟାଣ୍ଡଲ୍ ଧରି ଡ୍ରାଗ୍ କରନ୍ତୁ, କିମ୍ବା ଏହାର ମେନୁରୁ ଘୁଞ୍ଚାନ୍ତୁ।"
@@ -9166,6 +9267,10 @@ msgstr ""
 msgid "Each copies its questions and opens that application's Messages. Nothing is sent until you send it."
 msgstr "ପ୍ରତ୍ୟେକ ଏହାର ପ୍ରଶ୍ନ କପି କରେ ଓ ସେହି ଆବେଦନର ମେସେଜ୍ ଖୋଲେ। ଆପଣ ନପଠାଇବା ପର୍ଯ୍ୟନ୍ତ କିଛି ପଠାଯାଏ ନାହିଁ।"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Each model you add gives one more review, up to {most}."
+msgstr ""
+
 #: src/features/career/workspace/fit.tsx
 msgid "Each requirement in the posting is checked against the facts and stories in your Knowledge. A gap means your Knowledge doesn't show it yet, not that you can't do it."
 msgstr ""
@@ -9173,6 +9278,10 @@ msgstr ""
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Each requirement, with the evidence for it"
 msgstr "ପ୍ରତ୍ୟେକ ଆବଶ୍ୟକତା, ଏହାର ପ୍ରମାଣ ସହିତ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Each reviewer adds one request per review round, so a long list costs more."
+msgstr ""
 
 #. placeholder {0}: stamp(row.lastSeenAt, now)
 #: src/features/career/today.tsx
@@ -10070,6 +10179,18 @@ msgstr "ବିଫଳ"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "ବିଫଳ · {0} · ଯାଞ୍ଚ କରିବାକୁ ଖୋଲନ୍ତୁ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "fallback {position}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Fallback {position}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Fallback order"
+msgstr ""
 
 #: src/features/settings/profile.tsx
 msgid "Family name"
@@ -11512,6 +11633,18 @@ msgstr "ID {clientId}"
 msgid "Identical copies are skipped. Edit the imported text to keep a distinct fact."
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "If {writer} is at its limit, {next} writes instead and does not review its own draft. {writer} reviews it once it is back."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "If {writer} is at its limit, {next} writes instead, then {then}."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "If {writer} is at its limit, {next} writes instead."
+msgstr ""
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "If an account uses that address, a reset link is on its way."
 msgstr "କୌଣସି ଖାତା ସେହି ଠିକଣା ବ୍ୟବହାର କରୁଥିଲେ, ଏକ ରିସେଟ୍ ଲିଙ୍କ୍ ପଠାଯାଇଛି।"
@@ -11859,6 +11992,10 @@ msgstr "ଧାଡ଼ି ବ୍ୟବଧାନ ବଢ଼ାନ୍ତୁ ଯାହ
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Indent"
 msgstr "ଇଣ୍ଡେଣ୍ଟ ବଢ଼ାନ୍ତୁ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Independent review"
+msgstr ""
 
 #: src/libs/locale.ts
 msgid "Indonesian"
@@ -13995,6 +14132,7 @@ msgid "mixed format"
 msgstr "ମିଶ୍ରିତ ଫର୍ମାଟ୍ |"
 
 #: src/features/settings/ai/provider-model.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Model"
 msgstr "ମଡେଲ୍"
 
@@ -14160,10 +14298,12 @@ msgid "Move {label}"
 msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Move {label} down"
 msgstr "{label} କୁ ତଳକୁ ଘୁଞ୍ଚାନ୍ତୁ"
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Move {label} up"
 msgstr "{label} କୁ ଉପରକୁ ଘୁଞ୍ଚାନ୍ତୁ"
 
@@ -15129,6 +15269,10 @@ msgstr "କୌଣସି ଖୋଲା ଆବେଦନ ନାହିଁ।"
 msgid "No open issues"
 msgstr "କ open ଣସି ଖୋଲା ପ୍ରସଙ୍ଗ ନାହିଁ |"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No other connection to fall back on. If the writer is at its limit, the build pauses and resumes later."
+msgstr ""
+
 #. placeholder {0}: categoryHint(lane)
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "No other stage counts as {0}. Add one first, so its applications have somewhere to go."
@@ -15213,6 +15357,10 @@ msgstr "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଜୀବନବୃତ୍�
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ରେଜ୍ୟୁମେ ନାହିଁ।"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "No sections were found in this file."
@@ -15340,6 +15488,10 @@ msgstr "କିଛି ନୁହେଁ |"
 msgctxt "Entry header accent"
 msgid "None"
 msgstr "କିଛି ନାହିଁ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "None of the {reviews} reviews is independent. They still run, each labelled."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -15495,6 +15647,10 @@ msgstr "ଆପଣଙ୍କ ରେଜ୍ୟୁମେରେ ନାହିଁ"
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not in your resume · add only if true"
 msgstr "ତୁମର ରେଜୁମ୍ ରେ ନୁହେଁ · କେବଳ ସତ ହେଲେ ଯୋଗ କର |"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Not independent"
+msgstr ""
 
 #: src/features/documents/document-card.tsx
 msgid "Not linked"
@@ -15771,6 +15927,10 @@ msgstr "ଠିକ୍ କରିବାକୁ କିଛି ନାହିଁ। ବ�
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Nothing to review"
 msgstr "ସମୀକ୍ଷା ପାଇଁ କିଛି ନାହିଁ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Nothing to set up. When you add a connection, {ASSISTANT_NAME} picks the writer and the reviewers from it and says here what it picked."
+msgstr ""
 
 #: src/features/ats-checker/checker.tsx
 #: src/features/ats-checker/report/report-view.tsx
@@ -16062,9 +16222,21 @@ msgstr "ଗୋଟିଏ ଧାଡ଼ି"
 msgid "One line per skill"
 msgstr "ପ୍ରତି କୌଶଳ ପାଇଁ ଗୋଟିଏ ଧାଡ଼ି"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One model"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One model and one review, so a build uses fewer requests and finishes sooner."
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "One model for everything"
 msgstr "ସବୁକିଛି ପାଇଁ ଗୋଟିଏ ମଡେଲ୍"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One model writes and reviews. Each change saves at once."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "One named field"
@@ -16085,6 +16257,10 @@ msgstr "ପ୍ରତି ଧାଡ଼ିରେ ଗୋଟିଏ · ମୁକ୍ତ
 #: src/features/documents/import/import-page.tsx
 msgid "One request to your AI connection. The file was sent to it."
 msgstr "ଆପଣଙ୍କ AI ସଂଯୋଗକୁ ଗୋଟିଏ ଅନୁରୋଧ। ଫାଇଲ୍ ଏହାକୁ ପଠାଗଲା।"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "One review. No reviewer shares a model with the writer."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "One scheduled discovery run"
@@ -18678,6 +18854,10 @@ msgstr "{chip} କାଢନ୍ତୁ"
 msgid "Remove {country}"
 msgstr "{country} ହଟାନ୍ତୁ"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Remove {label} from the fallback order"
+msgstr ""
+
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Remove {label}…"
 msgstr "{label} କାଢ଼ନ୍ତୁ…"
@@ -18749,6 +18929,10 @@ msgstr "ପ୍ରଶ୍ନ ହଟାନ୍ତୁ"
 #: src/features/settings/profile.tsx
 msgid "Remove reference"
 msgstr "ରେଫରେନ୍ସ ଅପସାରଣ କରନ୍ତୁ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Remove reviewer {letter}"
+msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
 msgid "Remove role"
@@ -19286,6 +19470,10 @@ msgstr ""
 msgid "resume builder"
 msgstr "ଜୀବନବୃତ୍ତାନ୍ତ ତିଆରି"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Resume builds"
+msgstr ""
+
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Resume changed since this review. Review these suggestions as out of date or run again."
 msgstr "ଏହି ଯାଞ୍ଚ ପରଠାରୁ ରେଜ୍ୟୁମେ ବଦଳିଯାଇଛି। ଏହି ପରାମର୍ଶଗୁଡ଼ିକୁ କାଳାହୀନ ଭାବରେ ଯାଞ୍ଚ କରନ୍ତୁ କିମ୍ବା ପୁଣି ଚଲାନ୍ତୁ।"
@@ -19586,6 +19774,14 @@ msgstr "ସମୀକ୍ଷିତ ଉତ୍ତର"
 msgid "Reviewed answer saved"
 msgstr "ଯାଞ୍ଚିତ ଉତ୍ତର ସେଭ୍ ହେଲା"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Reviewer {letter}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Reviewers"
+msgstr ""
+
 #: src/features/applications/components/detail/assessments.tsx
 msgid "Reviewers · round {round}"
 msgstr ""
@@ -19806,6 +20002,14 @@ msgstr "Sam, Fieldnote"
 #: src/features/career/workspace/apply.tsx
 msgid "Same length"
 msgstr "ସମାନ ଦୈର୍ଘ୍ୟ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Same model as reviewer {letter}"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Same model as the writer"
+msgstr ""
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Same text"
@@ -23255,6 +23459,10 @@ msgstr "ଅଫର୍ ମୂଲ୍ୟ ବିନା ଇକ୍ୱିଟି ଉଲ�
 msgid "The offers you chose to compare, with their terms"
 msgstr "ଆପଣ ତୁଳନା ପାଇଁ ବାଛିଥିବା ଅଫର୍, ସେମାନଙ୍କ ସର୍ତ୍ତାବଳୀ ସହ"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "The one review is not independent. It still runs, labelled."
+msgstr ""
+
 #: src/features/documents/import/import-page.tsx
 msgid "The open format other resume builders export. Comes in exactly as it is."
 msgstr "ଅନ୍ୟ ରେଜ୍ୟୁମେ ବିଲ୍ଡର୍ ନିର୍ଯ୍ୟାତ କରୁଥିବା ଖୋଲା ଫର୍ମାଟ୍। ଯେମିତି ଅଛି ଠିକ୍ ସେମିତି ଆସେ।"
@@ -23395,6 +23603,10 @@ msgstr "ସମୀକ୍ଷା ସମାପ୍ତ ହୋଇପାରିଲା ନ
 msgid "The review didn't finish."
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "The review round counts once {answered} of the {total} reviewers have answered."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "ସମୀକ୍ଷକ ପ୍ରତ୍ୟେକର ପର୍ଯ୍ୟାୟ ଏବଂ ତାରିଖ ଦେଖନ୍ତି। ଟିପ୍ପଣୀ, ସମ୍ପର୍କ ଏବଂ ବେତନ ବ୍ୟକ୍ତିଗତ ରହିବ।"
@@ -23519,6 +23731,10 @@ msgstr "ତାପରେ ଆପ୍‌ରୁ 6 ଅଙ୍କ ବିଶିଷ୍ଟ 
 #: src/features/ats-checker/messages.ts
 msgid "There is a gap between two dated roles."
 msgstr "ଦୁଇ ତାରିଖଯୁକ୍ତ ଭୂମିକା ମଧ୍ୟରେ ଏକ ଖାଲି ସ୍ଥାନ ଅଛି।"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "There is no fallback. If {writer} is at its limit, the build pauses and resumes later."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "There is no link to a profile, portfolio or repository."
@@ -23657,6 +23873,10 @@ msgstr ""
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "ଏହା ନିଶ୍ଚିତ କରେ ଯେ ଠିକଣା ଆପଣଙ୍କର, ଯାହା ଆପଣଙ୍କ ଖାତାକୁ ସୁରକ୍ଷିତ ରଖେ।"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "This connection is gone. Pick another."
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "This connection request is invalid or has expired. Start the connection again from your client."
@@ -24422,6 +24642,10 @@ msgstr "ଆବର୍ଜନା ଖାଲି ଅଛି |"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "ଆବର୍ଜନା ପୂର୍ବରୁ ଖାଲି ଥିଲା"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is labelled not independent."
+msgstr ""
 
 #: src/features/career/shared.tsx
 msgid "Trimming words"
@@ -26082,6 +26306,38 @@ msgstr "ଆପଣଙ୍କ ଚାକିରି ଖୋଜା ବିଷୟରେ �
 msgid "What's working"
 msgstr "କ’ଣ କାମ କରୁଛି |"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} review it, some labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} reviews it, labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} reviews it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it reviews its own draft in its model's seat, labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When a fallback writes, its own review is left out of that run and the others still review."
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "When a resume is targeted at this job, what it looked for and couldn't find in your Knowledge shows up here as questions. Each answer is saved to Knowledge, so the next resume can use it."
 msgstr ""
@@ -26269,6 +26525,14 @@ msgstr ""
 #: src/features/documents/import/import-page.tsx
 msgid "With AI"
 msgstr "AI ସହିତ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "With one reviewer, it must answer before the review round counts."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "With two reviewers, both must answer before the review round counts."
+msgstr ""
 
 #: src/features/homepage/remember.tsx
 msgid "Within a quarter, activation went from 31% to 44%."
@@ -26460,10 +26724,18 @@ msgstr "ଆପଣଙ୍କ ଉତ୍ତର ଲେଖନ୍ତୁ, କିମ୍�
 msgid "Write your professional resume"
 msgstr "ତୁମର ବୃତ୍ତିଗତ CV ଲେଖ |"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Writer"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Writer"
 msgstr "ଲେଖକ"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Writer and reviewers"
+msgstr ""
 
 #: src/features/career/schedules.tsx
 msgid "Writes a briefing before an interview"
@@ -26472,6 +26744,10 @@ msgstr "ସାକ୍ଷାତକାର ପୂର୍ବରୁ ଏକ ବ୍ରି
 #: src/features/career/schedule-sheet.tsx
 msgid "Writes a briefing before an interview: likely questions, who you'll meet and stories to tell."
 msgstr "ସାକ୍ଷାତକାର ପୂର୍ବରୁ ଏକ ବ୍ରିଫିଂ ଲେଖେ: ସମ୍ଭାବ୍ୟ ପ୍ରଶ୍ନ, କାହାକୁ ଭେଟିବେ ଓ କହିବାକୁ କାହାଣୀ।"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Writes the draft, then reviews it once."
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Writes the greeting, sign-off and date, and the language a new draft uses. Your own words stay as you wrote them."
@@ -26627,6 +26903,10 @@ msgstr "ସାଇନ୍-ଇନ୍ ସମାପ୍ତ ହେବା ପୂର୍�
 msgid "You choose what it reads, then edit the list. Nothing is searched or scheduled."
 msgstr "ଏହା କ’ଣ ପଢ଼ିବ ଆପଣ ବାଛନ୍ତି, ତା’ପରେ ତାଲିକା ସମ୍ପାଦନ କରନ୍ତି। କିଛି ଖୋଜା କିମ୍ବା ସମୟସୂଚୀବଦ୍ଧ ହୁଏ ନାହିଁ।"
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "You choose. It starts from what {ASSISTANT_NAME} picked, and each change saves at once."
+msgstr ""
+
 #: src/features/documents/new-document-dialog.tsx
 msgid "You don't have a resume to copy yet. Import or create a resume first, then return to copy it for this job."
 msgstr "ଏପର୍ଯ୍ୟନ୍ତ କପି କରିବାକୁ ଆପଣଙ୍କର ରେଜୁମ୍ ନାହିଁ | ପ୍ରଥମେ ଏକ ରେଜୁମ୍ ଆମଦାନୀ କରନ୍ତୁ କିମ୍ବା ସୃଷ୍ଟି କରନ୍ତୁ, ତାପରେ ଏହି କାର୍ଯ୍ୟ ପାଇଁ ଏହାକୁ କପି କରିବାକୁ ଫେରନ୍ତୁ |"
@@ -26638,6 +26918,10 @@ msgstr "ଆପଣ ନିଜେ ସର୍ତ୍ତ ଦିଅନ୍ତି ଓ କ�
 #: src/features/career/workspace/debrief.tsx
 msgid "You forgot this before, so it wasn't saved again."
 msgstr "ଆପଣ ଏହାକୁ ପୂର୍ବରୁ ଭୁଲାଇ ଦେଇଥିଲେ, ତେଣୁ ଏହା ପୁଣି ସେଭ୍ ହେଲା ନାହିଁ।"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "You have one connection, so there is nothing to choose."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "You know"

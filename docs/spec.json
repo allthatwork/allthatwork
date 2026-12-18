@@ -67015,6 +67015,67 @@
 																	"type": "null"
 																}
 															]
+														},
+														"buildModels": {
+															"type": "object",
+															"properties": {
+																"mode": {
+																	"enum": [
+																		"auto",
+																		"one",
+																		"manual"
+																	],
+																	"type": "string"
+																},
+																"one": {
+																	"anyOf": [
+																		{
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 200
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"writer": {
+																	"anyOf": [
+																		{
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 200
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"fallbacks": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 200
+																	}
+																},
+																"reviewers": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 200
+																	}
+																}
+															},
+															"required": [
+																"mode"
+															],
+															"default": {
+																"mode": "auto"
+															}
 														}
 													},
 													"required": [
@@ -67026,7 +67087,8 @@
 														"minBase",
 														"maxOfficeDays",
 														"noticeWeeks",
-														"memoryMode"
+														"memoryMode",
+														"buildModels"
 													]
 												},
 												"aiLimits": {
@@ -76736,6 +76798,67 @@
 													"type": "null"
 												}
 											]
+										},
+										"buildModels": {
+											"type": "object",
+											"properties": {
+												"mode": {
+													"enum": [
+														"auto",
+														"one",
+														"manual"
+													],
+													"type": "string"
+												},
+												"one": {
+													"anyOf": [
+														{
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"writer": {
+													"anyOf": [
+														{
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"fallbacks": {
+													"type": "array",
+													"maxItems": 100,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													}
+												},
+												"reviewers": {
+													"type": "array",
+													"maxItems": 100,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													}
+												}
+											},
+											"required": [
+												"mode"
+											],
+											"default": {
+												"mode": "auto"
+											}
 										}
 									},
 									"required": [
@@ -76747,7 +76870,8 @@
 										"minBase",
 										"maxOfficeDays",
 										"noticeWeeks",
-										"memoryMode"
+										"memoryMode",
+										"buildModels"
 									]
 								}
 							}
@@ -76807,7 +76931,7 @@
 			"put": {
 				"operationId": "saveCareerProfile",
 				"summary": "Save career preferences",
-				"description": "Legacy full save: omitted memoryMode and searchRegions retain stored values; other omitted fields use their defaults.",
+				"description": "Legacy full save: omitted memoryMode, searchRegions and buildModels retain stored values; other omitted fields use their defaults.",
 				"tags": [
 					"Career"
 				],
@@ -76949,6 +77073,64 @@
 											{
 												"type": "null"
 											}
+										]
+									},
+									"buildModels": {
+										"type": "object",
+										"properties": {
+											"mode": {
+												"enum": [
+													"auto",
+													"one",
+													"manual"
+												],
+												"type": "string"
+											},
+											"one": {
+												"anyOf": [
+													{
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"writer": {
+												"anyOf": [
+													{
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"fallbacks": {
+												"type": "array",
+												"maxItems": 100,
+												"items": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 200
+												}
+											},
+											"reviewers": {
+												"type": "array",
+												"maxItems": 100,
+												"items": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 200
+												}
+											}
+										},
+										"required": [
+											"mode"
 										]
 									}
 								}
@@ -77099,6 +77281,67 @@
 													"type": "null"
 												}
 											]
+										},
+										"buildModels": {
+											"type": "object",
+											"properties": {
+												"mode": {
+													"enum": [
+														"auto",
+														"one",
+														"manual"
+													],
+													"type": "string"
+												},
+												"one": {
+													"anyOf": [
+														{
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"writer": {
+													"anyOf": [
+														{
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"fallbacks": {
+													"type": "array",
+													"maxItems": 100,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													}
+												},
+												"reviewers": {
+													"type": "array",
+													"maxItems": 100,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													}
+												}
+											},
+											"required": [
+												"mode"
+											],
+											"default": {
+												"mode": "auto"
+											}
 										}
 									},
 									"required": [
@@ -77110,7 +77353,8 @@
 										"minBase",
 										"maxOfficeDays",
 										"noticeWeeks",
-										"memoryMode"
+										"memoryMode",
+										"buildModels"
 									]
 								}
 							}
@@ -77301,6 +77545,64 @@
 												"type": "null"
 											}
 										]
+									},
+									"buildModels": {
+										"type": "object",
+										"properties": {
+											"mode": {
+												"enum": [
+													"auto",
+													"one",
+													"manual"
+												],
+												"type": "string"
+											},
+											"one": {
+												"anyOf": [
+													{
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"writer": {
+												"anyOf": [
+													{
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"fallbacks": {
+												"type": "array",
+												"maxItems": 100,
+												"items": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 200
+												}
+											},
+											"reviewers": {
+												"type": "array",
+												"maxItems": 100,
+												"items": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 200
+												}
+											}
+										},
+										"required": [
+											"mode"
+										]
 									}
 								}
 							}
@@ -77450,6 +77752,67 @@
 													"type": "null"
 												}
 											]
+										},
+										"buildModels": {
+											"type": "object",
+											"properties": {
+												"mode": {
+													"enum": [
+														"auto",
+														"one",
+														"manual"
+													],
+													"type": "string"
+												},
+												"one": {
+													"anyOf": [
+														{
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"writer": {
+													"anyOf": [
+														{
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"fallbacks": {
+													"type": "array",
+													"maxItems": 100,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													}
+												},
+												"reviewers": {
+													"type": "array",
+													"maxItems": 100,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 200
+													}
+												}
+											},
+											"required": [
+												"mode"
+											],
+											"default": {
+												"mode": "auto"
+											}
 										}
 									},
 									"required": [
@@ -77461,7 +77824,8 @@
 										"minBase",
 										"maxOfficeDays",
 										"noticeWeeks",
-										"memoryMode"
+										"memoryMode",
+										"buildModels"
 									]
 								}
 							}
