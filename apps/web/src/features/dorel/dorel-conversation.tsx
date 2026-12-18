@@ -328,7 +328,9 @@ export function DorelConversation({
 						className="h-8 rounded-sm border border-accent bg-raised px-2 text-base font-semibold outline-none md:text-[15px]"
 					/>
 				) : (
-					<h2 className="truncate text-[15px]/[22px] font-semibold">{title}</h2>
+					<h2 title={title} className="truncate text-[15px]/[22px] font-semibold">
+						{title}
+					</h2>
 				)}
 				<p className="truncate text-xs text-ink-3">{line}</p>
 			</div>

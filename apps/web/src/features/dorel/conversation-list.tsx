@@ -324,9 +324,16 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 						<span className="flex items-baseline gap-2">
 							{/* The row's link: its overlay makes the whole row the target. */}
 							{cloneElement(
-								link as ReactElement<{ className?: string; "aria-current"?: "page" | undefined; children?: ReactNode }>,
+								link as ReactElement<{
+									className?: string;
+									"aria-current"?: "page" | undefined;
+									title?: string;
+									children?: ReactNode;
+								}>,
 								{
 									"aria-current": current ? "page" : undefined,
+									// The whole title on hover, where the row cuts it short.
+									title,
 									className: cn(
 										rowLinkClassName,
 										"min-w-0 flex-1 truncate font-semibold",
