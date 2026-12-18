@@ -25,3 +25,6 @@ export const BASE64_BYTES_PER_CHAR = 3 / 4;
  * 2 ms still reads smoothly and spends about 13 seconds.
  */
 export const REPLY_WORD_DELAY_MS = 2;
+
+/** The longest conversation title, and the longest search for one: what a person types, not a budget. */
+export const THREAD_TEXT_MAX = 200;

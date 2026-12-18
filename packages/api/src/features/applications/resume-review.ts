@@ -51,7 +51,12 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 	let interrupted = false;
 	try {
 		input.signal?.throwIfAborted();
-		const thread = await agentService.threads.start({ userId: input.userId, resumeId, aiProviderId: provider.id });
+		const thread = await agentService.threads.start({
+			userId: input.userId,
+			resumeId,
+			aiProviderId: provider.id,
+			review: true,
+		});
 		threadId = thread.id;
 		const stream = await agentService.messages.send({
 			userId: input.userId,

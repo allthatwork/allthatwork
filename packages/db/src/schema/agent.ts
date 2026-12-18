@@ -90,6 +90,8 @@ export const agentThread = pg.pgTable(
 		scope: pg.text("scope").notNull().default("document"),
 		applicationId: pg.text("application_id").references(() => application.id, { onDelete: "cascade" }),
 		title: pg.text("title").notNull(),
+		// True on a Prepare resume review, which keeps its own conversation each time, outside one-per-subject.
+		review: pg.boolean("review"),
 		// Outcomes for past conversations: "3 of 4 edits accepted".
 		editsProposed: pg.integer("edits_proposed").notNull().default(0),
 		editsAccepted: pg.integer("edits_accepted").notNull().default(0),
@@ -117,6 +119,25 @@ export const agentThread = pg.pgTable(
 		// Looked up when the row it points to is deleted.
 		pg.index().on(t.sourceResumeId),
 		pg.index().on(t.applicationId),
+		// One live conversation per application, per resume and per letter; archived, deleted and review ones don't count.
+		pg
+			.uniqueIndex("agent_threads_live_application_id_index")
+			.on(t.applicationId)
+			.where(
+				sql`${t.scope} = 'application' and ${t.archivedAt} is null and ${t.deletedAt} is null and ${t.review} is not true`,
+			),
+		pg
+			.uniqueIndex("agent_threads_live_working_resume_id_index")
+			.on(t.workingResumeId)
+			.where(
+				sql`${t.scope} = 'document' and ${t.coverLetterId} is null and ${t.archivedAt} is null and ${t.deletedAt} is null and ${t.review} is not true`,
+			),
+		pg
+			.uniqueIndex("agent_threads_live_cover_letter_id_index")
+			.on(t.coverLetterId)
+			.where(
+				sql`${t.scope} = 'document' and ${t.archivedAt} is null and ${t.deletedAt} is null and ${t.review} is not true`,
+			),
 	],
 );
 

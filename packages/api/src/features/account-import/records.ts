@@ -227,6 +227,7 @@ export const threadRecord = z.object({
 	scope: z.string().max(40).catch("document").default("document"),
 	applicationId: optionalId,
 	title: z.string().max(500).catch("").default(""),
+	review: z.boolean().nullable().catch(null).default(null),
 	editsProposed: z.number().int().min(0).catch(0).default(0),
 	editsAccepted: z.number().int().min(0).catch(0).default(0),
 	status: z.string().max(40).catch("active").default("active"),

@@ -15,6 +15,7 @@ import {
 	readApplicationViewLayout,
 } from "@reactive-resume/schema/applications/views";
 import { protectedProcedure } from "../../context";
+import { isUniqueViolation } from "../../db-errors";
 import { resumeMutationRateLimit } from "../../middleware/rate-limit";
 import { lockUser } from "../documents/ownership";
 
@@ -39,12 +40,6 @@ const nameTaken = (name: string) =>
 		message: `You already have a view called "${name}".`,
 		data: { reason: "name-taken" },
 	});
-
-const isUniqueViolation = (error: unknown): boolean => {
-	if (!error || typeof error !== "object") return false;
-	if ("code" in error && error.code === "23505") return true;
-	return "cause" in error && isUniqueViolation(error.cause);
-};
 
 async function nameInUse(client: DbOrTx, userId: string, name: string, exceptId?: string) {
 	const [row] = await client

@@ -793,7 +793,27 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 				}),
 			];
 		});
-		for (const part of chunks(threadRows)) await tx.insert(schema.agentThread).values(part);
+		// One live conversation per application, resume and letter. The insert keeps it even against a start running at the
+		// same time: a live row the indexes refuse comes in archived, so the account's own and then the newest stay live.
+		const newestFirst = threadRows.toSorted(
+			(a, b) => (b.lastMessageAt?.getTime() ?? 0) - (a.lastMessageAt?.getTime() ?? 0),
+		);
+		for (const part of chunks(newestFirst)) {
+			const added = new Set(
+				(
+					await tx
+						.insert(schema.agentThread)
+						.values(part)
+						.onConflictDoNothing()
+						.returning({ id: schema.agentThread.id })
+				).map((row) => row.id),
+			);
+			const refused = part.filter((row) => !added.has(row.id));
+			if (refused.length > 0)
+				await tx
+					.insert(schema.agentThread)
+					.values(refused.map((row) => ({ ...row, status: "archived", archivedAt: new Date() })));
+		}
 		report.add("threads", threadRows.length);
 
 		const threadIds = flattenIds({ thread: report.ids.thread ?? {} });

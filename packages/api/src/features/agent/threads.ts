@@ -2,6 +2,7 @@ import z from "zod";
 import { protectedProcedure } from "../../context";
 import { agentThreadSchema, agentConversationSchema } from "../../dto/agent";
 import { paginate, paginationShape } from "../../pagination";
+import { THREAD_TEXT_MAX } from "./limits";
 import { mapAgentEnvironmentError } from "./routing";
 import { agentService } from "./service";
 
@@ -13,12 +14,31 @@ export const threadsRouter = {
 			tags: ["Agent"],
 			operationId: "listAgentThreads",
 			summary: "List agent threads",
+			description:
+				"Every conversation, archived ones included, newest first. `query` keeps only those whose title or any message contains it, ignoring case.",
 		})
 		.use(mapAgentEnvironmentError)
 		.output(z.array(agentThreadSchema))
-		.input(z.object(paginationShape).default({}))
+		.input(
+			z
+				.object({
+					...paginationShape,
+					query: z
+						.string()
+						.trim()
+						.min(1)
+						.max(THREAD_TEXT_MAX)
+						.optional()
+						.describe("Words to find in a title or any message."),
+				})
+				.default({}),
+		)
 		.handler(async ({ context, input }) =>
-			paginate(await agentService.threads.list({ userId: context.user.id }), input, context.resHeaders),
+			paginate(
+				await agentService.threads.list({ userId: context.user.id, query: input.query }),
+				input,
+				context.resHeaders,
+			),
 		),
 
 	start: protectedProcedure
@@ -29,7 +49,7 @@ export const threadsRouter = {
 			operationId: "startAgentThread",
 			summary: "Start a document, application or career conversation",
 			description:
-				"Starts an assistant conversation about one resume or cover letter, using the given tested provider or the default one. The assistant reads the document and proposes edits; it never changes the document itself.",
+				"Starts an assistant conversation about one resume or cover letter, using the given tested provider or the default one. The assistant reads the document and proposes edits; it never changes the document itself. An application, a resume and a letter each have one live conversation: when it exists it is returned on its own model, and one without a model (its connection was deleted, or it was imported) takes the given provider or the default one.",
 		})
 		.input(
 			z
@@ -75,20 +95,21 @@ export const threadsRouter = {
 			path: "/agent/threads/{id}",
 			tags: ["Agent"],
 			operationId: "updateAgentThread",
-			summary: "Switch a conversation's model, rename it, or move it to a copy",
+			summary: "Switch a conversation's model, rename it, archive it, or move it to a copy",
 			description:
-				"`workingResumeId` moves a resume conversation once, from the resume it started on to a copy of it: another of your resumes, not in Trash, with the same content. Its edits are then accepted on the copy and the original stays unchanged.",
+				"`workingResumeId` moves a resume conversation once, from the resume it started on to a copy of it: another of your resumes, not in Trash, with the same content and no live conversation of its own. Its edits are then accepted on the copy and the original stays unchanged. `archived: true` stops any reply and makes the conversation read-only; its pending edits can still be accepted or rejected. `archived: false` brings it back, unless its application, resume or letter has another live conversation.",
 		})
 		.input(
 			z
 				.object({
 					id: z.string(),
 					aiProviderId: z.string().min(1).optional(),
-					title: z.string().trim().min(1).max(200).optional(),
+					title: z.string().trim().min(1).max(THREAD_TEXT_MAX).optional(),
 					workingResumeId: z.string().min(1).optional(),
+					archived: z.boolean().optional(),
 				})
-				.refine((input) => input.aiProviderId || input.title || input.workingResumeId, {
-					message: "Give a model, a title or a copy to work on.",
+				.refine((input) => input.aiProviderId || input.title || input.workingResumeId || input.archived !== undefined, {
+					message: "Give a model, a title, a copy to work on, or archive or unarchive it.",
 				}),
 		)
 		.use(mapAgentEnvironmentError)

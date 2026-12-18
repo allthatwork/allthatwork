@@ -179,10 +179,19 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		return agent.threads.get({ id: threadId, userId });
 	}
 
+	/** A new conversation about the resume: a resume has one live conversation, so the earlier one is archived first. */
+	async function startFresh(resumeId: string) {
+		await pool.query(
+			"UPDATE agent_threads SET status = 'archived', archived_at = now() WHERE working_resume_id = $1 AND archived_at IS NULL",
+			[resumeId],
+		);
+		return agent.threads.start({ userId, resumeId });
+	}
+
 	it("removes only owned unsent files, retaining failed deletions and sent attachments", async () => {
 		const db = fixture.db;
 		if (!db) throw new Error("Missing fixture database");
-		const thread = await agent.threads.start({ userId, resumeId: copyId });
+		const thread = await startFresh(copyId);
 		const { getStorageService } = await import("../storage/service");
 		const remove = vi.spyOn(getStorageService(), "delete").mockResolvedValue(true);
 		try {
@@ -235,7 +244,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 	it("waits for a concurrent sent-file claim before deciding whether removal may delete its bytes", async () => {
 		const db = fixture.db;
 		if (!db) throw new Error("Missing fixture database");
-		const thread = await agent.threads.start({ userId, resumeId: copyId });
+		const thread = await startFresh(copyId);
 		const [message] = await db
 			.insert(tables.agentMessage)
 			.values({ userId, threadId: thread.id, role: "user", sequence: 0, uiMessage: { role: "user", parts: [] } })
@@ -285,7 +294,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 	});
 
 	it("writes nothing more into a conversation deleted while its reply was running", async () => {
-		const thread = await agent.threads.start({ userId, resumeId: copyId });
+		const thread = await startFresh(copyId);
 		const { insertDraftAssistantMessage, upsertAssistantUiMessage } = await import("./messages-persistence");
 		const { getStorageService } = await import("../storage/service");
 		const remove = vi.spyOn(getStorageService(), "delete").mockResolvedValue(true);
@@ -365,9 +374,9 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 	it("lists the original owned opening message beneath the task title without generating a subtitle", async () => {
 		const db = fixture.db;
 		if (!db) throw new Error("Missing fixture database");
-		const thread = await agent.threads.start({ userId, resumeId: copyId });
-		const attachmentOnly = await agent.threads.start({ userId, resumeId: copyId });
-		const empty = await agent.threads.start({ userId, resumeId: copyId });
+		const thread = await startFresh(copyId);
+		const attachmentOnly = await startFresh(copyId);
+		const empty = await startFresh(copyId);
 		await pool.query("UPDATE agent_threads SET title = $1 WHERE id = $2", [
 			"Tailor summary to payments roles",
 			thread.id,
@@ -476,7 +485,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 	});
 
 	it("keeps emoji intact at both the initial task-title and history-preview cutoffs", async () => {
-		const thread = await agent.threads.start({ userId, resumeId: copyId });
+		const thread = await startFresh(copyId);
 		const text = `${"a".repeat(58)}😀${"b".repeat(98)}😀tail`;
 		fixture.plan.push({ text: "Done." });
 		await send(thread.id, {}, { id: randomUUID(), role: "user", parts: [{ type: "text", text }] });
@@ -489,7 +498,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 	});
 
 	it("never sends or shows a Knowledge reply once sharing is off or the fact is forgotten", async () => {
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		const passage = (await loadDocument(userId, { kind: "resume", id: copyId })).passages[0];
 		fixture.plan.push(
 			{ tool: "read_knowledge", input: { query: "" } },
@@ -565,7 +574,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			source: { kind: "manual", id: "rx101-private", quote: "Private other-job evidence" },
 		});
 		await career.saveStory(userId, { ...story, applicationId: "rx101-other-job", title: "Private other-job story" });
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		fixture.prompts = [];
 		fixture.plan.push({ tool: "read_knowledge", input: { query: "" } }, { text: "Reviewed shared talk." });
 		const sent = await send(threadId, { memory: true });
@@ -600,7 +609,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 				factIds: [factId],
 				tags: field === "tag" ? ["ORCHID"] : [],
 			});
-			const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+			const { id: threadId } = await startFresh(copyId);
 			for (const query of ["ORCHID", "release"]) {
 				fixture.plan.push({ tool: "read_knowledge", input: { query } }, { text: "Reviewed." });
 				const sent = await send(threadId, { memory: true });
@@ -636,7 +645,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			factIds,
 			tags: [],
 		});
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		fixture.plan.push({ tool: "read_knowledge", input: { query: "BUDGETFLOW" } }, { text: "Reviewed." });
 		const sent = await send(threadId, { memory: true });
 		const part = sent.messages
@@ -657,7 +666,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			source: { kind: "manual", id: "manual-2", quote: "Ran Project Lantern reviews" },
 		});
 		if (!fact) throw new Error("Expected a fact.");
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		fixture.plan.push(
 			{ tool: "read_knowledge", input: { query: "" } },
 			{ tool: "ask_user_question", input: { question: "Use Lantern?", choices: ["Yes", "No"] } },
@@ -689,7 +698,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 	it("never sends or shows a later reply that repeats Knowledge from history without a lookup", async () => {
 		const fact = "Mentored Project Moonflower apprentices during 2025";
 		await knowledgeFact("fact-moonflower", fact);
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		fixture.plan.push({ tool: "read_knowledge", input: { query: "" } }, { text: "Found something." });
 		await send(threadId, { memory: true });
 		// The second reply repeats the fact from history; it never looks anything up.
@@ -715,7 +724,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 	it("refuses to continue a later question that repeats a forgotten fact", async () => {
 		const fact = "Led Project Marigold migration";
 		await knowledgeFact("fact-marigold", fact);
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		fixture.plan.push({ tool: "read_knowledge", input: { query: "" } }, { text: "Noted." });
 		await send(threadId, { memory: true });
 		fixture.plan.push({
@@ -877,7 +886,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 
 	it("refuses an older app's ID-only acceptance of wording another device changed, and applies the refreshed wording exactly", async () => {
 		const client = await router();
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		const { message, part } = await propose(threadId);
 		const held = part.output.edits[0] as Proposal;
 		const ids = { threadId, messageId: message.id, toolCallId: part.toolCallId };
@@ -922,7 +931,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 
 	it("lets the other device's wording win the lock, and writes nothing for an application of the old wording", async () => {
 		const client = await router();
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		const { message, part } = await propose(threadId);
 		const held = part.output.edits[0] as Proposal;
 		const ids = { threadId, messageId: message.id, toolCallId: part.toolCallId };
@@ -980,7 +989,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 
 	it("records no acceptance for a save that's a no-op, stale or locked", async () => {
 		const client = await router();
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: copyId });
+		const { id: threadId } = await startFresh(copyId);
 		const { part } = await propose(threadId);
 		const held = part.output.edits[0] as Proposal;
 		const current = await resumes.getById({ userId, id: copyId });
@@ -1330,7 +1339,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		);
 		const edit = output.edits[0];
 		if (!edit?.snapshot) throw new Error("Expected a structural change.");
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: id });
+		const { id: threadId } = await startFresh(id);
 		const message = {
 			id: randomUUID(),
 			role: "assistant",
@@ -1507,7 +1516,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		await pool.query("UPDATE resume SET data = $1 WHERE id = $2", [data, jobCopy]);
 		const markers = ["HIDDEN_PROJECT_MARKER", "HIDDEN_SECTION_MARKER", "PRIVATE_NOTES_MARKER"];
 
-		const { id: threadId } = await agent.threads.start({ userId, resumeId: jobCopy });
+		const { id: threadId } = await startFresh(jobCopy);
 		const passage = (await loadDocument(userId, { kind: "resume", id: jobCopy })).passages[0];
 		fixture.prompts = [];
 		fixture.plan.push(
