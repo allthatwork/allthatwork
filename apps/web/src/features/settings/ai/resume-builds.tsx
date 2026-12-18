@@ -1,11 +1,23 @@
-import type { BuildConnection, BuildLineup, BuildReviewer } from "@reactive-resume/ai/build-models";
+import type {
+	BuildConnection,
+	BuildLineup,
+	BuildReviewer,
+	BuildRunReview,
+	SavedGone,
+} from "@reactive-resume/ai/build-models";
 import type { BuildModels } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useId } from "react";
-import { AUTO_REVIEWERS_MAX, buildLineup, reviewerLetter, runReviewers } from "@reactive-resume/ai/build-models";
+import {
+	AUTO_REVIEWERS_MAX,
+	buildLineup,
+	reviewerLetter,
+	runReviewers,
+	savedGone,
+} from "@reactive-resume/ai/build-models";
 import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -25,7 +37,8 @@ const pickerClassName = "w-[300px] max-sm:w-auto max-sm:min-w-0 max-sm:flex-1";
 const subRow = cn(subRowClassName, "max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-1.5 max-sm:py-2");
 const subText = "flex min-w-0 flex-1 flex-col max-sm:basis-full";
 const subTitle = "text-sm/5 font-medium text-ink";
-const quiet = "mt-1 text-[13px]/[18px] text-ink-3";
+// Long connection names and model ids wrap instead of widening the page.
+const quiet = "mt-1 text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-3";
 
 const name = (connection: BuildConnection) => <b className="font-semibold text-ink">{connection.label}</b>;
 const option = (connection: BuildConnection) => ({
@@ -44,6 +57,11 @@ export function ResumeBuildsSection() {
 	const choice = profile.buildModels;
 	const lineup = buildLineup({ connections, defaultId, choice });
 	const set = (next: BuildModels) => save({ buildModels: next });
+	// With one connection or none the mode's own rows aren't shown, so its gone rows are listed on their own.
+	const goneRows =
+		connections.length > 1 ? null : (
+			<GoneRows connections={connections} choice={choice} gone={savedGone(connections, choice)} set={set} />
+		);
 
 	return (
 		<SettingsSection title={<Trans>Resume builds</Trans>}>
@@ -54,17 +72,21 @@ export function ResumeBuildsSection() {
 					lineup={lineup}
 					set={set}
 					auto={() => buildLineup({ connections, defaultId, choice: { mode: "auto" } }) ?? lineup}
+					goneRows={goneRows}
 				/>
 			) : (
-				<SettingsRow
-					title={<Trans>Writer and reviewers</Trans>}
-					description={
-						<Trans>
-							Nothing to set up. When you add a connection, {ASSISTANT_NAME} picks the writer and the reviewers from it
-							and says here what it picked.
-						</Trans>
-					}
-				/>
+				<>
+					<SettingsRow
+						title={<Trans>Writer and reviewers</Trans>}
+						description={
+							<Trans>
+								Nothing to set up. When you add a connection, {ASSISTANT_NAME} picks the writer and the reviewers from
+								it and says here what it picked.
+							</Trans>
+						}
+					/>
+					{goneRows}
+				</>
 			)}
 		</SettingsSection>
 	);
@@ -77,9 +99,11 @@ type BuildsProps = {
 	set: (next: BuildModels) => void;
 	/** The automatic lineup, which Choose myself starts from. */
 	auto: () => BuildLineup;
+	/** Saved rows whose connection is gone, shown when the mode's own rows aren't. */
+	goneRows: ReactNode;
 };
 
-function Builds({ connections, choice, lineup, set, auto }: BuildsProps) {
+function Builds({ connections, choice, lineup, set, auto, goneRows }: BuildsProps) {
 	const titleId = useId();
 	// With one connection there is nothing to choose, whatever was saved.
 	const view: Mode = connections.length > 1 ? choice.mode : "auto";
@@ -129,6 +153,7 @@ function Builds({ connections, choice, lineup, set, auto }: BuildsProps) {
 					</SegmentedControl>
 				)}
 			</SettingsRow>
+			{goneRows}
 			{view === "auto" && <Picked lineup={lineup} />}
 			{view === "one" && <OneModel connections={connections} choice={choice} lineup={lineup} set={set} />}
 			{view === "manual" && <Manual connections={connections} choice={choice} lineup={lineup} set={set} />}
@@ -140,7 +165,7 @@ type VerdictProps = { independent: boolean; children: ReactNode };
 
 function Verdict({ independent, children }: VerdictProps) {
 	return (
-		<p role="status" className="mt-3 text-[13px]/[22px] text-ink-2">
+		<p role="status" className="mt-3 text-[13px]/[22px] [overflow-wrap:anywhere] text-ink-2">
 			{independent ? (
 				<Badge variant="accent" className="me-2 align-middle">
 					<Icon name="check" />
@@ -237,9 +262,22 @@ function FallbackLine({ lineup }: LineupProps) {
 			If {writer} is at its limit, {next} writes instead.
 		</Trans>
 	);
-	// Who reviews when the first fallback writes comes from the run's own rule.
-	const run = lineup.fallbackSkipsOwnReview ? runReviewers(lineup, first) : null;
-	if (run?.waitsForWriter && !rest.length)
+	if (!lineup.fallbackSkipsOwnReview) return <p className={quiet}>{order}</p>;
+	// Who reviews each fallback's draft comes from the run function, so every sentence holds for every writer.
+	const runs = lineup.fallbacks.map((fallback) => ({ fallback, run: runReviewers(lineup, fallback) }));
+	const dropsOne = runs.every(({ run }) => !run.waitsForWriter && run.reviewers.length === lineup.reviewers.length - 1);
+	if (dropsOne)
+		return (
+			<p className={quiet}>
+				{order}{" "}
+				{lineup.reviewers.length > 2 ? (
+					<Trans>When a fallback writes, its own review is left out of that run and the others still review.</Trans>
+				) : (
+					<Trans>When a fallback writes, its own review is left out of that run and the other one still reviews.</Trans>
+				)}
+			</p>
+		);
+	if (runs.length === 1 && runs[0]?.run.waitsForWriter)
 		return (
 			<p className={quiet}>
 				<Trans>
@@ -248,17 +286,44 @@ function FallbackLine({ lineup }: LineupProps) {
 				</Trans>
 			</p>
 		);
-	const after = !run ? null : run.waitsForWriter ? (
-		<Trans>A fallback doesn't review its own draft, so {writer} reviews it once it is back.</Trans>
-	) : run.reviewers.length === lineup.reviewers.length ? null : run.reviewers.length > 1 ? (
-		<Trans>When a fallback writes, its own review is left out of that run and the others still review.</Trans>
-	) : run.reviewers.length === 1 ? (
-		<Trans>When a fallback writes, its own review is left out of that run and the other one still reviews.</Trans>
-	) : null;
 	return (
-		<p className={quiet}>
-			{order} {after}
-		</p>
+		<>
+			<p className={quiet}>{order}</p>
+			{runs.map(({ fallback, run }) => (
+				<p key={fallback.id} className={quiet}>
+					<RunLine writer={lineup.writer} fallback={fallback} run={run} />
+				</p>
+			))}
+		</>
+	);
+}
+
+type RunLineProps = { writer: BuildConnection; fallback: BuildConnection; run: BuildRunReview };
+
+/** Who reviews when one fallback writes. */
+function RunLine({ writer, fallback, run }: RunLineProps) {
+	const first = name(writer);
+	const wrote = name(fallback);
+	const reviewers = names(run.reviewers.map((reviewer) => reviewer.connection));
+	if (run.waitsForWriter)
+		return run.independent ? (
+			<Trans>
+				When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it.
+			</Trans>
+		) : (
+			<Trans>
+				When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it,
+				labelled not independent.
+			</Trans>
+		);
+	return run.reviewers.length === 1 ? (
+		<Trans>
+			When {wrote} writes, {reviewers} reviews it.
+		</Trans>
+	) : (
+		<Trans>
+			When {wrote} writes, {reviewers} review it.
+		</Trans>
 	);
 }
 
@@ -322,7 +387,7 @@ function Picked({ lineup }: LineupProps) {
 					: t`${ASSISTANT_NAME} picks up to ${most} reviewers. You have ${models} models, so it uses ${most}, and you can add more under Choose myself.`;
 	return (
 		<div className="pt-0.5 pb-1.5">
-			<p className="text-[15px]/6 text-ink-2">{say}</p>
+			<p className="text-[15px]/6 [overflow-wrap:anywhere] text-ink-2">{say}</p>
 			<Verdict independent={lineup.independent}>{verdict}</Verdict>
 			<FallbackLine lineup={lineup} />
 			{lineup.independent && <p className={quiet}>{roundLine(lineup.reviewers.length, lineup.quorum)}</p>}
@@ -378,6 +443,61 @@ function OneModel({ connections, choice, lineup, set }: ChoiceProps) {
 			</div>
 		</>
 	);
+}
+
+type GoneRowsProps = {
+	connections: BuildConnection[];
+	choice: BuildModels;
+	gone: SavedGone;
+	set: (next: BuildModels) => void;
+};
+
+/** Each saved choice whose connection was deleted or switched off: its row, an empty picker and the line. */
+function GoneRows({ connections, choice, gone, set }: GoneRowsProps) {
+	const id = useId();
+	const replace = (list: string[] | undefined, index: number, next: string) =>
+		(list ?? []).map((item, k) => (k === index ? next : item));
+	const rows: { key: string; label: string; apply: (next: string) => BuildModels }[] = [
+		...(gone.one ? [{ key: "one", label: t`Model`, apply: (next: string) => ({ ...choice, one: next }) }] : []),
+		...(gone.writer
+			? [{ key: "writer", label: t`Writer`, apply: (next: string) => ({ ...choice, writer: next }) }]
+			: []),
+		...gone.fallbacks.map((index) => {
+			const position = index + 1;
+			return {
+				key: `fallback-${index}`,
+				label: t`Fallback ${position}`,
+				apply: (next: string) => ({ ...choice, fallbacks: replace(choice.fallbacks, index, next) }),
+			};
+		}),
+		...gone.reviewers.map((index) => {
+			const letter = reviewerLetter(index);
+			return {
+				key: `reviewer-${index}`,
+				label: t`Reviewer ${letter}`,
+				apply: (next: string) => ({ ...choice, reviewers: replace(choice.reviewers, index, next) }),
+			};
+		}),
+	];
+	return rows.map((row) => (
+		<div key={row.key} className={subRow}>
+			<span className={subText}>
+				<label htmlFor={`${id}-${row.key}`} className={subTitle}>
+					{row.label}
+				</label>
+				<Gone />
+			</span>
+			<Combobox
+				id={`${id}-${row.key}`}
+				aria-label={row.label}
+				className={pickerClassName}
+				showClear={false}
+				options={connections.map(option)}
+				value={null}
+				onValueChange={(next) => next && set(row.apply(next))}
+			/>
+		</div>
+	));
 }
 
 function reason(reviewer: BuildReviewer | undefined) {
@@ -488,8 +608,8 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						</span>
 						{fallback ? (
 							<span className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-0">
-								<span className="truncate font-medium text-ink">{fallback.label}</span>
-								<code className="truncate font-mono text-xs text-ink-3">{fallback.model}</code>
+								<span className="max-w-full min-w-0 truncate font-medium text-ink">{fallback.label}</span>
+								<code className="max-w-full min-w-0 truncate font-mono text-xs text-ink-3">{fallback.model}</code>
 							</span>
 						) : (
 							<span className="flex min-w-0 flex-1 flex-col gap-1 max-sm:order-2 max-sm:basis-full">

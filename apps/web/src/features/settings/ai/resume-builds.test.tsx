@@ -360,6 +360,80 @@ describe("Choose myself", () => {
 		});
 	});
 
+	// Note 7 as a rule: every saved choice whose connection is gone keeps its row and the line, however many are left.
+	const MISTRAL_OFF = provider("mistral", "Mistral", "mistral-large", { enabled: false });
+	describe.each([
+		["deleted", "two or more left", FOUR, "Ollama · qwen3:32b"],
+		["deleted", "one left", [ANTHROPIC], "Anthropic Claude · claude-sonnet-4-5"],
+		["deleted", "none left", [], null],
+		["switched off", "two or more left", [...FOUR, MISTRAL_OFF], "Ollama · qwen3:32b"],
+		["switched off", "one left", [ANTHROPIC, MISTRAL_OFF], "Anthropic Claude · claude-sonnet-4-5"],
+		["switched off", "none left", [MISTRAL_OFF], null],
+	])("a connection %s with %s", (_cause, _left, providers, replacement) => {
+		beforeEach(() => {
+			server.providers = providers;
+		});
+		const gone = "This connection is gone. Pick another.";
+		const picked = replacement === "Ollama · qwen3:32b" ? "ollama" : "anthropic";
+
+		it.each([
+			["One model", "Model", { mode: "one", one: "mistral" }, (id: string) => ({ one: id })],
+			[
+				"writer",
+				"Writer",
+				{ mode: "manual", writer: "mistral", reviewers: ["anthropic"] },
+				(id: string) => ({ writer: id }),
+			],
+			[
+				"fallback",
+				"Fallback 1",
+				{ mode: "manual", writer: "anthropic", fallbacks: ["mistral"], reviewers: ["anthropic"] },
+				(id: string) => ({ fallbacks: [id] }),
+			],
+			[
+				"reviewer",
+				"Reviewer B",
+				{ mode: "manual", writer: "anthropic", reviewers: ["anthropic", "mistral"] },
+				(id: string) => ({ reviewers: ["anthropic", id] }),
+			],
+		] as const)(
+			"keeps the %s row with an empty picker and the line until another is picked",
+			async (_kind, label, saved_, change) => {
+				server.profile = profile(saved_ as BuildModels);
+				mount();
+				const row = (await screen.findByRole("combobox", { name: label })).closest("div") as HTMLElement;
+				expect(row.textContent).toContain(gone);
+				expect(picker(label).textContent).not.toContain("·");
+				if (!replacement) return;
+				await choose(label, replacement);
+				await waitFor(() => expect(saved()).toMatchObject(change(picked)));
+				await waitFor(() => expect(screen.queryByText(gone)).toBeNull());
+			},
+		);
+	});
+
+	describe("who reviews when each fallback writes", () => {
+		it("names the sole reviewer when a same-model backup writes, and the wait when that reviewer writes", async () => {
+			server.providers = [ANTHROPIC, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5"), OPENAI];
+			const section = await group();
+			expect(section.textContent).toContain(
+				"If Anthropic Claude is at its limit, Claude backup writes instead, then OpenAI.",
+			);
+			expect(section.textContent).toContain("When Claude backup writes, OpenAI reviews it.");
+			expect(section.textContent).toContain(
+				"When OpenAI writes, it doesn't review its own draft: the build waits for Anthropic Claude to come back and review it.",
+			);
+			expect(section.textContent).not.toContain("When a fallback writes");
+		});
+
+		it("lists the reviewers for a fallback outside the reviewers", async () => {
+			server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK];
+			const section = await group();
+			expect(section.textContent).toContain("When OpenAI writes, Google Gemini and Mistral review it.");
+			expect(section.textContent).toContain("When DeepSeek writes, OpenAI, Google Gemini, and Mistral review it.");
+		});
+	});
+
 	it("stops offering Add at the saved lists' bound instead of failing to save", async () => {
 		const many = (prefix: string) => Array.from({ length: BUILD_MODELS_LIST_MAX }, (_, i) => `${prefix}-${i}`);
 		server.profile = profile({

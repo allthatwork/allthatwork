@@ -90,6 +90,24 @@ function lineupOf(
 	};
 }
 
+export type SavedGone = BuildLineup["gone"];
+
+/**
+ * The saved rows whose connection was deleted or switched off, for the mode that was saved: they keep their place on
+ * the screen, with no connection left too, until another is picked or the mode changes.
+ */
+export function savedGone(connections: BuildConnection[], choice: BuildModels): SavedGone {
+	const usable = (id: string) => connections.some((connection) => connection.id === id);
+	const rows = (ids: string[] | undefined) =>
+		choice.mode === "manual" ? (ids ?? []).flatMap((id, i) => (usable(id) ? [] : [i])) : [];
+	return {
+		one: choice.mode === "one" && !!choice.one && !usable(choice.one),
+		writer: choice.mode === "manual" && !!choice.writer && !usable(choice.writer),
+		fallbacks: rows(choice.fallbacks),
+		reviewers: rows(choice.reviewers),
+	};
+}
+
 /**
  * The lineup for an account. `connections` are its usable connections in list order (the server's own AI included
  * when it is set up), `defaultId` its default connection. Null when there is no connection to build with.
@@ -106,15 +124,7 @@ export function buildLineup(input: {
 	if (!fallbackDefault) return null;
 	const models = new Set(connections.map(modelKey)).size;
 	const savedReviewers = choice.reviewers ?? [];
-	// Rows of a saved list whose connection can't be used: they keep their place on the screen.
-	const goneRows = (ids: string[] | undefined) =>
-		choice.mode === "manual" ? (ids ?? []).flatMap((id, i) => (usable(id) ? [] : [i])) : [];
-	const gone = {
-		one: choice.mode === "one" && !!choice.one && !usable(choice.one),
-		writer: choice.mode === "manual" && !!choice.writer && !usable(choice.writer),
-		fallbacks: goneRows(choice.fallbacks),
-		reviewers: goneRows(savedReviewers),
-	};
+	const gone = savedGone(connections, choice);
 	const own = (writer: BuildConnection) => [{ connection: writer, letter: reviewerLetter(0) }];
 
 	// The default writes, the others stand by in list order, and each other model reviews once, up to the maximum.

@@ -1,6 +1,6 @@
 import type { BuildConnection } from "./lineup";
 import { describe, expect, it } from "vite-plus/test";
-import { buildLineup, modelKey, reviewerLetter, roundQuorum, runReviewers } from "./lineup";
+import { buildLineup, modelKey, reviewerLetter, roundQuorum, runReviewers, savedGone } from "./lineup";
 
 const c = (id: string, model: string): BuildConnection => ({ id, label: id, model });
 const SIX = [
@@ -286,5 +286,26 @@ describe("runReviewers", () => {
 		const lineup = auto([anthropic, openai, gemini, mistral, deepseek]);
 		expect(ids(lineup.fallbacks)).toContain("deepseek");
 		expect(reviewerIds(runReviewers(lineup, deepseek).reviewers)).toEqual(["openai", "gemini", "mistral"]);
+	});
+});
+
+describe("savedGone", () => {
+	it("lists the saved rows whose connection is gone, with one connection left or none", () => {
+		const choice = {
+			mode: "manual" as const,
+			writer: "openai",
+			fallbacks: ["gemini", "ollama"],
+			reviewers: ["ollama", "openai"],
+		};
+		expect(savedGone([ollama], choice)).toEqual({ one: false, writer: true, fallbacks: [0], reviewers: [1] });
+		expect(savedGone([], choice)).toEqual({ one: false, writer: true, fallbacks: [0, 1], reviewers: [0, 1] });
+		expect(savedGone([], { mode: "one", one: "gemini" })).toMatchObject({ one: true });
+		// The automatic mode ignores what was saved for the other modes.
+		expect(savedGone([], { ...choice, mode: "auto" })).toEqual({
+			one: false,
+			writer: false,
+			fallbacks: [],
+			reviewers: [],
+		});
 	});
 });

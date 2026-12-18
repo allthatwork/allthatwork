@@ -2761,10 +2761,6 @@ msgstr "ഈ കഥയിലെ ഒരു വസ്തുത ഓഫാക്ക�
 msgid "A fact you've since forgotten"
 msgstr "പിന്നീട് നിങ്ങൾ മറന്ന ഒരു വസ്തുത"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "A fallback doesn't review its own draft, so {writer} reviews it once it is back."
-msgstr ""
-
 #: src/features/documents/import/import-page.tsx
 msgid "A file exported from this app, version 4 included. Comes in exactly as it is."
 msgstr "ഈ ആപ്പിൽ നിന്ന് എക്സ്പോർട്ട് ചെയ്ത ഫയൽ, പതിപ്പ് 4 ഉൾപ്പെടെ. അതേപടി വരും."
@@ -26300,6 +26296,22 @@ msgstr "നിങ്ങളുടെ ജോലി തിരയലിനെക്�
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
 msgstr "എന്താണ് പ്രവർത്തിക്കുന്നത്"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} reviews it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it, labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."

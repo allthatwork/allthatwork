@@ -2761,10 +2761,6 @@ msgstr "此故事使用的一項事實已停用或發生變更。請編輯故事
 msgid "A fact you've since forgotten"
 msgstr "您後來選擇忘記的事實"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "A fallback doesn't review its own draft, so {writer} reviews it once it is back."
-msgstr ""
-
 #: src/features/documents/import/import-page.tsx
 msgid "A file exported from this app, version 4 included. Comes in exactly as it is."
 msgstr "從本應用程式匯出的檔案，包含第 4 版。會原封不動匯入。"
@@ -26300,6 +26296,22 @@ msgstr "對於求職，你在想些什麼？"
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
 msgstr "什麼在起作用"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} reviews it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it, labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."

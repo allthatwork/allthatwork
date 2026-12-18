@@ -2761,10 +2761,6 @@ msgstr "Чињеница у овој причи је искључена или �
 msgid "A fact you've since forgotten"
 msgstr "Чињеница коју сте у међувремену заборавили"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "A fallback doesn't review its own draft, so {writer} reviews it once it is back."
-msgstr ""
-
 #: src/features/documents/import/import-page.tsx
 msgid "A file exported from this app, version 4 included. Comes in exactly as it is."
 msgstr "Датотека извезена из ове апликације, укључујући верзију 4. Увози се тачно онаква каква јесте."
@@ -26300,6 +26296,22 @@ msgstr "Шта вас мучи у вези са тражењем посла?"
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
 msgstr "Шта ради"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} reviews it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it, labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."

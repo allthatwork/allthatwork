@@ -2761,10 +2761,6 @@ msgstr "Ein verwendeter Fakt ist ausgeschaltet oder wurde geändert. Bearbeiten 
 msgid "A fact you've since forgotten"
 msgstr "Ein Fakt, den Sie inzwischen vergessen haben"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "A fallback doesn't review its own draft, so {writer} reviews it once it is back."
-msgstr ""
-
 #: src/features/documents/import/import-page.tsx
 msgid "A file exported from this app, version 4 included. Comes in exactly as it is."
 msgstr "Eine aus dieser App exportierte Datei, auch Version 4. Wird genau so übernommen."
@@ -26300,6 +26296,22 @@ msgstr "Was beschäftigt Sie bei Ihrer Suche?"
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
 msgstr "Was funktioniert"
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} review it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, {reviewers} reviews it."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it, labelled not independent."
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."
