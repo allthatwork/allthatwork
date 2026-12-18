@@ -84,8 +84,10 @@ export async function reviewApplicationResume(input: ResumeReviewInput) {
 			context: { document: true, posting: true, applicationId: application.id, memory: false, web: false },
 		});
 		for await (const _chunk of stream) input.signal?.throwIfAborted();
-	} catch {
+	} catch (error) {
 		input.signal?.throwIfAborted();
+		// The job's own conversation refused it (still replying, or changed): nothing was sent, so say so.
+		if (own && error instanceof ORPCError && error.code === "CONFLICT") throw error;
 		// A failed reply must not delete a copy the user may already be editing.
 		interrupted = true;
 	}

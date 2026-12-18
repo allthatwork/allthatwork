@@ -537,6 +537,21 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 			aiProviderId: "provider",
 		});
 
+		// While that conversation is still replying, a review is refused and says so, and nothing is added to it.
+		const busy = first.conversation?.thread.id ?? "";
+		await pool.query("UPDATE agent_threads SET active_run_id = $1, active_run_started_at = now() WHERE id = $2", [
+			randomUUID(),
+			busy,
+		]);
+		await expect(reviewApplicationResume({ userId, id: applicationId })).rejects.toMatchObject({
+			code: "CONFLICT",
+			message: expect.stringContaining("still replying"),
+		});
+		expect((await agent.threads.list({ userId })).find((thread) => thread.id === busy)?.messageCount).toBe(6);
+		await pool.query("UPDATE agent_threads SET active_run_id = NULL, active_run_started_at = NULL WHERE id = $1", [
+			busy,
+		]);
+
 		// Tailoring a resume that isn't the job's own makes a new copy, whose conversation starts on the default connection.
 		const fresh = await reviewApplicationResume({ userId, id: applicationId, alwaysCopy: true });
 		expect(fresh.resumeId).not.toBe(copy);
