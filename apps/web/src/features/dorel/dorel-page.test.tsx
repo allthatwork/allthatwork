@@ -351,6 +351,11 @@ describe("the conversation the page opens on", () => {
 		localStorage.setItem("dorel-last:account-1", "practice");
 		show();
 		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
+		// The address then names it, so archiving it leaves it open and a reload keeps it.
+		expect(api.navigations).toContainEqual({
+			to: "/dashboard/dorel/{-$conversationId}",
+			params: { conversationId: "practice" },
+		});
 		fireEvent.click(screen.getByRole("link", { name: "Harbor Labs questions" }));
 		await waitFor(() => expect(marked()).toEqual(["Harbor Labs questions"]));
 		expect(localStorage.getItem("dorel-last:account-1")).toBe("harbor");

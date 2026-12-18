@@ -62,10 +62,18 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	const loaded = threads.isSuccess && !threads.isFetching;
 	const missing = requested !== null && loaded && !all.some((thread) => thread.id === requested);
 	const elsewhere = summary !== undefined && !opensHere(summary);
+	// On a wide screen the address names what opened, so archiving it leaves it open, read-only, and a reload keeps it.
+	const settle = wide && conversationId === undefined && !isNew && threads.isSuccess;
 	useEffect(() => {
 		if (elsewhere && summary)
 			void navigate({ to: "/agent/$threadId", params: { threadId: summary.id }, replace: true });
 		else if (missing) toLanding();
+		else if (settle)
+			void navigate({
+				to: "/dashboard/dorel/{-$conversationId}",
+				params: { conversationId: opening ?? NEW_CHAT },
+				replace: true,
+			});
 	});
 
 	// The page reopens on the conversation you were last in.
@@ -132,7 +140,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 		return (
 			<FullHeight>
 				{conversation(
-					<div className="flex min-h-12 shrink-0 items-center justify-between gap-2 ps-1.5 pe-1.5">
+					<div className="flex min-h-12 shrink-0 items-center justify-between gap-2 ps-1.5 pe-4">
 						<Button
 							variant="ghost"
 							size="sm"
@@ -185,7 +193,7 @@ function DorelHeader() {
 				</h1>
 				<PhoneHeaderActions />
 			</div>
-			<p className="max-w-[760px] text-sm text-ink-2">
+			<p className="max-w-[880px] text-sm text-ink-2">
 				<Trans>
 					Answers questions about your search and your documents. It never sends a message or submits an application.
 				</Trans>{" "}
@@ -215,22 +223,24 @@ function DorelHeader() {
 
 type FullHeightProps = { children: ReactNode };
 
-/** Fills the window under the page's own top edge, above the phone's tab bar, so the conversation scrolls inside. */
+/**
+ * Fills the window below what the shell puts above the page (a guest's banner) and above the phone's tab bar, so the
+ * conversation scrolls inside and its reply box stays on screen.
+ */
 function FullHeight({ children }: FullHeightProps) {
 	const ref = useRef<HTMLDivElement>(null);
-	const [height, setHeight] = useState<number | null>(null);
+	const [top, setTop] = useState(0);
 	useLayoutEffect(() => {
-		const measure = () => {
-			const top = ref.current?.getBoundingClientRect().top ?? 0;
-			const bar = document.querySelector("[data-tabbar]")?.getBoundingClientRect().height ?? 0;
-			setHeight(Math.max(360, window.innerHeight - top - bar));
-		};
-		measure();
-		window.addEventListener("resize", measure);
-		return () => window.removeEventListener("resize", measure);
+		// From the top of the document, so a scroll left over from the list doesn't count.
+		const element = ref.current;
+		if (element) setTop(Math.max(0, element.getBoundingClientRect().top + window.scrollY));
 	}, []);
 	return (
-		<div ref={ref} className="flex min-h-0 flex-col" style={height ? { height } : undefined}>
+		<div
+			ref={ref}
+			className="flex min-h-0 flex-col"
+			style={{ height: `max(360px, calc(100dvh - var(--app-tabbar, 0px) - ${top}px))` }}
+		>
 			{children}
 		</div>
 	);

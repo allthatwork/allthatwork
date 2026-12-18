@@ -65,7 +65,7 @@ export function DorelWelcome({ disabled, offers, onPick }: WelcomeProps) {
 	const accountStarters = useStarters();
 	const starters = offers > 0 ? offerStarters(offers) : accountStarters;
 	return (
-		<div className="pt-[clamp(0px,4vh,32px)]">
+		<div className="mx-auto w-full max-w-[560px] pt-[clamp(0px,4vh,32px)]">
 			<ChatWelcome
 				description={
 					<Trans>
