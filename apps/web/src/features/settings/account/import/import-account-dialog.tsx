@@ -327,6 +327,10 @@ function ImportOptions({
 			label: t`AI limits`,
 			description: t`How much Knowledge the AI reads, and time limits. Off keeps yours.`,
 		},
+		resumeRules: {
+			label: t`Resume rules`,
+			description: t`Your own rules for building a resume. Off keeps yours.`,
+		},
 		profile: {
 			label: t`Career preferences`,
 			description: t`Target roles, locations, pay and what matters to you. Off keeps yours.`,
@@ -536,6 +540,7 @@ const KIND_LABELS = (): Record<string, string> => ({
 	transcripts: t`Transcripts`,
 	preferences: t`Preferences`,
 	aiLimits: t`AI limits`,
+	resumeRules: t`Resume rules`,
 	profile: t`Career preferences`,
 });
 

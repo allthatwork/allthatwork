@@ -19310,6 +19310,10 @@ msgstr "مقترحات السيرة الذاتية"
 msgid "Resume recorded as sent"
 msgstr "سُجّلت السيرة الذاتية كمُرسَلة"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "السيرة الذاتية المراد مشاركتها للاقتراحات"
@@ -26970,6 +26974,10 @@ msgstr "قصة التهيئة الخاصة بك"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "افتتاحيتك"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

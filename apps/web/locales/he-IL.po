@@ -19310,6 +19310,10 @@ msgstr "הצעות לקורות החיים"
 msgid "Resume recorded as sent"
 msgstr "קורות החיים תועדו כנשלחו"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "קורות חיים לשיתוף לצורך הצעות"
@@ -26970,6 +26974,10 @@ msgstr "סיפור תהליך הקליטה שלך"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "הפתיחה שלך"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

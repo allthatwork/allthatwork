@@ -19310,6 +19310,10 @@ msgstr "Предложения за автобиографията"
 msgid "Resume recorded as sent"
 msgstr "Автобиографията е записана като изпратена"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "Автобиография за споделяне за предложения"
@@ -26970,6 +26974,10 @@ msgstr "Вашата история за онбординга"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "Вашето встъпление"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

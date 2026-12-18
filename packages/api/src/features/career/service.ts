@@ -30,6 +30,7 @@ import {
 	type OfferTerms,
 	type SavedItemData,
 } from "@reactive-resume/schema/career";
+import { type ResumeRules, resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import {
 	factPromptChars,
 	groupAncestors,
@@ -753,6 +754,14 @@ const appliedFields = (row: typeof tables.application.$inferSelect) => ({
 	followUpDateOnly: row.followUpDateOnly,
 });
 
+export async function isLiveResume(client: DbOrTx, userId: string, id: string) {
+	const [resume] = await client
+		.select({ id: tables.resume.id })
+		.from(tables.resume)
+		.where(and(eq(tables.resume.id, id), eq(tables.resume.userId, userId), isNull(tables.resume.trashedAt)));
+	return resume !== undefined;
+}
+
 export const careerService = {
 	memoryVersion,
 	/**
@@ -848,6 +857,28 @@ export const careerService = {
 				.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { aiLimits: limits } });
 		});
 		return limits;
+	},
+	resumeRules: async (userId: string) => {
+		const [row] = await db
+			.select({ resumeRules: tables.careerProfile.resumeRules })
+			.from(tables.careerProfile)
+			.where(eq(tables.careerProfile.userId, userId));
+		const rules = resumeRulesSchema.parse(row?.resumeRules ?? {});
+		// A base resume trashed or deleted since reads as none, so the rules can be saved back unchanged.
+		if (rules.baseResumeId && !(await isLiveResume(db, userId, rules.baseResumeId))) rules.baseResumeId = null;
+		return rules;
+	},
+	saveResumeRules: async (userId: string, rules: ResumeRules) => {
+		await db.transaction(async (tx) => {
+			await lockUser(tx, userId);
+			if (rules.baseResumeId && !(await isLiveResume(tx, userId, rules.baseResumeId)))
+				throw new ORPCError("BAD_REQUEST", { message: "The base resume must be one of your resumes, not in Trash." });
+			await tx
+				.insert(tables.careerProfile)
+				.values({ userId, data: careerProfileDataSchema.parse({}), resumeRules: rules })
+				.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { resumeRules: rules } });
+		});
+		return rules;
 	},
 	/** Facts the coach can use for an application (or shared ones). `all` lists every scope, for Knowledge. */
 	facts: async (
@@ -2538,7 +2569,7 @@ export const careerService = {
 		] = await Promise.all([
 			careerService.profile(userId),
 			db
-				.select({ aiLimits: tables.careerProfile.aiLimits })
+				.select({ aiLimits: tables.careerProfile.aiLimits, resumeRules: tables.careerProfile.resumeRules })
 				.from(tables.careerProfile)
 				.where(eq(tables.careerProfile.userId, userId)),
 			db.select().from(tables.careerFact).where(eq(tables.careerFact.userId, userId)),
@@ -2579,6 +2610,7 @@ export const careerService = {
 		return {
 			profile,
 			aiLimits: profileRow[0]?.aiLimits ?? null,
+			resumeRules: profileRow[0]?.resumeRules ?? null,
 			facts,
 			stories,
 			artifacts,

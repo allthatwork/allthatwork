@@ -18,6 +18,7 @@ import {
 	submissionReviewSchema,
 } from "@reactive-resume/schema/career";
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { accountBackupLimits, accountUploadSkipReasons } from "@reactive-resume/utils/account-zip";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { localeSchema } from "@reactive-resume/utils/locale";
@@ -419,6 +420,10 @@ export const authRouter = {
 						.optional(),
 					profile: careerProfileDataSchema,
 					aiLimits: aiLimitsSchema.partial().nullable().describe("Settings → AI limits; null uses the defaults."),
+					resumeRules: resumeRulesSchema
+						.partial()
+						.nullable()
+						.describe("The account's resume build rules; null uses the defaults."),
 					reviewedAnswers: z.array(reviewedAnswerSchema),
 					facts: z.array(careerFactSchema.omit({ usedBy: true, company: true })),
 					stories: z.array(careerStorySchema),

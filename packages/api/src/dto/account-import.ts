@@ -117,8 +117,14 @@ export const accountImportDto = {
 			}),
 			z.object({
 				area: z.literal("settings"),
+				ids: importIdsSchema,
 				preferences: z.record(z.string(), z.unknown()).nullable().default(null).describe("account.json user."),
 				aiLimits: z.record(z.string(), z.unknown()).nullable().default(null).describe("career.json aiLimits."),
+				resumeRules: z
+					.record(z.string(), z.unknown())
+					.nullable()
+					.default(null)
+					.describe("career.json resumeRules. Its base resume needs the resume's ids from the documents area."),
 				profile: z.record(z.string(), z.unknown()).nullable().default(null).describe("career.json profile."),
 			}),
 		]),

@@ -40,7 +40,7 @@ description: "Download your account records, document history and referenced upl
 | `versions/resumes/`        | One JSON history record per saved resume version, grouped by document ID. The snapshot stays in its original form.                                                                                |
 | `versions/letters/`        | One JSON history record per saved letter version, grouped by document ID.                                                                                                                         |
 | `letters/`                 | One JSON file per cover letter.                                                                                                                                                                   |
-| `career.json`              | Your Career data: preferences, AI limits, facts, stories, answers, saved results, schedules, notifications, roles and coach conversations (details below).                                        |
+| `career.json`              | Your Career data: preferences, AI limits, resume rules, facts, stories, answers, saved results, schedules, notifications, roles and coach conversations (details below).                          |
 | `ai-content-reports.json`  | AI replies you reported.                                                                                                                                                                          |
 | `feedback.json`            | Your feedback links, document snapshots, comments and events.                                                                                                                                     |
 | `uploads/`                 | Stored photo and attachment bytes referenced by exported records, including document history and live conversation attachments, within the limits below.                                          |
@@ -48,7 +48,7 @@ description: "Download your account records, document history and referenced upl
 
 In `applications.json`, `appliedAt` is filled in even for a job you only saved: it starts as the date you saved it. `status` is the current stage. `submittedAt` is the first recorded submission time, or `null` when no submission is recorded. It stays set if you later return the job to Saved or close it. This records what you tracked here; it does not confirm delivery to an employer. Older server exports may omit `submittedAt`; a missing field does not prove that you never applied.
 
-`career.json` contains your preferences, AI limits, facts and their source/correction history, fact groups and per-application choices, the latest Knowledge review, stories, reviewed reusable answers with scope, source and evidence revision references, workspace answers and checklist state, saved results, schedules, notifications, discovered roles, voice transcripts, and career conversations with attachment metadata. Referenced live attachment files are saved separately under `uploads/`. Raw voice recordings are not retained or exported.
+`career.json` contains your preferences, AI limits, [resume rules](/guides/using-ai#resume-rules), facts and their source/correction history, fact groups and per-application choices, the latest Knowledge review, stories, reviewed reusable answers with scope, source and evidence revision references, workspace answers and checklist state, saved results, schedules, notifications, discovered roles, voice transcripts, and career conversations with attachment metadata. Referenced live attachment files are saved separately under `uploads/`. Raw voice recordings are not retained or exported.
 
 It also includes `aiRequests` (recorded request attempts, action, connection label, provider type, requested model and timestamp) and `writingReviews` (saved wording reviews and their source references). Saved letters and their history include private operation references that link to these records; portable letter JSON omits them. Usage records contain no prompts, credentials, provider endpoint URLs, token counts or cost estimates. Deleting a saved connection preserves these historical records; deleting the account removes them.
 
@@ -83,7 +83,7 @@ You can bring a whole export back in, into this account or another one. It works
 
     **Directory** imports before applications so their company and contact links can be restored. Existing companies with the same normalized name are reused; contacts are added as new records. Replacing Directory deletes its people and their details from existing applications and interviews, while keeping those applications.
 
-    **Preferences**, **AI limits** and **Career preferences** keep yours unless you switch them on.
+    **Preferences**, **AI limits**, **Resume rules** and **Career preferences** keep yours unless you switch them on. With **Documents** also on, the base resume in your resume rules follows to its imported copy.
 
   </Step>
 
@@ -98,6 +98,7 @@ Some things don't come back the way they were:
 - Schedules come in switched off.
 - Applications that were in the trash come back in the trash, with the date they were deleted, and stay out of the Directory until you restore them.
 - Conversations continue with your own AI provider. Attachments aren't imported, since the export only lists them.
+- A base resume in your resume rules that wasn't imported is dropped, unless it's already one of your resumes. Choose it again through the API.
 - The versions saved when an application was sent aren't in the export, so applications keep their linked resume and letter but not those versions.
 - A job posting or search note longer than 20,000 characters, or a targeting note longer than 200,000, is cut to that length, the most an application keeps. The report says how many were cut.
 

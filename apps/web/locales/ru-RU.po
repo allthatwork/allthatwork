@@ -19310,6 +19310,10 @@ msgstr "Предложения для резюме"
 msgid "Resume recorded as sent"
 msgstr "Резюме отмечено как отправленное"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "Резюме, которое передаётся для предложений"
@@ -26970,6 +26974,10 @@ msgstr "Ваша история об онбординге"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "Ваше вступление"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

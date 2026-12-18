@@ -10,6 +10,7 @@ beforeAll(() => i18n.loadAndActivate({ locale: "en-US", messages: {} }));
 const career = {
 	profile: { targetRoles: ["Platform lead"] },
 	aiLimits: null,
+	resumeRules: { notes: ["Keep bullets to one line."] },
 	facts: [
 		{ id: "f1", status: "active" },
 		{ id: "f2", status: "forgotten" },
@@ -53,7 +54,8 @@ describe("readAccountArchive", () => {
 			jobSearch: { opportunities: 0, schedules: 0 },
 			coach: { threads: 1 },
 		});
-		expect(archiveSettings(archive)).toEqual({ preferences: true, aiLimits: false, profile: true });
+		expect(archiveSettings(archive)).toEqual({ preferences: true, aiLimits: false, resumeRules: true, profile: true });
+		expect(archive.career.resumeRules).toEqual({ notes: ["Keep bullets to one line."] });
 
 		expect(archive.applicationViews).toEqual([{ id: "v1", name: "Ready to apply" }]);
 

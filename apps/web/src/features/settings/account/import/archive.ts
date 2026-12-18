@@ -16,6 +16,7 @@ export type AccountArchive = {
 	career: {
 		profile: Record<string, unknown> | null;
 		aiLimits: Record<string, unknown> | null;
+		resumeRules: Record<string, unknown> | null;
 		facts: Rows;
 		factGroups: Rows;
 		factOverrides: Rows;
@@ -114,6 +115,7 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 		career: {
 			profile: isRecord(career.profile) ? career.profile : null,
 			aiLimits: isRecord(career.aiLimits) ? career.aiLimits : null,
+			resumeRules: isRecord(career.resumeRules) ? career.resumeRules : null,
 			facts: rows(career.facts),
 			factGroups: rows(career.factGroups),
 			factOverrides: rows(career.factOverrides),
@@ -160,6 +162,7 @@ export function archiveSettings(archive: AccountArchive) {
 	return {
 		preferences: PREFERENCE_KEYS.some((key) => key in archive.user),
 		aiLimits: archive.career.aiLimits !== null,
+		resumeRules: archive.career.resumeRules !== null,
 		profile: archive.career.profile !== null,
 	};
 }

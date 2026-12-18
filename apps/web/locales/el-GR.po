@@ -19310,6 +19310,10 @@ msgstr "Προτάσεις βιογραφικού"
 msgid "Resume recorded as sent"
 msgstr "Το βιογραφικό καταγράφηκε ως σταλμένο"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "Βιογραφικό για κοινοποίηση προτάσεων"
@@ -26970,6 +26974,10 @@ msgstr "Η ιστορία σας για την αρχική εμπειρία χ�
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "Η εισαγωγή σας"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

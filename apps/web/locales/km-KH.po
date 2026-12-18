@@ -19310,6 +19310,10 @@ msgstr "សំណើសម្រាប់ប្រវត្តិរូបសង
 msgid "Resume recorded as sent"
 msgstr "ប្រវត្តិរូបសង្ខេបត្រូវបានកត់ត្រាថាបានផ្ញើ"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "ប្រវត្តិរូបសង្ខេបដែលត្រូវចែករំលែកសម្រាប់ការណែនាំ"
@@ -26970,6 +26974,10 @@ msgstr "រឿងអំពីការណែនាំអ្នកប្រើថ
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "សេចក្ដីផ្ដើមរបស់អ្នក"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

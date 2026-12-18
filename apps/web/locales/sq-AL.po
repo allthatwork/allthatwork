@@ -19310,6 +19310,10 @@ msgstr "Propozime për CV-në"
 msgid "Resume recorded as sent"
 msgstr "CV-ja u regjistrua si e dërguar"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume rules"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "Resume to share for suggestions"
 msgstr "CV për të ndarë për sugjerime"
@@ -26970,6 +26974,10 @@ msgstr "Historia juaj e hyrjes"
 #: src/features/career/workspace/prepare.tsx
 msgid "Your opening"
 msgstr "Hyrja juaj"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Your own rules for building a resume. Off keeps yours."
+msgstr ""
 
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your phone number changed on the resume. The letter updated too."

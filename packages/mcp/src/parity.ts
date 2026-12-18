@@ -120,6 +120,8 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"career.suggestTargetRoles": [router.career.suggestTargetRoles, READ_EXTERNAL],
 	"career.profile": [router.career.profile, READ_IDEMPOTENT],
 	"career.saveProfile": [router.career.saveProfile, WRITE_DESTRUCTIVE],
+	"career.resumeRules": [router.career.resumeRules, READ_IDEMPOTENT],
+	"career.saveResumeRules": [router.career.saveResumeRules, WRITE_DESTRUCTIVE],
 	"career.facts": [router.career.facts, READ_IDEMPOTENT],
 	"career.saveFact": [router.career.saveFact, WRITE_NON_IDEMPOTENT],
 	"career.importFacts": [router.career.importFacts, WRITE_IDEMPOTENT],

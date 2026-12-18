@@ -13,6 +13,7 @@ import { aiLimitsSchema, careerProfileDataSchema } from "@reactive-resume/schema
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { companyFieldsSchema, contactFieldsSchema, directoryKey } from "@reactive-resume/schema/directory";
 import { contactNames } from "@reactive-resume/schema/directory-names";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { noReplyDaysSchema } from "@reactive-resume/utils/reminders";
 import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 import { generateId } from "@reactive-resume/utils/string";
@@ -21,7 +22,7 @@ import {
 	MAX_APPLICATION_SEARCH_NOTES_CHARS,
 	MAX_APPLICATION_TARGETING_NOTES_CHARS,
 } from "../../dto/application";
-import { careerService } from "../career/service";
+import { careerService, isLiveResume } from "../career/service";
 import { sanitizeCoverLetterHtml } from "../cover-letters/html";
 import { writeLetterVersion } from "../cover-letters/versions";
 import { ensureCompany, linkApplicationDirectory } from "../directory/links";
@@ -848,6 +849,18 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 			await careerService.saveAiLimits(userId, aiLimitsSchema.parse(limits.data));
 			report.add("aiLimits");
 		} else report.skip("aiLimits", "unreadable");
+	}
+	if (input.resumeRules) {
+		const rules = resumeRulesSchema.safeParse(input.resumeRules);
+		if (rules.success) {
+			// The base resume follows to its imported copy; without one it stays only if it's already this account's.
+			const resumes = flattenIds(await verifiedIds(db, userId, input.ids, ["resume"]));
+			const { baseResumeId } = rules.data;
+			const kept = baseResumeId && (await isLiveResume(db, userId, baseResumeId)) ? baseResumeId : null;
+			const base = baseResumeId ? (resumes.get(baseResumeId) ?? kept) : null;
+			await careerService.saveResumeRules(userId, { ...rules.data, baseResumeId: base });
+			report.add("resumeRules");
+		} else report.skip("resumeRules", "unreadable");
 	}
 	if (input.profile) {
 		const profile = careerProfileDataSchema.safeParse(input.profile);

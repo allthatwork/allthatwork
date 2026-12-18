@@ -350,6 +350,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 
 		const settings = await service.run(userId, {
 			area: "settings",
+			ids: {},
 			preferences: {
 				resumePages: 2,
 				noReplyDays: 14,
@@ -357,6 +358,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 				applicationsLayout: { opensWith: "calendar", listLayout: "table" },
 			},
 			aiLimits: { coachFacts: 99 },
+			resumeRules: null,
 			profile: { targetRoles: ["Platform lead"] },
 		});
 		expect(settings.added).toEqual({ preferences: 1, aiLimits: 1, profile: 1 });
@@ -569,6 +571,97 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 		expect(old.added.views).toBeUndefined();
 		expect(await applicationViewService.list(userId)).toHaveLength(2);
+	});
+
+	it("brings resume rules through export and import into a new account, following the base resume", async () => {
+		const { careerService } = await import("../career/service");
+		const { authService } = await import("../auth/service");
+		const { resumeRulesSchema } = await import("@reactive-resume/schema/resume-rules");
+		const ownerId = "rules-owner";
+		const newId = "rules-new";
+		await getDb()
+			.insert(tables.user)
+			.values(
+				[ownerId, newId].map((id) => ({
+					id,
+					name: id,
+					email: `${id}@example.test`,
+					username: id,
+					displayUsername: id,
+				})),
+			);
+		await getDb()
+			.insert(tables.resume)
+			.values({ id: "rules-base", userId: ownerId, name: "Base", slug: "base", data: defaultResumeData });
+		const rules = resumeRulesSchema.parse({
+			notes: ["Keep bullets to one line."],
+			rejectedClaims: [{ match: "\\bled \\d+ engineers\\b", regex: true, why: "Never led that many." }],
+			headlines: [
+				{ lane: "Platform", headline: "Platform engineer" },
+				{ lane: "Data", headline: "Data engineer" },
+			],
+			earliestRole: "2014-09",
+			wordCaps: [{ section: "experience", words: 400 }],
+			lastPageFill: 0.75,
+			approvedWordings: ["Moved billing to event sourcing."],
+			baseResumeId: "rules-base",
+		});
+		await careerService.saveResumeRules(ownerId, rules);
+		const exported = JSON.parse(JSON.stringify(await authService.exportData({ userId: ownerId }))) as {
+			resumes: Record<string, unknown>[];
+			career: { resumeRules: Record<string, unknown> | null };
+		};
+		expect(exported.career.resumeRules).toEqual(rules);
+
+		const documents = await service.run(newId, {
+			area: "documents",
+			mode: "append",
+			resumes: exported.resumes,
+			letters: [],
+		});
+		const newBase = documents.ids.resume?.["rules-base"];
+		expect(newBase).toBeDefined();
+		const settings = await service.run(newId, {
+			area: "settings",
+			ids: documents.ids,
+			preferences: null,
+			aiLimits: null,
+			profile: null,
+			resumeRules: exported.career.resumeRules,
+		});
+		expect(settings.added).toMatchObject({ resumeRules: 1 });
+		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: newBase });
+
+		// Restoring into the account that owns the base resume keeps it, without the documents.
+		await service.run(ownerId, {
+			area: "settings",
+			ids: {},
+			preferences: null,
+			aiLimits: null,
+			profile: null,
+			resumeRules: exported.career.resumeRules,
+		});
+		expect(await careerService.resumeRules(ownerId)).toEqual(rules);
+
+		// Without the documents, or with a base id the account doesn't own, the base resume is dropped.
+		await service.run(newId, {
+			area: "settings",
+			ids: { resume: { "rules-base": "rules-base" } },
+			preferences: null,
+			aiLimits: null,
+			profile: null,
+			resumeRules: exported.career.resumeRules,
+		});
+		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: null });
+		const broken = await service.run(newId, {
+			area: "settings",
+			ids: {},
+			preferences: null,
+			aiLimits: null,
+			profile: null,
+			resumeRules: { rejectedClaims: [{ match: "(", regex: true }] },
+		});
+		expect(broken.skipped).toContainEqual({ kind: "resumeRules", reason: "unreadable", count: 1 });
 	});
 
 	it("cuts a posting longer than the API returns, so the applications list still opens", async () => {
