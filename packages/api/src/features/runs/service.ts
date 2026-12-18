@@ -134,7 +134,10 @@ export const runsService = {
 				const run = await ownedRun(tx, userId, runId);
 				if (run.status !== "failed") throw new ORPCError("CONFLICT", { message: "Only a failed run can be retried." });
 				const procedure = procedureNamed(registry, run.procedure);
-				const next = nextWork(procedure, await stepsOf(tx, run.id));
+				const steps = await stepsOf(tx, run.id);
+				// A paused sibling left behind in a group that went on doesn't hide the steps the run failed at.
+				const paused = new Set(steps.filter((step) => step.pauseReason).map((step) => step.key));
+				const next = nextWork(procedure, steps, paused);
 				if (next.kind === "failed" && next.keys.length)
 					await tx
 						.update(tables.careerRunStep)

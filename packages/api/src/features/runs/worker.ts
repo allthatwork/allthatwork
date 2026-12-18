@@ -147,11 +147,10 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 	if (keys !== procedure.steps.map((step) => step.key).join("\n"))
 		return release(run, { status: "failed", error: "The procedure changed since this run started." });
 
-	const next = nextWork(procedure, steps);
 	// Steps still paused wait; if nothing else is left to work, the run is paused again without running anything.
-	const now = new Date();
-	const runnable = next.kind === "work" ? next.keys.filter((key) => !waitingPause(byKeyOf(steps, key), now)) : [];
-	if (!runnable.length) return settle(run, procedure, []);
+	const next = nextWork(procedure, steps, waitingKeys(steps));
+	if (next.kind !== "work") return settle(run, procedure, []);
+	const runnable = next.keys;
 
 	const lost = new AbortController();
 	const signal = stop ? AbortSignal.any([lost.signal, stop]) : lost.signal;
@@ -295,31 +294,33 @@ async function workStep(
  */
 async function settle(run: Run, procedure: NonNullable<ProcedureRegistry[string]>, outcomes: readonly Outcome[]) {
 	const steps = await stepsOf(db, run.id);
-	const next = nextWork(procedure, steps);
+	const now = new Date();
+	const next = nextWork(procedure, steps, waitingKeys(steps, now));
 	if (next.kind === "complete") return release(run, { status: "completed", error: null, pauseReason: null });
 	if (next.kind === "failed") {
 		const failed = steps.find((step) => next.keys.includes(step.key) && step.error);
 		return release(run, { status: "failed", error: failed?.error ?? "A step failed.", pauseReason: null });
 	}
-	const now = new Date();
-	const open = next.keys.map((key) => byKeyOf(steps, key));
-	const pause = open.every((step) => waitingPause(step, now))
-		? runPauseOf(open.flatMap((step) => waitingPause(step, now) ?? []))
-		: null;
+	const pause =
+		next.kind === "waiting"
+			? runPauseOf(steps.flatMap((step) => (next.keys.includes(step.key) ? (waitingPause(step, now) ?? []) : [])))
+			: null;
 	if (pause) return release(run, { status: "paused", ...pause });
-	const threw = outcomes.includes("threw");
+	// A step threw, or paused on a provider limit whose time has already passed: wait before trying it again, so a
+	// limit reported as over can't call the provider again in a tight loop.
+	const wait =
+		outcomes.includes("threw") ||
+		steps.some((step) => step.pauseReason?.kind === "provider-limit" && !waitingPause(step, now));
 	return release(run, {
 		status: "queued",
 		pauseReason: null,
-		runAfter: threw ? new Date(Date.now() + RUN_RETRY_DELAY_MS) : null,
+		runAfter: wait ? new Date(Date.now() + RUN_RETRY_DELAY_MS) : null,
 	});
 }
 
-function byKeyOf(steps: readonly Step[], key: string) {
-	const step = steps.find((row) => row.key === key);
-	if (!step) throw new Error(`The run has no step ${key}.`);
-	return step;
-}
+/** The steps still held by a pause. */
+const waitingKeys = (steps: readonly Step[], now = new Date()) =>
+	new Set(steps.filter((step) => waitingPause(step, now)).map((step) => step.key));
 
 /** Claims and works one run. False when there was nothing to claim. */
 export async function workNextRun(registry: ProcedureRegistry = procedures, stop?: AbortSignal) {

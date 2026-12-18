@@ -736,6 +736,88 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		});
 	});
 
+	describe("a paused step in a group that has enough done", () => {
+		it.each([
+			["needs input", () => needsInput("a name")],
+			["a provider limit", () => providerLimit(new Date(Date.now() + 60_000))],
+		] as const)("lets a two-of-three group go on while its third step waits for %s", async (_, pause) => {
+			const finish = vi.fn();
+			const review = (key: string) => ({
+				key,
+				group: "reviews",
+				run: async () => (key === "review-c" ? pause() : { output: key }),
+			});
+			const registry = {
+				build: defineProcedure({
+					name: "build",
+					steps: [
+						review("review-a"),
+						review("review-b"),
+						review("review-c"),
+						{
+							key: "finish",
+							reads: ["review-a", "review-b", "review-c"],
+							run: async (context: StepContext) => {
+								finish(context.inputs);
+								return { output: "finished" };
+							},
+						},
+					],
+					groups: { reviews: { needed: 2 } },
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, registry);
+			expect(await drive(id, registry)).toMatchObject({ status: "completed", pauseReason: null });
+			expect(finish).toHaveBeenCalledWith({ "review-a": "review-a", "review-b": "review-b", "review-c": null });
+			expect(await step(id, "review-c")).toMatchObject({ status: "pending", pauseReason: { step: "review-c" } });
+		});
+
+		it("lets a retry find the failed step past a group whose sibling still waits", async () => {
+			const registry = {
+				build: defineProcedure({
+					name: "build",
+					steps: [
+						{ key: "a", group: "g", run: async () => ({ output: "a" }) },
+						{ key: "b", group: "g", run: async () => ({ output: "b" }) },
+						{ key: "c", group: "g", run: async () => needsInput("a name") },
+						{ key: "final", run: async () => Promise.reject(new Error("final failed")) },
+					],
+					groups: { g: { needed: 2 } },
+				}),
+			};
+			const { id } = await service.startRun({ userId: "alice", procedure: "build" }, registry);
+			expect((await drive(id, registry)).status).toBe("failed");
+			await service.retryRun("alice", id, registry);
+			expect(await step(id, "final")).toMatchObject({ status: "pending", attempts: 0, error: null });
+		});
+	});
+
+	it("waits before running a step again whose provider limit was already over when it paused", async () => {
+		const calls = vi.fn();
+		const registry = {
+			one: defineProcedure({
+				name: "one",
+				steps: [
+					{
+						key: "only",
+						run: async () => {
+							calls();
+							return calls.mock.calls.length === 1 ? providerLimit(new Date(Date.now() - 1_000)) : { output: 1 };
+						},
+					},
+				],
+			}),
+		};
+		const { id } = await service.startRun({ userId: "alice", procedure: "one" }, registry);
+		await worker.workNextRun(registry);
+		// Queued again with a wait (the retry delay, zero in this suite), never claimed straight back with none.
+		const queued = await runOf(id);
+		expect(queued).toMatchObject({ status: "queued", pauseReason: null });
+		expect(queued.runAfter).not.toBeNull();
+		expect((await drive(id, registry)).status).toBe("completed");
+		expect(calls).toHaveBeenCalledTimes(2);
+	});
+
 	it("refuses a second active run for the same application", async () => {
 		const one = defineProcedure({ name: "one", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });
 		const registry = { one };

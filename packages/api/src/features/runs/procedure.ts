@@ -73,6 +73,8 @@ type StepState = { key: string; status: RunStepStatus };
 export type NextWork =
 	| { kind: "work"; keys: string[] }
 	| { kind: "complete" }
+	/** The keys are the waiting steps the run is paused on. */
+	| { kind: "waiting"; keys: string[] }
 	/** The keys are the failed steps a retry starts again. */
 	| { kind: "failed"; keys: string[] };
 
@@ -89,17 +91,25 @@ function units(procedure: Procedure) {
 
 /**
  * What the run does next: the first step or group that isn't finished. A step that is pending, running (its worker
- * died) or stale is worked again; a failed step has used up its tries. A group goes on once it has nothing left to
- * try and at least `needed` of its steps are done.
+ * died) or stale is worked again, unless it's `waiting` on a pause; a failed step has used up its tries. A group goes
+ * on once it has nothing left to try and at least `needed` of its steps are done, even while a sibling still waits
+ * (that sibling runs later if its pause ends first). With fewer done, the run waits on its paused steps, or fails.
  */
-export function nextWork(procedure: Procedure, steps: readonly StepState[]): NextWork {
+export function nextWork(
+	procedure: Procedure,
+	steps: readonly StepState[],
+	waiting: ReadonlySet<string> = new Set(),
+): NextWork {
 	const status = new Map(steps.map((step) => [step.key, step.status]));
 	for (const unit of units(procedure)) {
-		const open = unit.keys.filter((key) => !["done", "failed"].includes(status.get(key) ?? "pending"));
+		const unfinished = unit.keys.filter((key) => !["done", "failed"].includes(status.get(key) ?? "pending"));
+		const open = unfinished.filter((key) => !waiting.has(key));
 		if (open.length) return { kind: "work", keys: open };
-		const failed = unit.keys.filter((key) => status.get(key) === "failed");
+		const done = unit.keys.filter((key) => status.get(key) === "done").length;
 		const needed = unit.group ? (procedure.groups?.[unit.group]?.needed ?? unit.keys.length) : 1;
-		if (unit.keys.length - failed.length < needed) return { kind: "failed", keys: failed };
+		if (done >= needed) continue;
+		if (unfinished.length) return { kind: "waiting", keys: unfinished };
+		return { kind: "failed", keys: unit.keys.filter((key) => status.get(key) === "failed") };
 	}
 	return { kind: "complete" };
 }

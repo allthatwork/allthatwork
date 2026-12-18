@@ -56,6 +56,33 @@ describe("nextWork", () => {
 	});
 });
 
+describe("nextWork with paused steps", () => {
+	const reviewed = states({ draft: "done", "review-a": "done", "review-b": "done", "review-c": "pending" });
+
+	it("goes on past a group with enough done while a sibling still waits (two of three)", () => {
+		const twoOfThree = build({ reviews: { needed: 2 } });
+		expect(nextWork(twoOfThree, reviewed, new Set(["review-c"]))).toEqual({ kind: "work", keys: ["finish"] });
+	});
+
+	it("waits on a group's paused steps while fewer than needed are done, even beside a failed one", () => {
+		expect(nextWork(build(), reviewed, new Set(["review-c"]))).toEqual({ kind: "waiting", keys: ["review-c"] });
+		const short = states({ draft: "done", "review-a": "done", "review-b": "failed", "review-c": "pending" });
+		expect(nextWork(build({ reviews: { needed: 2 } }), short, new Set(["review-c"]))).toEqual({
+			kind: "waiting",
+			keys: ["review-c"],
+		});
+	});
+
+	it("waits on a single paused step, and works the open siblings of a waiting one", () => {
+		expect(nextWork(build(), states({ draft: "pending" }), new Set(["draft"]))).toEqual({
+			kind: "waiting",
+			keys: ["draft"],
+		});
+		const mixed = states({ draft: "done", "review-a": "pending", "review-b": "pending", "review-c": "done" });
+		expect(nextWork(build(), mixed, new Set(["review-a"]))).toEqual({ kind: "work", keys: ["review-b"] });
+	});
+});
+
 describe("staleAfter", () => {
 	const done = states({ draft: "running", "review-a": "done", "review-b": "done", "review-c": "pending" });
 
