@@ -44,6 +44,9 @@ export type FitOutput = {
 };
 
 export const LAYOUT_STILL_FAILS = "The layout still fails after three fixes:";
+/** A title line missing from the page is no move's to fix (a stylesheet hides it, or the company is blank). */
+export const TITLE_LINES_MISSING =
+	"The pages leave out a title line the resume must show, which no bullet move can fix:";
 export const COPY_LOCKED = "This build's resume copy is locked. Unlock it, then retry the build.";
 
 const UNREADABLE_MOVES =
@@ -152,7 +155,10 @@ async function writeCopy(
 	}
 }
 
-/** Writes the draft to the copy, renders it as the export does, and measures it against the page target. */
+/**
+ * Writes the draft to the copy, renders it as the export does, and measures it against the page target. Fails the
+ * step at once, naming every failing check, when the page text leaves out a title line the claim gate requires shown.
+ */
 async function writeAndMeasure(
 	context: StepContext,
 	setup: SetupOutput,
@@ -169,7 +175,9 @@ async function writeAndMeasure(
 		signal: context.signal,
 	});
 	const missing = missingTitleLines(requiredTitleLines(setup.base, setup.resumeRules), rendered.pageText);
-	return { measure: rendered.measure, missing, data, sha256: rendered.sha256, pageText: rendered.pageText };
+	const checked = { measure: rendered.measure, missing, data, sha256: rendered.sha256, pageText: rendered.pageText };
+	if (missing.length) throw new StepFailed(listFailure(TITLE_LINES_MISSING, failingChecks(checked)));
+	return checked;
 }
 
 type FitInput = {
@@ -226,7 +234,8 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 			setup.facts.filter((fact) => !onPage.has(fact.id)).map(({ id, text, category }) => ({ id, text, category })),
 			limits.buildFactChars,
 			(fact) => fact.text,
-			setup.posting.text,
+			// Ranked against the posting as the draft and the editor read it.
+			setup.posting.text.slice(0, limits.buildPostingChars),
 		).kept;
 		const { length, pageBreaks } = checked.measure.checks;
 		const message = {
@@ -275,12 +284,13 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 			continue;
 		}
 		const applied = applyMoves(draft, raw, `fit-${tries + 1}`);
-		const facts = setup.facts.filter((fact) => onPage.has(fact.id) || offPage.some((sent) => sent.id === fact.id));
+		// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the gate
+		// refuse what the draft already passed with.
 		refusals = applied.refusals.length
 			? applied.refusals
 			: claimGate(applied.draft, {
 					base,
-					facts,
+					facts: setup.facts,
 					rules: setup.resumeRules,
 					title: setup.role,
 					lane: targeting.primaryLane,

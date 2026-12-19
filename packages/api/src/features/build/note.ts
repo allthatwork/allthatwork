@@ -2,6 +2,7 @@ import type { DraftOutput, SetupOutput } from "./draft";
 import type { EditorOutput } from "./editor";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
+import { sameOutput } from "../runs/procedure";
 
 /**
  * The saved outputs the note is written from, by step key. Later steps add theirs; a step that hasn't run yet adds
@@ -26,6 +27,8 @@ const ids = (factIds: readonly string[]) => factIds.join(", ") || "none";
 const STATUS = { met: "met", "not-met": "not met", unknown: "unknown" } as const;
 const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
 const list = (items: readonly string[]) => items.join(", ") || "none";
+/** A count with its noun, singular for one. */
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The mechanical checks of the latest fit: the ATS checks, the posting's terms, real gaps and lexical misses. */
 function mechanicalSection(checks: MechanicalOutput) {
@@ -35,7 +38,7 @@ function mechanicalSection(checks: MechanicalOutput) {
 		[
 			"error" in ats
 				? `- ATS checks: could not run (${ats.error}).`
-				: `- ATS checks: score ${ats.score} (${ats.counts.error ?? 0} errors, ${ats.counts.warning ?? 0} warnings, ${ats.counts.info ?? 0} notes)${ats.ignored ? `; ${ats.ignored} the resume ignores left out` : ""}.`,
+				: `- ATS checks: score ${ats.score} (${count(ats.counts.error ?? 0, "error", "errors")}, ${count(ats.counts.warning ?? 0, "warning", "warnings")}, ${count(ats.counts.info ?? 0, "note", "notes")})${ats.ignored ? `; ${ats.ignored} the resume ignores left out` : ""}.`,
 			"error" in jobMatch
 				? `- Job match: could not run (${jobMatch.error}).`
 				: `- Job match: ${jobMatch.matched} of ${jobMatch.total} posting terms (${percent.format(jobMatch.coverage)} weighted).`,
@@ -47,7 +50,7 @@ function mechanicalSection(checks: MechanicalOutput) {
 
 const moved = (fit: FitOutput) => {
 	const removed = fit.moves.filter((move) => "remove" in move).length;
-	return `${removed} bullets removed and ${fit.moves.length - removed} added in ${fit.tries} tries`;
+	return `${count(removed, "bullet", "bullets")} removed and ${fit.moves.length - removed} added in ${count(fit.tries, "try", "tries")}`;
 };
 
 /** The editor's page check: how it read the pages, what it saw, and the length of the pages as they are now. */
@@ -66,7 +69,8 @@ function pageCheckSection(
 			: "",
 		[
 			fits.draft ? `**Fit of the draft:** ${moved(fits.draft)}.` : "",
-			fits.editor ? `**Fit after the editor:** ${moved(fits.editor)}.` : "",
+			// The editor changed nothing and passed the pages: fit_editor's output is fit_draft's, and nothing moved again.
+			fits.editor && !sameOutput(fits.editor, fits.draft) ? `**Fit after the editor:** ${moved(fits.editor)}.` : "",
 		]
 			.filter(Boolean)
 			.join("\n"),

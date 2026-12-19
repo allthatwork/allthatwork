@@ -47,7 +47,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The editor step read the database.")) }),
 }));
 
-const { editor, EDITOR_BROKE_RULE, markedPages } = await import("./editor");
+const { editor, EDITOR_BROKE_RULE, EDITOR_UNREADABLE, markedPages } = await import("./editor");
 const { EDITOR_FINDINGS_MAX } = await import("./limits");
 
 const answer = (value: unknown) => () => ({
@@ -175,6 +175,16 @@ describe("the editor step", () => {
 	it.each([
 		["a reply that isn't the JSON asked for", "The pages look fine to me."],
 		["a reply without a page check", JSON.stringify({ rewrites: [] })],
+		["a page check in another case", JSON.stringify({ visual: "Pass" })],
+	])("throws, for the runner to ask again, on %s: no rule is broken", async (_name, text) => {
+		writer.next = [answer(text)];
+		const failure = await editor(context()).catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(Error);
+		expect(failure).not.toBeInstanceOf(StepFailed);
+		expect((failure as Error).message).toMatch(new RegExp(`^${EDITOR_UNREADABLE.replace(".", "\\.")} `));
+	});
+
+	it.each([
 		[
 			"a rewrite that isn't a whole bullet",
 			JSON.stringify({
@@ -205,7 +215,9 @@ describe("the editor step", () => {
 		],
 	])("fails the run on %s, saving nothing", async (_name, text) => {
 		writer.next = [answer(text)];
-		await expect(editor(context())).rejects.toThrow(EDITOR_BROKE_RULE);
+		const failure = await editor(context()).catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(StepFailed);
+		expect((failure as Error).message.startsWith(EDITOR_BROKE_RULE)).toBe(true);
 	});
 
 	it("goes on when it read the pages as text, recording text whatever the reply says, and a failed page check too", async () => {

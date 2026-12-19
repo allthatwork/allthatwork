@@ -15,6 +15,7 @@ import { applyEditorChanges, citedFacts, draftView, projectsNotShown } from "./m
 export type EditorOutput = Extract<Awaited<ReturnType<typeof editorFrom>>, { output: unknown }>["output"];
 
 export const EDITOR_BROKE_RULE = "The editor broke a rule:";
+export const EDITOR_UNREADABLE = "The editor's reply couldn't be read.";
 
 const UNREADABLE_EDITOR =
 	"The reply must be one JSON object with visual, problems, seen, findings, rewrites, swap, projects, requirements and changed, in the shape asked for.";
@@ -96,14 +97,17 @@ async function editorFrom(
 	try {
 		parsed = callJson(buildEditorReplySchema, reply.text);
 	} catch (error) {
-		throw new StepFailed(gateFailure([unreadable(error, UNREADABLE_EDITOR)], EDITOR_BROKE_RULE));
+		// No rule broken, only a reply that can't be read: the runner asks again, up to its tries for a step.
+		const { rule, text } = unreadable(error, UNREADABLE_EDITOR);
+		throw new Error(`${EDITOR_UNREADABLE} ${rule} ${text}`);
 	}
 	const applied = applyEditorChanges(fit.draft, parsed);
 	const refusals = applied.refusals.length
 		? applied.refusals
 		: claimGate(applied.draft, {
 				base,
-				facts,
+				// Every fact setup read, as the fit steps give it: what the editor was sent only limits what it can cite.
+				facts: setup.facts,
 				rules,
 				title: setup.role,
 				lane: draftStep.targeting.primaryLane,

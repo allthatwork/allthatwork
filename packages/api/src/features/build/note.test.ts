@@ -192,7 +192,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).toContain("| Kubernetes | posting | supported | f3 | Moved 40 services to Kubernetes. | partial |");
 		expect(note.slice(note.indexOf("## Mechanical checks"))).toBe(`## Mechanical checks
 
-- ATS checks: score 91 (1 errors, 2 warnings, 0 notes); 1 the resume ignores left out.
+- ATS checks: score 91 (1 error, 2 warnings, 0 notes); 1 the resume ignores left out.
 - Job match: 5 of 8 posting terms (63% weighted).
 - Real gaps (not on the page): kafka.
 - Lexical misses (on the page, the matcher missed them): event pipelines.
@@ -205,8 +205,8 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 
 **Length:** 2 pages for a target of 2, the last page 90% full.
 
-**Fit of the draft:** 2 bullets removed and 0 added in 1 tries.
-**Fit after the editor:** 0 bullets removed and 0 added in 1 tries.
+**Fit of the draft:** 2 bullets removed and 0 added in 1 try.
+**Fit after the editor:** 0 bullets removed and 0 added in 1 try.
 
 ## Editor pass
 
@@ -256,5 +256,33 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).toContain(
 			"No findings.\n\n**Rewrites:** none.\n\n**Project swap:** none.\n\nThe editor changed nothing.\n",
 		);
+	});
+
+	it("gives one fit line when fit_editor kept fit_draft's output: nothing moved after the editor", () => {
+		const fit = {
+			draft: { experience: [], projects: [] },
+			measure: { checks: { length: { pageCount: 2, targetPages: 2, lastPageFill: 0.9 } } },
+			moves: [{ remove: "b2" }],
+			tries: 1,
+		};
+		const note = composeTargetingNote({
+			...outputs,
+			fit_draft: fit,
+			fit_editor: fit,
+			editor: {
+				seen: "text",
+				visual: "pass",
+				problems: [],
+				findings: [],
+				rewrites: [],
+				swap: null,
+				projects: [],
+				requirements: [],
+				gaps: [],
+				changed: false,
+			},
+		} as unknown as NoteOutputs);
+		expect(note).toContain("**Fit of the draft:** 1 bullet removed and 0 added in 1 try.\n\n## Editor pass");
+		expect(note).not.toContain("Fit after the editor");
 	});
 });

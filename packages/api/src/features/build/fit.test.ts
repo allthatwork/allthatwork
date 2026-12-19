@@ -33,7 +33,10 @@ vi.mock("../ai-providers/service", () => ({
 		})),
 	},
 }));
-vi.mock("../career/service", () => ({ careerService: { aiLimits: vi.fn(async () => aiLimitsSchema.parse({})) } }));
+const store = vi.hoisted(() => ({ limits: {} as Record<string, number> }));
+vi.mock("../career/service", () => ({
+	careerService: { aiLimits: vi.fn(async () => aiLimitsSchema.parse(store.limits)) },
+}));
 // No test calls a provider: the writer is a mock model that answers what the test queued.
 vi.mock("../ai/service", () => ({
 	getModel: vi.fn(
@@ -66,7 +69,8 @@ vi.mock("@reactive-resume/db/client", () => ({
 	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The fit step read the database.")) }),
 }));
 
-const { fitDraft, fitEditor, LAYOUT_STILL_FAILS, COPY_LOCKED, missingTitleLines } = await import("./fit");
+const { fitDraft, fitEditor, LAYOUT_STILL_FAILS, TITLE_LINES_MISSING, COPY_LOCKED, missingTitleLines } =
+	await import("./fit");
 const { COPY_GONE } = await import("./procedure");
 const { FIT_MOVES_MAX, FIT_TRIES } = await import("./limits");
 
@@ -112,6 +116,7 @@ const output = async (promise: Promise<unknown>) => {
 };
 
 beforeEach(() => {
+	store.limits = {};
 	writer.next = [];
 	writer.prompts = [];
 	copy.writes = [];
@@ -267,18 +272,36 @@ describe("fit_draft", () => {
 		expect(writtenBullets()).toEqual([original[0], added, ...original.slice(1), ...long].map((bullet) => bullet?.text));
 	}, 60_000);
 
-	it("names a title line the page doesn't show, such as a blank company, as a failing check", async () => {
+	it("fails at once, asking no writer, when the page leaves out a title line, such as a blank company's", async () => {
 		const base = fixtureBase();
 		const [first] = base.sections.experience.items;
 		if (!first) throw new Error("The sample resume changed");
 		first.company = "";
 		const { setup, draftStep } = fixture(3, base);
-		writer.next = [answer({ moves: [] }), answer({ moves: [] }), answer({ moves: [] })];
 
 		// The template prints no title line for an entry without a company: its position is gone from the page too.
 		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(
-			`title lines (not in the page text: a blank title of "${first.id}", "${first.position}")`,
+			new RegExp(
+				`^${TITLE_LINES_MISSING} .*title lines \\(not in the page text: a blank title of "${first.id}", "${first.position}"\\)$`,
+			),
 		);
+		expect(writer.prompts).toHaveLength(0);
+	}, 60_000);
+
+	it("judges a try with every fact setup read, so a budget that leaves a skill's fact unsent can't refuse the draft", async () => {
+		const { setup, draftStep, long } = fixture(5);
+		store.limits = { buildFactChars: 4000 };
+		// The one fact a skill comes from is longer than the whole fact budget, so the fit try is never sent it.
+		const big = `Built Harbor Lanterns, a made-up lighting tool. ${"It lit made-up levels. ".repeat(200)}`;
+		setup.facts = [...setup.facts, { id: "f-big", text: big, category: "accomplishment", group: null }];
+		draftStep.draft.skills = [...draftStep.draft.skills, { name: "Harbor Lanterns", keywords: [] }];
+		writer.next = [answer({ moves: [{ remove: long[4]?.id }, { remove: long[3]?.id }] })];
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		const sent = (asked()[0]?.factsNotOnPage ?? []) as { id: string }[];
+		expect(sent.map((fact) => fact.id)).not.toContain("f-big");
+		expect(fitted).toMatchObject({ tries: 1, measure: { pass: true } });
 	}, 60_000);
 
 	it("finds title lines across line breaks and hyphens, and never a blank one", () => {
