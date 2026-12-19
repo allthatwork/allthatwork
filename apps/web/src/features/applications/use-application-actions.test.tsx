@@ -30,6 +30,7 @@ vi.mock("@/libs/orpc/client", () => ({
 	client: {
 		applications: {
 			bulkUpdate: mocks.bulkUpdate,
+			update: mocks.update,
 			trash: mocks.trash,
 			bulkTrash: mocks.bulkTrash,
 			listTrash: mocks.listTrash,
@@ -365,25 +366,33 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 			rows().map((row) => [row.id, { status: row.status, laneId: null, closedReason: null, stageEntryId: null }]),
 		);
 		const order: string[] = [];
-		const move = (id: string, status: string) =>
+		const move = (id: string, status: string): Stage =>
 			(stages[id] = { status, laneId: null, closedReason: null, stageEntryId: `change-${(changes += 1)}` });
-		mocks.update.mockReset().mockImplementation(async (input: { id: string; status: string }) => {
-			await gate;
-			const saved = move(input.id, input.status);
-			order.push(`update ${input.id}`);
-			// The application as saved, newest stage change first, as the API answers.
-			return {
-				id: input.id,
-				...saved,
-				activity: [{ id: saved.stageEntryId, type: "stage", stage: saved.status, at: new Date() }],
-			};
-		});
+		mocks.update
+			.mockReset()
+			.mockImplementation(async (input: { id: string; status: string; closedReason?: string }) => {
+				await gate;
+				const saved = move(input.id, input.status);
+				saved.closedReason = input.closedReason ?? null;
+				order.push(`update ${input.id}`);
+				// The application as saved, newest stage change first, as the API answers.
+				return {
+					id: input.id,
+					...saved,
+					activity: [{ id: saved.stageEntryId, type: "stage", stage: saved.status, at: new Date() }],
+				};
+			});
 		mocks.bulkUpdate.mockReset().mockImplementation(async (input: BulkInput) => {
 			const saved = [];
 			for (const id of input.ids) {
 				const expected = input.expectedStages.find((stage) => stage.id === id);
 				const current = stages[id];
-				if (expected && (expected.status !== current?.status || expected.stageEntryId !== current.stageEntryId))
+				if (
+					expected &&
+					(expected.status !== current?.status ||
+						expected.closedReason !== current.closedReason ||
+						expected.stageEntryId !== current.stageEntryId)
+				)
 					continue;
 				saved.push({ id, ...move(id, input.status) });
 			}
@@ -454,6 +463,115 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		expect(mocks.toast.mock.calls.map(([call]) => (call as ToastCall).description)).not.toContain(
 			"1 application changed in the meantime, so it keeps its newer stage",
 		);
+	});
+
+	describe.each(["offer", "closed"] as const)("an immediate %s between two moves with Undo", (status) => {
+		async function chooseThree() {
+			const { stages, order } = server();
+			const { result, client } = setupBoth();
+			const job = rows()[2];
+			if (!job) throw new Error("Application fixture missing");
+			client.setQueryData(["application", job.id], job);
+			let resolve = () => {};
+			const promise = new Promise<void>((release) => (resolve = release));
+			const save = mocks.bulkUpdate.getMockImplementation();
+			if (!save) throw new Error("Missing bulk write fixture");
+			mocks.bulkUpdate.mockImplementationOnce(async (input) => {
+				await promise;
+				return save(input);
+			});
+
+			result.current.actions.moveTo(job, lane("applied"));
+			await undoNotice("Moved to Applied");
+			if (status === "offer") result.current.actions.moveTo(job, lane("offer"));
+			else result.current.actions.close(job, "accepted");
+			expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+			expect(mocks.update).not.toHaveBeenCalled();
+			result.current.actions.moveTo(job, lane("screening"));
+			const screening = await undoNotice("Moved to Screening");
+			const cached = () => [listedApplication(client, job.id), client.getQueryData(["application", job.id])];
+			const refetch = () => client.fetchQuery({ queryKey: ["application", job.id], queryFn: async () => job });
+			return { stages, order, resolve, screening, cached, refetch };
+		}
+
+		const reason = status === "closed" ? "accepted" : null;
+		const firstTwo = ["bulk c -> applied", "update c"];
+
+		it("saves Screening from the immediate reply even if the notice closes before Applied answers", async () => {
+			const { order, stages, screening, resolve } = await chooseThree();
+			screening.onClose?.();
+			resolve();
+			await waitFor(() => expect(order).toEqual([...firstTwo, "bulk c -> screening"]));
+			expect(mocks.bulkUpdate.mock.calls[1]?.[0].expectedStages).toEqual([
+				{ id: "c", status, laneId: null, closedReason: reason, stageEntryId: "change-2" },
+			]);
+			expect(stages.c?.status).toBe("screening");
+		});
+
+		it("Undo before Applied answers keeps both earlier moves visible and saves only those", async () => {
+			const { order, stages, screening, resolve, cached, refetch } = await chooseThree();
+			await refetch();
+			screening.actionProps?.onClick();
+			resolve();
+			for (const row of cached())
+				expect(row).toMatchObject({
+					status,
+					closedReason: reason,
+					activity: [{ stage: status }, { stage: "applied" }],
+				});
+			await waitFor(() => expect(order).toEqual(firstTwo));
+			expect(stages.c).toMatchObject({ status, closedReason: reason });
+			expect(lastToast().actionProps?.children).toBe(status === "offer" ? "Add the offer's terms" : "Close all 2");
+			expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+		});
+
+		it("uses Applied as the start when the immediate move fails, without displacing Undo", async () => {
+			const { order, stages, screening, resolve, cached } = await chooseThree();
+			mocks.update.mockRejectedValueOnce(new Error("offline"));
+			resolve();
+			await waitFor(() => expect(mocks.prepare).toHaveBeenCalledTimes(2));
+			expect(lastToast()).toBe(screening);
+			for (const row of cached())
+				expect(row).toMatchObject({ status: "screening", activity: [{ stage: "screening" }, { stage: "applied" }] });
+			screening.onClose?.();
+			await waitFor(() => expect(order).toEqual(["bulk c -> applied", "bulk c -> screening"]));
+			expect(stages.c?.status).toBe("screening");
+			expect(mocks.bulkUpdate.mock.calls[1]?.[0].expectedStages[0].stageEntryId).toBe("change-1");
+		});
+
+		it("respects a change made elsewhere after the immediate reply", async () => {
+			const { order, stages, screening, resolve } = await chooseThree();
+			resolve();
+			await waitFor(() => expect(order).toEqual(firstTwo));
+			const external = { status, closedReason: reason, laneId: null, stageEntryId: "external" };
+			stages.c = external;
+			screening.onClose?.();
+			await waitFor(() => expect(lastToast().description).toContain("changed in the meantime"));
+			expect(stages.c).toEqual(external);
+		});
+
+		it("keeps both queued writes and follow-ups out of a new account", async () => {
+			const { order, screening, resolve } = await chooseThree();
+			screening.onClose?.();
+			setAccountScope("replacement");
+			resolve();
+			await waitFor(() => expect(order).toEqual(["bulk c -> applied"]));
+			expect(mocks.update).not.toHaveBeenCalled();
+			expect(mocks.prepare).toHaveBeenCalledTimes(1);
+			expect(lastToast()).toBe(screening);
+		});
+
+		it("keeps Screening and its Undo through both replies and a refresh", async () => {
+			const { order, screening, resolve, cached, refetch } = await chooseThree();
+			resolve();
+			await waitFor(() => expect(order).toEqual(firstTwo));
+			await refetch();
+			for (const row of cached()) expect(row).toMatchObject({ status: "screening" });
+			expect(lastToast()).toBe(screening);
+			screening.actionProps?.onClick();
+			for (const row of cached()) expect(row).toMatchObject({ status, closedReason: reason });
+			expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+		});
 	});
 
 	it("replaces Applied with Screening immediately and only saves Applied when Undo beats its answer", async () => {

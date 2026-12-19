@@ -23,7 +23,7 @@ vi.mock("@/libs/orpc/client", () => {
 		mutationOptions: () => ({ mutationFn: mutation }),
 	});
 	return {
-		client: { applications: { bulkUpdate: api.bulkUpdate } },
+		client: { applications: { bulkUpdate: api.bulkUpdate, update: api.update } },
 		prepareRpc: async (procedure: (input: unknown) => Promise<unknown>, input: unknown) => {
 			if (api.failPrepare) throw new Error("offline");
 			return { send: () => procedure(input), cancel: () => {} };
@@ -180,10 +180,14 @@ it("takes a card menu's Move to Applied back on Undo without sending anything", 
 });
 
 it.each([
-	["dragged", "applied"],
-	["closed from the drop's dialog", "closed"],
-])("puts a Board card %s back in its column when its move can't be prepared", async (_how, target) => {
-	api.failPrepare = true;
+	["dragged to Applied", "applied", "Applied", undefined],
+	["closed from the drop's dialog", "closed", "Closed", "I withdrew"],
+	["dragged to Offer", "offer", "Offer", undefined],
+	["closed as Accepted", "closed", "Closed", "Accepted offer"],
+])("puts a Board card %s back in its column when its move fails", async (_how, target, label, reason) => {
+	const immediate = target === "offer" || reason === "Accepted offer";
+	api.failPrepare = !immediate;
+	if (immediate) api.update.mockRejectedValueOnce(new Error("offline"));
 	mount(
 		<ApplicationBoard
 			applications={[job]}
@@ -194,14 +198,14 @@ it.each([
 		/>,
 	);
 	act(() => api.onDragEnd?.({ active: { id: job.id }, over: { id: target } } as unknown as DragEndEvent));
-	if (target === "closed") {
+	if (reason) {
 		const dialog = await screen.findByRole("dialog", { name: "Mark as closed" });
-		fireEvent.click(within(dialog).getByRole("button", { name: "I withdrew" }));
+		fireEvent.click(within(dialog).getByRole("button", { name: reason }));
 	}
 
 	await waitFor(() => expect(screen.getByRole("region", { name: "Saved" }).textContent).toContain("Harbor"));
-	expect(screen.getByRole("region", { name: target === "closed" ? "Closed" : "Applied" }).textContent).not.toContain(
-		"Harbor",
-	);
+	expect(screen.getByRole("region", { name: label }).textContent).not.toContain("Harbor");
+	expect(api.update).toHaveBeenCalledTimes(immediate ? 1 : 0);
+	expect(cached()).toEqual({ listed: job, detail: job });
 	expect(api.bulkUpdate).not.toHaveBeenCalled();
 });
