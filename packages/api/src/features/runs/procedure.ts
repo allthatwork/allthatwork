@@ -32,7 +32,7 @@ export type Procedure = {
 };
 
 /** Ends a step by pausing the run until the user gives what it names. */
-export const needsInput = (needs: string): StepResult => ({ pause: { kind: "needs-input", needs } });
+export const needsInput = (needs: string): { pause: StepPause } => ({ pause: { kind: "needs-input", needs } });
 /** Ends a step by pausing the run until a provider's limit resets; the run goes on by itself after `until`. */
 export const providerLimit = (until: Date): StepResult => ({ pause: { kind: "provider-limit", until } });
 

@@ -9,6 +9,8 @@
 		"./ats": "./src/ats/index.ts",
 		"./ats-pdf": "./src/ats-pdf/index.ts",
 		"./ats-pdf/verdict": "./src/ats-pdf/verdict.ts",
+		"./build-draft": "./src/build-draft.ts",
+		"./claim-gate": "./src/claim-gate.ts",
 		"./export-sections": "./src/export-sections.ts",
 		"./icons": "./src/icons.ts",
 		"./markdown": "./src/markdown.ts",

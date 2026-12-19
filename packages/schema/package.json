@@ -7,6 +7,7 @@
 		"./ai-usage": "./src/ai-usage.ts",
 		"./application-answers": "./src/application-answers.ts",
 		"./boards": "./src/boards.ts",
+		"./build": "./src/build.ts",
 		"./career-disclosure": "./src/career-disclosure.ts",
 		"./career-schedule": "./src/career-schedule.ts",
 		"./career-offer": "./src/career-offer.ts",

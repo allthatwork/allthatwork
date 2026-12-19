@@ -1,4 +1,6 @@
 import type { ProcedureRegistry } from "../runs/procedures";
+import type { Draft } from "@reactive-resume/schema/build";
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -9,8 +11,11 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
+import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
 import { readWeeklyAiUsage } from "../ai/usage";
@@ -169,8 +174,15 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		if (!run) throw new Error("No run");
 		return run;
 	};
-	/** Works the run until it stops waiting for a worker; the server's own registry unless one is given. */
-	async function drive(id: string, using?: ProcedureRegistry, stop?: AbortSignal) {
+	/** The build with its setup step only, for the tests of setup: no later step calls a writer. */
+	const setupOnly = (): ProcedureRegistry => ({
+		[build.RESUME_PACKAGE]: defineProcedure({
+			name: build.RESUME_PACKAGE,
+			steps: build.resumePackage.steps.slice(0, 1),
+		}),
+	});
+	/** Works the run until it stops waiting for a worker; setup alone unless a registry is given. */
+	async function drive(id: string, using: ProcedureRegistry = setupOnly(), stop?: AbortSignal) {
 		for (let i = 0; i < 20; i++) {
 			const run = await runOf(id);
 			if (run.status !== "queued" && run.status !== "running") return run;
@@ -178,12 +190,14 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		}
 		throw new Error("The run didn't settle");
 	}
-	const start = (applicationId: string | null = "app") =>
-		runs.startRun({ userId: "alice", procedure: build.RESUME_PACKAGE, applicationId });
+	/** Starts a build with the steps of `registry`: setup alone unless a registry is given. */
+	const start = (applicationId: string | null = "app", registry: ProcedureRegistry = setupOnly()) =>
+		runs.startRun({ userId: "alice", procedure: build.RESUME_PACKAGE, applicationId }, registry);
 	type Setup = {
 		posting: { text: string; source: unknown; savedAt: string | null; readAt: string };
 		baseId: string | null;
 		copyId: string;
+		base: ResumeData;
 		pageTarget: number;
 		facts: { id: string; text: string; category: string; group: string | null }[];
 		lineup: { writer: { id: string }; fallbacks: { id: string }[]; reviewers: unknown[]; quorum: number };
@@ -502,6 +516,53 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect((await drive(id)).status).toBe("completed");
 		expect(await copiesFor("app")).toEqual([made]);
 		expect(await setupOf(id)).toMatchObject({ baseId: null, copyId: made?.id });
+		// With the base gone, the copy's data stands in for it.
+		const [copy] = await getDb()
+			.select({ data: tables.resume.data })
+			.from(tables.resume)
+			.where(eq(tables.resume.id, made?.id ?? ""));
+		expect((await setupOf(id)).base).toEqual(parseResumeData(copy?.data));
+	});
+
+	it("takes the base from the copy on a first build and from the base on a rebuild, reading an older shape", async () => {
+		const legacy = structuredClone(sampleResumeData);
+		legacy.basics.headline = "First";
+		const [entry] = legacy.sections.experience.items;
+		// An entry saved before roles existed.
+		if (entry) delete (entry as { roles?: unknown }).roles;
+		await resume("base", 10, { data: legacy });
+		const first = await start();
+		expect((await drive(first.id)).status).toBe("completed");
+		const firstSetup = await setupOf(first.id);
+		const [copy] = await getDb()
+			.select({ data: tables.resume.data })
+			.from(tables.resume)
+			.where(eq(tables.resume.id, firstSetup.copyId));
+		expect(firstSetup.base).toEqual(parseResumeData(copy?.data));
+		expect(firstSetup.base.sections.experience.items[0]?.roles).toEqual([]);
+
+		await getDb()
+			.update(tables.resume)
+			.set({ data: { ...legacy, basics: { ...legacy.basics, headline: "Edited base" } } })
+			.where(eq(tables.resume.id, "base"));
+		const second = await start();
+		expect((await drive(second.id)).status).toBe("completed");
+		const secondSetup = await setupOf(second.id);
+		expect(secondSetup.copyId).toBe(firstSetup.copyId);
+		expect(secondSetup.base.basics.headline).toBe("Edited base");
+		expect(secondSetup.base.sections.experience.items[0]?.roles).toEqual([]);
+	});
+
+	it("saves the base resume's data as setup read it, for the draft and the later steps to read", async () => {
+		const data = { ...defaultResumeData, basics: { ...defaultResumeData.basics, headline: "As setup read it" } };
+		await resume("base", 10, { data });
+		const { id } = await start();
+		expect((await drive(id)).status).toBe("completed");
+		await getDb()
+			.update(tables.resume)
+			.set({ data: { ...data, basics: { ...data.basics, headline: "Edited after setup" } } })
+			.where(eq(tables.resume.id, "base"));
+		expect((await setupOf(id)).base.basics.headline).toBe("As setup read it");
 	});
 
 	it("keeps one copy through a failed run and its retry", async () => {
@@ -594,6 +655,134 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			expect(week.groups).toEqual([
 				expect.objectContaining({ action: "resume-build", providerId: "first", requests: 1 }),
 			]);
+		} finally {
+			server.close();
+		}
+	});
+
+	it("runs setup and draft with a stand-in writer: the draft keeps every entry's company, title and dates", async () => {
+		const [entry] = sampleResumeData.sections.experience.items;
+		if (!entry) throw new Error("The sample resume changed");
+		await resume("base", 10, { data: sampleResumeData });
+		await getDb()
+			.insert(tables.careerFact)
+			.values({
+				id: "fact-combat",
+				userId: "alice",
+				text: "Built the combat system for 15+ enemy types at a made-up studio.",
+				category: "accomplishment",
+				source: { kind: "manual", id: "combat", quote: "combat" },
+				sourceKey: "combat",
+			});
+		const reply = {
+			targeting: {
+				classification: "stretch",
+				classificationWhy: "Games, not build farms.",
+				primaryLane: null,
+				secondaryLane: null,
+				role: "Runs a build farm.",
+				centralRequirements: ["Build farm", "Pipelines", "On-call"].map((requirement) => ({
+					requirement,
+					factIds: [],
+					scope: "not-recorded",
+					coverage: "open",
+				})),
+				requirements: [],
+				preferenceChecks: [{ check: "On-call", status: "unknown", note: "" }],
+				recruiterQuestion: null,
+				keywords: [],
+				onPage: "The combat system.",
+				leftOff: "Nothing else fits.",
+				projects: [],
+				gaps: ["No build farm in Knowledge."],
+				postingConcerns: [],
+			},
+			draft: {
+				headline: "Gameplay engineer",
+				summary: "Gameplay engineer who built a combat system.",
+				experience: [
+					{
+						id: entry.id,
+						name: entry.company,
+						bullets: [{ id: "b1", text: "Built the combat system for 15+ enemy types.", factIds: ["fact-combat"] }],
+					},
+				],
+				projects: [],
+				skills: [{ name: "Unity Engine", keywords: ["C#"] }],
+			},
+		};
+		// A stand-in OpenAI-compatible provider on this machine: no test calls a real model.
+		const bodies: string[] = [];
+		const server = createServer((request, response) => {
+			let body = "";
+			request.on("data", (chunk: Buffer) => (body += chunk.toString()));
+			request.on("end", () => {
+				bodies.push(body);
+				response.writeHead(200, { "content-type": "application/json" });
+				response.end(
+					JSON.stringify({
+						id: "stand-in",
+						object: "chat.completion",
+						created: 1,
+						model: "made-up-model-second",
+						choices: [
+							{ index: 0, message: { role: "assistant", content: JSON.stringify(reply) }, finish_reason: "stop" },
+						],
+						usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 },
+					}),
+				);
+			});
+		});
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+		try {
+			const { port } = server.address() as AddressInfo;
+			await getDb()
+				.update(tables.aiProvider)
+				.set({
+					provider: "openai-compatible",
+					baseUrl: `http://127.0.0.1:${port}/v1`,
+					...encryptCredential("made-up-key"),
+				});
+
+			const { procedures } = await import("../runs/procedures");
+			const { id } = await start("app", procedures);
+			expect((await drive(id, procedures)).status).toBe("completed");
+			expect(bodies).toHaveLength(1);
+			expect(bodies[0]).toContain("Fictional Robotics is hiring a platform engineer");
+
+			const [step] = await getDb()
+				.select()
+				.from(tables.careerRunStep)
+				.where(and(eq(tables.careerRunStep.runId, id), eq(tables.careerRunStep.key, "draft")));
+			expect(step).toMatchObject({
+				status: "done",
+				output: {
+					targeting: { classification: "stretch", preferenceChecks: [{ check: "On-call", status: "unknown" }] },
+					draft: reply.draft,
+					gateReruns: 0,
+					writtenBy: { connection: { id: "second" } },
+				},
+			});
+			const [copy] = await getDb()
+				.select({ data: tables.resume.data })
+				.from(tables.resume)
+				.where(eq(tables.resume.id, (await setupOf(id)).copyId));
+			if (!copy) throw new Error("No copy");
+			const identity = (data: typeof copy.data) =>
+				data.sections.experience.items.map(({ id: itemId, company, position, period, dates, roles }) => ({
+					itemId,
+					company,
+					position,
+					period,
+					dates,
+					roles: roles.map(({ position: title, period: when, dates: roleDates }) => ({ title, when, roleDates })),
+				}));
+			const { draft } = (step?.output ?? {}) as { draft: Draft };
+			const applied = applyDraft(copy.data, draft);
+			expect(identity(applied)).toEqual(identity(copy.data));
+			expect(applied.sections.experience.items[0]?.description).toContain(
+				"Built the combat system for 15+ enemy types.",
+			);
 		} finally {
 			server.close();
 		}

@@ -53,6 +53,8 @@ export const dorelSystemPrompt = readPrompt("dorel-system.md")
 const assistantSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readPrompt("assistant-system.md")}`;
 export const careerSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readPrompt("career-system.md")}`;
 const atsReviewSystemPrompt = readPrompt("ats-review-system.md");
+// The resume build's writer; `callModel` puts the safety rules first.
+const buildDraftSystemPrompt = readPrompt("build-draft.md");
 const atsReviewUserPromptTemplate = readPrompt("ats-review-user.md");
 const docxParserUserPrompt = readPrompt("docx-parser-user.md");
 const improveSystemPrompt = readPrompt("improve-system.md");
@@ -64,6 +66,7 @@ export {
 	assistantSystemPromptTemplate,
 	atsReviewSystemPrompt,
 	atsReviewUserPromptTemplate,
+	buildDraftSystemPrompt,
 	docxParserSystemPrompt,
 	docxParserUserPrompt,
 	improveSystemPrompt,

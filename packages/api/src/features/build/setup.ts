@@ -7,6 +7,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { postingSourceSchema } from "@reactive-resume/schema/applications/data";
 import { preferencesForAi } from "@reactive-resume/schema/career";
+import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { stableId } from "@reactive-resume/utils/string";
 import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
@@ -188,7 +189,7 @@ export async function setup({ run, signal }: StepContext) {
 	if (!posting) return needsInput(PASTE_POSTING);
 	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId);
 
-	const [[pages], groups] = await Promise.all([
+	const [[pages], groups, resumes] = await Promise.all([
 		db
 			.select({ copy: tables.resume.resumePages, account: tables.user.resumePages })
 			.from(tables.resume)
@@ -203,8 +204,22 @@ export async function setup({ run, signal }: StepContext) {
 					context.facts.map((fact) => fact.id),
 				),
 			),
+		db
+			.select({ id: tables.resume.id, data: tables.resume.data })
+			.from(tables.resume)
+			.where(and(eq(tables.resume.userId, run.userId), inArray(tables.resume.id, [baseId ?? copyId, copyId]))),
 	]);
 	if (!pages) throw new Error("The resume copy is gone.");
+	// The base the draft and every later step read instead of reading it again. On a first build it is the copy setup
+	// just made, so nothing can change between the copy and this snapshot; on a rebuild that reuses the last build's copy
+	// it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
+	// Read through the resume data schema, so an entry saved in an older shape comes out in today's.
+	const reused = copyId !== copyIdOf(run.id);
+	const source =
+		(reused ? resumes.find((resume) => resume.id === baseId) : undefined) ??
+		resumes.find((resume) => resume.id === copyId);
+	if (!source) throw new Error("The resume copy is gone.");
+	const base = parseResumeData(source.data);
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 
 	return {
@@ -222,6 +237,7 @@ export async function setup({ run, signal }: StepContext) {
 			role: application.role,
 			baseId,
 			copyId,
+			base,
 			pageTarget: pages.copy ?? pages.account,
 			facts: context.facts.map(({ id, text, category }) => ({ id, text, category, group: groupOf.get(id) ?? null })),
 			stories: context.stories,
