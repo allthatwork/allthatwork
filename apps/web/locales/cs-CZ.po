@@ -23890,6 +23890,10 @@ msgstr ""
 msgid "This application"
 msgstr "Tato žádost"
 
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
 msgstr "Tuto žádost se nepodařilo otevřít."
@@ -23972,6 +23976,10 @@ msgstr "Toto zařízení · naposledy aktivní {active}"
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "Tento dokument"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"

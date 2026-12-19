@@ -68,6 +68,9 @@ const DorelPanel = lazy(() => import("./panel").then((module) => ({ default: mod
 
 type DorelDockProps = { context: DorelContext; shown: boolean };
 
+/** The page and its navigation, as the dashboard shell marks them. */
+const PAGE = '[data-design="main"], [data-design="side"], [data-design="top"], [data-tabbar]';
+
 /**
  * Dorel's panel beside a dashboard page: from 1280px a 400px column at the end side (the shell narrows the page to make
  * room), from 640 a 400px drawer over the page from the end edge, and on phones the whole screen.
@@ -75,6 +78,18 @@ type DorelDockProps = { context: DorelContext; shown: boolean };
 export function DorelDock({ context, shown }: DorelDockProps) {
 	const breakpoint = useBreakpoint();
 	const instant = useDorelPanel((state) => state.instant);
+	// The drawer covers the page's Dorel button, so a press on the page beside it closes it too (focus stays where the
+	// press put it). Menus opened from the panel sit outside it, so only the page and its navigation count.
+	const drawer = shown && (breakpoint === "tablet" || breakpoint === "desktop");
+	useEffect(() => {
+		if (!drawer) return;
+		const onPointerDown = (event: PointerEvent) => {
+			const target = event.target instanceof Element ? event.target : null;
+			if (target?.closest(PAGE) && !target.closest("[data-dorel-toggle]")) useDorelPanel.setState({ open: false });
+		};
+		document.addEventListener("pointerdown", onPointerDown);
+		return () => document.removeEventListener("pointerdown", onPointerDown);
+	}, [drawer]);
 	const panel = (
 		<Suspense
 			fallback={

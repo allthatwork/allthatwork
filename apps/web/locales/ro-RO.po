@@ -24578,6 +24578,10 @@ msgstr "Adresa este formată din cuvinte, așa că poate fi ghicită. Alegeți �
 msgid "This application"
 msgstr "Această candidatură"
 
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
 msgstr "Această candidatură nu a putut fi deschisă."
@@ -24660,6 +24664,10 @@ msgstr "Acest dispozitiv · activ ultima dată {active}"
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "Acest document"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"

@@ -23890,6 +23890,10 @@ msgstr ""
 msgid "This application"
 msgstr "Ця заявка"
 
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
 msgstr "Не вдалося відкрити цю заявку."
@@ -23972,6 +23976,10 @@ msgstr "Цей пристрій · остання активність {active}"
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "Цей документ"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"

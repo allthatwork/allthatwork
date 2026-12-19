@@ -784,7 +784,7 @@ function Comparison({ pair, menu, onPair }: ComparisonProps) {
 	const [first, second] = [companyOf(left), companyOf(right)];
 
 	return (
-		<Columns className="mt-3 xl:grid-cols-[minmax(0,1fr)_320px]" aside={<Questions offers={pair} />}>
+		<Columns className="mt-3 xl:@min-[840px]:grid-cols-[minmax(0,1fr)_320px]" aside={<Questions offers={pair} />}>
 			<DataTable columns={COMPARE_COLUMNS} aria-label={t`Offers side by side`} className={compareTable}>
 				<DataTableBody>
 					<DataTableRow className={cn(compareRow, "pt-3 pb-3.5")}>

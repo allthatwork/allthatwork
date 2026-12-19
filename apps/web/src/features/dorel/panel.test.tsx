@@ -170,6 +170,9 @@ function Shell() {
 	const host = useDorelHost();
 	return (
 		<>
+			<main data-design="main">
+				<p>The page beside the panel</p>
+			</main>
 			<DorelButton />
 			<DorelDock context={host.context} shown={host.shown} />
 		</>
@@ -294,6 +297,25 @@ describe("closing", () => {
 		tab.addEventListener("keydown", (event) => event.preventDefault());
 		fireEvent.keyDown(tab, { key: "Escape" });
 		expect(screen.getByRole("region", { name: "Dorel" })).toBeInTheDocument();
+	});
+
+	it("closes the drawer with a press on the page beside it, and not with one inside it", async () => {
+		api.breakpoint = "tablet";
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		fireEvent.pointerDown(within(region).getByRole("tab", { name: "Conversations" }));
+		expect(useDorelPanel.getState().open).toBe(true);
+		fireEvent.pointerDown(screen.getByText("The page beside the panel"));
+		expect(useDorelPanel.getState().open).toBe(false);
+	});
+
+	it("stays open on a press on the page when docked beside it", async () => {
+		show();
+		fireEvent.click(button());
+		await panel();
+		fireEvent.pointerDown(screen.getByText("The page beside the panel"));
+		expect(useDorelPanel.getState().open).toBe(true);
 	});
 
 	it("closes with Close", async () => {

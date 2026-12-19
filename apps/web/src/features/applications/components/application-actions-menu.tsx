@@ -39,7 +39,7 @@ const stop = (event: React.SyntheticEvent) => event.stopPropagation();
 type ApplicationActionsMenuProps = {
 	application: ApplicationSummary;
 	className?: string;
-	/** Items after Schedule an interview (the workspace's Ask the coach, on phones). */
+	/** Items after Schedule an interview, for a page that adds its own (none does today). */
 	children?: ReactNode;
 };
 

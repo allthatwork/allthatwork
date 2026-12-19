@@ -101,12 +101,21 @@ type ColumnsProps = ComponentProps<"div"> & {
 	aside: ReactNode;
 };
 
-/** Calm two-column page (`.cols`): main plus a 360px aside, 48px apart; one column under 1280. */
+/**
+ * Calm two-column page (`.cols`): main plus a 360px aside, 48px apart; one column under 1280, and also where the page
+ * itself is under 840px wide (beside Dorel's docked panel), so the main column never shrinks to a strip. A page's own
+ * aside width goes in `className` with the same `xl:@min-[840px]:` prefix.
+ */
 export function Columns({ aside, children, className, ...props }: ColumnsProps) {
 	return (
-		<div className={cn("grid items-start gap-12 xl:grid-cols-[minmax(0,1fr)_360px]", className)} {...props}>
-			<div className="min-w-0">{children}</div>
-			<aside className="min-w-0">{aside}</aside>
+		<div className="@container">
+			<div
+				className={cn("grid items-start gap-12 xl:@min-[840px]:grid-cols-[minmax(0,1fr)_360px]", className)}
+				{...props}
+			>
+				<div className="min-w-0">{children}</div>
+				<aside className="min-w-0">{aside}</aside>
+			</div>
 		</div>
 	);
 }

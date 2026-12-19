@@ -23890,6 +23890,10 @@ msgstr ""
 msgid "This application"
 msgstr "ఈ దరఖాస్తు"
 
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
 msgstr "ఈ దరఖాస్తును తెరవడం సాధ్యపడలేదు."
@@ -23972,6 +23976,10 @@ msgstr "ఈ పరికరం · చివరిగా యాక్టివ్
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "ఈ పత్రం"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"

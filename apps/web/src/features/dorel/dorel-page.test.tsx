@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLayoutEffect, useState } from "react";
 
@@ -362,6 +363,32 @@ describe("Dorel's list of conversations", () => {
 		// The way back to the list.
 		fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
 		await waitFor(() => expect(rowTitles()).toContain("What interview answers should I practice?"));
+	});
+
+	it("says why an application's older conversation can't be unarchived while it has a live one", async () => {
+		api.threads.push(
+			row("harbor-old", "Earlier Harbor Labs questions", "2026-11-20T17:00:00Z", {
+				scope: "application",
+				applicationId: "app-1",
+				archivedAt: new Date("2026-12-01T08:00:00Z"),
+			}),
+		);
+		api.update.mockImplementationOnce(() => {
+			throw new ORPCError("CONFLICT", { message: "This application already has a live conversation." });
+		});
+		show();
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+		fireEvent.click(screen.getByRole("button", { name: "Earlier conversations" }));
+		fireEvent.click(await within(list()).findByRole("button", { name: "More for Earlier Harbor Labs questions" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Unarchive" }));
+		await waitFor(() =>
+			expect(api.toasts.map((toast) => toast.description)).toContain(
+				"This application already has a conversation. Archive that one first, then unarchive this one.",
+			),
+		);
+		expect(api.toasts.map((toast) => toast.description)).not.toContain(
+			"Couldn't unarchive this conversation. Try again.",
+		);
 	});
 
 	it("says what will appear when a new account has none, and opens on New chat", async () => {

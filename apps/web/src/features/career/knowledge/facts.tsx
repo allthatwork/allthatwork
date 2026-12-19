@@ -338,7 +338,7 @@ export function FactsPage({ highlight }: FactsPageProps) {
 			{!facts && (factQuery.isError ? <CareerLoadError onRetry={() => void factQuery.refetch()} /> : <CareerLoading />)}
 
 			{facts && !split && (
-				<Columns className="xl:grid-cols-[minmax(0,1fr)_320px]" aside={<FactsAside />}>
+				<Columns className="xl:@min-[840px]:grid-cols-[minmax(0,1fr)_320px]" aside={<FactsAside />}>
 					<EmptyState
 						title={t`No facts yet`}
 						description={t`Add things you've done, with numbers when you have them, such as “Cut checkout errors by 30% in 2025”.`}

@@ -23890,6 +23890,10 @@ msgstr ""
 msgid "This application"
 msgstr "यह आवेदन"
 
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
 msgstr "यह आवेदन खोला नहीं जा सका।"
@@ -23972,6 +23976,10 @@ msgstr "यह डिवाइस · आखिरी बार सक्रि�
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "इस दस्तावेज़"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"
