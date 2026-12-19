@@ -322,6 +322,18 @@ describe("⌘J", () => {
 		expect(shortcut().enabled).toBe(true);
 	});
 
+	it("opens This application on an application, whose first message starts its one conversation", async () => {
+		api.workspace = { applicationId: "app-1" };
+		const view = show();
+		act(() => shortcut().callback());
+		view.rerender(tree());
+		const send = await within(await panel()).findByRole("button", { name: "Send" });
+		fireEvent.click(send);
+		await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "conversation-1"));
+		fireEvent.click(send);
+		await waitFor(() => expect(conversationsOf("app-1")).toHaveLength(1));
+	});
+
 	it("does nothing on Dorel's page", () => {
 		api.onDorelPage = true;
 		show();
