@@ -114,6 +114,9 @@ it("finds a resume conversation and a chat by a word in their third message, and
 		"Should I take the recruiter call?Chat",
 	]);
 	expect(api.queries).toContain("kubernetes");
+	// Only conversations matched: the palette doesn't also say nothing was found.
+	expect(screen.queryByText(/Nothing found/)).toBeNull();
+	expect(screen.queryByRole("group", { name: "Create" })).toBeNull();
 
 	fireEvent.click(options[1] as HTMLElement);
 	await vi.waitFor(() =>
@@ -126,4 +129,10 @@ it("finds a resume conversation and a chat by a word in their third message, and
 	await vi.waitFor(() =>
 		expect(api.navigate).toHaveBeenCalledWith({ to: "/agent/$threadId", params: { threadId: "resume-thread" } }),
 	);
+});
+
+it("says nothing was found only when no conversation matched either", async () => {
+	api.threads = [];
+	palette("zebra");
+	expect(await screen.findByText("Nothing found for “zebra”")).toBeTruthy();
 });

@@ -335,8 +335,9 @@ export function DorelConversation({
 				<p className="truncate text-xs text-ink-3">{line}</p>
 			</div>
 			{(usable.length > 0 || summary) && !archived && (
-				// The trigger caps itself at half its container, which here is only as wide as the trigger.
-				<div className="flex min-w-0 max-sm:hidden [&>button]:max-w-[280px]">
+				// The trigger caps itself at half its container, which here is only as wide as the trigger. On a phone it
+				// stays (Change connection opens it) but narrower, so Back and the title keep their room.
+				<div className="flex min-w-0 shrink [&>button]:max-w-[280px] max-sm:[&>button]:max-w-[120px]">
 					<ModelMenu
 						variant="ghost"
 						size="sm"

@@ -151,7 +151,8 @@ function RootMatches() {
 	// Nothing matched once every search has answered: no document, application, conversation or command.
 	const matches = useCommandState((state) => state.filtered.count);
 	const settled = !resumes.loading && !letters.loading && applications !== undefined && found.settled;
-	const nothing = typing && settled && matches === 0;
+	// cmdk's count leaves out the conversations, which are always shown (forceMount): they count here.
+	const nothing = typing && settled && matches === 0 && matchingThreads.length === 0;
 	if (!typing) return null;
 
 	const openDocument = async (document: Document) => {

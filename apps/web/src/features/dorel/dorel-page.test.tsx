@@ -149,7 +149,12 @@ vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () 
 		retry: () => {},
 	}),
 }));
-vi.mock("@/features/assistant/chat-chrome", () => ({ ModelMenu: () => null, ChatWelcome: () => null }));
+vi.mock("@/features/assistant/chat-chrome", () => ({
+	ModelMenu: ({ open }: { open: boolean }) => (
+		<button type="button" aria-label="Connection: Demo" aria-expanded={open} />
+	),
+	ChatWelcome: () => null,
+}));
 vi.mock("@/features/assistant/connection-notice", () => ({ ConnectionNotice: () => null }));
 vi.mock("@/features/assistant/provider-setup", () => ({ SetUpAi: () => null }));
 vi.mock("@/features/ai/set-up-ai", () => ({ SetUpAi: () => null }));
@@ -386,6 +391,13 @@ describe("the conversation the page opens on", () => {
 		expect(screen.getByText(/^Application · you started it today at/)).toBeTruthy();
 	});
 
+	it("opens an archived conversation's address (a reload) under Earlier conversations, with its row marked", async () => {
+		show("old-coach");
+		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeTruthy();
+		await waitFor(() => expect(marked()).toEqual(["Salary bands at Kestrel"]));
+		expect(screen.getByRole("navigation", { name: "Earlier conversations" })).toBeTruthy();
+	});
+
 	it("starts a new chat for offers being planned, never the last conversation", async () => {
 		localStorage.setItem("dorel-last:account-1", "call");
 		show(undefined, ["offer-1"]);
@@ -438,6 +450,11 @@ describe("on a phone", () => {
 		fireEvent.click(screen.getByRole("link", { name: "What interview answers should I practice?" }));
 		expect(await screen.findByRole("textbox", { name: "Message Dorel" })).toBeTruthy();
 		expect(screen.queryByRole("navigation", { name: /conversations/i })).toBeNull();
+		// The connection stays in the head on a phone, so Change connection has a menu to open from.
+		const connection = screen.getByRole("button", { name: "Connection: Demo" });
+		for (let node: HTMLElement | null = connection; node; node = node.parentElement)
+			expect(node.className).not.toMatch(/(^|\s)(max-sm:)?hidden(\s|$)/);
+		expect(connection.closest("header")).toBeTruthy();
 		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 
 		fireEvent.click(screen.getByRole("link", { name: "Back to Dorel's conversations" }));

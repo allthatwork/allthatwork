@@ -11,7 +11,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useConversationActions } from "./actions";
 import { ConversationList } from "./conversation-list";
-import { openingConversation, opensHere, readLastConversation, writeLastConversation } from "./conversations";
+import { isLive, openingConversation, opensHere, readLastConversation, writeLastConversation } from "./conversations";
 import { DorelConversation } from "./dorel-conversation";
 import { Page, PageBody } from "@/components/calm/page";
 import { SplitFrame } from "@/components/calm/split-frame";
@@ -65,6 +65,13 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	if (landing && threads.data && pinned === undefined) setPinned(opening);
 	const shownId = isNew ? null : (requested ?? (wide ? (pinned !== undefined ? pinned : opening) : undefined));
 	const summary = shownId ? all.find((thread) => thread.id === shownId) : undefined;
+	// A conversation that is already archived when it opens (a reload, a link) shows with its row, under Earlier
+	// conversations. One archived while open stays where the list was.
+	const [seen, setSeen] = useState<string | null>(null);
+	if (summary && seen !== summary.id) {
+		setSeen(summary.id);
+		if (!isLive(summary)) setEarlier(true);
+	}
 
 	// A conversation that opens elsewhere goes there; one deleted or never there opens the page again.
 	// The list may be older than the address (a search result, ⌘K, another tab's new chat): read it again once before
