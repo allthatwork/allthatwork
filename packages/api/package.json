@@ -92,6 +92,7 @@
 		"@types/pg": "catalog:",
 		"@types/sanitize-html": "^2.16.2",
 		"es-toolkit": "catalog:",
+		"fast-check": "^4.11.0",
 		"pg": "catalog:",
 		"tsrs": "catalog:",
 		"typescript": "catalog:",

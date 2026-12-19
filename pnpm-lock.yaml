@@ -976,6 +976,9 @@ importers:
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0-beta.tsrs6
@@ -1182,6 +1185,9 @@ importers:
       es-toolkit:
         specifier: 'catalog:'
         version: 1.53.2
+      fast-check:
+        specifier: ^4.11.0
+        version: 4.11.0
       pg:
         specifier: 'catalog:'
         version: 8.23.1

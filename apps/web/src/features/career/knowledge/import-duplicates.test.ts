@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { findImportDuplicates, type ImportKnownFact } from "./import-duplicates";
+import fc from "fast-check";
+import { findImportDuplicates, type ImportDuplicates, type ImportKnownFact } from "./import-duplicates";
 
 const draft = (id: string, text: string) => ({ text, source: { id } });
 const known = (id: string, text: string, change: Partial<ImportKnownFact> = {}): ImportKnownFact => ({
@@ -12,6 +13,65 @@ const known = (id: string, text: string, change: Partial<ImportKnownFact> = {}):
 });
 
 describe("findImportDuplicates", () => {
+	it("points repeats to their first row while keeping distinct facts and ignoring empty keys", () => {
+		const variant = fc.record({
+			word: fc.constantFrom("Café", "CAFE", "cafe\u0301", "café"),
+			gap: fc.constantFrom(" ", "\t", "  ", "\n", " / ", "-", "\u00a0"),
+			ending: fc.constantFrom("", "!", "...", "  "),
+			group: fc.integer({ min: 1, max: 4 }),
+		});
+		fc.assert(
+			fc.property(fc.array(variant, { minLength: 5, maxLength: 15 }), (variants) => {
+				// Each number denotes a different fact. Two words stay below the near-match threshold.
+				const rows = variants.map(({ word, gap, group, ending }, i) =>
+					draft(String(i), `  ${word}${gap}${group}${ending}`),
+				);
+				const matches = findImportDuplicates([...rows, draft("blank", "  "), draft("punctuation", "...")], []);
+				const expected: ImportDuplicates = new Map();
+				variants.forEach(({ group }, i) => {
+					const first = variants.findIndex((row) => row.group === group);
+					if (i !== first)
+						expected.set(String(i), [{ target: "import", id: String(first), kind: "exact", similarity: 1 }]);
+				});
+				expect(matches).toEqual(expected);
+			}),
+		);
+	});
+
+	it("prefers a shared source match over text and never exposes private or forgotten copies", () => {
+		fc.assert(
+			fc.property(
+				fc.array(
+					fc.record({
+						status: fc.constantFrom("active", "excluded", "archived", "forgotten"),
+						privateCopy: fc.boolean(),
+						imported: fc.boolean(),
+						sameId: fc.boolean(),
+						sameText: fc.boolean(),
+					}),
+					{ maxLength: 12 },
+				),
+				(copies) => {
+					const facts = copies.map(({ status, privateCopy, imported, sameId, sameText }, i) =>
+						known(String(i), sameText ? "Café  migration!" : "Warehouse inventory", {
+							status,
+							applicationId: privateCopy ? "job" : null,
+							source: { kind: imported ? "import" : "manual", id: sameId ? "file" : "other" },
+						}),
+					);
+					const matches = findImportDuplicates([draft("file", "CAFE\tmigration")], facts).get("file") ?? [];
+					const expected = copies.flatMap(({ status, privateCopy, imported, sameId, sameText }, i) => {
+						const sameSource = imported && sameId;
+						if (privateCopy || status === "forgotten" || !(sameSource || sameText)) return [];
+						return [{ target: "knowledge", id: String(i), kind: sameSource ? "source" : "exact", similarity: 1 }];
+					});
+					expect(matches).toHaveLength(expected.length);
+					expect(matches).toEqual(expect.arrayContaining(expected));
+				},
+			),
+		);
+	});
+
 	it("finds exact and near matches using Curate's rules, excluding unrelated and application-only facts", () => {
 		const rows = [
 			draft("a", "PLATFORM ENGINEER!"),

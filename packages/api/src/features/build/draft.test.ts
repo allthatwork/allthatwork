@@ -3,6 +3,7 @@ import type { DraftOutput, SetupOutput } from "./draft";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
+import fc from "fast-check";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { aiLimitsSchema, careerProfileDataSchema, preferencesForAi } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
@@ -50,8 +51,32 @@ vi.mock("@reactive-resume/db/client", () => ({
 	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The draft step read the database.")) }),
 }));
 
-const { draft, gateFailure, GATE_REFUSED_TWICE } = await import("./draft");
+const { draft, gateFailure, GATE_REFUSED_TWICE, withinBudget } = await import("./draft");
 const { RUN_ERROR_CHARS } = await import("../runs/limits");
+
+describe("withinBudget", () => {
+	it("keeps fitting facts in order and skips an oversized match without losing smaller facts", () => {
+		const text = fc.string({ unit: fc.constantFrom("a", "文", "😀", '"', "\\", "\n"), maxLength: 24 });
+		fc.assert(
+			fc.property(fc.array(text, { maxLength: 8 }), (values) => {
+				const facts = values.map((value, id) => ({ id, text: value }));
+				const budget = facts.map((fact) => JSON.stringify(fact)).join("").length;
+				const read = (fact: { text: string }) => fact.text;
+				const match = { id: -1, text: "design " + "x".repeat(budget) };
+				const all = [...facts.slice(0, 1), match, ...facts.slice(1)];
+				const total = budget + JSON.stringify(match).length;
+				expect(withinBudget(all, total, read, "design")).toEqual({ kept: all, leftOut: 0 });
+				expect(withinBudget(all, budget, read, "design")).toEqual({ kept: facts, leftOut: 1 });
+				if (facts.length > 0) {
+					expect(withinBudget(all, total - 1, read, "design")).toEqual({
+						kept: [match, ...facts.slice(0, -1)],
+						leftOut: 1,
+					});
+				}
+			}),
+		);
+	});
+});
 
 const [cascade] = sampleResumeData.sections.experience.items;
 if (!cascade) throw new Error("The sample resume changed");

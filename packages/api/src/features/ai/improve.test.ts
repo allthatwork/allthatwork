@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import fc from "fast-check";
+import { IMPROVE_CONTEXT_CHARS } from "./limits";
 
 const mocks = vi.hoisted(() => ({ generate: vi.fn() }));
 vi.mock("./generate-json", () => ({ generateJson: mocks.generate }));
@@ -41,6 +43,45 @@ const fieldWith = (line: string, chars: number) => {
 	);
 	return [...half, line, ...half.map((text) => `${text} Later.`)].join("\n");
 };
+
+describe("contextAround", () => {
+	it("drops a split emoji at either edge of the window", () => {
+		expect(contextAround("✦🚀😀", "✦🚀", 4)).toBe("✦🚀");
+		expect(contextAround("😀✦🚀", "✦🚀", 4)).toBe("✦🚀");
+	});
+
+	it("keeps the selected line in a complete Unicode slice, including at the cutoff", () => {
+		const side = fc.string({ unit: fc.constantFrom("a", " ", "\n", "文", "😀"), maxLength: 24 });
+		fc.assert(
+			fc.property(side, side, fc.nat(24), (before, after, extra) => {
+				const line = "✦🚀";
+				const field = before + line + after;
+				for (const max of [line.length + extra, field.length - 1, field.length, field.length + 1]) {
+					if (max < line.length) continue;
+					const sent = contextAround(field, line, max);
+					expect(sent.length).toBeLessThanOrEqual(max);
+					expect(sent.isWellFormed()).toBe(true);
+					expect(field).toContain(sent);
+					expect(sent).toContain(line);
+					if (field.length <= max) expect(sent).toBe(field);
+				}
+			}),
+		);
+	});
+
+	it("keeps the start of an unbroken field when the line is absent at the configured cutoff", () => {
+		expect(contextAround("", "missing")).toBe("");
+		fc.assert(
+			fc.property(fc.string({ unit: fc.constantFrom("文", "😀", "a"), maxLength: 20 }), (prefix) => {
+				const fitting = prefix.padEnd(IMPROVE_CONTEXT_CHARS, "x");
+				for (const delta of [-1, 0, 1]) {
+					const field = prefix.padEnd(IMPROVE_CONTEXT_CHARS + delta, "x");
+					expect(contextAround(field, "missing")).toBe(delta > 0 ? fitting : field);
+				}
+			}),
+		);
+	});
+});
 
 describe("improve on long text", () => {
 	beforeEach(() => {

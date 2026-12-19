@@ -2,6 +2,8 @@ import type { Application, ApplicationSummary } from "./types";
 import type { ApplicationFilters } from "@reactive-resume/schema/applications/filters";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { i18n } from "@lingui/core";
+import fc from "fast-check";
+import { APPLICATION_STATUSES } from "@reactive-resume/schema/applications/data";
 import { DEFAULT_APPLICATION_FILTERS, OPEN_STAGES } from "@reactive-resume/schema/applications/filters";
 import {
 	activeFilterCount,
@@ -30,6 +32,7 @@ import {
 	withHeld,
 	withReviewerFit,
 } from "./filter";
+import { filtersFromSearch } from "./filter-search";
 
 const NOW = new Date("2026-11-06T12:00:00Z");
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
@@ -114,6 +117,64 @@ const question = (status: "open" | "answered"): Application["targetingQuestions"
 
 beforeAll(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+});
+
+describe("generated application filters", () => {
+	it("includes the exact Added and Updated cutoffs and excludes the previous millisecond", () => {
+		const days = fc.integer({ min: 1, max: 365 });
+		fc.assert(
+			fc.property(days, days, (a, b) => {
+				const added = Math.max(a, b);
+				const updated = Math.min(a, b);
+				const { filters } = filtersFromSearch({ added, updated });
+				const atLimit = app({ createdAt: daysAgo(added), updatedAt: daysAgo(updated) });
+				const addedEarlier = app({ createdAt: new Date(daysAgo(added).getTime() - 1), updatedAt: NOW });
+				const older = new Date(daysAgo(updated).getTime() - 1);
+				const updatedEarlier = app({ createdAt: older, updatedAt: older });
+				expect(run([addedEarlier, atLimit, updatedEarlier], filters)).toEqual([atLimit.id]);
+			}),
+			{
+				numRuns: 50,
+				examples: [
+					[1, 1],
+					[365, 1],
+					[365, 365],
+				],
+			},
+		);
+	});
+
+	it("intersects stage, source and tag selections in list order and treats empty selections as defaults", () => {
+		const sources = ["Direct", "Referral", "Board"];
+		const tags = ["remote", "hybrid", "local"];
+		const selection = fc.record({
+			stage: fc.subarray([...APPLICATION_STATUSES]),
+			source: fc.subarray(sources),
+			tag: fc.subarray(tags),
+			notTag: fc.subarray(tags, { maxLength: 1 }),
+		});
+		const job = fc.record({
+			status: fc.constantFrom(...APPLICATION_STATUSES),
+			source: fc.constantFrom(...sources),
+			tags: fc.subarray(tags),
+		});
+		fc.assert(
+			fc.property(selection, fc.array(job, { maxLength: 12 }), (selected, jobs) => {
+				const all = jobs.map((job, index) => app({ ...job, id: String(index) }));
+				const { filters } = filtersFromSearch({ ...selected, tagMode: "all" });
+				const expected = all.filter(({ status, source, tags }) => {
+					if (selected.stage.length ? !selected.stage.includes(status) : status === "closed") return false;
+					if (selected.source.length && !selected.source.includes(source ?? "")) return false;
+					if (selected.tag.some((tag) => !tags.includes(tag))) return false;
+					return !tags.some((tag) => selected.notTag.includes(tag));
+				});
+				expect(run(all, filters)).toEqual(ids(expected));
+				const empty = filtersFromSearch({ stage: [], source: [], tag: [], notTag: [], added: 0, updated: "invalid" });
+				expect(run(all, empty.filters)).toEqual(ids(all.filter((job) => job.status !== "closed")));
+			}),
+			{ numRuns: 100 },
+		);
+	});
 });
 
 describe("each filter on its own", () => {

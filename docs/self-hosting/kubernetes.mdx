@@ -20,6 +20,10 @@ The image is `amruthpillai/reactive-resume` on Docker Hub or `ghcr.io/reactive-r
 Container Registry, built for `amd64` and `arm64`. The examples pin the `v6` tag, which gets fixes and new features
 without moving to the next major version.
 
+If you build this fork, use your image in the Deployment and change `runAsUser`, `runAsGroup` and `fsGroup`
+in the example to `65532` for the Distroless runtime. Check that existing uploads are writable by this user.
+Leave the entrypoint and arguments unset so Node starts the server directly.
+
 ## Create the namespace and Secret
 
 Save both manifests. The Secret holds every setting and is passed to the app as environment variables.
@@ -174,7 +178,7 @@ spec:
       labels:
         app.kubernetes.io/name: reactive-resume
     spec:
-      # The image runs as the non-root "node" user (UID and GID 1000).
+      # The upstream image uses UID and GID 1000. For this fork's Distroless image, use 65532 for all three IDs.
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -380,8 +384,9 @@ A community-maintained Helm chart is available from HelmForge:
   <Accordion title="The app Pod is in CrashLoopBackOff">
     Read the logs with `kubectl -n reactive-resume logs deployment/reactive-resume --previous`. `Invalid environment
     variables` names a missing or malformed setting. `Database migrations failed` usually means a wrong
-    `DATABASE_URL` or PostgreSQL isn't ready. `Local storage path is not writable` means the volume isn't writable by
-    UID 1000; keep `fsGroup: 1000` or fix the volume's permissions.
+    `DATABASE_URL` or PostgreSQL isn't ready. For `Local storage path is not writable`, check `runAsUser`,
+    `runAsGroup` and `fsGroup`. Use `1000` for the upstream image or `65532` for this fork's Distroless image.
+    Verify that the app can write to the volume and existing uploads, especially after switching images.
   </Accordion>
 
 <Accordion title="The Pod never becomes Ready">

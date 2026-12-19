@@ -7,6 +7,14 @@ This guide sets up your own Reactive Resume server with Docker Compose. You end 
 PostgreSQL database, reachable at an address you choose. It's the same app that runs on `https://rxresu.me`, and your data stays on
 your hardware.
 
+## Building this fork
+
+The registry examples below use upstream images. Building this repository with `docker build .` or the included
+Compose file uses Google Distroless with Node 26. The server runs as UID and GID `65532`. If you mount a directory
+at `/app/data`, give that user write access to the directory and existing uploads before switching images. The
+same applies to a custom `LOCAL_STORAGE_PATH`. The image has no shell. Its Node entrypoint takes the script path
+as its first argument. For Cloudron, build with `--target cloudron` to retain its volume and secret setup.
+
 ## Before you start
 
 You need:
@@ -314,8 +322,8 @@ There is no official app template. Use your platform's generic container setting
 - Put both containers on the same private network, and use the PostgreSQL container's name as the host in
   `DATABASE_URL`.
 - Map the app's container port `3000` to any free host port.
-- Map a persistent folder to `/app/data`. The app runs as the `node` user (UID 1000), so that user must be able to
-  write to it.
+- Map a persistent folder to `/app/data`. Give write access to UID `1000` for the upstream image or `65532` for
+  this fork's Distroless image.
 - Set `APP_URL`, `DATABASE_URL` and `AUTH_SECRET` as environment variables.
 
 <Note>
@@ -332,8 +340,9 @@ There is no official app template. Use your platform's generic container setting
     - `Invalid environment variables`: a required variable is missing or malformed. The message names it.
     - `Database migrations failed` or `ECONNREFUSED`: `DATABASE_URL` is wrong or PostgreSQL isn't reachable. Check the
       host name, password (URL-encode special characters) and that PostgreSQL is healthy.
-    - `Local storage path is not writable`: the folder mounted at `/app/data` isn't writable by UID 1000. Fix its
-      owner, or use a named volume.
+    - `Local storage path is not writable`: check that the app can write to the mounted folder and existing uploads.
+      The upstream image uses UID `1000` and this fork's Distroless image uses UID `65532`. Existing named volumes
+      keep their old permissions when you switch images. Update ownership or grant the new user write access.
 
   </Accordion>
 
