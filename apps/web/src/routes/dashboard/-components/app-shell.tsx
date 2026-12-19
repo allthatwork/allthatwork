@@ -284,7 +284,7 @@ export function AppShell({ children }: AppShellProps) {
 							? "grid-rows-[auto_minmax(0,1fr)]"
 							: "grid-cols-[var(--app-sidebar)_minmax(0,1fr)]",
 				// The docked panel's room: the page narrows beside it.
-				docked && "pe-[400px]",
+				docked && "pe-(--dorel-dock) [--dorel-dock:400px]",
 			)}
 		>
 			<a

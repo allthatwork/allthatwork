@@ -274,7 +274,7 @@ export function ArchivePage() {
 						total={items.length}
 						onSelectAll={() => setSelected(new Set(items.map(documentKey)))}
 						onClear={clearSelection}
-						className="fixed max-sm:bottom-[calc(var(--app-tabbar,0px)+16px)]"
+						className="fixed start-[calc(50%-var(--dorel-dock,0px)/2)] max-sm:bottom-[calc(var(--app-tabbar,0px)+16px)]"
 					>
 						<Button variant="ghost" size="sm" disabled={disabled} onClick={() => void unarchive(selection)}>
 							<Icon name="arrow-counter-clockwise" />

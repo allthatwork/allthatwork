@@ -10,6 +10,7 @@ import { APP_NAME } from "@reactive-resume/utils/brand";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SectionRail, SectionRailItem } from "@/components/calm/section-rail";
 import { PageHeader } from "@/components/layout/page-header";
+import { DorelButton } from "@/features/dorel/button";
 import { getProjectLinks } from "@/features/settings/project-links";
 import { popTransition } from "@/features/settings/root";
 import { useSignOut } from "@/features/user/sign-out";
@@ -84,14 +85,18 @@ function RouteComponent() {
 					{/* The column reaches the window's foot, so the about line sits there on a short page (`.about`). */}
 					<div className="flex min-w-0 flex-col sm:min-h-[calc(100svh-92px)]">
 						{!isRoot && (
-							<Link
-								to="/dashboard/settings"
-								viewTransition={popTransition}
-								className="mb-4 inline-flex h-9 items-center gap-1 text-sm text-ink-2 sm:hidden"
-							>
-								<Icon name="caret-left" size={20} />
-								<Trans>Settings</Trans>
-							</Link>
+							// Phones: a section's top row is Back and the Dorel button, as its header is the root's.
+							<div className="mb-4 flex items-center justify-between sm:hidden">
+								<Link
+									to="/dashboard/settings"
+									viewTransition={popTransition}
+									className="inline-flex h-9 items-center gap-1 text-sm text-ink-2"
+								>
+									<Icon name="caret-left" size={20} />
+									<Trans>Settings</Trans>
+								</Link>
+								<DorelButton />
+							</div>
 						)}
 						<div className="grid max-w-[704px] gap-8 sm:mb-8">
 							{matchesAccount ? (

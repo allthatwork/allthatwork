@@ -726,7 +726,7 @@ function BulkBar({ ids, total, onSelectAll, onDone, onHeight }: BulkBarProps) {
 			total={total}
 			onSelectAll={onSelectAll}
 			onClear={onDone}
-			className="fixed max-sm:bottom-[calc(var(--app-tabbar,0px)+16px)] sm:start-[calc(50%+32px)] lg:start-[calc(50%+var(--app-sidebar)/2)]"
+			className="fixed max-sm:bottom-[calc(var(--app-tabbar,0px)+16px)] sm:start-[calc(50%+32px)] lg:start-[calc(50%+var(--app-sidebar)/2-var(--dorel-dock,0px)/2)]"
 		>
 			{count > 200 && (
 				<span role="status" className="px-2 text-sm text-warn-text">

@@ -520,7 +520,7 @@ export function TrashPage({ kind, onKindChange }: TrashPageProps) {
 						total={items.length}
 						onSelectAll={() => setSelected(new Set(items.map((item) => item.key)))}
 						onClear={clearSelection}
-						className="fixed max-sm:bottom-[calc(var(--app-tabbar,0px)+16px)]"
+						className="fixed start-[calc(50%-var(--dorel-dock,0px)/2)] max-sm:bottom-[calc(var(--app-tabbar,0px)+16px)]"
 					>
 						<Button variant="ghost" size="sm" disabled={disabled} onClick={() => void restore(selection)}>
 							<Icon name="arrow-counter-clockwise" />
