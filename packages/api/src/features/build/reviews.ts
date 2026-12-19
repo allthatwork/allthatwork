@@ -141,9 +141,9 @@ export type ReviewRoundInput = {
 /**
  * One blind review round. Each reviewer gets only the reviewer prompt (the posting and the rendered resume's text),
  * with no system prompt, side by side, and its row is saved as it lands; a reviewer with a `ran` row for this round
- * and this PDF is never asked again. The round counts once #187's quorum ran. A short round pauses while a missing
- * reviewer is at its provider limit (failing after `REVIEW_WAIT_MAX_MS`), else asks the missing ones once more and
- * then fails.
+ * and this PDF is never asked again. The round counts once #187's quorum ran. A short round that its reviewers at a
+ * provider limit could fill pauses until the soonest limit ends (failing after `REVIEW_WAIT_MAX_MS`); any other short
+ * round asks the missing reviewers once more and then fails.
  */
 export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
 	const { run, signal, round, setup, writtenBy } = input;
@@ -268,22 +268,35 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	};
 
 	const ran = () => review.reviewers.filter((reviewer) => rows.get(reviewer.letter)?.status === "ran");
+	const limited = () => review.reviewers.filter((reviewer) => rows.get(reviewer.letter)?.status === "limited");
 	for (let reruns = 0; ; reruns++) {
-		await Promise.all(review.reviewers.filter((reviewer) => !ran().includes(reviewer)).map(ask));
+		const missing = review.reviewers.filter((reviewer) => !ran().includes(reviewer));
+		// Back from a limit that alone can fill the round: a reviewer that already failed isn't asked again for nothing.
+		const enoughWithLimited = limited().length > 0 && ran().length + limited().length >= review.quorum;
+		await Promise.all(
+			missing.filter((reviewer) => !enoughWithLimited || rows.get(reviewer.letter)?.status !== "failed").map(ask),
+		);
 		if (ran().length >= review.quorum) break;
 
-		const limited = review.reviewers.filter((reviewer) => rows.get(reviewer.letter)?.status === "limited");
-		const since = (reviewer: BuildReviewer) => rows.get(reviewer.letter)?.limitedSince ?? new Date();
-		const over = limited.filter((reviewer) => Date.now() - since(reviewer).getTime() > REVIEW_WAIT_MAX_MS);
-		if (over.length)
-			throw new StepFailed(
-				`${over.map((reviewer) => `${name(reviewer)} has been at its provider limit since ${since(reviewer).toISOString()}`).join("; ")}, over 24 hours, and the round can't count without it.`,
-			);
-		if (limited.length) {
+		// A limited reviewer is waited for only when the round can count once it answers.
+		const waiting = limited();
+		if (waiting.length && ran().length + waiting.length >= review.quorum) {
+			const since = (reviewer: BuildReviewer) => rows.get(reviewer.letter)?.limitedSince ?? new Date();
+			const over = waiting.filter((reviewer) => Date.now() - since(reviewer).getTime() > REVIEW_WAIT_MAX_MS);
+			if (over.length)
+				throw new StepFailed(
+					`${over.map((reviewer) => `${name(reviewer)} has been at its provider limit since ${since(reviewer).toISOString()}`).join("; ")}, over 24 hours, and the round can't count without it.`,
+				);
+			// Never past the 24 hours: a longer Retry-After wakes the step then, to fail it if the limit still holds.
 			const until = (reviewer: BuildReviewer) =>
-				untils.get(reviewer.letter) ?? new Date(Date.now() + PROVIDER_LIMIT_WAIT_MS);
+				new Date(
+					Math.min(
+						(untils.get(reviewer.letter) ?? new Date(Date.now() + PROVIDER_LIMIT_WAIT_MS)).getTime(),
+						since(reviewer).getTime() + REVIEW_WAIT_MAX_MS,
+					),
+				);
 			const detail = {
-				limited: limited.map((reviewer) => ({
+				limited: waiting.map((reviewer) => ({
 					letter: reviewer.letter,
 					connection: reviewer.connection,
 					reason: "provider-limit",
@@ -294,7 +307,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			return {
 				pause: {
 					kind: "provider-limit",
-					until: new Date(Math.min(...limited.map((reviewer) => until(reviewer).getTime()))),
+					until: new Date(Math.min(...waiting.map((reviewer) => until(reviewer).getTime()))),
 					detail,
 				},
 			};

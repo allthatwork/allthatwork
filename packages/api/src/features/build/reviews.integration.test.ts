@@ -399,6 +399,49 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		]);
 	}, 120_000);
 
+	it("waits no longer than 24 hours from the first limit, whatever the Retry-After says", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [failing(429, { "retry-after": String(3 * 24 * 60 * 60) })]);
+		const using = registry();
+		const { id } = await start(using);
+		const paused = await drive(id, using);
+		expect(paused.status).toBe("paused");
+		const since = (await rowsOf(id))[1]?.limitedSince?.getTime() ?? 0;
+		expect(Date.parse((paused.pauseReason as { until: string }).until)).toBe(since + 24 * 60 * 60_000);
+	}, 120_000);
+
+	it("fails at once, without waiting, when the reviewers at their limit couldn't fill the round", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		models.behave.set("made-up-a", [failing(500)]);
+		models.behave.set("made-up-b", [failing(500)]);
+		models.behave.set("made-up-c", [failing(429, { "retry-after": "600" })]);
+		const using = registry();
+		const { id } = await start(using);
+		const run = await drive(id, using);
+		expect(run.status).toBe("failed");
+		expect(run.error).toMatch(/^Fewer reviewers answered than the round needs: 0 answered and 2 must; /);
+		expect(run.error).toContain("reviewer C (Made-up c): At its provider limit until");
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([2, 2, 2]);
+	}, 120_000);
+
+	it("asks only the limited reviewer on resume when it alone can fill the round, not the one that failed", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [failing(500)]);
+		models.behave.set("made-up-c", [failing(429, { "retry-after": "600" }), scored(62, "maybe")]);
+		const using = registry();
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("paused");
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([1, 1, 1]);
+
+		await waitOut(id);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([1, 1, 2]);
+		const output = (await reviewStep(id)).output as ReviewOutput;
+		expect(output.reviewers.map(({ status }) => status)).toEqual(["ran", "failed", "ran"]);
+	}, 120_000);
+
 	it("fails the run when a reviewer has been at its limit for over 24 hours, naming it", async () => {
 		await connect(["w", "a", "b"], ["a", "b"]);
 		models.behave.set("made-up-a", [scored(70, "yes")]);
