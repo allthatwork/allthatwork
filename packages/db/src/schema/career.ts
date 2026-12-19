@@ -283,6 +283,44 @@ export const careerRunStep = pg.pgTable(
 	},
 	(t) => [pg.uniqueIndex().on(t.runId, t.key)],
 );
+/**
+ * One blind reviewer's answer in a resume build's review round, saved as it lands, so a round that starts over never
+ * asks a reviewer again for the PDF it already read. Working history, like `career_run`: not in the account export.
+ */
+export const careerBuildReview = pg.pgTable(
+	"career_build_review",
+	{
+		...owned(),
+		runId: pg
+			.text("run_id")
+			.notNull()
+			.references(() => careerRun.id, { onDelete: "cascade" }),
+		round: pg.integer("round").notNull(),
+		letter: pg.text("letter").notNull(),
+		connectionId: pg.text("connection_id").references(() => aiProvider.id, { onDelete: "set null" }),
+		/** The model the connection was set to when it was asked. */
+		model: pg.text("model").notNull(),
+		/** The model the response named. */
+		answeredModel: pg.text("answered_model"),
+		independent: pg.boolean("independent").notNull(),
+		status: pg.text("status").$type<"ran" | "failed" | "limited">().notNull(),
+		reason: pg.text("reason"),
+		answer: pg.text("answer"),
+		fit: pg.integer("fit"),
+		verdict: pg.text("verdict").$type<"yes" | "no" | "maybe">(),
+		/** The sha256 of the PDF the reviewer read. */
+		pdfSha256: pg.text("pdf_sha256").notNull(),
+		usage: pg.jsonb("usage").$type<RunUsage>(),
+		/** When the reviewer was first found at its provider limit for this PDF. */
+		limitedSince: pg.timestamp("limited_since", { withTimezone: true }),
+	},
+	(t) => [
+		pg.uniqueIndex().on(t.runId, t.round, t.letter),
+		// Looked up when the row it points to is deleted.
+		pg.index().on(t.userId),
+		pg.index().on(t.connectionId),
+	],
+);
 export const careerNotification = pg.pgTable(
 	"career_notification",
 	{

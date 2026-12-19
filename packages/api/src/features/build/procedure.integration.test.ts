@@ -820,7 +820,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		 * model. `asks` counts the requests of each step.
 		 */
 		async function standIn(answers: { draft: unknown; fit: () => unknown; editor: unknown }) {
-			const asks = { draft: 0, fit: 0, editor: 0 };
+			const asks = { draft: 0, fit: 0, editor: 0, review: 0 };
 			const server = createServer((request, response) => {
 				let body = "";
 				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
@@ -829,9 +829,16 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 						? "fit"
 						: body.includes("You are the editor in a resume build")
 							? "editor"
-							: "draft";
+							: body.includes("You are a recruiter")
+								? "review"
+								: "draft";
 					asks[step]++;
-					const content = step === "fit" ? answers.fit() : answers[step];
+					const content =
+						step === "review"
+							? "A made-up review.\n\nFIT: 70%\nINTERVIEW: yes"
+							: step === "fit"
+								? answers.fit()
+								: answers[step];
 					response.writeHead(200, { "content-type": "application/json" });
 					response.end(
 						JSON.stringify({
@@ -840,7 +847,14 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 							created: 1,
 							model: "made-up-model-second",
 							choices: [
-								{ index: 0, message: { role: "assistant", content: JSON.stringify(content) }, finish_reason: "stop" },
+								{
+									index: 0,
+									message: {
+										role: "assistant",
+										content: typeof content === "string" ? content : JSON.stringify(content),
+									},
+									finish_reason: "stop",
+								},
 							],
 							usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 },
 						}),
@@ -873,7 +887,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		const stepsOf = (id: string) =>
 			getDb().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
 
-		it("fits the draft, edits it, and leaves the editor's rewrite on the copy after fit_editor and mechanical_editor", async () => {
+		it("fits the draft, edits it, leaves the editor's rewrite on the copy and reviews the copy as it is then", async () => {
 			const made = await seed(5);
 			const [target, , , fourth, fifth] = made.long;
 			const rewrite =
@@ -895,7 +909,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const { id } = await start("app", procedures);
 				const run = await drive(id, procedures);
 				expect(run).toMatchObject({ status: "completed", error: null });
-				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1 });
 
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step]));
 				expect([...steps.values()].every((step) => step.status === "done")).toBe(true);
@@ -903,6 +917,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const at = (key: string) => steps.get(key)?.finishedAt?.getTime() ?? 0;
 				expect(at("editor")).toBeLessThanOrEqual(at("fit_editor"));
 				expect(at("fit_editor")).toBeLessThanOrEqual(at("mechanical_editor"));
+				expect(at("mechanical_editor")).toBeLessThanOrEqual(at("review_1"));
 				const fitEditor = steps.get("fit_editor")?.output as { draft: Draft; measure: { pass: boolean } };
 				expect(fitEditor.measure.pass).toBe(true);
 
@@ -927,6 +942,11 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				);
 				expect(note).toContain("## Editor pass");
 				expect(note).toContain("**The pages were read as text.** Result: pass.");
+				// The one reviewer read the PDF fit_editor measured.
+				const review = steps.get("review_1")?.output as { sha256: string; reviewers: { fit: number }[] };
+				expect(review.sha256).toBe((fitEditor as unknown as { sha256: string }).sha256);
+				expect(review.reviewers.map((reviewer) => reviewer.fit)).toEqual([70]);
+				expect(note).toContain("## Reviews (round 1)");
 			} finally {
 				stand.close();
 			}
@@ -941,7 +961,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const run = await drive(id, procedures);
 				expect(run.status).toBe("failed");
 				expect(run.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
-				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0 });
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step.status]));
 				expect(steps.get("fit_draft")).toBe("failed");
 				expect(steps.get("editor")).toBe("pending");

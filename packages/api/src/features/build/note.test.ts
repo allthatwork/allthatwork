@@ -285,4 +285,70 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).toContain("**Fit of the draft:** 1 bullet removed and 0 added in 1 try.\n\n## Editor pass");
 		expect(note).not.toContain("Fit after the editor");
 	});
+
+	it("adds the reviews last: a row per reviewer, why one didn't answer, and why the review wasn't independent", () => {
+		const reviewer = (letter: string, extra: Record<string, unknown>) => ({
+			letter,
+			model: `made-up-${letter.toLowerCase()}`,
+			answeredModel: null,
+			independent: true,
+			sameModelAs: null,
+			fit: null,
+			verdict: null,
+			reason: null,
+			...extra,
+		});
+		const note = composeTargetingNote({
+			...outputs,
+			review_1: {
+				round: 2,
+				reviewOnly: false,
+				sha256: "a".repeat(64),
+				quorum: 2,
+				independent: false,
+				reviewers: [
+					reviewer("A", {
+						status: "ran",
+						answeredModel: "vendor/made-up-w",
+						fit: 72,
+						verdict: "yes",
+						independent: false,
+						sameModelAs: { role: "writer" },
+					}),
+					reviewer("B", { status: "failed", reason: "no fit or verdict" }),
+					reviewer("C", { status: "ran", answeredModel: "made-up-c", fit: 61, verdict: "maybe" }),
+				],
+			},
+		} as unknown as NoteOutputs);
+		expect(note).toMatch(/## Gaps\n\n- Rust isn't in Knowledge\.\n\n## Reviews \(round 2\)\n/);
+		expect(note).toContain(
+			[
+				"## Reviews (round 2)",
+				"",
+				"| Reviewer | Model | Fit | Interview |",
+				"| --- | --- | --- | --- |",
+				"| A | vendor/made-up-w | 72% | yes |",
+				"| B | made-up-b |   | No review (failed): no fit or verdict |",
+				"| C | made-up-c | 61% | maybe |",
+				"",
+				"The review was not independent: reviewer A ran the writer's model.",
+				"",
+			].join("\n"),
+		);
+	});
+
+	it("says nothing about independence when every reviewer that answered was independent", () => {
+		const note = composeTargetingNote({
+			...outputs,
+			review_1: {
+				round: 1,
+				independent: true,
+				reviewers: [
+					{ letter: "A", model: "m", answeredModel: "m", status: "ran", fit: 50, verdict: "no", independent: true },
+				],
+			},
+		} as unknown as NoteOutputs);
+		expect(note).toContain("| A | m | 50% | no |\n");
+		expect(note).not.toContain("not independent");
+	});
 });

@@ -38,5 +38,10 @@ export const resumePackage = defineProcedure({
 			reads: ["setup", "fit_editor"],
 			run: async (context) => (await import("./mechanical")).mechanical("fit_editor")(context),
 		},
+		{
+			key: "review_1",
+			reads: ["setup", "draft", "fit_editor"],
+			run: async (context) => (await import("./reviews")).reviewFirst(context),
+		},
 	],
 });
