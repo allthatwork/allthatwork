@@ -7,6 +7,7 @@ import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useOverlayHistory } from "@/features/career/hooks";
 import { useNow, ZoneNamedOnPage } from "@/features/career/shared";
 import { TodayHero, TodayPage } from "@/features/career/today";
+import { DorelButton } from "@/features/dorel/button";
 import { getPageTitle } from "@/libs/seo";
 
 export const Route = createFileRoute("/dashboard/")({
@@ -41,9 +42,23 @@ function RouteComponent() {
 	return (
 		<Page className="@container/today px-0 pt-0 sm:px-0 sm:pt-0 lg:px-0">
 			{/* Phones show the title with search and the account; wider screens keep it for assistive technology. */}
-			<RootHeader title={<Trans>Today</Trans>} actions={<PhoneHeaderActions />} className="px-4 pt-4 sm:sr-only" />
+			<RootHeader
+				title={<Trans>Today</Trans>}
+				dorel={false}
+				actions={
+					<>
+						<DorelButton className="sm:hidden" />
+						<PhoneHeaderActions />
+					</>
+				}
+				className="px-4 pt-4 sm:sr-only"
+			/>
 			<ZoneNamedOnPage>
-				<TodayHero now={now} />
+				{/* From 640px the brief is the top of the page, so the Dorel button sits in its corner. */}
+				<div className="relative">
+					<TodayHero now={now} />
+					<DorelButton className="absolute end-8 top-4 z-20 max-sm:hidden lg:end-10" />
+				</div>
 				<div className="px-4 pt-4 pb-12 sm:px-8 sm:pt-6 lg:px-10">
 					<TodayPage schedule={schedule} onScheduleChange={onScheduleChange} />
 				</div>

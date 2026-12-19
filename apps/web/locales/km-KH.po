@@ -1454,9 +1454,10 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1551,6 +1552,10 @@ msgstr "{closed, plural, other {រាប់គ្រប់ពាក្យសុ
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
 msgstr "សម្រាប់តែ {company}"
+
+#: src/features/dorel/application-conversation.tsx
+msgid "{company}, {role}. I read the posting, your notes and what you sent."
+msgstr ""
 
 #: src/routes/dashboard/applications/index.tsx
 msgid "{company}: a follow-up is due."
@@ -2998,16 +3003,6 @@ msgstr "មួយឆ្នាំ"
 #: src/features/assistant/chat.ts
 msgid "A: {answer}"
 msgstr "ច៖ {answer}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0}"
-msgstr "អំពី {0}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0} · {label} · {model}"
-msgstr "អំពី {0} · {label} · {model}"
 
 #: src/features/settings/root.tsx
 msgid "About {APP_NAME}"
@@ -4550,7 +4545,6 @@ msgstr "សួរ {0}"
 
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "Ask {ASSISTANT_NAME}"
 msgstr ""
@@ -4567,7 +4561,7 @@ msgstr ""
 msgid "Ask {company}"
 msgstr "សួរ {company}"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "សួរអំពីពាក្យសុំនេះ…"
 
@@ -4575,8 +4569,12 @@ msgstr "សួរអំពីពាក្យសុំនេះ…"
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "សួរអំពីការស្វែងរកការងាររបស់អ្នក ឬនាំមកនូវសមិទ្ធផលមួយដែលអ្នកចង់ពន្យល់ឲ្យកាន់តែប្រសើរ។ ចម្លើយប្រើអ្វីដែលបានបើកខាងក្រោម ហើយនីមួយៗបង្ហាញអ្វីដែលបានផ្ញើជាមួយវា។"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent."
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
@@ -4825,6 +4823,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Back to contacts"
+msgstr ""
+
+#: src/features/dorel/panel.tsx
+msgid "Back to Conversations"
 msgstr ""
 
 #: src/features/career/workspace/shell.tsx
@@ -5865,10 +5867,6 @@ msgstr "ជ្រើសប្រទេស"
 msgid "Choose a currency."
 msgstr "ជ្រើសរើសរូបិយប័ណ្ណ។"
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Choose a destination before continuing. Earlier messages may be sent to the chosen provider."
-msgstr "ជ្រើសគោលដៅមុនពេលបន្ត។ សារមុនៗអាចត្រូវបានផ្ញើទៅអ្នកផ្តល់សេវាដែលបានជ្រើស។"
-
 #: src/features/command-palette/pages/ask.tsx
 msgid "Choose a document; review your question before sending"
 msgstr "ជ្រើសឯកសារ; ពិនិត្យសំណួររបស់អ្នកមុនពេលផ្ញើ"
@@ -6169,7 +6167,6 @@ msgstr "បិទ"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/application-packet.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -6178,6 +6175,7 @@ msgstr "បិទ"
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/documents/new-document-dialog.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/keyboard-shortcuts/index.tsx
 #: src/features/resume/builder/password-dialog.tsx
 #: src/features/resume/editor/check/check-panel.tsx
@@ -6787,10 +6785,10 @@ msgid "Conversation with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "ការសន្ទនា"
@@ -7833,13 +7831,12 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "មិនអាចណែនាំមុខតំណែងបានទេ។ ព្យាយាមម្ដងទៀត ឬបញ្ចូលមុខតំណែងដោយដៃ។"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "មិនអាចប្តូរការតភ្ជាប់បានទេ។ ព្យាយាមម្តងទៀត។"
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "Couldn't switch models. Try again."
 msgstr "មិនអាចប្តូរម៉ូដែលបានទេ។ ព្យាយាមម្តងទៀត។"
 
@@ -8626,10 +8623,6 @@ msgstr "លុបពាក្យសុំ {0} ជាអចិន្ត្រៃ�
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "លុបសម្ភាសន៍ {kind} នៅថ្ងៃ {date}?"
-
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Delete this conversation"
-msgstr "លុបការសន្ទនានេះ"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Delete this conversation?"
@@ -10195,7 +10188,7 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "ការពិត រឿង និងចំណង់ចំណូលចិត្តដែលបានបើកក្នុងចំណេះដឹង"
@@ -12286,10 +12279,6 @@ msgstr "វាប្រហែលជាត្រូវបានលុប។ ស�
 msgid "It may have been moved, or it no longer exists."
 msgstr "វាប្រហែលជាត្រូវបានផ្លាស់ទី ឬលែងមានទៀតហើយ។"
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "It reads the posting, your notes and what you sent, and knows you are on {tabName}."
-msgstr "វាអានការប្រកាសការងារ កំណត់ចំណាំរបស់អ្នក និងអ្វីដែលអ្នកបានផ្ញើ ហើយដឹងថាអ្នកនៅលើ {tabName}។"
-
 #: src/features/resume/share/feedback-links.tsx
 msgid "It stops opening at once. Comments already left are kept. You can make a new link anytime."
 msgstr "វានឹងឈប់បើកភ្លាមៗ។ មតិយោបល់ដែលបានទុករួចហើយនៅតែរក្សាទុក។ អ្នកអាចបង្កើតតំណថ្មីបានគ្រប់ពេល។"
@@ -12732,9 +12721,9 @@ msgstr "ដោយក្តីគោរព,"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/knowledge/frame.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/homepage/remember.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -12771,7 +12760,7 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
@@ -14753,7 +14742,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "ការសន្ទនាថ្មី។"
 
@@ -15901,7 +15889,7 @@ msgstr "គ្មានការដាក់ពាក្យ ឬការបង�
 msgid "Nothing is created until you have checked what was read."
 msgstr "គ្មានអ្វីត្រូវបានបង្កើតទេ រហូតដល់អ្នកបានពិនិត្យអ្វីដែលបានអាន។"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "គ្មានអ្វីត្រូវបានផ្ញើទេ រហូតដល់អ្នកជ្រើសការតភ្ជាប់សម្រាប់ការសន្ទនានេះ។"
@@ -23898,8 +23886,13 @@ msgid "This address is made from words, so someone could guess it. New random ad
 msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/dorel/panel.tsx
 msgid "This application"
 msgstr "ពាក្យសុំការងារនេះ"
+
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
@@ -23983,6 +23976,10 @@ msgstr "ឧបករណ៍នេះ · សកម្មចុងក្រោយ {
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "ឯកសារនេះ។"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"
@@ -24580,9 +24577,10 @@ msgid "today, {time}"
 msgstr "ថ្ងៃនេះ, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "ថ្ងៃនេះ ចំណេះដឹង ការផ្ដល់ការងារ និងកាលវិភាគ ដំណើរការដោយគ្មានវា។"
 
@@ -27056,7 +27054,7 @@ msgstr "ពណ៌រំលេចរបស់អ្នក អានតែប៉�
 msgid "Your account was deleted."
 msgstr "គណនីរបស់អ្នកត្រូវបានលុប។"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "AI របស់អ្នក"

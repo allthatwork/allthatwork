@@ -1454,9 +1454,10 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1551,6 +1552,10 @@ msgstr "{closed, plural, one {ഓരോ സ്റ്റേജിലും എത
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
 msgstr "{company} മാത്രം"
+
+#: src/features/dorel/application-conversation.tsx
+msgid "{company}, {role}. I read the posting, your notes and what you sent."
+msgstr ""
 
 #: src/routes/dashboard/applications/index.tsx
 msgid "{company}: a follow-up is due."
@@ -2998,16 +3003,6 @@ msgstr "ഒരു വർഷം"
 #: src/features/assistant/chat.ts
 msgid "A: {answer}"
 msgstr "ഉത്തരം: {answer}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0}"
-msgstr "{0} സംബന്ധിച്ച്"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0} · {label} · {model}"
-msgstr "{0} സംബന്ധിച്ച് · {label} · {model}"
 
 #: src/features/settings/root.tsx
 msgid "About {APP_NAME}"
@@ -4550,7 +4545,6 @@ msgstr "{0}-നോട് ചോദിക്കുക"
 
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "Ask {ASSISTANT_NAME}"
 msgstr ""
@@ -4567,7 +4561,7 @@ msgstr ""
 msgid "Ask {company}"
 msgstr "ചോദിക്കുക: {company}"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "ഈ അപേക്ഷയെക്കുറിച്ച് ചോദിക്കുക…"
 
@@ -4575,8 +4569,12 @@ msgstr "ഈ അപേക്ഷയെക്കുറിച്ച് ചോദി�
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "നിങ്ങളുടെ തിരച്ചിലിനെക്കുറിച്ച് ചോദിക്കുക, അല്ലെങ്കിൽ നന്നായി വിശദീകരിക്കാൻ ആഗ്രഹിക്കുന്ന ഒരു നേട്ടം കൊണ്ടുവരിക. ഉത്തരങ്ങൾ താഴെ ഓണാക്കിയിരിക്കുന്നവ ഉപയോഗിക്കുന്നു, ഓരോന്നും അതിനൊപ്പം അയച്ചത് കാണിക്കുന്നു."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent."
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
@@ -4825,6 +4823,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Back to contacts"
+msgstr ""
+
+#: src/features/dorel/panel.tsx
+msgid "Back to Conversations"
 msgstr ""
 
 #: src/features/career/workspace/shell.tsx
@@ -5865,10 +5867,6 @@ msgstr "ഒരു രാജ്യം തിരഞ്ഞെടുക്കുക"
 msgid "Choose a currency."
 msgstr "ഒരു കറൻസി തിരഞ്ഞെടുക്കുക."
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Choose a destination before continuing. Earlier messages may be sent to the chosen provider."
-msgstr "തുടരും മുമ്പ് ഒരു ലക്ഷ്യസ്ഥാനം തിരഞ്ഞെടുക്കുക. തിരഞ്ഞെടുക്കുന്ന പ്രൊവൈഡറിലേക്ക് മുമ്പത്തെ സന്ദേശങ്ങൾ അയയ്ക്കപ്പെട്ടേക്കാം."
-
 #: src/features/command-palette/pages/ask.tsx
 msgid "Choose a document; review your question before sending"
 msgstr "ഒരു പ്രമാണം തിരഞ്ഞെടുക്കുക; അയയ്ക്കും മുമ്പ് നിങ്ങളുടെ ചോദ്യം അവലോകനം ചെയ്യുക"
@@ -6169,7 +6167,6 @@ msgstr "അടയ്ക്കുക"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/application-packet.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -6178,6 +6175,7 @@ msgstr "അടയ്ക്കുക"
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/documents/new-document-dialog.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/keyboard-shortcuts/index.tsx
 #: src/features/resume/builder/password-dialog.tsx
 #: src/features/resume/editor/check/check-panel.tsx
@@ -6787,10 +6785,10 @@ msgid "Conversation with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "സംഭാഷണങ്ങൾ"
@@ -7833,13 +7831,12 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "റോളുകൾ നിർദ്ദേശിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ റോളുകൾ സ്വയം നൽകുക."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "കണക്ഷനുകൾ മാറ്റാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "Couldn't switch models. Try again."
 msgstr "മോഡലുകൾ മാറ്റാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
@@ -8626,10 +8623,6 @@ msgstr "{0} അപേക്ഷ ശാശ്വതമായി ഡിലീറ്
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "{date}-ലെ {kind} അഭിമുഖം ഡിലീറ്റ് ചെയ്യണോ?"
-
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Delete this conversation"
-msgstr "ഈ സംഭാഷണം ഡിലീറ്റ് ചെയ്യുക"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Delete this conversation?"
@@ -10195,7 +10188,7 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "അറിവിൽ ഓണാക്കിയ വസ്തുതകൾ, കഥകൾ, പ്രിഫറൻസുകൾ"
@@ -12286,10 +12279,6 @@ msgstr "ഇത് ഡിലീറ്റ് ചെയ്തിട്ടുണ്�
 msgid "It may have been moved, or it no longer exists."
 msgstr "ഇത് നീക്കിയിരിക്കാം, അല്ലെങ്കിൽ ഇപ്പോൾ നിലവിലില്ല."
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "It reads the posting, your notes and what you sent, and knows you are on {tabName}."
-msgstr "ഇത് പോസ്റ്റിംഗും നിങ്ങളുടെ കുറിപ്പുകളും നിങ്ങൾ അയച്ചതും വായിക്കുന്നു, നിങ്ങൾ {tabName}-ലാണെന്ന് അറിയാം."
-
 #: src/features/resume/share/feedback-links.tsx
 msgid "It stops opening at once. Comments already left are kept. You can make a new link anytime."
 msgstr "ഇത് ഉടൻ തുറക്കാതാകും. ഇതിനകം ഇട്ട കമൻ്റുകൾ നിലനിർത്തും. ഏത് സമയത്തും പുതിയ ലിങ്ക് ഉണ്ടാക്കാം."
@@ -12732,9 +12721,9 @@ msgstr "വിശ്വസ്തതയോടെ,"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/knowledge/frame.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/homepage/remember.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -12771,7 +12760,7 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
@@ -14753,7 +14742,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "പുതിയ സംഭാഷണം"
 
@@ -15901,7 +15889,7 @@ msgstr "നിങ്ങൾ തിരഞ്ഞെടുക്കുന്നത�
 msgid "Nothing is created until you have checked what was read."
 msgstr "വായിച്ചത് നിങ്ങൾ പരിശോധിക്കുന്നതുവരെ ഒന്നും സൃഷ്ടിക്കില്ല."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "ഈ സംഭാഷണത്തിന് ഒരു കണക്ഷൻ തിരഞ്ഞെടുക്കുംവരെ ഒന്നും അയയ്ക്കപ്പെടുന്നില്ല."
@@ -23898,8 +23886,13 @@ msgid "This address is made from words, so someone could guess it. New random ad
 msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/dorel/panel.tsx
 msgid "This application"
 msgstr "ഈ അപേക്ഷ"
+
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
@@ -23983,6 +23976,10 @@ msgstr "ഈ ഉപകരണം · അവസാനം സജീവം {active}"
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "ഈ പ്രമാണം"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"
@@ -24580,9 +24577,10 @@ msgid "today, {time}"
 msgstr "ഇന്ന്, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "ഇന്ന്, അറിവ്, ഓഫറുകൾ, ഷെഡ്യൂളുകൾ എന്നിവ ഇതില്ലാതെ പ്രവർത്തിക്കും."
 
@@ -27056,7 +27054,7 @@ msgstr "നിങ്ങളുടെ ആക്സന്റ്, വായിക്
 msgid "Your account was deleted."
 msgstr "നിങ്ങളുടെ അക്കൗണ്ട് ഇല്ലാതാക്കി."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "നിങ്ങളുടെ AI"

@@ -11,16 +11,20 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useConversationActions } from "./actions";
 import { ConversationList } from "./conversation-list";
-import { isLive, openingConversation, opensHere, readLastConversation, writeLastConversation } from "./conversations";
+import {
+	isLive,
+	NEW_CHAT,
+	openingConversation,
+	opensHere,
+	readLastConversation,
+	writeLastConversation,
+} from "./conversations";
 import { DorelConversation } from "./dorel-conversation";
 import { Page, PageBody } from "@/components/calm/page";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { orpc } from "@/libs/orpc/client";
-
-/** In the address: a new chat. */
-export const NEW_CHAT = "new";
 
 type DorelPageProps = {
 	/** The conversation in the address; `new` for a new chat; none opens on the conversation you were last in. */

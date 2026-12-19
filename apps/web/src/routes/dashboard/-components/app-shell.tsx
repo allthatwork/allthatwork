@@ -33,6 +33,7 @@ import { GuestBanner } from "@/features/auth/components/guest-banner";
 import { useNeedsYouCount } from "@/features/career/needs-you";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
 import { DocumentLibraryProvider } from "@/features/documents/library-session";
+import { DorelDock, useDorelHost } from "@/features/dorel/dock";
 import { shortcutOverlayOpen } from "@/features/keyboard-shortcuts/blocking";
 import { LEAD_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
@@ -219,6 +220,11 @@ export function AppShell({ children }: AppShellProps) {
 		!matchRoute({ to: "/dashboard/applications/$applicationId/{-$tab}", fuzzy: true }) &&
 		!matchRoute({ to: "/dashboard/settings", fuzzy: true });
 
+	const dorel = useDorelHost();
+	const docked = dorel.shown && breakpoint === "wide";
+	// On a phone the panel is the whole screen: the page under it is out of reach until it closes.
+	const covered = dorel.shown && breakpoint === "mobile";
+
 	useHotkey(
 		"N",
 		() => {
@@ -279,6 +285,8 @@ export function AppShell({ children }: AppShellProps) {
 						: navigation === "top"
 							? "grid-rows-[auto_minmax(0,1fr)]"
 							: "grid-cols-[var(--app-sidebar)_minmax(0,1fr)]",
+				// The docked panel's room: the page narrows beside it.
+				docked && "pe-(--dorel-dock) [--dorel-dock:400px]",
 			)}
 		>
 			<a
@@ -296,7 +304,7 @@ export function AppShell({ children }: AppShellProps) {
 			) : navigation === "sidebar" ? (
 				<Sidebar onCollapse={() => toggleNavigation(true)} />
 			) : null}
-			<main id="main-content" data-design="main" className="group/main flex min-w-0 flex-col">
+			<main id="main-content" data-design="main" inert={covered} className="group/main flex min-w-0 flex-col">
 				<GuestBanner />
 				{/* calm: remove once every page with tabs places PhoneHeaderActions in its own header. */}
 				{tabs && (
@@ -307,7 +315,8 @@ export function AppShell({ children }: AppShellProps) {
 				)}
 				<DocumentLibraryProvider>{children}</DocumentLibraryProvider>
 			</main>
-			{tabs && <MobileTabs />}
+			{tabs && !covered && <MobileTabs />}
+			<DorelDock context={dorel.context} shown={dorel.shown} />
 		</div>
 	);
 }

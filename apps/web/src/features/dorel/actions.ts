@@ -42,8 +42,16 @@ export function useConversationActions({ onDeleted }: ActionsOptions = {}) {
 		try {
 			await client.agent.threads.update({ id: thread.id, archived: false });
 		} catch (error) {
-			// Its application, resume or letter may have another live conversation by now.
-			toastError(error, t`Couldn't unarchive this conversation. Try again.`);
+			// The server refuses (CONFLICT) when its application, resume or letter has another live conversation: trying
+			// again can't help, so say which one to archive first.
+			toastError(error, t`Couldn't unarchive this conversation. Try again.`, {
+				byCode: {
+					CONFLICT:
+						thread.scope === "application"
+							? t`This application already has a conversation. Archive that one first, then unarchive this one.`
+							: t`This document already has a conversation. Archive that one first, then unarchive this one.`,
+				},
+			});
 		}
 		void refresh();
 	};

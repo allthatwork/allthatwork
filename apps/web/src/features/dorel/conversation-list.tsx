@@ -49,6 +49,8 @@ type ConversationListProps = {
 	actions: ConversationActions;
 	/** Above the rows: the Set up AI line when there is no usable connection. */
 	notice?: ReactNode;
+	/** Dorel's panel: New chat is a quiet button, as the page's one accent action isn't the panel's. */
+	compact?: boolean;
 };
 
 /**
@@ -64,6 +66,7 @@ export function ConversationList({
 	rowLink,
 	actions,
 	notice,
+	compact = false,
 }: ConversationListProps) {
 	const [search, setSearch] = useState("");
 	const [query] = useDebounceValue(search.trim(), SEARCH_PAUSE);
@@ -106,7 +109,7 @@ export function ConversationList({
 						onChange={(event) => setSearch(event.target.value)}
 					/>
 				</InputGroup>
-				<Button onClick={onNew}>
+				<Button variant={compact ? "secondary" : "primary"} onClick={onNew}>
 					<Icon name="plus" />
 					<Trans>New chat</Trans>
 				</Button>
@@ -336,7 +339,8 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 									title,
 									className: cn(
 										rowLinkClassName,
-										"min-w-0 flex-1 truncate font-semibold",
+										// A row opened in the panel is a button, which centres its text unless told otherwise.
+										"min-w-0 flex-1 truncate text-start font-semibold",
 										current && "text-accent-text",
 									),
 									children: title,

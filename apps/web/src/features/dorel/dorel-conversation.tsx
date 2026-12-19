@@ -9,6 +9,7 @@ import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	DropdownMenu,
@@ -22,6 +23,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { buildConversationTitle } from "@reactive-resume/utils/string";
+import { cn } from "@reactive-resume/utils/style";
 import { isLive, yesterdayKey } from "./conversations";
 import { DorelWelcome } from "./starters";
 import { SetUpAi as SetUpAiFor } from "@/features/ai/set-up-ai";
@@ -120,6 +122,10 @@ type DorelConversationProps = {
 	onCreated: (id: string) => void;
 	/** On a phone: back to the list. */
 	back?: ReactNode;
+	/** Dorel's panel: Back to the list, at the start of the head. */
+	headStart?: ReactNode;
+	/** Dorel's panel: its head holds the connection menu, so the conversation's head doesn't. */
+	modelSlot?: HTMLElement | null;
 };
 
 /**
@@ -134,6 +140,8 @@ export function DorelConversation({
 	actions,
 	onCreated,
 	back,
+	headStart,
+	modelSlot,
 }: DorelConversationProps) {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
@@ -302,9 +310,30 @@ export function DorelConversation({
 		: t`Ask anything. It gets its title from your first message.`;
 	const title = summary ? titleFor(summary) : t`New chat`;
 
+	const showModel = (usable.length > 0 || summary !== undefined) && !archived;
+	const modelMenu = (variant: "chip" | "ghost") => (
+		<ModelMenu
+			variant={variant}
+			size="sm"
+			open={modelMenuOpen}
+			onOpenChange={setModelMenuOpen}
+			onConnect={() => void navigate({ to: "/dashboard/settings/ai" })}
+			providers={providers.providers}
+			current={provider}
+			label={label}
+			onChoose={(id) => void chooseProvider(id)}
+		/>
+	);
+
 	/** The head: its title (renamed in place), one quiet line, the connection and the same menu as its row. */
 	const head = (messages: readonly UIMessage[]) => (
-		<header className="-mx-4 flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line py-1.5 ps-4 pe-2.5 lg:-mx-7 lg:ps-7">
+		<header
+			className={cn(
+				"-mx-4 flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line py-1.5 pe-2.5 lg:-mx-7",
+				headStart ? "ps-1.5" : "ps-4 lg:ps-7",
+			)}
+		>
+			{headStart}
 			<div className="grid min-w-0 flex-1">
 				{renaming && summary ? (
 					<input
@@ -317,6 +346,8 @@ export function DorelConversation({
 						onKeyDown={(event) => {
 							if (event.key === "Enter") event.currentTarget.blur();
 							if (event.key === "Escape") {
+								// Esc cancels the rename only; it doesn't also close the panel around it.
+								event.preventDefault();
 								event.currentTarget.value = title;
 								event.currentTarget.blur();
 							}
@@ -334,21 +365,11 @@ export function DorelConversation({
 				)}
 				<p className="truncate text-xs text-ink-3">{line}</p>
 			</div>
-			{(usable.length > 0 || summary) && !archived && (
+			{showModel && modelSlot === undefined && (
 				// The trigger caps itself at half its container, which here is only as wide as the trigger. On a phone it
 				// stays (Change connection opens it) as its icon alone, named for screen readers, so the title keeps its room.
 				<div className="flex min-w-0 shrink-0 sm:shrink max-sm:[&_span[title]]:hidden [&>button]:max-w-[280px]">
-					<ModelMenu
-						variant="ghost"
-						size="sm"
-						open={modelMenuOpen}
-						onOpenChange={setModelMenuOpen}
-						onConnect={() => void navigate({ to: "/dashboard/settings/ai" })}
-						providers={providers.providers}
-						current={provider}
-						label={label}
-						onChoose={(id) => void chooseProvider(id)}
-					/>
+					{modelMenu("ghost")}
 				</div>
 			)}
 			{summary && (
@@ -465,6 +486,7 @@ export function DorelConversation({
 
 	return frame(
 		<>
+			{showModel && modelSlot && createPortal(modelMenu("chip"), modelSlot)}
 			<WebAccessAttention />
 			{!provider && !archived && (
 				<div role="status" className="grid justify-items-start gap-2 bg-warn-soft p-3 text-sm text-warn-text">

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { useState } from "react";
 import { ApplicationsSplit } from "./applications-split";
 import { providers, summary } from "./split-test-setup";
+import { useDorelPanel } from "@/features/dorel/store";
 
 const mocks = vi.hoisted(() => ({ width: 1200, characterShortcuts: true, account: "account-1" as string | null }));
 vi.mock("@/libs/auth/account-scope", () => ({ getAccountId: () => mocks.account }));
@@ -627,4 +628,21 @@ it("below 880px but wider than a phone, opening a role leaves the page's scroll 
 	// The page never hides its controls from 640px, so the list's place comes back in the same render, as before.
 	update({ applications: [A, C], all: [A, C] });
 	expect(document.activeElement).toBe(row("Arcwell"));
+});
+
+it("tells Dorel's panel which role's details show, on a wide screen and on a phone, and none once it goes", () => {
+	const { unmount } = mount();
+	expect(useDorelPanel.getState().selected).toBe("c");
+	fireEvent.click(row("Bloom"));
+	expect(useDorelPanel.getState().selected).toBe("b");
+	unmount();
+	expect(useDorelPanel.getState().selected).toBeNull();
+
+	mocks.width = 600;
+	sessionStorage.clear();
+	mount();
+	// A phone's list: no role's details show yet.
+	expect(useDorelPanel.getState().selected).toBeNull();
+	fireEvent.click(row("Arcwell"));
+	expect(useDorelPanel.getState().selected).toBe("a");
 });

@@ -1,5 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
+import { createContext, use } from "react";
 import { cn } from "@reactive-resume/utils/style";
+import { DorelButton } from "@/features/dorel/button";
+
+/** Inside a page whose own header has the Dorel button (an application's workspace), the headers below leave it out. */
+export const DorelButtonPlaced = createContext(false);
 
 /** Calm page frame (`.page`): 40px side margins from 1024, 32 from 640, 16 on phones; 28px above the header. */
 export function Page({ className, ...props }: ComponentProps<"div">) {
@@ -23,10 +28,19 @@ type RootHeaderProps = Omit<ComponentProps<"header">, "title"> & {
 	subtitle?: ReactNode;
 	/** The page's one accent button, and anything quieter beside it. */
 	actions?: ReactNode;
+	/** The Dorel button at the start of the actions; on by default. */
+	dorel?: boolean;
 };
 
 /** Calm root header (`.rh`): the 34px serif title of a root page (Today, Documents, Applications, Career). No crumb. */
-export function RootHeader({ title, subtitle, actions, className, ...props }: RootHeaderProps) {
+export function RootHeader({
+	title,
+	subtitle,
+	actions,
+	dorel = !use(DorelButtonPlaced),
+	className,
+	...props
+}: RootHeaderProps) {
 	return (
 		<>
 			<header
@@ -35,7 +49,12 @@ export function RootHeader({ title, subtitle, actions, className, ...props }: Ro
 				{...props}
 			>
 				<h1 className="min-w-0 t-root-title [overflow-wrap:anywhere]">{title}</h1>
-				{actions && <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:gap-0">{actions}</div>}
+				{(actions || dorel) && (
+					<div className="flex max-w-full flex-wrap items-center gap-2 max-sm:gap-0">
+						{dorel && <DorelButton />}
+						{actions}
+					</div>
+				)}
 			</header>
 			{subtitle && <p className="pt-0.5 text-sm text-ink-3">{subtitle}</p>}
 		</>
@@ -49,15 +68,27 @@ type PageHeaderProps = Omit<ComponentProps<"header">, "title"> & {
 	/** One line of facts under the title ("Senior product designer · Lisbon · Hybrid"). */
 	subtitle?: ReactNode;
 	actions?: ReactNode;
+	/** The Dorel button at the start of the actions; on by default. */
+	dorel?: boolean;
 };
 
 /** Calm page header: path crumb, a 28px serif title with its actions, then one quiet line. For pages below a root. */
-export function PageHeader({ crumb, title, subtitle, actions, className, ...props }: PageHeaderProps) {
+export function PageHeader({
+	crumb,
+	title,
+	subtitle,
+	actions,
+	dorel = !use(DorelButtonPlaced),
+	className,
+	...props
+}: PageHeaderProps) {
 	return (
 		<header className={cn("flex flex-col", className)} {...props}>
 			{crumb}
 			<div className="flex flex-wrap items-center gap-2">
-				<h1 className="min-w-0 flex-1 t-page-title">{title}</h1>
+				{/* The title keeps its width: the actions wrap under it rather than cut it short. */}
+				<h1 className="max-w-full shrink-0 grow t-page-title">{title}</h1>
+				{dorel && <DorelButton />}
 				{actions}
 			</div>
 			{subtitle && <p className="flex flex-wrap items-center gap-1.5 pt-1 text-sm text-ink-3">{subtitle}</p>}
@@ -70,12 +101,21 @@ type ColumnsProps = ComponentProps<"div"> & {
 	aside: ReactNode;
 };
 
-/** Calm two-column page (`.cols`): main plus a 360px aside, 48px apart; one column under 1280. */
+/**
+ * Calm two-column page (`.cols`): main plus a 360px aside, 48px apart; one column under 1280, and also where the page
+ * itself is under 840px wide (beside Dorel's docked panel), so the main column never shrinks to a strip. A page's own
+ * aside width goes in `className` with the same `xl:@min-[840px]:` prefix.
+ */
 export function Columns({ aside, children, className, ...props }: ColumnsProps) {
 	return (
-		<div className={cn("grid items-start gap-12 xl:grid-cols-[minmax(0,1fr)_360px]", className)} {...props}>
-			<div className="min-w-0">{children}</div>
-			<aside className="min-w-0">{aside}</aside>
+		<div className="@container">
+			<div
+				className={cn("grid items-start gap-12 xl:@min-[840px]:grid-cols-[minmax(0,1fr)_360px]", className)}
+				{...props}
+			>
+				<div className="min-w-0">{children}</div>
+				<aside className="min-w-0">{aside}</aside>
+			</div>
 		</div>
 	);
 }

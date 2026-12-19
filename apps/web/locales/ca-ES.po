@@ -1454,9 +1454,10 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1551,6 +1552,10 @@ msgstr "{closed, plural, one {Compta totes les candidatures que han arribat a ca
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
 msgstr "Només {company}"
+
+#: src/features/dorel/application-conversation.tsx
+msgid "{company}, {role}. I read the posting, your notes and what you sent."
+msgstr ""
 
 #: src/routes/dashboard/applications/index.tsx
 msgid "{company}: a follow-up is due."
@@ -2998,16 +3003,6 @@ msgstr "un any"
 #: src/features/assistant/chat.ts
 msgid "A: {answer}"
 msgstr "R: {answer}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0}"
-msgstr "Sobre {0}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0} · {label} · {model}"
-msgstr "Sobre {0} · {label} · {model}"
 
 #: src/features/settings/root.tsx
 msgid "About {APP_NAME}"
@@ -4550,7 +4545,6 @@ msgstr "Pregunta a {0}"
 
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "Ask {ASSISTANT_NAME}"
 msgstr ""
@@ -4567,7 +4561,7 @@ msgstr ""
 msgid "Ask {company}"
 msgstr "Pregunta a {company}"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "Pregunteu sobre aquesta candidatura…"
 
@@ -4575,8 +4569,12 @@ msgstr "Pregunteu sobre aquesta candidatura…"
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "Pregunta sobre la teva cerca, o presenta un èxit que vulguis explicar millor. Les respostes utilitzen el que tinguis activat a baix, i cadascuna mostra què s'hi ha enviat."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent."
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
@@ -4825,6 +4823,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Back to contacts"
+msgstr ""
+
+#: src/features/dorel/panel.tsx
+msgid "Back to Conversations"
 msgstr ""
 
 #: src/features/career/workspace/shell.tsx
@@ -5865,10 +5867,6 @@ msgstr "Tria un país"
 msgid "Choose a currency."
 msgstr "Tria una moneda."
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Choose a destination before continuing. Earlier messages may be sent to the chosen provider."
-msgstr "Tria una destinació abans de continuar. És possible que els missatges anteriors s'enviïn al proveïdor triat."
-
 #: src/features/command-palette/pages/ask.tsx
 msgid "Choose a document; review your question before sending"
 msgstr "Tria un document; revisa la pregunta abans d'enviar-la"
@@ -6169,7 +6167,6 @@ msgstr "tanca"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/application-packet.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -6178,6 +6175,7 @@ msgstr "tanca"
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/documents/new-document-dialog.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/keyboard-shortcuts/index.tsx
 #: src/features/resume/builder/password-dialog.tsx
 #: src/features/resume/editor/check/check-panel.tsx
@@ -6787,10 +6785,10 @@ msgid "Conversation with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "Converses"
@@ -7833,13 +7831,12 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "No s'han pogut suggerir rols. Torna-ho a provar o introdueix els rols manualment."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "No s'ha pogut canviar de connexió. Torneu-ho a provar."
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "Couldn't switch models. Try again."
 msgstr "No s'ha pogut canviar de model. Torneu-ho a provar."
 
@@ -8626,10 +8623,6 @@ msgstr "Vols suprimir la candidatura {0} definitivament?"
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "Vols suprimir l'entrevista {kind} del {date}?"
-
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Delete this conversation"
-msgstr "Suprimeix aquesta conversa"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Delete this conversation?"
@@ -10195,7 +10188,7 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "Fets, històries i preferències activats a Coneixements"
@@ -12286,10 +12279,6 @@ msgstr "Potser s'ha suprimit. Trieu una altra història o afegiu-ne una de nova.
 msgid "It may have been moved, or it no longer exists."
 msgstr "Potser s'ha mogut o ja no existeix."
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "It reads the posting, your notes and what you sent, and knows you are on {tabName}."
-msgstr "Llegeix l'anunci, les teves notes i el que vas enviar, i sap que ets a {tabName}."
-
 #: src/features/resume/share/feedback-links.tsx
 msgid "It stops opening at once. Comments already left are kept. You can make a new link anytime."
 msgstr "Deixa d'obrir-se de seguida. Els comentaris ja deixats es conserven. Pots crear un enllaç nou en qualsevol moment."
@@ -12732,9 +12721,9 @@ msgstr "Salutacions cordials,"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/knowledge/frame.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/homepage/remember.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -12771,7 +12760,7 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
@@ -14753,7 +14742,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "Nova conversa"
 
@@ -15901,7 +15889,7 @@ msgstr "No se sol·licita ni es crea res fins que ho decidiu."
 msgid "Nothing is created until you have checked what was read."
 msgstr "No es crea res fins que hagis comprovat el que s'ha llegit."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "No s'envia res fins que triïs una connexió per a aquesta conversa."
@@ -23898,8 +23886,13 @@ msgid "This address is made from words, so someone could guess it. New random ad
 msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/dorel/panel.tsx
 msgid "This application"
 msgstr "Aquesta candidatura"
+
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
@@ -23983,6 +23976,10 @@ msgstr "Aquest dispositiu · darrera activitat {active}"
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "Aquest document"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"
@@ -24580,9 +24577,10 @@ msgid "today, {time}"
 msgstr "avui, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "Avui, Coneixements, ofertes i programacions funcionen sense això."
 
@@ -27056,7 +27054,7 @@ msgstr "El teu accent, només lectura"
 msgid "Your account was deleted."
 msgstr "S'ha suprimit el teu compte."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "La vostra IA"

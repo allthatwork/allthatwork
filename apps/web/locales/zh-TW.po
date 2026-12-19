@@ -1454,9 +1454,10 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1551,6 +1552,10 @@ msgstr "{closed, plural, other {計算每筆曾到達各階段的應徵，包含
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
 msgstr "僅限 {company}"
+
+#: src/features/dorel/application-conversation.tsx
+msgid "{company}, {role}. I read the posting, your notes and what you sent."
+msgstr ""
 
 #: src/routes/dashboard/applications/index.tsx
 msgid "{company}: a follow-up is due."
@@ -2998,16 +3003,6 @@ msgstr "每年"
 #: src/features/assistant/chat.ts
 msgid "A: {answer}"
 msgstr "答：{answer}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0}"
-msgstr "關於 {0}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0} · {label} · {model}"
-msgstr "關於 {0} · {label} · {model}"
 
 #: src/features/settings/root.tsx
 msgid "About {APP_NAME}"
@@ -4550,7 +4545,6 @@ msgstr "詢問 {0}"
 
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "Ask {ASSISTANT_NAME}"
 msgstr ""
@@ -4567,7 +4561,7 @@ msgstr ""
 msgid "Ask {company}"
 msgstr "詢問 {company}"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "詢問關於這筆應徵的問題…"
 
@@ -4575,8 +4569,12 @@ msgstr "詢問關於這筆應徵的問題…"
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "詢問關於求職的問題，或帶來一項您想說明得更好的成就。回答會使用下方已開啟的內容，且每則回答都會顯示隨附傳送了什麼。"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent."
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
@@ -4825,6 +4823,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Back to contacts"
+msgstr ""
+
+#: src/features/dorel/panel.tsx
+msgid "Back to Conversations"
 msgstr ""
 
 #: src/features/career/workspace/shell.tsx
@@ -5865,10 +5867,6 @@ msgstr "選擇國家"
 msgid "Choose a currency."
 msgstr "請選擇貨幣。"
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Choose a destination before continuing. Earlier messages may be sent to the chosen provider."
-msgstr "繼續前請選擇目的地。先前的訊息可能會傳送給所選的服務提供者。"
-
 #: src/features/command-palette/pages/ask.tsx
 msgid "Choose a document; review your question before sending"
 msgstr "選擇一份文件；傳送前請檢查您的問題"
@@ -6169,7 +6167,6 @@ msgstr "關閉"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/application-packet.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -6178,6 +6175,7 @@ msgstr "關閉"
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/documents/new-document-dialog.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/keyboard-shortcuts/index.tsx
 #: src/features/resume/builder/password-dialog.tsx
 #: src/features/resume/editor/check/check-panel.tsx
@@ -6787,10 +6785,10 @@ msgid "Conversation with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "對話"
@@ -7833,13 +7831,12 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "無法建議職位。請再試一次或手動輸入職位。"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "無法切換連線。請再試一次。"
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "Couldn't switch models. Try again."
 msgstr "無法切換模型。請再試一次。"
 
@@ -8626,10 +8623,6 @@ msgstr "要永久刪除 {0} 應徵紀錄嗎？"
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "要刪除 {date} 的{kind}面試嗎？"
-
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Delete this conversation"
-msgstr "刪除此對話"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Delete this conversation?"
@@ -10195,7 +10188,7 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "知識庫中已開啟的事實、故事和偏好"
@@ -12286,10 +12279,6 @@ msgstr "它可能已被刪除。請選擇其他故事或新增一個。"
 msgid "It may have been moved, or it no longer exists."
 msgstr "它可能已被移動，或已不存在。"
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "It reads the posting, your notes and what you sent, and knows you are on {tabName}."
-msgstr "它會讀取職缺公告、你的筆記和你寄出的內容，並知道你正在{tabName}。"
-
 #: src/features/resume/share/feedback-links.tsx
 msgid "It stops opening at once. Comments already left are kept. You can make a new link anytime."
 msgstr "連結會立即無法開啟。已留下的留言會保留。您隨時可以建立新的連結。"
@@ -12732,9 +12721,9 @@ msgstr "親切的問候，"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/knowledge/frame.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/homepage/remember.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -12771,7 +12760,7 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
@@ -14753,7 +14742,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "新對話"
 
@@ -15901,7 +15889,7 @@ msgstr "在您做出選擇之前，不會應徵任何職缺，也不會建立任
 msgid "Nothing is created until you have checked what was read."
 msgstr "在你檢查讀取的內容之前，不會建立任何內容。"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "在您為此對話選擇連線之前，不會傳送任何內容。"
@@ -23898,8 +23886,13 @@ msgid "This address is made from words, so someone could guess it. New random ad
 msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/dorel/panel.tsx
 msgid "This application"
 msgstr "此應徵"
+
+#: src/features/dorel/actions.ts
+msgid "This application already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/shell.tsx
 msgid "This application couldn't be opened."
@@ -23983,6 +23976,10 @@ msgstr "此裝置 · 上次活動於 {active}"
 #: src/features/assistant/assistant-panel.tsx
 msgid "This document"
 msgstr "本文件"
+
+#: src/features/dorel/actions.ts
+msgid "This document already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "This employer"
@@ -24580,9 +24577,10 @@ msgid "today, {time}"
 msgstr "今天 {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "今天、知識庫、錄取通知和排程不需要它也能使用。"
 
@@ -27056,7 +27054,7 @@ msgstr "你的強調色，唯讀"
 msgid "Your account was deleted."
 msgstr "您的帳戶已被刪除。"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "您的 AI"

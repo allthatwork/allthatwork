@@ -1,0 +1,239 @@
+import type { Conversation } from "./conversations";
+import type { ApplicationSummary } from "@/features/applications/types";
+import type { MessageContext } from "@/features/assistant/chat";
+import type { WorkspaceTab } from "@reactive-resume/schema/career";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "@reactive-resume/ui/components/icon";
+import { Spinner } from "@reactive-resume/ui/components/spinner";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { liveConversationOf } from "./conversations";
+import { SetUpAi as SetUpAiFor } from "@/features/ai/set-up-ai";
+import { ChatWelcome, ModelMenu } from "@/features/assistant/chat-chrome";
+import { ConnectionNotice } from "@/features/assistant/connection-notice";
+import { CoachThread, connectionName, useWebSearch, WebResearchChip } from "@/features/career/coach-thread";
+import { ContextChip, PrivacyLine, tabLabel } from "@/features/career/shared";
+import { coachStarters } from "@/features/career/workspace/coach-starters";
+import { WebAccessAttention } from "@/features/settings/ai/web-access";
+import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
+import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
+import { toastError } from "@/libs/error-message";
+import { client, orpc } from "@/libs/orpc/client";
+
+type ApplicationConversationProps = {
+	application: Pick<ApplicationSummary, "id" | "company" | "role" | "status">;
+	/** The workspace tab the page is on, which answers take into account. */
+	tab: WorkspaceTab | undefined;
+	/** Where the panel's head holds the connection menu. */
+	modelSlot: HTMLElement | null;
+};
+
+/**
+ * This application: the application's own conversation, started by the first message. Answers read the posting, the
+ * notes and what was sent, and know the workspace tab; the unsent draft stays with its application.
+ */
+export function ApplicationConversation({ application, tab, modelSlot }: ApplicationConversationProps) {
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const providers = useHasUsableAiProvider();
+	const threads = useQuery(orpc.agent.threads.list.queryOptions());
+	const [modelMenuOpen, setModelMenuOpen] = useState(false);
+	const [providerId, setProviderId] = useState<string | null>(null);
+	// As on Dorel's page: Knowledge on, Web research off until the user turns it on.
+	const [chips, setChips] = useState({ memory: true, web: false });
+
+	const summary = liveConversationOf(threads.data ?? [], application.id);
+	const threadId = summary?.id ?? null;
+	const usable = providers.usableProviders;
+	// A conversation runs on its own connection; one switched off or removed is replaced only by the user's choice.
+	const saved = summary ? usable.find((item) => item.id === summary.aiProviderId) : undefined;
+	const stranded = summary !== undefined && saved === undefined && !providers.isLoading;
+	const provider = summary ? saved : (usable.find((item) => item.id === providerId) ?? usable[0]);
+	const label = provider?.label ?? summary?.providerLabel ?? t`Your AI`;
+	const web = useWebSearch(provider);
+	const starters = coachStarters(application.status);
+	const { company, role } = application;
+	const tabName = tab ? tabLabel(tab) : "";
+
+	const context: MessageContext = {
+		document: true,
+		posting: true,
+		application: true,
+		memory: chips.memory,
+		web: chips.web && web.canSearch,
+		...(tab ? { tab } : {}),
+	};
+
+	const chooseProvider = async (id: string) => {
+		setProviderId(id);
+		if (!summary) return;
+		try {
+			await client.agent.threads.update({ id: summary.id, aiProviderId: id });
+		} catch (error) {
+			toastError(error, t`Couldn't switch connections. Try again.`);
+		}
+		void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+	};
+
+	// Find-or-create: the application's live conversation when it has one, else a new one.
+	const createThread = async () => {
+		const thread = await client.agent.threads.start({
+			scope: "application",
+			applicationId: application.id,
+			...(provider ? { aiProviderId: provider.id } : {}),
+		});
+		queryClient.setQueryData(orpc.agent.threads.list.queryKey(), (old: Conversation[] | undefined) =>
+			old ? [thread, ...old.filter((item) => item.id !== thread.id)] : old,
+		);
+		return thread.id;
+	};
+
+	const about = (
+		<p className="mx-4 flex shrink-0 items-start gap-2.5 border-b border-line py-3 text-[13px]/[18px] text-ink-2 sm:mx-6">
+			<Icon name="briefcase" size={16} className="mt-px shrink-0 text-ink-3" />
+			<span>
+				<Trans>
+					{company}, {role}. I read the posting, your notes and what you sent.
+				</Trans>
+			</span>
+		</p>
+	);
+	const menu =
+		modelSlot &&
+		(usable.length > 0 || summary) &&
+		createPortal(
+			<ModelMenu
+				open={modelMenuOpen}
+				onOpenChange={setModelMenuOpen}
+				onConnect={() => void navigate({ to: "/dashboard/settings/ai" })}
+				providers={usable}
+				current={provider}
+				label={label}
+				onChoose={(id) => void chooseProvider(id)}
+			/>,
+			modelSlot,
+		);
+
+	if (providers.error && !threadId)
+		return (
+			<AiProviderLoadState
+				state={{
+					...providers,
+					retry: () => {
+						providers.retry();
+						void threads.refetch();
+					},
+				}}
+			/>
+		);
+	if ((providers.isLoading && !threadId) || threads.isPending)
+		return (
+			<div className="grid flex-1 place-items-center">
+				<Spinner />
+			</div>
+		);
+	if (!providers.hasUsableProvider && !threadId)
+		return (
+			<>
+				{about}
+				<WebAccessAttention />
+				<div className="min-h-0 flex-1 overflow-y-auto p-4">
+					<SetUpAiFor
+						needs={<Trans>{ASSISTANT_NAME} needs AI.</Trans>}
+						works={<Trans>Today, Knowledge, offers and schedules work without it.</Trans>}
+					/>
+				</div>
+			</>
+		);
+
+	return (
+		<>
+			{menu}
+			{about}
+			<WebAccessAttention />
+			{providers.error && <AiProviderLoadState state={providers} />}
+			<CoachThread
+				// Another application is another conversation, with its own draft.
+				key={application.id}
+				threadId={threadId}
+				createThread={createThread}
+				onThreadCreated={() => undefined}
+				applicationId={application.id}
+				company={company}
+				context={context}
+				connection={connectionName(label)}
+				onChangeConnection={() => setModelMenuOpen(true)}
+				header={() => null}
+				empty={(send) => (
+					<ChatWelcome
+						description={
+							tab ? (
+								<Trans>
+									Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can
+									see you're on the {tabName} tab.
+								</Trans>
+							) : (
+								<Trans>
+									Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent.
+								</Trans>
+							)
+						}
+						starters={starters.map((starter) => ({
+							icon: "chat-text",
+							label: starter,
+							disabled: !provider,
+							onPick: () => send(starter),
+						}))}
+					/>
+				)}
+				chips={
+					<>
+						<ContextChip
+							tone="on"
+							icon="books"
+							pressed={chips.memory}
+							onPressedChange={(memory) => setChips({ ...chips, memory })}
+							label={t`Knowledge`}
+							tooltip={
+								chips.memory
+									? t`Facts, stories and preferences that are switched on in Knowledge`
+									: t`Knowledge is off for this message: ${ASSISTANT_NAME} doesn't read it or remember anything you say`
+							}
+						/>
+						<WebResearchChip
+							tone="on"
+							status={web.status}
+							fallbackLabel={web.fallbackLabel}
+							pressed={chips.web}
+							onPressedChange={(on) => setChips({ ...chips, web: on })}
+						/>
+					</>
+				}
+				notice={
+					stranded && (
+						<ConnectionNotice
+							label={summary?.providerLabel ?? null}
+							fallback={usable[0]}
+							onUse={(id) => void chooseProvider(id)}
+							onChoose={() => setModelMenuOpen(true)}
+						/>
+					)
+				}
+				privacy={() =>
+					stranded && (
+						<PrivacyLine>{t`Nothing is sent until you choose a connection for this conversation.`}</PrivacyLine>
+					)
+				}
+				placeholder={t`Ask about this application…`}
+				draftKey={`application:${application.id}`}
+				disabled={!provider}
+				suggestions={provider ? starters : []}
+				variant="sheet"
+			/>
+		</>
+	);
+}

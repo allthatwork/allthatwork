@@ -14,6 +14,7 @@ import { ApplicationDetailPanel, DETAIL_SECTIONS } from "./application-detail-sh
 import { nextSelection, SplitList, splitOrder } from "./split-list";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { RESTORED_FOCUS_ATTRIBUTE } from "@/components/layout/navigation-focus";
+import { useDorelPanel } from "@/features/dorel/store";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { isEditableElementFocused } from "@/features/resume/builder/draft";
 import { getAccountId } from "@/libs/auth/account-scope";
@@ -319,6 +320,14 @@ export function ApplicationsSplit({
 	);
 	const selected = selectedId ? byId.get(selectedId) : undefined;
 	const detailShown = wide !== true && detailOpen && Boolean(selected);
+	// Dorel's This application follows the role whose details show.
+	const shownId = selected && (wide === true || detailOpen) ? selected.id : null;
+	useEffect(() => {
+		useDorelPanel.setState({ selected: shownId });
+		return () => {
+			useDorelPanel.setState({ selected: null });
+		};
+	}, [shownId]);
 	useLayoutEffect(() => {
 		toldShown.current = detailShown;
 		onDetailShownChange?.(detailShown);

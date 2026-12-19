@@ -10,7 +10,7 @@ export const Route = createFileRoute("/dashboard/applications/$applicationId/{-$
 	head: () => ({ meta: [{ title: getPageTitle(t`Job application workspace`) }] }),
 	// Sheets and dialogs are URL state, so back, forward, reload and notification links all open them.
 	validateSearch: z.object({
-		// true: the newest conversation about this job; "new": a fresh one; otherwise that conversation's id.
+		// Old links to the coach: Dorel's panel opens on This application, or on the archived conversation an id names.
 		coach: z
 			.union([z.literal(true), z.string().min(1)])
 			.optional()

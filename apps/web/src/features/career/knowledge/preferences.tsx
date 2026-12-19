@@ -206,7 +206,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 	return (
 		<KnowledgeFrame current="preferences" actions={saveStatus}>
 			<Columns
-				className="xl:grid-cols-[minmax(0,1fr)_320px]"
+				className="xl:@min-[840px]:grid-cols-[minmax(0,1fr)_320px]"
 				aside={
 					<>
 						<SectionHeading className="pt-6">

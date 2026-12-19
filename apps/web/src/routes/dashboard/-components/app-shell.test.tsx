@@ -55,7 +55,10 @@ vi.mock("@/features/documents/library-session", () => ({
 }));
 vi.mock("@/features/auth/components/guest-banner", () => ({ GuestBanner: () => <div data-testid="guest-banner" /> }));
 
+vi.mock("@/features/dorel/panel", () => ({ DorelPanel: () => <section aria-label="Dorel panel" /> }));
+
 const { AppShell, shellNavigation } = await import("./app-shell");
+const { useDorelPanel } = await import("@/features/dorel/store");
 
 function show() {
 	const client = new QueryClient();
@@ -170,5 +173,29 @@ describe("the shell on Today", () => {
 		show();
 		expect(screen.getByRole("link", { name: "Skip to main content" }).getAttribute("href")).toBe("#main-content");
 		expect(document.getElementById("main-content")?.contains(screen.getByTestId("guest-banner"))).toBe(true);
+	});
+});
+
+describe("Dorel's panel in the shell", () => {
+	afterEach(() => useDorelPanel.setState({ open: false }));
+
+	it("docks beside the page from 1280px, and the page narrows to make room", async () => {
+		api.path = "/dashboard/documents";
+		api.breakpoint = "wide";
+		useDorelPanel.setState({ open: true });
+		show();
+		await screen.findByRole("region", { name: "Dorel panel" });
+		expect(document.querySelector("main")?.parentElement).toHaveClass("pe-(--dorel-dock)");
+		expect(screen.getByRole("main")).not.toHaveAttribute("inert");
+	});
+
+	it("covers the whole page on a phone, which is out of reach until it closes", async () => {
+		api.path = "/dashboard/documents";
+		api.breakpoint = "mobile";
+		useDorelPanel.setState({ open: true });
+		show();
+		await screen.findByRole("region", { name: "Dorel panel" });
+		expect(document.querySelector("main")).toHaveAttribute("inert");
+		expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
 	});
 });
