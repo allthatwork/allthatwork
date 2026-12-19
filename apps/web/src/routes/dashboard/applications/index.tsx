@@ -171,7 +171,7 @@ function RouteComponent() {
 			window.location.hash.startsWith("#posting="),
 		fromEditor: router.state.resolvedLocation?.pathname.startsWith("/builder") ?? false,
 	});
-	const { viewId, viewColumns, setTabView } = useRememberedFilters({
+	const { viewId, viewColumns, setTabView, filtersReady } = useRememberedFilters({
 		search,
 		views,
 		entryTab: returnArrival.found?.back ? returnArrival.found.place.tab : null,
@@ -528,7 +528,7 @@ function RouteComponent() {
 	});
 	const openRequested = useEffectEvent((id: string) => openById(id));
 	useEffect(() => {
-		if (!applicationId || !applications) return;
+		if (!applicationId || !applications || !filtersReady) return;
 		// The editor's back button to the job under review comes back to its place (its row), not to a sheet.
 		// oxlint-disable-next-line react/set-state-in-effect -- takes the one-shot ?applicationId from the address, then clears it
 		if (!returnArrival.linked) openRequested(applicationId);
@@ -537,7 +537,7 @@ function RouteComponent() {
 			resetScroll: false,
 			search: (prev: Search) => ({ ...prev, applicationId: undefined }),
 		});
-	}, [applicationId, applications, navigate, returnArrival.linked]);
+	}, [applicationId, applications, filtersReady, navigate, returnArrival.linked]);
 	// Dorel opened (⌘J) while an application's details are open: the details make way for the panel, which stays on that
 	// application until another is opened or the panel closes.
 	const dorelOpen = useDorelPanel((state) => state.open);

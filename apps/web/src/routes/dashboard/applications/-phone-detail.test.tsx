@@ -16,6 +16,7 @@ import { Route } from "./index";
 import { summary } from "@/features/applications/components/split-test-setup";
 
 const state = vi.hoisted(() => ({
+	navigate: vi.fn<({ search }: { search: (prev: Record<string, unknown>) => Record<string, unknown> }) => void>(),
 	search: {} as Record<string, unknown>,
 	width: "mobile" as "mobile" | "tablet" | "desktop",
 	data: {} as Record<string, unknown>,
@@ -29,7 +30,7 @@ vi.mock("@tanstack/react-router", () => ({
 		useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "UTC" } } }),
 	}),
 	stripSearchParams: () => undefined,
-	useNavigate: () => () => Promise.resolve(),
+	useNavigate: () => state.navigate,
 	useRouter: () => ({ state: { location: { state: {} }, resolvedLocation: undefined } }),
 	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "UTC" } } }),
 	Link: ({ children }: { children?: ReactNode }) => <a href="#link">{children}</a>,
@@ -53,10 +54,6 @@ vi.mock("@/libs/orpc/client", () => {
 	return { orpc: node([]) };
 });
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => state.width }));
-// The view in use comes from the tab's memory: here, "Applied".
-vi.mock("@/features/applications/use-remembered-filters", () => ({
-	useRememberedFilters: () => ({ viewId: "view-applied", viewColumns: null, setTabView: () => undefined }),
-}));
 // The page around the controls, not under test: the details, sheets and the other tabs.
 vi.mock("@/features/applications/components/application-detail-sheet", () => ({
 	DETAIL_SECTIONS: ["activity", "documents", "notes"],
@@ -65,7 +62,8 @@ vi.mock("@/features/applications/components/application-detail-sheet", () => ({
 			{application.company}
 		</h2>
 	),
-	ApplicationDetailSheet: () => null,
+	ApplicationDetailSheet: ({ application }: { application: ApplicationSummary | null }) =>
+		application && <div role="dialog" aria-label={application.company} />,
 }));
 vi.mock("@/features/applications/components/add-application-dialog", () => ({ AddApplicationDialog: () => null }));
 vi.mock("@/features/applications/components/application-form-sheet", () => ({ ApplicationFormSheet: () => null }));
@@ -114,7 +112,12 @@ const ROLES = [
 
 beforeEach(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+	state.navigate.mockClear();
 	state.search = address({ view: "list", stage: ["applied"] });
+	sessionStorage.setItem(
+		"applications-filters",
+		JSON.stringify({ v: 2, search: { stage: "applied" }, viewId: APPLIED.id }),
+	);
 	state.width = "mobile";
 	state.data = {
 		"applications.listSummary": ROLES,
@@ -148,13 +151,20 @@ afterEach(() => {
 function mountPage() {
 	const Page = Route.options.component as ComponentType;
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	return render(
+	const page = () => (
 		<QueryClientProvider client={client}>
 			<I18nProvider i18n={i18n}>
 				<Page />
 			</I18nProvider>
-		</QueryClientProvider>,
+		</QueryClientProvider>
 	);
+	const { rerender } = render(page());
+	return () => {
+		const next = state.navigate.mock.calls.at(-1)?.[0];
+		if (!next) throw new Error("Expected a search change");
+		state.search = address(next.search(state.search));
+		rerender(page());
+	};
 }
 
 /** The address as the route reads it, after its own validation. */
@@ -269,4 +279,81 @@ it("on a phone, the list keeps every control, and so does Table", async () => {
 	fireEvent.click(screen.getByRole("radio", { name: "Table" }));
 	await waitFor(() => expect(screen.getByRole("radio", { name: "Table" }).getAttribute("aria-checked")).toBe("true"));
 	expectHidden(false);
+});
+
+it.each(["mobile", "desktop"] as const)(
+	"on %s a direct link waits for the default view and its address before opening an excluded role",
+	async (width) => {
+		state.width = width;
+		sessionStorage.clear();
+		state.search = address({ applicationId: "c" });
+		let loadViews!: (views: ApplicationView[]) => void;
+		state.data["applications.views.list"] = new Promise<ApplicationView[]>((resolve) => {
+			loadViews = resolve;
+		});
+		const commitNavigation = mountPage();
+		await waitFor(() => expect(row("Proseware")).toBeTruthy());
+		expect(state.navigate).not.toHaveBeenCalled();
+		loadViews([{ ...APPLIED, isDefault: true }]);
+		await waitFor(() => expect(state.navigate).toHaveBeenCalledTimes(1));
+		commitNavigation();
+		expect(state.search).toMatchObject({ applicationId: "c", stage: "applied" });
+		expect(await screen.findByRole("dialog", { name: "Adatum" })).toBeTruthy();
+		commitNavigation();
+		expect(state.search.applicationId).toBeUndefined();
+		expect(state.search.stage).toBe("applied");
+	},
+);
+
+it.each([{ q: null }, { v: 2, search: { q: null } }, { v: 2, search: {} }])(
+	"opens a linked role when the remembered filters normalize to empty (%j)",
+	async (stored) => {
+		sessionStorage.setItem("applications-filters", JSON.stringify(stored));
+		state.search = address({ applicationId: "c" });
+		const commitNavigation = mountPage();
+		commitNavigation();
+		expect(await screen.findByRole("heading", { level: 2, name: "Adatum" })).toBeTruthy();
+		commitNavigation();
+		expect(state.search.applicationId).toBeUndefined();
+		expect(state.search.q).toBeUndefined();
+	},
+);
+
+it("on a phone a remembered query excludes the linked role even when the list loads before navigation commits", async () => {
+	sessionStorage.setItem("applications-filters", JSON.stringify({ q: "ware" }));
+	state.search = address({ view: "list", applicationId: "c" });
+	const commitNavigation = mountPage();
+	await waitFor(() => expect(row("Proseware")).toBeTruthy());
+	expect(state.navigate).toHaveBeenCalledTimes(1);
+	commitNavigation();
+	expect(await screen.findByRole("dialog", { name: "Adatum" })).toBeTruthy();
+	commitNavigation();
+	expect(state.search).toMatchObject({ view: "list", q: "ware" });
+	expect(state.search.applicationId).toBeUndefined();
+});
+
+it("uses an explicit stage instead of waiting for saved views or applying the remembered stage", async () => {
+	state.search = address({ view: "list", stage: "saved", applicationId: "c" });
+	state.data["applications.views.list"] = new Promise(() => undefined);
+	const commitNavigation = mountPage();
+	expect(await screen.findByRole("heading", { level: 2, name: "Adatum" })).toBeTruthy();
+	commitNavigation();
+	expect(state.search).toMatchObject({ view: "list", stage: "saved" });
+	expect(state.search.applicationId).toBeUndefined();
+	expectHidden(true);
+});
+
+it("opens the linked role without a default if the saved views request fails", async () => {
+	sessionStorage.clear();
+	state.search = address({ applicationId: "c" });
+	let fail!: (error: Error) => void;
+	state.data["applications.views.list"] = new Promise((_, reject) => {
+		fail = reject;
+	});
+	const commitNavigation = mountPage();
+	await waitFor(() => expect(row("Proseware")).toBeTruthy());
+	fail(new Error("offline"));
+	expect(await screen.findByRole("heading", { level: 2, name: "Adatum" })).toBeTruthy();
+	commitNavigation();
+	expect(state.search.applicationId).toBeUndefined();
 });

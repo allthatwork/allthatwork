@@ -2,9 +2,15 @@ import type { FilterSearch } from "./filter-search";
 import type { Opening, TabState } from "./saved-views";
 import type { ListColumnId } from "@reactive-resume/schema/applications/layout";
 import type { ApplicationView } from "@reactive-resume/schema/applications/views";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { LIST_COLUMN_IDS } from "@reactive-resume/schema/applications/layout";
-import { FILTER_SEARCH_KEYS, REMEMBERED_SEARCH_KEYS, searchFromFilters } from "./filter-search";
+import {
+	FILTER_SEARCH_KEYS,
+	filterSearchSchema,
+	hasFilterParams,
+	REMEMBERED_SEARCH_KEYS,
+	searchFromFilters,
+} from "./filter-search";
 import { filtersOfView, openingFor } from "./saved-views";
 
 export const REMEMBERED_FILTERS_KEY = "applications-filters";
@@ -31,10 +37,12 @@ export function readTabState(storage: Storage | null): TabState | null {
 		if (!raw) return null;
 		const parsed = JSON.parse(raw) as unknown;
 		if (!isRecord(parsed)) return null;
-		if (parsed.v !== 2) return { search: pickParams(parsed as FilterSearch, false), viewId: null, viewColumns: null };
-		const viewId = typeof parsed.viewId === "string" ? parsed.viewId : null;
+		// Validate both storage formats like the route. A discarded param can never arrive to finish a restore.
+		const rawSearch = parsed.v === 2 ? parsed.search : parsed;
+		const search = isRecord(rawSearch) ? filterSearchSchema.parse(rawSearch) : {};
+		const viewId = parsed.v === 2 && typeof parsed.viewId === "string" ? parsed.viewId : null;
 		return {
-			search: isRecord(parsed.search) ? pickParams(parsed.search as FilterSearch, viewId !== null) : {},
+			search: pickParams(search, viewId !== null),
 			viewId,
 			viewColumns: viewId ? readColumns(parsed.viewColumns) : null,
 		};
@@ -83,7 +91,9 @@ export function useRememberedFilters({ search, views, onRestore, entryTab, stora
 		return opening.kind === "restore" ? { viewId: opening.tab.viewId, viewColumns: opening.tab.viewColumns } : NO_VIEW;
 	});
 	// The entry's address already holds its own filters and sort.
-	const opened = useRef(Boolean(entryTab));
+	const [openingState, setOpeningState] = useState<"waiting" | "restoring" | "ready">(entryTab ? "ready" : "waiting");
+	// A restore changes the address asynchronously. The view id can render before the filters do.
+	const hasFilters = hasFilterParams(search);
 	const restore = useEffectEvent(onRestore);
 	const decide = useEffectEvent((): Opening => openingFor({ address: search, stored: readTabState(store), views }));
 
@@ -93,24 +103,33 @@ export function useRememberedFilters({ search, views, onRestore, entryTab, stora
 	const viewsLoaded = views !== undefined;
 
 	useEffect(() => {
-		if (!opened.current) {
+		if (openingState === "restoring" && !hasFilters) return;
+		if (openingState === "waiting") {
 			const opening = decide();
 			if (opening.kind === "wait") return;
-			opened.current = true;
-			if (opening.kind === "restore") {
-				restore(fullSearch(opening.tab.search));
-				return;
+			if (opening.kind === "restore" || opening.kind === "view") {
+				const target =
+					opening.kind === "restore"
+						? opening.tab.search
+						: searchFromFilters(filtersOfView(opening.view), opening.view.layout.sort);
+				if (opening.kind === "view") {
+					// oxlint-disable-next-line react/set-state-in-effect -- the default view is known only once the views have loaded
+					setTabView({ viewId: opening.view.id, viewColumns: null });
+				}
+				restore(fullSearch(target));
+				if (!hasFilters && hasFilterParams(target)) {
+					setOpeningState("restoring");
+					return;
+				}
 			}
-			if (opening.kind === "view") {
-				// oxlint-disable-next-line react/set-state-in-effect -- the default view is known only once the views have loaded
-				setTabView({ viewId: opening.view.id, viewColumns: null });
-				restore(fullSearch(searchFromFilters(filtersOfView(opening.view), opening.view.layout.sort)));
-				return;
-			}
+		}
+		if (openingState !== "ready") {
+			setOpeningState("ready");
+			return;
 		}
 		const [current, view] = JSON.parse(key) as [FilterSearch, TabView];
 		write(store, { search: current, ...view });
-	}, [key, viewsLoaded, store]);
+	}, [key, viewsLoaded, store, openingState, hasFilters]);
 
-	return { ...tabView, setTabView };
+	return { ...tabView, setTabView, filtersReady: openingState === "ready" };
 }

@@ -6,6 +6,7 @@ import { isTestFile, lineAt, read, sourceFiles, walk, type Node } from "./source
 const dateFolders = [
 	"apps/web/src/features/applications",
 	"apps/web/src/features/career",
+	"apps/web/src/features/directory",
 	"apps/web/src/features/documents",
 	"apps/web/src/features/feedback",
 	"apps/web/src/features/resume/editor",
@@ -60,10 +61,33 @@ const isMember = (node: unknown, property: string) => {
 	return value?.type === "MemberExpression" && !value.computed && name(value.property) === property;
 };
 
-/** Whether a call's options name a `timeZone` (`i18n.date(at, { timeZone })`); a spread or a variable doesn't count. */
-const namesTimeZone = (options: Node | undefined) =>
-	options?.type === "ObjectExpression" &&
-	(options.properties as Node[]).some((property) => property.type === "Property" && name(property.key) === "timeZone");
+/** The value of a call's explicit `timeZone` option (`i18n.date(at, { timeZone })`); a spread or a variable doesn't count. */
+function timeZoneOption(options: Node | undefined) {
+	if (options?.type !== "ObjectExpression") return;
+	const property = (options.properties as Node[]).find(
+		(item) => item.type === "Property" && name(item.key) === "timeZone",
+	);
+	return property?.value as Node | undefined;
+}
+
+const plainFormats = new Set(["date", "day", "when", "format", "shortDate", "formatShortDate"]);
+const recordedFields = new Set(["appliedAt", "sentAt", "closedAt"]);
+
+/** Directory calls the application date `at`. Only application rows carry that meaning, not notes or interviews. */
+function isRecordedField(value: Node, ancestors: Node[]) {
+	const field = name(value) ?? name(value.property);
+	if (field && recordedFields.has(field)) return true;
+	if (!isMember(value, "at")) return false;
+	const row = name(value.object);
+	if (!row) return false;
+	return ancestors.some((parent) => {
+		if (parent.type !== "CallExpression" || !isMember(parent.callee, "map")) return false;
+		const callback = (parent.arguments as Node[])[0];
+		if (name((callback?.params as Node[] | undefined)?.[0]) !== row) return false;
+		const collection = (parent.callee as Node).object;
+		return name(collection) === "applications" || isMember(collection, "applications");
+	});
+}
 
 /**
  * The ways a file can work out a calendar day or format a date on its own: a date formatter, a device-zone date or
@@ -75,7 +99,7 @@ export function ownDates(path: string, source: string, known: ReadonlyMap<string
 	const found: string[] = [];
 	const add = (node: Node) =>
 		found.push(`${path}:${lineAt(source, node.start)} ${source.slice(node.start, node.end).replace(/\s+/g, " ")}`);
-	walk(path, source, (node) => {
+	walk(path, source, (node, ancestors) => {
 		if (node.type === "NewExpression" && isMember(node.callee, "DateTimeFormat")) {
 			const object = (node.callee as Node).object;
 			if (name(object) === "Intl") add(node);
@@ -85,11 +109,16 @@ export function ownDates(path: string, source: string, known: ReadonlyMap<string
 			const callee = node.callee as Node;
 			if (isMember(callee, "toLocaleDateString") || isMember(callee, "toLocaleTimeString")) return add(node);
 			const args = node.arguments as Node[];
+			const formatter = name(callee) ?? name(callee.property);
+			if (formatter && plainFormats.has(formatter) && args[0] && isRecordedField(unwrap(args[0]), ancestors)) {
+				const zone = timeZoneOption(args[1] && unwrap(args[1]));
+				if (name(zone?.callee) !== "recordedZone") return add(node);
+			}
 			const i18n = unwrap((callee.object as Node | undefined) ?? callee);
 			if (
 				isMember(callee, "date") &&
 				(name(i18n) === "i18n" || isMember(i18n, "i18n")) &&
-				!namesTimeZone(args[1] && unwrap(args[1]))
+				!timeZoneOption(args[1] && unwrap(args[1]))
 			)
 				return add(node);
 			if (
@@ -113,7 +142,7 @@ export function ownDates(path: string, source: string, known: ReadonlyMap<string
 const fix =
 	"Don't work out a day or format a date by hand where an application's dates show: a calendar day (and a count of " +
 	"days) comes from packages/schema/src/applications/recorded-day.ts, and a date or time on screen comes from " +
-	"useCareerTime() in apps/web/src/features/career/shared.tsx, both in the account's timezone. What isn't an " +
+	"useCareerTime() in apps/web/src/features/career/shared.tsx, using recordedDate() for recorded application dates. What isn't an " +
 	"application's date (an interview's clock time, a date or time field's value, the timezone picker, the calendar grid) can raise the baseline " +
 	"with UPDATE_RULE_BASELINE=1, saying why in the commit.";
 
@@ -155,6 +184,24 @@ describe("application dates through their owners", () => {
 		expect(ownDates("b.tsx", "const d = lingui.i18n.date(at);")).toHaveLength(1);
 	});
 
+	it("flags plain formatters on recorded dates, including Directory's application rows", () => {
+		const path = "apps/web/src/features/directory/page.tsx";
+		expect(files()).toContain(path);
+		expect(ownDates(path, "applications.map((row) => shortDate(row.at))")).toHaveLength(1);
+		expect(ownDates(path, "time.date(application.appliedAt)")).toHaveLength(1);
+		expect(ownDates(path, "time.format(application.appliedAt, { timeZone })")).toHaveLength(1);
+		expect(
+			ownDates(path, "time.format(application.appliedAt, { timeZone: recordedZone(application.appliedAt, timeZone) })"),
+		).toEqual([]);
+		expect(ownDates(path, "applications.map((row) => format(row.at, { dateStyle: 'medium' }))")).toHaveLength(1);
+		expect(
+			ownDates(
+				path,
+				"time.recordedDate(application.appliedAt); shortDate(contact.lastContactedAt); interviews.map((row) => time.date(row.at)); applications.map((row) => time.day(interview.at));",
+			),
+		).toEqual([]);
+	});
+
 	it("catches elapsed 24-hour blocks counted as days (next-step.ts, third miss)", () => {
 		const source =
 			"const DAY_MS = 86_400_000;\nconst daysBetween = (from: Date, to: Date) => Math.max(0, Math.floor((to.getTime() - from.getTime()) / DAY_MS));\n";
@@ -179,20 +226,24 @@ describe("application dates through their owners", () => {
 
 	// Skipped while writing the baseline, so the added formatter isn't written into it.
 	it.skipIf(process.env.UPDATE_RULE_BASELINE === "1")(
-		"fails when a file under applications gains a direct Intl.DateTimeFormat",
+		"fails on a direct Intl.DateTimeFormat in Applications and the original plain shortDate in Directory",
 		() => {
 			const paths = files();
 			const known = dayConstants(paths);
 			const findings = new Map(paths.map((path) => [path, ownDates(path, read(path), known)]));
 			const path = "apps/web/src/features/applications/components/application-card.tsx";
+			const directory = "apps/web/src/features/directory/page.tsx";
 			const added = `${read(path)}\nexport const day = (at: Date) => new Intl.DateTimeFormat("en-US").format(at);\n`;
 			findings.set(path, ownDates(path, added, known));
+			const reverted = `${read(directory)}\napplications.map((row) => shortDate(row.at));\n`;
+			findings.set(directory, ownDates(directory, reverted, known));
 			const problems = ratchet("application-dates", findings, fix);
-			expect(problems).toHaveLength(1);
-			expect(problems[0]).toContain(`${path}: `);
-			expect(problems[0]).toContain("recorded-day.ts");
-			expect(problems[0]).toContain("useCareerTime()");
-			expect(problems[0]).toContain('new Intl.DateTimeFormat("en-US")');
+			expect(problems).toHaveLength(2);
+			expect(problems.find((problem) => problem.startsWith(directory))).toContain("shortDate(row.at)");
+			const card = problems.find((problem) => problem.startsWith(path));
+			expect(card).toContain("recorded-day.ts");
+			expect(card).toContain("useCareerTime()");
+			expect(card).toContain('new Intl.DateTimeFormat("en-US")');
 		},
 	);
 });

@@ -492,4 +492,4 @@ export function CompanyLogo({ name, website, size = "lg" }: CompanyLogoProps) {
 	);
 }
 
-export { hostname, useShortDate };
+export { hostname };

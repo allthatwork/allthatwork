@@ -88,7 +88,7 @@ export function ApplicationBoard({
 	onTagSelect,
 	onSaveJob,
 }: BoardProps) {
-	const { moveTo, close, update } = useApplicationActions();
+	const { moveTo, close } = useApplicationActions();
 	const { lanes } = useApplicationLanes();
 	const reduceMotion = useReducedMotion();
 	const [activeId, setActiveId] = useState<string | null>(null);
@@ -100,15 +100,10 @@ export function ApplicationBoard({
 		null,
 	);
 
-	// The query caught up, rolled back, failed, or the card went away: the override has done its job. A move that waits
-	// on Undo clears it when it fails (onFailed); one saved at once (to Offer) shows its failure on `update`.
-	const movedStatus = update.variables?.laneId
-		? lanes.find((lane) => lane.id === update.variables?.laneId)?.category
-		: update.variables?.status;
+	// Once the query catches up or the card goes away, the override has done its job. onFailed clears it on error.
 	if (
 		pendingMove &&
-		(applications.find((application) => application.id === pendingMove.id)?.status !== pendingMove.from ||
-			(update.isError && update.variables?.id === pendingMove.id && movedStatus === pendingMove.to))
+		applications.find((application) => application.id === pendingMove.id)?.status !== pendingMove.from
 	) {
 		setPendingMove(null);
 	}

@@ -49,7 +49,7 @@ const LEGACY_ATTENTION = {
 	needsYou: ["no-reply", "follow-up", "interview"],
 } as const;
 
-const filterSearchSchema = z.object(filterSearchShape);
+export const filterSearchSchema = z.object(filterSearchShape);
 export type FilterSearch = z.output<typeof filterSearchSchema>;
 type Scalar = z.output<typeof scalar>;
 

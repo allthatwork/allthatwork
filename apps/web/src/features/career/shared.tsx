@@ -98,8 +98,8 @@ export function useCareerTime() {
 		/** "25 Sep" */
 		date: (value: Date | string) => format(value, { day: "numeric", month: "short" }),
 		/** "25 Sep" for a recorded day (a stage date, when it was applied, sent or closed): a day picked by hand keeps its day. */
-		recordedDate: (value: Date | string) =>
-			format(value, { day: "numeric", month: "short", timeZone: recordedZone(value, timeZone) }),
+		recordedDate: (value: Date | string, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) =>
+			format(value, { ...options, timeZone: recordedZone(value, timeZone) }),
 		/** "05:58 PM" or "17:58", as the account's language writes it ("05:58 PM UTC" when the account's timezone isn't this device's) */
 		time: clock,
 		/** "05:58 PM" or "17:58" with no zone, where space is short and the zone is said once nearby. */

@@ -29,7 +29,7 @@ const baselineOf = (row: ListedRow): StageBaseline => ({
 /**
  * Where each deferred move (Undo first, saved later) of an application starts from, for one client.
  *
- * The list shows a stage write at once, but its timeline only after the server has it and the list reloads. So a move
+ * The list shows a stage write at once, but its provisional timeline entry has no server ID yet. So a move
  * of a row that an earlier write from this client is still on its way for starts from that write's outcome: the stage
  * the server saved; or, if a move was undone, failed or left the row, the stage it expected; or, if a single write
  * failed, the row as the list had it before that write. A saved outcome stays the start until the list's timeline has its stage change;
@@ -40,6 +40,8 @@ function createStageBaselines() {
 	// `null`: a single write that failed with nothing known before it, so the list is the start.
 	const pending = new Map<string, Promise<StageBaseline | null>>();
 	const saved = new Map<string, StageBaseline>();
+	// During a refetch the client replays pending moves in order. An immediate write supersedes the whole series.
+	const series = new Map<string, symbol>();
 
 	const fromList = (key: string, row: ListedRow) => {
 		const last = saved.get(key);
@@ -51,6 +53,7 @@ function createStageBaselines() {
 		void outcome.then((value) => {
 			if (pending.get(key) !== outcome) return;
 			pending.delete(key);
+			series.delete(key);
 			if (value) saved.set(key, value);
 		});
 	};
@@ -63,7 +66,7 @@ function createStageBaselines() {
 		 */
 		begin(scope: string, rows: ReadonlyMap<string, ListedRow>) {
 			const baselines = new Map<string, Promise<StageBaseline>>();
-			const outcomes = new Map<string, Promise<StageBaseline>>();
+			const moves = new Map<string, symbol>();
 			for (const [id, row] of rows) {
 				const key = `${scope}:${id}`;
 				const earlier = pending.get(key);
@@ -82,18 +85,17 @@ function createStageBaselines() {
 					const { id: _id, ...saved } = stage;
 					return saved;
 				});
-				outcomes.set(id, outcome);
-				follow(`${scope}:${id}`, outcome);
+				const key = `${scope}:${id}`;
+				const token = series.get(key) ?? Symbol();
+				series.set(key, token);
+				moves.set(id, token);
+				follow(key, outcome);
 			}
 
 			return {
 				baselines,
 				settle,
-				// Readiness can arrive after a later intent; only its own latest rows may change optimistically.
-				isLatest: (id: string) => {
-					const outcome = outcomes.get(id);
-					return outcome !== undefined && pending.get(`${scope}:${id}`) === outcome;
-				},
+				canReplay: (id: string) => moves.has(id) && series.get(`${scope}:${id}`) === moves.get(id),
 			};
 		},
 
@@ -106,6 +108,7 @@ function createStageBaselines() {
 		write(scope: string, id: string, listed: ListedRow | undefined) {
 			const key = `${scope}:${id}`;
 			const earlier = pending.get(key);
+			series.delete(key);
 			const before = listed && fromList(key, listed);
 			let settle = (_saved: StageBaseline | undefined) => {};
 			const answered = new Promise<StageBaseline | undefined>((resolve) => (settle = resolve));
