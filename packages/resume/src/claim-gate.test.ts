@@ -398,6 +398,26 @@ describe("claimGate", () => {
 			expect(bulletNumber("Served 2M users.", ["f-tide"])).toHaveLength(1);
 		});
 
+		it("checks a number with its unit attached by its leading digits", () => {
+			const latency = [...facts, { id: "f-latency", text: "Cut p99 latency to 200 ms at Northwind Robotics." }];
+			const bullet = (text: string) =>
+				rulesOf(
+					changed((d) => {
+						Object.assign(firstBullet(d), { text, factIds: ["f-latency"] });
+						d.summary = "Platform engineer.";
+					}),
+					{ facts: latency },
+				);
+			expect(bullet("Cut p99 latency to 200ms.")).toEqual([]);
+			expect(bullet("Kept p99 <200 ms.")).toEqual([]);
+			expect(bullet("Stored 5TB of traces.")).toEqual([
+				"A number its facts don't state: 5TB. Use numbers only as the cited facts state them.",
+			]);
+			expect(bullet("Ran 10GbE links at 200ms.")).toEqual([
+				"A number its facts don't state: 10GbE. Use numbers only as the cited facts state them.",
+			]);
+		});
+
 		it("doesn't check digits inside names, or numbers written as words", () => {
 			expect(bulletNumber("Moved backups to S3 and EC2 with OAuth2 for K8s, across forty services.")).toEqual([]);
 		});

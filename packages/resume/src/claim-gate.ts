@@ -21,14 +21,15 @@ export type ClaimGateInput = {
 };
 
 /**
- * A number as the gate reads one: digits standing as their own word, with thousands separators, a decimal part and an
- * attached `%`, `+`, `x`, `k`, `K`, `M` or `B`. Digits inside a name (`S3`, `K8s`, `OAuth2`) aren't one.
+ * A number as the gate reads one: a word that starts with digits, with thousands separators, a decimal part and an
+ * attached `%`, `+` or unit (`40%`, `1,200`, `3.5x`, `200ms`, `5TB`); its leading digits are what's checked. A word
+ * that starts with a letter (`S3`, `EC2`, `K8s`, `OAuth2`) is a name and isn't one.
  */
-const NUMBER = /(?<![\p{L}\p{N}_.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?[%+xkKMB]?(?![\p{L}\p{N}_])/gu;
+const NUMBER = /(?<![\p{L}\p{N}_.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?[%+]?\p{L}*/gu;
 
-/** The numbers in a text, compared by their digits once thousands separators and the suffix are dropped. */
+/** The numbers in a text, compared by their digits once thousands separators and the suffix or unit are dropped. */
 const numbersIn = (text: string) => text.match(NUMBER) ?? [];
-const digitsOf = (number: string) => number.replace(/[,%+xkKMB]/g, "");
+const digitsOf = (number: string) => number.replace(/[^\d.]/g, "");
 const numberSet = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn).map(digitsOf));
 
 // A tag-like `<company>` or `<...>` starts with a letter, a dot or an underscore, so a range such as "<200 ms" isn't
