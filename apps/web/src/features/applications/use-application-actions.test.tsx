@@ -328,7 +328,7 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		[
 			{ id: "a", status: "applied", laneId: null, closedReason: null, activity: [] },
 			{ id: "b", status: "applied", laneId: null, closedReason: null, activity: [] },
-			{ id: "c", status: "saved", laneId: null, closedReason: null, activity: [] },
+			{ id: "c", status: "saved", laneId: null, closedReason: null, activity: [], appliedAt: new Date(0) },
 		] as unknown as ApplicationSummary[];
 
 	function setupBoth() {
@@ -456,13 +456,144 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		);
 	});
 
+	it("replaces Applied with Screening immediately and only saves Applied when Undo beats its answer", async () => {
+		const { stages, order } = server();
+		const { result, client } = setupBoth();
+		const job = rows()[2];
+		if (!job) throw new Error("Application fixture missing");
+		client.setQueryData(["application", job.id], job);
+		let resolve = () => {};
+		const promise = new Promise<void>((release) => (resolve = release));
+		const save = mocks.bulkUpdate.getMockImplementation();
+		if (!save) throw new Error("Missing bulk write fixture");
+		mocks.bulkUpdate.mockImplementationOnce(async (input) => {
+			await promise;
+			return save(input);
+		});
+		result.current.actions.moveTo(job, lane("applied"));
+		const first = await undoNotice("Moved to Applied");
+		const applied = listedApplication(client, job.id);
+		result.current.actions.moveTo(job, lane("screening"));
+		const second = lastToast();
+		expect(second).toMatchObject({ description: "Moved to Screening", actionProps: { children: "Undo" } });
+		first.actionProps?.onClick(); // A fading toast cannot undo the previous move.
+		expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+		const cached = () => [listedApplication(client, job.id), client.getQueryData(["application", job.id])];
+		// A refresh while the first write is in flight still has the original server row.
+		const refetch = () => client.fetchQuery({ queryKey: ["application", job.id], queryFn: async () => job });
+		await refetch();
+		for (const row of cached()) {
+			expect(row).toMatchObject({ status: "screening", activity: [{ stage: "screening" }, { stage: "applied" }] });
+		}
+		second.actionProps?.onClick();
+		expect(cached()).toEqual([applied, applied]);
+		await refetch();
+		expect(cached()).toEqual([applied, applied]);
+		resolve();
+		await waitFor(() => expect(stages.c?.status).toBe("applied"));
+		saveWaitingMoves();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(order).toEqual(["bulk c -> applied"]);
+		expect(mocks.prepare).toHaveBeenCalledTimes(1);
+		expect(lastToast()).toBe(second);
+	});
+
+	it("keeps Screening above Applied in Activity when the first save is dated after the second click", async () => {
+		server();
+		const { result, client } = setupBoth();
+		const job = { id: "c" };
+		result.current.actions.moveTo(job, lane("applied"));
+		await undoNotice("Moved to Applied");
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		const saved = { ...job, status: "applied", laneId: null, closedReason: null, stageEntryId: "receipt" };
+		mocks.bulkUpdate.mockImplementationOnce(async () => {
+			await held;
+			return { updated: 1, stages: [saved] };
+		});
+		result.current.actions.moveTo(job, lane("screening"));
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		const at = new Date();
+		release();
+		await waitFor(() => expect(mocks.prepare).toHaveBeenCalledTimes(2));
+		const entry = { type: "stage", id: "receipt", at, stage: "applied" };
+		await client.fetchQuery({
+			queryKey: ["application", job.id],
+			queryFn: async () => ({ ...saved, appliedAt: at, activity: [entry] }),
+		});
+		const detail = client.getQueryData<ApplicationSummary>(["application", job.id]);
+		expect(detail?.activity[0]).toMatchObject({ stage: "screening" });
+		expect(detail?.activity[0]?.at.getTime()).toBeGreaterThanOrEqual(at.getTime());
+		lastToast().actionProps?.onClick();
+		expect(client.getQueryData(["application", job.id])).toMatchObject({
+			status: "applied",
+			appliedAt: at,
+			activity: [entry],
+		});
+	});
+
+	it("rolls back the first move too if its save fails after Undo of the second", async () => {
+		const { stages, order } = server();
+		const { result, client } = setupBoth();
+		mocks.bulkUpdate.mockRejectedValueOnce(new Error("offline"));
+		result.current.actions.moveTo({ id: "c" }, lane("applied"));
+		await undoNotice("Moved to Applied");
+		result.current.actions.moveTo({ id: "c" }, lane("screening"));
+		lastToast().actionProps?.onClick();
+		await waitFor(() => expect(listedApplication(client, "c")).toEqual(rows()[2]));
+		expect(stages.c?.status).toBe("saved");
+		expect(order).toEqual([]);
+		expect(mocks.bulkUpdate).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaving during two moves saves them in order without reviving either Undo", async () => {
+		const { stages, order } = server();
+		const { result } = setupBoth();
+		result.current.actions.moveTo({ id: "c" }, lane("applied"));
+		result.current.actions.moveTo({ id: "c" }, lane("screening"));
+		const second = lastToast();
+		expect(second.description).toBe("Moved to Screening");
+		saveWaitingMoves();
+		second.actionProps?.onClick();
+		await waitFor(() => expect(order).toEqual(["bulk c -> applied", "bulk c -> screening"]));
+		expect(stages.c?.status).toBe("screening");
+		expect(mocks.toast).toHaveBeenCalledTimes(1);
+	});
+
+	it("sends a queued Interview move before opening the scheduler", async () => {
+		const { order } = server();
+		const { result } = setupBoth();
+		result.current.actions.moveTo({ id: "c" }, lane("applied"));
+		await undoNotice("Moved to Applied");
+		result.current.actions.moveTo({ id: "c" }, lane("interview"), undefined, {
+			action: { children: "Schedule it", onClick: () => order.push("schedule") },
+		});
+		expect(lastToast().actionProps?.children).toBe("Schedule it");
+		lastToast().actionProps?.onClick();
+		await waitFor(() => expect(order).toEqual(["bulk c -> applied", "bulk c -> interview", "schedule"]));
+	});
+
+	it("does not send queued moves or a follow-up Offer for a replacement account", async () => {
+		const { order } = server();
+		const { result } = setupBoth();
+		result.current.actions.moveTo({ id: "c" }, lane("applied"));
+		await undoNotice("Moved to Applied");
+		result.current.actions.moveTo({ id: "c" }, lane("screening"));
+		result.current.actions.moveTo({ id: "c" }, lane("offer"));
+		setAccountScope("replacement");
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(order).toEqual(["bulk c -> applied"]);
+		expect(mocks.prepare).toHaveBeenCalledTimes(1);
+		expect(mocks.update).not.toHaveBeenCalled();
+	});
+
 	it("saves a second quick move of the same row after the first, from what the first saved", async () => {
 		const { stages, order } = server();
 		const { result } = setupBoth();
 		result.current.move({ applications: [{ id: "a" }], lane: lane("interview"), description: "moved" });
 		const first = await undoNotice("moved");
 		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "moved again" });
-		expect(lastToast()).toBe(first);
+		expect(lastToast().description).toBe("moved again");
 		first.onClose?.();
 		const second = await undoNotice("moved again");
 		second.onClose?.();
@@ -510,9 +641,8 @@ describe("moves with Undo beside later edits (J2-18)", () => {
 		const { result } = setupBoth();
 		result.current.move({ applications: [{ id: "a" }], lane: lane("interview"), description: "moved" });
 		const first = await undoNotice("moved");
-		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "moved again" });
-
 		first.actionProps?.onClick();
+		result.current.move({ applications: [{ id: "a" }], lane: lane("offer"), description: "moved again" });
 		const second = await undoNotice("moved again");
 		second.onClose?.();
 
