@@ -3,8 +3,7 @@ import type { EditorOutput } from "./editor";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { ReviewOutput } from "./reviews";
-import type { Skipped, TriageOutput } from "./triage";
-import type { TriageDone } from "@reactive-resume/schema/build";
+import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import { sameOutput } from "../runs/procedure";
 
 /**
@@ -160,13 +159,14 @@ function reviewsSection(review: ReviewOutput) {
 	];
 }
 
-const DONE: Record<TriageDone, string> = {
+const DONE: Record<TriagedFinding["done"], string> = {
 	fixed: "fixed",
 	"verified-wrong": "verified as wrong",
 	"one-reviewer": "one reviewer only",
 	gap: "gap",
 	padding: "rejected as padding",
 	"scanning-risk": "scanning risk",
+	"no-edit": "not edited",
 };
 const KIND = { shared: "shared", "one-reviewer": "one reviewer", "rule-break": "rule break" } as const;
 

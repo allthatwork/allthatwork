@@ -296,6 +296,33 @@ describe("the triage step", () => {
 		await expect(run(reviewers)).rejects.toThrow(/^Triage broke a rule: A rewrite keeps every fact of the bullet/);
 	});
 
+	it("says a finding the reply calls fixed but sends no edit for was not edited", async () => {
+		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [] })];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+
+		expect(output.changed).toBe(false);
+		expect(output.findings[0]).toMatchObject({ done: "no-edit", why: "No edit: the reply named none for it." });
+	});
+
+	it("keeps the first of two edits to one bullet and drops the second, instead of failing the run", async () => {
+		writer.next = [
+			answer({
+				findings: [finding("f1", [], "rule-break"), finding("f2", ["A", "B"])],
+				edits: [rewrite("f1"), rewrite("f2", target, `${target?.text} Shipped early.`)],
+			}),
+		];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+
+		expect(bulletText(output.draft, target?.id)).toBe(`${target?.text} Shipped on time.`);
+		expect(output.edits.map((edit) => edit.finding)).toEqual(["f1"]);
+		expect(output.dropped).toEqual([
+			expect.objectContaining({ finding: "f2", reason: "another edit already rewrites this bullet" }),
+		]);
+		expect(output.findings.map((entry) => entry.done)).toEqual(["fixed", "no-edit"]);
+	});
+
 	it("drops an edit that names no finding of the reply", async () => {
 		writer.next = [answer({ findings: [], edits: [rewrite("f9")] })];
 
@@ -344,6 +371,14 @@ describe("the steps after triage", () => {
 		expect(saved.reads).toBe(0);
 	});
 
+	it("check the copy fit_triage wrote when triage changed the draft", async () => {
+		const triaged = { round: 1, changed: true, draft: build.draft, operationIds: [] };
+		const { mechanicalChecks } = await import("./mechanical");
+		const checked = await outputOf(mechanicalTriage(after(triaged)));
+		expect(checked).toEqual(mechanicalChecks(build.setup, fit));
+		expect(checked).not.toEqual({ gaps: ["made-up"], lexicalMisses: [] });
+	});
+
 	it("hand on the earlier fit and checks and skip round 2 when triage changed nothing", async () => {
 		const triaged = { round: 1, changed: false, draft: build.draft, operationIds: [] };
 		expect(await outputOf(fitTriage(after(triaged)))).toBe(fit);
@@ -376,7 +411,7 @@ describe("modelsRaising and sortEdits", () => {
 				{ ...finding("f2", ["A", "D"]), kind: "shared", done: "fixed" },
 				{ ...finding("f3", ["A", "B", "C"]), kind: "shared", done: "fixed" },
 			],
-			[rewrite("f1"), rewrite("f2"), rewrite("f3")],
+			[rewrite("f1", typo, typo?.text), rewrite("f2"), rewrite("f3", build.long[1], build.long[1]?.text)],
 			reviewers,
 		);
 		expect(sorted.kept.map((edit) => edit.finding)).toEqual(["f1", "f2"]);

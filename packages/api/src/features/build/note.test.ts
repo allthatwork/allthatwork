@@ -388,6 +388,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 						}),
 						finding("f2", { done: "one-reviewer", why: "No edit: raised on one model only, and not a rule break." }),
 						finding("f3", { letters: [], kind: "rule-break", done: "padding", why: "No fact names the made-up tool." }),
+						finding("f4", { done: "no-edit", why: "No edit: the reply named none for it." }),
 					],
 					edits: [
 						{ finding: "f1", bulletId: "b1", text: "New text.", factIds: ["f1"], change: "Named the result (A, B)." },
@@ -412,6 +413,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 					"| Made-up finding f1. | A, B | shared | fixed | Both read the result as vague. |",
 					"| Made-up finding f2. | A | one reviewer | one reviewer only | No edit: raised on one model only, and not a rule break. |",
 					"| Made-up finding f3. | none | rule break | rejected as padding | No fact names the made-up tool. |",
+					"| Made-up finding f4. | A | one reviewer | not edited | No edit: the reply named none for it. |",
 					"",
 					"**Edits not applied:**",
 					'- "A made-up rewrite." (finding f2): raised on one model only, and not a rule break.',
