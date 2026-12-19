@@ -28,8 +28,9 @@ const failure = (error: unknown) => (error instanceof Error && error.message ? e
  * nothing on the resume, and never throws: a check that can't run is recorded as such.
  */
 export function mechanicalChecks(setup: SetupOutput, fit: FitOutput) {
-	// The copy as the fit step wrote it: the draft on the base, which carries the base's ignores and hidden terms.
-	const data = applyDraft(setup.base, fit.draft);
+	// The copy as the fit step wrote it: the draft on the base, with the copy's own metadata (its ignores and hidden
+	// terms among it).
+	const data = { ...applyDraft(setup.base, fit.draft), metadata: fit.metadata ?? setup.base.metadata };
 	let ats: { score: number; counts: Record<string, number>; findings: unknown[]; ignored: number } | { error: string };
 	try {
 		const report = lintResumeForAts(data);

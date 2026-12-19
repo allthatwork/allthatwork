@@ -41,6 +41,8 @@ export type FitOutput = {
 	/** The AI requests behind the fitted draft, from the draft on. */
 	operationIds: string[];
 	writtenBy: WrittenBy[];
+	/** The copy's own metadata as written and measured: its template, design, page settings, ignores and hidden terms. */
+	metadata: ResumeData["metadata"];
 };
 
 export const LAYOUT_STILL_FAILS = "The layout still fails after three fixes:";
@@ -56,17 +58,33 @@ const EDITOR_PAGE_CHECK_FAILED = "The editor's page check failed without naming 
 
 const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
 
-/** Text as the title line check compares it: no spaces, line breaks or hyphens, in any case. */
-const compact = (text: string) =>
-	text
-		.normalize("NFKC")
-		.replace(/[\s\u00ad\u2010\u2011-]+/gu, "")
-		.toLowerCase();
+/** What may sit inside a title on the page: a line break, a space or a hyphen the renderer broke a line at. */
+const TITLE_GAP = "[\\s\\u00ad\\u2010\\u2011-]*";
 
-/** The title lines the page text doesn't hold. A blank one is never found. */
+/**
+ * A title as the page must show it: its letters in order, in any case, as whole words (never inside another word,
+ * "Cook" in "cooker"), with line breaks, spaces and hyphens allowed between them. Null for a blank title.
+ */
+function titlePattern(title: string) {
+	const letters = [
+		...title
+			.normalize("NFKC")
+			.toLowerCase()
+			.replace(/[\s\u00ad\u2010\u2011-]+/gu, ""),
+	];
+	if (!letters.length) return null;
+	const body = letters.map((letter) => RegExp.escape(letter)).join(TITLE_GAP);
+	return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "u");
+}
+
+/**
+ * The title lines the page text doesn't hold. A blank one is never found.
+ * shortcut: a hidden title that the headline, the summary or a bullet happens to repeat still counts as found; checking
+ * where the entry's header lands in the render's page map would catch it.
+ */
 export function missingTitleLines(lines: readonly TitleLine[], pageText: readonly string[]) {
-	const page = compact(pageText.join("\n"));
-	return lines.filter((line) => !compact(line.text) || !page.includes(compact(line.text)));
+	const page = pageText.join("\n").normalize("NFKC").toLowerCase();
+	return lines.filter((line) => !titlePattern(line.text)?.test(page));
 }
 
 /** An item's name for a message: its company or project name, else its id. */
@@ -128,17 +146,15 @@ export function failingChecks({ measure, missing, data }: Checked): string[] {
 }
 
 /**
- * Replaces the copy's resume data whole with the draft written on the base, recording the build's AI requests as its
- * sources beside the ones the copy already had.
+ * Replaces the copy's content (basics, summary and sections) whole with the draft written on the base, keeping the
+ * copy's own metadata, and records the build's AI requests as its sources beside the ones it already had. On a first
+ * build the metadata is the base's anyway; on a rebuild what the user changed about the copy's look stays. Returns the
+ * data written.
  */
-async function writeCopy(
-	run: StepContext["run"],
-	setup: SetupOutput,
-	data: ResumeData,
-	operationIds: readonly string[],
-) {
+async function writeCopy(run: StepContext["run"], setup: SetupOutput, draft: Draft, operationIds: readonly string[]) {
 	try {
 		const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId });
+		const data: ResumeData = { ...applyDraft(setup.base, draft), metadata: copy.data.metadata };
 		await resumeService.update({
 			id: setup.copyId,
 			userId: run.userId,
@@ -148,6 +164,7 @@ async function writeCopy(
 			proposalSafety: "v1",
 			sessionId: `build-${run.id}`,
 		});
+		return data;
 	} catch (error) {
 		if (error instanceof ORPCError && error.code === "NOT_FOUND") throw new StepFailed(COPY_GONE);
 		if (error instanceof ORPCError && error.code === "RESUME_LOCKED") throw new StepFailed(COPY_LOCKED);
@@ -156,8 +173,9 @@ async function writeCopy(
 }
 
 /**
- * Writes the draft to the copy, renders it as the export does, and measures it against the page target. Fails the
- * step at once, naming every failing check, when the page text leaves out a title line the claim gate requires shown.
+ * Writes the draft to the copy, renders the copy as it then is the way the export does, and measures it against the
+ * page target. Fails the step at once, naming every failing check, when the page text leaves out a title line the
+ * claim gate requires shown.
  */
 async function writeAndMeasure(
 	context: StepContext,
@@ -165,8 +183,7 @@ async function writeAndMeasure(
 	draft: Draft,
 	operationIds: readonly string[],
 ) {
-	const data = applyDraft(setup.base, draft);
-	await writeCopy(context.run, setup, data, operationIds);
+	const data = await writeCopy(context.run, setup, draft, operationIds);
 	const rendered = await measureRenderedResume({
 		data,
 		targetPages: setup.pageTarget,
@@ -209,6 +226,9 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 	let refusals: Refusal[] = [];
 	let checked = await writeAndMeasure(context, setup, draft, operationIds);
 	let pending = [...problems];
+	// The bullets this attempt took off the page, by the facts they cite: one comes back only word for word, so no
+	// bullet is reworded by removing it in one try and adding it in the next, and its facts aren't offered as new.
+	const removed = new Map<string, string[]>();
 
 	for (let tries = 0; ; tries++) {
 		const failing = failingChecks(checked);
@@ -223,6 +243,7 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 				editorProblems: [...problems],
 				operationIds,
 				writtenBy,
+				metadata: checked.data.metadata,
 			};
 			return { output, model: writtenBy.at(-1)?.model ?? null, usage };
 		}
@@ -231,7 +252,9 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 		// The facts the page doesn't state yet, the most related to the posting first when they don't all fit.
 		const onPage = citedFacts(draft);
 		const offPage = withinBudget(
-			setup.facts.filter((fact) => !onPage.has(fact.id)).map(({ id, text, category }) => ({ id, text, category })),
+			setup.facts
+				.filter((fact) => !onPage.has(fact.id) && !removed.has(fact.id))
+				.map(({ id, text, category }) => ({ id, text, category })),
 			limits.buildFactChars,
 			(fact) => fact.text,
 			// Ranked against the posting as the draft and the editor read it.
@@ -283,7 +306,7 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 			refusals = [unreadable(error, UNREADABLE_MOVES)];
 			continue;
 		}
-		const applied = applyMoves(draft, raw, `fit-${tries + 1}`);
+		const applied = applyMoves(draft, raw, `fit-${tries + 1}`, removed);
 		// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the gate
 		// refuse what the draft already passed with.
 		refusals = applied.refusals.length
@@ -298,6 +321,8 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 		// Nothing refused reaches the copy: the try is used up, and the draft and the copy stay as they were.
 		if (refusals.length) continue;
 		moves.push(...applied.moves);
+		for (const bullet of applied.removed)
+			for (const id of bullet.factIds) removed.set(id, [...(removed.get(id) ?? []), bullet.text]);
 		if (!applied.moves.length) continue;
 		draft = applied.draft;
 		checked = await writeAndMeasure(context, setup, draft, operationIds);

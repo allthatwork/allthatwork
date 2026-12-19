@@ -69,14 +69,22 @@ const NOT_A_MOVE =
 /**
  * Applies a fit try's moves in order: each removes or adds one whole bullet. Refused, and nothing applied, when a
  * move has any other shape, names a bullet, item or role the draft doesn't have, or adds a bullet citing a fact the
- * page already states (that would be a kept bullet written again). New bullets get ids no bullet has.
+ * page already states (that would be a kept bullet written again), or a fact of a bullet an earlier try removed, in
+ * other words than that bullet's. New bullets get ids no bullet has; the removed bullets come back with the moves.
  */
-export function applyMoves(draft: Draft, raw: readonly unknown[], stem: string) {
+export function applyMoves(
+	draft: Draft,
+	raw: readonly unknown[],
+	stem: string,
+	/** The texts of bullets earlier tries of the same step removed, by the facts they cite. */
+	removedBefore: ReadonlyMap<string, readonly string[]> = new Map(),
+) {
 	const next = structuredClone(draft);
 	const onPage = citedFacts(draft);
 	const used = new Set(allBullets(next).map((bullet) => bullet.id));
 	const refusals: Refusal[] = [];
 	const moves: FitMove[] = [];
+	const removed: DraftBullet[] = [];
 	const lists = () => bulletLists(next);
 	for (const entry of raw) {
 		const parsed = tolerant(fitMoveSchema).safeParse(entry);
@@ -91,9 +99,11 @@ export function applyMoves(draft: Draft, raw: readonly unknown[], stem: string) 
 				refusals.push({ rule: `A move removes a bullet the draft doesn't have: "${move.remove}".`, text: shown(move) });
 				continue;
 			}
-			list.bullets.splice(
-				list.bullets.findIndex((bullet) => bullet.id === move.remove),
-				1,
+			removed.push(
+				...list.bullets.splice(
+					list.bullets.findIndex((bullet) => bullet.id === move.remove),
+					1,
+				),
 			);
 			moves.push(move);
 			continue;
@@ -123,10 +133,18 @@ export function applyMoves(draft: Draft, raw: readonly unknown[], stem: string) 
 			});
 			continue;
 		}
+		const reworded = factIds.filter((id) => removedBefore.has(id) && !removedBefore.get(id)?.includes(text));
+		if (reworded.length) {
+			refusals.push({
+				rule: `An added bullet cites ${reworded.map((id) => `"${id}"`).join(", ")}, the fact of a bullet removed earlier in this fit: it comes back only word for word, never reworded.`,
+				text,
+			});
+			continue;
+		}
 		list.bullets.splice(at, 0, { id: freshId(stem, used), text, factIds });
 		moves.push(move);
 	}
-	return refusals.length ? { refusals, draft, moves: [] } : { refusals, draft: next, moves };
+	return refusals.length ? { refusals, draft, moves: [], removed: [] } : { refusals, draft: next, moves, removed };
 }
 
 const NOT_A_REWRITE =

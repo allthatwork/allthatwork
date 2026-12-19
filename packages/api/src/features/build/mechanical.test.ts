@@ -69,6 +69,15 @@ describe("the mechanical step", () => {
 		expect(base).toEqual(before);
 	});
 
+	it("reads the ignores and hidden terms saved on the copy, as the fit step wrote it", () => {
+		const { setup, draft, base } = fixture(3);
+		const metadata = structuredClone(base.metadata);
+		metadata.check = { ignored: [], hiddenTerms: ["kafka"] };
+		const result = mechanicalChecks(setup, { ...fitted(draft, [""]), metadata } as FitOutput);
+		expect(result.gaps).not.toContain("kafka");
+		expect(mechanicalChecks(setup, fitted(draft, [""])).gaps).toContain("kafka");
+	});
+
 	it("never stops the run: a check that throws is recorded, and the step finishes", async () => {
 		const { setup, draft } = fixture(3);
 		broken.ats = true;

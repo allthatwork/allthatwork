@@ -17,6 +17,8 @@ const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as
 const copy = vi.hoisted(() => ({
 	writes: [] as { data: unknown; aiOperationIds: string[] | undefined }[],
 	refuse: null as Error | null,
+	/** The copy as it stands before the step writes it; the step keeps its own `metadata`. */
+	current: null as unknown,
 }));
 
 vi.mock("../ai-providers/service", () => ({
@@ -56,7 +58,7 @@ vi.mock("../resume/service", () => ({
 	resumeService: {
 		getById: vi.fn(async () => {
 			if (copy.refuse) throw copy.refuse;
-			return { aiOperationIds: ["op-base"] };
+			return { aiOperationIds: ["op-base"], data: copy.writes.at(-1)?.data ?? copy.current };
 		}),
 		update: vi.fn(async (input: { data: unknown; aiOperationIds?: string[] }) => {
 			if (copy.refuse) throw copy.refuse;
@@ -117,6 +119,7 @@ const output = async (promise: Promise<unknown>) => {
 
 beforeEach(() => {
 	store.limits = {};
+	copy.current = fixtureBase();
 	writer.next = [];
 	writer.prompts = [];
 	copy.writes = [];
@@ -312,6 +315,145 @@ describe("fit_draft", () => {
 		expect(missingTitleLines(lines, ["FICTIONAL ROBOTICS\nHOLDING", "Senior Build-\nFarm Engineer"])).toEqual([]);
 		expect(missingTitleLines([...lines, { itemId: "j", roleId: null, text: " " }], ["nothing here"])).toHaveLength(3);
 	});
+
+	it.each([
+		["Go", "Tuned made-up maps at Google scale"],
+		["Cook", "rewrote the importer, the cooker and the packager"],
+		["Engineer", "Led a made-up engineering team"],
+		["Lead", "Replaced misleading made-up dashboards"],
+		["Art Co", "Audited made-up smart contracts"],
+		["Pipe", "rebuilt the fictional asset pipeline"],
+	])('never finds the title "%s" inside another word: "%s"', (title, page) => {
+		expect(missingTitleLines([{ itemId: "i", roleId: null, text: title }], [page])).toHaveLength(1);
+		expect(missingTitleLines([{ itemId: "i", roleId: null, text: title }], [`${page}, at ${title}.`])).toEqual([]);
+	});
+
+	it("fails at once when a stylesheet hides titles the page has only inside other words", async () => {
+		const base = fixtureBase();
+		base.metadata.stylesheet = {
+			mode: "semantic",
+			source: { languageVersion: 1, text: "@version 1; item-header { display: none; }" },
+		} as typeof base.metadata.stylesheet;
+		const [item] = base.sections.experience.items;
+		if (!item) throw new Error("The sample resume changed");
+		item.company = "Pipe";
+		item.position = "Cook";
+		copy.current = base;
+		const { setup, draftStep } = fixture(3, base);
+		writer.next = [answer({ moves: [] }), answer({ moves: [] }), answer({ moves: [] })];
+
+		// The page has "pipeline" and "cooker" (the fixture's long bullets), never "Pipe" or "Cook" as words.
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(
+			/title lines \(not in the page text: "Pipe", "Cook"\)$/,
+		);
+		expect(writer.prompts).toHaveLength(0);
+	}, 60_000);
+
+	it("refuses a bullet removed in one try and added back in other words in a later one, and stops offering its fact", async () => {
+		const { setup, draftStep, long, item } = fixture(7);
+		const removed = long[6];
+		const reworded = "Made-up result 6: reworked the fictional asset pipeline.";
+		writer.next = [
+			answer({ moves: [{ remove: removed?.id }] }),
+			answer({
+				moves: [
+					{ add: { itemId: item.id, roleId: null, after: long[2]?.id, text: reworded, factIds: removed?.factIds } },
+				],
+			}),
+			answer({ moves: [] }),
+		];
+
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+
+		const sent = (asked()[1]?.factsNotOnPage ?? []) as { id: string }[];
+		expect(sent.map((fact) => fact.id)).not.toContain(removed?.factIds[0]);
+		expect(asked()[2]?.refusal).toEqual([
+			expect.objectContaining({ rule: expect.stringContaining("removed earlier"), text: reworded }),
+		]);
+		expect(JSON.stringify(copy.writes)).not.toContain(reworded);
+	}, 60_000);
+
+	it("lets a bullet removed in one try come back word for word in a later one", async () => {
+		const { setup, draftStep, long, item } = fixture(5);
+		const back = long[2];
+		writer.next = [
+			answer({ moves: [{ remove: back?.id }] }),
+			answer({
+				moves: [
+					{ remove: long[4]?.id },
+					{ remove: long[3]?.id },
+					{ add: { itemId: item.id, roleId: null, after: long[1]?.id, text: back?.text, factIds: back?.factIds } },
+				],
+			}),
+		];
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		expect(fitted.tries).toBe(2);
+		expect(writtenBullets()).toContain(back?.text);
+	}, 60_000);
+
+	it.each(["", "   ", "\u200b"])(
+		"refuses an added bullet with no text (%j), and writes nothing",
+		async (text) => {
+			const { setup, draftStep, item, original } = fixture(3);
+			setup.resumeRules = { ...setup.resumeRules, lastPageFill: 1 };
+			writer.next = [
+				answer({
+					moves: [{ add: { itemId: item.id, roleId: null, after: original[0]?.id, text, factIds: ["f-spare"] } }],
+				}),
+				answer({ moves: [] }),
+				answer({ moves: [] }),
+			];
+
+			await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+			expect(asked()[1]?.refusal).toEqual(
+				expect.arrayContaining([expect.objectContaining({ rule: expect.stringContaining("A bullet can't be empty") })]),
+			);
+			expect(copy.writes).toHaveLength(1);
+		},
+		60_000,
+	);
+
+	it("keeps a rebuilt copy's own template and saved ignores, replacing its content with the draft on the base", async () => {
+		const { setup, draftStep, base, original, long } = fixture(3);
+		// The last build's copy: the user changed its template and ignored a finding; its bullets are an older draft's.
+		const previous = structuredClone(base);
+		previous.metadata.template = "onyx";
+		previous.metadata.check = { ignored: ["SECTION_MISSING_FROM_LAYOUT:/sections/volunteer"], hiddenTerms: ["kafka"] };
+		const [item] = previous.sections.experience.items;
+		if (!item) throw new Error("The sample resume changed");
+		item.description = "<ul><li><p>A bullet of an older made-up draft.</p></li></ul>";
+		copy.current = previous;
+		// Another template lays the page out otherwise: whatever the length, the first write is what this test reads.
+		writer.next = [answer({ moves: [] }), answer({ moves: [] }), answer({ moves: [] })];
+
+		await fitDraft(context({ setup, draft: draftStep })).catch(() => undefined);
+
+		const written = copy.writes[0]?.data as ResumeData;
+		expect(written.metadata).toEqual(previous.metadata);
+		expect({ ...written, metadata: base.metadata }).toEqual(applyDraft(base, draftStep.draft));
+		expect(writtenBullets()).toEqual([...original, ...long].map((bullet) => bullet.text));
+		// The copy is measured as it then is: in its own template, so its page text is the one the writer is told of.
+		const { measureRenderedResume } = await import("../resume/measure");
+		const asOwn = await measureRenderedResume({ data: written, targetPages: 2 });
+		const asBase = await measureRenderedResume({ data: applyDraft(base, draftStep.draft), targetPages: 2 });
+		expect(asOwn.sha256).not.toBe(asBase.sha256);
+		const failing = asked()[0]?.failingChecks as string[] | undefined;
+		if (failing) expect(failing.join(" ")).toContain(`${asOwn.measure.checks.length.pageCount} pages`);
+	}, 60_000);
+
+	it("records the copy's metadata it measured, its saved ignores included", async () => {
+		const { setup, draftStep, base } = fixture(3);
+		const previous = structuredClone(base);
+		previous.metadata.check = { ignored: ["SECTION_MISSING_FROM_LAYOUT:/sections/volunteer"], hiddenTerms: ["kafka"] };
+		copy.current = previous;
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		expect(fitted.metadata).toEqual(previous.metadata);
+		expect((copy.writes[0]?.data as ResumeData | undefined)?.metadata.check).toEqual(previous.metadata.check);
+	}, 60_000);
 
 	it("stops with a clear reason when the copy is gone or locked", async () => {
 		const { setup, draftStep } = fixture(3);

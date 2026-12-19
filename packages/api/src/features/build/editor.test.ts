@@ -85,6 +85,7 @@ beforeAll(async () => {
 		editorProblems: [],
 		operationIds: ["op-draft"],
 		writtenBy: [],
+		metadata: build.base.metadata,
 	};
 }, 60_000);
 
@@ -195,6 +196,10 @@ describe("the editor step", () => {
 		[
 			"a rewrite that drops a fact",
 			JSON.stringify({ visual: "pass", rewrites: [{ bulletId: "b-1", text: "Made up.", factIds: [] }] }),
+		],
+		[
+			"a rewrite with no text",
+			JSON.stringify({ visual: "pass", rewrites: [{ bulletId: "b-1", text: " ", factIds: ["f-1"] }] }),
 		],
 		[
 			"a rewrite with an em dash",

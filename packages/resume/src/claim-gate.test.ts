@@ -152,6 +152,20 @@ describe("claimGate", () => {
 			});
 		});
 
+		it.each(["", "   ", "\u200b\u00a0"])(
+			"refuses a bullet with no text (%j), in an item, a role and a project",
+			(text) => {
+				const draft = changed((d) => {
+					firstBullet(d).text = text;
+					const roleBullet = role(d, 0).bullets[0];
+					if (roleBullet) roleBullet.text = text;
+					const projectBullet = d.projects[0]?.bullets[0];
+					if (projectBullet) projectBullet.text = text;
+				});
+				expect(rulesOf(draft).filter((rule) => rule === "A bullet can't be empty.")).toHaveLength(3);
+			},
+		);
+
 		it("refuses a fact id the run didn't read, in a role bullet", () => {
 			const draft = changed((d) => role(d, 0).bullets[0]?.factIds.push("f-elsewhere"));
 			expect(rulesOf(draft)).toContain('A bullet cites the fact "f-elsewhere", which isn\'t one of the facts given.');

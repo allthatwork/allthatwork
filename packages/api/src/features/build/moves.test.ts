@@ -106,6 +106,25 @@ describe("applyMoves", () => {
 		expect(result.moves).toEqual([]);
 	});
 
+	it("lets a bullet an earlier try removed come back only word for word", () => {
+		const removedBefore = new Map([["f9", ["Wrote the made-up runbook."]]]);
+		const add = (text: string) => ({ add: { itemId: "e1", roleId: null, after: "b1", text, factIds: ["f9"] } });
+		const reworded = applyMoves(draft(), [add("Wrote the whole made-up runbook.")], "fit-2", removedBefore);
+		expect(reworded.refusals).toEqual([
+			expect.objectContaining({ rule: expect.stringContaining('"f9", the fact of a bullet removed earlier') }),
+		]);
+		expect(reworded.draft).toEqual(draft());
+		const back = applyMoves(draft(), [add("Wrote the made-up runbook.")], "fit-2", removedBefore);
+		expect(back.refusals).toEqual([]);
+		expect(back.draft.experience[0]?.bullets.map((bullet) => bullet.text)).toContain("Wrote the made-up runbook.");
+	});
+
+	it("returns the bullets it removed, for a later try to know", () => {
+		expect(applyMoves(draft(), [{ remove: "b3" }], "fit-1").removed).toEqual([
+			{ id: "b3", text: "Cut the imaginary build time in half.", factIds: ["f3", "f4"] },
+		]);
+	});
+
 	it("refuses rewriting a bullet by removing it and adding it back in other words", () => {
 		const result = applyMoves(
 			draft(),

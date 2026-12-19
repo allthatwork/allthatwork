@@ -164,7 +164,7 @@ function writtenTexts(draft: Draft, newProjects: readonly DraftProject[]) {
 }
 
 /**
- * Every rule the draft breaks: uncited or unknown facts, rejected claims, the fixed headline, word caps, the earliest
+ * Every rule the draft breaks: empty bullets, uncited or unknown facts, rejected claims, the fixed headline, word caps, the earliest
  * role, identity fields, em dashes, placeholders and anything but plain text, numbers (in any script) and links the
  * facts don't state, skills no fact or base skill names, and items the draft may not add. It checks what code can
  * check; whether a cited fact supports its sentence is a reading for a model.
@@ -196,6 +196,8 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	// Every bullet cites a fact the run sent.
 	const cited = (bullet: DraftBullet) => bullet.factIds.filter((id) => factText.has(id));
 	const checkBullet = (bullet: DraftBullet, periods: readonly string[]) => {
+		// An empty bullet would print an empty list item: no text once hidden characters are set aside.
+		if (!visible(bullet.text)) refuse("A bullet can't be empty.", bullet.text);
 		if (!bullet.factIds.length) refuse("A bullet must cite the facts it states.", bullet.text);
 		for (const id of bullet.factIds)
 			if (!factText.has(id))

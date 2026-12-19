@@ -4,7 +4,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MockLanguageModelV4 } from "ai/test";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
-import { fixture } from "../../test-build";
+import { fixture, fixtureBase } from "../../test-build";
 
 // The build's steps after the draft, run in the procedure's order with each step given the outputs it reads, as the
 // runner gives them: a made-up writer and editor, the real renderer, and the copy's writes recorded.
@@ -44,7 +44,7 @@ vi.mock("../ai/service", () => ({
 }));
 vi.mock("../resume/service", () => ({
 	resumeService: {
-		getById: vi.fn(async () => ({ aiOperationIds: [] })),
+		getById: vi.fn(async () => ({ aiOperationIds: [], data: copy.writes.at(-1) ?? fixtureBase() })),
 		update: vi.fn(async (input: { data: unknown }) => {
 			copy.writes.push(input.data);
 		}),
