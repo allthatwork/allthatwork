@@ -14,3 +14,6 @@ export const DRAFT_GATE_RERUNS = 1;
 
 /** How much of an unreadable reply's error goes back to the writer with the refusal: enough to say what to fix. */
 export const UNREADABLE_REPLY_ERROR_CHARS = 1000;
+
+/** Reasons a failed draft's message lists before "and N more", so the whole message fits the run's error. */
+export const GATE_REASONS_SHOWN = 10;

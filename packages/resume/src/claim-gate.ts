@@ -1,4 +1,4 @@
-import type { Draft, DraftBullet, DraftItem } from "@reactive-resume/schema/build";
+import type { Draft, DraftBullet, DraftDates, DraftProject } from "@reactive-resume/schema/build";
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { readLegacyDates } from "@reactive-resume/schema/resume/dates";
@@ -23,9 +23,10 @@ export type ClaimGateInput = {
 /**
  * A number as the gate reads one: a word that starts with digits, with thousands separators, a decimal part and an
  * attached `%`, `+` or unit (`40%`, `1,200`, `3.5x`, `200ms`, `5TB`); its leading digits are what's checked. A word
- * that starts with a letter (`S3`, `EC2`, `K8s`, `OAuth2`) is a name and isn't one.
+ * that starts with a letter (`S3`, `EC2`, `K8s`, `OAuth2`) is a name and isn't one. A number is found wherever it
+ * stands, right after punctuation too (`,19`); only digits that go on from a letter or a digit and a dot aren't.
  */
-const NUMBER = /(?<![\p{L}\p{N}_.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?[%+]?\p{L}*/gu;
+const NUMBER = /(?<![\p{L}\p{N}_]|\p{N}\.)(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?[%+]?\p{L}*/gu;
 
 /** The numbers in a text, compared by their digits once thousands separators and the suffix or unit are dropped. */
 const numbersIn = (text: string) => text.match(NUMBER) ?? [];
@@ -44,26 +45,36 @@ const claimPattern = (claim: ResumeRules["rejectedClaims"][number]) =>
 		? new RegExp(claim.match, "iu")
 		: new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(claim.match)}(?![\\p{L}\\p{N}_])`, "iu");
 
+type Dated = { period: string; dates?: ResumeData["sections"]["experience"]["items"][number]["dates"] };
+
+/** An entry's structured dates: its own, else read from its period. */
+const datesOf = (entry: Dated, locale: string) =>
+	entry.dates ?? readLegacyDates(entry.period, { locale, single: false });
+
 /** The last month an entry ran, as YYYY-MM; null while it's ongoing or when its dates can't be read. */
-function endOf(
-	entry: { period: string; dates?: ResumeData["sections"]["experience"]["items"][number]["dates"] },
-	locale: string,
-) {
-	const dates = entry.dates ?? readLegacyDates(entry.period, { locale, single: false });
+function endOf(entry: Dated, locale: string) {
+	const dates = datesOf(entry, locale);
 	if (dates.present) return null;
 	const end = dates.end ?? dates.start;
 	return end && end.length === 4 ? `${end}-12` : end;
 }
 
-/** Every text the writer wrote, with where it sits. */
-function writtenTexts(draft: Draft, newProjects: readonly DraftItem[]) {
-	const items = [...draft.experience, ...draft.projects];
+/** Every bullet in the draft: the items', the experience roles'. */
+const allBullets = (draft: Draft) => [
+	...draft.experience.flatMap((item) => [...item.bullets, ...item.roles.flatMap((role) => role.bullets)]),
+	...draft.projects.flatMap((item) => item.bullets),
+];
+
+/** The sections `buildMarkdown` prints: on a page, and in a full-width page's main column only. */
+const printedSections = (data: ResumeData) =>
+	new Set(data.metadata.layout.pages.flatMap((page) => [...page.main, ...(page.fullWidth ? [] : page.sidebar)]));
+
+/** Every text the writer can put on the page. Identity fields aren't among them: `applyDraft` never writes those. */
+function writtenTexts(draft: Draft, newProjects: readonly DraftProject[]) {
 	return [
 		draft.headline,
 		draft.summary,
-		...items.flatMap((item) =>
-			[...item.bullets, ...item.roles.flatMap((role) => role.bullets)].map((bullet) => bullet.text),
-		),
+		...allBullets(draft).map((bullet) => bullet.text),
 		...newProjects.map((item) => item.name ?? ""),
 		...draft.skills.flatMap((skill) => [skill.name, ...skill.keywords]),
 	].filter(Boolean);
@@ -126,7 +137,8 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 				refuse("The draft can't add a role; it shows the base resume's roles only.", role.position ?? role.id);
 				continue;
 			}
-			for (const bullet of role.bullets) checkBullet(bullet, [known.period, baseRole.period]);
+			// A role's numbers come from its own period, never its parent item's.
+			for (const bullet of role.bullets) checkBullet(bullet, [baseRole.period]);
 		}
 	}
 	for (const item of draft.projects) {
@@ -140,9 +152,7 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	}
 
 	// Numbers in the headline and summary: in a fact the draft cites, the contact details or the user's own rules.
-	const allCited = [...draft.experience, ...draft.projects].flatMap((item) =>
-		[...item.bullets, ...item.roles.flatMap((role) => role.bullets)].flatMap(cited),
-	);
+	const allCited = allBullets(draft).flatMap(cited);
 	const known = numberSet([
 		...new Set(allCited.map((id) => factText.get(id) ?? "")),
 		...Object.values(base.basics).map((value) => (typeof value === "string" ? value : JSON.stringify(value))),
@@ -180,28 +190,36 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	if (fixed && squash(draft.headline) !== squash(fixed.headline))
 		refuse(`The headline for this posting is "${fixed.headline}", word for word.`, draft.headline);
 
-	// The earliest role: earlier ones stay off the page, later ones stay on it with their title line.
-	const before = (entry: Parameters<typeof endOf>[0]) => {
+	// The earliest role, judged on the resume once the draft is in: earlier entries stay off the page, later ones stay on
+	// it with their title line. An entry is hidden when its section, its item or (for a role) the role itself is.
+	const applied = applyDraft(base, draft);
+	const printed = printedSections(applied);
+	const sectionShown = !applied.sections.experience.hidden && printed.has("experience");
+	const after = new Map(applied.sections.experience.items.map((item) => [item.id, item]));
+	const before = (entry: Dated) => {
 		const end = rules.earliestRole && endOf(entry, locale);
 		return !!end && !!rules.earliestRole && end < rules.earliestRole;
 	};
-	const shown = new Map(draft.experience.map((item) => [item.id, item]));
+	const earlier = `Roles that ended before ${rules.earliestRole} stay off the resume.`;
 	for (const item of base.sections.experience.items) {
-		const drafted = shown.get(item.id);
-		if (before(item)) {
-			if (drafted) refuse(`Roles that ended before ${rules.earliestRole} stay off the resume.`, item.company);
-			continue;
-		}
-		if (!drafted) {
+		const result = after.get(item.id);
+		const itemShown = sectionShown && !!result && !result.hidden;
+		const required = !before(item) || item.roles.some((role) => !before(role));
+		if (required && !itemShown) {
 			refuse("Every role from the earliest role on stays on the resume.", item.company);
 			continue;
 		}
-		const roles = new Set(drafted.roles.map((role) => role.id));
+		if (!itemShown) continue;
+		if (!required) {
+			refuse(earlier, item.company);
+			continue;
+		}
+		// A role prints only with a title: a blank one has lost its title line.
+		const titled = new Set(result?.roles.filter((role) => role.position.trim()).map((role) => role.id));
 		for (const role of item.roles) {
-			if (before(role) && roles.has(role.id))
-				refuse(`Roles that ended before ${rules.earliestRole} stay off the resume.`, role.position);
-			else if (!before(role) && !roles.has(role.id))
-				refuse("Every role from the earliest role on keeps its title line.", role.position);
+			if (before(role) && titled.has(role.id)) refuse(earlier, role.position);
+			else if (!before(role) && !titled.has(role.id))
+				refuse("Every role from the earliest role on keeps its title line.", role.position.trim() || item.company);
 		}
 	}
 
@@ -209,6 +227,21 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	const same = (field: string, draftValue: string | undefined, baseValue: string, where: string) => {
 		if (draftValue !== undefined && squash(draftValue) !== squash(baseValue))
 			refuse(`The ${field} of "${where}" is "${baseValue}" in the base resume and can't change.`, draftValue);
+	};
+	// The writer's copy of the dates: every field it sends must be the base's.
+	const sameDates = (draftDates: DraftDates | undefined, entry: Dated, where: string) => {
+		if (!draftDates) return;
+		const dates = datesOf(entry, locale);
+		const plain = (key: keyof DraftDates, value: unknown) =>
+			key === "present" || key === "expected"
+				? Boolean(value)
+				: key === "raw"
+					? String(value ?? "").trim()
+					: (value ?? null);
+		const changed = (Object.keys(draftDates) as (keyof DraftDates)[]).some(
+			(key) => plain(key, draftDates[key]) !== plain(key, dates[key]),
+		);
+		if (changed) refuse(`The dates of "${where}" are the base resume's and can't change.`, JSON.stringify(draftDates));
 	};
 	for (const item of draft.experience) {
 		const known = baseExperience.get(item.id);
@@ -218,11 +251,13 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 		same("location", item.location, known.location, known.company);
 		same("period", item.period, known.period, known.company);
 		same("link", item.url, known.website.url, known.company);
+		sameDates(item.dates, known, known.company);
 		for (const role of item.roles) {
 			const baseRole = known.roles.find((entry) => entry.id === role.id);
 			if (!baseRole) continue;
 			same("position", role.position, baseRole.position, known.company);
 			same("period", role.period, baseRole.period, known.company);
+			sameDates(role.dates, baseRole, known.company);
 		}
 	}
 	for (const item of draft.projects) {
@@ -231,11 +266,12 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 		same("name", item.name, known.name, known.name);
 		same("period", item.period, known.period, known.name);
 		same("link", item.url, known.website.url, known.name);
+		sameDates(item.dates, known, known.name);
 	}
 
-	// Word caps, counted on what the resume prints for the section once the draft is in.
+	// Word caps, counted on what the resume prints for the section once the draft is in: nothing for a section the
+	// layout leaves out.
 	if (rules.wordCaps.length) {
-		const applied = applyDraft(base, draft);
 		const sections = [
 			{ id: "summary", title: applied.summary.title },
 			...Object.entries(applied.sections).map(([id, section]) => ({ id, title: section.title })),
@@ -246,7 +282,7 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 			const section = sections.find(
 				(entry) => entry.id.toLowerCase() === name || entry.title.trim().toLowerCase() === name,
 			);
-			if (!section) continue;
+			if (!section || !printed.has(section.id)) continue;
 			const words = sectionMarkdown(applied, section.id)
 				.split(/\s+/)
 				.filter((word) => /[\p{L}\p{N}]/u.test(word)).length;

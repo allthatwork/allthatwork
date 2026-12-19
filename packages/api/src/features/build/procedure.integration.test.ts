@@ -195,6 +195,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		posting: { text: string; source: unknown; savedAt: string | null; readAt: string };
 		baseId: string | null;
 		copyId: string;
+		base: { basics: { headline: string } };
 		pageTarget: number;
 		facts: { id: string; text: string; category: string; group: string | null }[];
 		lineup: { writer: { id: string }; fallbacks: { id: string }[]; reviewers: unknown[]; quorum: number };
@@ -513,6 +514,24 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect((await drive(id)).status).toBe("completed");
 		expect(await copiesFor("app")).toEqual([made]);
 		expect(await setupOf(id)).toMatchObject({ baseId: null, copyId: made?.id });
+		// With the base gone, the copy's data stands in for it.
+		const [copy] = await getDb()
+			.select({ data: tables.resume.data })
+			.from(tables.resume)
+			.where(eq(tables.resume.id, made?.id ?? ""));
+		expect((await setupOf(id)).base).toEqual(copy?.data);
+	});
+
+	it("saves the base resume's data as setup read it, for the draft and the later steps to read", async () => {
+		const data = { ...defaultResumeData, basics: { ...defaultResumeData.basics, headline: "As setup read it" } };
+		await resume("base", 10, { data });
+		const { id } = await start();
+		expect((await drive(id)).status).toBe("completed");
+		await getDb()
+			.update(tables.resume)
+			.set({ data: { ...data, basics: { ...data.basics, headline: "Edited after setup" } } })
+			.where(eq(tables.resume.id, "base"));
+		expect((await setupOf(id)).base.basics.headline).toBe("As setup read it");
 	});
 
 	it("keeps one copy through a failed run and its retry", async () => {

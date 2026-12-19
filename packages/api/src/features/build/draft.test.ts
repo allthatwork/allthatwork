@@ -11,8 +11,7 @@ import { StepFailed } from "../runs/procedure";
 
 /** What the made-up writer does on each call, in order, and the prompts it was sent. */
 const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as unknown[] }));
-/** The resumes the step can read, by id: the base and the build's copy. */
-const store = vi.hoisted(() => ({ rows: [] as { id: string; data: unknown }[], limits: {} as Record<string, number> }));
+const store = vi.hoisted(() => ({ limits: {} as Record<string, number> }));
 
 vi.mock("../ai-providers/service", () => ({
 	aiProvidersService: {
@@ -46,14 +45,13 @@ vi.mock("../ai/service", () => ({
 			}),
 	),
 }));
+// The step reads the base from setup's output, never from the database: any query fails the test.
 vi.mock("@reactive-resume/db/client", () => ({
-	db: {
-		select: () => ({ from: () => ({ where: async () => store.rows }) }),
-	},
+	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The draft step read the database.")) }),
 }));
 
-const { draft, GATE_REFUSED_TWICE } = await import("./draft");
-const { COPY_GONE } = await import("./procedure");
+const { draft, gateFailure, GATE_REFUSED_TWICE } = await import("./draft");
+const { RUN_ERROR_CHARS } = await import("../runs/limits");
 
 const [cascade] = sampleResumeData.sections.experience.items;
 if (!cascade) throw new Error("The sample resume changed");
@@ -104,6 +102,7 @@ const setupOutput = (values: Partial<SetupOutput> = {}): SetupOutput => ({
 	company: "Fictional Arcade",
 	role: "Gameplay Engineer",
 	baseId: "base",
+	base: structuredClone(sampleResumeData),
 	copyId: "copy",
 	pageTarget: 2,
 	facts,
@@ -194,10 +193,6 @@ const asked = () =>
 beforeEach(() => {
 	writer.next = [];
 	writer.prompts = [];
-	store.rows = [
-		{ id: "base", data: structuredClone(sampleResumeData) },
-		{ id: "copy", data: structuredClone(sampleResumeData) },
-	];
 	store.limits = {};
 });
 
@@ -359,30 +354,76 @@ describe("the draft step", () => {
 		]);
 	});
 
-	it("drafts from the base resume, not from a copy an earlier build already wrote, and from the copy once the base is gone", async () => {
-		const copy = structuredClone(sampleResumeData);
-		copy.basics.headline = "An earlier package's headline";
-		store.rows = [
+	it("drafts from the base as setup read it, with its structured dates and its other sections", async () => {
+		const base = structuredClone(sampleResumeData);
+		base.basics.headline = "The base's headline as setup read it";
+		const [item] = base.sections.experience.items;
+		if (item) item.dates = { start: "2022-03", end: null, present: true };
+		writer.next = [answer(reply())];
+		await draft(context(setupOutput({ base })));
+		const [message] = asked();
+		expect(message?.resume).toMatchObject({
+			headline: "The base's headline as setup read it",
+			sectionOrder: [
+				"summary",
+				"education",
+				"experience",
+				"profiles",
+				"skills",
+				expect.any(String),
+				"awards",
+				"certifications",
+				"languages",
+				"interests",
+				"references",
+				"projects",
+				"publications",
+				"volunteer",
+			],
+			experience: { items: [{ id: cascade.id, dates: { start: "2022-03", end: null, present: true } }] },
+		});
+		const others = (message?.resume ?? { otherSections: [] }) as { otherSections: { id: string; text: string }[] };
+		expect(others.otherSections.map((section) => section.id)).toContain("education");
+		expect(others.otherSections.find((section) => section.id === "education")?.text).toContain(
+			"University of Washington",
+		);
+		expect(others.otherSections.map((section) => section.id)).not.toContain("experience");
+	});
+
+	it("counts a reply that gives a project roles as unreadable, so no bullet sits where the gate doesn't read", async () => {
+		const [project] = sampleResumeData.sections.projects.items;
+		const roles = [{ id: "r", bullets: [{ id: "b", text: "An unchecked claim.", factIds: [] }] }];
+		writer.next = [answer(reply({ projects: [{ id: project?.id, bullets: [bullet()], roles }] })), answer(reply())];
+		const result = await draft(context());
+		expect(result).toMatchObject({ output: { gateReruns: 1 } });
+		expect(asked()[1]?.refusal).toEqual([
 			{
-				id: "base",
-				data: { ...sampleResumeData, basics: { ...sampleResumeData.basics, headline: "The base's headline" } },
+				rule: "The reply must be one JSON object with targeting and draft, in the shape asked for.",
+				text: expect.stringContaining("A project item has no roles."),
 			},
-			{ id: "copy", data: copy },
-		];
-		writer.next = [answer(reply()), answer(reply())];
-		await draft(context());
-		store.rows = [{ id: "copy", data: copy }];
-		await draft(context());
-		expect(asked().map((message) => (message.resume as { headline: string }).headline)).toEqual([
-			"The base's headline",
-			"An earlier package's headline",
 		]);
 	});
 
-	it("stops with the copy's reason when the build's copy is gone", async () => {
-		store.rows = [{ id: "base", data: sampleResumeData }];
-		await expect(draft(context())).rejects.toThrow(COPY_GONE);
-		expect(writer.prompts).toHaveLength(0);
+	it("fails with the first ten reasons, each cut to fit, and a count of the rest, all within the run's error limit", async () => {
+		const long = "A made-up claim about the combat system that goes on and on. ".repeat(14).trim();
+		const many = Array.from({ length: 20 }, (_, index) => ({ id: `b${index}`, text: long, factIds: ["x1", "x2"] }));
+		const refused = reply({ experience: [{ id: cascade.id, bullets: many }] });
+		writer.next = [answer(refused), answer(refused)];
+		const failure = (await draft(context()).catch((error: unknown) => error)) as Error;
+		expect(failure).toBeInstanceOf(StepFailed);
+		expect(failure.message.startsWith(GATE_REFUSED_TWICE)).toBe(true);
+		expect(failure.message.length).toBeLessThanOrEqual(RUN_ERROR_CHARS);
+		expect(failure.message.endsWith("; and 30 more.")).toBe(true);
+		expect(failure.message.split('A bullet cites the fact "x').length - 1).toBe(10);
+	});
+
+	it("lists every reason whole when they fit", () => {
+		expect(
+			gateFailure([
+				{ rule: "No em dashes.", text: "A dash." },
+				{ rule: "The summary can't be empty.", text: "" },
+			]),
+		).toBe(`${GATE_REFUSED_TWICE} No em dashes. ("A dash."); The summary can't be empty.`);
 	});
 
 	it("keeps every entry's company, title and dates when its draft is applied on the base", async () => {

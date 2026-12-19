@@ -76,33 +76,63 @@ export type DraftBullet = z.infer<typeof draftBulletSchema>;
 const bullets = z.array(draftBulletSchema).max(30).default([]);
 
 /**
- * A shown item: an item of the base resume by its id, or a new project item. The identity fields are the writer's
- * copy of the base's, which it may leave out; `applyDraft` never writes them, and the claim gate refuses one that
- * differs from the base. `name` is a new project's name (and the company or project name of a base item).
+ * The writer's copy of an entry's structured dates. Kept as sent, never read as a date, so the claim gate can compare
+ * it with the base's and refuse a change; `applyDraft` never writes it.
  */
-export const draftItemSchema = z.object({
+const draftDatesSchema = z.object({
+	start: z.string().max(20).nullable().optional(),
+	end: z.string().max(20).nullable().optional(),
+	present: z.boolean().optional(),
+	expected: z.boolean().optional(),
+	raw: z.string().max(200).optional(),
+});
+export type DraftDates = z.infer<typeof draftDatesSchema>;
+
+/**
+ * The identity fields are the writer's copy of the base's, which it may leave out; `applyDraft` never writes them,
+ * and the claim gate refuses one that differs from the base. `name` is the company, or a project's name.
+ */
+const identity = {
 	id: text(100),
 	name: text(300).optional(),
-	position: text(300).optional(),
-	location: text(300).optional(),
 	period: text(100).optional(),
+	dates: draftDatesSchema.optional(),
 	url: text(500).optional(),
 	bullets,
-	/** Each shown role of an experience item, by the base role's id. */
-	roles: z
-		.array(z.object({ id: text(100), position: text(300).optional(), period: text(100).optional(), bullets }))
-		.max(20)
-		.default([]),
+};
+
+/** A shown role of an experience item, by the base role's id. */
+export const draftRoleSchema = z.object({
+	id: text(100),
+	position: text(300).optional(),
+	period: text(100).optional(),
+	dates: draftDatesSchema.optional(),
+	bullets,
 });
-export type DraftItem = z.infer<typeof draftItemSchema>;
+
+/** A shown experience item, by the base's id. */
+export const draftExperienceSchema = z.object({
+	...identity,
+	position: text(300).optional(),
+	location: text(300).optional(),
+	roles: z.array(draftRoleSchema).max(20).default([]),
+});
+export type DraftExperience = z.infer<typeof draftExperienceSchema>;
+
+/** A shown project item: the base's by its id, or a new one. A project has no roles, so a reply that gives one some is refused. */
+export const draftProjectSchema = z.object({
+	...identity,
+	roles: z.undefined({ error: "A project item has no roles." }).optional(),
+});
+export type DraftProject = z.infer<typeof draftProjectSchema>;
 
 export const draftSchema = z.object({
 	headline: text(300),
 	summary: text(3000),
 	/** The experience items shown, by the base's ids: an item left out is hidden. */
-	experience: z.array(draftItemSchema).max(40),
+	experience: z.array(draftExperienceSchema).max(40),
 	/** The project items shown: base items by id, new ones from facts. An item left out is hidden. */
-	projects: z.array(draftItemSchema).max(40).default([]),
+	projects: z.array(draftProjectSchema).max(40).default([]),
 	/** The skills section's items, in order. */
 	skills: z
 		.array(z.object({ name: text(200), keywords: z.array(text(100)).max(30).default([]) }))

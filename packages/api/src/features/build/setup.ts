@@ -188,7 +188,7 @@ export async function setup({ run, signal }: StepContext) {
 	if (!posting) return needsInput(PASTE_POSTING);
 	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId);
 
-	const [[pages], groups] = await Promise.all([
+	const [[pages], groups, resumes] = await Promise.all([
 		db
 			.select({ copy: tables.resume.resumePages, account: tables.user.resumePages })
 			.from(tables.resume)
@@ -203,8 +203,16 @@ export async function setup({ run, signal }: StepContext) {
 					context.facts.map((fact) => fact.id),
 				),
 			),
+		db
+			.select({ id: tables.resume.id, data: tables.resume.data })
+			.from(tables.resume)
+			.where(and(eq(tables.resume.userId, run.userId), inArray(tables.resume.id, [baseId ?? copyId, copyId]))),
 	]);
 	if (!pages) throw new Error("The resume copy is gone.");
+	// The base as it is now, which the draft and every later step read instead of reading it again; the copy's data once
+	// the base is gone. The copy is made from the base's data as it is, so both carry the same item ids.
+	const base = (resumes.find((resume) => resume.id === baseId) ?? resumes.find((resume) => resume.id === copyId))?.data;
+	if (!base) throw new Error("The resume copy is gone.");
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 
 	return {
@@ -222,6 +230,7 @@ export async function setup({ run, signal }: StepContext) {
 			role: application.role,
 			baseId,
 			copyId,
+			base,
 			pageTarget: pages.copy ?? pages.account,
 			facts: context.facts.map(({ id, text, category }) => ({ id, text, category, group: groupOf.get(id) ?? null })),
 			stories: context.stories,

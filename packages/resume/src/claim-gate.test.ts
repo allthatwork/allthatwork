@@ -115,6 +115,12 @@ const gate = (draft: Draft, overrides: Partial<Parameters<typeof claimGate>[1]> 
 	claimGate(draft, { base, facts, rules: rules(), title: "Platform Engineer", lane: null, ...overrides });
 const rulesOf = (draft: Draft, overrides: Partial<Parameters<typeof claimGate>[1]> = {}) =>
 	gate(draft, overrides).map((refusal) => refusal.rule);
+/** The base with one change. */
+const baseWith = (change: (data: ResumeData) => void) => {
+	const data = structuredClone(base);
+	change(data);
+	return data;
+};
 /** The valid draft with one change. */
 const changed = (change: (draft: Draft) => void) => {
 	const draft = valid();
@@ -232,6 +238,20 @@ describe("claimGate", () => {
 	});
 
 	describe("word caps", () => {
+		it("counts nothing for a section the layout doesn't print", () => {
+			const cap = rules({ wordCaps: [{ section: "skills", words: 1 }] });
+			const fullWidth = baseWith((data) => {
+				const [page] = data.metadata.layout.pages;
+				if (page) page.fullWidth = true;
+			});
+			expect(rulesOf(valid(), { base: fullWidth, rules: cap })).toEqual([]);
+			const offLayout = baseWith((data) => {
+				for (const page of data.metadata.layout.pages) page.sidebar = page.sidebar.filter((id) => id !== "skills");
+			});
+			expect(rulesOf(valid(), { base: offLayout, rules: cap })).toEqual([]);
+			expect(rulesOf(valid(), { rules: cap })).toEqual(["skills has 4 words; its limit is 1."]);
+		});
+
 		it("counts the words the resume prints for a section, by its id or its title", () => {
 			// Skills prints "- **Kubernetes**: Helm, Argo CD": four words.
 			expect(rulesOf(valid(), { rules: rules({ wordCaps: [{ section: "skills", words: 4 }] }) })).toEqual([]);
@@ -256,6 +276,39 @@ describe("claimGate", () => {
 	});
 
 	describe("earliest role", () => {
+		it("refuses later items when the experience section is hidden or left off the layout", () => {
+			const refusals = ["Northwind Robotics", "Example Freight"].map((text) => ({
+				rule: "Every role from the earliest role on stays on the resume.",
+				text,
+			}));
+			const hidden = baseWith((data) => (data.sections.experience.hidden = true));
+			expect(gate(valid(), { base: hidden })).toEqual(refusals);
+			const offLayout = baseWith((data) => {
+				for (const page of data.metadata.layout.pages) page.main = page.main.filter((id) => id !== "experience");
+			});
+			expect(gate(valid(), { base: offLayout })).toEqual(refusals);
+		});
+
+		it("refuses a later role whose item ended earlier and is left out", () => {
+			const older = baseWith((data) => {
+				const dialup = data.sections.experience.items[2];
+				if (dialup) dialup.roles = [{ id: "r-late", position: "Night Lead", period: "2016 - 2017", description: "" }];
+			});
+			expect(gate(valid(), { base: older })).toEqual([
+				{ rule: "Every role from the earliest role on stays on the resume.", text: "Old Dial-Up Co" },
+			]);
+		});
+
+		it("takes a later role with a blank title for one that lost its title line", () => {
+			const blank = baseWith((data) => {
+				const role = data.sections.experience.items[1]?.roles[1];
+				if (role) role.position = " ";
+			});
+			expect(gate(valid(), { base: blank })).toEqual([
+				{ rule: "Every role from the earliest role on keeps its title line.", text: "Example Freight" },
+			]);
+		});
+
 		it("refuses an item that ended before it and is shown", () => {
 			const draft = changed((d) => d.experience.push({ id: "e-dialup", bullets: [], roles: [] }));
 			expect(rulesOf(draft)).toEqual(["Roles that ended before 2015-01 stay off the resume."]);
@@ -287,6 +340,40 @@ describe("claimGate", () => {
 	});
 
 	describe("identity", () => {
+		it("refuses changed structured dates on an item, a role and a project, and passes the base's", () => {
+			const draft = draftSchema.parse({
+				...valid(),
+				experience: [
+					{ ...valid().experience[0], dates: { start: "2019-03", end: null, present: true } },
+					{
+						...valid().experience[1],
+						roles: [
+							{ ...role(valid(), 0), dates: { start: "2018-01", end: "2022-02" } },
+							{ ...role(valid(), 1), dates: { start: "2015-06", end: "2017-12", present: false } },
+						],
+					},
+				],
+				projects: [{ ...valid().projects[0], dates: { start: "2021" } }, valid().projects[1]],
+			});
+			expect(gate(draft)).toEqual([
+				{
+					rule: "The dates of \"Northwind Robotics\" are the base resume's and can't change.",
+					text: '{"start":"2019-03","end":null,"present":true}',
+				},
+				{
+					rule: "The dates of \"Example Freight\" are the base resume's and can't change.",
+					text: '{"start":"2018-01","end":"2022-02"}',
+				},
+				{ rule: "The dates of \"Harbor Scheduler\" are the base resume's and can't change.", text: '{"start":"2021"}' },
+			]);
+			const same = draftSchema.parse({
+				...valid(),
+				experience: [{ ...valid().experience[0], dates: { start: "2021-03", present: true } }, valid().experience[1]],
+				projects: [{ ...valid().projects[0], dates: { start: "2023", end: null } }, valid().projects[1]],
+			});
+			expect(gate(same)).toEqual([]);
+		});
+
 		it("refuses a changed company, position, location, period or link on an item", () => {
 			const draft = changed((d) => {
 				const item = d.experience[0];
@@ -384,6 +471,28 @@ describe("claimGate", () => {
 
 		it("refuses a number stated only by a fact another bullet cites", () => {
 			expect(bulletNumber("Routed 1,200 shipments a day.")).toHaveLength(1);
+		});
+
+		it("takes a role bullet's numbers from that role's own period, not its item's", () => {
+			const roleBullet = (text: string) =>
+				rulesOf(
+					changed((d) => {
+						const [first] = role(d, 0).bullets;
+						if (first) first.text = text;
+					}),
+				);
+			expect(roleBullet("Promoted in 2018 to run routing.")).toEqual([]);
+			expect(roleBullet("Joined in 2015 to run routing.")).toEqual([
+				"A number its facts don't state: 2015. Use numbers only as the cited facts state them.",
+			]);
+		});
+
+		it("finds a number right after punctuation", () => {
+			expect(bulletNumber("Moved 40 services,19 of them in a week.")).toEqual([
+				"A number its facts don't state: 19. Use numbers only as the cited facts state them.",
+			]);
+			expect(bulletNumber("Moved services (45) to Kubernetes.")).toHaveLength(1);
+			expect(bulletNumber("Ran v1.2.3 of the deploy tool for 40 services.")).toEqual([]);
 		});
 
 		it("takes a number from the bullet's own base item period", () => {

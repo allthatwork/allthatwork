@@ -1,21 +1,20 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { setup } from "./setup";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { RunUsage } from "@reactive-resume/schema/runs";
-import { and, eq, inArray } from "drizzle-orm";
 import { buildDraftSystemPrompt } from "@reactive-resume/ai/prompts";
-import { db } from "@reactive-resume/db/client";
-import * as tables from "@reactive-resume/db/schema";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
-import { htmlToMarkdown } from "@reactive-resume/resume/markdown";
+import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
 import { buildDraftReplySchema } from "@reactive-resume/schema/build";
 import { promptStory } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
+import { cutText } from "../ai/tolerant";
 import { careerService } from "../career/service";
+import { RUN_ERROR_CHARS } from "../runs/limits";
 import { StepFailed } from "../runs/procedure";
-import { DRAFT_GATE_RERUNS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
+import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { callJson, callWriter } from "./model";
-import { COPY_GONE } from "./procedure";
 
 /** Setup's output, as saved. */
 export type SetupOutput = Extract<Awaited<ReturnType<typeof setup>>, { output: { copyId: string } }>["output"];
@@ -43,23 +42,16 @@ function withinBudget<T>(items: readonly T[], budget: number, text: (item: T) =>
 
 const bullets = (html: string) => htmlToMarkdown(html);
 
-/**
- * The resume the draft is written on: the base the build's copy was made from, so a rebuild that reuses the last
- * build's copy still drafts from the base and never from the earlier package; the copy itself once the base is gone.
- * The copy is made from the base's data as it is, so both carry the same item ids.
- */
-async function readBase(userId: string, { baseId, copyId }: Pick<SetupOutput, "baseId" | "copyId">) {
-	const rows = await db
-		.select({ id: tables.resume.id, data: tables.resume.data })
-		.from(tables.resume)
-		.where(and(inArray(tables.resume.id, [baseId ?? copyId, copyId]), eq(tables.resume.userId, userId)));
-	const copy = rows.find((row) => row.id === copyId);
-	if (!copy) throw new StepFailed(COPY_GONE);
-	return (rows.find((row) => row.id === baseId) ?? copy).data;
-}
+/** The sections the draft writes: every other printed section goes to the writer as it prints. */
+const DRAFTED = new Set(["summary", "experience", "projects", "skills"]);
 
-const resumeView = (data: Awaited<ReturnType<typeof readBase>>) => ({
+/**
+ * The base resume as the writer reads it: what the draft writes, with the ids and identity fields (structured dates
+ * included) it keeps, and the other sections as the resume prints them, in their order on the page.
+ */
+const resumeView = (data: ResumeData) => ({
 	headline: data.basics.headline,
+	sectionOrder: data.metadata.layout.pages.flatMap((page) => [...page.main, ...(page.fullWidth ? [] : page.sidebar)]),
 	summary: { title: data.summary.title, text: htmlToMarkdown(data.summary.content) },
 	experience: {
 		title: data.sections.experience.title,
@@ -70,12 +62,14 @@ const resumeView = (data: Awaited<ReturnType<typeof readBase>>) => ({
 			position: item.position,
 			location: item.location,
 			period: item.period,
+			dates: item.dates ?? null,
 			url: item.website.url,
 			bullets: bullets(item.description),
 			roles: item.roles.map((role) => ({
 				id: role.id,
 				position: role.position,
 				period: role.period,
+				dates: role.dates ?? null,
 				bullets: bullets(role.description),
 			})),
 		})),
@@ -87,6 +81,7 @@ const resumeView = (data: Awaited<ReturnType<typeof readBase>>) => ({
 			hidden: item.hidden,
 			name: item.name,
 			period: item.period,
+			dates: item.dates ?? null,
 			url: item.website.url,
 			bullets: bullets(item.description),
 		})),
@@ -99,6 +94,18 @@ const resumeView = (data: Awaited<ReturnType<typeof readBase>>) => ({
 			hidden: item.hidden,
 		})),
 	},
+	otherSections: data.metadata.layout.pages
+		.flatMap((page) => [...page.main, ...(page.fullWidth ? [] : page.sidebar)])
+		.filter((id) => !DRAFTED.has(id))
+		.map((id) => ({
+			id,
+			title:
+				data.sections[id as keyof ResumeData["sections"]]?.title ??
+				data.customSections.find((section) => section.id === id)?.title ??
+				"",
+			text: sectionMarkdown(data, id),
+		}))
+		.filter((section) => section.text),
 });
 
 const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
@@ -108,8 +115,23 @@ const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
 			.map((key) => [key, (a[key] ?? 0) + (b[key] ?? 0)]),
 	);
 
-const reasons = (refusals: readonly Refusal[]) =>
-	refusals.map((refusal) => (refusal.text ? `${refusal.rule} ("${refusal.text}")` : refusal.rule)).join("; ");
+const reason = (refusal: Refusal) => (refusal.text ? `${refusal.rule} ("${refusal.text}")` : refusal.rule);
+const SEPARATOR = "; ";
+
+/**
+ * The run's failure: the first `GATE_REASONS_SHOWN` reasons, each cut to fit, then how many more, so the whole message
+ * fits what the runner keeps of an error (`RUN_ERROR_CHARS`) and its end is never cut off.
+ */
+export function gateFailure(refusals: readonly Refusal[]) {
+	const shown = refusals.slice(0, GATE_REASONS_SHOWN);
+	const more = refusals.length - shown.length;
+	const tail = more ? `${SEPARATOR}and ${more} more.` : "";
+	const room = Math.floor(
+		(RUN_ERROR_CHARS - GATE_REFUSED_TWICE.length - tail.length) / Math.max(shown.length, 1) - SEPARATOR.length,
+	);
+	const fit = (text: string) => (text.length <= room ? text : `${cutText(text, room - 1)}\u2026`);
+	return `${GATE_REFUSED_TWICE} ${shown.map((refusal) => fit(reason(refusal))).join(SEPARATOR)}${tail}`;
+}
 
 /** What the writer read wrong when its reply can't be read: counted as a refusal, so it uses up a try. */
 const unreadable = (error: unknown): Refusal => ({
@@ -119,7 +141,8 @@ const unreadable = (error: unknown): Refusal => ({
 
 async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput) {
 	const limits = await careerService.aiLimits(run.userId);
-	const base = await readBase(run.userId, setupOutput);
+	// The base as setup read it: never read again, so an edit to it during the build can't split the draft and the copy.
+	const { base } = setupOutput;
 	const posting = setupOutput.posting.text.slice(0, limits.buildPostingChars);
 	const facts = withinBudget(
 		setupOutput.facts.map(({ id, text, category, group }) => ({ id, text, category, ...(group ? { group } : {}) })),
@@ -196,7 +219,7 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 					usage,
 				};
 		}
-		if (reruns >= DRAFT_GATE_RERUNS) throw new StepFailed(`${GATE_REFUSED_TWICE} ${reasons(refusals)}`);
+		if (reruns >= DRAFT_GATE_RERUNS) throw new StepFailed(gateFailure(refusals));
 	}
 }
 
