@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { Button } from "@reactive-resume/ui/components/button";
@@ -139,8 +140,12 @@ function AssistantToggle() {
 			<Icon name="sparkle" className="text-accent-text" />
 			{labelled && ASSISTANT_NAME}
 			{labelled && proposed > 0 && (
+				// The count alone below 1440px, where the bar has no room for the words beside Download.
 				<span data-assistant-pending className="rounded-xs bg-accent-soft px-1.5 t-caption text-accent-text">
-					<Plural value={proposed} one="# proposed" other="# proposed" />
+					<span className="min-[1440px]:hidden">{i18n.number(proposed)}</span>
+					<span className="max-[1439px]:hidden">
+						<Plural value={proposed} one="# proposed" other="# proposed" />
+					</span>
 				</span>
 			)}
 		</Button>

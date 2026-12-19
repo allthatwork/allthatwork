@@ -51,9 +51,13 @@ export function useAssistantInUrl(
 
 	useEffect(() => {
 		reading.current = null;
-		if (!assistant && !ask) return;
 		const state = useEditorStore.getState();
 		const current = threads.data ? liveConversationOfDocument(threads.data, document)?.id : undefined;
+		// A navigation that dropped it while the panel is open (a hand-off to this same resume): it says the panel again.
+		if (!assistant && !ask) {
+			if (state.assistantOpen) setSearch({ assistant: assistantSearchOf(state, current) });
+			return;
+		}
 		// The address says what's already open (this hook wrote it): nothing to do.
 		if (!ask && assistant === assistantSearchOf(state, current)) return;
 		const key = `${assistant ?? ""}\n${ask ?? ""}`;

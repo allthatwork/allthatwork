@@ -12,7 +12,7 @@ import { EditorBar } from "./editor-bar";
 import { loadDesignPanel, ModePanel } from "./mode-panels";
 import { useEditorHotkeys } from "./use-editor-hotkeys";
 import { ResumeAssistant } from "@/features/assistant/dock";
-import { takeAssistantHandoff } from "@/features/assistant/handoff";
+import { onAssistantHandoff, takeAssistantHandoff } from "@/features/assistant/handoff";
 import { openAssistantFrom } from "@/features/assistant/open";
 import { useAssistantInUrl } from "@/features/assistant/use-assistant-url";
 import { useMarkDocumentOpened } from "@/features/documents/new-documents";
@@ -114,8 +114,12 @@ function useOpenAssistantFromUrl() {
 	const navigate = routeApi.useNavigate();
 
 	useEffect(() => {
-		const handed = takeAssistantHandoff(session.user.id, resumeId);
-		if (handed) openAssistantFrom({ draft: handed });
+		const take = () => {
+			const handed = takeAssistantHandoff(session.user.id, resumeId);
+			if (handed) openAssistantFrom({ draft: handed });
+		};
+		take();
+		return onAssistantHandoff(take);
 	}, [session.user.id, resumeId]);
 
 	const setSearch = useCallback(

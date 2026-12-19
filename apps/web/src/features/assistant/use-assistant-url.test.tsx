@@ -175,4 +175,14 @@ describe("?assistant= in the editor", () => {
 		act(() => useEditorStore.getState().setAssistantOpen(false));
 		await waitFor(() => expect(address.assistant).toBeUndefined());
 	});
+
+	it("says the panel again when a navigation dropped it while open, as a hand-off to this same resume does", async () => {
+		mount({});
+		act(() => useEditorStore.getState().setAssistantOpen(true));
+		await waitFor(() => expect(address.assistant).toBe("live"));
+		const { rerender } = mount({});
+		rerender();
+		await waitFor(() => expect(address.assistant).toBe("live"));
+		expect(panel()).toEqual({ open: true, tab: "document" });
+	});
 });
