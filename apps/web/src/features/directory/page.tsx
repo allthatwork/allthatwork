@@ -412,13 +412,30 @@ const isNotFound = (error: unknown) => error instanceof ORPCError && error.code 
 const retryUnlessGone = (failures: number, error: unknown) => !isNotFound(error) && failures < 3;
 const COMPANY_CONTACTS_SHOWN = 5;
 
+// Only application dates can stand for a whole day. A noon note or interview is still an instant.
+function historyDate(at: Date, timeZone: string, source: "application" | "instant") {
+	const wholeDay = source === "application" && isWholeDay(at);
+	const day = source === "application" ? recordedDay(at, timeZone) : dayKey(at, timeZone);
+	return { at, day, wholeDay };
+}
+
+type HistoryRow = ReturnType<typeof historyDate> & { id: string };
+
+function newestFirst(a: HistoryRow, b: HistoryRow) {
+	if (a.day !== b.day) return a.day > b.day ? -1 : 1;
+	// Show timed events first without assigning a clock time to a picked day.
+	if (a.wholeDay !== b.wholeDay) return a.wholeDay ? 1 : -1;
+	const elapsed = a.wholeDay ? 0 : b.at.getTime() - a.at.getTime();
+	return elapsed || a.id.localeCompare(b.id);
+}
+
 function CompanyPage({ id, onDeleted }: DetailProps) {
 	const { i18n } = useLingui();
 	const { recordedDate, timeZone } = useCareerTime();
 	const [now] = useState(() => new Date());
 	const year = dayKey(now, timeZone).slice(0, 4);
-	const applicationDate = (at: Date) =>
-		recordedDay(at, timeZone).startsWith(year) ? recordedDate(at) : recordedDate(at, { dateStyle: "medium" });
+	const applicationDate = ({ at, day }: HistoryRow) =>
+		day.startsWith(year) ? recordedDate(at) : recordedDate(at, { dateStyle: "medium" });
 	const query = useQuery({ ...orpc.directory.company.queryOptions({ input: { id } }), retry: retryUnlessGone });
 	const [editing, setEditing] = useState(false);
 	const [adding, setAdding] = useState(false);
@@ -428,7 +445,10 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 	// Once a fetch says the record is gone, its cached details no longer show.
 	if (!query.data || isNotFound(query.error))
 		return <LoadState pending={query.isPending} error={query.isError} retry={() => void query.refetch()} />;
-	const { company, applications } = query.data;
+	const { company } = query.data;
+	const applications = query.data.applications
+		.map((row) => ({ ...row, ...historyDate(row.at, timeZone, "application") }))
+		.sort(newestFirst);
 	const contacts = sortContacts(query.data.contacts, i18n.locale);
 	const shown = allContacts ? contacts : contacts.slice(0, COMPANY_CONTACTS_SHOWN);
 	const hidden = contacts.length - shown.length;
@@ -507,9 +527,7 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 							title={row.role}
 							value={<Stage status={row.status} />}
 							trailing={
-								<span className="w-16 text-end text-[13px]/[18px] text-ink-3 tabular-nums">
-									{applicationDate(row.at)}
-								</span>
+								<span className="w-16 text-end text-[13px]/[18px] text-ink-3 tabular-nums">{applicationDate(row)}</span>
 							}
 						/>
 					))}
@@ -581,21 +599,19 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 	const timeline = [
 		...notes.map((row) => ({
 			id: row.id,
-			at: row.at,
+			...historyDate(row.at, timeZone, "instant"),
 			content: <p className="whitespace-pre-wrap">{row.text}</p>,
 			note: true,
-			day: null,
 		})),
 		...applications.map((row) => ({
 			id: `application:${row.id}`,
-			at: row.at,
+			...historyDate(row.at, timeZone, "application"),
 			content: <ApplicationLink application={row} />,
 			note: false,
-			day: isWholeDay(row.at) ? recordedDay(row.at, timeZone) : null,
 		})),
 		...interviews.map((row) => ({
 			id: `interview:${row.entryId}`,
-			at: row.at,
+			...historyDate(row.at, timeZone, "instant"),
 			content: (
 				<div className="grid gap-2">
 					<p>
@@ -606,9 +622,8 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 				</div>
 			),
 			note: false,
-			day: null,
 		})),
-	].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+	].sort(newestFirst);
 	return (
 		<section className="grid max-w-(--content-max) content-start">
 			<div className="flex flex-wrap items-start justify-between gap-3">
@@ -692,8 +707,11 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 					<ul className="border-t border-line">
 						{timeline.map((row) => (
 							<li key={row.id} className="grid gap-2 border-b border-line py-3 text-sm last:border-b-0">
-								<time className="text-[13px]/[18px] text-ink-3" dateTime={row.day ?? new Date(row.at).toISOString()}>
-									{row.day
+								<time
+									className="text-[13px]/[18px] text-ink-3"
+									dateTime={row.wholeDay ? row.day : row.at.toISOString()}
+								>
+									{row.wholeDay
 										? recordedDate(row.at, { dateStyle: "medium" })
 										: format(row.at, { dateStyle: "medium", timeStyle: "short" })}
 								</time>

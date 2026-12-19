@@ -412,6 +412,69 @@ afterEach(() => {
 describe("application dates in Directory", () => {
 	const at = new Date("2026-12-20T12:00:00Z");
 	const application = { id: "job", role: "Architect", status: "applied", company: "Northstar", at };
+	const timeline = () => [...detailPane().querySelectorAll("time")].map((time) => time.closest("li")?.textContent);
+
+	it("orders company applications by the date shown, even if the older one was edited last", async () => {
+		api.timeZone = "Pacific/Auckland";
+		api.companyDetail.set("northstar", {
+			...companyDetail(NORTHSTAR, []),
+			applications: [
+				application,
+				{ ...application, id: "other", role: "Analyst", at: new Date("2026-12-20T11:30:00Z") },
+			],
+		});
+		mount({ tab: "companies", company: "northstar" });
+		await shownHeading("Northstar");
+		const roles = within(detailPane()).getAllByRole("link", { name: /Architect|Analyst/ });
+		expect(roles.map((link) => link.textContent)).toEqual([
+			expect.stringContaining("Analyst"),
+			expect.stringContaining("Architect"),
+		]);
+	});
+
+	it("puts a 00:30 Auckland note on Dec 21 ahead of a whole-day Dec 20 application", async () => {
+		api.timeZone = "Pacific/Auckland";
+		api.contactDetail.set(MAYA.id, {
+			...contactDetail(MAYA),
+			applications: [application],
+			notes: [{ id: "note", at: new Date("2026-12-20T11:30:00Z"), text: "Called back" }],
+			interviews: [{ ...application, role: "Engineer", entryId: "round" }],
+		});
+		mount({ tab: "contacts", contact: MAYA.id });
+		await shownHeading("Maya Chen");
+		expect(timeline()).toEqual([
+			expect.stringMatching(/Dec 21, 2026.*1:00.*Engineer/),
+			expect.stringMatching(/Dec 21, 2026.*12:30.*Called back/),
+			expect.stringMatching(/Dec 20, 2026.*Architect/),
+		]);
+	});
+
+	it("orders Pacific times within a day, breaks ties by ID and puts untimed rows last that day", async () => {
+		api.timeZone = "America/Los_Angeles";
+		api.contactDetail.set(MAYA.id, {
+			...contactDetail(MAYA),
+			applications: [
+				application,
+				{ ...application, id: "other", role: "Analyst", at: new Date("2026-12-21T07:30:00Z") },
+			],
+			notes: [
+				{ id: "b", at, text: "Second" },
+				{ id: "a", at, text: "First" },
+				{ id: "earlier", at: new Date("2026-12-20T07:59:00Z"), text: "Yesterday" },
+			],
+			interviews: [{ ...application, role: "Engineer", entryId: "round", at: new Date("2026-12-20T08:30:00Z") }],
+		});
+		mount({ tab: "contacts", contact: MAYA.id });
+		await shownHeading("Maya Chen");
+		expect(timeline()).toEqual([
+			expect.stringMatching(/Dec 20, 2026.*11:30.*Analyst/),
+			expect.stringMatching(/Dec 20, 2026.*4:00.*First/),
+			expect.stringMatching(/Dec 20, 2026.*4:00.*Second/),
+			expect.stringMatching(/Dec 20, 2026.*12:30.*Engineer/),
+			expect.stringMatching(/Dec 20, 2026.*Architect/),
+			expect.stringMatching(/Dec 19, 2026.*Yesterday/),
+		]);
+	});
 
 	it("keeps a picked day in company details but reads a real move in the account zone", async () => {
 		api.timeZone = "Pacific/Auckland";
