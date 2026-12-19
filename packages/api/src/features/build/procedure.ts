@@ -43,5 +43,25 @@ export const resumePackage = defineProcedure({
 			reads: ["setup", "draft", "fit_editor"],
 			run: async (context) => (await import("./reviews")).reviewFirst(context),
 		},
+		{
+			key: "triage_1",
+			reads: ["setup", "draft", "fit_editor", "review_1"],
+			run: async (context) => (await import("./triage")).triage(context),
+		},
+		{
+			key: "fit_triage",
+			reads: ["setup", "draft", "fit_editor", "triage_1"],
+			run: async (context) => (await import("./triage")).fitTriage(context),
+		},
+		{
+			key: "mechanical_triage",
+			reads: ["setup", "mechanical_editor", "triage_1", "fit_triage"],
+			run: async (context) => (await import("./triage")).mechanicalTriage(context),
+		},
+		{
+			key: "review_2",
+			reads: ["setup", "draft", "review_1", "triage_1", "fit_triage"],
+			run: async (context) => (await import("./triage")).reviewSecond(context),
+		},
 	],
 });

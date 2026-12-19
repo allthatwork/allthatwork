@@ -30,6 +30,9 @@ export const FIT_MOVES_MAX = 8;
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
 
+/** Different models that must raise a finding for triage's edit to count as shared: two or more (Dorel's rule). */
+export const SHARED_FINDING_MODELS = 2;
+
 /** Times a reviewer whose answer lacks the FIT and INTERVIEW lines is asked again, as Dorel's `reviews.py` does. */
 export const REVIEW_FORMAT_RETRIES = 1;
 

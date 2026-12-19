@@ -74,7 +74,8 @@ const answer = (value: unknown) => () => ({
  */
 async function runAfterDraft(outputs: Map<string, unknown>) {
 	const ran: string[] = [];
-	for (const step of resumePackage.steps.filter((entry) => !outputs.has(entry.key) && entry.key !== "review_1")) {
+	const review = resumePackage.steps.findIndex((entry) => entry.key === "review_1");
+	for (const step of resumePackage.steps.slice(0, review).filter((entry) => !outputs.has(entry.key))) {
 		const result: StepResult = await step.run({
 			run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
 			inputs: inputsFrom(step, outputs),
@@ -107,7 +108,7 @@ beforeEach(() => {
 });
 
 describe("the steps after the draft", () => {
-	it("are fit_draft, mechanical_draft, editor, fit_editor, mechanical_editor and review_1, each reading what it uses", () => {
+	it("are the fits, the checks, the editor, round 1, triage and round 2, each reading what it uses", () => {
 		expect(resumePackage.steps.map((step) => [step.key, step.reads ?? []])).toEqual([
 			["setup", []],
 			["draft", ["setup"]],
@@ -117,6 +118,10 @@ describe("the steps after the draft", () => {
 			["fit_editor", ["setup", "draft", "fit_draft", "editor"]],
 			["mechanical_editor", ["setup", "fit_editor"]],
 			["review_1", ["setup", "draft", "fit_editor"]],
+			["triage_1", ["setup", "draft", "fit_editor", "review_1"]],
+			["fit_triage", ["setup", "draft", "fit_editor", "triage_1"]],
+			["mechanical_triage", ["setup", "mechanical_editor", "triage_1", "fit_triage"]],
+			["review_2", ["setup", "draft", "review_1", "triage_1", "fit_triage"]],
 		]);
 	});
 

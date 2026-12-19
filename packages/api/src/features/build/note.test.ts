@@ -351,4 +351,122 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).toContain("| A | m | 50% | no |\n");
 		expect(note).not.toContain("not independent");
 	});
+
+	describe("after round 1", () => {
+		const round = (n: number, reviewOnly: boolean) => ({
+			round: n,
+			reviewOnly,
+			independent: true,
+			reviewers: [
+				{ letter: "A", model: "made-up-a", answeredModel: "made-up-a", status: "ran", fit: 64, verdict: "maybe" },
+				{ letter: "B", model: "made-up-b", answeredModel: "made-up-b", status: "ran", fit: 70, verdict: "yes" },
+			],
+		});
+		const finding = (id: string, values: Record<string, unknown>) => ({
+			id,
+			finding: `Made-up finding ${id}.`,
+			letters: ["A"],
+			kind: "one-reviewer",
+			done: "one-reviewer",
+			why: "Only A said so.",
+			...values,
+		});
+
+		it("lists triage's findings with what was done and why, the edits not applied, the changes and round 2", () => {
+			const note = composeTargetingNote({
+				...outputs,
+				review_1: round(1, false),
+				triage_1: {
+					round: 1,
+					changed: true,
+					findings: [
+						finding("f1", {
+							letters: ["A", "B"],
+							kind: "shared",
+							done: "fixed",
+							why: "Both read the result as vague.",
+						}),
+						finding("f2", { done: "one-reviewer", why: "No edit: raised on one model only, and not a rule break." }),
+						finding("f3", { letters: [], kind: "rule-break", done: "padding", why: "No fact names the made-up tool." }),
+					],
+					edits: [
+						{ finding: "f1", bulletId: "b1", text: "New text.", factIds: ["f1"], change: "Named the result (A, B)." },
+					],
+					dropped: [
+						{
+							finding: "f2",
+							bulletId: "b2",
+							text: "A made-up rewrite.",
+							factIds: ["f2"],
+							change: "Reworded.",
+							reason: "raised on one model only, and not a rule break",
+						},
+					],
+				},
+				review_2: round(2, true),
+			} as unknown as NoteOutputs);
+			expect(note).toContain(
+				[
+					"| Finding | Raised by | Kind | Done | Why |",
+					"| --- | --- | --- | --- | --- |",
+					"| Made-up finding f1. | A, B | shared | fixed | Both read the result as vague. |",
+					"| Made-up finding f2. | A | one reviewer | one reviewer only | No edit: raised on one model only, and not a rule break. |",
+					"| Made-up finding f3. | none | rule break | rejected as padding | No fact names the made-up tool. |",
+					"",
+					"**Edits not applied:**",
+					'- "A made-up rewrite." (finding f2): raised on one model only, and not a rule break.',
+					"",
+					"**Changed after review:**",
+					"- Named the result (A, B).",
+					"",
+					"## Reviews (round 2)",
+					"",
+					"Review only: nothing triages this round.",
+				].join("\n"),
+			);
+			expect(note).toMatch(
+				/\| B \| made-up-b \| 70% \| yes \|\n\n\*\*Why the reviews stopped:\*\* round 2 reviewed the changed resume\.\n$/,
+			);
+		});
+
+		it("says round 1's triage changed nothing, and stops there", () => {
+			const note = composeTargetingNote({
+				...outputs,
+				review_1: round(1, false),
+				triage_1: { round: 1, changed: false, findings: [finding("f1", {})], edits: [], dropped: [] },
+				review_2: { skipped: "round 1's triage changed nothing" },
+			} as unknown as NoteOutputs);
+			expect(note).toContain(
+				"**Changed after review:** nothing.\n\n**Why the reviews stopped:** round 1's triage changed nothing.\n",
+			);
+			expect(note).not.toContain("## Reviews (round 2)");
+		});
+
+		it("says a stretch had one review round and nothing changed", () => {
+			const skipped = { skipped: "stretch: one review round" };
+			const note = composeTargetingNote({
+				...outputs,
+				review_1: round(1, true),
+				triage_1: skipped,
+				fit_triage: skipped,
+				mechanical_triage: skipped,
+				review_2: skipped,
+			} as unknown as NoteOutputs);
+			expect(note).toContain("Review only: nothing triages this round.");
+			expect(note).toContain(
+				"**Changed after review:** nothing.\n\n**Why the reviews stopped:** stretch: one review round.\n",
+			);
+			expect(note).not.toContain("| Finding |");
+		});
+
+		it("leaves the reason out until the last review step ran", () => {
+			const note = composeTargetingNote({
+				...outputs,
+				review_1: round(1, false),
+				triage_1: { round: 1, changed: true, findings: [], edits: [], dropped: [] },
+			} as unknown as NoteOutputs);
+			expect(note).toContain("Triage found nothing to sort.");
+			expect(note).not.toContain("Why the reviews stopped");
+		});
+	});
 });

@@ -3,6 +3,8 @@ import type { EditorOutput } from "./editor";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { ReviewOutput } from "./reviews";
+import type { Skipped, TriageOutput } from "./triage";
+import type { TriageDone } from "@reactive-resume/schema/build";
 import { sameOutput } from "../runs/procedure";
 
 /**
@@ -18,7 +20,15 @@ export type NoteOutputs = {
 	fit_editor?: FitOutput | null;
 	mechanical_editor?: MechanicalOutput | null;
 	review_1?: ReviewOutput | null;
+	triage_1?: TriageOutput | Skipped | null;
+	fit_triage?: FitOutput | Skipped | null;
+	mechanical_triage?: MechanicalOutput | Skipped | null;
+	review_2?: ReviewOutput | Skipped | null;
 };
+
+/** A step's output when it did something: null when it hasn't run or was skipped. */
+const ran = <T extends object>(output: T | Skipped | null | undefined): T | null =>
+	output && !("skipped" in output) ? output : null;
 
 /** A table cell: one line, with its pipes escaped. */
 const cell = (text: string) => text.replace(/\s*\n\s*/g, " ").replaceAll("|", "\\|") || " ";
@@ -58,9 +68,9 @@ const moved = (fit: FitOutput) => {
 /** The editor's page check: how it read the pages, what it saw, and the length of the pages as they are now. */
 function pageCheckSection(
 	editor: EditorOutput,
-	fits: { draft: FitOutput | null | undefined; editor: FitOutput | null | undefined },
+	fits: { draft: FitOutput | null | undefined; editor: FitOutput | null | undefined; triage: FitOutput | null },
 ) {
-	const latest = fits.editor ?? fits.draft;
+	const latest = fits.triage ?? fits.editor ?? fits.draft;
 	const length = latest?.measure.checks.length;
 	return [
 		"## Page check",
@@ -73,6 +83,7 @@ function pageCheckSection(
 			fits.draft ? `**Fit of the draft:** ${moved(fits.draft)}.` : "",
 			// The editor changed nothing and passed the pages: fit_editor's output is fit_draft's, and nothing moved again.
 			fits.editor && !sameOutput(fits.editor, fits.draft) ? `**Fit after the editor:** ${moved(fits.editor)}.` : "",
+			fits.triage && !sameOutput(fits.triage, fits.editor) ? `**Fit after triage:** ${moved(fits.triage)}.` : "",
 		]
 			.filter(Boolean)
 			.join("\n"),
@@ -131,6 +142,7 @@ function reviewsSection(review: ReviewOutput) {
 	const ran = review.reviewers.filter((reviewer) => reviewer.status === "ran");
 	return [
 		`## Reviews (round ${review.round})`,
+		review.reviewOnly ? "Review only: nothing triages this round." : "",
 		table(
 			["Reviewer", "Model", "Fit", "Interview"],
 			review.reviewers.map((reviewer) =>
@@ -148,11 +160,50 @@ function reviewsSection(review: ReviewOutput) {
 	];
 }
 
+const DONE: Record<TriageDone, string> = {
+	fixed: "fixed",
+	"verified-wrong": "verified as wrong",
+	"one-reviewer": "one reviewer only",
+	gap: "gap",
+	padding: "rejected as padding",
+	"scanning-risk": "scanning risk",
+};
+const KIND = { shared: "shared", "one-reviewer": "one reviewer", "rule-break": "rule break" } as const;
+
+/** Triage's findings with what was done and why, the edits it asked for that weren't applied, and what changed. */
+function triageBlocks(triage: TriageOutput | Skipped) {
+	if ("skipped" in triage) return ["**Changed after review:** nothing."];
+	return [
+		triage.findings.length
+			? table(
+					["Finding", "Raised by", "Kind", "Done", "Why"],
+					triage.findings.map((finding) => [
+						finding.finding,
+						list(finding.letters),
+						KIND[finding.kind],
+						DONE[finding.done],
+						finding.why,
+					]),
+				)
+			: "Triage found nothing to sort.",
+		triage.dropped.length
+			? [
+					"**Edits not applied:**",
+					...triage.dropped.map((edit) => `- "${edit.text}" (finding ${edit.finding}): ${edit.reason}.`),
+				].join("\n")
+			: "",
+		triage.changed
+			? ["**Changed after review:**", ...triage.edits.map((edit) => `- ${edit.change}`)].join("\n")
+			: "**Changed after review:** nothing.",
+	];
+}
+
 /**
  * The targeting note as Markdown, from the saved step outputs, with its sections in a fixed order: the header (with a
  * "Hey, note this:" line per posting concern and per preference check not met or unknown), the role, the three central
  * requirements, the requirement table (its "on the page" column as the editor left it), the keyword map, selection and
- * fit, gaps, then the mechanical checks, the page check, the editor pass and the reviews once those steps ran. Pure, so a rebuild of the note
+ * fit, gaps, then the mechanical checks, the page check, the editor pass and the reviews (each round, triage's findings and
+ * changes after round 1, and why the reviews stopped) once those steps ran. Pure, so a rebuild of the note
  * from the same outputs is the same note.
  */
 export function composeTargetingNote(outputs: NoteOutputs) {
@@ -237,13 +288,34 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		],
 		["## Gaps", targeting.gaps.map((gap) => `- ${gap}`).join("\n") || "None."],
 	];
-	const mechanical = outputs.mechanical_editor ?? outputs.mechanical_draft;
+	const mechanical = ran(outputs.mechanical_triage) ?? outputs.mechanical_editor ?? outputs.mechanical_draft;
 	if (mechanical) sections.push(mechanicalSection(mechanical));
 	if (editor) {
-		sections.push(pageCheckSection(editor, { draft: outputs.fit_draft, editor: outputs.fit_editor }));
+		sections.push(
+			pageCheckSection(editor, {
+				draft: outputs.fit_draft,
+				editor: outputs.fit_editor,
+				triage: ran(outputs.fit_triage),
+			}),
+		);
 		sections.push(editorSection(editor, setup, outputs.fit_draft));
 	}
-	if (outputs.review_1) sections.push(reviewsSection(outputs.review_1));
+	const first = outputs.review_1;
+	if (first) {
+		const second = outputs.review_2;
+		const triage = outputs.triage_1;
+		const rounds = [[...reviewsSection(first), ...(triage ? triageBlocks(triage) : [])]];
+		const reviewed = ran(second);
+		if (reviewed) rounds.push(reviewsSection(reviewed));
+		// Why the reviews stopped, once the last review step ran: by the condition met, never a rule's name.
+		const stopped = reviewed
+			? `round ${reviewed.round} reviewed the changed resume`
+			: second && "skipped" in second
+				? second.skipped
+				: null;
+		if (stopped) rounds.at(-1)?.push(`**Why the reviews stopped:** ${stopped}.`);
+		sections.push(...rounds);
+	}
 
 	return `${[header.join("\n"), ...sections.map((blocks) => blocks.filter(Boolean).join("\n\n"))].join("\n\n")}\n`;
 }

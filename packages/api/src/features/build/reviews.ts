@@ -406,14 +406,15 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	return { output, usage };
 }
 
-/** The first review round, after the last fit step: setup's round, on the PDF `fit_editor` measured. */
+/** The first review round, after the last fit step: setup's round, on the PDF `fit_editor` measured. Review only for a stretch. */
 export const reviewFirst = (context: StepContext): Promise<StepResult> => {
 	const setup = context.inputs.setup as SetupOutput;
 	return runReviewRound({
 		run: context.run,
 		signal: context.signal,
 		round: setup.firstReviewRound,
-		reviewOnly: false,
+		// A stretch gets this one round and no triage after it.
+		reviewOnly: (context.inputs.draft as DraftOutput).classification === "stretch",
 		setup,
 		writtenBy: (context.inputs.draft as DraftOutput).writtenBy,
 		fit: context.inputs.fit_editor as FitOutput,

@@ -2,6 +2,7 @@ import type { StepContext, StepResult } from "../runs/procedure";
 import type { DraftOutput, SetupOutput } from "./draft";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
+import type { Draft } from "@reactive-resume/schema/build";
 import { buildEditorSystemPrompt } from "@reactive-resume/ai/prompts";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { buildEditorReplySchema, editorRatingSchema } from "@reactive-resume/schema/build";
@@ -26,6 +27,24 @@ export const markedPages = (pages: readonly string[]) =>
 
 const RATING_ORDER = editorRatingSchema.options;
 
+/**
+ * The facts a pass over the page reads: the facts the page states always go, so every bullet's facts are there to
+ * rewrite it from; then the others that fit the budget, the most related to the posting first, for a project swap or
+ * a missing number.
+ */
+export function pageFacts(setup: SetupOutput, draft: Draft, budget: number, posting: string) {
+	const onPage = citedFacts(draft);
+	return [
+		...setup.facts.filter((fact) => onPage.has(fact.id)),
+		...withinBudget(
+			setup.facts.filter((fact) => !onPage.has(fact.id)),
+			budget,
+			(fact) => fact.text,
+			posting,
+		).kept,
+	].map(({ id, text, category, group }) => ({ id, text, category, ...(group ? { group } : {}) }));
+}
+
 async function editorFrom(
 	{ run, signal }: StepContext,
 	inputs: {
@@ -39,18 +58,7 @@ async function editorFrom(
 	const { base, resumeRules: rules } = setup;
 	const limits = await careerService.aiLimits(run.userId);
 	const posting = setup.posting.text.slice(0, limits.buildPostingChars);
-	// The facts the page states always go, so every bullet's facts are there to rewrite it from; then the others that
-	// fit the budget, the most related to the posting first, for a project swap or a missing number.
-	const onPage = citedFacts(fit.draft);
-	const facts = [
-		...setup.facts.filter((fact) => onPage.has(fact.id)),
-		...withinBudget(
-			setup.facts.filter((fact) => !onPage.has(fact.id)),
-			limits.buildFactChars,
-			(fact) => fact.text,
-			posting,
-		).kept,
-	].map(({ id, text, category, group }) => ({ id, text, category, ...(group ? { group } : {}) }));
+	const facts = pageFacts(setup, fit.draft, limits.buildFactChars, posting);
 	const { length, pageBreaks, boldBullets, contact, links, emDash } = fit.measure.checks;
 	// No page images yet: the editor reads the pages as text, with each page's start marked, and the measurements.
 	const images = false;

@@ -820,7 +820,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		 * model. `asks` counts the requests of each step.
 		 */
 		async function standIn(answers: { draft: unknown; fit: () => unknown; editor: unknown }) {
-			const asks = { draft: 0, fit: 0, editor: 0, review: 0 };
+			const asks = { draft: 0, fit: 0, editor: 0, review: 0, triage: 0 };
 			const server = createServer((request, response) => {
 				let body = "";
 				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
@@ -831,14 +831,18 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 							? "editor"
 							: body.includes("You are a recruiter")
 								? "review"
-								: "draft";
+								: body.includes("You triage the reviews")
+									? "triage"
+									: "draft";
 					asks[step]++;
 					const content =
 						step === "review"
 							? "A made-up review.\n\nFIT: 70%\nINTERVIEW: yes"
 							: step === "fit"
 								? answers.fit()
-								: answers[step];
+								: step === "triage"
+									? { findings: [], edits: [] }
+									: answers[step];
 					response.writeHead(200, { "content-type": "application/json" });
 					response.end(
 						JSON.stringify({
@@ -909,7 +913,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const { id } = await start("app", procedures);
 				const run = await drive(id, procedures);
 				expect(run).toMatchObject({ status: "completed", error: null });
-				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1, triage: 1 });
 
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step]));
 				expect([...steps.values()].every((step) => step.status === "done")).toBe(true);
@@ -961,7 +965,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const run = await drive(id, procedures);
 				expect(run.status).toBe("failed");
 				expect(run.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
-				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0, triage: 0 });
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step.status]));
 				expect(steps.get("fit_draft")).toBe("failed");
 				expect(steps.get("editor")).toBe("pending");
