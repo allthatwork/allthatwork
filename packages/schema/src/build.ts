@@ -223,3 +223,38 @@ export const buildEditorReplySchema = z.object({
 	changed: z.boolean().default(false),
 });
 export type BuildEditorReply = z.infer<typeof buildEditorReplySchema>;
+
+// The triage after the first review round: every finding sorted, and whole-bullet edits for the ones that earn one.
+// Each edit is read on its own, so a reply that changes anything but whole bullets is refused with the reason.
+
+/** Why a finding may earn an edit: two or more reviewers raised it, one did, or the page breaks a rule. */
+export const triageKindSchema = z.enum(["shared", "one-reviewer", "rule-break"]);
+/** What triage did with a finding. */
+export const triageDoneSchema = z.enum(["fixed", "verified-wrong", "one-reviewer", "gap", "padding", "scanning-risk"]);
+export type TriageDone = z.infer<typeof triageDoneSchema>;
+
+export const triageFindingSchema = z.object({
+	id: text(100),
+	finding: text(1000),
+	/** The letters of the reviewers that raised it; empty for a rule break no reviewer raised. */
+	letters: z.array(text(10)).max(26).default([]),
+	kind: triageKindSchema,
+	done: triageDoneSchema,
+	why: text(1000).default(""),
+});
+export type TriageFinding = z.infer<typeof triageFindingSchema>;
+
+/** One bullet written again, whole, by its id, for the finding it names, with one line saying what changed. */
+export const triageEditSchema = z.strictObject({
+	finding: text(100),
+	bulletId: text(100),
+	text: text(1000),
+	factIds,
+	change: text(500),
+});
+export type TriageEdit = z.infer<typeof triageEditSchema>;
+
+export const buildTriageReplySchema = z.object({
+	findings: z.array(triageFindingSchema).max(60).default([]),
+	edits: z.array(z.unknown()).max(60).default([]),
+});

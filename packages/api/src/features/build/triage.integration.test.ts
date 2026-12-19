@@ -1,0 +1,479 @@
+import type { ProcedureRegistry } from "../runs/procedures";
+import type { ReviewOutput } from "./reviews";
+import type { Skipped, TriageOutput } from "./triage";
+import type { Draft } from "@reactive-resume/schema/build";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { APICallError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { eq, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as tables from "@reactive-resume/db/schema";
+import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { fixture as buildFixture } from "../../test-build";
+import { truncateCascade } from "../../test-database";
+import { encryptCredential } from "../ai/credentials";
+
+// The whole build, round 1 to round 2, on the real runner, renderer and database, with made-up models: no test calls
+// a provider.
+
+const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
+vi.mock("@reactive-resume/db/client", () => ({
+	get db() {
+		return fixture.db;
+	},
+}));
+vi.mock("../runs/limits", () => ({
+	RUN_STEP_ATTEMPTS: 3,
+	RUN_LEASE_MS: 30_000,
+	RUN_HEARTBEAT_MS: 1_000,
+	RUN_WORKER_IDLE_MS: 20,
+	RUN_RETRY_DELAY_MS: 0,
+	RUN_CLAIM_CANDIDATES: 20,
+	RUN_ERROR_CHARS: 2_000,
+}));
+vi.mock("@reactive-resume/env/server", async (original) => {
+	const actual = await original<typeof import("@reactive-resume/env/server")>();
+	return { env: { ...actual.env, AI_PROVIDER: undefined, AI_MODEL: undefined, AI_API_KEY: undefined } };
+});
+
+type Step = "draft" | "fit" | "editor" | "triage";
+/** What each made-up model answers, by the writer's step or as a reviewer, and every request it got. */
+const models = vi.hoisted(() => ({
+	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage", (() => unknown)[]>>,
+	asked: [] as { model: string; step: string }[],
+}));
+vi.mock("../ai/service", () => ({
+	getModel: vi.fn(
+		(input: {
+			model: string;
+			usage: { userId: string; operationId: string; action: "resume-build"; providerId: string; label: string };
+		}) =>
+			new MockLanguageModelV4({
+				modelId: input.model,
+				doGenerate: async (options) => {
+					// Recorded as the real transport records a request, so a copy can name it as its AI source.
+					const { userId, operationId, action, providerId, label } = input.usage;
+					await fixture.db
+						?.insert(tables.aiRequest)
+						.values({ userId, operationId, action, providerId, label, provider: "openai", model: input.model });
+					const system = String(options.prompt.find((message) => message.role === "system")?.content ?? "");
+					const step: Step | "review" = !system
+						? "review"
+						: system.includes("You triage the reviews")
+							? "triage"
+							: system.includes("You are the editor")
+								? "editor"
+								: system.includes("You fit a resume draft")
+									? "fit"
+									: "draft";
+					models.asked.push({ model: input.model, step });
+					if (step === "review") return reply(`A made-up review by ${input.model}.\n\nFIT: 70%\nINTERVIEW: yes`)();
+					const queue = models.writer[step] ?? [];
+					// The last answer repeats.
+					const next = queue.length > 1 ? queue.shift() : queue[0];
+					if (!next) throw new Error(`No ${step} answer`);
+					return next() as never;
+				},
+			}),
+	),
+}));
+
+const reply = (value: unknown) => () =>
+	({
+		content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }],
+		finishReason: { unified: "stop", raw: "stop" },
+		usage: {
+			inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+			outputTokens: { total: 5, text: 5, reasoning: 0 },
+		},
+		warnings: [],
+	}) as never;
+
+const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
+const REWRITE =
+	"Made-up result 0: rebuilt the fictional asset pipeline so the nightly build finished before the morning standup.";
+
+describe.skipIf(!databaseUrl)("triage and round 2", () => {
+	let build: typeof import("./procedure");
+	let runs: typeof import("../runs/service").runsService;
+	let worker: typeof import("../runs/worker");
+	let career: typeof import("../career/service").careerService;
+	let procedures: ProcedureRegistry;
+	let admin: Pool;
+	let pool: Pool;
+	const schemaName = `atw_triage_${randomUUID().replaceAll("-", "")}`;
+	const made = buildFixture(3);
+	const target = made.long[0];
+	const first = made.original[0];
+
+	beforeAll(async () => {
+		admin = new Pool({ connectionString: databaseUrl });
+		await admin.query(`CREATE SCHEMA ${schemaName}`);
+		pool = new Pool({
+			connectionString: databaseUrl,
+			options: `-c search_path=${schemaName} -c statement_timeout=10000`,
+		});
+		fixture.db = drizzle({ client: pool });
+		const migrations = new URL("../../../../../migrations/", import.meta.url);
+		const directories = (await readdir(migrations, { withFileTypes: true }))
+			.filter((entry) => entry.isDirectory() && /^\d+_/.test(entry.name))
+			.map((entry) => entry.name)
+			.sort();
+		for (const directory of directories) {
+			const file = new URL(`${directory}/migration.sql`, migrations);
+			if (existsSync(file)) await pool.query((await readFile(file, "utf8")).replaceAll('"public".', ""));
+		}
+		build = await import("./procedure");
+		({ runsService: runs } = await import("../runs/service"));
+		worker = await import("../runs/worker");
+		({ careerService: career } = await import("../career/service"));
+		({ procedures } = await import("../runs/procedures"));
+	}, 60_000);
+
+	afterAll(async () => {
+		await pool?.end();
+		await admin?.query(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`);
+		await admin?.end();
+	});
+
+	function db() {
+		if (!fixture.db) throw new Error("Database unavailable");
+		return fixture.db;
+	}
+
+	beforeEach(async () => {
+		models.writer = {};
+		models.asked.length = 0;
+		await truncateCascade(pool, ["user"]);
+		const suffix = randomUUID().slice(0, 8);
+		await db()
+			.insert(tables.user)
+			.values({
+				id: "alice",
+				name: "Alice Example",
+				email: "alice@example.test",
+				username: `alice-${suffix}`,
+				displayUsername: `alice-${suffix}`,
+				resumePages: 2,
+			});
+		await db().insert(tables.application).values({
+			id: "app",
+			userId: "alice",
+			company: "Fictional Arcade",
+			role: "Gameplay Engineer",
+			jobDescription: made.setup.posting.text,
+		});
+		await db()
+			.insert(tables.resume)
+			.values({ id: "base", userId: "alice", name: "Base", slug: `base-${suffix}`, data: made.base });
+		await db()
+			.insert(tables.careerFact)
+			.values(
+				made.facts.map((fact) => ({
+					id: fact.id,
+					userId: "alice",
+					text: fact.text,
+					category: fact.category as "accomplishment",
+					source: { kind: "manual" as const, id: fact.id, quote: fact.text },
+					sourceKey: fact.id,
+				})),
+			);
+		await career.saveResumeRules(
+			"alice",
+			resumeRulesSchema.parse({
+				lastPageFill: 0.75,
+				rejectedClaims: [{ match: "game director", why: "never held the title", instead: "gameplay lead" }],
+			}),
+		);
+	});
+
+	/** Usable connections, one per model, `w` the writer with no fallback, and `reviewers` the reviewers. */
+	async function connect(reviewers: string[]) {
+		const ids = ["w", ...reviewers];
+		await db()
+			.insert(tables.aiProvider)
+			.values(
+				ids.map((id) => ({
+					id,
+					userId: "alice",
+					label: `Made-up ${id}`,
+					provider: "openai" as const,
+					model: `made-up-${id}`,
+					enabled: true,
+					isDefault: id === "w",
+					testStatus: "success" as const,
+					...encryptCredential(`made-up-key-${id}`),
+				})),
+			);
+		const data = careerProfileDataSchema.parse({ buildModels: { mode: "manual", writer: "w", reviewers } });
+		await db()
+			.insert(tables.careerProfile)
+			.values({ userId: "alice", data })
+			.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data } });
+	}
+
+	/** The writer's answers: a draft (`classification` and `draft` as given), no fit moves, an editor that passes. */
+	function write(triage: (() => unknown)[], values: { classification?: string; draft?: Draft } = {}) {
+		const classification = values.classification ?? "core-fit";
+		models.writer = {
+			draft: [
+				reply({
+					targeting: {
+						...made.draftStep.targeting,
+						classification,
+						centralRequirements: ["Combat systems", "Editor tools", "Console ports"].map((requirement) => ({
+							requirement,
+							factIds: [],
+							scope: "not-recorded",
+							coverage: "open",
+						})),
+					},
+					draft: values.draft ?? made.draft,
+				}),
+			],
+			fit: [reply({ moves: [] })],
+			editor: [reply({ visual: "pass", seen: "text", findings: [], rewrites: [], swap: null, changed: false })],
+			triage,
+		};
+	}
+	const finding = (id: string, letters: string[], kind: string) => ({
+		id,
+		finding: `Made-up finding ${id}.`,
+		letters,
+		kind,
+		done: "fixed",
+		why: "Made-up reason.",
+	});
+	const edit = (findingId: string, bullet: typeof target, text: string) => ({
+		finding: findingId,
+		bulletId: bullet?.id,
+		text,
+		factIds: bullet?.factIds,
+		change: `Rewrote a bullet for ${findingId}.`,
+	});
+
+	const runOf = async (id: string) => {
+		const [run] = await db().select().from(tables.careerRun).where(eq(tables.careerRun.id, id));
+		if (!run) throw new Error("No run");
+		return run;
+	};
+	async function drive(id: string, stop?: AbortSignal) {
+		for (let i = 0; i < 40; i++) {
+			const run = await runOf(id);
+			const due = run.status === "paused" && run.runAfter && run.runAfter <= new Date();
+			if (run.status !== "queued" && run.status !== "running" && !due) return run;
+			await worker.workNextRun(procedures, stop);
+			if (stop?.aborted) return runOf(id);
+		}
+		throw new Error("The run didn't settle");
+	}
+	const start = () =>
+		runs.startRun({ userId: "alice", procedure: build.RESUME_PACKAGE, applicationId: "app" }, procedures);
+	const outputs = async (id: string) =>
+		new Map(
+			(await db().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id))).map((step) => [
+				step.key,
+				step.output,
+			]),
+		);
+	const rounds = async (id: string) =>
+		(
+			await db()
+				.select({ round: tables.careerBuildReview.round })
+				.from(tables.careerBuildReview)
+				.where(eq(tables.careerBuildReview.runId, id))
+		)
+			.map((row) => row.round)
+			.sort();
+	const asks = (step: string) => models.asked.filter((entry) => entry.step === step).length;
+	async function copyText(id: string) {
+		const steps = await outputs(id);
+		const { copyId } = steps.get("setup") as { copyId: string };
+		const [copy] = await db().select().from(tables.resume).where(eq(tables.resume.id, copyId));
+		return copy?.data.sections.experience.items[0]?.description ?? "";
+	}
+	async function note(id: string) {
+		const { composeTargetingNote } = await import("./note");
+		return composeTargetingNote(Object.fromEntries(await outputs(id)) as never);
+	}
+
+	it("ends with two rounds when triage changes one bullet, the second review only, and the copy holds the change", async () => {
+		await connect(["a", "b"]);
+		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] })]);
+		const { id } = await start();
+		const run = await drive(id);
+
+		expect(run).toMatchObject({ status: "completed", error: null });
+		const steps = await outputs(id);
+		expect((steps.get("triage_1") as TriageOutput).changed).toBe(true);
+		const second = steps.get("review_2") as ReviewOutput;
+		expect(second).toMatchObject({ round: 2, reviewOnly: true });
+		// Round 2 read the PDF fit_triage measured, the one the copy is now.
+		expect(second.sha256).toBe((steps.get("fit_triage") as { sha256: string }).sha256);
+		expect(second.sha256).not.toBe((steps.get("review_1") as ReviewOutput).sha256);
+		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+		expect([asks("triage"), asks("review")]).toEqual([1, 4]);
+		// Nothing after round 2 edits: it is the build's last step.
+		expect(build.resumePackage.steps.at(-1)?.key).toBe("review_2");
+		const copy = await copyText(id);
+		expect(copy).toContain(REWRITE);
+		expect(copy).not.toContain(target?.text);
+		const text = await note(id);
+		expect(text).toContain("**Changed after review:**\n- Rewrote a bullet for f1.");
+		expect(text).toContain("## Reviews (round 2)\n\nReview only: nothing triages this round.");
+		expect(text).toContain("**Why the reviews stopped:** round 2 reviewed the changed resume.");
+	}, 120_000);
+
+	it("ends after round 1 when triage changes nothing, and the note says round 1's triage changed nothing", async () => {
+		await connect(["a", "b"]);
+		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [] })]);
+		const { id } = await start();
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		const steps = await outputs(id);
+		expect(steps.get("fit_triage")).toEqual(steps.get("fit_editor"));
+		expect(steps.get("mechanical_triage")).toEqual(steps.get("mechanical_editor"));
+		expect(steps.get("review_2")).toEqual({ skipped: "round 1's triage changed nothing" });
+		expect(await rounds(id)).toEqual([1, 1]);
+		expect([asks("triage"), asks("review")]).toEqual([1, 2]);
+		expect(await note(id)).toContain(
+			"**Changed after review:** nothing.\n\n**Why the reviews stopped:** round 1's triage changed nothing.",
+		);
+	}, 120_000);
+
+	it("runs one round for a stretch and never asks the writer for triage", async () => {
+		await connect(["a", "b"]);
+		write([], { classification: "stretch" });
+		const { id } = await start();
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		expect(asks("triage")).toBe(0);
+		expect(asks("review")).toBe(2);
+		const steps = await outputs(id);
+		expect(steps.get("review_1")).toMatchObject({ round: 1, reviewOnly: true });
+		for (const key of ["triage_1", "fit_triage", "mechanical_triage", "review_2"])
+			expect(steps.get(key)).toEqual({ skipped: "stretch: one review round" } satisfies Skipped);
+		expect(await rounds(id)).toEqual([1, 1]);
+		expect(await note(id)).toContain("**Why the reviews stopped:** stretch: one review round.");
+	}, 120_000);
+
+	it("with one reviewer, drops the edit for its finding and keeps the edit for a typo flagged as a rule break", async () => {
+		await connect(["a"]);
+		const typoed = structuredClone(made.draft);
+		const bullet = typoed.experience[0]?.bullets.find((entry) => entry.id === first?.id);
+		if (!bullet || !first) throw new Error("The fixture changed");
+		bullet.text = first.text.replace("programmer", "programer");
+		write(
+			[
+				reply({
+					findings: [finding("f1", ["A"], "one-reviewer"), finding("f2", [], "rule-break")],
+					edits: [edit("f1", target, REWRITE), edit("f2", first, first.text)],
+				}),
+			],
+			{ draft: typoed },
+		);
+		const { id } = await start();
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		const triage = (await outputs(id)).get("triage_1") as TriageOutput;
+		expect(triage.edits.map((entry) => entry.finding)).toEqual(["f2"]);
+		expect(triage.dropped).toEqual([
+			expect.objectContaining({ finding: "f1", reason: "one reviewer's model in the round, and not a rule break" }),
+		]);
+		const copy = await copyText(id);
+		expect(bullet.text).not.toBe(first.text);
+		expect(copy).toContain(first.text);
+		expect(copy).not.toContain(REWRITE);
+		// The typo fix changed the draft, so round 2 read it.
+		expect(await rounds(id)).toEqual([1, 2]);
+		expect(await note(id)).toContain(
+			"| Made-up finding f1. | A | one reviewer | one reviewer only | No edit: one reviewer's model in the round, and not a rule break. |",
+		);
+	}, 120_000);
+
+	it("fails the run on a triage edit that makes a rejected claim, never writes it, and a retry ends with two rounds", async () => {
+		await connect(["a", "b"]);
+		const claim = "Made-up result 0: served as game director for the fictional asset pipeline.";
+		write([
+			reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, claim)] }),
+			reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] }),
+		]);
+		const { id } = await start();
+
+		const failed = await drive(id);
+		expect(failed.status).toBe("failed");
+		expect(failed.error).toMatch(/^Triage broke a rule: The user rejected the claim "game director"/);
+		expect(await copyText(id)).not.toContain("game director");
+		expect(await rounds(id)).toEqual([1, 1]);
+
+		await runs.retryRun("alice", id, procedures);
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		// The retry asked triage again, not round 1: still one triage output and two rounds.
+		expect([asks("triage"), asks("review")]).toEqual([2, 4]);
+		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+		expect(await copyText(id)).toContain(REWRITE);
+	}, 120_000);
+
+	it("asks triage once more after the worker stopped during it, and still ends with two rounds", async () => {
+		await connect(["a", "b"]);
+		const stop = new AbortController();
+		write([
+			() => {
+				stop.abort();
+				throw new Error("Stopped.");
+			},
+			reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] }),
+		]);
+		const { id } = await start();
+		await drive(id, stop.signal);
+		expect(asks("triage")).toBe(1);
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		expect([asks("triage"), asks("review")]).toEqual([2, 4]);
+		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+	}, 120_000);
+
+	it("pauses at the writer's limit during triage, resumes there, and still ends with two rounds", async () => {
+		await connect(["a", "b"]);
+		write([
+			() => {
+				throw new APICallError({
+					message: "Status 429",
+					url: "https://provider.example.test/v1/chat",
+					requestBodyValues: {},
+					statusCode: 429,
+					responseHeaders: { "retry-after": "60" },
+					isRetryable: false,
+				});
+			},
+			reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] }),
+		]);
+		const { id } = await start();
+		const paused = await drive(id);
+		expect(paused.status).toBe("paused");
+		expect(paused.pauseReason).toMatchObject({ kind: "provider-limit", step: "triage_1" });
+
+		// The limit passes.
+		const by = sql`make_interval(secs => 120)`;
+		await db()
+			.update(tables.careerRun)
+			.set({ runAfter: sql`${tables.careerRun.runAfter} - ${by}` })
+			.where(eq(tables.careerRun.id, id));
+		const step = tables.careerRunStep;
+		await db()
+			.update(step)
+			.set({
+				pauseReason: sql`case when ${step.pauseReason} ? 'until' then jsonb_set(${step.pauseReason}, '{until}', to_jsonb(to_char(((${step.pauseReason}->>'until')::timestamptz - ${by}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) else ${step.pauseReason} end`,
+			})
+			.where(eq(step.runId, id));
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		expect([asks("triage"), asks("review")]).toEqual([2, 4]);
+		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+	}, 120_000);
+});

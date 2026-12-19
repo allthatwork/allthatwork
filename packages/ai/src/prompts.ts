@@ -58,6 +58,8 @@ const buildDraftSystemPrompt = readPrompt("build-draft.md");
 // The fit steps' whole-bullet moves, and the editor pass over the rendered pages.
 const buildFitSystemPrompt = readPrompt("build-fit.md");
 const buildEditorSystemPrompt = readPrompt("build-editor.md");
+// The one triage after the first review round.
+const buildTriageSystemPrompt = readPrompt("build-triage.md");
 const buildReviewerTemplate = readPrompt("build-reviewer.md");
 
 /** How the reviewer reads the resume: its extracted text alone, or the page images with the text for reference. */
@@ -94,6 +96,7 @@ export {
 	buildDraftSystemPrompt,
 	buildEditorSystemPrompt,
 	buildFitSystemPrompt,
+	buildTriageSystemPrompt,
 	docxParserSystemPrompt,
 	docxParserUserPrompt,
 	improveSystemPrompt,

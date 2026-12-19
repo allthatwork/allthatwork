@@ -201,7 +201,7 @@ async function writeAndMeasure(
 type FitInput = {
 	setup: SetupOutput;
 	draftStep: DraftOutput;
-	/** The draft to fit: the draft step's, or the editor's. */
+	/** The draft to fit: the draft step's, the editor's or triage's. */
 	latest: Draft;
 	/** An earlier fit's output that passed: when the draft to fit is still its draft, it is this step's output too. */
 	passed: FitOutput | null;
@@ -211,7 +211,7 @@ type FitInput = {
 	operationIds: readonly string[];
 };
 
-async function fitFrom(context: StepContext, input: FitInput): Promise<StepResult> {
+export async function fitFrom(context: StepContext, input: FitInput): Promise<StepResult> {
 	const { run, signal } = context;
 	const { setup, draftStep, problems } = input;
 	const base = setup.base;
