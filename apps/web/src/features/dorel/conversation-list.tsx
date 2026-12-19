@@ -339,7 +339,8 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 									title,
 									className: cn(
 										rowLinkClassName,
-										"min-w-0 flex-1 truncate font-semibold",
+										// A row opened in the panel is a button, which centres its text unless told otherwise.
+										"min-w-0 flex-1 truncate text-start font-semibold",
 										current && "text-accent-text",
 									),
 									children: title,
