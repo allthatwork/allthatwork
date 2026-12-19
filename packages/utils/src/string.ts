@@ -246,3 +246,11 @@ export function rewriteSummary(before: string, after: string) {
 export function isolate(text: string): string {
 	return `⁨${text}⁩`;
 }
+
+/**
+ * Escapes a text for use inside a regular expression, also one with the `u` flag. Used instead of `RegExp.escape`,
+ * which the web app's TypeScript library setting doesn't know, so server code the web app's typecheck reads can't use it.
+ */
+export function escapeRegex(text: string) {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
