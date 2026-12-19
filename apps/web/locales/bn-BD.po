@@ -375,7 +375,6 @@ msgstr ""
 #. placeholder {0}: current.knowledge.facts
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -529,7 +528,7 @@ msgstr "{0, plural, one {#টি সংরক্ষিত আইটেম} other
 #. placeholder {0}: offerIds.length
 #. placeholder {0}: used.offers.length
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {# saved offer} other {# saved offers}}"
 msgstr "{0, plural, one {#টি সংরক্ষিত অফার} other {#টি সংরক্ষিত অফার}}"
 
@@ -568,7 +567,6 @@ msgstr "{0, plural, one {#টি বিভাগ} other {#টি বিভাগ
 #. placeholder {0}: current.knowledge.stories
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/overview.tsx
@@ -649,6 +647,11 @@ msgstr "{0, plural, one {আপনার জ্ঞানভান্ডারে
 msgid "{0, plural, one {Backed by # fact} other {Backed by # facts}}"
 msgstr "{0, plural, one {#টি তথ্য দ্বারা সমর্থিত} other {#টি তথ্য দ্বারা সমর্থিত}}"
 
+#. placeholder {0}: thread.messageCount ?? 0
+#: src/features/dorel/conversation-list.tsx
+msgid "{0, plural, one {Chat · # message} other {Chat · # messages}}"
+msgstr ""
+
 #. placeholder {0}: issues.count
 #: src/features/resume/share/download-menu.tsx
 msgid "{0, plural, one {Check has # thing to review. You can still download.} other {Check has # things to review. You can still download.}}"
@@ -705,7 +708,7 @@ msgid "{0, plural, one {Keep one, archive # copy} other {Keep one, archive # cop
 msgstr ""
 
 #. placeholder {0}: knowledge.kept
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {Knowledge · # fact} other {Knowledge · # facts}}"
 msgstr "{0, plural, one {জ্ঞানভান্ডার · #টি তথ্য} other {জ্ঞানভান্ডার · #টি তথ্য}}"
 
@@ -1146,6 +1149,7 @@ msgstr "{1}টির মধ্যে {0}টি যাচাই"
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{0} এর {1} সম্পাদনা গ্রহণ করা হয়েছে"
 
@@ -1428,10 +1432,6 @@ msgstr ""
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
-msgstr ""
-
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
 msgstr ""
@@ -1448,14 +1448,15 @@ msgstr ""
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1732,11 +1733,6 @@ msgstr "{count} · সবগুলো আপনার {resumeName} জীবন�
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "{date} · about {about}"
-msgstr "{date} · {about} সম্পর্কে"
-
 #: src/routes/dashboard/applications/index.tsx
 msgid "{days, plural, one {{company}: no reply for # day. A short follow-up is usually fine now.} other {{company}: no reply for # days. A short follow-up is usually fine now.}}"
 msgstr "{days, plural, one {{company}: # দিন ধরে কোনো উত্তর নেই। এখন একটি সংক্ষিপ্ত ফলোআপ সাধারণত ঠিক আছে।} other {{company}: # দিন ধরে কোনো উত্তর নেই। এখন একটি সংক্ষিপ্ত ফলোআপ সাধারণত ঠিক আছে।}}"
@@ -1852,10 +1848,6 @@ msgstr "{factCount, plural, one {#টি তথ্য} other {#টি তথ্�
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, one {জ্ঞানভান্ডারের #টি তথ্য} other {জ্ঞানভান্ডারের #টি তথ্য}}"
 
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {#টি তথ্য} other {#টি তথ্য}}"
@@ -1937,6 +1929,10 @@ msgstr "{item} শুরুর জায়গাতেই রাখা হয�
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {মাঝামাঝি #টি আবেদন পরিবর্তিত হয়েছে, তাই এটি তার নতুন পর্যায়েই থাকবে} other {মাঝামাঝি #টি আবেদন পরিবর্তিত হয়েছে, তাই এগুলো তাদের নতুন পর্যায়েই থাকবে}}"
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · you started it {started}"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2687,10 +2683,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "একটি সংযোগ কথার জন্য আলাদা বিল করে এবং আপনার অ্যাকাউন্টের টোকেন ব্যবহার করতে পারে। আপনার ব্রাউজারের কথা বলার সুবিধা বিনামূল্যে, তবে এর নির্মাতা অডিও প্রসেস করতে পারে। সার্ভার কেবল ট্রান্সক্রিপ্ট রাখে, কখনো রেকর্ডিং নয়।"
-
-#: src/features/career/coach.tsx
-msgid "A conversation about one job also opens from its application."
-msgstr "একটি চাকরি নিয়ে কথোপকথন তার আবেদন থেকেও খোলা যায়।"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
@@ -4086,6 +4078,10 @@ msgstr "উত্তর"
 msgid "Answers copied"
 msgstr "উত্তরগুলো কপি করা হয়েছে"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "আবেদনের সাথে পাঠানো উত্তর"
@@ -4175,6 +4171,8 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Application"
 msgstr "আবেদন"
@@ -4266,14 +4264,13 @@ msgid "applications"
 msgstr ""
 
 #: src/features/applications/components/applications-split.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/shell.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
@@ -4440,6 +4437,8 @@ msgstr "আরবি"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
@@ -4480,6 +4479,10 @@ msgstr "{0}টির মধ্যে {archived}টি নথি আর্কা�
 msgid "Archived {archivedCount}"
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Archived conversations, and the Coach and Assistant conversations from before {ASSISTANT_NAME}, are kept to read."
+msgstr ""
+
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
 msgstr "আর্কাইভে রাখা নথি লুকানো থাকে এবং সেগুলোর শেয়ার বন্ধ হয়ে যায়। আর্কাইভ থেকে ফিরিয়ে না আনা পর্যন্ত সেগুলো এখানে থাকবে।"
@@ -4498,6 +4501,10 @@ msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Archived: “{quote}”"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Archived. Unarchive it to continue."
 msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
@@ -4564,17 +4571,16 @@ msgstr "{company}-কে জিজ্ঞাসা করুন"
 msgid "Ask about this application…"
 msgstr "এই আবেদন সম্পর্কে জিজ্ঞাসা করুন…"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "Ask about your next career step…"
-msgstr "আপনার ক্যারিয়ারের পরবর্তী ধাপ নিয়ে জিজ্ঞাসা করুন…"
-
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "আপনার অনুসন্ধান নিয়ে জিজ্ঞাসা করুন, বা এমন একটি অর্জন আনুন যা আরও ভালোভাবে ব্যাখ্যা করতে চান। উত্তরগুলো নিচে চালু করা জিনিসগুলো ব্যবহার করে, এবং প্রতিটি সেটির সঙ্গে কী পাঠানো হয়েছিল তা দেখায়।"
 
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Ask anything. It gets its title from your first message."
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -4585,7 +4591,6 @@ msgstr "দুই কোম্পানিকেই জিজ্ঞাসা ক
 msgid "Ask each time"
 msgstr "প্রতিবার জিজ্ঞাসা করুন"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
@@ -4743,7 +4748,6 @@ msgstr "{name}-এ কাজের অনুমোদন আছে"
 msgid "Automatic"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Automatically"
@@ -4796,6 +4800,10 @@ msgstr "ব্যাক"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to {0}"
 msgstr "{0}-এ ফিরে যান"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Back to {ASSISTANT_NAME}'s conversations"
+msgstr ""
 
 #. Action returning a signed-in user to the page where they manage linked providers
 #: src/features/auth/pages/error.tsx
@@ -5467,10 +5475,6 @@ msgstr "ক্যারিয়ার"
 msgid "Career chat"
 msgstr "ক্যারিয়ার চ্যাট"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Career coach"
-msgstr "ক্যারিয়ার কোচ"
-
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Career conversations with {ASSISTANT_NAME}"
 msgstr ""
@@ -5493,7 +5497,6 @@ msgstr "কাতালান"
 msgid "Certifications"
 msgstr "সার্টিফিকেশনসমূহ"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -5622,6 +5625,8 @@ msgid "Charts appear here once you've sent 3 applications."
 msgstr "৩টি আবেদন পাঠানোর পর এখানে চার্ট দেখা যাবে।"
 
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/command-palette/pages/resumes.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "চ্যাট"
 
@@ -6157,7 +6162,6 @@ msgstr "বন্ধ করুন"
 #: src/features/applications/components/views/manage-views-sheet.tsx
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/assistant/translate-resume.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/offer-entry.tsx
@@ -6757,7 +6761,11 @@ msgstr "অবদান অস্পষ্ট"
 msgid "Conversation"
 msgstr "কথোপকথন"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
+msgid "Conversation archived"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation copied"
 msgstr "কথোপকথন কপি করা হয়েছে"
 
@@ -6769,15 +6777,20 @@ msgstr "কথোপকথন মুছে ফেলা হয়েছে"
 msgid "Conversation kept in view"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation name"
 msgstr "কথোপকথনের নাম"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Conversation with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "কথোপকথন"
@@ -6852,7 +6865,7 @@ msgstr "উত্তরগুলো কপি করুন"
 msgid "Copy codes"
 msgstr "কোডগুলো কপি করুন"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "কথোপকথন কপি করুন"
 
@@ -7004,6 +7017,10 @@ msgstr "নথিটি আর্কাইভে রাখা যায়নি
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
 msgstr "নির্বাচিত নথিগুলো আর্কাইভে রাখা যায়নি। আবার চেষ্টা করুন।"
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't archive this conversation. Try again."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -7516,7 +7533,7 @@ msgstr "নথির নাম পরিবর্তন করা যায়�
 msgid "Couldn't rename the passkey. Try again."
 msgstr "পাসকির নাম পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
 msgid "Couldn't rename this conversation. Try again."
 msgstr "এই কথোপকথনের নাম পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"
 
@@ -7803,7 +7820,6 @@ msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "রেকর্ডিং শুরু করা যায়নি। একটি অডিও ফাইল বেছে নিন, অথবা আপনার উত্তর টাইপ করুন।"
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't start the conversation. Try again."
 msgstr "কথোপকথন শুরু করা যায়নি। আবার চেষ্টা করুন"
@@ -7817,8 +7833,8 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "ভূমিকার পরামর্শ দেওয়া যায়নি। আবার চেষ্টা করুন বা নিজে হাতে ভূমিকা লিখুন।"
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "সংযোগ পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"
 
@@ -7864,6 +7880,10 @@ msgstr "নির্বাচিত নথিগুলো আর্কাইভ 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
 msgstr "নথিগুলো আর্কাইভ থেকে ফিরিয়ে আনা যায়নি। আবার চেষ্টা করুন।"
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't unarchive this conversation. Try again."
+msgstr ""
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -8475,10 +8495,11 @@ msgid "Degree"
 msgstr "ডিগ্রি"
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Delete"
 msgstr "মুছে ফেলুন"
@@ -8930,7 +8951,7 @@ msgstr "এটি কি আপনার করা কাজ দিয়ে শ
 msgid "Does it use AI?"
 msgstr "এটা কি AI ব্যবহার করে?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Does this offer meet what I want?"
 msgstr "এই অফারটি কি আমি যা চাই তা পূরণ করে?"
 
@@ -9289,6 +9310,10 @@ msgstr "প্রতিটি প্রয়োজনীয়তা, তার
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Each reviewer adds one request per review round, so a long list costs more."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Earlier conversations"
 msgstr ""
 
 #. placeholder {0}: stamp(row.lastSeenAt, now)
@@ -9890,6 +9915,10 @@ msgstr "প্রতি ৩ দিনে"
 msgid "Every 30 days"
 msgstr ""
 
+#: src/features/career/career-page.tsx
+msgid "Every conversation, and a new chat"
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Every day"
 msgstr "প্রতিদিন"
@@ -10153,10 +10182,6 @@ msgstr ""
 msgid "Facts"
 msgstr "তথ্যসমূহ"
 
-#: src/features/career/coach.tsx
-msgid "Facts from my messages"
-msgstr "আমার বার্তা থেকে তথ্য"
-
 #: src/features/career/knowledge/budget.tsx
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Facts in each action"
@@ -10170,9 +10195,8 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "জ্ঞানভান্ডারে চালু থাকা তথ্য, গল্প ও পছন্দ"
 
@@ -11295,11 +11319,11 @@ msgid "Help me prepare for a first call"
 msgstr "প্রথম কলের জন্য আমাকে প্রস্তুত করতে সাহায্য করুন"
 
 #. placeholder {0}: starter.company
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me prepare for my {0} interview."
 msgstr "{0}-এর ইন্টারভিউয়ের প্রস্তুতিতে আমাকে সাহায্য করুন।"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
 msgstr "একটি অর্জনকে পরিস্থিতি, কাজ, পদক্ষেপ, ফলাফল ও প্রতিফলনসহ একটি গল্পে রূপ দিতে আমাকে সাহায্য করুন।"
 
@@ -11307,7 +11331,7 @@ msgstr "একটি অর্জনকে পরিস্থিতি, কা�
 msgid "Help me turn an accomplishment into a story"
 msgstr "একটি অর্জনকে গল্পে রূপ দিতে আমাকে সাহায্য করুন"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me weigh the offer I have against what I want."
 msgstr "আমার কাছে থাকা অফারটিকে আমি যা চাই তার সঙ্গে মাপতে আমাকে সাহায্য করুন।"
 
@@ -11945,6 +11969,10 @@ msgstr "অন্যান্য শর্তে, তুলনা করা হ�
 #: src/features/career/offers.tsx
 msgid "In progress"
 msgstr "চলমান"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "In the editor · {edits}"
+msgstr ""
 
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "in the last"
@@ -12703,7 +12731,6 @@ msgstr "আন্তরিক শুভেচ্ছা,"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -12728,7 +12755,7 @@ msgstr "জ্ঞানভান্ডার পরিবর্তিত হয�
 msgid "Knowledge choices for applications"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge couldn't load. Try again or switch Knowledge off before sending."
 msgstr "জ্ঞানভান্ডার লোড হয়নি। আবার চেষ্টা করুন অথবা পাঠানোর আগে জ্ঞানভান্ডার বন্ধ করুন।"
 
@@ -12744,8 +12771,8 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
 
@@ -13522,7 +13549,7 @@ msgstr "নথিপত্র লোড হচ্ছে…"
 msgid "Loading interviews…"
 msgstr "ইন্টারভিউ লোড হচ্ছে…"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Loading Knowledge before you send…"
 msgstr "পাঠানোর আগে জ্ঞানভান্ডার লোড হচ্ছে…"
 
@@ -14074,6 +14101,7 @@ msgstr "উপরের এন্ট্রির সঙ্গে একীভূ
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Message {ASSISTANT_NAME}"
 msgstr ""
 
@@ -14217,7 +14245,8 @@ msgstr "{0}-এর জন্য আরও"
 msgid "More for {name}"
 msgstr "{name}-এর জন্য আরও"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "More for {title}"
 msgstr "{title}-এর জন্য আরও"
 
@@ -14664,7 +14693,6 @@ msgstr "নেপালি"
 msgid "Network"
 msgstr "নেটওয়ার্ক"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -14684,7 +14712,6 @@ msgstr ""
 msgid "never used"
 msgstr "কখনো ব্যবহৃত হয়নি"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/documents/document-card.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -14711,6 +14738,11 @@ msgstr "নতুন আবেদন"
 msgid "New backup codes"
 msgstr "নতুন ব্যাকআপ কোড"
 
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
+msgid "New chat"
+msgstr ""
+
 #: src/features/settings/account/backup-codes.tsx
 msgid "New codes"
 msgstr "নতুন কোড"
@@ -14721,7 +14753,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "নতুন কথোপকথন"
@@ -15057,6 +15088,14 @@ msgstr "কোনো প্রচলিত সেকশন শিরোনাম
 msgid "No conversations about this document yet."
 msgstr "এই নথি সম্পর্কে এখনও কোন কথোপকথন."
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What you ask appears here."
+msgstr ""
+
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "কোন দেশ খুঁজে পাওয়া যায়নি."
@@ -15103,7 +15142,12 @@ msgstr "কোনো নথি বা উত্তর লিঙ্ক করা 
 msgid "No duplicates found."
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No earlier conversations."
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "কোন সম্পাদনা"
 
@@ -15506,10 +15550,6 @@ msgstr ""
 msgid "None selected"
 msgstr "কিছুই নির্বাচিত হয়নি"
 
-#: src/features/career/career-page.tsx
-msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
-msgstr ""
-
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
 msgstr ""
@@ -15861,8 +15901,8 @@ msgstr "আপনি বেছে না নেওয়া পর্যন্�
 msgid "Nothing is created until you have checked what was read."
 msgstr "কী পড়া হয়েছে তা আপনি যাচাই না করা পর্যন্ত কিছুই তৈরি হয় না।"
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "এই কথোপকথনের জন্য আপনি একটি কানেকশন না বেছে নেওয়া পর্যন্ত কিছুই পাঠানো হয় না।"
 
@@ -15982,7 +16022,6 @@ msgid "Notifications"
 msgstr "বিজ্ঞপ্তি"
 
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/homepage/prepare.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Now"
@@ -16157,6 +16196,10 @@ msgstr ""
 msgid "On · a code from your authenticator app at sign-in"
 msgstr "চালু · সাইন ইনের সময় আপনার অথেনটিকেটর অ্যাপ থেকে একটি কোড"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "on {day} at {at}"
+msgstr ""
+
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "On a row"
 msgstr "এক সারিতে"
@@ -16241,6 +16284,10 @@ msgstr "এক লাইন"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "One line per skill"
 msgstr "প্রতি দক্ষতায় এক লাইন"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "One model"
@@ -17634,7 +17681,6 @@ msgstr "একক কলাম বেছে নিন, অথবা পাশে
 msgid "Preference"
 msgstr "পছন্দ"
 
-#: src/features/career/coach.tsx
 #: src/features/career/role-suggestions.tsx
 msgid "preferences"
 msgstr "পছন্দসমূহ"
@@ -18519,10 +18565,6 @@ msgstr "স্মৃতি থেকে"
 msgid "Recent"
 msgstr "সাম্প্রতিক"
 
-#: src/features/career/career-page.tsx
-msgid "Recent conversations"
-msgstr "সাম্প্রতিক কথোপকথন"
-
 #: src/features/career/today.tsx
 msgid "Recent documents"
 msgstr ""
@@ -18792,10 +18834,6 @@ msgstr "শুধু {name}-এর জন্য মনে রাখা: “{text
 msgid "Remembered: “{text}”"
 msgstr "মনে রাখা হয়েছে: “{text}”"
 
-#: src/features/career/coach.tsx
-msgid "Remembering"
-msgstr "মনে রাখা হচ্ছে"
-
 #: src/features/career/schedule-sheet.tsx
 msgid "Remind me"
 msgstr "আমাকে মনে করিয়ে দিন"
@@ -19015,8 +19053,9 @@ msgid "Removing copies"
 msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/editor/write/section-view.tsx
 #: src/features/resume/share/history-tab.tsx
 #: src/features/settings/account/security.tsx
@@ -19039,10 +19078,6 @@ msgstr "চিঠির নাম পরিবর্তন করুন"
 #: src/features/resume/share/history-tab.tsx
 msgid "Rename or delete {title}"
 msgstr "{title}-এর নাম বদলান বা মুছে ফেলুন"
-
-#: src/features/career/coach.tsx
-msgid "Rename or delete this conversation"
-msgstr "এই কথোপকথনের নাম বদলান বা মুছে ফেলুন"
 
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Rename section"
@@ -20561,6 +20596,7 @@ msgstr "এই সার্ভারে নির্ধারিত কাজ �
 #: src/features/career/career-page.tsx
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/career/schedules.tsx
 msgid "Schedules"
@@ -20645,6 +20681,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Search conversations"
 msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
@@ -21047,10 +21087,6 @@ msgstr "আবার যোগাযোগের বার্তা পাঠা
 #: src/features/career/today.tsx
 msgid "Send a follow-up to {company}"
 msgstr "{company}-কে আবার যোগাযোগের বার্তা পাঠান"
-
-#: src/features/career/career-page.tsx
-msgid "Send a message first, then attach files."
-msgstr "আগে একটি বার্তা পাঠান, তারপর ফাইল সংযুক্ত করুন।"
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Send a new link"
@@ -22044,7 +22080,7 @@ msgstr "উৎস: {0} · পরিসর: {1} · রিভিশন {2}"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Sources"
 msgstr "উৎসসমূহ"
 
@@ -22602,8 +22638,7 @@ msgstr ""
 msgid "Suggests cuts, never deletes on its own"
 msgstr "কাটার পরামর্শ দেয়, নিজে থেকে কখনো মুছে যায় না"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Summaries of your open applications"
 msgstr "আপনার চলমান আবেদনগুলোর সারাংশ"
 
@@ -22813,6 +22848,10 @@ msgstr "বাড়িতে করার কাজ"
 
 #: src/features/career/offers.tsx
 msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "Talk to {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -23475,7 +23514,7 @@ msgstr "অফারে কোনো মূল বেতন দেওয়া �
 msgid "The offer names equity without a value."
 msgstr "অফারে মূল্য ছাড়া ইকুইটির উল্লেখ আছে।"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "The offers you chose to compare, with their terms"
 msgstr "তুলনার জন্য আপনার বেছে নেওয়া অফারগুলো, তাদের শর্তসহ"
 
@@ -23915,7 +23954,7 @@ msgstr "এই কথোপকথন খোলা যাবে না."
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "এই কথোপকথনটি খোলা যায়নি। আবার চেষ্টা করতে পৃষ্ঠাটি রিফ্রেশ করুন।"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "This conversation's AI connection is unavailable. Its history stays here. Fix the saved connection or choose a model before sending again."
 msgstr "এই কথোপকথনের AI কানেকশন পাওয়া যাচ্ছে না। এর ইতিহাস এখানেই থাকবে। আবার পাঠানোর আগে সেভ করা কানেকশনটি ঠিক করুন বা একটি মডেল বেছে নিন।"
 
@@ -24489,6 +24528,7 @@ msgstr "আজ"
 #: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/share/share-panel.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -24513,6 +24553,10 @@ msgstr "আজ {0}"
 msgid "Today {time}"
 msgstr "আজ {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "today at {at}"
+msgstr ""
+
 #. placeholder {0}: time(item.createdAt)
 #: src/features/career/workspace/saved.tsx
 msgid "today, {0}"
@@ -24536,8 +24580,9 @@ msgid "today, {time}"
 msgstr "আজ, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "আজ, জ্ঞানভান্ডার, অফার ও সময়সূচি এটি ছাড়াই কাজ করে।"
 
@@ -24970,6 +25015,8 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"
 msgstr "আর্কাইভ থেকে ফিরিয়ে আনুন"
 
@@ -25009,6 +25056,7 @@ msgstr "সংযত"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/directory/watch.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/actions.ts
 #: src/features/homepage/write.tsx
 #: src/features/resume/builder/undo-toast.ts
 #: src/features/resume/editor/proposals/proposals.ts
@@ -26099,7 +26147,7 @@ msgid "What happened, in your own words. It's saved to Knowledge as written."
 msgstr ""
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What interview answers should I practice?"
 msgstr "কোন ইন্টারভিউ উত্তরগুলো আমার অনুশীলন করা উচিত?"
 
@@ -26140,7 +26188,7 @@ msgid "What it sends to {providerLabel}"
 msgstr "এটি {providerLabel}-এ যা পাঠায়"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What kinds of roles fit what I've done so far?"
 msgstr "আমি এ পর্যন্ত যা করেছি তার সঙ্গে কোন ধরনের ভূমিকা মানানসই?"
 
@@ -26156,11 +26204,11 @@ msgstr "আপনার কাছে যা গুরুত্বপূর্ণ
 msgid "What should change?"
 msgstr "কি পরিবর্তন করা উচিত?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding on this offer?"
 msgstr "এই অফারটি নিয়ে সিদ্ধান্তের আগে আমার কী জিজ্ঞাসা করা উচিত?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding?"
 msgstr "সিদ্ধান্তের আগে আমার কী জিজ্ঞাসা করা উচিত?"
 
@@ -26310,17 +26358,13 @@ msgstr ""
 msgid "What's it for?"
 msgstr "এটা কি জন্য?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from these offers that I should get in writing?"
 msgstr "এই অফারগুলোতে কী অনুপস্থিত যা আমার লিখিতভাবে নেওয়া উচিত?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from this offer that I should get in writing?"
 msgstr "এই অফারে কী অনুপস্থিত যা আমার লিখিতভাবে নেওয়া উচিত?"
-
-#: src/features/career/career-page.tsx
-msgid "What's on your mind about your search?"
-msgstr "আপনার চাকরি খোঁজা নিয়ে কী ভাবছেন?"
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
@@ -26444,11 +26488,11 @@ msgstr "কোন নতুন পদগুলো আমার অগ্রা�
 msgid "Which of my offers fits what I want?"
 msgstr "আমার কোন অফারটি আমার চাওয়ার সাথে মেলে?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "কোন অফারটি আমার চাহিদার সঙ্গে বেশি মানানসই?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which opportunities best match my priorities?"
 msgstr "কোন সুযোগগুলো আমার অগ্রাধিকারের সাথে সবচেয়ে ভালো মেলে?"
 
@@ -26847,6 +26891,7 @@ msgid "Yes. Import a PDF, a LinkedIn data export, a JSON Resume file or a Reacti
 msgstr "হ্যাঁ। একটি PDF, একটি LinkedIn ডেটা রপ্তানি, একটি JSON Resume ফাইল বা একটি Reactive Resume রপ্তানি আমদানি করুন, তারপর এটি যেখানে ছেড়ে গেছে সেখান থেকে শুরু করুন৷ একটি AI প্রদানকারী সেট আপ করার সাথে, Word নথিগুলিও কাজ করে৷"
 
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Yesterday"
 msgstr "গতকাল"
 
@@ -26854,8 +26899,12 @@ msgstr "গতকাল"
 msgid "Yesterday {time}"
 msgstr "গতকাল {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "yesterday at {at}"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "You"
 msgstr "আপনি"
 
@@ -27007,9 +27056,8 @@ msgstr "আপনার হাইলাইট, শুধু পড়ার জ�
 msgid "Your account was deleted."
 msgstr "আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে."
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "আপনার এআই"
 

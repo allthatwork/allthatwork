@@ -375,7 +375,6 @@ msgstr ""
 #. placeholder {0}: current.knowledge.facts
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -529,7 +528,7 @@ msgstr "{0, plural, one {# запазен елемент} other {# запазе�
 #. placeholder {0}: offerIds.length
 #. placeholder {0}: used.offers.length
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {# saved offer} other {# saved offers}}"
 msgstr "{0, plural, one {# запазена оферта} other {# запазени оферти}}"
 
@@ -568,7 +567,6 @@ msgstr "{0, plural, one {# раздел} other {# раздела}} · {1, plural
 #. placeholder {0}: current.knowledge.stories
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/overview.tsx
@@ -649,6 +647,11 @@ msgstr "{0, plural, one {Подкрепено от # факт във вашит�
 msgid "{0, plural, one {Backed by # fact} other {Backed by # facts}}"
 msgstr "{0, plural, one {Подкрепено от # факт} other {Подкрепено от # факта}}"
 
+#. placeholder {0}: thread.messageCount ?? 0
+#: src/features/dorel/conversation-list.tsx
+msgid "{0, plural, one {Chat · # message} other {Chat · # messages}}"
+msgstr ""
+
 #. placeholder {0}: issues.count
 #: src/features/resume/share/download-menu.tsx
 msgid "{0, plural, one {Check has # thing to review. You can still download.} other {Check has # things to review. You can still download.}}"
@@ -705,7 +708,7 @@ msgid "{0, plural, one {Keep one, archive # copy} other {Keep one, archive # cop
 msgstr ""
 
 #. placeholder {0}: knowledge.kept
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {Knowledge · # fact} other {Knowledge · # facts}}"
 msgstr "{0, plural, one {Знания · # факт} other {Знания · # факта}}"
 
@@ -1146,6 +1149,7 @@ msgstr "{0} от {1} проверки"
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{0} от {1} редакции са приети"
 
@@ -1428,10 +1432,6 @@ msgstr ""
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
-msgstr ""
-
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
 msgstr ""
@@ -1448,14 +1448,15 @@ msgstr ""
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1732,11 +1733,6 @@ msgstr "{count} · всички от автобиографията ви {resume
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "{date} · about {about}"
-msgstr "{date} · за {about}"
-
 #: src/routes/dashboard/applications/index.tsx
 msgid "{days, plural, one {{company}: no reply for # day. A short follow-up is usually fine now.} other {{company}: no reply for # days. A short follow-up is usually fine now.}}"
 msgstr "{days, plural, one {{company}: няма отговор от # ден. Кратко напомняне обикновено е уместно сега.} other {{company}: няма отговор от # дни. Кратко напомняне обикновено е уместно сега.}}"
@@ -1852,10 +1848,6 @@ msgstr "{factCount, plural, one {# факт} other {# факта}}"
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, one {# факт от Знания} other {# факта от Знания}}"
 
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {# факт} other {# факта}}"
@@ -1937,6 +1929,10 @@ msgstr "{item} е пуснат на първоначалното си място
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# кандидатура се е променила междувременно, така че запазва по-новия си етап} other {# кандидатури са се променили междувременно, така че запазват по-новите си етапи}}"
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · you started it {started}"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2687,10 +2683,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "Връзката таксува речта отделно и може да използва токени от акаунта ви. Речта на браузъра ви е безплатна, но производителят му може да обработва аудиото. Сървърът пази транскрипции, никога записи."
-
-#: src/features/career/coach.tsx
-msgid "A conversation about one job also opens from its application."
-msgstr "Разговор за една работа се отваря и от нейната кандидатура."
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
@@ -4086,6 +4078,10 @@ msgstr "Отговори"
 msgid "Answers copied"
 msgstr "Отговорите са копирани"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "Отговори, изпратени с кандидатурата"
@@ -4175,6 +4171,8 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Application"
 msgstr "Кандидатура"
@@ -4266,14 +4264,13 @@ msgid "applications"
 msgstr ""
 
 #: src/features/applications/components/applications-split.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/shell.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
@@ -4440,6 +4437,8 @@ msgstr "Арабски"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
@@ -4480,6 +4479,10 @@ msgstr "Архивирани са {archived} от {0}."
 msgid "Archived {archivedCount}"
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Archived conversations, and the Coach and Assistant conversations from before {ASSISTANT_NAME}, are kept to read."
+msgstr ""
+
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
 msgstr "Архивираните документи са скрити и не се споделят. Те остават тук, докато не ги възстановите от архива."
@@ -4498,6 +4501,10 @@ msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Archived: “{quote}”"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Archived. Unarchive it to continue."
 msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
@@ -4564,17 +4571,16 @@ msgstr "Попитайте {company}"
 msgid "Ask about this application…"
 msgstr "Попитайте за тази кандидатура…"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "Ask about your next career step…"
-msgstr "Попитайте за следващата си кариерна стъпка…"
-
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "Питайте за търсенето си или споделете постижение, което искате да обясните по-добре. Отговорите използват включеното по-долу, и всеки показва какво е било изпратено с него."
 
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Ask anything. It gets its title from your first message."
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -4585,7 +4591,6 @@ msgstr "Попитайте и двете"
 msgid "Ask each time"
 msgstr "Питай всеки път"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
@@ -4743,7 +4748,6 @@ msgstr "С разрешение за работа в {name}"
 msgid "Automatic"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Automatically"
@@ -4796,6 +4800,10 @@ msgstr "Назад"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to {0}"
 msgstr "Назад към {0}"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Back to {ASSISTANT_NAME}'s conversations"
+msgstr ""
 
 #. Action returning a signed-in user to the page where they manage linked providers
 #: src/features/auth/pages/error.tsx
@@ -5467,10 +5475,6 @@ msgstr "Кариера"
 msgid "Career chat"
 msgstr "Кариерен чат"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Career coach"
-msgstr "Кариерен коуч"
-
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Career conversations with {ASSISTANT_NAME}"
 msgstr ""
@@ -5493,7 +5497,6 @@ msgstr "Каталонски"
 msgid "Certifications"
 msgstr "Сертификати"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -5622,6 +5625,8 @@ msgid "Charts appear here once you've sent 3 applications."
 msgstr "Графиките се появяват тук, след като изпратите 3 кандидатури."
 
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/command-palette/pages/resumes.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "Чат"
 
@@ -6157,7 +6162,6 @@ msgstr "затваряне"
 #: src/features/applications/components/views/manage-views-sheet.tsx
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/assistant/translate-resume.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/offer-entry.tsx
@@ -6757,7 +6761,11 @@ msgstr "Приносът не е ясен"
 msgid "Conversation"
 msgstr "Разговор"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
+msgid "Conversation archived"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation copied"
 msgstr "Разговорът е копиран"
 
@@ -6769,15 +6777,20 @@ msgstr "Разговорът е изтрит"
 msgid "Conversation kept in view"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation name"
 msgstr "Име на разговора"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Conversation with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "Разговори"
@@ -6852,7 +6865,7 @@ msgstr "Копиране на отговорите"
 msgid "Copy codes"
 msgstr "Копиране на кодовете"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "Копиране на разговора"
 
@@ -7004,6 +7017,10 @@ msgstr "Документът не можа да бъде архивиран. О�
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
 msgstr "Избраните документи не можаха да бъдат архивирани. Опитайте отново."
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't archive this conversation. Try again."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -7516,7 +7533,7 @@ msgstr "Документът не можа да бъде преименуван.
 msgid "Couldn't rename the passkey. Try again."
 msgstr "Ключът за достъп не можа да бъде преименуван. Опитайте отново."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
 msgid "Couldn't rename this conversation. Try again."
 msgstr "Този разговор не можа да бъде преименуван. Опитайте отново."
 
@@ -7803,7 +7820,6 @@ msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "Записът не можа да започне. Изберете аудиофайл или напишете отговора си."
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't start the conversation. Try again."
 msgstr "Разговорът не можа да започне. Опитайте отново."
@@ -7817,8 +7833,8 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "Не можаха да бъдат предложени длъжности. Опитайте отново или въведете длъжности ръчно."
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "Връзката не можа да бъде сменена. Опитайте отново."
 
@@ -7864,6 +7880,10 @@ msgstr "Избраните документи не можаха да бъдат 
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
 msgstr "Документите не можаха да бъдат възстановени от архива. Опитайте отново."
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't unarchive this conversation. Try again."
+msgstr ""
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -8475,10 +8495,11 @@ msgid "Degree"
 msgstr "Степен"
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Delete"
 msgstr "Изтриване"
@@ -8930,7 +8951,7 @@ msgstr "Започва ли с това, което сте направили?"
 msgid "Does it use AI?"
 msgstr "Използва ли AI?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Does this offer meet what I want?"
 msgstr "Отговаря ли тази оферта на това, което искам?"
 
@@ -9289,6 +9310,10 @@ msgstr "Всяко изискване с доказателствата за н�
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Each reviewer adds one request per review round, so a long list costs more."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Earlier conversations"
 msgstr ""
 
 #. placeholder {0}: stamp(row.lastSeenAt, now)
@@ -9890,6 +9915,10 @@ msgstr "На всеки 3 дни"
 msgid "Every 30 days"
 msgstr ""
 
+#: src/features/career/career-page.tsx
+msgid "Every conversation, and a new chat"
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Every day"
 msgstr "Всеки ден"
@@ -10153,10 +10182,6 @@ msgstr ""
 msgid "Facts"
 msgstr "Факти"
 
-#: src/features/career/coach.tsx
-msgid "Facts from my messages"
-msgstr "Факти от моите съобщения"
-
 #: src/features/career/knowledge/budget.tsx
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Facts in each action"
@@ -10170,9 +10195,8 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "Факти, истории и предпочитания, включени в Знания"
 
@@ -11295,11 +11319,11 @@ msgid "Help me prepare for a first call"
 msgstr "Помогнете ми да се подготвя за първи разговор"
 
 #. placeholder {0}: starter.company
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me prepare for my {0} interview."
 msgstr "Помогнете ми да се подготвя за интервюто ми за {0}."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
 msgstr "Помогни ми да превърна постижение в история със Ситуация, Задача, Действие, Резултат и Размисъл."
 
@@ -11307,7 +11331,7 @@ msgstr "Помогни ми да превърна постижение в ист
 msgid "Help me turn an accomplishment into a story"
 msgstr "Помогнете ми да превърна постижение в история"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me weigh the offer I have against what I want."
 msgstr "Помогнете ми да преценя офертата, която имам, спрямо това, което искам."
 
@@ -11945,6 +11969,10 @@ msgstr "В други условия, не се сравнява"
 #: src/features/career/offers.tsx
 msgid "In progress"
 msgstr "В ход"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "In the editor · {edits}"
+msgstr ""
 
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "in the last"
@@ -12703,7 +12731,6 @@ msgstr "с уважение,"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -12728,7 +12755,7 @@ msgstr "Знанията са променени на {0}. Съобщеният�
 msgid "Knowledge choices for applications"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge couldn't load. Try again or switch Knowledge off before sending."
 msgstr "Знанията не можаха да се заредят. Опитайте отново или изключете Знания, преди да изпратите."
 
@@ -12744,8 +12771,8 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
 
@@ -13522,7 +13549,7 @@ msgstr "Зареждане на документи…"
 msgid "Loading interviews…"
 msgstr "Зареждане на интервютата…"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Loading Knowledge before you send…"
 msgstr "Зареждане на Знания преди изпращане…"
 
@@ -14074,6 +14101,7 @@ msgstr "Слят със записа над него"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Message {ASSISTANT_NAME}"
 msgstr ""
 
@@ -14217,7 +14245,8 @@ msgstr "Още за {0}"
 msgid "More for {name}"
 msgstr "Още за {name}"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "More for {title}"
 msgstr "Още за {title}"
 
@@ -14664,7 +14693,6 @@ msgstr "Непалски"
 msgid "Network"
 msgstr "Мрежа"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -14684,7 +14712,6 @@ msgstr ""
 msgid "never used"
 msgstr "никога не е използван"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/documents/document-card.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -14711,6 +14738,11 @@ msgstr "Нова кандидатура"
 msgid "New backup codes"
 msgstr "Нови резервни кодове"
 
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
+msgid "New chat"
+msgstr ""
+
 #: src/features/settings/account/backup-codes.tsx
 msgid "New codes"
 msgstr "Нови кодове"
@@ -14721,7 +14753,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "Нов разговор"
@@ -15057,6 +15088,14 @@ msgstr "Не бяха открити обичайни заглавия на ра
 msgid "No conversations about this document yet."
 msgstr "Все още няма разговори за този документ."
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What you ask appears here."
+msgstr ""
+
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "Няма намерени държави."
@@ -15103,7 +15142,12 @@ msgstr "Няма свързани документи или отговори. Т
 msgid "No duplicates found."
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No earlier conversations."
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "без редакции"
 
@@ -15506,10 +15550,6 @@ msgstr ""
 msgid "None selected"
 msgstr "Нищо не е избрано"
 
-#: src/features/career/career-page.tsx
-msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
-msgstr ""
-
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
 msgstr ""
@@ -15861,8 +15901,8 @@ msgstr "Нищо не се подава и не се създава, докат�
 msgid "Nothing is created until you have checked what was read."
 msgstr "Нищо не се създава, докато не проверите прочетеното."
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "Нищо не се изпраща, докато не изберете връзка за този разговор."
 
@@ -15982,7 +16022,6 @@ msgid "Notifications"
 msgstr "Известия"
 
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/homepage/prepare.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Now"
@@ -16157,6 +16196,10 @@ msgstr ""
 msgid "On · a code from your authenticator app at sign-in"
 msgstr "Включено · код от приложението за удостоверяване при вход"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "on {day} at {at}"
+msgstr ""
+
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "On a row"
 msgstr "На ред"
@@ -16241,6 +16284,10 @@ msgstr "Един ред"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "One line per skill"
 msgstr "По един ред на умение"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "One model"
@@ -17634,7 +17681,6 @@ msgstr "Предпочитайте единична колона или огра
 msgid "Preference"
 msgstr "Предпочитание"
 
-#: src/features/career/coach.tsx
 #: src/features/career/role-suggestions.tsx
 msgid "preferences"
 msgstr "предпочитания"
@@ -18519,10 +18565,6 @@ msgstr "По памет"
 msgid "Recent"
 msgstr "Последни"
 
-#: src/features/career/career-page.tsx
-msgid "Recent conversations"
-msgstr "Последни разговори"
-
 #: src/features/career/today.tsx
 msgid "Recent documents"
 msgstr ""
@@ -18792,10 +18834,6 @@ msgstr "Запомнено само за {name}: „{text}“"
 msgid "Remembered: “{text}”"
 msgstr "Запомнено: „{text}“"
 
-#: src/features/career/coach.tsx
-msgid "Remembering"
-msgstr "Запомняне"
-
 #: src/features/career/schedule-sheet.tsx
 msgid "Remind me"
 msgstr "Напомни ми"
@@ -19015,8 +19053,9 @@ msgid "Removing copies"
 msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/editor/write/section-view.tsx
 #: src/features/resume/share/history-tab.tsx
 #: src/features/settings/account/security.tsx
@@ -19039,10 +19078,6 @@ msgstr "Преименуване на буквата"
 #: src/features/resume/share/history-tab.tsx
 msgid "Rename or delete {title}"
 msgstr "Преименуване или изтриване на {title}"
-
-#: src/features/career/coach.tsx
-msgid "Rename or delete this conversation"
-msgstr "Преименуване или изтриване на този разговор"
 
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Rename section"
@@ -20561,6 +20596,7 @@ msgstr "Планираните задачи не са налични на тоз
 #: src/features/career/career-page.tsx
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/career/schedules.tsx
 msgid "Schedules"
@@ -20645,6 +20681,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Search conversations"
 msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
@@ -21047,10 +21087,6 @@ msgstr "Изпращане на напомнящо съобщение"
 #: src/features/career/today.tsx
 msgid "Send a follow-up to {company}"
 msgstr "Изпратете напомнящо съобщение до {company}"
-
-#: src/features/career/career-page.tsx
-msgid "Send a message first, then attach files."
-msgstr "Първо изпратете съобщение, след това прикачете файлове."
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Send a new link"
@@ -22044,7 +22080,7 @@ msgstr "Източник: {0} · обхват: {1} · редакция {2}"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Sources"
 msgstr "Източници"
 
@@ -22602,8 +22638,7 @@ msgstr ""
 msgid "Suggests cuts, never deletes on its own"
 msgstr "Предлага съкращения, никога не се изтрива от само себе си"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Summaries of your open applications"
 msgstr "Обобщения на отворените ви кандидатури"
 
@@ -22813,6 +22848,10 @@ msgstr "Задача за вкъщи"
 
 #: src/features/career/offers.tsx
 msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "Talk to {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -23475,7 +23514,7 @@ msgstr "Офертата не посочва основна заплата."
 msgid "The offer names equity without a value."
 msgstr "Офертата споменава дялово участие без стойност."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "The offers you chose to compare, with their terms"
 msgstr "Офертите, които избрахте за сравнение, с техните условия"
 
@@ -23915,7 +23954,7 @@ msgstr "Този разговор не можа да бъде отворен."
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "Този разговор не можа да бъде отворен. Опреснете страницата, за да опитате отново."
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "This conversation's AI connection is unavailable. Its history stays here. Fix the saved connection or choose a model before sending again."
 msgstr "AI връзката на този разговор не е налична. Историята му остава тук. Поправете запазената връзка или изберете модел, преди да изпратите пак."
 
@@ -24489,6 +24528,7 @@ msgstr "днес"
 #: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/share/share-panel.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -24513,6 +24553,10 @@ msgstr "днес {0}"
 msgid "Today {time}"
 msgstr "Днес {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "today at {at}"
+msgstr ""
+
 #. placeholder {0}: time(item.createdAt)
 #: src/features/career/workspace/saved.tsx
 msgid "today, {0}"
@@ -24536,8 +24580,9 @@ msgid "today, {time}"
 msgstr "днес, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "Днес, Знания, оферти и графици работят и без него."
 
@@ -24970,6 +25015,8 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"
 msgstr "Възстановяване от архива"
 
@@ -25009,6 +25056,7 @@ msgstr "Сдържан"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/directory/watch.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/actions.ts
 #: src/features/homepage/write.tsx
 #: src/features/resume/builder/undo-toast.ts
 #: src/features/resume/editor/proposals/proposals.ts
@@ -26099,7 +26147,7 @@ msgid "What happened, in your own words. It's saved to Knowledge as written."
 msgstr ""
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What interview answers should I practice?"
 msgstr "Кои отговори за интервю да упражня?"
 
@@ -26140,7 +26188,7 @@ msgid "What it sends to {providerLabel}"
 msgstr "Какво изпраща до {providerLabel}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What kinds of roles fit what I've done so far?"
 msgstr "Какви длъжности подхождат на това, което съм правил досега?"
 
@@ -26156,11 +26204,11 @@ msgstr "Какво е важно за вас"
 msgid "What should change?"
 msgstr "Какво трябва да се промени?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding on this offer?"
 msgstr "Какво да попитам, преди да реша за тази оферта?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding?"
 msgstr "Какво да попитам, преди да реша?"
 
@@ -26310,17 +26358,13 @@ msgstr ""
 msgid "What's it for?"
 msgstr "за какво е"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from these offers that I should get in writing?"
 msgstr "Какво липсва в тези оферти, което трябва да получа писмено?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from this offer that I should get in writing?"
 msgstr "Какво липсва в тази оферта, което трябва да получа писмено?"
-
-#: src/features/career/career-page.tsx
-msgid "What's on your mind about your search?"
-msgstr "Какво ви занимава относно търсенето?"
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
@@ -26444,11 +26488,11 @@ msgstr "Кои нови позиции отговарят на приорите�
 msgid "Which of my offers fits what I want?"
 msgstr "Коя от офертите ми отговаря на това, което искам?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "Коя оферта отговаря по-добре на моите изисквания?"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which opportunities best match my priorities?"
 msgstr "Кои възможности най-добре отговарят на приоритетите ми?"
 
@@ -26847,6 +26891,7 @@ msgid "Yes. Import a PDF, a LinkedIn data export, a JSON Resume file or a Reacti
 msgstr "да Импортирайте PDF, LinkedIn експортиране на данни, JSON Resume файл или Reactive Resume експортиране, след което продължете от мястото, където сте спрели. С настроен доставчик на AI документите Word също работят."
 
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Yesterday"
 msgstr "Вчера"
 
@@ -26854,8 +26899,12 @@ msgstr "Вчера"
 msgid "Yesterday {time}"
 msgstr "Вчера {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "yesterday at {at}"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "You"
 msgstr "Вие"
 
@@ -27007,9 +27056,8 @@ msgstr "Вашият акцент, само за четене"
 msgid "Your account was deleted."
 msgstr "Вашият акаунт беше изтрит."
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "Вашият AI"
 

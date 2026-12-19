@@ -375,7 +375,6 @@ msgstr ""
 #. placeholder {0}: current.knowledge.facts
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -529,7 +528,7 @@ msgstr "{0, plural, other {# 个已保存项}}"
 #. placeholder {0}: offerIds.length
 #. placeholder {0}: used.offers.length
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {# saved offer} other {# saved offers}}"
 msgstr "{0, plural, other {# 份已保存的录用通知}}"
 
@@ -568,7 +567,6 @@ msgstr "{0, plural, other {# 个部分}} · {1, plural, other {# 个条目}}"
 #. placeholder {0}: current.knowledge.stories
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/overview.tsx
@@ -649,6 +647,11 @@ msgstr "{0, plural, other {有知识库中的 # 条事实支持}}"
 msgid "{0, plural, one {Backed by # fact} other {Backed by # facts}}"
 msgstr "{0, plural, other {有 # 条事实支持}}"
 
+#. placeholder {0}: thread.messageCount ?? 0
+#: src/features/dorel/conversation-list.tsx
+msgid "{0, plural, one {Chat · # message} other {Chat · # messages}}"
+msgstr ""
+
 #. placeholder {0}: issues.count
 #: src/features/resume/share/download-menu.tsx
 msgid "{0, plural, one {Check has # thing to review. You can still download.} other {Check has # things to review. You can still download.}}"
@@ -705,7 +708,7 @@ msgid "{0, plural, one {Keep one, archive # copy} other {Keep one, archive # cop
 msgstr ""
 
 #. placeholder {0}: knowledge.kept
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {Knowledge · # fact} other {Knowledge · # facts}}"
 msgstr "{0, plural, other {知识库 · # 个事实}}"
 
@@ -1146,6 +1149,7 @@ msgstr "{0}/{1} 项检查"
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{0} 的 {1} 编辑已接受"
 
@@ -1428,10 +1432,6 @@ msgstr ""
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-msgid "{ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message."
-msgstr ""
-
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
 msgstr ""
@@ -1448,14 +1448,15 @@ msgstr ""
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Knowledge, Offers and your applications work without it."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1732,11 +1733,6 @@ msgstr "{count} · 全部来自您的“{resumeName}”简历"
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "{date} · about {about}"
-msgstr "{date} · 关于 {about}"
-
 #: src/routes/dashboard/applications/index.tsx
 msgid "{days, plural, one {{company}: no reply for # day. A short follow-up is usually fine now.} other {{company}: no reply for # days. A short follow-up is usually fine now.}}"
 msgstr "{days, plural, other {{company}：# 天未回复。现在发送一封简短的跟进邮件通常没问题。}}"
@@ -1852,10 +1848,6 @@ msgstr "{factCount, plural, other {# 个事实}}"
 msgid "{factCount, plural, one {# Knowledge fact} other {# Knowledge facts}}"
 msgstr "{factCount, plural, other {# 条知识库事实}}"
 
-#: src/features/career/career-page.tsx
-msgid "{facts, plural, one {{ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.} other {{ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.}}"
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, other {# 个事实}}"
@@ -1937,6 +1929,10 @@ msgstr "{item} 被放回原位。未移动任何内容。"
 #: src/features/applications/use-application-actions.ts
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, other {有 # 个申请在此期间发生了变化，因此保留其较新的阶段}}"
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · you started it {started}"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 #: src/features/career/schedules.tsx
@@ -2687,10 +2683,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "连接会单独计费语音，并可能消耗您账户的 token。浏览器自带的语音免费，但其厂商可能会处理音频。服务器只保存文字记录，从不保存录音。"
-
-#: src/features/career/coach.tsx
-msgid "A conversation about one job also opens from its application."
-msgstr "关于某个职位的对话也可以从其申请中打开。"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
@@ -4086,6 +4078,10 @@ msgstr "回答"
 msgid "Answers copied"
 msgstr "回答已复制"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "随申请发送的回答"
@@ -4175,6 +4171,8 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Application"
 msgstr "申请"
@@ -4266,14 +4264,13 @@ msgid "applications"
 msgstr ""
 
 #: src/features/applications/components/applications-split.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/shell.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/applications.tsx
 #: src/features/trash/trash-page.tsx
@@ -4440,6 +4437,8 @@ msgstr "阿拉伯语"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 #: src/routes/dashboard/archive.tsx
 msgid "Archive"
@@ -4480,6 +4479,10 @@ msgstr "已存档 {0} 份文档中的 {archived} 份。"
 msgid "Archived {archivedCount}"
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Archived conversations, and the Coach and Assistant conversations from before {ASSISTANT_NAME}, are kept to read."
+msgstr ""
+
 #: src/features/archive/archive-page.tsx
 msgid "Archived documents are hidden and not shared. They stay here until you unarchive them."
 msgstr "存档后的文档会隐藏并停止共享。取消存档前，它们会一直留在这里。"
@@ -4498,6 +4501,10 @@ msgstr ""
 
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Archived: “{quote}”"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Archived. Unarchive it to continue."
 msgstr ""
 
 #: src/features/resume/editor/write/entries.tsx
@@ -4564,17 +4571,16 @@ msgstr "询问 {company}"
 msgid "Ask about this application…"
 msgstr "询问有关此申请的问题…"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
-msgid "Ask about your next career step…"
-msgstr "询问您职业生涯的下一步…"
-
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "询问您的求职情况，或带上一项您想更好地表述的成就。回答会使用下方已开启的内容，并显示随之发送了什么。"
 
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
+msgid "Ask anything. It gets its title from your first message."
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -4585,7 +4591,6 @@ msgstr "两家都问"
 msgid "Ask each time"
 msgstr "每次询问"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
@@ -4743,7 +4748,6 @@ msgstr "有在{name}工作的许可"
 msgid "Automatic"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "Automatically"
@@ -4796,6 +4800,10 @@ msgstr "后退"
 #: src/features/resume/editor/chrome.tsx
 msgid "Back to {0}"
 msgstr "返回 {0}"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Back to {ASSISTANT_NAME}'s conversations"
+msgstr ""
 
 #. Action returning a signed-in user to the page where they manage linked providers
 #: src/features/auth/pages/error.tsx
@@ -5467,10 +5475,6 @@ msgstr "职业"
 msgid "Career chat"
 msgstr "职业聊天"
 
-#: src/features/command-palette/pages/navigation.tsx
-msgid "Career coach"
-msgstr "职业教练"
-
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Career conversations with {ASSISTANT_NAME}"
 msgstr ""
@@ -5493,7 +5497,6 @@ msgstr "加泰罗尼亚语"
 msgid "Certifications"
 msgstr "证书"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -5622,6 +5625,8 @@ msgid "Charts appear here once you've sent 3 applications."
 msgstr "发送 3 份申请后，图表会显示在这里。"
 
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/command-palette/pages/resumes.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "聊天"
 
@@ -6157,7 +6162,6 @@ msgstr "关闭"
 #: src/features/applications/components/views/manage-views-sheet.tsx
 #: src/features/applications/components/views/save-view-dialog.tsx
 #: src/features/assistant/translate-resume.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/offer-entry.tsx
@@ -6757,7 +6761,11 @@ msgstr "贡献不清晰"
 msgid "Conversation"
 msgstr "对话"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
+msgid "Conversation archived"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation copied"
 msgstr "对话已复制"
 
@@ -6769,15 +6777,20 @@ msgstr "对话已删除"
 msgid "Conversation kept in view"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Conversation name"
 msgstr "对话名称"
 
+#: src/features/dorel/dorel-page.tsx
+msgid "Conversation with {ASSISTANT_NAME}"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "对话"
@@ -6852,7 +6865,7 @@ msgstr "复制回答"
 msgid "Copy codes"
 msgstr "复制备份码"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "复制对话"
 
@@ -7004,6 +7017,10 @@ msgstr "无法存档此文档。请重试。"
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't archive the selected documents. Try again."
 msgstr "无法存档所选文档。请重试。"
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't archive this conversation. Try again."
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
@@ -7516,7 +7533,7 @@ msgstr "无法重命名文档。请重试。"
 msgid "Couldn't rename the passkey. Try again."
 msgstr "无法重命名通行密钥。请重试。"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/actions.ts
 msgid "Couldn't rename this conversation. Try again."
 msgstr "无法重命名此对话。请重试。"
 
@@ -7803,7 +7820,6 @@ msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "无法开始录音。请选择音频文件，或输入您的回答。"
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/career-page.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't start the conversation. Try again."
 msgstr "无法开始对话。再试一次。"
@@ -7817,8 +7833,8 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "无法推荐职位。请重试或手动输入职位。"
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "无法切换连接。请重试。"
 
@@ -7864,6 +7880,10 @@ msgstr "无法取消存档所选文档。请重试。"
 #: src/features/documents/document-actions.tsx
 msgid "Couldn't unarchive them. Try again."
 msgstr "无法取消存档。请重试。"
+
+#: src/features/dorel/actions.ts
+msgid "Couldn't unarchive this conversation. Try again."
+msgstr ""
 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't undo that. Try again."
@@ -8475,10 +8495,11 @@ msgid "Degree"
 msgstr "学位"
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Delete"
 msgstr "删除"
@@ -8930,7 +8951,7 @@ msgstr "是否以您做的事开头？"
 msgid "Does it use AI?"
 msgstr "它使用人工智能吗？"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Does this offer meet what I want?"
 msgstr "这份录用通知符合我的期望吗？"
 
@@ -9289,6 +9310,10 @@ msgstr "每项要求及其依据"
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Each reviewer adds one request per review round, so a long list costs more."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Earlier conversations"
 msgstr ""
 
 #. placeholder {0}: stamp(row.lastSeenAt, now)
@@ -9890,6 +9915,10 @@ msgstr "每 3 天"
 msgid "Every 30 days"
 msgstr ""
 
+#: src/features/career/career-page.tsx
+msgid "Every conversation, and a new chat"
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Every day"
 msgstr "每天"
@@ -10153,10 +10182,6 @@ msgstr ""
 msgid "Facts"
 msgstr "事实"
 
-#: src/features/career/coach.tsx
-msgid "Facts from my messages"
-msgstr "来自我消息的事实"
-
 #: src/features/career/knowledge/budget.tsx
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Facts in each action"
@@ -10170,9 +10195,8 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "知识库中已开启的事实、故事和偏好"
 
@@ -11295,11 +11319,11 @@ msgid "Help me prepare for a first call"
 msgstr "帮我准备第一次通话"
 
 #. placeholder {0}: starter.company
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me prepare for my {0} interview."
 msgstr "帮我准备 {0} 的面试。"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
 msgstr "帮我把一项成就整理成包含情境、任务、行动、结果和反思的故事。"
 
@@ -11307,7 +11331,7 @@ msgstr "帮我把一项成就整理成包含情境、任务、行动、结果和
 msgid "Help me turn an accomplishment into a story"
 msgstr "帮我把一项成就变成一个故事"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Help me weigh the offer I have against what I want."
 msgstr "帮我权衡手上的录用通知是否符合我的期望。"
 
@@ -11945,6 +11969,10 @@ msgstr "其他条款，未比较"
 #: src/features/career/offers.tsx
 msgid "In progress"
 msgstr "进行中"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "In the editor · {edits}"
+msgstr ""
 
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "in the last"
@@ -12703,7 +12731,6 @@ msgstr "亲切的问候，"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/frame.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
@@ -12728,7 +12755,7 @@ msgstr "知识库已于 {0} 更改。上方的消息不再发送给 AI，因此�
 msgid "Knowledge choices for applications"
 msgstr ""
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge couldn't load. Try again or switch Knowledge off before sending."
 msgstr "知识库无法加载。请重试，或在发送前关闭知识库。"
 
@@ -12744,8 +12771,8 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
 
@@ -13522,7 +13549,7 @@ msgstr "正在加载文档…"
 msgid "Loading interviews…"
 msgstr "正在加载面试…"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Loading Knowledge before you send…"
 msgstr "发送前正在加载知识库…"
 
@@ -14074,6 +14101,7 @@ msgstr "已合并到上一个条目"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Message {ASSISTANT_NAME}"
 msgstr ""
 
@@ -14217,7 +14245,8 @@ msgstr "{0} 的更多操作"
 msgid "More for {name}"
 msgstr "{name} 的更多操作"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "More for {title}"
 msgstr "“{title}”的更多操作"
 
@@ -14664,7 +14693,6 @@ msgstr "尼泊尔语"
 msgid "Network"
 msgstr "网络"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -14684,7 +14712,6 @@ msgstr ""
 msgid "never used"
 msgstr "从未使用"
 
-#: src/features/career/coach.tsx
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/documents/document-card.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -14711,6 +14738,11 @@ msgstr "新申请"
 msgid "New backup codes"
 msgstr "新的备用代码"
 
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
+msgid "New chat"
+msgstr ""
+
 #: src/features/settings/account/backup-codes.tsx
 msgid "New codes"
 msgstr "新代码"
@@ -14721,7 +14753,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "新对话"
@@ -15057,6 +15088,14 @@ msgstr "未找到常规的部分标题。"
 msgid "No conversations about this document yet."
 msgstr "还没有关于此文档的对话。"
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What you ask appears here."
+msgstr ""
+
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "没有匹配的国家。"
@@ -15103,7 +15142,12 @@ msgstr "未关联任何文档或回答。这会将申请记录为已发送并移
 msgid "No duplicates found."
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "No earlier conversations."
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "没有编辑"
 
@@ -15506,10 +15550,6 @@ msgstr ""
 msgid "None selected"
 msgstr "未选择"
 
-#: src/features/career/career-page.tsx
-msgid "None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later removed."
-msgstr ""
-
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
 msgstr ""
@@ -15861,8 +15901,8 @@ msgstr "在您做出选择之前，不会申请任何职位，也不会创建任
 msgid "Nothing is created until you have checked what was read."
 msgstr "在您检查读取的内容之前不会创建任何内容。"
 
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "在您为此对话选择连接之前，不会发送任何内容。"
 
@@ -15982,7 +16022,6 @@ msgid "Notifications"
 msgstr "通知"
 
 #: src/features/career/coach-thread.tsx
-#: src/features/career/coach.tsx
 #: src/features/homepage/prepare.tsx
 #: src/features/resume/share/history-tab.tsx
 msgid "Now"
@@ -16157,6 +16196,10 @@ msgstr ""
 msgid "On · a code from your authenticator app at sign-in"
 msgstr "已开启 · 登录时使用身份验证器应用中的验证码"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "on {day} at {at}"
+msgstr ""
+
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "On a row"
 msgstr "同一行"
@@ -16241,6 +16284,10 @@ msgstr "单行"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "One line per skill"
 msgstr "每项技能一行"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "One model"
@@ -17634,7 +17681,6 @@ msgstr "优先使用单栏布局，或让侧栏只放简短、独立的列表。
 msgid "Preference"
 msgstr "偏好"
 
-#: src/features/career/coach.tsx
 #: src/features/career/role-suggestions.tsx
 msgid "preferences"
 msgstr "偏好"
@@ -18519,10 +18565,6 @@ msgstr "回忆"
 msgid "Recent"
 msgstr "最近"
 
-#: src/features/career/career-page.tsx
-msgid "Recent conversations"
-msgstr "最近的对话"
-
 #: src/features/career/today.tsx
 msgid "Recent documents"
 msgstr ""
@@ -18792,10 +18834,6 @@ msgstr "仅为 {name} 记住：“{text}”"
 msgid "Remembered: “{text}”"
 msgstr "已记住：“{text}”"
 
-#: src/features/career/coach.tsx
-msgid "Remembering"
-msgstr "记忆"
-
 #: src/features/career/schedule-sheet.tsx
 msgid "Remind me"
 msgstr "提醒我"
@@ -19015,8 +19053,9 @@ msgid "Removing copies"
 msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
-#: src/features/career/coach.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/editor/write/section-view.tsx
 #: src/features/resume/share/history-tab.tsx
 #: src/features/settings/account/security.tsx
@@ -19039,10 +19078,6 @@ msgstr "重命名字母"
 #: src/features/resume/share/history-tab.tsx
 msgid "Rename or delete {title}"
 msgstr "重命名或删除 {title}"
-
-#: src/features/career/coach.tsx
-msgid "Rename or delete this conversation"
-msgstr "重命名或删除此对话"
 
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Rename section"
@@ -20561,6 +20596,7 @@ msgstr "此服务器不支持定时任务。"
 #: src/features/career/career-page.tsx
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/dorel-page.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/dashboard/career/schedules.tsx
 msgid "Schedules"
@@ -20645,6 +20681,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Search contacts, companies, or tags"
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Search conversations"
 msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
@@ -21047,10 +21087,6 @@ msgstr "发送跟进"
 #: src/features/career/today.tsx
 msgid "Send a follow-up to {company}"
 msgstr "向 {company} 发送跟进"
-
-#: src/features/career/career-page.tsx
-msgid "Send a message first, then attach files."
-msgstr "请先发送消息，再附加文件。"
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Send a new link"
@@ -22044,7 +22080,7 @@ msgstr "来源：{0} · 范围：{1} · 修订 {2}"
 
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Sources"
 msgstr "来源"
 
@@ -22602,8 +22638,7 @@ msgstr ""
 msgid "Suggests cuts, never deletes on its own"
 msgstr "建议剪切，切勿自行删除"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Summaries of your open applications"
 msgstr "您进行中申请的摘要"
 
@@ -22813,6 +22848,10 @@ msgstr "居家作业"
 
 #: src/features/career/offers.tsx
 msgid "Talk it through with {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/career/career-page.tsx
+msgid "Talk to {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -23475,7 +23514,7 @@ msgstr "录用通知未给出底薪。"
 msgid "The offer names equity without a value."
 msgstr "录用通知提到了股权，但没有给出价值。"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "The offers you chose to compare, with their terms"
 msgstr "您选择比较的录用通知及其条件"
 
@@ -23915,7 +23954,7 @@ msgstr "该对话无法打开。"
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "无法打开该对话。请刷新页面重试。"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "This conversation's AI connection is unavailable. Its history stays here. Fix the saved connection or choose a model before sending again."
 msgstr "此对话的 AI 连接不可用。其历史记录会保留在这里。再次发送前，请修复已保存的连接或选择一个模型。"
 
@@ -24489,6 +24528,7 @@ msgstr "今天"
 #: src/features/applications/next-step.ts
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/share/share-panel.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
@@ -24513,6 +24553,10 @@ msgstr "今天 {0}"
 msgid "Today {time}"
 msgstr "今天 {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "today at {at}"
+msgstr ""
+
 #. placeholder {0}: time(item.createdAt)
 #: src/features/career/workspace/saved.tsx
 msgid "today, {0}"
@@ -24536,8 +24580,9 @@ msgid "today, {time}"
 msgstr "今天 {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
+#: src/features/dorel/dorel-page.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "今天、知识库、录用通知和定时任务无需它也能使用。"
 
@@ -24970,6 +25015,8 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"
 msgstr "取消存档"
 
@@ -25009,6 +25056,7 @@ msgstr "低调"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/directory/watch.tsx
 #: src/features/documents/document-actions.tsx
+#: src/features/dorel/actions.ts
 #: src/features/homepage/write.tsx
 #: src/features/resume/builder/undo-toast.ts
 #: src/features/resume/editor/proposals/proposals.ts
@@ -26099,7 +26147,7 @@ msgid "What happened, in your own words. It's saved to Knowledge as written."
 msgstr ""
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What interview answers should I practice?"
 msgstr "我应该练习哪些面试回答？"
 
@@ -26140,7 +26188,7 @@ msgid "What it sends to {providerLabel}"
 msgstr "它发送给 {providerLabel} 的内容"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What kinds of roles fit what I've done so far?"
 msgstr "根据我目前的经历，哪些职位适合我？"
 
@@ -26156,11 +26204,11 @@ msgstr "对您重要的事"
 msgid "What should change?"
 msgstr "应该改变什么？"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding on this offer?"
 msgstr "在对这份录用通知做决定前，我应该问些什么？"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What should I ask before deciding?"
 msgstr "做决定前我应该问些什么？"
 
@@ -26310,17 +26358,13 @@ msgstr ""
 msgid "What's it for?"
 msgstr "这是做什么用的？"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from these offers that I should get in writing?"
 msgstr "这些录用通知中缺少哪些我应该以书面形式确认的内容？"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "What's missing from this offer that I should get in writing?"
 msgstr "这份录用通知中缺少哪些我应该以书面形式确认的内容？"
-
-#: src/features/career/career-page.tsx
-msgid "What's on your mind about your search?"
-msgstr "关于求职，您在想什么？"
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "What's working"
@@ -26444,11 +26488,11 @@ msgstr "哪些新职位符合我的优先事项？"
 msgid "Which of my offers fits what I want?"
 msgstr "我的哪份录用通知最符合我的期望？"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "哪份录用通知更符合我的要求？"
 
-#: src/features/career/coach.tsx
+#: src/features/dorel/starters.tsx
 msgid "Which opportunities best match my priorities?"
 msgstr "哪些机会最符合我的优先事项？"
 
@@ -26847,6 +26891,7 @@ msgid "Yes. Import a PDF, a LinkedIn data export, a JSON Resume file or a Reacti
 msgstr "是的。导入 PDF、LinkedIn 数据导出、JSON Resume 文件或 Reactive Resume 导出，然后从中断处继续。设置 AI 提供商后，Word 文档也可以工作。"
 
 #: src/features/career/coach-thread.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Yesterday"
 msgstr "昨天"
 
@@ -26854,8 +26899,12 @@ msgstr "昨天"
 msgid "Yesterday {time}"
 msgstr "昨天 {time}"
 
+#: src/features/dorel/dorel-conversation.tsx
+msgid "yesterday at {at}"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
-#: src/features/career/coach.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "You"
 msgstr "你"
 
@@ -27007,9 +27056,8 @@ msgstr "您的强调色，只读"
 msgid "Your account was deleted."
 msgstr "您的帐户已被删除。"
 
-#: src/features/career/career-page.tsx
-#: src/features/career/coach.tsx
 #: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "您的 AI"
 

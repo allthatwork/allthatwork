@@ -1,0 +1,474 @@
+// @vitest-environment happy-dom
+import type { ReactNode } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useLayoutEffect, useState } from "react";
+
+type Row = {
+	id: string;
+	title: string;
+	scope: "career" | "application" | "document";
+	applicationId: string | null;
+	messageCount: number;
+	editsProposed: number;
+	editsAccepted: number;
+	aiProviderId: string | null;
+	providerLabel: string | null;
+	lastMessageAt: Date;
+	createdAt: Date;
+	archivedAt: Date | null;
+	/** The words its messages hold, for the search. */
+	text: string;
+};
+
+const api = vi.hoisted(() => ({
+	breakpoint: "wide" as "mobile" | "tablet" | "desktop" | "wide",
+	threads: [] as Row[],
+	navigations: [] as { to: string; params?: Record<string, string | undefined> }[],
+	go: (_to: string, _params?: Record<string, string | undefined>) => {},
+	update: vi.fn(),
+	toasts: [] as { description: string; actionProps?: { children: string; onClick: () => void } }[],
+	/** A conversation the server has only from the second read of the list on (another tab just started it). */
+	later: null as Row | null,
+	reads: 0,
+}));
+
+const href = (to: string, params: Record<string, string | undefined> = {}) =>
+	to
+		.replace("/{-$conversationId}", params.conversationId ? `/${params.conversationId}` : "")
+		.replace("$threadId", params.threadId ?? "");
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({
+		to,
+		params,
+		children,
+		...props
+	}: { to: string; params?: Record<string, string | undefined>; children?: ReactNode } & Record<string, unknown>) => (
+		<a
+			href={href(to, params)}
+			{...props}
+			onClick={(event) => {
+				event.preventDefault();
+				api.go(to, params);
+			}}
+		>
+			{children}
+		</a>
+	),
+	useNavigate: () => (options: { to: string; params?: Record<string, string | undefined> }) =>
+		api.go(options.to, options.params),
+	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "America/Los_Angeles" } } }),
+}));
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
+vi.mock("@reactive-resume/ui/components/toast", () => ({
+	toast: { add: (toast: (typeof api.toasts)[number]) => api.toasts.push(toast) },
+}));
+vi.mock("@/libs/orpc/client", () => {
+	const matches = (row: Row, query: string) =>
+		`${row.title} ${row.text}`.toLowerCase().includes(query.trim().toLowerCase());
+	const public_ = ({ text: _text, ...row }: Row) => row;
+	return {
+		orpc: {
+			agent: {
+				threads: {
+					key: () => ["threads"],
+					list: {
+						key: () => ["threads", "list"],
+						queryKey: () => ["threads", "list", ""],
+						queryOptions: (options?: { input?: { query?: string } }) => {
+							const query = options?.input?.query ?? "";
+							return {
+								queryKey: ["threads", "list", query],
+								queryFn: async () => {
+									if (!query && api.later && api.reads++ > 0) {
+										api.threads.push(api.later);
+										api.later = null;
+									}
+									return api.threads.filter((row) => !query || matches(row, query)).map(public_);
+								},
+							};
+						},
+					},
+				},
+			},
+		},
+		client: {
+			agent: {
+				threads: {
+					update: async (input: { id: string; archived?: boolean; title?: string }) => {
+						api.update(input);
+						const row = api.threads.find((item) => item.id === input.id);
+						if (!row) throw new Error("missing");
+						if (input.archived !== undefined) row.archivedAt = input.archived ? new Date() : null;
+						if (input.title) row.title = input.title;
+						return row;
+					},
+				},
+			},
+		},
+	};
+});
+vi.mock("@/features/applications/queries", () => ({
+	applicationsListQueryOptions: () => ({
+		queryKey: ["applications"],
+		queryFn: async () => [{ id: "app-1", company: "Harbor Labs", role: "Platform Engineer" }],
+	}),
+}));
+// The conversation itself is Coach's, tested on its own: here it shows its head and what replaces its reply box.
+vi.mock("@/features/career/coach-thread", async (original) => ({
+	...(await original<typeof import("@/features/career/coach-thread")>()),
+	CoachThread: (props: {
+		onChangeConnection: () => void;
+		threadId: string | null;
+		header: (messages: []) => ReactNode;
+		empty: (send: () => void) => ReactNode;
+		closed?: ReactNode;
+		placeholder: string;
+	}) => (
+		<>
+			{props.header([])}
+			{props.threadId === null && props.empty(() => {})}
+			{props.closed ?? <textarea aria-label={props.placeholder} />}
+			<button type="button" onClick={props.onChangeConnection}>
+				Change connection
+			</button>
+		</>
+	),
+	useCoachKnowledge: () => ({ kept: 3, isPending: false, isError: false, retry: () => {} }),
+	useWebSearch: () => ({ status: {}, canSearch: false }),
+	WebResearchChip: () => null,
+}));
+vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
+	useHasUsableAiProvider: () => ({
+		usableProviders: [{ id: "provider-1", label: "Demo" }],
+		providers: [],
+		hasUsableProvider: true,
+		isLoading: false,
+		isUnavailable: false,
+		error: null,
+		retry: () => {},
+	}),
+}));
+vi.mock("@/features/assistant/chat-chrome", () => ({
+	ModelMenu: ({ open }: { open: boolean }) => (
+		<button type="button" aria-label="Connection: Demo" aria-expanded={open} />
+	),
+	ChatWelcome: () => null,
+}));
+vi.mock("@/features/assistant/connection-notice", () => ({ ConnectionNotice: () => null }));
+vi.mock("@/features/assistant/provider-setup", () => ({ SetUpAi: () => null }));
+vi.mock("@/features/ai/set-up-ai", () => ({ SetUpAi: () => null }));
+vi.mock("@/features/settings/ai/web-access", () => ({ WebAccessAttention: () => null }));
+vi.mock("@/features/settings/integrations/ai-provider-load-state", () => ({ AiProviderLoadState: () => null }));
+vi.mock("@/features/career/prepare-now", () => ({ PracticeHandoff: () => null }));
+vi.mock("@/components/layout/phone-header-actions", () => ({ PhoneHeaderActions: () => null }));
+vi.mock("./starters", () => ({ DorelWelcome: () => <p>What should we work on?</p> }));
+
+const { DorelPage } = await import("./dorel-page");
+
+const NOW = new Date("2026-12-17T19:30:00Z"); // 11:30 AM in Los Angeles, a Thursday
+const row = (id: string, title: string, at: string, extra: Partial<Row> = {}): Row => ({
+	id,
+	title,
+	scope: "career",
+	applicationId: null,
+	messageCount: 4,
+	editsProposed: 0,
+	editsAccepted: 0,
+	aiProviderId: "provider-1",
+	providerLabel: "Demo",
+	lastMessageAt: new Date(at),
+	createdAt: new Date(at),
+	archivedAt: null,
+	text: "",
+	...extra,
+});
+
+/** The page as the router shows it: an address that moves when the page navigates. */
+type HarnessProps = { start: string | undefined; offers: string[] };
+
+function Harness({ start, offers }: HarnessProps) {
+	const [conversationId, setConversationId] = useState(start);
+	// Before the page's own effects, which may navigate.
+	useLayoutEffect(() => {
+		api.go = (to, params) => {
+			api.navigations.push({ to, ...(params ? { params } : {}) });
+			if (to === "/dashboard/dorel/{-$conversationId}") setConversationId(params?.conversationId);
+		};
+	}, []);
+	return <DorelPage conversationId={conversationId} offerIds={offers} />;
+}
+
+function show(start?: string, offers: string[] = []) {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	return render(
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={client}>
+				<Harness start={start} offers={offers} />
+			</QueryClientProvider>
+		</I18nProvider>,
+	);
+}
+
+const list = () => screen.getByRole("navigation", { name: /conversations/i });
+const rowTitles = () =>
+	within(list())
+		.queryAllByRole("link")
+		.map((link) => link.textContent);
+const marked = () =>
+	within(list())
+		.queryAllByRole("link")
+		.filter((link) => link.getAttribute("aria-current") === "page")
+		.map((link) => link.textContent);
+
+beforeAll(() => {
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+});
+beforeEach(() => {
+	vi.useFakeTimers({ now: NOW, toFake: ["Date"], shouldAdvanceTime: true });
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
+	api.breakpoint = "wide";
+	api.navigations = [];
+	api.toasts = [];
+	api.update.mockClear();
+	api.later = null;
+	api.reads = 0;
+	localStorage.clear();
+	api.threads = [
+		row("call", "Should I take the recruiter call?", "2026-12-17T19:28:00Z", { text: "the rotation has five people" }),
+		row("harbor", "Harbor Labs questions", "2026-12-17T17:00:00Z", {
+			scope: "application",
+			applicationId: "app-1",
+			messageCount: 2,
+		}),
+		row("resume", "Resume for Harbor Labs", "2026-12-16T23:20:00Z", {
+			scope: "document",
+			editsProposed: 6,
+			editsAccepted: 4,
+		}),
+		row("practice", "What interview answers should I practice?", "2026-12-15T17:00:00Z", { messageCount: 6 }),
+		row("old-coach", "Salary bands at Kestrel", "2026-11-02T17:00:00Z", {
+			archivedAt: new Date("2026-12-17T08:00:00Z"),
+		}),
+	];
+});
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+});
+
+describe("Dorel's list of conversations", () => {
+	it("lists live conversations newest first under Today, Yesterday and the weekday, each with what it is", async () => {
+		show();
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+		expect(rowTitles()).toEqual([
+			"Should I take the recruiter call?",
+			"Harbor Labs questions",
+			"Resume for Harbor Labs",
+			"What interview answers should I practice?",
+		]);
+		expect(
+			within(list())
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent),
+		).toEqual(["Today", "Yesterday", "Tuesday, December 15"]);
+		await waitFor(() => expect(list().textContent).toContain("Harbor Labs · Platform Engineer"));
+		const text = list().textContent ?? "";
+		expect(text).toContain("Chat · 4 messages");
+		expect(text).toContain("In the editor · 4 of 6 edits accepted");
+		expect(text).not.toContain("Salary bands at Kestrel");
+		// Rows open where they live: chats and applications here, a resume in its editor.
+		expect(screen.getByRole("link", { name: "Harbor Labs questions" }).getAttribute("href")).toBe(
+			"/dashboard/dorel/harbor",
+		);
+		expect(screen.getByRole("link", { name: "Resume for Harbor Labs" }).getAttribute("href")).toBe("/agent/resume");
+	});
+
+	it("searches by a word in any message after a pause, and shows the full list again once cleared", async () => {
+		show();
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+		const search = screen.getByRole("searchbox", { name: "Search conversations" });
+		fireEvent.change(search, { target: { value: "rotation" } });
+		// Nothing changes while typing.
+		expect(rowTitles()).toHaveLength(4);
+		await waitFor(() => expect(rowTitles()).toEqual(["Should I take the recruiter call?"]));
+		fireEvent.change(search, { target: { value: "nothing like this" } });
+		expect(await screen.findByText("No conversations match “nothing like this”.")).toBeTruthy();
+		fireEvent.change(search, { target: { value: "" } });
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+	});
+
+	it("renames a row in place from its menu", async () => {
+		show();
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+		fireEvent.click(within(list()).getByRole("button", { name: "More for What interview answers should I practice?" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+		const field = screen.getByRole("textbox", { name: "Conversation name" });
+		fireEvent.change(field, { target: { value: "Practice plan" } });
+		fireEvent.keyDown(field, { key: "Enter" });
+		fireEvent.blur(field);
+		await waitFor(() => expect(rowTitles()).toContain("Practice plan"));
+		expect(api.update).toHaveBeenCalledWith({ id: "practice", title: "Practice plan" });
+	});
+
+	it("archives from the row menu with Undo, shows it read-only under Earlier conversations, and unarchives it there", async () => {
+		show("practice");
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+		fireEvent.click(within(list()).getByRole("button", { name: "More for What interview answers should I practice?" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+		await waitFor(() => expect(rowTitles()).not.toContain("What interview answers should I practice?"));
+		expect(api.update).toHaveBeenCalledWith({ id: "practice", archived: true });
+
+		// Undo in its toast brings it straight back.
+		const toast = api.toasts.find((item) => item.description === "Conversation archived");
+		expect(toast?.actionProps?.children).toBe("Undo");
+		await act(async () => toast?.actionProps?.onClick());
+		await waitFor(() => expect(rowTitles()).toContain("What interview answers should I practice?"));
+		expect(api.update).toHaveBeenLastCalledWith({ id: "practice", archived: false });
+
+		// Archived again, it sits behind Earlier conversations, read-only: no reply box.
+		fireEvent.click(within(list()).getByRole("button", { name: "More for What interview answers should I practice?" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+		await waitFor(() => expect(rowTitles()).not.toContain("What interview answers should I practice?"));
+		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeTruthy();
+		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Earlier conversations" }));
+		await waitFor(() =>
+			expect(rowTitles()).toEqual(["What interview answers should I practice?", "Salary bands at Kestrel"]),
+		);
+		fireEvent.click(within(list()).getByRole("button", { name: "More for What interview answers should I practice?" }));
+		expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Unarchive" }));
+		await waitFor(() => expect(rowTitles()).toEqual(["Salary bands at Kestrel"]));
+		expect(await screen.findByRole("textbox", { name: "Message Dorel" })).toBeTruthy();
+		// The way back to the list.
+		fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
+		await waitFor(() => expect(rowTitles()).toContain("What interview answers should I practice?"));
+	});
+
+	it("says what will appear when a new account has none, and opens on New chat", async () => {
+		api.threads = [];
+		show();
+		expect(await screen.findByText("No conversations yet. What you ask appears here.")).toBeTruthy();
+		expect(await screen.findByText("Ask anything. It gets its title from your first message.")).toBeTruthy();
+		expect(screen.getByText("What should we work on?")).toBeTruthy();
+	});
+});
+
+describe("the conversation the page opens on", () => {
+	it("opens where you were last, and keeps the one you open for next time", async () => {
+		localStorage.setItem("dorel-last:account-1", "practice");
+		show();
+		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
+		fireEvent.click(screen.getByRole("link", { name: "Harbor Labs questions" }));
+		await waitFor(() => expect(marked()).toEqual(["Harbor Labs questions"]));
+		expect(localStorage.getItem("dorel-last:account-1")).toBe("harbor");
+	});
+
+	it("keeps the conversation it opened on while you stay, so archiving it there leaves it open read-only", async () => {
+		localStorage.setItem("dorel-last:account-1", "practice");
+		show();
+		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
+		fireEvent.click(within(list()).getByRole("button", { name: "More for What interview answers should I practice?" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeTruthy();
+		expect(screen.getByRole("heading", { level: 2, name: "What interview answers should I practice?" })).toBeTruthy();
+		expect(api.navigations).toEqual([]);
+	});
+
+	it("opens the conversation its address names (where Coach's old address lands), whatever was last", async () => {
+		localStorage.setItem("dorel-last:account-1", "call");
+		show("harbor");
+		await waitFor(() => expect(marked()).toEqual(["Harbor Labs questions"]));
+		expect(screen.getByRole("heading", { level: 2, name: "Harbor Labs questions" })).toBeTruthy();
+		expect(screen.getByText(/^Application · you started it today at/)).toBeTruthy();
+	});
+
+	it("opens an archived conversation's address (a reload) under Earlier conversations, with its row marked", async () => {
+		show("old-coach");
+		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeTruthy();
+		await waitFor(() => expect(marked()).toEqual(["Salary bands at Kestrel"]));
+		expect(screen.getByRole("navigation", { name: "Earlier conversations" })).toBeTruthy();
+	});
+
+	it("starts a new chat for offers being planned, never the last conversation", async () => {
+		localStorage.setItem("dorel-last:account-1", "call");
+		show(undefined, ["offer-1"]);
+		expect(await screen.findByText("Ask anything. It gets its title from your first message.")).toBeTruthy();
+		expect(marked()).toEqual([]);
+	});
+
+	it("opens the newest live conversation when the last one was archived or deleted", async () => {
+		localStorage.setItem("dorel-last:account-1", "old-coach");
+		show();
+		await waitFor(() => expect(marked()).toEqual(["Should I take the recruiter call?"]));
+		cleanup();
+		localStorage.setItem("dorel-last:account-1", "deleted-since");
+		show();
+		await waitFor(() => expect(marked()).toEqual(["Should I take the recruiter call?"]));
+	});
+
+	it("reads the list again before calling a conversation gone: one started in another tab stays open", async () => {
+		api.later = row("fresh", "Started in another tab", "2026-12-17T19:29:00Z");
+		show("fresh");
+		await waitFor(() => expect(marked()).toEqual(["Started in another tab"]));
+		expect(api.navigations).toEqual([]);
+	});
+
+	it("leaves an address whose conversation was deleted for the page's own, and sends a resume's to its editor", async () => {
+		show("deleted-since");
+		await waitFor(() =>
+			expect(api.navigations).toContainEqual({ to: "/dashboard/dorel/{-$conversationId}", params: {} }),
+		);
+		// The router keeps a param left out, so the page must clear the conversation by name.
+		expect(api.navigations[0]?.params).toHaveProperty("conversationId", undefined);
+		cleanup();
+		api.navigations = [];
+		show("resume");
+		await waitFor(() =>
+			expect(api.navigations).toContainEqual({ to: "/agent/$threadId", params: { threadId: "resume" } }),
+		);
+	});
+});
+
+describe("on a phone", () => {
+	it("opens on the list with the last conversation marked; a row opens it full screen and Back returns", async () => {
+		api.breakpoint = "mobile";
+		localStorage.setItem("dorel-last:account-1", "harbor");
+		show();
+		await waitFor(() => expect(marked()).toEqual(["Harbor Labs questions"]));
+		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
+		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dorel");
+
+		fireEvent.click(screen.getByRole("link", { name: "What interview answers should I practice?" }));
+		expect(await screen.findByRole("textbox", { name: "Message Dorel" })).toBeTruthy();
+		expect(screen.queryByRole("navigation", { name: /conversations/i })).toBeNull();
+		// The connection stays in the head on a phone, so Change connection has a menu to open from.
+		const connection = screen.getByRole("button", { name: "Connection: Demo" });
+		for (let node: HTMLElement | null = connection; node; node = node.parentElement)
+			expect(node.className).not.toMatch(/(^|\s)(max-sm:)?hidden(\s|$)/);
+		expect(connection.closest("header")).toBeTruthy();
+		// Change connection, after a failed answer, opens that menu: the one in the head.
+		expect(connection.getAttribute("aria-expanded")).toBe("false");
+		fireEvent.click(screen.getByRole("button", { name: "Change connection" }));
+		expect(screen.getByRole("button", { name: "Connection: Demo" }).getAttribute("aria-expanded")).toBe("true");
+		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+
+		fireEvent.click(screen.getByRole("link", { name: "Back to Dorel's conversations" }));
+		// The router keeps a param left out, so Back must clear the conversation by name.
+		expect(api.navigations.at(-1)?.params).toHaveProperty("conversationId", undefined);
+		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
+		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
+	});
+});

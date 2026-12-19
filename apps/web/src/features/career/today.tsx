@@ -1702,7 +1702,7 @@ function FirstRun() {
 			icon: "compass",
 			title: <Trans>Ask {ASSISTANT_NAME}</Trans>,
 			subtitle: <Trans>Bring a question about your search. Needs an AI connection.</Trans>,
-			link: <Link to="/dashboard/career/coach/{-$conversationId}" params={{ conversationId: undefined }} />,
+			link: <Link to="/dashboard/dorel/{-$conversationId}" params={{ conversationId: undefined }} />,
 		},
 	];
 

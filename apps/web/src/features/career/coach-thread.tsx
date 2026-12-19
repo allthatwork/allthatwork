@@ -125,7 +125,7 @@ export const usedFor = (knowledge: Knowledge, context: MessageContext, text: str
 	};
 };
 
-// ---- Conversations, listed on Career → Coach and in the workspace sheet ----
+// ---- Conversations, listed on Dorel's page and in the workspace sheet ----
 
 type ThreadSummary = RouterOutput["agent"]["threads"]["list"][number];
 
@@ -204,17 +204,17 @@ type CoachThreadProps = {
 	draftKey?: string;
 	disabled?: boolean;
 	variant: "page" | "sheet";
-	/** A first message written elsewhere (Career's composer) for a thread that already exists: sent as it opens. */
-	initialPrompt?: Prompt | undefined;
 	/** Questions that stay above the composer once a conversation has started (W12); one click sends it. */
 	suggestions?: readonly string[];
+	/** In place of the reply box: why this conversation takes no more messages (an archived one), and the way back. */
+	closed?: ReactNode;
 };
 
-/** The coach's chat, shared by Career → Coach and the workspace sheet: messages, writing state, composer. */
+/** The chat shared by Dorel's page and the workspace sheet: messages, writing state, composer. */
 export function CoachThread(props: CoachThreadProps) {
 	const knowledge = useCoachKnowledge(props.applicationId);
 	useEffect(() => void loadChatView(), []);
-	const [prompt, setPrompt] = useState<Prompt | null>(props.initialPrompt ?? null);
+	const [prompt, setPrompt] = useState<Prompt | null>(null);
 	const [starting, setStarting] = useState(false);
 	const draft = useRef<string | null>(null);
 	const creating = useRef<Promise<string> | null>(null);
@@ -354,7 +354,7 @@ function ThreadSession(props: SessionProps) {
 
 type Upload = ChatAttachment & { size: number };
 
-type ComposerProps = Pick<CoachThreadProps, "placeholder" | "chips" | "notice" | "draftKey" | "variant"> & {
+type ComposerProps = Pick<CoachThreadProps, "placeholder" | "chips" | "notice" | "draftKey" | "variant" | "closed"> & {
 	/** Beside Send: Career's composer names its AI connection there. */
 	actions?: ReactNode;
 	/** Career's page composer has no thread to attach files to until the first message: it leaves the button out. */
@@ -428,6 +428,9 @@ export function Composer(props: ComposerProps) {
 
 	const page = props.variant === "page";
 
+	if (props.closed)
+		return <div className={page ? "shrink-0 pt-3.5 pb-5 max-sm:pb-3" : "px-4 pt-3 pb-4"}>{props.closed}</div>;
+
 	return (
 		<div className={page ? "shrink-0 pt-3.5 pb-5 max-sm:pb-3" : "px-4 pt-3 pb-4"}>
 			<div className="grid gap-2">
@@ -499,7 +502,7 @@ export function Composer(props: ComposerProps) {
 	);
 }
 
-// ---- Composer parts shared by Career → Coach and the workspace sheet ----
+// ---- Composer parts shared by Dorel's page and the workspace sheet ----
 
 /** A failed configured service can still be retried through the connection's own search (libs/orpc/native-search.ts). */
 export function useWebSearch(provider: RouterOutput["aiProviders"]["list"][number] | undefined) {
@@ -597,21 +600,3 @@ export async function copyToClipboard(text: string, done: string) {
 		toast.add({ type: "error", description: t`Couldn't copy to the clipboard. Try again.` });
 	}
 }
-
-// ---- A first message written on Career, handed to the conversation's page ----
-
-let pending: { threadId: string; prompt: Prompt } | null = null;
-
-/** Career's composer creates the thread, leaves its first message here and opens the conversation. */
-export const handOffPrompt = (threadId: string, prompt: Prompt) => {
-	pending = { threadId, prompt };
-};
-
-/** The message left for this thread. Read during render, so it stays until `dropPrompt` (after the page mounts). */
-export const takePrompt = (threadId: string | null) =>
-	pending && pending.threadId === threadId ? pending.prompt : undefined;
-
-/** Called once the conversation's page has taken its message, so returning to it later never sends it again. */
-export const dropPrompt = (threadId: string | null) => {
-	if (pending?.threadId === threadId) pending = null;
-};

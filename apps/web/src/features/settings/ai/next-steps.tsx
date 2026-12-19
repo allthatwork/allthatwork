@@ -109,7 +109,7 @@ export function TryItOn({ className, onLeave }: TryItOnProps) {
 					variant="secondary"
 					onClick={() => {
 						onLeave?.();
-						void navigate({ to: "/dashboard/career/coach" });
+						void navigate({ to: "/dashboard/dorel/{-$conversationId}", params: { conversationId: undefined } });
 					}}
 				>
 					<Trans>Ask {ASSISTANT_NAME}</Trans>

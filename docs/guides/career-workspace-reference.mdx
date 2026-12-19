@@ -24,7 +24,7 @@ When an offer comparison is empty, add terms manually or open the relevant appli
 | Place                                       | Purpose                                                                       |
 | ------------------------------------------- | ----------------------------------------------------------------------------- |
 | **Today**                                   | Notifications, discovered roles, upcoming steps and recent documents.         |
-| **Career → Dorel**                          | Conversations across your search.                                             |
+| **Dorel**                                   | Every conversation with Dorel, and a new chat. A tab of its own on a phone.   |
 | **Career → Knowledge → Facts**              | Statements about your experience, sources, corrections and coaching controls. |
 | **Career → Knowledge → Stories**            | Situation, Task, Action, Result and Reflection with supporting facts.         |
 | **Career → Knowledge → Preferences**        | Target roles, lanes, places, search countries, salary and work preferences.   |
@@ -108,31 +108,24 @@ Sent resume and letter versions are document snapshots shown under **What you se
 
 ## Context for Dorel and AI actions
 
-In **Career → Dorel**, choose a saved conversation's title to rename it using the **Conversations** editor. Press Enter or leave the field to save; Escape cancels. The conversation and its messages stay together.
-
-<Frame caption="On a narrow web screen, the conversation title opens its name in Conversations.">
-  <img
-    src="/images/guides/career/conversation-rename.png"
-    alt="Fictional Northwind conversation being renamed to Northwind practice plan in the Conversations sheet."
-  />
-</Frame>
+On **Dorel's page**, choose **Rename** in a conversation's menu (its ⋯ button, a right-click on its row, or the ⋯ in its head) to rename it in place. Press Enter or leave the field to save; Escape cancels. The conversation and its messages stay together. **Archive** takes it out of the list at once, with **Undo**; it stays readable under **Earlier conversations**, read-only until you choose **Unarchive**. Unarchive is refused when its application, resume or letter already has another live conversation. **Delete** removes its messages for good once its **Undo** notice closes.
 
 **Ask Dorel** opens application coaching beside a workspace tab. Dorel receives the job and tab context selected for that conversation, including the application's form answers, its newest saved offer and its last messages when the application is shared. You can start another conversation or reopen one from its history.
 
 A new conversation suggests three starters drawn from what your account holds: preparing for your next interview when one is coming up, weighing an offer when an application is in the Offer stage, and reviewing found roles when discovery has some, before general ones such as turning an accomplishment into a story. A starter only fills in the question; nothing is sent until you choose it.
 
-In Career → Dorel, context controls include:
+On Dorel's page, context controls include:
 
 | Control          | What it includes when on                                                                                                                                                                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Applications** | Summaries of your applications.                                                                                                                                                                                                                                                |
+| **Applications** | Summaries of your applications. In a conversation about one application, that application always goes with each message, and this control is left out.                                                                                                                         |
 | **Knowledge**    | Active facts, eligible stories and career preferences. With Knowledge off, Dorel also remembers nothing.                                                                                                                                                                       |
 | **Web research** | Access to public research through the selected web service; off by default. Search terms go to that service, or to DuckDuckGo with the built-in search. Without any search it reads **Web research · Set up** and opens Settings; Dorel can still read public links you paste. |
 
-<Frame caption="Dorel, Knowledge, Offers and Schedules on one page">
+<Frame caption="Dorel's page: every conversation on the left, the open one with its reply box on the right">
   <img
-    src="/images/guides/career/coach.png"
-    alt="Career with the coach composer, recent conversations, Knowledge, an offer and schedules for fictional Alex Morgan"
+    src="/images/guides/career/dorel.png"
+    alt="Dorel's page with conversations grouped under Today and Yesterday, a chat open on the right, and Knowledge and Web research in its message box"
   />
 </Frame>
 
@@ -152,7 +145,7 @@ When you correct, switch off or forget a fact, Dorel stops sending messages writ
 
 A reply you stop, or one cut short, stays marked after you reopen the conversation. **Continue** asks Dorel to carry on from what it said; **Try again** asks again when it had said nothing. An empty reply shows no **Sent** chips.
 
-If the AI connection a conversation used is switched off or removed, the conversation says so and sends nothing until you choose the connection it uses next. This applies to Dorel in Career, in a job and in the editor. Dorel in a job has the same **Knowledge** and **Web research** controls and connection menu as Career → Dorel. **Change connection** appears only when the provider caused a failure, such as a rejected key or a rate limit; a lost internet connection says so instead.
+If the AI connection a conversation used is switched off or removed, the conversation says so and sends nothing until you choose the connection it uses next. This applies to Dorel on its own page, in a job and in the editor. Dorel in a job has the same **Knowledge** and **Web research** controls and connection menu as Dorel's page. **Change connection** appears only when the provider caused a failure, such as a rejected key or a rate limit; a lost internet connection says so instead.
 
 Workspace buttons such as **Check fit** and **Read it for me** are separate AI actions. Each privacy line comes from the same list of inputs the server builds its request from, naming only the parts this application and your Knowledge actually have: preferences, posting, requirements, notes, contacts, resume, letter, Knowledge, and the action's own question, answer or message. **Read posting** and **Draft from the posting** name their provider before you click. Chat context choices do not turn those inputs off. They use the default usable AI connection. Scheduled preparation requires a selected connection and never falls back to the default. If you delete or switch off its connection, or change its key, model or address, review the paused schedule, choose a tested connection and approve it before enabling work again. [Provider selection](/guides/using-ai#which-provider-is-used) explains this further.
 

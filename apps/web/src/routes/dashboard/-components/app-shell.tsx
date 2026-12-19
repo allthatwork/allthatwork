@@ -21,7 +21,7 @@ import { ariaShortcut, formatShortcut, Kbd } from "@reactive-resume/ui/component
 import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/components/tooltip";
 import { Logomark, Wordmark } from "@reactive-resume/ui/components/wordmark";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
-import { APP_NAME } from "@reactive-resume/utils/brand";
+import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { getInitials } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
@@ -44,6 +44,7 @@ import { orpc } from "@/libs/orpc/client";
 type NavItem = {
 	to:
 		| "/dashboard"
+		| "/dashboard/dorel"
 		| "/dashboard/documents"
 		| "/dashboard/applications"
 		| "/dashboard/career"
@@ -61,7 +62,7 @@ type NavItem = {
 	state?: HistoryState;
 };
 
-/** The five places (the fork adds Directory), then Archive and Trash. Counts show once loaded; a zero shows nothing. */
+/** The six places (the fork adds Dorel and Directory), then Archive and Trash. Counts show once loaded; a zero shows nothing. */
 function useNavItems() {
 	const needsYou = useNeedsYouCount();
 	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
@@ -72,6 +73,7 @@ function useNavItems() {
 
 	const items: NavItem[] = [
 		{ to: "/dashboard", icon: "house-simple", label: t`Today`, ...(needsYou ? { badge: needsYou } : {}) },
+		{ to: "/dashboard/dorel", icon: "sparkle", label: ASSISTANT_NAME },
 		{
 			to: "/dashboard/documents",
 			icon: "files",
@@ -723,10 +725,13 @@ function RailTip({ label, icon, filled = false, count: value, waiting, children 
 	);
 }
 
-/** Phones: Today · Documents · Applications · Career · Directory. Search and the account are in each page's header. */
+/**
+ * Phones: Today · Dorel · Documents · Applications · Career. Directory is reached through Search, as Trash is; search and
+ * the account are in each page's header.
+ */
 function MobileTabs() {
 	const { t } = useLingui();
-	const { items } = useNavItems();
+	const items = useNavItems().items.filter((item) => item.to !== "/dashboard/directory");
 	const isCurrent = useIsCurrent();
 
 	return (

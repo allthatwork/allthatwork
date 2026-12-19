@@ -57,6 +57,8 @@ type SplitFrameProps = {
 	 * (or tabs) sharing this frame would hand each other their scroll. Give each list, and each item's details, its own.
 	 */
 	scrollIds?: { list: string; detail: string };
+	/** The page decides when both panes show (Dorel's page: from a 1024px window), instead of the frame's 880px. */
+	wide?: boolean;
 	className?: string;
 };
 
@@ -76,6 +78,7 @@ export function SplitFrame({
 	onWideChange,
 	listRef,
 	scrollIds,
+	wide: wideProp,
 	className,
 }: SplitFrameProps) {
 	const ref = useRef<HTMLDivElement>(null);
@@ -83,7 +86,7 @@ export function SplitFrame({
 	const [box, setBox] = useState<{ width: number; height: number } | null>(null);
 	const [dragging, setDragging] = useState<number | null>(null);
 	const stored = Number.parseFloat(usePreference(storageKey) ?? "");
-	const wide = box !== null && box.width >= SPLIT_MIN_WIDTH;
+	const wide = wideProp ?? (box !== null && box.width >= SPLIT_MIN_WIDTH);
 	const width = box?.width ?? SPLIT_MIN_WIDTH;
 	const percent = clampSplit(dragging ?? (Number.isFinite(stored) ? stored : SPLIT_DEFAULT), width);
 
@@ -111,8 +114,8 @@ export function SplitFrame({
 		};
 	}, []);
 	useLayoutEffect(() => {
-		if (box) onWide.current?.(box.width >= SPLIT_MIN_WIDTH);
-	}, [box]);
+		if (box) onWide.current?.(wideProp ?? box.width >= SPLIT_MIN_WIDTH);
+	}, [box, wideProp]);
 	// Another item's detail opens at its heading, never where the last one was scrolled.
 	useLayoutEffect(() => {
 		if (detailRef.current) detailRef.current.scrollTop = 0;

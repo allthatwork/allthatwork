@@ -48,6 +48,7 @@ import { Route as DashboardCareerOffersRouteImport } from "./routes/dashboard/ca
 import { Route as DashboardCareerSchedulesRouteImport } from "./routes/dashboard/career/schedules";
 import { Route as DashboardDirectoryIndexRouteImport } from "./routes/dashboard/directory/index";
 import { Route as DashboardDocumentsImportRouteImport } from "./routes/dashboard/documents_.import";
+import { Route as DashboardDorelChar123ConversationIdChar125RouteImport } from "./routes/dashboard/dorel.{-$conversationId}";
 import { Route as DashboardResumesIndexRouteImport } from "./routes/dashboard/resumes/index";
 import { Route as DashboardSettingsIndexRouteImport } from "./routes/dashboard/settings/index";
 import { Route as DashboardSettingsAccountRouteImport } from "./routes/dashboard/settings/account";
@@ -267,6 +268,12 @@ const DashboardDocumentsImportRoute =
     path: "/documents/import",
     getParentRoute: () => DashboardRouteRoute,
   } as any);
+const DashboardDorelChar123ConversationIdChar125Route =
+  DashboardDorelChar123ConversationIdChar125RouteImport.update({
+    id: "/dorel/{-$conversationId}",
+    path: "/dorel/{-$conversationId}",
+    getParentRoute: () => DashboardRouteRoute,
+  } as any);
 const DashboardResumesIndexRoute = DashboardResumesIndexRouteImport.update({
   id: "/resumes/",
   path: "/resumes/",
@@ -409,6 +416,7 @@ export interface FileRoutesByFullPath {
   "/dashboard/career/offers": typeof DashboardCareerOffersRoute;
   "/dashboard/career/schedules": typeof DashboardCareerSchedulesRoute;
   "/dashboard/documents/import": typeof DashboardDocumentsImportRoute;
+  "/dashboard/dorel/{-$conversationId}": typeof DashboardDorelChar123ConversationIdChar125Route;
   "/dashboard/settings/account": typeof DashboardSettingsAccountRoute;
   "/dashboard/settings/ai": typeof DashboardSettingsAiRoute;
   "/dashboard/settings/api-keys": typeof DashboardSettingsApiKeysRoute;
@@ -461,6 +469,7 @@ export interface FileRoutesByTo {
   "/dashboard/career/offers": typeof DashboardCareerOffersRoute;
   "/dashboard/career/schedules": typeof DashboardCareerSchedulesRoute;
   "/dashboard/documents/import": typeof DashboardDocumentsImportRoute;
+  "/dashboard/dorel/{-$conversationId}": typeof DashboardDorelChar123ConversationIdChar125Route;
   "/dashboard/settings/account": typeof DashboardSettingsAccountRoute;
   "/dashboard/settings/ai": typeof DashboardSettingsAiRoute;
   "/dashboard/settings/api-keys": typeof DashboardSettingsApiKeysRoute;
@@ -521,6 +530,7 @@ export interface FileRoutesById {
   "/dashboard/career/offers": typeof DashboardCareerOffersRoute;
   "/dashboard/career/schedules": typeof DashboardCareerSchedulesRoute;
   "/dashboard/documents_/import": typeof DashboardDocumentsImportRoute;
+  "/dashboard/dorel/{-$conversationId}": typeof DashboardDorelChar123ConversationIdChar125Route;
   "/dashboard/settings/account": typeof DashboardSettingsAccountRoute;
   "/dashboard/settings/ai": typeof DashboardSettingsAiRoute;
   "/dashboard/settings/api-keys": typeof DashboardSettingsApiKeysRoute;
@@ -581,6 +591,7 @@ export interface FileRouteTypes {
     | "/dashboard/career/offers"
     | "/dashboard/career/schedules"
     | "/dashboard/documents/import"
+    | "/dashboard/dorel/{-$conversationId}"
     | "/dashboard/settings/account"
     | "/dashboard/settings/ai"
     | "/dashboard/settings/api-keys"
@@ -633,6 +644,7 @@ export interface FileRouteTypes {
     | "/dashboard/career/offers"
     | "/dashboard/career/schedules"
     | "/dashboard/documents/import"
+    | "/dashboard/dorel/{-$conversationId}"
     | "/dashboard/settings/account"
     | "/dashboard/settings/ai"
     | "/dashboard/settings/api-keys"
@@ -692,6 +704,7 @@ export interface FileRouteTypes {
     | "/dashboard/career/offers"
     | "/dashboard/career/schedules"
     | "/dashboard/documents_/import"
+    | "/dashboard/dorel/{-$conversationId}"
     | "/dashboard/settings/account"
     | "/dashboard/settings/ai"
     | "/dashboard/settings/api-keys"
@@ -1001,6 +1014,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof DashboardDocumentsImportRouteImport;
       parentRoute: typeof DashboardRouteRoute;
     };
+    "/dashboard/dorel/{-$conversationId}": {
+      id: "/dashboard/dorel/{-$conversationId}";
+      path: "/dorel/{-$conversationId}";
+      fullPath: "/dashboard/dorel/{-$conversationId}";
+      preLoaderRoute: typeof DashboardDorelChar123ConversationIdChar125RouteImport;
+      parentRoute: typeof DashboardRouteRoute;
+    };
     "/dashboard/resumes/": {
       id: "/dashboard/resumes/";
       path: "/resumes";
@@ -1279,6 +1299,7 @@ interface DashboardRouteRouteChildren {
   DashboardIndexRoute: typeof DashboardIndexRoute;
   DashboardApplicationsTrashRoute: typeof DashboardApplicationsTrashRoute;
   DashboardDocumentsImportRoute: typeof DashboardDocumentsImportRoute;
+  DashboardDorelChar123ConversationIdChar125Route: typeof DashboardDorelChar123ConversationIdChar125Route;
   DashboardApplicationsIndexRoute: typeof DashboardApplicationsIndexRoute;
   DashboardDirectoryIndexRoute: typeof DashboardDirectoryIndexRoute;
   DashboardResumesIndexRoute: typeof DashboardResumesIndexRoute;
@@ -1295,6 +1316,8 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardApplicationsTrashRoute: DashboardApplicationsTrashRoute,
   DashboardDocumentsImportRoute: DashboardDocumentsImportRoute,
+  DashboardDorelChar123ConversationIdChar125Route:
+    DashboardDorelChar123ConversationIdChar125Route,
   DashboardApplicationsIndexRoute: DashboardApplicationsIndexRoute,
   DashboardDirectoryIndexRoute: DashboardDirectoryIndexRoute,
   DashboardResumesIndexRoute: DashboardResumesIndexRoute,

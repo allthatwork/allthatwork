@@ -111,7 +111,7 @@ describe("the shell on Today", () => {
 		expect(navigation()).toBe("side");
 	});
 
-	it("keeps the rail on tablets and the tabs on phones", () => {
+	it("keeps the rail on tablets and the tabs on phones: Today, Dorel, Documents, Applications, Career", () => {
 		api.breakpoint = "tablet";
 		show();
 		expect(navigation()).toBe("side");
@@ -124,10 +124,10 @@ describe("the shell on Today", () => {
 			within(tabs)
 				.getAllByRole("link")
 				.map((link) => link.textContent),
-		).toEqual(["Today2", "Documents", "Applications", "Career", "Directory"]);
+		).toEqual(["Today2", "Dorel", "Documents", "Applications", "Career"]);
 	});
 
-	it("reaches every place from the top bar: the five in order, then More with Archive, Trash and Shortcuts", async () => {
+	it("reaches every place from the top bar: the six in order, then More with Archive, Trash and Shortcuts", async () => {
 		show();
 		const nav = screen.getByRole("navigation", { name: "Main" });
 		await waitFor(() => expect(within(nav).getByRole("link", { name: /Documents/ }).textContent).toBe("Documents5"));
@@ -137,6 +137,7 @@ describe("the shell on Today", () => {
 		expect(places).toEqual([
 			"/",
 			"/dashboard",
+			"/dashboard/dorel",
 			"/dashboard/documents",
 			"/dashboard/applications",
 			"/dashboard/career",

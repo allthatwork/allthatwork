@@ -5,44 +5,32 @@ import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { coachStarters } from "@reactive-resume/schema/career-starters";
 import { Button } from "@reactive-resume/ui/components/button";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { formatList } from "@reactive-resume/utils/locale";
-import {
-	Composer,
-	connectionName,
-	handOffPrompt,
-	titleFor,
-	useCoachKnowledge,
-	useConversationDate,
-	usedFor,
-} from "./coach-thread";
 import { useProfile } from "./knowledge/preferences";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { ScheduleRows, ScheduleSheetFor, useSchedules } from "./schedules";
-import { ContextChip, useCareerTime, useNow } from "./shared";
-import { List, ListRow } from "@/components/calm/list-row";
+import { useCareerTime, useNow } from "./shared";
+import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { Columns, Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { collectInterviews, upcomingInterviews } from "@/features/applications/interviews";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
-import { ModelMenu } from "@/features/assistant/chat-chrome";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
-import { toastError } from "@/libs/error-message";
-import { client, orpc } from "@/libs/orpc/client";
+import { orpc } from "@/libs/orpc/client";
 
 type Offer = SavedItem & { data: SavedData<"offer"> };
 type ScheduleUrl = { schedule: string | undefined; onScheduleChange: (schedule: string | undefined) => void };
 
-/** C1: Career is one page. The coach leads as an invitation; Knowledge, Offers and Schedules are rows to their pages. */
+/** C1: Career is one page. A row leads to Dorel's page; Knowledge, Offers and Schedules are rows to their pages. */
 export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 	const schedules = useSchedules();
 	const profile = useQuery(orpc.career.profile.queryOptions());
@@ -101,9 +89,7 @@ export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 								<Button
 									variant="ghost"
 									nativeButton={false}
-									render={
-										<Link to="/dashboard/career/coach/{-$conversationId}" params={{ conversationId: undefined }} />
-									}
+									render={<Link to="/dashboard/dorel/{-$conversationId}" params={{ conversationId: undefined }} />}
 								>
 									<Trans>Ask {ASSISTANT_NAME}</Trans>
 								</Button>
@@ -115,133 +101,25 @@ export function CareerPage({ schedule, onScheduleChange }: ScheduleUrl) {
 						className="mt-5"
 						aside={<CareerAside schedules={schedules} onScheduleChange={onScheduleChange} noAi={noAi} />}
 					>
-						{noAi ? <StartersWithoutAi /> : <CoachInvitation />}
-						<RecentConversations noAi={noAi} />
+						<List>
+							<ListRow
+								render={<Link to="/dashboard/dorel/{-$conversationId}" params={{ conversationId: undefined }} />}
+								leading={
+									<IconTile accent>
+										<Icon name="sparkle" />
+									</IconTile>
+								}
+								title={<Trans>Talk to {ASSISTANT_NAME}</Trans>}
+								subtitle={<Trans>Every conversation, and a new chat</Trans>}
+								caret
+							/>
+						</List>
+						{noAi && <StartersWithoutAi />}
 					</Columns>
 				)}
 			</PageBody>
 			<ScheduleSheetFor schedule={schedule} onScheduleChange={onScheduleChange} onDelete={schedules.remove} />
 		</Page>
-	);
-}
-
-// ---- The coach, as an invitation ----
-
-type Chips = { application: boolean; memory: boolean };
-
-/** A question, what the coach can see, a composer, then starters that say what they use. Sending opens the conversation (C4). */
-function CoachInvitation() {
-	const navigate = useNavigate();
-	const providers = useHasUsableAiProvider();
-	const knowledge = useCoachKnowledge(null);
-	const starters = useStarters();
-	const [chips, setChips] = useState<Chips>({ application: true, memory: true });
-	const [providerId, setProviderId] = useState<string | null>(null);
-	const [menuOpen, setMenuOpen] = useState(false);
-	const [sending, setSending] = useState(false);
-	const usable = providers.usableProviders;
-	const provider = usable.find((item) => item.id === providerId) ?? usable[0];
-	const blocked = !provider || (chips.memory && (knowledge.isPending || knowledge.isError));
-	const context = { document: true, posting: true, application: chips.application, memory: chips.memory, web: false };
-
-	/** Starts the conversation here, leaves the message for its page and opens it; false keeps the text in the box. */
-	const send = async (text: string, attachments: Parameters<typeof handOffPrompt>[1]["attachments"] = []) => {
-		if (sending || blocked || !provider) return false;
-		setSending(true);
-		try {
-			const thread = await client.agent.threads.start({ scope: "career", aiProviderId: provider.id });
-			try {
-				localStorage.setItem(`career-context:${thread.id}`, JSON.stringify({ ...chips, web: false, offers: true }));
-			} catch {
-				// A convenience: the conversation page falls back to its defaults.
-			}
-			handOffPrompt(thread.id, { text, attachments, used: usedFor(knowledge, context, text) });
-			void navigate({ to: "/dashboard/career/coach/{-$conversationId}", params: { conversationId: thread.id } });
-			return true;
-		} catch (error) {
-			toastError(error, t`Couldn't start the conversation. Try again.`);
-			return false;
-		} finally {
-			setSending(false);
-		}
-	};
-
-	const facts = knowledge.kept;
-
-	return (
-		<section aria-labelledby="career-coach-title">
-			<h2 id="career-coach-title" className="pt-2 t-section-title">
-				<Trans>What's on your mind about your search?</Trans>
-			</h2>
-			<p className="pt-1.5 text-sm text-ink-2">
-				{chips.memory
-					? plural(facts, {
-							one: `${ASSISTANT_NAME} can see your applications, documents and # Knowledge fact.`,
-							other: `${ASSISTANT_NAME} can see your applications, documents and # Knowledge facts.`,
-						})
-					: t`${ASSISTANT_NAME} can see your applications and documents. Knowledge is off for this message.`}
-			</p>
-			{chips.memory && knowledge.isError && <CareerLoadError onRetry={knowledge.retry} />}
-			<div className="mt-5 [&>div]:p-0!">
-				<Composer
-					variant="sheet"
-					attach={false}
-					accentSend
-					tall
-					draftKey="career-home"
-					placeholder={t`Ask about your next career step…`}
-					streaming={sending}
-					disabled={blocked}
-					ensureThread={() => Promise.reject(new Error(t`Send a message first, then attach files.`))}
-					onSend={send}
-					onStop={() => undefined}
-					privacy={() => null}
-					chips={
-						<>
-							<ContextChip
-								icon="briefcase"
-								pressed={chips.application}
-								onPressedChange={(application) => setChips({ ...chips, application })}
-								label={t`Applications`}
-								tooltip={t`Summaries of your open applications`}
-							/>
-							<ContextChip
-								icon="books"
-								pressed={chips.memory}
-								onPressedChange={(memory) => setChips({ ...chips, memory })}
-								label={t`Knowledge`}
-								tooltip={t`Facts, stories and preferences that are switched on in Knowledge`}
-							/>
-						</>
-					}
-					actions={
-						usable.length > 0 && (
-							<ModelMenu
-								variant="ghost"
-								open={menuOpen}
-								onOpenChange={setMenuOpen}
-								onConnect={() => void navigate({ to: "/dashboard/settings/ai" })}
-								providers={providers.providers}
-								current={provider}
-								label={connectionName(provider?.label ?? t`Your AI`)}
-								onChoose={setProviderId}
-							/>
-						)
-					}
-				/>
-			</div>
-			<List className="mt-2" aria-label={t`Questions to start from`}>
-				{starters.map((starter) => (
-					<ListRow
-						key={starter.title}
-						render={<button type="button" disabled={blocked || sending} onClick={() => void send(starter.title)} />}
-						title={starter.title}
-						subtitle={starter.note}
-						trailing={<Icon name="arrow-right" size={20} className="text-ink-3" />}
-					/>
-				))}
-			</List>
-		</section>
 	);
 }
 
@@ -401,58 +279,6 @@ function StartersWithoutAi() {
 						trailing={<Icon name="arrow-right" size={20} className="text-ink-3" />}
 					/>
 				))}
-			</List>
-		</section>
-	);
-}
-
-function RecentConversations({ noAi }: { noAi: boolean }) {
-	const threads = useQuery(orpc.agent.threads.list.queryOptions());
-	const applications = useQuery(applicationsListQueryOptions());
-	const when = useConversationDate();
-	const recent = (threads.data ?? []).filter((thread) => thread.scope === "career").slice(0, 2);
-	if (!threads.isSuccess) return null;
-	if (recent.length === 0)
-		return noAi ? (
-			<section>
-				<SectionHeading>
-					<Trans>Conversations</Trans>
-				</SectionHeading>
-				<p className="text-[13px]/[18px] text-ink-3">
-					<Trans>
-						None yet. A conversation with {ASSISTANT_NAME} is kept here, and stays readable if its connection is later
-						removed.
-					</Trans>
-				</p>
-			</section>
-		) : null;
-	const company = (id: string | null) =>
-		id ? applications.data?.find((application) => application.id === id)?.company : undefined;
-	return (
-		<section>
-			<SectionHeading
-				action={
-					<Link to="/dashboard/career/coach/{-$conversationId}" params={{ conversationId: recent[0]?.id }}>
-						<Trans>See all</Trans>
-					</Link>
-				}
-			>
-				<Trans>Recent conversations</Trans>
-			</SectionHeading>
-			<List>
-				{recent.map((thread) => {
-					const about = company(thread.applicationId);
-					const date = when(new Date(thread.lastMessageAt));
-					return (
-						<ListRow
-							key={thread.id}
-							render={<Link to="/dashboard/career/coach/{-$conversationId}" params={{ conversationId: thread.id }} />}
-							title={titleFor(thread)}
-							subtitle={about ? t`${date} · about ${about}` : date}
-							caret
-						/>
-					);
-				})}
 			</List>
 		</section>
 	);

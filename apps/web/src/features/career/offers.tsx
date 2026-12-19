@@ -193,7 +193,7 @@ function CoachLink({ offerIds }: { offerIds: string[] }) {
 	if (!hasUsableProvider) return null;
 	return (
 		<Link
-			to="/dashboard/career/coach/{-$conversationId}"
+			to="/dashboard/dorel/{-$conversationId}"
 			params={{ conversationId: undefined }}
 			search={{ offers: offerIds }}
 			className={cn(buttonVariants({ variant: "ghost" }), "max-sm:hidden")}
