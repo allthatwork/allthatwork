@@ -88,6 +88,7 @@ import { useTabLabels } from "@/features/applications/use-tab-labels";
 import { useToolbarLines } from "@/features/applications/use-toolbar-lines";
 import { useCareerTime, useNow } from "@/features/career/shared";
 import { DorelButton } from "@/features/dorel/button";
+import { DorelShortcut } from "@/features/dorel/dock";
 import { useDorelPanel } from "@/features/dorel/store";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
@@ -537,14 +538,29 @@ function RouteComponent() {
 			search: (prev: Search) => ({ ...prev, applicationId: undefined }),
 		});
 	}, [applicationId, applications, navigate, returnArrival.linked]);
+	// Dorel opened (⌘J) while an application's details are open: the details make way for the panel, which stays on that
+	// application until another is opened or the panel closes.
+	const dorelOpen = useDorelPanel((state) => state.open);
+	const [dorelWasOpen, setDorelWasOpen] = useState(dorelOpen);
+	const [handedOff, setHandedOff] = useState<string | null>(null);
+	if (dorelWasOpen !== dorelOpen) {
+		setDorelWasOpen(dorelOpen);
+		if (dorelOpen && selectedId && !split) {
+			setHandedOff(selectedId);
+			setSelectedId(null);
+		}
+		if (!dorelOpen) setHandedOff(null);
+	}
+	if (handedOff && selectedId) setHandedOff(null);
 	// Dorel's This application follows the application open in the sheet (Split reports its own).
+	const dorelApplication = selectedId ?? handedOff;
 	useEffect(() => {
 		if (split) return;
-		useDorelPanel.setState({ selected: selectedId });
+		useDorelPanel.setState({ selected: dorelApplication });
 		return () => {
 			useDorelPanel.setState({ selected: null });
 		};
-	}, [split, selectedId]);
+	}, [split, dorelApplication]);
 	const empty = !!applications && applications.length === 0;
 	// Hoisted so the compiler keeps one function; inline, it changes with every keystroke and re-renders each row.
 	const openApplication = (application: ApplicationSummary) => {
@@ -668,51 +684,58 @@ function RouteComponent() {
 			{...(fill ? { [FILL_SCREEN_ATTRIBUTE]: "" } : {})}
 			className={cn("gap-5 outline-none", fill ? "basis-0 pb-6" : split && !phone ? "pb-6" : "pb-24")}
 		>
-			<header ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 sm:flex-nowrap">
-				<div className="flex min-w-0 items-center gap-5">
-					<h1 ref={titleRef} className="shrink-0 t-root-title whitespace-nowrap">
-						<Trans>Applications</Trans>
-					</h1>
-					{withViews && !phone && (
-						<div className="flex min-w-0 items-center gap-3">
-							<div ref={tabsRef} className="shrink-0">
-								{viewTabs}
+			{/* On a page under 768px wide (a tablet, or beside Dorel's docked panel) the actions wrap under the title and
+			    tabs rather than run over them. Its own query container, so nothing fixed inside the page is affected. */}
+			<div className="@container">
+				<header ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 @3xl:flex-nowrap">
+					<div className="flex min-w-0 items-center gap-5">
+						<h1 ref={titleRef} className="shrink-0 t-root-title whitespace-nowrap">
+							<Trans>Applications</Trans>
+						</h1>
+						{withViews && !phone && (
+							<div className="flex min-w-0 items-center gap-3">
+								<div ref={tabsRef} className="shrink-0">
+									{viewTabs}
+								</div>
+								{showViewsButton && viewsMenu && <ViewsButton ref={viewsRef} phone={false} {...viewsMenu} />}
 							</div>
-							{showViewsButton && viewsMenu && <ViewsButton ref={viewsRef} phone={false} {...viewsMenu} />}
-						</div>
-					)}
-				</div>
-				<div ref={actionsRef} className="flex shrink-0 items-center gap-2">
-					<DorelButton />
-					{/* One More menu beside the one accent action: icon-only buttons are for back, close and more. */}
-					<DropdownMenu>
-						<DropdownMenuTrigger render={<Button size="icon" variant="secondary" aria-label={t`More`} />}>
-							<Icon name="dots-three" size={20} />
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" className="w-[212px]">
-							<HotkeysProvider scope={`${overlayScope}-more`} exclusive>
-								<DropdownMenuItem onClick={() => setImporting(true)}>
-									<Icon name="upload-simple" />
-									<Trans>Import from CSV…</Trans>
-								</DropdownMenuItem>
-								<DropdownMenuItem disabled={empty || !applications || exportLoading} onClick={() => void openExport()}>
-									<Icon name="download-simple" />
-									<Trans>Export to CSV…</Trans>
-								</DropdownMenuItem>
-								<DropdownMenuSeparator />
-								<DropdownMenuItem
-									onClick={() => void navigate({ to: "/dashboard/trash", search: { kind: "applications" } })}
-								>
-									<Icon name="trash" />
-									<Trans>Trash</Trans>
-								</DropdownMenuItem>
-							</HotkeysProvider>
-						</DropdownMenuContent>
-					</DropdownMenu>
-					{!phone && saveJobButton}
-					<PhoneHeaderActions>{phone && saveJobButton}</PhoneHeaderActions>
-				</div>
-			</header>
+						)}
+					</div>
+					<div ref={actionsRef} className="flex shrink-0 items-center gap-2">
+						<DorelButton compact />
+						{/* One More menu beside the one accent action: icon-only buttons are for back, close and more. */}
+						<DropdownMenu>
+							<DropdownMenuTrigger render={<Button size="icon" variant="secondary" aria-label={t`More`} />}>
+								<Icon name="dots-three" size={20} />
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end" className="w-[212px]">
+								<HotkeysProvider scope={`${overlayScope}-more`} exclusive>
+									<DropdownMenuItem onClick={() => setImporting(true)}>
+										<Icon name="upload-simple" />
+										<Trans>Import from CSV…</Trans>
+									</DropdownMenuItem>
+									<DropdownMenuItem
+										disabled={empty || !applications || exportLoading}
+										onClick={() => void openExport()}
+									>
+										<Icon name="download-simple" />
+										<Trans>Export to CSV…</Trans>
+									</DropdownMenuItem>
+									<DropdownMenuSeparator />
+									<DropdownMenuItem
+										onClick={() => void navigate({ to: "/dashboard/trash", search: { kind: "applications" } })}
+									>
+										<Icon name="trash" />
+										<Trans>Trash</Trans>
+									</DropdownMenuItem>
+								</HotkeysProvider>
+							</DropdownMenuContent>
+						</DropdownMenu>
+						{!phone && saveJobButton}
+						<PhoneHeaderActions>{phone && saveJobButton}</PhoneHeaderActions>
+					</div>
+				</header>
+			</div>
 
 			{applications && (
 				<div hidden={phoneDetail} className="contents">
@@ -971,6 +994,8 @@ function RouteComponent() {
 				exclusive
 				enabled={adding || importing || exporting || !!editing || !!selectedId}
 			>
+				{/* The details' scope takes every shortcut; ⌘J still opens Dorel on that application. */}
+				{selectedId && <DorelShortcut />}
 				<AddApplicationDialog
 					open={adding}
 					initialCapture={capture}

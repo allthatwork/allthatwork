@@ -86,6 +86,8 @@ export function DorelDock({ context, shown }: DorelDockProps) {
 			<DorelPanel context={context} />
 		</Suspense>
 	);
+	// On Dorel's own page the panel goes at once, without sliding out over the same conversation.
+	if (context.onDorelPage) return null;
 	if (breakpoint === "wide")
 		return shown ? (
 			<div className="fixed inset-y-0 end-0 z-30 flex w-[400px] flex-col border-s border-line bg-surface">{panel}</div>
@@ -121,4 +123,14 @@ export function useDorelHost() {
 		meta: { name: ASSISTANT_NAME },
 	});
 	return { context, shown: open && !context.onDorelPage };
+}
+
+/**
+ * ⌘J again, inside an exclusive hotkey scope (Applications while an application's details are open), where the
+ * shell's own shortcut doesn't fire.
+ */
+export function DorelShortcut() {
+	const open = useDorelPanel((state) => state.open);
+	useHotkey("Mod+J", () => toggleDorelPanel(true), { enabled: assistantShortcutEnabled(open) });
+	return null;
 }

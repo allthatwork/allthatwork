@@ -519,6 +519,24 @@ describe("an old link to the coach", () => {
 		await waitFor(() => expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "application" }));
 	});
 
+	it("ignores a conversation of another application, and opens this one's own", async () => {
+		api.threads.mockResolvedValue([
+			thread("live", null),
+			{ ...thread("elsewhere", null), applicationId: "another-application" },
+			{ ...thread("a-chat", null), scope: "career", applicationId: null },
+		]);
+		mount(undefined, { search: { coach: "elsewhere" } });
+		await waitFor(() =>
+			expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "application", conversation: null }),
+		);
+		cleanup();
+		useDorelPanel.setState({ open: false, tab: "conversations" });
+		mount(undefined, { search: { coach: "a-chat" } });
+		await waitFor(() =>
+			expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "application", conversation: null }),
+		);
+	});
+
 	it("opens an archived conversation it names under Conversations, read-only there", async () => {
 		mount(undefined, { search: { coach: "earlier" } });
 		await waitFor(() =>

@@ -71,12 +71,15 @@ export const toggleDorelPanel = (instant = false) =>
 /**
  * An old link to an application's coach (`?coach=`, and `/agent/<id>` for an application's conversation): the panel
  * on This application. A link naming another of its conversations (an archived one, read-only) opens that one under
- * Conversations, so This application only ever shows the live one.
+ * Conversations, so This application only ever shows the live one; an id that isn't one of its own is ignored.
  */
 export async function openFromCoachLink(queryClient: QueryClient, applicationId: string, coach: true | string) {
 	const threads =
 		coach === true ? [] : await queryClient.fetchQuery(orpc.agent.threads.list.queryOptions()).catch(() => []);
-	const named = threads.find((thread) => thread.id === coach);
+	// A conversation id counts only when it is one of this application's: another's would show beside the wrong page.
+	const named = threads.find(
+		(thread) => thread.id === coach && thread.scope === "application" && thread.applicationId === applicationId,
+	);
 	if (!named || named.id === liveConversationOf(threads, applicationId)?.id) return openDorelPanel();
 	useDorelPanel.setState({ open: true, tab: "conversations", conversation: named.id, instant: false, focus: true });
 }

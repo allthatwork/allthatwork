@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { domAnimation, LazyMotion } from "motion/react";
 
 type Row = {
 	id: string;
@@ -162,7 +163,7 @@ vi.mock("./starters", () => ({ DorelWelcome: () => <p>What should we work on?</p
 
 const { DorelButton } = await import("./button");
 const { DorelDock, useDorelHost } = await import("./dock");
-const { useDorelPanel } = await import("./store");
+const { openDorelPanel, useDorelPanel } = await import("./store");
 
 /** What the dashboard shell does: a page header's button, the host and its ⌘J. */
 function Shell() {
@@ -183,6 +184,8 @@ const tree = () => (
 		</QueryClientProvider>
 	</I18nProvider>
 );
+// With the app's motion, so the drawer really slides, and takes its time leaving.
+const moving = () => <LazyMotion features={domAnimation}>{tree()}</LazyMotion>;
 const show = () => render(tree());
 
 const row = (id: string, title: string, extra: Partial<Row> = {}): Row => ({
@@ -353,6 +356,21 @@ describe("never shown twice", () => {
 		show();
 		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
 		await waitFor(() => expect(useDorelPanel.getState().open).toBe(false));
+	});
+
+	it("goes at once, without sliding out over Dorel's page, when the drawer is open", async () => {
+		api.breakpoint = "tablet";
+		const view = render(moving());
+		// In at once (as ⌘J opens it), so only the way out could take time.
+		act(() => openDorelPanel(true));
+		const region = await panel();
+		expect(region.closest(".fixed")).toHaveClass("w-[400px]");
+		act(() => useDorelPanel.setState({ instant: false }));
+		api.onDorelPage = true;
+		view.rerender(moving());
+		// No waiting: the drawer's exit motion would leave it on screen for its 220ms.
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+		expect(region.isConnected).toBe(false);
 	});
 
 	it("closes when the user goes to Dorel's page with the panel open, and stays closed after", async () => {
