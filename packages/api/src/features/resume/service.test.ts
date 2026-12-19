@@ -406,7 +406,7 @@ describe("update", () => {
 	});
 
 	it("gives a guessable address a random one when the resume goes public, with no redirect", async () => {
-		const { update, deleteWhere } = updateHarness({ slug: "alexandru-stefan-iordanescu-80" });
+		const { update, deleteWhere } = updateHarness({ slug: "jordan-avery-castellanos-80" });
 		await resumeService.update({ id: "r1", userId: "u1", isPublic: true });
 		expect(update.set).toHaveBeenCalledWith({ slug: "k3v9x2m7qa4p", slugChosen: false, isPublic: true });
 		expect(deleteWhere).toHaveBeenCalled();
@@ -417,7 +417,7 @@ describe("update", () => {
 		for (const existing of [
 			{ slug: "q7w2e9r4t1yz" },
 			{ slug: "my-portfolio", slugChosen: true },
-			{ slug: "alexandru-stefan-iordanescu-94", isPublic: true },
+			{ slug: "jordan-avery-castellanos-94", isPublic: true },
 		]) {
 			const { update } = updateHarness(existing);
 			await resumeService.update({ id: "r1", userId: "u1", isPublic: true });
