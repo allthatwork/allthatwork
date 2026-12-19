@@ -132,6 +132,12 @@ it("still accepts the edit on the copy when the copy already has its own convers
 		description:
 			"This copy already has its own conversation, so Dorel opened that one. The edits were accepted on the copy.",
 	});
+
+	// The edits still wait in this conversation, on the original: accepting them again there finds the same copy.
+	useResumeStore.getState().initialize(resume("base"));
+	await acceptOnCopy({ threadId: "thread", resumeId: "base", posting: null, proposals: [edit], queryClient, open });
+	const [first, second] = mocks.copyForJob.mock.calls as [{ newId: string }][];
+	expect(second?.[0].newId).toBe(first?.[0].newId);
 });
 
 it("applies nothing and keeps the edit pending when the move is refused for another reason", async () => {

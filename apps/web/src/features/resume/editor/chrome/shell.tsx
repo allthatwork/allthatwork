@@ -102,7 +102,7 @@ export function EditorFrame({
 			)}
 			{layout === "mobile" && mobile}
 
-			{assistantPlace === "screen" && <AssistantOverlay place={assistantPlace}>{assistant}</AssistantOverlay>}
+			{assistantPlace === "screen" && <AssistantOverlay>{assistant}</AssistantOverlay>}
 
 			{children}
 		</div>

@@ -119,7 +119,9 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 				return;
 			}
 		}
-		settleRequestId(key);
+		// The copy's own conversation keeps it, and this one's edits stay waiting on the original (they're recorded where
+		// they're applied): accepting them again here returns this same copy instead of making another.
+		if (!copyConversation) settleRequestId(key);
 		useNewDocumentsStore.getState().markNew(copyId);
 		void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
 		void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });

@@ -176,7 +176,8 @@ export function Conversation(props: ConversationProps) {
 			sentPrompt.current = false;
 			return;
 		}
-		if (sentPrompt.current || readOnly) return;
+		// One that arrives while a reply is still coming waits for it: the conversation takes one message at a time.
+		if (sentPrompt.current || readOnly || busy) return;
 		sentPrompt.current = true;
 		onPromptSent();
 		const files = promptAttachments.map(attachmentPart);
@@ -185,7 +186,7 @@ export function Conversation(props: ConversationProps) {
 				attachmentIds: promptAttachments.map((attachment) => attachment.id),
 			},
 		});
-	}, [prompt, promptAttachments, onPromptSent, sendMessage, readOnly]);
+	}, [prompt, promptAttachments, onPromptSent, sendMessage, readOnly, busy]);
 
 	// A failed continuation (after an answer) is sent again as it was; regenerating would drop the answer.
 	const retry = () => {
@@ -476,8 +477,7 @@ export function Conversation(props: ConversationProps) {
 			</MessageScrollerProvider>
 
 			<Composer
-				// A draft arriving while the conversation is open replaces what's in the box.
-				key={props.draft ?? ""}
+				// A draft arriving while the conversation is open replaces the text in the box; its files stay.
 				initialText={props.draft ?? undefined}
 				initialAttachments={props.initialAttachments ?? []}
 				document={document}
@@ -1094,6 +1094,12 @@ type ComposerProps = {
 export function Composer(props: ComposerProps) {
 	const { document, context, onContextChange, streaming, disabled } = props;
 	const [text, setText] = useState(props.initialText ?? "");
+	// A new draft handed over while the box is open (⌘K Ask, a chat's Add to resume) replaces what's typed in it.
+	const [draft, setDraft] = useState(props.initialText);
+	if (props.initialText !== draft) {
+		setDraft(props.initialText);
+		if (props.initialText) setText(props.initialText);
+	}
 	const [attachments, setAttachments] = useState<ChatAttachment[]>(props.initialAttachments ?? []);
 	const removal = useAttachmentRemoval(`${document.kind}:${document.id}:${props.threadId ?? "draft"}`, (id) =>
 		setAttachments((current) => current.filter((item) => item.id !== id)),

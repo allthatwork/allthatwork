@@ -323,8 +323,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 
 					<Composer
 						notice={document.locked ? <LockedNotice document={document} /> : undefined}
-						// A draft arriving while the box is open replaces what's in it.
-						key={draft ?? ""}
+						// A draft arriving while the box is open replaces the text in it; attached files stay.
 						initialText={draft ?? undefined}
 						document={document}
 						context={context}

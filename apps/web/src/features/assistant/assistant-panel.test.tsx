@@ -40,6 +40,8 @@ const api = vi.hoisted(() => ({
 	attach: vi.fn(),
 	navigate: vi.fn(),
 	usable: true,
+	/** The chat's status: "streaming" while a reply is still coming. */
+	status: "ready" as "ready" | "streaming",
 	/** Resolves `threads.start`; null answers at once. */
 	hold: null as Promise<void> | null,
 }));
@@ -165,7 +167,7 @@ vi.mock("./use-assistant-chat", () => ({
 			const row = api.threads.find((item) => item.id === threadId);
 			if (row) row.messageCount += 1;
 		},
-		status: "ready",
+		status: api.status,
 		clearError: () => {},
 		regenerate: () => {},
 		stop: () => {},
@@ -252,6 +254,7 @@ beforeEach(() => {
 	api.messages = new Map();
 	api.sent = [];
 	api.usable = true;
+	api.status = "ready";
 	api.hold = null;
 	api.starts.mockClear();
 	api.navigate.mockClear();
@@ -484,6 +487,33 @@ describe("This resume", () => {
 		act(() => useEditorStore.setState({ assistantPrompt: "Work in Terraform" }));
 		await waitFor(() => expect(api.sent.at(-1)).toEqual({ threadId: "live", text: "Work in Terraform" }));
 		expect(api.starts).not.toHaveBeenCalled();
+	});
+
+	it("holds Job match's question while a reply is still coming, then sends it", async () => {
+		api.threads = [row("live")];
+		api.status = "streaming";
+		useEditorStore.setState({ assistantPrompt: "Work in Terraform" });
+		const { rerender } = render(view());
+		await screen.findByRole("textbox", { name: "Message Dorel" });
+		expect(api.sent).toEqual([]);
+		expect(useEditorStore.getState().assistantPrompt).toBe("Work in Terraform");
+		api.status = "ready";
+		rerender(view());
+		await waitFor(() => expect(api.sent).toEqual([{ threadId: "live", text: "Work in Terraform" }]));
+	});
+
+	it("keeps the files in the reply box when a draft arrives, replacing only its text", async () => {
+		api.threads = [row("live")];
+		const { container } = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		fireEvent.change(replyBox(), { target: { value: "My own words" } });
+		const input = container.querySelector('input[type="file"]');
+		if (!input) throw new Error("No file picker");
+		fireEvent.change(input, { target: { files: [new File(["foo"], "posting.txt", { type: "text/plain" })] } });
+		await waitFor(() => expect(screen.getByText("posting.txt")).toBeDefined());
+		act(() => useEditorStore.setState({ assistantDraft: "Add the fleet migration to my summary." }));
+		expect(replyBox()).toHaveValue("Add the fleet migration to my summary.");
+		expect(screen.getByText("posting.txt")).toBeDefined();
 	});
 });
 
