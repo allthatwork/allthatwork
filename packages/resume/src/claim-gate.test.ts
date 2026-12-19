@@ -1,0 +1,442 @@
+import type { Draft } from "@reactive-resume/schema/build";
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import { describe, expect, it } from "vite-plus/test";
+import { draftSchema } from "@reactive-resume/schema/build";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
+import { claimGate } from "./claim-gate";
+
+// Made-up people, employers and rules only.
+const website = { url: "", label: "", inlineLink: false };
+const base: ResumeData = {
+	...structuredClone(sampleResumeData),
+	basics: { ...sampleResumeData.basics, name: "Robin Example", headline: "Engineer", location: "Lakeside 90210" },
+};
+base.sections.experience.items = [
+	{
+		id: "e-north",
+		hidden: false,
+		company: "Northwind Robotics",
+		position: "Platform Engineer",
+		location: "Harbor City",
+		period: "Mar 2021 - Present",
+		dates: { start: "2021-03", end: null, present: true },
+		website: { ...website, url: "https://northwind.example.test" },
+		description: "<ul><li><p>Old bullet.</p></li></ul>",
+		roles: [],
+	},
+	{
+		id: "e-freight",
+		hidden: false,
+		company: "Example Freight",
+		position: "",
+		location: "Port Town",
+		period: "Jun 2015 - Feb 2021",
+		dates: { start: "2015-06", end: "2021-02", present: false },
+		website,
+		description: "",
+		roles: [
+			{ id: "r-senior", position: "Senior Engineer", period: "Jan 2018 - Feb 2021", description: "" },
+			{ id: "r-engineer", position: "Engineer", period: "Jun 2015 - Dec 2017", description: "" },
+		],
+	},
+	{
+		id: "e-dialup",
+		hidden: false,
+		company: "Old Dial-Up Co",
+		position: "Support Technician",
+		location: "Hilltop",
+		period: "2010 - 2014",
+		website,
+		description: "",
+		roles: [],
+	},
+];
+base.sections.projects.items = [
+	{ id: "p-harbor", hidden: false, name: "Harbor Scheduler", period: "2023", website, description: "" },
+];
+
+const facts = [
+	{
+		id: "f-migrate",
+		text: "Led the migration of 40 services to Kubernetes at Northwind Robotics, cutting deploys from 2 hours to 15 minutes.",
+	},
+	{ id: "f-routing", text: "Built the routing engine at Example Freight that handles 1,200 shipments a day." },
+	{ id: "f-mentor", text: "Mentored 3 engineers at Example Freight." },
+	{ id: "f-harbor", text: "Harbor Scheduler books 200 dock slots a week for a made-up marina." },
+	{ id: "f-tide", text: "Built Tidepool Tracker, an open-source tide alert app, which grew 3.5x after its redesign." },
+	{ id: "f-s3", text: "Moved backups to S3 and EC2 with OAuth2 sign-in for K8s dashboards." },
+];
+
+const rules = (values: Partial<Parameters<typeof resumeRulesSchema.parse>[0]> = {}) =>
+	resumeRulesSchema.parse({ earliestRole: "2015-01", ...values });
+
+/** A draft that keeps every rule. */
+const valid = (): Draft =>
+	draftSchema.parse({
+		headline: "Platform engineer",
+		summary: "Platform engineer who moved 40 services to Kubernetes.",
+		experience: [
+			{
+				id: "e-north",
+				name: "Northwind Robotics",
+				bullets: [
+					{
+						id: "b1",
+						text: "Moved 40 services to Kubernetes, cutting deploys from 2 hours to 15 minutes.",
+						factIds: ["f-migrate"],
+					},
+				],
+			},
+			{
+				id: "e-freight",
+				roles: [
+					{
+						id: "r-senior",
+						position: "Senior Engineer",
+						bullets: [{ id: "b2", text: "Built a routing engine for 1,200 shipments a day.", factIds: ["f-routing"] }],
+					},
+					{ id: "r-engineer", bullets: [{ id: "b3", text: "Mentored 3 engineers.", factIds: ["f-mentor"] }] },
+				],
+			},
+		],
+		projects: [
+			{ id: "p-harbor", bullets: [{ id: "b4", text: "Books 200 dock slots a week.", factIds: ["f-harbor"] }] },
+			{
+				id: "new-tide",
+				name: "Tidepool Tracker",
+				bullets: [{ id: "b5", text: "Open-source tide alerts that grew 3.5x.", factIds: ["f-tide"] }],
+			},
+		],
+		skills: [{ name: "Kubernetes", keywords: ["Helm", "Argo CD"] }],
+	});
+
+const gate = (draft: Draft, overrides: Partial<Parameters<typeof claimGate>[1]> = {}) =>
+	claimGate(draft, { base, facts, rules: rules(), title: "Platform Engineer", lane: null, ...overrides });
+const rulesOf = (draft: Draft, overrides: Partial<Parameters<typeof claimGate>[1]> = {}) =>
+	gate(draft, overrides).map((refusal) => refusal.rule);
+/** The valid draft with one change. */
+const changed = (change: (draft: Draft) => void) => {
+	const draft = valid();
+	change(draft);
+	return draft;
+};
+const firstBullet = (draft: Draft) => {
+	const bullet = draft.experience[0]?.bullets[0];
+	if (!bullet) throw new Error("No bullet");
+	return bullet;
+};
+const role = (draft: Draft, index: number) => {
+	const entry = draft.experience[1]?.roles[index];
+	if (!entry) throw new Error("No role");
+	return entry;
+};
+
+describe("claimGate", () => {
+	it("passes a draft that keeps every rule", () => {
+		expect(gate(valid())).toEqual([]);
+	});
+
+	describe("facts", () => {
+		it("refuses a bullet with no fact ids", () => {
+			const draft = changed((d) => (firstBullet(d).factIds = []));
+			expect(gate(draft)).toContainEqual({
+				rule: "A bullet must cite the facts it states.",
+				text: firstBullet(draft).text,
+			});
+		});
+
+		it("refuses a fact id the run didn't read, in a role bullet", () => {
+			const draft = changed((d) => role(d, 0).bullets[0]?.factIds.push("f-elsewhere"));
+			expect(rulesOf(draft)).toContain('A bullet cites the fact "f-elsewhere", which isn\'t one of the facts given.');
+		});
+
+		it("refuses an unknown fact id in a base project's bullet and in a new project's bullet", () => {
+			const draft = changed((d) => {
+				for (const item of d.projects) item.bullets[0]?.factIds.splice(0, 1, "f-ghost");
+			});
+			expect(rulesOf(draft).filter((rule) => rule.includes('"f-ghost"'))).toHaveLength(2);
+		});
+
+		it("refuses a fact that exists but wasn't among the facts sent", () => {
+			expect(rulesOf(valid(), { facts: facts.filter((fact) => fact.id !== "f-harbor") })).toContain(
+				'A bullet cites the fact "f-harbor", which isn\'t one of the facts given.',
+			);
+		});
+	});
+
+	describe("rejected claims", () => {
+		it("refuses a phrase case-insensitively on word boundaries, with why and what to say instead", () => {
+			const draft = changed((d) => (firstBullet(d).text = "Ran the SALES engineering demos for 40 services."));
+			const refusals = gate(draft, {
+				rules: rules({
+					rejectedClaims: [{ match: "sales engineering", why: "it was post-sales", instead: "delivery engineering" }],
+				}),
+			});
+			expect(refusals).toContainEqual({
+				rule: 'The user rejected the claim "sales engineering" (it was post-sales). Say instead: delivery engineering',
+				text: "Ran the SALES engineering demos for 40 services.",
+			});
+		});
+
+		it("doesn't match a phrase inside a longer word", () => {
+			const draft = changed(
+				(d) => (d.summary = "Platform engineer who moved 40 services; presales engineering aside."),
+			);
+			expect(rulesOf(draft, { rules: rules({ rejectedClaims: [{ match: "sales engineering" }] }) })).toEqual([]);
+		});
+
+		it("matches a pattern with the iu flags in the headline, the summary and the skills", () => {
+			const draft = changed((d) => {
+				d.headline = "Platform engineer";
+				d.skills.push({ name: "Ocean robots", keywords: [] });
+			});
+			const refusals = gate(draft, {
+				rules: rules({ rejectedClaims: [{ match: "^ocean\\s+ROBOTS?$", regex: true }] }),
+			});
+			expect(refusals.map((refusal) => refusal.text)).toEqual(["Ocean robots"]);
+		});
+	});
+
+	describe("headline", () => {
+		const headlines = [
+			{ lane: "Platform", titleContains: null, headline: "Platform Engineer | Kubernetes" },
+			{ lane: null, titleContains: "architect", headline: "Cloud Architect | Kubernetes" },
+		];
+
+		it("takes the first rule whose title is in the role's title, word for word", () => {
+			const refusals = gate(valid(), {
+				rules: rules({ headlines }),
+				title: "Senior Solutions Architect",
+				lane: "Platform",
+			});
+			expect(refusals).toEqual([
+				{
+					rule: 'The headline for this posting is "Cloud Architect | Kubernetes", word for word.',
+					text: "Platform engineer",
+				},
+			]);
+			const fixed = changed((d) => (d.headline = "Cloud  Architect | Kubernetes"));
+			expect(gate(fixed, { rules: rules({ headlines }), title: "Senior Solutions Architect" })).toEqual([]);
+		});
+
+		it("else takes the first rule for the primary lane", () => {
+			expect(rulesOf(valid(), { rules: rules({ headlines }), lane: "platform" })).toEqual([
+				'The headline for this posting is "Platform Engineer | Kubernetes", word for word.',
+			]);
+		});
+
+		it("passes any headline when no rule matches", () => {
+			expect(gate(valid(), { rules: rules({ headlines }), lane: "Data" })).toEqual([]);
+		});
+	});
+
+	describe("word caps", () => {
+		it("counts the words the resume prints for a section, by its id or its title", () => {
+			// Skills prints "- **Kubernetes**: Helm, Argo CD": four words.
+			expect(rulesOf(valid(), { rules: rules({ wordCaps: [{ section: "skills", words: 4 }] }) })).toEqual([]);
+			expect(rulesOf(valid(), { rules: rules({ wordCaps: [{ section: "skills", words: 3 }] }) })).toEqual([
+				"skills has 4 words; its limit is 3.",
+			]);
+			const titled = {
+				...base,
+				sections: { ...base.sections, projects: { ...base.sections.projects, title: "Independent Work" } },
+			};
+			expect(
+				rulesOf(valid(), { base: titled, rules: rules({ wordCaps: [{ section: "independent work", words: 10 }] }) }),
+			).toEqual([expect.stringMatching(/^independent work has \d+ words; its limit is 10\.$/)]);
+		});
+
+		it("counts only items the draft shows", () => {
+			const cap = rules({ wordCaps: [{ section: "projects", words: 15 }] });
+			expect(rulesOf(valid(), { rules: cap })).toHaveLength(1);
+			const fewer = changed((d) => d.projects.splice(1, 1));
+			expect(rulesOf(fewer, { rules: cap })).toEqual([]);
+		});
+	});
+
+	describe("earliest role", () => {
+		it("refuses an item that ended before it and is shown", () => {
+			const draft = changed((d) => d.experience.push({ id: "e-dialup", bullets: [], roles: [] }));
+			expect(rulesOf(draft)).toEqual(["Roles that ended before 2015-01 stay off the resume."]);
+		});
+
+		it("refuses an item from it onward that is hidden", () => {
+			const draft = changed((d) => d.experience.splice(0, 1));
+			expect(gate(draft)).toContainEqual({
+				rule: "Every role from the earliest role on stays on the resume.",
+				text: "Northwind Robotics",
+			});
+		});
+
+		it("refuses a role from it onward that lost its title line, and a role before it that shows", () => {
+			const draft = changed((d) => d.experience[1]?.roles.splice(1, 1));
+			expect(gate(draft)).toEqual([
+				{ rule: "Every role from the earliest role on keeps its title line.", text: "Engineer" },
+			]);
+			expect(gate(valid(), { rules: rules({ earliestRole: "2018-01" }) })).toEqual([
+				{ rule: "Roles that ended before 2018-01 stay off the resume.", text: "Engineer" },
+			]);
+		});
+
+		it("wants every item and role when it's unset, reading dates from the period when there are none", () => {
+			expect(gate(valid(), { rules: rules({ earliestRole: null }) })).toEqual([
+				{ rule: "Every role from the earliest role on stays on the resume.", text: "Old Dial-Up Co" },
+			]);
+		});
+	});
+
+	describe("identity", () => {
+		it("refuses a changed company, position, location, period or link on an item", () => {
+			const draft = changed((d) => {
+				const item = d.experience[0];
+				if (!item) return;
+				Object.assign(item, {
+					name: "Northwind Robotics Inc",
+					position: "Principal Engineer",
+					location: "Elsewhere",
+					period: "2019 - Present",
+					url: "https://other.example.test",
+				});
+			});
+			expect(rulesOf(draft)).toEqual([
+				'The company of "Northwind Robotics" is "Northwind Robotics" in the base resume and can\'t change.',
+				'The position of "Northwind Robotics" is "Platform Engineer" in the base resume and can\'t change.',
+				'The location of "Northwind Robotics" is "Harbor City" in the base resume and can\'t change.',
+				'The period of "Northwind Robotics" is "Mar 2021 - Present" in the base resume and can\'t change.',
+				'The link of "Northwind Robotics" is "https://northwind.example.test" in the base resume and can\'t change.',
+			]);
+		});
+
+		it("refuses a changed role title or period, and a changed project name", () => {
+			const draft = changed((d) => {
+				role(d, 0).position = "Staff Engineer";
+				role(d, 1).period = "2014 - 2017";
+				const project = d.projects[0];
+				if (project) project.name = "Harbour Scheduler";
+			});
+			expect(rulesOf(draft)).toEqual([
+				'The position of "Example Freight" is "Senior Engineer" in the base resume and can\'t change.',
+				'The period of "Example Freight" is "Jun 2015 - Dec 2017" in the base resume and can\'t change.',
+				'The name of "Harbor Scheduler" is "Harbor Scheduler" in the base resume and can\'t change.',
+			]);
+		});
+
+		it("lets the writer leave identity fields out or repeat them as they are", () => {
+			expect(gate(valid())).toEqual([]);
+		});
+	});
+
+	describe("writing", () => {
+		it("refuses an em dash", () => {
+			const draft = changed((d) => (d.summary = "Platform engineer \u2014 40 services."));
+			expect(rulesOf(draft)).toEqual(["No em dashes."]);
+		});
+
+		it.each([
+			"Led [Company]'s platform team.",
+			"Cut costs by <metric>.",
+			"Owned the TBD rollout.",
+			"TODO: add impact.",
+			"Lorem ipsum dolor.",
+		])("refuses the placeholder in %s", (text) => {
+			const draft = changed((d) => d.skills.push({ name: text, keywords: [] }));
+			expect(rulesOf(draft)).toEqual(["No placeholders."]);
+		});
+
+		it("refuses an empty headline and an empty summary", () => {
+			const draft = changed((d) => {
+				d.headline = "";
+				d.summary = " ";
+			});
+			expect(rulesOf(draft)).toEqual(["The headline can't be empty.", "The summary can't be empty."]);
+		});
+	});
+
+	describe("numbers", () => {
+		const bulletNumber = (text: string, factIds = ["f-migrate"]) =>
+			rulesOf(
+				changed((d) => {
+					Object.assign(firstBullet(d), { text, factIds });
+					d.summary = "Platform engineer.";
+				}),
+			);
+
+		it("refuses a number in a bullet that its cited facts don't state", () => {
+			expect(bulletNumber("Moved 45 services to Kubernetes.")).toEqual([
+				"A number its facts don't state: 45. Use numbers only as the cited facts state them.",
+			]);
+			expect(bulletNumber("Cut deploy time by 40%.")).toEqual([]);
+			expect(bulletNumber("Cut deploy time by 87.5%.")).toEqual([
+				"A number its facts don't state: 87.5%. Use numbers only as the cited facts state them.",
+			]);
+		});
+
+		it("refuses a number stated only by a fact another bullet cites", () => {
+			expect(bulletNumber("Routed 1,200 shipments a day.")).toHaveLength(1);
+		});
+
+		it("takes a number from the bullet's own base item period", () => {
+			expect(bulletNumber("Joined in 2021 to move 40 services.")).toEqual([]);
+			expect(bulletNumber("Joined in 2020 to move 40 services.")).toHaveLength(1);
+		});
+
+		it("matches numbers once thousands separators are dropped, and reads suffixes", () => {
+			expect(bulletNumber("Routed 1200 shipments a day.", ["f-routing"])).toEqual([]);
+			expect(bulletNumber("Grew 3.5x after the redesign.", ["f-tide"])).toEqual([]);
+			expect(bulletNumber("Grew 35x after the redesign.", ["f-tide"])).toHaveLength(1);
+			expect(bulletNumber("Served 2M users.", ["f-tide"])).toHaveLength(1);
+		});
+
+		it("doesn't check digits inside names, or numbers written as words", () => {
+			expect(bulletNumber("Moved backups to S3 and EC2 with OAuth2 for K8s, across forty services.")).toEqual([]);
+		});
+
+		it("takes the summary's and headline's numbers from a cited fact, the contact details or the user's rules", () => {
+			const summary = (text: string, values = {}) =>
+				rulesOf(
+					changed((d) => (d.summary = text)),
+					{ rules: rules(values) },
+				);
+			expect(summary("Engineer with 3 mentees and 200 dock slots.")).toEqual([]);
+			expect(summary("Based in Lakeside 90210.")).toEqual([]);
+			expect(summary("Engineer with 9+ years.")).toEqual([
+				"A number its facts don't state: 9+. Use numbers only as the facts state them.",
+			]);
+			expect(summary("Engineer with 9+ years.", { notes: ["The summary says 9+ years."] })).toEqual([]);
+			const headline = (text: string) => rulesOf(changed((d) => (d.headline = text)));
+			expect(headline("Engineer of 12 platforms")).toHaveLength(1);
+		});
+
+		it("doesn't count a fact the draft doesn't cite for the summary", () => {
+			const draft = changed((d) => (d.summary = "Moved backups for 7 teams."));
+			expect(rulesOf(draft, { facts: [...facts, { id: "f-teams", text: "Supported 7 teams." }] })).toHaveLength(1);
+		});
+	});
+
+	describe("new items", () => {
+		it("refuses an experience item or a role that isn't in the base", () => {
+			const draft = changed((d) => {
+				d.experience.push({ id: "e-new", name: "Invented Labs", bullets: [], roles: [] });
+				d.experience[1]?.roles.push({ id: "r-new", position: "Director", bullets: [] });
+			});
+			expect(rulesOf(draft)).toEqual([
+				"The draft can't add a role; it shows the base resume's roles only.",
+				"The draft can't add an experience item; it shows the base resume's items only.",
+			]);
+		});
+
+		it("refuses a new project that cites no fact, or whose name is in none of its facts", () => {
+			const uncited = changed((d) => {
+				const project = d.projects[1];
+				if (project) project.bullets = [];
+			});
+			expect(rulesOf(uncited)).toEqual(["A new project item must cite the facts it comes from."]);
+			const renamed = changed((d) => {
+				const project = d.projects[1];
+				if (project) project.name = "Tide Watcher";
+			});
+			expect(rulesOf(renamed)).toEqual(["A new project item's name must be in one of the facts it cites."]);
+		});
+	});
+});

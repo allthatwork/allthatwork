@@ -1,0 +1,241 @@
+import type { Draft, DraftBullet, DraftItem } from "@reactive-resume/schema/build";
+import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import { readLegacyDates } from "@reactive-resume/schema/resume/dates";
+import { applyDraft } from "./build-draft";
+import { sectionMarkdown } from "./markdown";
+
+/** One rule the draft broke, and the text that broke it. */
+export type Refusal = { rule: string; text: string };
+
+export type ClaimGateInput = {
+	/** The resume the draft is written on. */
+	base: ResumeData;
+	/** The facts the run sent to the writer: a bullet may cite only these. */
+	facts: readonly { id: string; text: string }[];
+	rules: ResumeRules;
+	/** The posting's job title, for the headline rule. */
+	title: string;
+	/** The targeting's primary lane, for the headline rule. */
+	lane: string | null;
+};
+
+/**
+ * A number as the gate reads one: digits standing as their own word, with thousands separators, a decimal part and an
+ * attached `%`, `+`, `x`, `k`, `K`, `M` or `B`. Digits inside a name (`S3`, `K8s`, `OAuth2`) aren't one.
+ */
+const NUMBER = /(?<![\p{L}\p{N}_.,])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?[%+xkKMB]?(?![\p{L}\p{N}_])/gu;
+
+/** The numbers in a text, compared by their digits once thousands separators and the suffix are dropped. */
+const numbersIn = (text: string) => text.match(NUMBER) ?? [];
+const digitsOf = (number: string) => number.replace(/[,%+xkKMB]/g, "");
+const numberSet = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn).map(digitsOf));
+
+const PLACEHOLDER = /\[[^\]\n]*\]|<[^<>\n]*>|\b(?:TBD|TODO)\b|lorem ipsum/iu;
+const squash = (text: string) => text.replace(/\s+/g, " ").trim();
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A phrase case-insensitively on word boundaries, or the pattern itself with the `iu` flags. */
+const claimPattern = (claim: ResumeRules["rejectedClaims"][number]) =>
+	claim.regex
+		? new RegExp(claim.match, "iu")
+		: new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(claim.match)}(?![\\p{L}\\p{N}_])`, "iu");
+
+/** The last month an entry ran, as YYYY-MM; null while it's ongoing or when its dates can't be read. */
+function endOf(
+	entry: { period: string; dates?: ResumeData["sections"]["experience"]["items"][number]["dates"] },
+	locale: string,
+) {
+	const dates = entry.dates ?? readLegacyDates(entry.period, { locale, single: false });
+	if (dates.present) return null;
+	const end = dates.end ?? dates.start;
+	return end && end.length === 4 ? `${end}-12` : end;
+}
+
+/** Every text the writer wrote, with where it sits. */
+function writtenTexts(draft: Draft, newProjects: readonly DraftItem[]) {
+	const items = [...draft.experience, ...draft.projects];
+	return [
+		draft.headline,
+		draft.summary,
+		...items.flatMap((item) =>
+			[...item.bullets, ...item.roles.flatMap((role) => role.bullets)].map((bullet) => bullet.text),
+		),
+		...newProjects.map((item) => item.name ?? ""),
+		...draft.skills.flatMap((skill) => [skill.name, ...skill.keywords]),
+	].filter(Boolean);
+}
+
+/**
+ * Every rule the draft breaks: uncited or unknown facts, rejected claims, the fixed headline, word caps, the earliest
+ * role, identity fields, em dashes and placeholders, numbers the facts don't state, and items the draft may not add.
+ * An empty list passes. Pure: the build runs it on the writer's reply before anything is saved.
+ */
+export function claimGate(draft: Draft, { base, facts, rules, title, lane }: ClaimGateInput): Refusal[] {
+	const refusals: Refusal[] = [];
+	const refuse = (rule: string, text: string) => refusals.push({ rule, text });
+	const factText = new Map(facts.map((fact) => [fact.id, fact.text]));
+	const locale = base.metadata.page.locale;
+	const baseExperience = new Map(base.sections.experience.items.map((item) => [item.id, item]));
+	const baseProjects = new Map(base.sections.projects.items.map((item) => [item.id, item]));
+	const newProjects = draft.projects.filter((item) => !baseProjects.has(item.id));
+
+	// Every bullet cites a fact the run sent.
+	const cited = (bullet: DraftBullet) => bullet.factIds.filter((id) => factText.has(id));
+	const checkBullet = (bullet: DraftBullet, periods: readonly string[]) => {
+		if (!bullet.factIds.length) refuse("A bullet must cite the facts it states.", bullet.text);
+		for (const id of bullet.factIds)
+			if (!factText.has(id))
+				refuse(`A bullet cites the fact "${id}", which isn't one of the facts given.`, bullet.text);
+		const known = numberSet([...cited(bullet).map((id) => factText.get(id) ?? ""), ...periods]);
+		for (const number of numbersIn(bullet.text))
+			if (!known.has(digitsOf(number)))
+				refuse(
+					`A number its facts don't state: ${number}. Use numbers only as the cited facts state them.`,
+					bullet.text,
+				);
+	};
+	for (const item of draft.experience) {
+		const known = baseExperience.get(item.id);
+		if (!known) {
+			refuse("The draft can't add an experience item; it shows the base resume's items only.", item.name ?? item.id);
+			continue;
+		}
+		for (const bullet of item.bullets) checkBullet(bullet, [known.period]);
+		const roles = new Map(known.roles.map((role) => [role.id, role]));
+		for (const role of item.roles) {
+			const baseRole = roles.get(role.id);
+			if (!baseRole) {
+				refuse("The draft can't add a role; it shows the base resume's roles only.", role.position ?? role.id);
+				continue;
+			}
+			for (const bullet of role.bullets) checkBullet(bullet, [known.period, baseRole.period]);
+		}
+	}
+	for (const item of draft.projects) {
+		const known = baseProjects.get(item.id);
+		for (const bullet of item.bullets) checkBullet(bullet, known ? [known.period] : []);
+		if (known) continue;
+		const sources = [...new Set(item.bullets.flatMap(cited))].map((id) => factText.get(id) ?? "");
+		if (!sources.length) refuse("A new project item must cite the facts it comes from.", item.name ?? item.id);
+		else if (!item.name || !sources.some((text) => text.toLowerCase().includes(item.name?.toLowerCase() ?? "")))
+			refuse("A new project item's name must be in one of the facts it cites.", item.name ?? item.id);
+	}
+
+	// Numbers in the headline and summary: in a fact the draft cites, the contact details or the user's own rules.
+	const allCited = [...draft.experience, ...draft.projects].flatMap((item) =>
+		[...item.bullets, ...item.roles.flatMap((role) => role.bullets)].flatMap(cited),
+	);
+	const known = numberSet([
+		...new Set(allCited.map((id) => factText.get(id) ?? "")),
+		...Object.values(base.basics).map((value) => (typeof value === "string" ? value : JSON.stringify(value))),
+		...rules.notes,
+		...rules.headlines.map((entry) => entry.headline),
+	]);
+	for (const text of [draft.headline, draft.summary])
+		for (const number of numbersIn(text))
+			if (!known.has(digitsOf(number)))
+				refuse(`A number its facts don't state: ${number}. Use numbers only as the facts state them.`, text);
+
+	// Rejected claims, em dashes and placeholders, in everything the writer wrote.
+	const texts = writtenTexts(draft, newProjects);
+	for (const claim of rules.rejectedClaims) {
+		const pattern = claimPattern(claim);
+		for (const text of texts)
+			if (pattern.test(text))
+				refuse(
+					`The user rejected the claim "${claim.match}"${claim.why ? ` (${claim.why})` : ""}.${claim.instead ? ` Say instead: ${claim.instead}` : ""}`,
+					text,
+				);
+	}
+	for (const text of texts) {
+		if (text.includes("\u2014")) refuse("No em dashes.", text);
+		if (PLACEHOLDER.test(text)) refuse("No placeholders.", text);
+	}
+	if (!draft.headline.trim()) refuse("The headline can't be empty.", "");
+	if (!draft.summary.trim()) refuse("The summary can't be empty.", "");
+
+	// The fixed headline: the first matching the job title, else the first for the primary lane.
+	const fixed =
+		rules.headlines.find(
+			(entry) => entry.titleContains && title.toLowerCase().includes(entry.titleContains.toLowerCase()),
+		) ?? rules.headlines.find((entry) => entry.lane && lane && entry.lane.toLowerCase() === lane.trim().toLowerCase());
+	if (fixed && squash(draft.headline) !== squash(fixed.headline))
+		refuse(`The headline for this posting is "${fixed.headline}", word for word.`, draft.headline);
+
+	// The earliest role: earlier ones stay off the page, later ones stay on it with their title line.
+	const before = (entry: Parameters<typeof endOf>[0]) => {
+		const end = rules.earliestRole && endOf(entry, locale);
+		return !!end && !!rules.earliestRole && end < rules.earliestRole;
+	};
+	const shown = new Map(draft.experience.map((item) => [item.id, item]));
+	for (const item of base.sections.experience.items) {
+		const drafted = shown.get(item.id);
+		if (before(item)) {
+			if (drafted) refuse(`Roles that ended before ${rules.earliestRole} stay off the resume.`, item.company);
+			continue;
+		}
+		if (!drafted) {
+			refuse("Every role from the earliest role on stays on the resume.", item.company);
+			continue;
+		}
+		const roles = new Set(drafted.roles.map((role) => role.id));
+		for (const role of item.roles) {
+			if (before(role) && roles.has(role.id))
+				refuse(`Roles that ended before ${rules.earliestRole} stay off the resume.`, role.position);
+			else if (!before(role) && !roles.has(role.id))
+				refuse("Every role from the earliest role on keeps its title line.", role.position);
+		}
+	}
+
+	// Identity: the company, title, period, location and link of every base item are the base's.
+	const same = (field: string, draftValue: string | undefined, baseValue: string, where: string) => {
+		if (draftValue !== undefined && squash(draftValue) !== squash(baseValue))
+			refuse(`The ${field} of "${where}" is "${baseValue}" in the base resume and can't change.`, draftValue);
+	};
+	for (const item of draft.experience) {
+		const known = baseExperience.get(item.id);
+		if (!known) continue;
+		same("company", item.name, known.company, known.company);
+		same("position", item.position, known.position, known.company);
+		same("location", item.location, known.location, known.company);
+		same("period", item.period, known.period, known.company);
+		same("link", item.url, known.website.url, known.company);
+		for (const role of item.roles) {
+			const baseRole = known.roles.find((entry) => entry.id === role.id);
+			if (!baseRole) continue;
+			same("position", role.position, baseRole.position, known.company);
+			same("period", role.period, baseRole.period, known.company);
+		}
+	}
+	for (const item of draft.projects) {
+		const known = baseProjects.get(item.id);
+		if (!known) continue;
+		same("name", item.name, known.name, known.name);
+		same("period", item.period, known.period, known.name);
+		same("link", item.url, known.website.url, known.name);
+	}
+
+	// Word caps, counted on what the resume prints for the section once the draft is in.
+	if (rules.wordCaps.length) {
+		const applied = applyDraft(base, draft);
+		const sections = [
+			{ id: "summary", title: applied.summary.title },
+			...Object.entries(applied.sections).map(([id, section]) => ({ id, title: section.title })),
+			...applied.customSections.map((section) => ({ id: section.id, title: section.title })),
+		];
+		for (const cap of rules.wordCaps) {
+			const name = cap.section.trim().toLowerCase();
+			const section = sections.find(
+				(entry) => entry.id.toLowerCase() === name || entry.title.trim().toLowerCase() === name,
+			);
+			if (!section) continue;
+			const words = sectionMarkdown(applied, section.id)
+				.split(/\s+/)
+				.filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+			if (words > cap.words) refuse(`${cap.section} has ${words} words; its limit is ${cap.words}.`, cap.section);
+		}
+	}
+
+	return refusals;
+}

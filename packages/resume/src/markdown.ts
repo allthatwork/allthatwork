@@ -46,6 +46,12 @@ export function buildMarkdown(data: ResumeData, resolveTitle?: SectionTitleResol
 		.trim()}\n`;
 }
 
+/** What `buildMarkdown` prints for one section, without its heading. */
+export const sectionMarkdown = (data: ResumeData, sectionId: string) =>
+	renderSection(sectionId, data)
+		.filter((block) => block && !block.startsWith("## "))
+		.join("\n\n");
+
 /** Visible career excerpts, excluding header fields, References and cover letters; no inferred claims or redaction. */
 export function resumeFactProposals(data: ResumeData) {
 	assertResumeRenderBudget(data);

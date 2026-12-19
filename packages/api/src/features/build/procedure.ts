@@ -10,5 +10,8 @@ export const COPY_GONE = "This build's resume copy is in Trash, archived or dele
  */
 export const resumePackage = defineProcedure({
 	name: RESUME_PACKAGE,
-	steps: [{ key: "setup", run: async (context) => (await import("./setup")).setup(context) }],
+	steps: [
+		{ key: "setup", run: async (context) => (await import("./setup")).setup(context) },
+		{ key: "draft", reads: ["setup"], run: async (context) => (await import("./draft")).draft(context) },
+	],
 });

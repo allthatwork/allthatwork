@@ -67387,6 +67387,24 @@
 																		}
 																	],
 																	"default": null
+																},
+																"buildPostingChars": {
+																	"type": "integer",
+																	"minimum": 2000,
+																	"maximum": 1000000,
+																	"default": 60000
+																},
+																"buildFactChars": {
+																	"type": "integer",
+																	"minimum": 4000,
+																	"maximum": 2000000,
+																	"default": 400000
+																},
+																"buildStoryChars": {
+																	"type": "integer",
+																	"minimum": 2000,
+																	"maximum": 2000000,
+																	"default": 200000
 																}
 															}
 														},
@@ -78231,6 +78249,24 @@
 												}
 											],
 											"default": null
+										},
+										"buildPostingChars": {
+											"type": "integer",
+											"minimum": 2000,
+											"maximum": 1000000,
+											"default": 60000
+										},
+										"buildFactChars": {
+											"type": "integer",
+											"minimum": 4000,
+											"maximum": 2000000,
+											"default": 400000
+										},
+										"buildStoryChars": {
+											"type": "integer",
+											"minimum": 2000,
+											"maximum": 2000000,
+											"default": 200000
 										}
 									}
 								}
@@ -78587,6 +78623,24 @@
 											}
 										],
 										"default": null
+									},
+									"buildPostingChars": {
+										"type": "integer",
+										"minimum": 2000,
+										"maximum": 1000000,
+										"default": 60000
+									},
+									"buildFactChars": {
+										"type": "integer",
+										"minimum": 4000,
+										"maximum": 2000000,
+										"default": 400000
+									},
+									"buildStoryChars": {
+										"type": "integer",
+										"minimum": 2000,
+										"maximum": 2000000,
+										"default": 200000
 									}
 								}
 							}
@@ -78886,6 +78940,24 @@
 												}
 											],
 											"default": null
+										},
+										"buildPostingChars": {
+											"type": "integer",
+											"minimum": 2000,
+											"maximum": 1000000,
+											"default": 60000
+										},
+										"buildFactChars": {
+											"type": "integer",
+											"minimum": 4000,
+											"maximum": 2000000,
+											"default": 400000
+										},
+										"buildStoryChars": {
+											"type": "integer",
+											"minimum": 2000,
+											"maximum": 2000000,
+											"default": 200000
 										}
 									}
 								}

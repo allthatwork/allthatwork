@@ -254,6 +254,15 @@ export const aiLimitsSchema = z.object({
 	buildCallTimeoutSeconds: z.number().int().min(30).max(900).default(300),
 	/** Resume builds: the longest answer one model call may give. Null sends no limit, so the provider's default applies. */
 	buildOutputTokens: z.number().int().min(1024).max(64_000).nullable().default(null),
+	/** Resume builds: the posting's text the writer reads. */
+	buildPostingChars: z.number().int().min(2000).max(1_000_000).default(60_000),
+	/**
+	 * Resume builds: facts the writer reads. The defaults fit a whole Knowledge on a large-context model; past them the
+	 * facts least related to the posting are left out, and the note counts them.
+	 */
+	buildFactChars: z.number().int().min(4000).max(2_000_000).default(400_000),
+	/** Resume builds: stories the writer reads, the same way as facts. */
+	buildStoryChars: z.number().int().min(2000).max(2_000_000).default(200_000),
 });
 export type AiLimits = z.infer<typeof aiLimitsSchema>;
 
