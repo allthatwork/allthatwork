@@ -1,5 +1,6 @@
 import type { AiLimits } from "@reactive-resume/schema/career";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import fc from "fast-check";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 
 const mocks = vi.hoisted(() => ({
@@ -305,6 +306,22 @@ describe("model output past a cap", () => {
 });
 
 describe("excerpt", () => {
+	it("keeps the longest whole Unicode prefix that fits as a JSON string", () => {
+		const character = fc.constantFrom("a", " ", '"', "\\", "\n", "\t", "\u0000", "é", "文", "🚀");
+		fc.assert(
+			fc.property(fc.array(character, { maxLength: 32 }), fc.nat(64), (characters, spare) => {
+				const text = characters.join("");
+				const size = JSON.stringify(text).length;
+				// Enumerate whole prefixes, independently of the binary search over UTF-16 offsets.
+				const prefixes = ["", ...characters.map((_, index) => characters.slice(0, index + 1).join(""))];
+				for (const budget of [2, 2 + spare, Math.max(2, size - 1), size, size + 1]) {
+					const expected = prefixes.findLast((prefix) => JSON.stringify(prefix).length <= budget);
+					expect(excerpt(text, budget)).toBe(expected);
+				}
+			}),
+		);
+	});
+
 	it("keeps the longest start that fits the budget in one cut", () => {
 		const text = "A".repeat(10_000);
 		expect(excerpt(text, 5000)).toHaveLength(4998);

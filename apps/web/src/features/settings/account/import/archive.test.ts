@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { i18n } from "@lingui/core";
+import fc from "fast-check";
 import { strToU8, zipSync } from "fflate";
+import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { buildAccountZip } from "@reactive-resume/utils/account-zip";
 import { archiveCounts, archiveSettings, readAccountArchive } from "./archive";
@@ -41,6 +43,86 @@ const exportZip = (extra: Record<string, unknown>) =>
 	} as never);
 
 describe("readAccountArchive", () => {
+	it("round-trips Unicode, same-name documents and their application and Knowledge links", () => {
+		const text = fc.string({
+			unit: fc.constantFrom("é", "e\u0301", "東京", "🧑🏽‍💻", "Ж", "ع", " ", "\n", '"', "/"),
+			maxLength: 12,
+		});
+		const record = fc.record({
+			note: text,
+			linked: fc.boolean(),
+			createdAt: fc.date({
+				min: new Date("2000-01-01T00:00:00.000Z"),
+				max: new Date("2030-01-01T00:00:00.000Z"),
+				noInvalidDate: true,
+			}),
+		});
+		fc.assert(
+			fc.property(text, fc.array(record, { maxLength: 4 }), (suffix, rows) => {
+				const name = `CV 東京 ${suffix}`.trim();
+				const user = { name, resumePages: 2 };
+				const resumes = rows.map(({ note, createdAt }, i) => ({
+					id: `common-prefix-resume-${i}`,
+					name,
+					createdAt,
+					data: { ...defaultResumeData, basics: { ...defaultResumeData.basics, name: `Zoë ${note}` } },
+				}));
+				const coverLetters = rows.map(({ note, linked }, i) => ({
+					id: `common-prefix-letter-${i}`,
+					name,
+					recipient: "",
+					content: `<p>Résumé ${note}</p>`,
+					style: copyCoverLetterStyle(defaultResumeData),
+					sourceResumeId: linked ? `common-prefix-resume-${i}` : null,
+					sourceApplicationId: linked ? `job-${i}` : null,
+				}));
+				const applications = rows.map(({ note, linked }, i) => ({
+					id: `job-${i}`,
+					company: "Café",
+					role: "Engineer",
+					notes: note,
+					resumeId: linked ? `common-prefix-resume-${i}` : null,
+					coverLetterId: linked ? `common-prefix-letter-${i}` : null,
+				}));
+				const facts = rows.map(({ note, linked }, i) => ({
+					id: `fact-${i}`,
+					text: `Led migration: ${note}`,
+					status: "active",
+					applicationId: linked ? `job-${i}` : null,
+					source: { kind: "resume", id: `common-prefix-resume-${i}`, quote: note },
+					sourceKey: `source-${i}`,
+				}));
+				const archive = readAccountArchive(
+					buildAccountZip({
+						exportedAt: "2030-01-01T00:00:00.000Z",
+						user,
+						resumes: resumes.toReversed(),
+						coverLetters,
+						applications,
+						career: { facts, factGroups: [] },
+						aiContentReports: [],
+					}),
+				);
+
+				expect(archive.user).toEqual(user);
+				expect(archive.applications).toEqual(applications);
+				expect(archive.career.facts).toEqual(facts);
+				// The reader sorts document paths. Equal names leave the full ID as the tie-breaker.
+				expect(archive.resumes).toEqual(
+					resumes.map(({ createdAt, ...rest }) => ({ ...rest, createdAt: createdAt.toISOString() })),
+				);
+				expect(archive.letters).toEqual(
+					coverLetters.map((letter) => ({
+						...letter,
+						format: "reactive-resume-cover-letter",
+						version: 1,
+					})),
+				);
+			}),
+			{ numRuns: 40 },
+		);
+	});
+
 	it("reads an All That Work export back, and tells it from an upstream one", () => {
 		const archive = readAccountArchive(exportZip({ factGroups: [{ group: "x" }], factOverrides: [], review: null }));
 		expect(archive.source).toBe("allthatwork");

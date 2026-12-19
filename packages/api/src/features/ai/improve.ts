@@ -1,6 +1,7 @@
 import type { ModelCallOptions } from "./request-limits";
 import { z } from "zod";
 import { improveSystemPrompt, improveUserPromptTemplate } from "@reactive-resume/ai/prompts";
+import { isHighSurrogate } from "@reactive-resume/utils/text";
 import { inertMarkers } from "./data-block";
 import { generateJson } from "./generate-json";
 import { IMPROVE_CONTEXT_BEFORE_SHARE, IMPROVE_CONTEXT_CHARS, IMPROVE_FIELD_CHARS, IMPROVE_LINE_CHARS } from "./limits";
@@ -69,6 +70,9 @@ export function contextAround(context: string, line: string, max = IMPROVE_CONTE
 		const newline = context.lastIndexOf("\n", to - 1);
 		if (newline >= at + length) to = newline;
 	}
+	// A hard cut between the two halves of a character would send malformed Unicode.
+	if (isHighSurrogate(context.charCodeAt(from - 1))) from++;
+	if (isHighSurrogate(context.charCodeAt(to - 1))) to--;
 	return context.slice(from, to);
 }
 

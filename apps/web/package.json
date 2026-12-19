@@ -109,6 +109,7 @@
 		"@vitejs/plugin-react": "^6.3.0",
 		"babel-plugin-macros": "^3.1.0",
 		"babel-plugin-react-compiler": "^1.0.0",
+		"fast-check": "^4.11.0",
 		"tsrs": "catalog:",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:"

@@ -7,6 +7,14 @@ This guide sets up your own Reactive Resume server with Docker Compose. You end 
 PostgreSQL database, reachable at an address you choose. It's the same app that runs on `https://rxresu.me`, and your data stays on
 your hardware.
 
+## Building this fork
+
+The registry examples below use upstream images. Building this repository with `docker build .` or the included
+Compose file uses Google Distroless with Node 26. The server runs as UID and GID `65532`. If you mount a directory
+at `/app/data`, give that user write access to the directory and existing uploads before switching images. The
+same applies to a custom `LOCAL_STORAGE_PATH`. The image has no shell. Its Node entrypoint takes the script path
+as its first argument. For Cloudron, build with `--target cloudron` to retain its volume and secret setup.
+
 ## Before you start
 
 You need:

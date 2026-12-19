@@ -2,10 +2,11 @@
 import type { ApplicationSummary } from "./types";
 import type { ApplicationPipeline } from "@reactive-resume/schema/applications/lanes";
 import type { ReactNode } from "react";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { MutationObserver, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import fc from "fast-check";
 import { createDefaultApplicationLanes } from "@reactive-resume/schema/applications/lanes";
 import { followStageWrites, stageBaselinesFor } from "@reactive-resume/schema/applications/stage-baselines";
 import { prepareRequest } from "@reactive-resume/utils/deferred-request";
@@ -175,6 +176,80 @@ describe("with lanes", () => {
 		activity: [],
 	} as unknown as ApplicationSummary;
 	const listedRow = (client: QueryClient) => client.getQueryData<ApplicationSummary[]>(["applications"])?.[0];
+
+	it("undoes a lane change in both caches without writing or losing another application's edit", async () => {
+		// Offer skips Undo. A move between distinct lanes in one category still gets a timeline entry.
+		const moves = fc
+			.tuple(
+				fc.constantFrom(...pipeline.lanes),
+				fc.constantFrom(...pipeline.lanes.filter((item) => item.category !== "offer")),
+			)
+			.filter(([from, to]) => from.id !== to.id);
+		const now = new Date("2026-12-06T07:30:00Z");
+		vi.useFakeTimers({ toFake: ["Date"], now });
+		try {
+			await fc.assert(
+				fc.asyncProperty(moves, async ([from, to]) => {
+					const appliedAt = new Date("2026-11-30T12:00:00Z");
+					const job = {
+						...row,
+						status: from.category,
+						laneId: from.id,
+						closedReason: from.category === "closed" ? (from.closedReason ?? "withdrew") : null,
+						appliedAt,
+						activity: [{ id: "prior", type: "stage", stage: from.category, laneId: from.id, at: appliedAt }],
+					} satisfies ApplicationSummary;
+					const other = { ...row, id: "b", role: "Engineer", appliedAt };
+					const client = new QueryClient();
+					client.setQueryData(["lanes"], pipeline);
+					client.setQueryData(["applications"], structuredClone([other, job]));
+					client.setQueryData(["application", job.id], structuredClone(job));
+					mocks.lanes.mockResolvedValue(pipeline);
+					mocks.toast.mockClear();
+					mocks.update.mockClear();
+					mocks.bulkUpdate.mockClear();
+					const { result, unmount } = setup(client);
+					const reason = to.category === "closed" && !to.closedReason ? "not-selected" : undefined;
+					try {
+						await act(async () => result.current.moveTo(job, to, reason));
+						const notice = lastToast();
+						const moved = client.getQueryData<ApplicationSummary>(["application", job.id]);
+						const listed = client.getQueryData<ApplicationSummary[]>(["applications"]);
+						const edited = { ...other, role: "Lead" };
+						client.setQueryData(
+							["applications"],
+							listed?.map((item) => (item.id === other.id ? edited : item)),
+						);
+						notice.actionProps?.onClick();
+						notice.onClose?.();
+
+						expect(notice.actionProps?.children).toBe("Undo");
+						expect(moved).toMatchObject({
+							status: to.category,
+							laneId: to.id,
+							closedReason: reason ?? to.closedReason,
+							appliedAt: to.category === "applied" ? now : appliedAt,
+							activity: [
+								{ type: "stage", stage: to.category, at: now, canonicalTransition: from.category !== to.category },
+								...job.activity,
+							],
+						});
+						expect(listed).toEqual([other, moved]);
+						expect(client.getQueryData(["applications"])).toEqual([edited, job]);
+						expect(client.getQueryData(["application", job.id])).toEqual(job);
+						expect(mocks.update).not.toHaveBeenCalled();
+						expect(mocks.bulkUpdate).not.toHaveBeenCalled();
+					} finally {
+						unmount();
+						client.clear();
+					}
+				}),
+				{ numRuns: 40 },
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 
 	it("moves within one stage by lane, shows it at once and puts it back when the save fails", async () => {
 		mocks.lanes.mockResolvedValue(pipeline);

@@ -1,8 +1,72 @@
 import { describe, expect, it } from "vite-plus/test";
+import fc from "fast-check";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { applyResumePatches, describeResumePatchError, ResumePatchError } from "./patch";
 
+const text = fc.string({ unit: "binary", maxLength: 24 });
+const resume = fc
+	.record({
+		name: text,
+		location: text,
+		fields: fc.array(text, { maxLength: 6 }),
+	})
+	.map(({ name, location, fields }) => {
+		const data = structuredClone(defaultResumeData);
+		data.basics.name = name;
+		data.basics.location = location;
+		data.basics.customFields = fields.map((value, index) => ({
+			id: String(index),
+			icon: "phone",
+			text: value,
+			link: "",
+		}));
+		return data;
+	});
+
 describe("applyResumePatches", () => {
+	it("applies ordered field edits without changing the input or any unrelated data", () => {
+		fc.assert(
+			fc.property(resume, text, text, fc.nat(6), (data, name, value, position) => {
+				const original = structuredClone(data);
+				const expected = structuredClone(data);
+				const index = Math.min(position, data.basics.customFields.length);
+				const field = { id: "new", icon: "phone", text: value, link: "" };
+				expected.basics.name = name;
+				expected.basics.customFields.splice(index, 0, { ...field });
+
+				const result = applyResumePatches(data, [
+					{ op: "replace", path: "/basics/name", value: name },
+					{ op: "add", path: `/basics/customFields/${index}`, value: field },
+					{ op: "test", path: `/basics/customFields/${index}/id`, value: "new" },
+				]);
+
+				expect(result).toStrictEqual(expected);
+				expect(data).toStrictEqual(original);
+			}),
+		);
+	});
+
+	it("rejects missing array entries, failed tests and invalid writes without leaking earlier edits", () => {
+		fc.assert(
+			fc.property(resume, fc.nat(6), (data, offset) => {
+				const original = structuredClone(data);
+				const first = { op: "replace" as const, path: "/basics/name", value: data.basics.name + "!" };
+				const missing = `/basics/customFields/${data.basics.customFields.length + offset}`;
+
+				expect(() => applyResumePatches(data, [first, { op: "remove", path: missing }])).toThrow(
+					expect.objectContaining({ code: "OPERATION_PATH_UNRESOLVABLE" }),
+				);
+				expect(() =>
+					applyResumePatches(data, [first, { op: "test", path: first.path, value: original.basics.name }]),
+				).toThrow(expect.objectContaining({ code: "TEST_OPERATION_FAILED", index: 1 }));
+				expect(() =>
+					applyResumePatches(data, [first, { op: "replace", path: "/basics/location", value: offset }]),
+				).toThrow(/Patch produced invalid resume data/);
+				expect(data).toStrictEqual(original);
+			}),
+		);
+	});
+
 	it("applies multiple ops in sequence", () => {
 		const result = applyResumePatches(defaultResumeData, [
 			{ op: "replace", path: "/basics/name", value: "Alice" },

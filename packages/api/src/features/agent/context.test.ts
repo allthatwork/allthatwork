@@ -1,5 +1,6 @@
 import type { ModelMessage, UIMessage } from "ai";
 import { describe, expect, it } from "vite-plus/test";
+import fc from "fast-check";
 import {
 	estimateTokens,
 	knowledgeWithdrawals,
@@ -85,6 +86,22 @@ describe("pruneAgentModelContext — tier 3 (turn dropping)", () => {
 			{ role: "assistant", content: [{ type: "text", text: assistantText }] },
 		];
 	}
+
+	it("drops exactly one more complete turn when the budget falls a token short, down to the final two", () => {
+		const text = fc.string({ unit: fc.constantFrom("a", " ", "文", "🚀"), maxLength: 16 });
+		const turn = fc.tuple(text, text).map(([question, answer]) => textTurn("Q" + question, "A" + answer));
+		fc.assert(
+			fc.property(fc.array(turn, { maxLength: 3 }), fc.array(turn, { minLength: 2, maxLength: 5 }), (older, recent) => {
+				const messages = [...older, ...recent].flat();
+				const expected = recent.flat();
+				const budget = estimateTokens(expected);
+				expect(pruneAgentModelContext(messages, budget)).toEqual(expected);
+				expect(pruneAgentModelContext(messages, budget - 1)).toEqual(
+					recent.length === 2 ? expected : recent.slice(1).flat(),
+				);
+			}),
+		);
+	});
 
 	it("drops tool call/result pairs atomically with their turn", () => {
 		const messages = [

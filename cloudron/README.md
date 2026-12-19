@@ -8,6 +8,10 @@ Install it from the Cloudron dashboard under **App Store → Community apps** wi
 https://raw.githubusercontent.com/reactive-resume/reactive-resume/main/cloudron/CloudronVersions.json
 ```
 
+## Build this fork for Cloudron
+
+From the repository root, run `docker build --target cloudron -t allthatwork:cloudron .`. Use that image when packaging the fork. The Cloudron target keeps the shell entrypoint that creates secrets, fixes volume ownership and starts Node as the unprivileged `node` user. The default Distroless target has no shell and skips this setup.
+
 ## Publish a new version
 
 After a release image is on GHCR:

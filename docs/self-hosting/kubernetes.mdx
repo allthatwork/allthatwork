@@ -20,6 +20,10 @@ The image is `amruthpillai/reactive-resume` on Docker Hub or `ghcr.io/reactive-r
 Container Registry, built for `amd64` and `arm64`. The examples pin the `v6` tag, which gets fixes and new features
 without moving to the next major version.
 
+If you build this fork, use your image in the Deployment and change `runAsUser`, `runAsGroup` and `fsGroup`
+in the example to `65532` for the Distroless runtime. Check that existing uploads are writable by this user.
+Leave the entrypoint and arguments unset so Node starts the server directly.
+
 ## Create the namespace and Secret
 
 Save both manifests. The Secret holds every setting and is passed to the app as environment variables.
