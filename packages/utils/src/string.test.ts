@@ -104,7 +104,7 @@ describe("isRandomSlug", () => {
 
 	it("rejects addresses made from words, or too short, long or uniform to be random", () => {
 		for (const slug of [
-			"alexandru-stefan-iordanescu-80",
+			"jordan-avery-castellanos-80",
 			"softwaredevs",
 			"k3v9x2m7qa4",
 			"k3v9x2m7qa4pz",

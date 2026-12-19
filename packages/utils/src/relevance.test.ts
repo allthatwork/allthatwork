@@ -3,8 +3,8 @@ import { coachQuery, rankByRelevance, relevanceScores, stem, storyText, terms } 
 
 const facts = [
 	{ id: "newest", text: "Organised the quarterly offsite and the planning calendar." },
-	{ id: "otel", text: "Architected the OpenTelemetry ingestion pipeline for 400+ applications." },
-	{ id: "k8s", text: "Migrated AppDynamics monitoring to Kubernetes clusters on Amazon EKS." },
+	{ id: "otel", text: "Architected the OpenTelemetry ingestion pipeline for the storefront services." },
+	{ id: "k8s", text: "Migrated the legacy monitoring to Kubernetes clusters on Amazon EKS." },
 	{ id: "team", text: "Hired and coached the team of five engineers." },
 	{ id: "oldest", text: "Led weekly status meetings with the client team." },
 ];
