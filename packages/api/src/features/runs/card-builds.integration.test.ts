@@ -14,7 +14,7 @@ import { truncateCascade } from "../../test-database";
 import { applicationsRouter } from "../applications/router";
 import { careerRouter } from "../career/router";
 import { BUILD_RUN_ACTIVE, BUILDING_OUTSIDE, BUILT_IN_BUILDS_ON } from "./card-builds";
-import { defineProcedure, needsInput } from "./procedure";
+import { defineProcedure, needsInput, StepFailed } from "./procedure";
 import { markResumeBuild, resumeBuild } from "./resume-build";
 import { runsRouter } from "./router";
 import { workNextRun } from "./worker";
@@ -46,6 +46,7 @@ function stubs() {
 	});
 	const control = {
 		failReview: false,
+		refuseReview: false,
 		pauseReview: false,
 		/** Holds the review step until released, so a test can act while a run works. */
 		hold: null as Promise<void> | null,
@@ -57,6 +58,7 @@ function stubs() {
 			step("review", async (context) => {
 				if (control.hold) await control.hold;
 				if (control.failReview) throw new Error("The reviewer is down.");
+				if (control.refuseReview) throw new StepFailed("The draft was refused.");
 				if (control.pauseReview && context.input === null) return needsInput("Which lane?");
 				return { output: { verdict: "ok" } };
 			}),
@@ -324,6 +326,17 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			await expect(setStatus("build")).resolves.toMatchObject({ targetingBuildStatus: "build" });
 			expect(await runOf(run.id)).toMatchObject({ status: "failed" });
 			expect(await workNextRun(stub.registry)).toBe(false);
+		}));
+
+	it("a step that fails the run at once (StepFailed) leaves the job failed after one try", () =>
+		inDb(async () => {
+			await turnOn();
+			stub.control.refuseReview = true;
+			await setStatus("build");
+			const run = await onlyRun();
+			expect(await drive(run.id)).toMatchObject({ status: "failed", error: "The draft was refused." });
+			expect(await statusOf()).toBe("failed");
+			expect(stub.count("review")).toBe(1);
 		}));
 
 	it("a failed run leaves the job failed, and Retry build continues the same run at the failed step", () =>
