@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { draftSchema } from "@reactive-resume/schema/build";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { claimGate } from "./claim-gate";
+import { claimGate, requiredTitleLines } from "./claim-gate";
 
 // Made-up people, employers and rules only.
 const website = { url: "", label: "", inlineLink: false };
@@ -749,5 +749,39 @@ describe("claimGate", () => {
 			});
 			expect(rulesOf(renamed)).toEqual(["A new project item's name must be in one of the facts it cites."]);
 		});
+	});
+});
+
+describe("requiredTitleLines", () => {
+	const ruled = (earliestRole: string | null) => resumeRulesSchema.parse({ earliestRole });
+	it("lists the title lines of the entries the gate keeps on the page: companies, positions of items without roles, roles", () => {
+		expect(requiredTitleLines(base, ruled("2015-01"))).toEqual([
+			{ itemId: "e-north", roleId: null, text: "Northwind Robotics" },
+			{ itemId: "e-north", roleId: null, text: "Platform Engineer" },
+			{ itemId: "e-freight", roleId: null, text: "Example Freight" },
+			{ itemId: "e-freight", roleId: "r-senior", text: "Senior Engineer" },
+			{ itemId: "e-freight", roleId: "r-engineer", text: "Engineer" },
+		]);
+	});
+
+	it("leaves out the roles before the earliest role, keeps every entry without one, and lists a blank company as it is", () => {
+		expect(requiredTitleLines(base, ruled("2018-01")).map((line) => line.text)).toEqual([
+			"Northwind Robotics",
+			"Platform Engineer",
+			"Example Freight",
+			"Senior Engineer",
+		]);
+		const blank = structuredClone(base);
+		const [first] = blank.sections.experience.items;
+		if (first) first.company = "";
+		expect(requiredTitleLines(blank, ruled(null)).map((line) => line.text)).toEqual([
+			"",
+			"Platform Engineer",
+			"Example Freight",
+			"Senior Engineer",
+			"Engineer",
+			"Old Dial-Up Co",
+			"Support Technician",
+		]);
 	});
 });

@@ -26,7 +26,7 @@ export const GATE_REFUSED_TWICE = "The claim gate refused the draft twice:";
  * The items that fit the budget, measured as JSON characters. When they don't all fit, the ones most related to the
  * posting go first; an item too large for what is left is skipped, so a smaller one after it can still fit.
  */
-function withinBudget<T>(items: readonly T[], budget: number, text: (item: T) => string, posting: string) {
+export function withinBudget<T>(items: readonly T[], budget: number, text: (item: T) => string, posting: string) {
 	const size = (item: T) => JSON.stringify(item).length;
 	const total = items.reduce((sum, item) => sum + size(item), 0);
 	if (total <= budget) return { kept: [...items], leftOut: 0 };
@@ -129,7 +129,7 @@ export function sharedId(base: ResumeData) {
 	return null;
 }
 
-const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
+export const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
 	Object.fromEntries(
 		(["inputTokens", "outputTokens", "totalTokens"] as const)
 			.filter((key) => a[key] !== undefined || b[key] !== undefined)
@@ -141,22 +141,27 @@ const SEPARATOR = "; ";
 
 /**
  * The run's failure: the first `GATE_REASONS_SHOWN` reasons, each cut to fit, then how many more, so the whole message
- * fits what the runner keeps of an error (`RUN_ERROR_CHARS`) and its end is never cut off.
+ * fits what the runner keeps of an error (`RUN_ERROR_CHARS`) and its end is never cut off. `lead` says which step.
  */
-export function gateFailure(refusals: readonly Refusal[]) {
-	const shown = refusals.slice(0, GATE_REASONS_SHOWN);
-	const more = refusals.length - shown.length;
-	const tail = more ? `${SEPARATOR}and ${more} more.` : "";
-	const room = Math.floor(
-		(RUN_ERROR_CHARS - GATE_REFUSED_TWICE.length - tail.length) / Math.max(shown.length, 1) - SEPARATOR.length,
-	);
-	const fit = (text: string) => (text.length <= room ? text : `${cutText(text, room - 1)}\u2026`);
-	return `${GATE_REFUSED_TWICE} ${shown.map((refusal) => fit(reason(refusal))).join(SEPARATOR)}${tail}`;
+export function gateFailure(refusals: readonly Refusal[], lead = GATE_REFUSED_TWICE) {
+	return listFailure(lead, refusals.map(reason));
 }
 
+/** A failure that lists its reasons: as many as fit what the runner keeps of an error, then how many more. */
+export function listFailure(lead: string, reasons: readonly string[]) {
+	const shown = reasons.slice(0, GATE_REASONS_SHOWN);
+	const more = reasons.length - shown.length;
+	const tail = more ? `${SEPARATOR}and ${more} more.` : "";
+	const room = Math.floor((RUN_ERROR_CHARS - lead.length - tail.length) / Math.max(shown.length, 1) - SEPARATOR.length);
+	const fit = (text: string) => (text.length <= room ? text : `${cutText(text, room - 1)}\u2026`);
+	return `${lead} ${shown.map(fit).join(SEPARATOR)}${tail}`;
+}
+
+const UNREADABLE_DRAFT = "The reply must be one JSON object with targeting and draft, in the shape asked for.";
+
 /** What the writer read wrong when its reply can't be read: counted as a refusal, so it uses up a try. */
-const unreadable = (error: unknown): Refusal => ({
-	rule: "The reply must be one JSON object with targeting and draft, in the shape asked for.",
+export const unreadable = (error: unknown, rule = UNREADABLE_DRAFT): Refusal => ({
+	rule,
 	text: (error instanceof Error ? error.message : String(error)).slice(0, UNREADABLE_REPLY_ERROR_CHARS),
 });
 
@@ -200,6 +205,7 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 		preferences.lanes.find((entry) => entry.toLowerCase() === name?.trim().toLowerCase()) ?? null;
 
 	let usage: RunUsage = {};
+	const operationIds: string[] = [];
 	let refusals: Refusal[] = [];
 	for (let reruns = 0; ; reruns++) {
 		const reply = await callWriter({
@@ -211,6 +217,7 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 		});
 		if ("pause" in reply) return reply;
 		usage = addUsage(usage, reply.usage);
+		operationIds.push(reply.operationId);
 		let parsed: ReturnType<typeof callJson<typeof buildDraftReplySchema>> | null = null;
 		try {
 			parsed = callJson(buildDraftReplySchema, reply.text);
@@ -240,6 +247,8 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 						leftOut: { facts: facts.leftOut, stories: stories.leftOut },
 						classification: targeting.classification,
 						lanes: { primary: targeting.primaryLane, secondary: targeting.secondaryLane },
+						// The AI requests behind the draft: the copy records them as its sources once a fit step writes it.
+						operationIds,
 					},
 					model: reply.writtenBy.model,
 					usage,

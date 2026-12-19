@@ -16,6 +16,7 @@ import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
+import { fixture as buildFixture } from "../../test-build";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
 import { readWeeklyAiUsage } from "../ai/usage";
@@ -744,7 +745,13 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 					...encryptCredential("made-up-key"),
 				});
 
-			const { procedures } = await import("../runs/procedures");
+			// Setup and the draft only: the steps after the draft are tested below.
+			const procedures: ProcedureRegistry = {
+				[build.RESUME_PACKAGE]: defineProcedure({
+					name: build.RESUME_PACKAGE,
+					steps: build.resumePackage.steps.slice(0, 2),
+				}),
+			};
 			const { id } = await start("app", procedures);
 			expect((await drive(id, procedures)).status).toBe("completed");
 			expect(bodies).toHaveLength(1);
@@ -786,6 +793,162 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		} finally {
 			server.close();
 		}
+	});
+
+	describe("the whole build with stand-in models", () => {
+		/** The made-up build: its base resume, its facts in Knowledge and rules for a last page at least 75% full. */
+		async function seed(longBullets: number) {
+			const made = buildFixture(longBullets);
+			await resume("base", 10, { data: made.base });
+			await getDb()
+				.insert(tables.careerFact)
+				.values(
+					made.facts.map((fact) => ({
+						id: fact.id,
+						userId: "alice",
+						text: fact.text,
+						category: fact.category as "accomplishment",
+						source: { kind: "manual" as const, id: fact.id, quote: fact.text },
+						sourceKey: fact.id,
+					})),
+				);
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.75 }));
+			return made;
+		}
+		/**
+		 * A stand-in OpenAI-compatible provider on this machine, answering by the step's prompt: no test calls a real
+		 * model. `asks` counts the requests of each step.
+		 */
+		async function standIn(answers: { draft: unknown; fit: () => unknown; editor: unknown }) {
+			const asks = { draft: 0, fit: 0, editor: 0 };
+			const server = createServer((request, response) => {
+				let body = "";
+				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
+				request.on("end", () => {
+					const step = body.includes("You fit a resume draft")
+						? "fit"
+						: body.includes("You are the editor in a resume build")
+							? "editor"
+							: "draft";
+					asks[step]++;
+					const content = step === "fit" ? answers.fit() : answers[step];
+					response.writeHead(200, { "content-type": "application/json" });
+					response.end(
+						JSON.stringify({
+							id: "stand-in",
+							object: "chat.completion",
+							created: 1,
+							model: "made-up-model-second",
+							choices: [
+								{ index: 0, message: { role: "assistant", content: JSON.stringify(content) }, finish_reason: "stop" },
+							],
+							usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 },
+						}),
+					);
+				});
+			});
+			await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+			const { port } = server.address() as AddressInfo;
+			await getDb()
+				.update(tables.aiProvider)
+				.set({
+					provider: "openai-compatible",
+					baseUrl: `http://127.0.0.1:${port}/v1`,
+					...encryptCredential("made-up-key"),
+				});
+			return { asks, close: () => server.close() };
+		}
+		const draftReply = (made: ReturnType<typeof buildFixture>) => ({
+			targeting: {
+				...made.draftStep.targeting,
+				centralRequirements: ["Combat systems", "Editor tools", "Console ports"].map((requirement) => ({
+					requirement,
+					factIds: [],
+					scope: "not-recorded",
+					coverage: "open",
+				})),
+			},
+			draft: made.draft,
+		});
+		const stepsOf = (id: string) =>
+			getDb().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
+
+		it("fits the draft, edits it, and leaves the editor's rewrite on the copy after fit_editor and mechanical_editor", async () => {
+			const made = await seed(5);
+			const [target, , , fourth, fifth] = made.long;
+			const rewrite =
+				"Made-up result 0: rebuilt the fictional asset pipeline so the nightly build finished before standup.";
+			const stand = await standIn({
+				draft: draftReply(made),
+				fit: () => ({ moves: [{ remove: fifth?.id }, { remove: fourth?.id }] }),
+				editor: {
+					visual: "pass",
+					seen: "text",
+					findings: [{ rating: "medium", bulletId: target?.id, finding: "Long for what it says." }],
+					rewrites: [{ bulletId: target?.id, text: rewrite, factIds: target?.factIds }],
+					swap: null,
+					changed: true,
+				},
+			});
+			try {
+				const { procedures } = await import("../runs/procedures");
+				const { id } = await start("app", procedures);
+				const run = await drive(id, procedures);
+				expect(run).toMatchObject({ status: "completed", error: null });
+				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1 });
+
+				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step]));
+				expect([...steps.values()].every((step) => step.status === "done")).toBe(true);
+				// fit_editor and mechanical_editor ran after the editor, on the rewritten draft.
+				const at = (key: string) => steps.get(key)?.finishedAt?.getTime() ?? 0;
+				expect(at("editor")).toBeLessThanOrEqual(at("fit_editor"));
+				expect(at("fit_editor")).toBeLessThanOrEqual(at("mechanical_editor"));
+				const fitEditor = steps.get("fit_editor")?.output as { draft: Draft; measure: { pass: boolean } };
+				expect(fitEditor.measure.pass).toBe(true);
+
+				// The copy holds the fitted, edited draft, written whole on the base.
+				const { copyId } = await setupOf(id);
+				const [copy] = await getDb()
+					.select({ data: tables.resume.data, aiOperationIds: tables.resume.aiOperationIds })
+					.from(tables.resume)
+					.where(eq(tables.resume.id, copyId));
+				if (!copy) throw new Error("No copy");
+				const description = copy.data.sections.experience.items[0]?.description ?? "";
+				expect(description).toContain(rewrite);
+				expect(description).not.toContain(fifth?.text);
+				expect(description).not.toContain(fourth?.text);
+				expect(copy.data).toEqual(parseResumeData(applyDraft(made.base, fitEditor.draft)));
+				// The draft's, the fit's and the editor's requests are the copy's AI sources.
+				expect(copy.aiOperationIds).toHaveLength(3);
+
+				const { composeTargetingNote } = await import("./note");
+				const note = composeTargetingNote(
+					Object.fromEntries([...steps].map(([key, step]) => [key, step.output])) as never,
+				);
+				expect(note).toContain("## Editor pass");
+				expect(note).toContain("**The pages were read as text.** Result: pass.");
+			} finally {
+				stand.close();
+			}
+		}, 120_000);
+
+		it("fails the run after three fit tries that don't fix the length, its error naming the failing checks", async () => {
+			const made = await seed(7);
+			const stand = await standIn({ draft: draftReply(made), fit: () => ({ moves: [] }), editor: {} });
+			try {
+				const { procedures } = await import("../runs/procedures");
+				const { id } = await start("app", procedures);
+				const run = await drive(id, procedures);
+				expect(run.status).toBe("failed");
+				expect(run.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
+				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0 });
+				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step.status]));
+				expect(steps.get("fit_draft")).toBe("failed");
+				expect(steps.get("editor")).toBe("pending");
+			} finally {
+				stand.close();
+			}
+		}, 120_000);
 	});
 
 	describe("base resume", () => {

@@ -1,7 +1,21 @@
 import type { DraftOutput, SetupOutput } from "./draft";
+import type { EditorOutput } from "./editor";
+import type { FitOutput } from "./fit";
+import type { MechanicalOutput } from "./mechanical";
 
-/** The saved outputs the note is written from, by step key. Later steps add theirs. */
-export type NoteOutputs = { setup: SetupOutput; draft: DraftOutput };
+/**
+ * The saved outputs the note is written from, by step key. Later steps add theirs; a step that hasn't run yet adds
+ * nothing, and its sections are left out.
+ */
+export type NoteOutputs = {
+	setup: SetupOutput;
+	draft: DraftOutput;
+	fit_draft?: FitOutput | null;
+	mechanical_draft?: MechanicalOutput | null;
+	editor?: EditorOutput | null;
+	fit_editor?: FitOutput | null;
+	mechanical_editor?: MechanicalOutput | null;
+};
 
 /** A table cell: one line, with its pipes escaped. */
 const cell = (text: string) => text.replace(/\s*\n\s*/g, " ").replaceAll("|", "\\|") || " ";
@@ -10,15 +24,108 @@ const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
 	[row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
 const ids = (factIds: readonly string[]) => factIds.join(", ") || "none";
 const STATUS = { met: "met", "not-met": "not met", unknown: "unknown" } as const;
+const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
+const list = (items: readonly string[]) => items.join(", ") || "none";
+
+/** The mechanical checks of the latest fit: the ATS checks, the posting's terms, real gaps and lexical misses. */
+function mechanicalSection(checks: MechanicalOutput) {
+	const { ats, jobMatch } = checks;
+	return [
+		"## Mechanical checks",
+		[
+			"error" in ats
+				? `- ATS checks: could not run (${ats.error}).`
+				: `- ATS checks: score ${ats.score} (${ats.counts.error ?? 0} errors, ${ats.counts.warning ?? 0} warnings, ${ats.counts.info ?? 0} notes)${ats.ignored ? `; ${ats.ignored} the resume ignores left out` : ""}.`,
+			"error" in jobMatch
+				? `- Job match: could not run (${jobMatch.error}).`
+				: `- Job match: ${jobMatch.matched} of ${jobMatch.total} posting terms (${percent.format(jobMatch.coverage)} weighted).`,
+			`- Real gaps (not on the page): ${list(checks.gaps)}.`,
+			`- Lexical misses (on the page, the matcher missed them): ${list(checks.lexicalMisses)}.`,
+		].join("\n"),
+	];
+}
+
+const moved = (fit: FitOutput) => {
+	const removed = fit.moves.filter((move) => "remove" in move).length;
+	return `${removed} bullets removed and ${fit.moves.length - removed} added in ${fit.tries} tries`;
+};
+
+/** The editor's page check: how it read the pages, what it saw, and the length of the pages as they are now. */
+function pageCheckSection(
+	editor: EditorOutput,
+	fits: { draft: FitOutput | null | undefined; editor: FitOutput | null | undefined },
+) {
+	const latest = fits.editor ?? fits.draft;
+	const length = latest?.measure.checks.length;
+	return [
+		"## Page check",
+		`**${editor.seen === "images" ? "The pages were seen as images." : "The pages were read as text."}** Result: ${editor.visual}.`,
+		editor.problems.map((problem) => `- ${problem}`).join("\n"),
+		length
+			? `**Length:** ${length.pageCount} pages for a target of ${length.targetPages}, the last page ${percent.format(length.lastPageFill)} full.`
+			: "",
+		[
+			fits.draft ? `**Fit of the draft:** ${moved(fits.draft)}.` : "",
+			fits.editor ? `**Fit after the editor:** ${moved(fits.editor)}.` : "",
+		]
+			.filter(Boolean)
+			.join("\n"),
+	];
+}
+
+/** The editor's findings, rewrites and project check, each bullet shown by its text on the page the editor read. */
+function editorSection(editor: EditorOutput, setup: SetupOutput, read: FitOutput | null | undefined) {
+	const projectName = (id: string) => setup.base.sections.projects.items.find((item) => item.id === id)?.name ?? id;
+	const bullets = new Map(
+		[
+			...(read?.draft.experience.flatMap((item) => [...item.bullets, ...item.roles.flatMap((role) => role.bullets)]) ??
+				[]),
+			...(read?.draft.projects.flatMap((item) => item.bullets) ?? []),
+		].map((bullet) => [bullet.id, bullet.text]),
+	);
+	const bulletText = (id: string | null) => (id ? (bullets.get(id) ?? id) : "");
+	return [
+		"## Editor pass",
+		editor.findings.length
+			? table(
+					["Rating", "Bullet", "Finding"],
+					editor.findings.map((finding) => [finding.rating, bulletText(finding.bulletId), finding.finding]),
+				)
+			: "No findings.",
+		editor.rewrites.length
+			? [
+					"**Rewrites:**",
+					...editor.rewrites.map((rewrite) => `- "${bulletText(rewrite.bulletId)}" now reads "${rewrite.text}"`),
+				].join("\n")
+			: "**Rewrites:** none.",
+		editor.swap
+			? `**Project swap:** "${projectName(editor.swap.out)}" out, "${editor.swap.in.name ?? projectName(editor.swap.in.id)}" in. ${editor.swap.why}`.trim()
+			: "**Project swap:** none.",
+		editor.projects.length
+			? [
+					"**Projects checked:**",
+					...editor.projects.map(
+						(project) => `- ${project.name}: ${project.onPage ? "on the page" : "left off"}. ${project.why}`,
+					),
+				].join("\n")
+			: "",
+		editor.gaps.length ? ["**Open questions:**", ...editor.gaps.map((gap) => `- ${gap}`)].join("\n") : "",
+		editor.changed ? "" : "The editor changed nothing.",
+	];
+}
 
 /**
  * The targeting note as Markdown, from the saved step outputs, with its sections in a fixed order: the header (with a
  * "Hey, note this:" line per posting concern and per preference check not met or unknown), the role, the three central
- * requirements, the requirement table, the keyword map, selection and fit, and gaps. Pure, so a rebuild of the note
+ * requirements, the requirement table (its "on the page" column as the editor left it), the keyword map, selection and
+ * fit, gaps, then the mechanical checks, the page check and the editor pass once those steps ran. Pure, so a rebuild of the note
  * from the same outputs is the same note.
  */
-export function composeTargetingNote({ setup, draft }: NoteOutputs) {
+export function composeTargetingNote(outputs: NoteOutputs) {
+	const { setup, draft, editor } = outputs;
 	const { targeting, leftOut } = draft;
+	// The editor's look at the page updates the requirement table's "on the page" column.
+	const onPageNow = new Map(editor?.requirements.map((row) => [row.n, row.onPage]));
 	const checks = targeting.preferenceChecks;
 	const flagged = checks.filter((check) => check.status !== "met");
 	const header = [
@@ -58,13 +165,13 @@ export function composeTargetingNote({ setup, draft }: NoteOutputs) {
 			"## Requirement table",
 			table(
 				["Requirement", "Origin", "In Knowledge", "Evidence", "Resume wording", "On the page"],
-				targeting.requirements.map((entry) => [
+				targeting.requirements.map((entry, n) => [
 					entry.requirement,
 					entry.origin,
 					entry.knowledge,
 					ids(entry.factIds),
 					entry.wording,
-					entry.onPage,
+					onPageNow.get(n) ?? entry.onPage,
 				]),
 			),
 			table(
@@ -96,6 +203,12 @@ export function composeTargetingNote({ setup, draft }: NoteOutputs) {
 		],
 		["## Gaps", targeting.gaps.map((gap) => `- ${gap}`).join("\n") || "None."],
 	];
+	const mechanical = outputs.mechanical_editor ?? outputs.mechanical_draft;
+	if (mechanical) sections.push(mechanicalSection(mechanical));
+	if (editor) {
+		sections.push(pageCheckSection(editor, { draft: outputs.fit_draft, editor: outputs.fit_editor }));
+		sections.push(editorSection(editor, setup, outputs.fit_draft));
+	}
 
 	return `${[header.join("\n"), ...sections.map((blocks) => blocks.filter(Boolean).join("\n\n"))].join("\n\n")}\n`;
 }

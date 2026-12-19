@@ -146,4 +146,115 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).toContain("### Projects\n\nNo projects in Knowledge.");
 		expect(note).toContain("## Gaps\n\nNone.\n");
 	});
+
+	it("adds the mechanical checks, the page check and the editor pass once those steps ran, from the latest fit", () => {
+		const length = (pageCount: number, lastPageFill: number) => ({
+			checks: { length: { pageCount, targetPages: 2, lastPageFill } },
+		});
+		const draft = {
+			experience: [{ id: "e1", bullets: [{ id: "b1", text: "Ran the made-up farm.", factIds: ["f1"] }], roles: [] }],
+			projects: [],
+		};
+		const note = composeTargetingNote({
+			...outputs,
+			setup: {
+				...outputs.setup,
+				base: { sections: { projects: { items: [{ id: "p1", name: "Harbor Scheduler" }] } } },
+			},
+			fit_draft: { draft, measure: length(3, 0.2), moves: [{ remove: "b2" }, { remove: "b3" }], tries: 1 },
+			mechanical_draft: {
+				ats: { error: "never shown" },
+				jobMatch: { error: "never shown" },
+				gaps: [],
+				lexicalMisses: [],
+			},
+			editor: {
+				seen: "text",
+				visual: "fail",
+				problems: ["page 2: the made-up awards sit alone"],
+				findings: [{ rating: "high", bulletId: "b1", finding: "A duty, not a result." }],
+				rewrites: [{ bulletId: "b1", text: "Ran the made-up farm for 40 teams.", factIds: ["f1"] }],
+				swap: { out: "p1", in: { id: "p2", name: "Tidepool Tracker", bullets: [] }, why: "Closer to the posting." },
+				projects: [{ name: "Tidepool Tracker", onPage: true, why: "Data work." }],
+				requirements: [{ n: 0, onPage: "partial" }],
+				gaps: ["How many teams used the farm?"],
+				changed: true,
+			},
+			fit_editor: { draft, measure: length(2, 0.9), moves: [], tries: 1 },
+			mechanical_editor: {
+				ats: { score: 91, counts: { error: 1, warning: 2, info: 0 }, findings: [], ignored: 1 },
+				jobMatch: { total: 8, matched: 5, coverage: 0.625 },
+				gaps: ["kafka"],
+				lexicalMisses: ["event pipelines"],
+			},
+		} as unknown as NoteOutputs);
+
+		expect(note).toContain("| Kubernetes | posting | supported | f3 | Moved 40 services to Kubernetes. | partial |");
+		expect(note.slice(note.indexOf("## Mechanical checks"))).toBe(`## Mechanical checks
+
+- ATS checks: score 91 (1 errors, 2 warnings, 0 notes); 1 the resume ignores left out.
+- Job match: 5 of 8 posting terms (63% weighted).
+- Real gaps (not on the page): kafka.
+- Lexical misses (on the page, the matcher missed them): event pipelines.
+
+## Page check
+
+**The pages were read as text.** Result: fail.
+
+- page 2: the made-up awards sit alone
+
+**Length:** 2 pages for a target of 2, the last page 90% full.
+
+**Fit of the draft:** 2 bullets removed and 0 added in 1 tries.
+**Fit after the editor:** 0 bullets removed and 0 added in 1 tries.
+
+## Editor pass
+
+| Rating | Bullet | Finding |
+| --- | --- | --- |
+| high | Ran the made-up farm. | A duty, not a result. |
+
+**Rewrites:**
+- "Ran the made-up farm." now reads "Ran the made-up farm for 40 teams."
+
+**Project swap:** "Harbor Scheduler" out, "Tidepool Tracker" in. Closer to the posting.
+
+**Projects checked:**
+- Tidepool Tracker: on the page. Data work.
+
+**Open questions:**
+- How many teams used the farm?
+`);
+	});
+
+	it("says the pages were seen as images when the editor saw them so, and when a check couldn't run", () => {
+		const note = composeTargetingNote({
+			...outputs,
+			mechanical_draft: {
+				ats: { error: "A rule broke." },
+				jobMatch: { error: "The matcher broke." },
+				gaps: [],
+				lexicalMisses: [],
+			},
+			editor: {
+				seen: "images",
+				visual: "pass",
+				problems: [],
+				findings: [],
+				rewrites: [],
+				swap: null,
+				projects: [],
+				requirements: [],
+				gaps: [],
+				changed: false,
+			},
+		} as unknown as NoteOutputs);
+		expect(note).toContain(
+			"- ATS checks: could not run (A rule broke.).\n- Job match: could not run (The matcher broke.).",
+		);
+		expect(note).toContain("**The pages were seen as images.** Result: pass.");
+		expect(note).toContain(
+			"No findings.\n\n**Rewrites:** none.\n\n**Project swap:** none.\n\nThe editor changed nothing.\n",
+		);
+	});
 });

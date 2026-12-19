@@ -190,6 +190,8 @@ describe("callModel", () => {
 			usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
 			connection: connection("w"),
 			answeredModel: "model-w-2026-12",
+			// The request's own operation id, which a resume written from the reply records as its source.
+			operationId: (usages[0] as { operationId: string }).operationId,
 		});
 	});
 

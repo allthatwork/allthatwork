@@ -17,3 +17,15 @@ export const UNREADABLE_REPLY_ERROR_CHARS = 1000;
 
 /** Reasons a failed draft's message lists before "and N more", so the whole message fits the run's error. */
 export const GATE_REASONS_SHOWN = 10;
+
+/** Times a fit step asks the writer for moves before the run fails: three fixes, then stop (Alex's rule, #189). */
+export const FIT_TRIES = 3;
+
+/**
+ * Whole bullets one fit try may move. More than Dorel's one per try, so a draft a page too long can fit within three
+ * tries; a reply with more is cut to its first ones.
+ */
+export const FIT_MOVES_MAX = 8;
+
+/** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
+export const EDITOR_FINDINGS_MAX = 12;

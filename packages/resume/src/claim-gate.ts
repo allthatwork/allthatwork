@@ -114,6 +114,34 @@ function endOf(entry: Dated, locale: string) {
 	return end && end.length === 4 ? `${end}-12` : end;
 }
 
+/** Whether an entry ended before the rules' earliest role, so it stays off the resume. */
+function beforeEarliest(entry: Dated, rules: ResumeRules, locale: string) {
+	const end = rules.earliestRole && endOf(entry, locale);
+	return !!end && !!rules.earliestRole && end < rules.earliestRole;
+}
+
+/** One title line the page must show: an experience item's company or position, or a role's position. */
+export type TitleLine = { itemId: string; roleId: string | null; text: string };
+
+/**
+ * The title lines the gate requires on the page once a draft it passed is in: for every experience item from the
+ * earliest role on, its company (and its position when it has no roles), and the position of each of its roles from
+ * the earliest role on. A blank one is listed as it is, so a check against the page text can't find it.
+ */
+export function requiredTitleLines(base: ResumeData, rules: ResumeRules): TitleLine[] {
+	const locale = base.metadata.page.locale;
+	const before = (entry: Dated) => beforeEarliest(entry, rules, locale);
+	return base.sections.experience.items.flatMap((item) => {
+		const roles = item.roles.filter((role) => !before(role));
+		if (before(item) && !roles.length) return [];
+		return [
+			{ itemId: item.id, roleId: null, text: item.company },
+			...(item.roles.length || !item.position.trim() ? [] : [{ itemId: item.id, roleId: null, text: item.position }]),
+			...roles.map((role) => ({ itemId: item.id, roleId: role.id, text: role.position })),
+		];
+	});
+}
+
 /** Every bullet in the draft: the items', the experience roles'. */
 const allBullets = (draft: Draft) => [
 	...draft.experience.flatMap((item) => [...item.bullets, ...item.roles.flatMap((role) => role.bullets)]),
@@ -277,10 +305,7 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	const printed = printedSections(applied);
 	const sectionShown = !applied.sections.experience.hidden && printed.has("experience");
 	const after = new Map(applied.sections.experience.items.map((item) => [item.id, item]));
-	const before = (entry: Dated) => {
-		const end = rules.earliestRole && endOf(entry, locale);
-		return !!end && !!rules.earliestRole && end < rules.earliestRole;
-	};
+	const before = (entry: Dated) => beforeEarliest(entry, rules, locale);
 	const earlier = `Roles that ended before ${rules.earliestRole} stay off the resume.`;
 	for (const item of base.sections.experience.items) {
 		const result = after.get(item.id);
