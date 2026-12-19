@@ -1,0 +1,423 @@
+import type { StepContext, StepResult } from "../runs/procedure";
+import type { FitOutput } from "./fit";
+import type { MechanicalOutput } from "./mechanical";
+import type { ReviewerResult, ReviewOutput } from "./reviews";
+import type { TriageOutput } from "./triage";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { MockLanguageModelV4 } from "ai/test";
+import { aiLimitsSchema } from "@reactive-resume/schema/career";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { fixture } from "../../test-build";
+import { StepFailed } from "../runs/procedure";
+
+const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as unknown[] }));
+/** The round's saved answers, as the triage step reads them from `career_build_review`. */
+const saved = vi.hoisted(() => ({ rows: [] as { letter: string; answer: string }[], reads: 0 }));
+
+vi.mock("../ai-providers/service", () => ({
+	aiProvidersService: {
+		getRunnableById: vi.fn(async ({ id }: { id: string }) => ({
+			id,
+			label: `Connection ${id}`,
+			provider: "openai",
+			model: `model-${id}`,
+			apiKey: "test-key",
+			baseURL: "",
+			reasoning: null,
+			contextTokens: null,
+		})),
+	},
+}));
+vi.mock("../career/service", () => ({ careerService: { aiLimits: vi.fn(async () => aiLimitsSchema.parse({})) } }));
+// No test calls a provider: the writer is a mock model that answers what the test queued.
+vi.mock("../ai/service", () => ({
+	getModel: vi.fn(
+		(input: { model: string }) =>
+			new MockLanguageModelV4({
+				modelId: input.model,
+				doGenerate: async (options) => {
+					writer.prompts.push(options.prompt);
+					const next = writer.next.shift();
+					if (!next) throw new Error("The writer was asked more times than the test allows.");
+					return next() as never;
+				},
+			}),
+	),
+}));
+// Triage reads the round's answers and writes nothing: fit_triage writes what it changed.
+vi.mock("@reactive-resume/db/client", () => ({
+	db: {
+		select: () => ({
+			from: () => ({
+				where: async () => {
+					saved.reads++;
+					return saved.rows;
+				},
+			}),
+		}),
+	},
+}));
+
+const { triage, fitTriage, mechanicalTriage, reviewSecond, sortEdits, modelsRaising, STRETCH } =
+	await import("./triage");
+
+const answer = (value: unknown) => () => ({
+	content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }],
+	finishReason: { unified: "stop", raw: "stop" },
+	usage: {
+		inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+		outputTokens: { total: 5, text: 5, reasoning: 0 },
+	},
+	warnings: [],
+});
+const asked = () =>
+	writer.prompts.map((prompt) => {
+		const messages = prompt as { role: string; content: string | { type: string; text: string }[] }[];
+		const user = messages.find((message) => message.role === "user");
+		const system = messages.find((message) => message.role === "system")?.content as string;
+		const text = Array.isArray(user?.content) ? (user.content[0]?.text ?? "null") : "null";
+		return { system, message: JSON.parse(text) as Record<string, unknown> };
+	});
+
+const reviewer = (letter: string, model: string, values: Partial<ReviewerResult> = {}): ReviewerResult => ({
+	letter,
+	connection: { id: `c-${letter}`, label: `Connection ${letter}`, model },
+	model,
+	answeredModel: model,
+	independent: true,
+	sameModelAs: null,
+	status: "ran",
+	fit: 70,
+	verdict: "yes",
+	reason: null,
+	...values,
+});
+const round = (reviewers: ReviewerResult[]): ReviewOutput => ({
+	round: 1,
+	reviewOnly: false,
+	sha256: "a".repeat(64),
+	quorum: reviewers.length,
+	independent: true,
+	reviewers,
+});
+
+const build = fixture(3);
+const target = build.long[0];
+const typo = build.original[0];
+const fit = {
+	draft: build.draft,
+	pageText: ["Made-up page one.", "Made-up page two."],
+	operationIds: ["op-draft"],
+	sha256: "a".repeat(64),
+} as unknown as FitOutput;
+
+const context = (
+	review: ReviewOutput,
+	values: { stretch?: boolean; rules?: unknown; fit?: FitOutput } = {},
+): StepContext => ({
+	run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
+	inputs: {
+		setup: values.rules ? { ...build.setup, resumeRules: values.rules } : build.setup,
+		draft: values.stretch ? { ...build.draftStep, classification: "stretch" } : build.draftStep,
+		fit_editor: values.fit ?? fit,
+		review_1: review,
+	},
+	input: null,
+	signal: new AbortController().signal,
+});
+const run = async (review: ReviewOutput, values?: Parameters<typeof context>[1]) =>
+	((await triage(context(review, values))) as { output: TriageOutput }).output;
+
+const finding = (id: string, letters: string[], kind = "shared") => ({
+	id,
+	finding: `Made-up finding ${id}.`,
+	letters,
+	kind,
+	done: "fixed",
+	why: "Made-up reason.",
+});
+const rewrite = (findingId: string, bullet = target, text = `${target?.text} Shipped on time.`) => ({
+	finding: findingId,
+	bulletId: bullet?.id,
+	text,
+	factIds: bullet?.factIds,
+	change: `Rewrote ${bullet?.id} for ${findingId}.`,
+});
+const bulletText = (draft: TriageOutput["draft"], id: string | undefined) =>
+	draft.experience.flatMap((item) => item.bullets).find((bullet) => bullet.id === id)?.text;
+
+beforeEach(() => {
+	writer.next = [];
+	writer.prompts = [];
+	saved.rows = [
+		{ letter: "A", answer: "Made-up review A.\n\nFIT: 70%\nINTERVIEW: yes" },
+		{ letter: "B", answer: "Made-up review B.\n\nFIT: 70%\nINTERVIEW: yes" },
+	];
+	saved.reads = 0;
+});
+
+describe("the triage step", () => {
+	it("applies an edit for a finding two reviewers on different models raised, and says it fixed it", async () => {
+		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [rewrite("f1")] })];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+
+		expect(output.changed).toBe(true);
+		expect(bulletText(output.draft, target?.id)).toBe(`${target?.text} Shipped on time.`);
+		expect(output.edits.map((edit) => edit.change)).toEqual([`Rewrote ${target?.id} for f1.`]);
+		expect(output.findings[0]).toMatchObject({ id: "f1", done: "fixed" });
+		expect(output.dropped).toEqual([]);
+	});
+
+	it("sends every answer that ran between data markers with its letter and model, the scores, the pages, the posting, the draft, the facts and the rules' notes", async () => {
+		saved.rows.push({ letter: "C", answer: "Should not be sent." });
+		writer.next = [answer({ findings: [], edits: [] })];
+		const rules = resumeRulesSchema.parse({
+			lastPageFill: 0.75,
+			notes: ["Made-up note: drop findings about the 2001 gap."],
+		});
+
+		await run(
+			round([
+				reviewer("A", "model-a", { answeredModel: "vendor/model-a-2" }),
+				reviewer("B", "model-b", { fit: 55, verdict: "maybe" }),
+				reviewer("C", "model-c", { status: "failed", reason: "no fit or verdict", answeredModel: null }),
+			]),
+			{ rules },
+		);
+
+		const [{ system, message }] = asked() as [{ system: string; message: Record<string, unknown> }];
+		expect(system).toContain("You triage the reviews in a resume build.");
+		expect(message.reviews).toEqual([
+			{
+				letter: "A",
+				model: "vendor/model-a-2",
+				answer: "<<<REVIEW_START>>>\nMade-up review A.\n\nFIT: 70%\nINTERVIEW: yes\n<<<REVIEW_END>>>",
+			},
+			{
+				letter: "B",
+				model: "model-b",
+				answer: "<<<REVIEW_START>>>\nMade-up review B.\n\nFIT: 70%\nINTERVIEW: yes\n<<<REVIEW_END>>>",
+			},
+		]);
+		expect(message.scores).toEqual([
+			{ letter: "A", model: "vendor/model-a-2", fit: 70, interview: "yes" },
+			{ letter: "B", model: "model-b", fit: 55, interview: "maybe" },
+			{ letter: "C", model: "model-c", noReview: "failed", why: "no fit or verdict" },
+		]);
+		expect(message.pages).toBe("=== Page 1 of 2 ===\nMade-up page one.\n\n=== Page 2 of 2 ===\nMade-up page two.");
+		expect(message.images).toBe(false);
+		expect(message.posting).toMatchObject({ title: "Gameplay Engineer", company: "Fictional Arcade" });
+		expect(JSON.stringify(message.draft)).toContain(target?.text ?? "missing");
+		expect((message.facts as { id: string }[]).map((fact) => fact.id)).toContain(target?.factIds[0]);
+		expect(message.rules).toMatchObject({ notes: ["Made-up note: drop findings about the 2001 gap."] });
+	});
+
+	it("drops an edit for a finding one reviewer raised when the round had more models, and the finding says why", async () => {
+		writer.next = [answer({ findings: [finding("f1", ["A"], "one-reviewer")], edits: [rewrite("f1")] })];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+
+		expect(output.changed).toBe(false);
+		expect(output.draft).toEqual(build.draft);
+		expect(output.edits).toEqual([]);
+		expect(output.dropped).toEqual([
+			expect.objectContaining({ finding: "f1", reason: "raised on one model only, and not a rule break" }),
+		]);
+		expect(output.findings[0]).toMatchObject({
+			done: "one-reviewer",
+			why: "No edit: raised on one model only, and not a rule break.",
+		});
+	});
+
+	it("counts one model once: two reviewer rows on the same model don't make a finding shared, whatever the reply calls it", async () => {
+		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [rewrite("f1")] })];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "vendor/MODEL-A")]));
+
+		expect(output.changed).toBe(false);
+		expect(output.dropped).toEqual([
+			expect.objectContaining({ finding: "f1", reason: "one reviewer's model in the round, and not a rule break" }),
+		]);
+	});
+
+	it("with one reviewer, drops an edit for its finding and keeps an edit for a typo flagged as a rule break", async () => {
+		// The page has a typo the one reviewer never mentioned; triage flags it as a rule break.
+		const fixed = typo?.text ?? "";
+		const typoed = structuredClone(build.draft);
+		const onPage = typoed.experience[0]?.bullets.find((bullet) => bullet.id === typo?.id);
+		if (!onPage) throw new Error("The fixture changed");
+		onPage.text = fixed.replace("programmer", "programer");
+		writer.next = [
+			answer({
+				findings: [finding("f1", ["A"], "one-reviewer"), finding("f2", [], "rule-break")],
+				edits: [rewrite("f1"), rewrite("f2", typo, fixed)],
+			}),
+		];
+
+		const output = await run(round([reviewer("A", "model-a")]), { fit: { ...fit, draft: typoed } });
+
+		expect(onPage.text).not.toBe(fixed);
+		expect(output.changed).toBe(true);
+		expect(bulletText(output.draft, typo?.id)).toBe(fixed);
+		expect(bulletText(output.draft, target?.id)).toBe(target?.text);
+		expect(output.edits.map((edit) => edit.finding)).toEqual(["f2"]);
+		expect(output.dropped).toEqual([
+			expect.objectContaining({ finding: "f1", reason: "one reviewer's model in the round, and not a rule break" }),
+		]);
+	});
+
+	it("fails the run with the rule when a kept edit makes a rejected claim, and keeps nothing of it", async () => {
+		const rules = resumeRulesSchema.parse({
+			lastPageFill: 0.75,
+			rejectedClaims: [{ match: "game director", why: "never held the title", instead: "gameplay lead" }],
+		});
+		writer.next = [
+			answer({
+				findings: [finding("f1", ["A", "B"])],
+				edits: [rewrite("f1", target, `${target?.text} Served as game director.`)],
+			}),
+		];
+
+		const failure = run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]), { rules });
+
+		await expect(failure).rejects.toBeInstanceOf(StepFailed);
+		await expect(failure).rejects.toThrow(/^Triage broke a rule: The user rejected the claim "game director"/);
+	});
+
+	it("fails the run when an edit isn't one whole bullet, or drops a fact its bullet stated", async () => {
+		const reviewers = round([reviewer("A", "model-a"), reviewer("B", "model-b")]);
+		writer.next = [
+			answer({ findings: [finding("f1", ["A", "B"])], edits: [{ ...rewrite("f1"), headline: "Game Director" }] }),
+		];
+		await expect(run(reviewers)).rejects.toThrow(/^Triage broke a rule: An edit replaces one whole bullet/);
+
+		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [{ ...rewrite("f1"), factIds: [] }] })];
+		await expect(run(reviewers)).rejects.toThrow(/^Triage broke a rule: A rewrite keeps every fact of the bullet/);
+	});
+
+	it("says a finding the reply calls fixed but sends no edit for was not edited", async () => {
+		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [] })];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+
+		expect(output.changed).toBe(false);
+		expect(output.findings[0]).toMatchObject({ done: "no-edit", why: "No edit: the reply named none for it." });
+	});
+
+	it("keeps the first of two edits to one bullet and drops the second, instead of failing the run", async () => {
+		writer.next = [
+			answer({
+				findings: [finding("f1", [], "rule-break"), finding("f2", ["A", "B"])],
+				edits: [rewrite("f1"), rewrite("f2", target, `${target?.text} Shipped early.`)],
+			}),
+		];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+
+		expect(bulletText(output.draft, target?.id)).toBe(`${target?.text} Shipped on time.`);
+		expect(output.edits.map((edit) => edit.finding)).toEqual(["f1"]);
+		expect(output.dropped).toEqual([
+			expect.objectContaining({ finding: "f2", reason: "another edit already rewrites this bullet" }),
+		]);
+		expect(output.findings.map((entry) => entry.done)).toEqual(["fixed", "no-edit"]);
+	});
+
+	it("drops an edit that names no finding of the reply", async () => {
+		writer.next = [answer({ findings: [], edits: [rewrite("f9")] })];
+
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+
+		expect(output.changed).toBe(false);
+		expect(output.dropped).toEqual([
+			expect.objectContaining({ finding: "f9", reason: "it names no finding of the reply" }),
+		]);
+	});
+
+	it("asks again through the runner when the reply can't be read, without failing the run", async () => {
+		writer.next = [answer("Not JSON at all.")];
+
+		const failure = run(round([reviewer("A", "model-a")]));
+
+		await expect(failure).rejects.toThrow(/^Triage's reply couldn't be read\./);
+		await expect(failure).rejects.not.toBeInstanceOf(StepFailed);
+	});
+});
+
+describe("the steps after triage", () => {
+	const after = (triaged: unknown): StepContext => ({
+		run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
+		inputs: {
+			setup: build.setup,
+			draft: build.draftStep,
+			fit_editor: fit,
+			mechanical_editor: { gaps: ["made-up"], lexicalMisses: [] } as unknown as MechanicalOutput,
+			review_1: round([reviewer("A", "model-a")]),
+			triage_1: triaged,
+			fit_triage: fit,
+		},
+		input: null,
+		signal: new AbortController().signal,
+	});
+	const outputOf = async (result: Promise<StepResult>) => ((await result) as { output: unknown }).output;
+
+	it("skip every step after round 1 for a stretch, with no model call and no read", async () => {
+		const skipped = await outputOf(triage(context(round([reviewer("A", "model-a")]), { stretch: true })));
+		expect(skipped).toEqual({ skipped: STRETCH });
+		expect(STRETCH).toBe("stretch: one review round");
+		for (const step of [fitTriage, mechanicalTriage, reviewSecond])
+			expect(await outputOf(step(after(skipped)))).toEqual({ skipped: "stretch: one review round" });
+		expect(writer.prompts).toEqual([]);
+		expect(saved.reads).toBe(0);
+	});
+
+	it("check the copy fit_triage wrote when triage changed the draft", async () => {
+		const triaged = { round: 1, changed: true, draft: build.draft, operationIds: [] };
+		const { mechanicalChecks } = await import("./mechanical");
+		const checked = await outputOf(mechanicalTriage(after(triaged)));
+		expect(checked).toEqual(mechanicalChecks(build.setup, fit));
+		expect(checked).not.toEqual({ gaps: ["made-up"], lexicalMisses: [] });
+	});
+
+	it("hand on the earlier fit and checks and skip round 2 when triage changed nothing", async () => {
+		const triaged = { round: 1, changed: false, draft: build.draft, operationIds: [] };
+		expect(await outputOf(fitTriage(after(triaged)))).toBe(fit);
+		expect(await outputOf(mechanicalTriage(after(triaged)))).toEqual({ gaps: ["made-up"], lexicalMisses: [] });
+		expect(await outputOf(reviewSecond(after(triaged)))).toEqual({ skipped: "round 1's triage changed nothing" });
+		expect(writer.prompts).toEqual([]);
+	});
+});
+
+describe("modelsRaising and sortEdits", () => {
+	const reviewers = [
+		reviewer("A", "model-a"),
+		reviewer("B", "other/model-a"),
+		reviewer("C", "model-c", { answeredModel: "model-a" }),
+		reviewer("D", "model-d"),
+		reviewer("E", "model-e", { status: "failed", answeredModel: null }),
+	];
+
+	it("count a model once across connections and the model a reviewer answered as, and only reviewers that ran", () => {
+		expect(modelsRaising(["A", "B", "C"], reviewers)).toBe(1);
+		expect(modelsRaising(["A", "D"], reviewers)).toBe(2);
+		expect(modelsRaising(["A", "E"], reviewers)).toBe(1);
+		expect(modelsRaising(["Z"], reviewers)).toBe(0);
+	});
+
+	it("keep a rule break raised by no one and a finding on two models, and drop the rest with the reason", () => {
+		const sorted = sortEdits(
+			[
+				{ ...finding("f1", [], "rule-break"), kind: "rule-break", done: "fixed" },
+				{ ...finding("f2", ["A", "D"]), kind: "shared", done: "fixed" },
+				{ ...finding("f3", ["A", "B", "C"]), kind: "shared", done: "fixed" },
+			],
+			[rewrite("f1", typo, typo?.text), rewrite("f2"), rewrite("f3", build.long[1], build.long[1]?.text)],
+			reviewers,
+		);
+		expect(sorted.kept.map((edit) => edit.finding)).toEqual(["f1", "f2"]);
+		expect(sorted.dropped.map((edit) => [edit.finding, edit.reason])).toEqual([
+			["f3", "raised on one model only, and not a rule break"],
+		]);
+		expect(sorted.refusals).toEqual([]);
+	});
+});
