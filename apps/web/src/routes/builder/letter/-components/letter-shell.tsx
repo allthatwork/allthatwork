@@ -15,6 +15,7 @@ import { LetterBar, useDownloadLetter } from "./letter-bar";
 import { LetterPage } from "./letter-page";
 import { LetterWritePanel } from "./write-panel";
 import { LetterAssistant } from "@/features/assistant/dock";
+import { toggleAssistant } from "@/features/assistant/open";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { useMarkDocumentOpened } from "@/features/documents/new-documents";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
@@ -148,7 +149,7 @@ function LetterHotkeys({ onModeChange }: { onModeChange: (mode: LetterMode) => v
 	};
 	useHotkey("Mod+Z", () => outsideField() && useLetterEditorStore.getState().undo(), { meta: { name: t`Undo` } });
 	useHotkey("Mod+Shift+Z", () => outsideField() && useLetterEditorStore.getState().redo(), { meta: { name: t`Redo` } });
-	useHotkey("Mod+J", () => useEditorStore.getState().setAssistantOpen(!useEditorStore.getState().assistantOpen, true), {
+	useHotkey("Mod+J", () => toggleAssistant(true), {
 		enabled: assistantShortcutEnabled,
 		meta: { name: ASSISTANT_NAME },
 	});

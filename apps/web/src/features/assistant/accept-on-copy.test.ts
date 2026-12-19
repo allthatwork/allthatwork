@@ -4,12 +4,14 @@ import type { Proposal } from "@reactive-resume/resume/proposals";
 import type { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
+import { ORPCError } from "@orpc/client";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
 const mocks = vi.hoisted(() => ({
 	copyForJob: vi.fn(),
 	updateThread: vi.fn(),
 	getThread: vi.fn(),
+	listThreads: vi.fn(),
 	trash: vi.fn(),
 	saveResume: vi.fn(),
 	toast: vi.fn(),
@@ -21,7 +23,7 @@ vi.mock("@/features/applications/queries", () => ({ applicationsListQueryKey: ()
 vi.mock("@/libs/orpc/client", () => ({
 	client: {
 		documents: { copyForJob: mocks.copyForJob, trash: mocks.trash },
-		agent: { threads: { update: mocks.updateThread, get: mocks.getThread } },
+		agent: { threads: { update: mocks.updateThread, get: mocks.getThread, list: mocks.listThreads } },
 	},
 	orpc: {
 		documents: { key: () => ["documents"] },
@@ -86,7 +88,7 @@ it("makes the copy and moves the conversation before applying the first accepted
 
 	expect(mocks.copyForJob).toHaveBeenCalledWith(expect.objectContaining({ resumeId: "base", applicationId: "job" }));
 	expect(mocks.updateThread).toHaveBeenCalledWith({ id: "thread", workingResumeId: "copy" });
-	expect(open).toHaveBeenCalledWith("copy");
+	expect(open).toHaveBeenCalledWith("copy", undefined);
 	expect(useResumeStore.getState().resume?.id).toBe("copy");
 	expect(summary()).toBe(AFTER);
 	expect(useResumeStore.getState().proposalApplications).toMatchObject({ "edit-1": AFTER });
@@ -109,4 +111,45 @@ it("applies nothing and keeps the edit pending when the copy can't be made", asy
 			description: "Couldn't make a copy to work on. Nothing was applied; the edits are still waiting.",
 		}),
 	);
+});
+
+it("still accepts the edit on the copy when the copy already has its own conversation, and opens that one", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT", { message: "This conversation can move only once…" }));
+	mocks.getThread.mockResolvedValue({ thread: { workingResumeId: "base" } });
+	mocks.listThreads.mockResolvedValue([
+		{ id: "copy-own", scope: "document", workingResumeId: "copy", coverLetterId: null, archivedAt: null },
+	]);
+	const open = vi.fn(async () => useResumeStore.getState().initialize(resume("copy")));
+
+	await acceptOnCopy({ threadId: "thread", resumeId: "base", posting: null, proposals: [edit], queryClient, open });
+
+	expect(open).toHaveBeenCalledWith("copy", "copy-own");
+	expect(mocks.trash).not.toHaveBeenCalled();
+	expect(useResumeStore.getState().resume?.id).toBe("copy");
+	expect(summary()).toBe(AFTER);
+	expect(mocks.toast).toHaveBeenCalledWith({
+		description:
+			"This copy already has its own conversation, so Dorel opened that one. The edits were accepted on the copy.",
+	});
+});
+
+it("applies nothing and keeps the edit pending when the move is refused for another reason", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT", { message: "This conversation can move only once…" }));
+	mocks.getThread.mockResolvedValue({ thread: { workingResumeId: "base" } });
+	mocks.trash.mockResolvedValue({});
+	// An archived conversation of the copy's, or none, isn't the reason.
+	mocks.listThreads.mockResolvedValue([
+		{ id: "old", scope: "document", workingResumeId: "copy", coverLetterId: null, archivedAt: new Date() },
+	]);
+	const open = vi.fn();
+
+	await acceptOnCopy({ threadId: "thread", resumeId: "base", posting: null, proposals: [edit], queryClient, open });
+
+	expect(open).not.toHaveBeenCalled();
+	expect(mocks.trash).toHaveBeenCalledWith({ type: "resume", id: "copy" });
+	expect(useResumeStore.getState().resume?.id).toBe("base");
+	expect(summary()).toBe(BEFORE);
+	expect(useResumeStore.getState().proposalApplications).toEqual({});
 });

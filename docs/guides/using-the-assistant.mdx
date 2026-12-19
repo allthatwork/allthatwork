@@ -3,7 +3,7 @@ title: "Using Dorel"
 description: "Ask Dorel to improve your resume or cover letter, then review and accept or reject its proposed changes. Nothing changes until you accept."
 ---
 
-Dorel is an AI chat panel beside your document in the editor. It reads the resume or letter you have open, and the job posting when the document is linked to an application, then proposes changes for you to review. Text-only suggestions can be accepted individually; changes to fields, entries or sections are reviewed and accepted as one set. It never changes your document on its own. When you start from a base resume, the first accepted edit makes a copy and opens it with that edit applied. The original stays unchanged. An existing job copy is already separate and is edited in place, as are cover letters.
+Dorel is an AI chat panel beside your document in the editor. It reads the resume or letter you have open, and the job posting when the document is linked to an application, then proposes changes for you to review. Text-only suggestions can be accepted individually; changes to fields, entries or sections are reviewed and accepted as one set. It never changes your document on its own. When you start from a base resume, the first accepted edit makes a copy and opens it with that edit applied, and the conversation moves to the copy. The original stays unchanged. If the copy already has a conversation of its own (each resume has one), the edit is still applied on the copy, which opens on its own conversation, and a message says so. An existing job copy is already separate and is edited in place, as are cover letters.
 
 **Prepare drafts** in Apply generates a combined review of pending tailoring proposals, a letter draft and answers for pasted form questions after one context disclosure. Each section needs approval; existing version guards and account-scoped draft recovery apply. See [Prepare the application together](/guides/writing-application-answers#prepare-the-application-together). Nothing is submitted to an employer.
 
@@ -13,20 +13,25 @@ Connect an AI provider with your own API key. See [Connecting an AI provider](/g
 
 ## Open Dorel
 
-In the editor, select **Dorel** (the sparkle button) in the editor bar, beside the clock button, or press <kbd>⌘</kbd> <kbd>J</kbd> on a Mac. Press it again, or select **Close Dorel** (×) in the panel, to close it. On Windows and Linux, <kbd>Ctrl</kbd> <kbd>J</kbd> stays the browser's Downloads shortcut while Dorel is closed, so open it with the button; <kbd>Ctrl</kbd> <kbd>J</kbd> then closes it.
+In the editor, select **Dorel** (the sparkle button) in the editor bar, beside the clock button, or press <kbd>⌘</kbd> <kbd>J</kbd> (<kbd>Ctrl</kbd> <kbd>J</kbd> on Windows and Linux). Press it again, select **Close** (×) in the panel, or press <kbd>Esc</kbd> inside it, to close it. Focus returns to the Dorel button. When Dorel has proposed edits you haven't decided on, the button counts them, such as **2 proposed**.
+
+The panel has two tabs, as beside every other page:
+
+- **This resume** (**This letter** in the letter editor) is the document's own conversation. Each resume and letter has one, so opening Dorel always continues it; your first message starts it.
+- **Conversations** lists every conversation with Dorel, as on [Dorel's page](/guides/career-overview). Chats and application conversations open right in the panel, with **Back to Conversations**. A conversation about another resume or letter opens that document's editor.
 
 <Frame caption="Review a pending edit on a fictional guest sample">
   <img
     src="/images/guides/career/chat-assistant.png"
-    alt="Assistant replacing the editor panel, with a pending summary edit on the fictional David Kowalski guest sample"
+    alt="Dorel's panel on This resume beside the page, with a pending summary edit on a fictional sample"
   />
 </Frame>
 
-Dorel takes the current panel's place, keeping the page visible. Closing it returns to the panel you were using. On phones, it fills the screen.
+From 1280 pixels wide, Dorel docks as a column on the right, beside the page, and the panel you were using (Sections in Write) stays where it is. On narrower screens it takes that panel's place, keeping the page visible; closing it returns to the panel. On phones, it fills the screen. Reloading the page keeps Dorel open on the tab you were on.
 
 You can also reach it from elsewhere:
 
-- In the command bar (<kbd>⌘</kbd> <kbd>K</kbd>), type a question and choose **Ask Dorel**. Outside the editor, choose the document first. The question appears in its composer; review it and press send when ready. See [Using the command bar](/guides/using-the-command-bar).
+- In the command bar (<kbd>⌘</kbd> <kbd>K</kbd>), type a question and choose **Ask Dorel**. Outside the editor, choose the document first. The question appears in the reply box of **This resume** (**This letter**); review it and press send when ready. See [Using the command bar](/guides/using-the-command-bar).
 
 If no tested provider is enabled, the command bar names that requirement and opens provider setup in place. Closing or
 finishing setup keeps your question; choose Ask again to continue.
@@ -43,7 +48,7 @@ Scroll up to read earlier messages. **Latest** returns to the newest message and
 
 <Steps>
   <Step title="Pick a suggestion or write your own">
-    A new conversation starts with a few suggestions, such as **Find weak bullets**, **Tighten to one page** and **Draft a summary** for a resume, or **Make the opening stronger** and **Make it shorter** for a letter. When the document is linked to an application, **Tailor to the … posting** appears first.
+    Before your first message, **This resume** shows a few suggestions, such as **Find weak bullets**, **Tighten to one page** and **Draft a summary** for a resume, or **Make the opening stronger** and **Make it shorter** for a letter. When the document is linked to an application, **Tailor to the … posting** appears first.
 
     Or type in the box (**Ask, or describe a change…**) and press <kbd>Enter</kbd>. Use <kbd>Shift</kbd> <kbd>Enter</kbd> for a new line.
 
@@ -211,7 +216,7 @@ If a question did not finish or could not be asked, send a new message to contin
 
 ## Choose what's shared with each message
 
-In the message box, chips show what goes with your next message: the document, and the job posting when the document is linked to an application. Select the **×** on a chip to leave it out, including before your first message. A chip you left out stays as a dashed outline; select it to send that item again. Without the document, Dorel can't read or edit it for that message. Attached files appear as named chips in the box. Dorel sends the message to your provider when you press **Send**. A long pasted message folds to its first lines in the conversation, with **Show all**. For a long paste, **Attach a file instead** uploads the text to your server as `message.txt`. After a successful upload, the unchanged message box says **Read the attachment**; text you typed while it uploaded stays intact. A failed upload keeps your paste. Review the named file, then press **Send** yourself. Removing the file releases its upload before the next message. Unsent uploads stay with their conversation. Reopening it restores their named chips, including an upload that finished while you changed accounts. Review or remove those files before sending; reopening never sends them to a provider.
+In the message box, chips show what goes with your next message: the document (**This resume** or **This letter**), and **Posting** when the document is linked to an application. Select the **×** on a chip to leave it out, including before your first message. A chip you left out stays as a dashed outline; select it to send that item again. Without the document, Dorel can't read or edit it for that message. The line under the box always says what will be sent and to which provider, names any attached files, and mentions earlier messages only once there are some. Nothing is sent until you press send. A long pasted message folds to its first lines in the conversation, with **Show all**. Before sending a long paste, **Attach a file instead** offers to upload those words as `message.txt`, using the existing destination approval. After a successful upload, the unchanged message box says **Read the attachment**; text you typed while it uploaded stays intact. A failed upload keeps your paste. Review the named file and disclosure, then press **Send** yourself. Removing the file releases its upload before the next message. Unsent uploads stay with their conversation. Reopening it restores their named chips, including an upload that finished while you changed accounts. Review or remove those files before sending; reopening never sends them to a provider.
 
 Removing either context chip also leaves earlier conversation history out of the next reply. Pending questions or approvals from a different context cannot resume; send a new message with your current choices.
 
@@ -300,18 +305,11 @@ The model chip in Dorel's header shows the model in use. Choose another connecte
 
 A single reply can run for about four minutes. If it hits that limit, Dorel says "Time limit reached. Your progress is saved. Ask me to continue."
 
-## Past conversations
+## Earlier conversations
 
-Each conversation belongs to one document. Opening Dorel continues that document's latest conversation. Select **New conversation** (the pencil) to start fresh, or **Past conversations** (the clock) to see earlier ones.
+Each resume and letter has one live conversation, the one **This resume** (**This letter**) shows. To start over, archive it from **Conversations**; the next message on **This resume** starts a new one.
 
-<Frame caption="Reopen a saved conversation">
-  <img
-    src="/images/guides/using-the-assistant/past-conversations.png"
-    alt="Assistant history with a task title, the fictional opening message beneath it, and edit counts"
-  />
-</Frame>
-
-Conversations are titled by the first set of edits Dorel proposed ("Tailor summary to payments roles"), or by your first message until there is one. A one-line preview of your original first message appears below the title, followed by the time and how many edits you accepted. This uses the saved message, without another AI request. An attachment-only opening has no message preview. While a conversation is open, its address is in the page's URL, so reloading the page reopens it. Conversations about your other documents appear under **Other documents**; opening one takes you to that document. To delete a conversation, hover over it, select **×**, then confirm. Its messages and attachments are deleted, but edits you accepted stay in your document.
+**Conversations** lists them all, newest first, titled by the first set of edits Dorel proposed ("Tailor summary to payments roles"), or by your first message until there is one. Archived ones are under **Earlier conversations**. One of this document's archived conversations opens in the panel, read-only, with **Unarchive**; once it's unarchived it is **This resume** again (unless the document has another live conversation: archive that one first). A Prepare review of this resume opens there too. A conversation about another document opens that document's editor. To delete a conversation, open its **⋯** menu and select **Delete**. Its messages and attachments are deleted, but edits you accepted stay in your document.
 
 On a locked document Dorel still answers questions and writes drafts, such as a follow-up email or interview notes, but proposes no edits. The note above the message box offers **Unlock**. A deleted document keeps its conversation read-only. Opening an old conversation link, including in a new tab, returns to Documents with a note explaining that the conversation is unavailable or its document was deleted. Reloading Documents doesn't repeat that note. If a provider is off, broken or deleted, history and pending edits stay readable. You can accept saved edits and undo document changes while sending pauses. Repair the connection through **Set up AI**, or choose another model and approve its destination. The app never moves a conversation automatically.
 

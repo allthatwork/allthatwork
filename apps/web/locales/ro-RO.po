@@ -1187,7 +1187,6 @@ msgstr "{0} din {1} verificări"
 
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "Modificările {0} din {1} sunt acceptate"
@@ -1266,11 +1265,6 @@ msgstr "{0} active · {1} inactive"
 #: src/features/directory/lists.tsx
 msgid "{0} open"
 msgstr "{0} disponibile"
-
-#. placeholder {0}: document.posting.company
-#: src/features/assistant/conversation.tsx
-msgid "{0} posting"
-msgstr "{0} postare de locuri de muncă"
 
 #. placeholder {0}: templates[id].name
 #: src/features/templates/gallery.tsx
@@ -2768,10 +2762,6 @@ msgstr "O copie de rezervă completă. O puteți importa în {APP_NAME}, Reactiv
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "O conexiune facturează vorbirea separat și poate folosi tokenuri din contul dvs. Vorbirea din browser este gratuită, dar producătorul acestuia poate procesa sunetul. Serverul păstrează transcrierile, niciodată înregistrările."
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
-msgstr "O conversație dintr-un alt document deschide acel document. Ștergerea uneia elimină mesajele și fișierele sale; modificările acceptate rămân."
 
 #: src/features/assistant/chat.ts
 msgid "A conversation's files can total up to 100 MB. Start a new conversation."
@@ -4634,6 +4624,7 @@ msgstr "Arhivat, nu se trimite niciodată"
 msgid "Archived: “{quote}”"
 msgstr "Arhivat: „{quote}”"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Archived. Unarchive it to continue."
 msgstr ""
@@ -6371,10 +6362,6 @@ msgstr "închidere"
 msgid "Close"
 msgstr "Închide"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close {ASSISTANT_NAME}"
-msgstr ""
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Închideți istoricul și reveniți la prezent"
@@ -7375,7 +7362,6 @@ msgstr "Nu s-a putut șterge interviul. Încearcă din nou."
 msgid "Couldn't delete the selected documents. Try again."
 msgstr "Documentele selectate nu au putut fi șterse. Încercați din nou."
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Nu s-a putut șterge această conversație. Încearcă din nou."
@@ -8750,11 +8736,6 @@ msgstr "Ștergi „{0}”?"
 msgid "Delete “{title}”?"
 msgstr "Ștergeți „{title}”?"
 
-#. placeholder {0}: thread.title
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete {0}"
-msgstr "Ștergeți {0}"
-
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/data.tsx
 msgid "Delete account"
@@ -8783,10 +8764,6 @@ msgstr "Ștergeți conexiunea"
 #: src/features/directory/page.tsx
 msgid "Delete contact"
 msgstr "Ștergeți contactul"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete conversation"
-msgstr "Șterge conversația"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Delete documents and account data"
@@ -8860,10 +8837,6 @@ msgstr "Ștergeți definitiv candidatura {0}?"
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "Ștergeți interviul de tip {kind} din {date}?"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete this conversation?"
-msgstr "Ștergeți această conversație?"
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete this entry?"
@@ -12675,10 +12648,6 @@ msgstr "Contactele și candidaturile se păstrează după eliminarea asocierii c
 msgid "Its documentation"
 msgstr "Documentația sa"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Its messages and attachments are deleted. Edits you accepted stay in the document."
-msgstr "Mesajele și atașamentele sale sunt șterse. Modificările pe care le-ați acceptat rămân în document."
-
 # machine-translated
 #: src/features/directory/watch.tsx
 msgid "Its new roles show up in Today."
@@ -13515,7 +13484,6 @@ msgstr "scrisoare"
 
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/assistant/document.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
@@ -15174,7 +15142,6 @@ msgstr "Coduri noi"
 msgid "New contact"
 msgstr "Contact nou"
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "New conversation"
 msgstr "Conversație nouă"
@@ -15525,10 +15492,6 @@ msgstr "Nicio persoană de contact încă."
 msgid "No conventional section headings were found."
 msgstr "Nu a fost găsit niciun titlu de secțiune convențional."
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "No conversations about this document yet."
-msgstr "Nu există încă conversații despre acest document."
-
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
 msgstr ""
@@ -15588,7 +15551,6 @@ msgstr "Nu s-au găsit duplicate."
 msgid "No earlier conversations."
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "fara editii"
@@ -17298,11 +17260,6 @@ msgstr "Altul"
 msgid "Other benefits"
 msgstr "Alte beneficii"
 
-#. placeholder {0}: i18n.number(others.length)
-#: src/features/assistant/assistant-panel.tsx
-msgid "Other documents · {0}"
-msgstr "Alte documente · {0}"
-
 # machine-translated
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Other imported fact text"
@@ -18021,6 +17978,7 @@ msgid "posting"
 msgstr "anunț"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/assistant/conversation.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -20021,7 +19979,6 @@ msgstr "relua"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -24657,6 +24614,10 @@ msgstr "Conexiunea AI a acestei conversații nu este disponibilă. Istoricul ră
 msgid "This conversation's connection is off or was removed. Choose the one it uses next."
 msgstr "Conexiunea acestei conversații este dezactivată sau a fost eliminată. Alegeți-o pe cea pe care o va folosi în continuare."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "This copy already has its own conversation, so {ASSISTANT_NAME} opened that one. The edits were accepted on the copy."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "This cover letter and its version history are deleted for good. Keeping it leaves it in Trash for {kept}."
 msgstr "Această scrisoare de intenție și istoricul versiunilor sale sunt șterse definitiv. Dacă o păstrați, rămâne în Coșul de gunoi încă {kept}."
@@ -24674,10 +24635,6 @@ msgstr "Această descriere este tăiată sau incompletă. Examinați-o sau inser
 #: src/features/settings/account/sessions.tsx
 msgid "This device · last active {active}"
 msgstr "Acest dispozitiv · activ ultima dată {active}"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "This document"
-msgstr "Acest document"
 
 #: src/features/dorel/actions.ts
 msgid "This document already has a conversation. Archive that one first, then unarchive this one."
@@ -24796,6 +24753,11 @@ msgstr "Aceasta nu este o dimensiune de pagină obișnuită pentru un CV."
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
 msgstr "Acest JSON nu este un fișier Reactive Resume sau JSON Resume."
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
+msgid "This letter"
+msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "This letter and “{resumeName}” as two PDFs, named to match."
@@ -24937,6 +24899,8 @@ msgstr "Acest link de resetare a expirat sau a fost deja folosit. Trimite un lin
 msgid "This reset link expired or was already used. Send yourself a new one."
 msgstr "Acest link de resetare a expirat sau a fost deja folosit. Trimiteți-vă unul nou."
 
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Acest CV"
@@ -25740,6 +25704,7 @@ msgid "Ultra"
 msgstr "Ultra"
 
 #: src/features/archive/archive-page.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"

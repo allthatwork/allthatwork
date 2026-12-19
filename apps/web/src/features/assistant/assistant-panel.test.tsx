@@ -1,80 +1,196 @@
 // @vitest-environment happy-dom
 import type { AssistantDocument } from "./document";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import type { Proposal } from "@reactive-resume/resume/proposals";
+import type { ReactNode } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { ConfirmDialogProvider } from "@/hooks/use-confirm";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { applyProposals, getStateIn } from "@reactive-resume/resume/proposals";
 import { invalidateAccountScope, setAccountScope } from "@/libs/auth/account-scope";
 
-const mocks = vi.hoisted(() => ({
-	selected: null as string | null,
-	draft: null as string | null,
-	threads: [] as unknown[],
-	threadData: null as unknown,
-	start: vi.fn(),
+type Row = {
+	id: string;
+	title: string;
+	scope: "career" | "application" | "document";
+	applicationId: string | null;
+	workingResumeId: string | null;
+	sourceResumeId: string | null;
+	coverLetterId: string | null;
+	review?: boolean;
+	messageCount: number;
+	editsProposed: number;
+	editsAccepted: number;
+	aiProviderId: string | null;
+	providerLabel: string | null;
+	lastMessageAt: Date;
+	createdAt: Date;
+	archivedAt: Date | null;
+};
+
+const api = vi.hoisted(() => ({
+	threads: [] as Row[],
+	/** Messages each conversation holds on the server. */
+	messages: new Map<string, unknown[]>(),
+	/** What the chat sent, per conversation. */
+	sent: [] as { threadId: string; text: string }[],
+	starts: vi.fn(),
 	attach: vi.fn(),
-	setState: vi.fn(),
-	invalidate: vi.fn(),
 	navigate: vi.fn(),
 	usable: true,
+	/** Resolves `threads.start`; null answers at once. */
+	hold: null as Promise<void> | null,
 }));
-vi.mock("@tanstack/react-query", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@tanstack/react-query")>()),
-	useQuery: (options: { queryKey: string[] }) =>
-		options.queryKey[0] === "threads"
-			? { data: mocks.threads, isPending: false }
-			: options.queryKey[0] === "thread"
-				? { data: mocks.threadData, isFetchedAfterMount: true }
-				: {},
-	useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
-}));
+
+vi.mock("@/libs/orpc/client", () => {
+	const list = {
+		key: () => ["threads", "list"],
+		queryKey: () => ["threads", "list", ""],
+		queryOptions: (options?: { input?: { query?: string } }) => ({
+			queryKey: ["threads", "list", options?.input?.query ?? ""],
+			queryFn: async () => api.threads.map((row) => ({ ...row })),
+		}),
+	};
+	const detail = (id: string) => {
+		const thread = api.threads.find((row) => row.id === id);
+		return {
+			thread,
+			messages: api.messages.get(id) ?? [],
+			attachments: [],
+			document: thread?.workingResumeId
+				? { kind: "resume", id: thread.workingResumeId, name: "Resume", locked: false }
+				: null,
+			interrupted: [],
+			isReadOnly: !thread?.aiProviderId,
+		};
+	};
+	return {
+		orpc: {
+			agent: {
+				threads: {
+					key: () => ["threads"],
+					list,
+					get: {
+						queryOptions: ({ input }: { input: { id: string } }) => ({
+							queryKey: ["thread", input.id],
+							queryFn: async () => detail(input.id),
+						}),
+					},
+				},
+			},
+			career: {
+				facts: { key: () => ["facts"], queryOptions: () => ({ queryKey: ["facts"], queryFn: async () => [] }) },
+			},
+			resume: { getById: { queryOptions: () => ({ queryKey: ["resume"], queryFn: async () => ({ name: "Base" }) }) } },
+		},
+		client: {
+			agent: {
+				threads: {
+					// The server's find-or-create: a resume has one live conversation.
+					start: async (input: { resumeId?: string; coverLetterId?: string }) => {
+						api.starts(input);
+						if (api.hold) await api.hold;
+						const live = api.threads.find(
+							(row) =>
+								row.scope === "document" &&
+								!row.archivedAt &&
+								!row.review &&
+								(input.coverLetterId
+									? row.coverLetterId === input.coverLetterId
+									: row.workingResumeId === input.resumeId && !row.coverLetterId),
+						);
+						if (live) return { ...live };
+						const row: Row = {
+							id: `conversation-${api.threads.length + 1}`,
+							title: "",
+							scope: "document",
+							applicationId: null,
+							workingResumeId: input.resumeId ?? null,
+							sourceResumeId: input.resumeId ?? null,
+							coverLetterId: input.coverLetterId ?? null,
+							messageCount: 0,
+							editsProposed: 0,
+							editsAccepted: 0,
+							aiProviderId: "provider-1",
+							providerLabel: "Local",
+							lastMessageAt: new Date(),
+							createdAt: new Date(),
+							archivedAt: null,
+						};
+						api.threads.push(row);
+						return { ...row };
+					},
+					update: async ({ id, archived }: { id: string; archived?: boolean }) => {
+						const row = api.threads.find((item) => item.id === id);
+						if (row && archived !== undefined) row.archivedAt = archived ? new Date() : null;
+						return row;
+					},
+				},
+				attachments: { create: api.attach },
+			},
+		},
+	};
+});
 vi.mock("@tanstack/react-router", () => ({
-	useNavigate: () => mocks.navigate,
-	useSearch: () => ({ applicationId: "application-2" }),
-	useRouteContext: () => ({ session: null }),
+	useNavigate: () => api.navigate,
+	useSearch: () => ({}),
+	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "America/Los_Angeles" } } }),
 	useParams: () => ({}),
-	Link: () => null,
-}));
-vi.mock("@/features/resume/editor/store", () => ({
-	useEditorStore: Object.assign(
-		(select: (state: unknown) => unknown) =>
-			select({ assistantThread: mocks.selected, assistantPrompt: null, assistantDraft: mocks.draft }),
-		{ setState: mocks.setState },
-	),
+	Link: ({ children }: { children?: ReactNode }) => <a href="#link">{children}</a>,
 }));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
 	useHasUsableAiProvider: () => ({
 		providers: [{ id: "provider-1", label: "Local", enabled: true, testStatus: "success" }],
 		usableProviders: [{ id: "provider-1", label: "Local", enabled: true, testStatus: "success" }],
-		hasUsableProvider: mocks.usable,
+		hasUsableProvider: api.usable,
+		isLoading: false,
+		isUnavailable: false,
+		error: null,
+		retry: () => {},
 	}),
 }));
-vi.mock("@/libs/orpc/client", () => ({
-	client: { agent: { threads: { start: mocks.start }, attachments: { create: mocks.attach } } },
-	orpc: {
-		career: { facts: { queryOptions: () => ({ queryKey: ["facts"] }) } },
-		applications: { listSummary: { queryOptions: () => ({ queryKey: ["applications"] }) } },
-		agent: {
-			threads: {
-				list: { key: () => ["threads"], queryOptions: () => ({ queryKey: ["threads"] }) },
-				get: { queryOptions: () => ({ queryKey: ["thread"] }) },
-			},
-		},
-	},
+vi.mock("@/features/applications/queries", () => ({
+	applicationsListQueryKey: () => ["applications"],
+	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }),
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
 vi.mock("./use-assistant-chat", () => ({
-	useAssistantChat: () => ({ messages: [], sendMessage: vi.fn(), status: "ready", clearError: vi.fn() }),
+	// The chat is tested on its own: here each conversation shows what the server holds, and Send records the message.
+	useAssistantChat: ({ threadId, initialMessages }: { threadId: string; initialMessages: unknown[] }) => ({
+		messages: api.messages.get(threadId) ?? initialMessages,
+		sendMessage: (message: { text: string }) => {
+			api.sent.push({ threadId, text: message.text });
+			const row = api.threads.find((item) => item.id === threadId);
+			if (row) row.messageCount += 1;
+		},
+		status: "ready",
+		clearError: () => {},
+		regenerate: () => {},
+		stop: () => {},
+		resuming: false,
+		addToolOutput: () => {},
+		addToolApprovalResponse: () => {},
+	}),
 }));
 vi.mock("./chat", async (importOriginal) => ({
 	...(await importOriginal<typeof import("./chat")>()),
 	fileToBase64: async () => "Zm9v",
 }));
+// Conversations' chats are Dorel's page's, tested there: here only which one opens.
+vi.mock("@/features/dorel/dorel-conversation", () => ({
+	DorelConversation: ({ threadId, headStart }: { threadId: string | null; headStart?: ReactNode }) => (
+		<div data-testid="chat" data-thread={threadId ?? "new"}>
+			{headStart}
+		</div>
+	),
+}));
+vi.mock("@/features/resume/editor/proposals/page-fit", () => ({ ProposalPageFit: () => null }));
 
-import * as copy from "./accept-on-copy";
-import { AssistantPanel } from "./assistant-panel";
-import * as conversation from "./conversation";
+const { AssistantPanel } = await import("./assistant-panel");
+const { useEditorStore } = await import("@/features/resume/editor/store");
+const { useDorelPanel } = await import("@/features/dorel/store");
 
 const document: AssistantDocument = {
 	kind: "resume",
@@ -88,190 +204,365 @@ const document: AssistantDocument = {
 	accept: () => ({ applied: [], stale: [] }),
 	locationOf: () => undefined,
 };
-beforeEach(() => {
-	vi.clearAllMocks();
-	setAccountScope("account-1");
-	mocks.selected = null;
-	mocks.draft = null;
-	mocks.threads = [];
-	mocks.threadData = null;
-	mocks.usable = true;
-	mocks.setState.mockImplementation((partial: { assistantThread?: string }) => {
-		if (partial.assistantThread !== undefined) mocks.selected = partial.assistantThread;
-	});
-	mocks.start.mockResolvedValue({ id: "draft-thread" });
-	mocks.attach.mockResolvedValue({ id: "file-1", filename: "posting.txt", mediaType: "text/plain" });
+
+const row = (id: string, extra: Partial<Row> = {}): Row => ({
+	id,
+	title: `Conversation ${id}`,
+	scope: "document",
+	applicationId: null,
+	workingResumeId: "resume-1",
+	sourceResumeId: "resume-1",
+	coverLetterId: null,
+	messageCount: 2,
+	editsProposed: 0,
+	editsAccepted: 0,
+	aiProviderId: "provider-1",
+	providerLabel: "Local",
+	lastMessageAt: new Date("2026-12-17T18:00:00Z"),
+	createdAt: new Date("2026-12-17T18:00:00Z"),
+	archivedAt: null,
+	...extra,
+});
+
+let client: QueryClient;
+const view = (doc: AssistantDocument = document, onClose = () => {}) => (
+	<I18nProvider i18n={i18n}>
+		<QueryClientProvider client={client}>
+			<AssistantPanel document={doc} onClose={onClose} />
+		</QueryClientProvider>
+	</I18nProvider>
+);
+/** The resume's conversations on the server. */
+const conversationsOf = (resumeId: string) =>
+	api.threads.filter((item) => item.scope === "document" && item.workingResumeId === resumeId);
+const tab = (name: string) => screen.getByRole("tab", { name });
+const replyBox = () => screen.getByRole("textbox", { name: "Message Dorel" });
+const send = (text: string) => {
+	fireEvent.change(replyBox(), { target: { value: text } });
+	fireEvent.click(screen.getByRole("button", { name: "Send" }));
+};
+
+beforeAll(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+});
+beforeEach(() => {
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	setAccountScope("account-1");
+	api.threads = [];
+	api.messages = new Map();
+	api.sent = [];
+	api.usable = true;
+	api.hold = null;
+	api.starts.mockClear();
+	api.navigate.mockClear();
+	api.attach.mockReset();
+	api.attach.mockResolvedValue({ id: "file-1", filename: "posting.txt", mediaType: "text/plain" });
+	localStorage.clear();
+	sessionStorage.clear();
+	useEditorStore.getState().reset();
+	useEditorStore.getState().setAssistantOpen(true);
+	useDorelPanel.setState({ open: false, tab: "conversations", conversation: null, selected: null, focus: false });
 });
 afterEach(() => {
 	cleanup();
-	vi.restoreAllMocks();
+	client.clear();
 	invalidateAccountScope();
 });
 
-it("keeps task titles and shows the original message in history, with old-server fallback", () => {
-	mocks.selected = "new";
-	const thread = {
-		id: "history-thread",
-		workingResumeId: document.id,
-		coverLetterId: null,
-		aiProviderId: "provider-1",
-		title: "Tailor summary to payments roles",
-		firstMessage: "I'm applying for payments roles. Please tailor my summary.",
-		lastMessageAt: new Date("2026-11-02T12:00:00Z"),
-		editsProposed: 2,
-		editsAccepted: 1,
-	};
-	mocks.threads = [thread];
-	const panel = () => (
-		<I18nProvider i18n={i18n}>
-			<ConfirmDialogProvider>
-				<AssistantPanel document={document} onClose={() => {}} />
-			</ConfirmDialogProvider>
-		</I18nProvider>
-	);
-	const { rerender } = render(panel());
-	fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
-	const row = screen.getByRole("button", { name: /Tailor summary to payments roles.*I'm applying/ });
-	expect(row.textContent).toContain(thread.firstMessage);
-	expect(row.textContent).toContain("1 of 2 edits accepted");
-	expect(mocks.start).not.toHaveBeenCalled();
-	mocks.threads = [{ ...thread, firstMessage: undefined }];
-	rerender(panel());
-	expect(screen.queryByText(thread.firstMessage)).toBeNull();
-	expect(screen.getByText(thread.title)).toBeDefined();
-});
+describe("This resume", () => {
+	it("opens on a resume twice, with a message in between, and finds one conversation for it", async () => {
+		const first = render(view());
+		expect(tab("This resume")).toHaveAttribute("aria-selected", "true");
+		expect(tab("Conversations")).toBeDefined();
+		await screen.findByRole("button", { name: /Find weak bullets/ });
+		send("Make the summary more specific");
+		await waitFor(() =>
+			expect(api.sent).toEqual([{ threadId: "conversation-1", text: "Make the summary more specific" }]),
+		);
+		first.unmount();
 
-it("states what an accepted edit changes before sending, and offers translation", () => {
-	render(
-		<I18nProvider i18n={i18n}>
-			<AssistantPanel document={document} onClose={vi.fn()} />
-		</I18nProvider>,
-	);
-	expect(screen.getByText(/Edits go to a copy, never to this resume|Working on a copy made for/)).toBeDefined();
-	expect(screen.getByRole("button", { name: "Translate into another language…" })).toBeDefined();
-	expect(mocks.start).not.toHaveBeenCalled();
-});
-
-it.each([
-	["application-2", "application-2"],
-	["another-job", undefined],
-	[null, undefined],
-] as const)("keeps the conversation on a copy for %s and carries only a matching job", (postingId, origin) => {
-	const thread = {
-		id: "thread-1",
-		workingResumeId: document.id,
-		sourceResumeId: document.id,
-		aiProviderId: "provider-1",
-	};
-	mocks.threads = [thread];
-	mocks.threadData = { thread, messages: [], document: {} };
-	const posting = postingId ? { id: postingId, company: "Fieldnote", role: "Engineer" } : null;
-	vi.spyOn(conversation, "Conversation").mockImplementation(({ document }) => (
-		<button type="button" onClick={() => document.accept([])}>
-			Accept
-		</button>
-	));
-	const accept = vi.spyOn(copy, "acceptOnCopy").mockImplementation(async ({ open }) => {
-		await open("copy-1");
+		// Opened again: the same conversation, from the list, and the next message goes to it.
+		render(view());
+		await waitFor(() => expect(screen.queryByRole("button", { name: /Find weak bullets/ })).toBeNull());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Now tighten it");
+		expect(api.sent.at(-1)).toEqual({ threadId: "conversation-1", text: "Now tighten it" });
+		expect(conversationsOf("resume-1")).toHaveLength(1);
+		expect(api.starts).toHaveBeenCalledTimes(1);
 	});
-	render(
-		<I18nProvider i18n={i18n}>
-			<AssistantPanel document={{ ...document, posting }} onClose={vi.fn()} />
-		</I18nProvider>,
-	);
-	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
-	expect(accept).toHaveBeenCalledWith(expect.objectContaining({ threadId: thread.id, resumeId: document.id, posting }));
-	expect(mocks.navigate).toHaveBeenCalledWith({
-		to: "/builder/$resumeId",
-		params: { resumeId: "copy-1" },
-		search: { assistant: thread.id, applicationId: origin },
+
+	it("accepts a proposed edit in the panel, which changes the resume as it does today", async () => {
+		let summary = "<p>Old</p>";
+		const applications: Record<string, boolean> = {};
+		const copy: AssistantDocument = {
+			...document,
+			madeFor: "application-2",
+			posting: { id: "application-2", company: "Halden Robotics", role: "Engineer" },
+			stateOf: (edit) => getStateIn(summary, edit, applications),
+			accept: (chosen: readonly Proposal[]) => {
+				const result = applyProposals(
+					chosen,
+					() => summary,
+					(_, value) => {
+						summary = value;
+					},
+				);
+				for (const edit of result.applied) applications[edit.id] = true;
+				return result;
+			},
+		};
+		api.threads = [row("live", { workingResumeId: "resume-1", sourceResumeId: "base" })];
+		api.messages.set("live", [
+			{
+				id: "reply",
+				role: "assistant",
+				parts: [
+					{
+						type: "tool-propose_edits",
+						toolCallId: "call",
+						state: "output-available",
+						output: {
+							title: "Summary",
+							skipped: [],
+							tailoredFor: "application-2",
+							edits: [
+								{
+									id: "edit-1",
+									target: { sectionId: "summary", field: "content" },
+									location: "Summary",
+									before: "<p>Old</p>",
+									after: "<p>Platform engineer who moved a 340-robot fleet.</p>",
+									why: "Specific",
+									status: "pending",
+								},
+							],
+						},
+					},
+				],
+			},
+		]);
+		render(view(copy));
+		fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+		expect(summary).toBe("<p>Platform engineer who moved a 340-robot fleet.</p>");
+		expect(api.starts).not.toHaveBeenCalled();
+	});
+
+	it("starts one conversation when a second message goes before the first one's reply", async () => {
+		let release = () => {};
+		api.hold = new Promise((resolve) => {
+			release = resolve;
+		});
+		render(view());
+		await screen.findByRole("button", { name: /Find weak bullets/ });
+		send("First");
+		// Still on its way: Enter again, and a starter, go nowhere new.
+		fireEvent.keyDown(replyBox(), { key: "Enter" });
+		fireEvent.click(screen.getByRole("button", { name: /Draft a summary/ }));
+		await act(async () => {
+			release();
+			await api.hold;
+		});
+		await waitFor(() => expect(api.sent).toEqual([{ threadId: "conversation-1", text: "First" }]));
+		expect(api.starts).toHaveBeenCalledTimes(1);
+		expect(conversationsOf("resume-1")).toHaveLength(1);
+		// The reply box is the conversation's own now: the next message goes to the same one.
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Second");
+		expect(api.sent.at(-1)).toEqual({ threadId: "conversation-1", text: "Second" });
+		expect(conversationsOf("resume-1")).toHaveLength(1);
+	});
+
+	it("shows only the resume's live conversation: never an archived one, a review or another document's", async () => {
+		api.threads = [
+			row("archived", { archivedAt: new Date("2026-12-16T18:00:00Z") }),
+			row("review", { review: true }),
+			row("other", { workingResumeId: "resume-2", sourceResumeId: "resume-2" }),
+			row("letter", { workingResumeId: "resume-1", coverLetterId: "letter-1" }),
+			row("chat", { scope: "career", workingResumeId: null, sourceResumeId: null }),
+		];
+		render(view());
+		// Nothing of its own yet: what Dorel can do here, and a new conversation starts with the first message.
+		expect(await screen.findByRole("button", { name: /Find weak bullets/ })).toBeDefined();
+		send("Hello");
+		await waitFor(() => expect(api.sent).toEqual([{ threadId: "conversation-6", text: "Hello" }]));
+	});
+
+	it("states what an accepted edit changes before sending, and offers translation", async () => {
+		render(view());
+		expect(await screen.findByText(/Edits go to a copy, never to this resume/)).toBeDefined();
+		expect(await screen.findByRole("button", { name: "Translate into another language…" })).toBeDefined();
+		expect(api.starts).not.toHaveBeenCalled();
+	});
+
+	it("has the chips This resume, Posting and Knowledge, and the reply box asks for a change", async () => {
+		render(view({ ...document, posting: { id: "application-2", company: "Halden Robotics", role: "Engineer" } }));
+		await screen.findByRole("button", { name: /Find weak bullets/ });
+		expect(screen.getByRole("button", { name: "Don't send This resume" })).toBeDefined();
+		expect(screen.getByRole("button", { name: "Don't send Posting" })).toBeDefined();
+		expect(screen.getByRole("button", { name: "Knowledge" })).toHaveAttribute("aria-pressed", "false");
+		expect(replyBox()).toHaveAttribute("placeholder", "Ask, or describe a change…");
+	});
+
+	it("names the tab This letter in the letter editor", async () => {
+		render(view({ ...document, kind: "letter", id: "letter-1" }));
+		expect(tab("This letter")).toHaveAttribute("aria-selected", "true");
+		expect(screen.queryByRole("tab", { name: "This resume" })).toBeNull();
+		expect(await screen.findByText(/Accepted edits change this letter/)).toBeDefined();
+	});
+
+	it("hands Edit a section to Write on this resume, closing the panel without starting a conversation", async () => {
+		api.usable = false;
+		const onClose = vi.fn();
+		render(view(document, onClose));
+		fireEvent.click(await screen.findByRole("button", { name: /Edit a section/ }));
+		expect(onClose).toHaveBeenCalledOnce();
+		expect(useEditorStore.getState().mobileView).toBe("write");
+		expect(api.navigate).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ to: "/builder/$resumeId", params: { resumeId: "resume-1" } }),
+		);
+		const [navigation] = api.navigate.mock.calls[0] as [{ search: (previous: object) => object }];
+		expect(navigation.search({ applicationId: "application-2", mode: "check", assistant: "new" })).toEqual({
+			applicationId: "application-2",
+			mode: undefined,
+			assistant: undefined,
+		});
+		expect(api.starts).not.toHaveBeenCalled();
+	});
+
+	it("keeps first-message text and attachments when the conversation appears in a background list refetch", async () => {
+		const { container } = render(view());
+		await screen.findByRole("button", { name: /Find weak bullets/ });
+		fireEvent.change(replyBox(), { target: { value: "Keep my first message" } });
+		const input = container.querySelector('input[type="file"]');
+		if (!input) throw new Error("First-message attachment picker missing");
+		fireEvent.change(input, { target: { files: [new File(["foo"], "posting.txt", { type: "text/plain" })] } });
+		await waitFor(() => expect(screen.getByText("posting.txt")).toBeDefined());
+		await act(async () => {
+			await client.invalidateQueries({ queryKey: ["threads"] });
+		});
+		expect(conversationsOf("resume-1")).toHaveLength(1);
+		expect(replyBox()).toHaveValue("Keep my first message");
+		expect(screen.getByText("posting.txt")).toBeDefined();
+	});
+
+	it("keeps a stranded conversation readable with one notice and a disabled reply box", async () => {
+		api.threads = [row("old", { aiProviderId: null, providerLabel: "Home Ollama" })];
+		render(view());
+		expect(await screen.findByRole("button", { name: "Connection: Choose a connection" })).toBeDefined();
+		await waitFor(() => expect(screen.getAllByRole("status")).toHaveLength(1));
+		expect(screen.getByRole("status").textContent).toContain("Home Ollama is off or was removed");
+		expect(replyBox()).toBeDisabled();
+		expect(api.starts).not.toHaveBeenCalled();
+	});
+
+	it("keeps a handed-off request unsent without competing starter cards", async () => {
+		useEditorStore.setState({ assistantDraft: "Translate this resume into German. Keep names, dates and figures." });
+		render(view());
+		await waitFor(() =>
+			expect(replyBox()).toHaveValue("Translate this resume into German. Keep names, dates and figures."),
+		);
+		expect(screen.queryByRole("button", { name: /Find weak bullets/ })).toBeNull();
+		expect(api.starts).not.toHaveBeenCalled();
+	});
+
+	it("puts a hand-off in the reply box of the resume's conversation when it has one, unsent", async () => {
+		api.threads = [row("live")];
+		useEditorStore.setState({ assistantDraft: "Add the fleet migration to my summary." });
+		render(view());
+		await waitFor(() => expect(replyBox()).toHaveValue("Add the fleet migration to my summary."));
+		expect(api.sent).toEqual([]);
+		send("Add the fleet migration to my summary.");
+		expect(api.sent).toEqual([{ threadId: "live", text: "Add the fleet migration to my summary." }]);
+		expect(useEditorStore.getState().assistantDraft).toBeNull();
+	});
+
+	it("sends Job match's question into the resume's conversation, and a second one after it", async () => {
+		api.threads = [row("live")];
+		useEditorStore.setState({ assistantPrompt: "Work in Kubernetes" });
+		render(view());
+		await waitFor(() => expect(api.sent).toEqual([{ threadId: "live", text: "Work in Kubernetes" }]));
+		act(() => useEditorStore.setState({ assistantPrompt: "Work in Terraform" }));
+		await waitFor(() => expect(api.sent.at(-1)).toEqual({ threadId: "live", text: "Work in Terraform" }));
+		expect(api.starts).not.toHaveBeenCalled();
 	});
 });
 
-it("hands Edit a section to Write on this resume, closing the assistant without starting a thread", () => {
-	mocks.usable = false;
-	const onClose = vi.fn();
-	render(
-		<I18nProvider i18n={i18n}>
-			<AssistantPanel document={document} onClose={onClose} />
-		</I18nProvider>,
-	);
-	fireEvent.click(screen.getByRole("button", { name: /Edit a section/ }));
-	expect(onClose).toHaveBeenCalledOnce();
-	expect(mocks.setState).toHaveBeenCalledWith({ mobileView: "write" });
-	expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith(
-		expect.objectContaining({ to: "/builder/$resumeId", params: { resumeId: "resume-1" } }),
-	);
-	const [navigation] = mocks.navigate.mock.calls[0] as [{ search: (previous: object) => object }];
-	const { search } = navigation;
-	expect(search({ applicationId: "application-2", mode: "check", assistant: "open" })).toEqual({
-		applicationId: "application-2",
-		mode: undefined,
-		assistant: undefined,
+describe("Conversations", () => {
+	const open = () => userEvent.click(tab("Conversations"));
+	// The tab opens on the conversation you were last in (a chat); these start from its list.
+	beforeEach(() => useDorelPanel.setState({ conversation: "list" }));
+
+	it("opens on the chat you were last in, as beside any other page", async () => {
+		api.threads = [row("live"), row("chat", { scope: "career", workingResumeId: null, sourceResumeId: null })];
+		useDorelPanel.setState({ conversation: null });
+		render(view());
+		await open();
+		expect(await screen.findByTestId("chat")).toHaveAttribute("data-thread", "chat");
 	});
-	expect(mocks.start).not.toHaveBeenCalled();
+
+	it("lists every conversation, with no New conversation button or Other documents group", async () => {
+		api.threads = [row("live"), row("chat", { scope: "career", workingResumeId: null, sourceResumeId: null })];
+		render(view());
+		await open();
+		const list = await screen.findByRole("navigation", { name: "Conversations" });
+		expect(within(list).getByText("Conversation chat")).toBeDefined();
+		expect(screen.queryByRole("button", { name: "New conversation" })).toBeNull();
+		expect(screen.queryByText(/Other documents/)).toBeNull();
+	});
+
+	it("opens this resume's live conversation on This resume, and a chat in the panel", async () => {
+		api.threads = [row("live"), row("chat", { scope: "career", workingResumeId: null, sourceResumeId: null })];
+		render(view());
+		await open();
+		fireEvent.click(await screen.findByRole("button", { name: /^Conversation live/ }));
+		expect(tab("This resume")).toHaveAttribute("aria-selected", "true");
+		await open();
+		fireEvent.click(await screen.findByRole("button", { name: /^Conversation chat/ }));
+		expect(screen.getByTestId("chat")).toHaveAttribute("data-thread", "chat");
+		expect(useDorelPanel.getState().conversation).toBe("chat");
+		expect(api.navigate).not.toHaveBeenCalled();
+	});
+
+	it("sends another document's conversation to its own editor, never into This resume", async () => {
+		api.threads = [row("other", { workingResumeId: "resume-2", sourceResumeId: "resume-2" })];
+		render(view());
+		await open();
+		fireEvent.click(await screen.findByRole("button", { name: /^Conversation other/ }));
+		expect(api.navigate).toHaveBeenCalledWith({ to: "/agent/$threadId", params: { threadId: "other" } });
+		expect(tab("Conversations")).toHaveAttribute("aria-selected", "true");
+	});
+
+	it("opens an archived conversation of this resume here, read-only, and back on This resume once unarchived", async () => {
+		api.threads = [row("earlier", { archivedAt: new Date("2026-12-16T18:00:00Z") })];
+		useDorelPanel.setState({ conversation: "earlier" });
+		useEditorStore.setState({ assistantTab: "conversations" });
+		render(view());
+		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeDefined();
+		await waitFor(() => expect(replyBox()).toBeDisabled());
+		fireEvent.click(screen.getByRole("button", { name: "Unarchive" }));
+		await waitFor(() => expect(tab("This resume")).toHaveAttribute("aria-selected", "true"));
+	});
+
+	it("never shows another document's conversation kept from elsewhere: the list shows instead", async () => {
+		api.threads = [row("other", { workingResumeId: "resume-2", sourceResumeId: "resume-2" })];
+		useDorelPanel.setState({ conversation: "other" });
+		useEditorStore.setState({ assistantTab: "conversations" });
+		render(view());
+		expect(await screen.findByRole("navigation", { name: "Conversations" })).toBeDefined();
+		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
+	});
 });
 
-it("keeps first-message text and attachments when the draft appears in a background thread-list refetch", async () => {
-	const panel = (
-		<I18nProvider i18n={i18n}>
-			<AssistantPanel document={document} onClose={() => {}} />
-		</I18nProvider>
-	);
-	const { container, rerender } = render(panel);
-	fireEvent.change(screen.getByRole("textbox"), { target: { value: "Keep my first message" } });
-	const input = container.querySelector('input[type="file"]');
-	if (!input) throw new Error("First-message attachment picker missing");
-	fireEvent.change(input, { target: { files: [new File(["foo"], "posting.txt", { type: "text/plain" })] } });
-	await waitFor(() => expect(screen.getByText("posting.txt")).toBeDefined());
-	mocks.threads = [
-		{ id: "draft-thread", workingResumeId: "resume-1", coverLetterId: null, aiProviderId: "provider-1" },
-	];
-	rerender(
-		<I18nProvider i18n={i18n}>
-			<AssistantPanel document={document} onClose={() => {}} />
-		</I18nProvider>,
-	);
-	expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Keep my first message");
-	expect(screen.getByText("posting.txt")).toBeDefined();
-	expect(mocks.setState).toHaveBeenCalledWith({ assistantThread: "new" });
-});
-
-it("keeps a stranded conversation readable with one notice and a disabled composer, while other connections work", () => {
-	mocks.selected = "old-thread";
-	const thread = {
-		id: "old-thread",
-		workingResumeId: document.id,
-		aiProviderId: null,
-		providerLabel: "Home Ollama",
-		sourceResumeId: null,
-	};
-	mocks.threads = [thread];
-	mocks.threadData = { thread, messages: [], attachments: [], document: {}, interrupted: [], isReadOnly: true };
-	render(
-		<I18nProvider i18n={i18n}>
-			<AssistantPanel document={document} onClose={() => {}} />
-		</I18nProvider>,
-	);
-	expect(screen.getByRole("button", { name: "Connection: Choose a connection" })).toBeDefined();
-	expect(screen.getAllByRole("status")).toHaveLength(1);
-	expect(screen.getByRole("status").textContent).toContain("Home Ollama is off or was removed");
-	expect(screen.queryByRole("button", { name: "Set up AI" })).toBeNull();
-	expect(screen.getByRole("textbox", { name: "Message Dorel" })).toBeDisabled();
-	expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
-	expect(mocks.start).not.toHaveBeenCalled();
-});
-
-it("keeps a handed-off request unsent without competing starter cards", () => {
-	mocks.draft = "Translate this resume into German. Keep names, dates and figures.";
-	render(
-		<I18nProvider i18n={i18n}>
-			<AssistantPanel document={document} onClose={() => {}} />
-		</I18nProvider>,
-	);
-	expect(screen.getByRole("textbox", { name: "Message Dorel" })).toHaveValue(mocks.draft);
-	expect(screen.queryByText("What should we work on?")).toBeNull();
-	expect(screen.queryByRole("button", { name: "Find weak bullets" })).toBeNull();
-	expect(mocks.start).not.toHaveBeenCalled();
+describe("the panel", () => {
+	it("moves focus in when opened from the button, and Esc inside closes it", async () => {
+		useEditorStore.setState({ assistantFocus: true });
+		const onClose = vi.fn();
+		render(view(document, onClose));
+		const region = screen.getByRole("region", { name: "Dorel" });
+		expect(region).toHaveFocus();
+		expect(useEditorStore.getState().assistantFocus).toBe(false);
+		fireEvent.keyDown(region, { key: "Escape" });
+		expect(onClose).toHaveBeenCalledOnce();
+		expect(screen.getByRole("button", { name: "Close" })).toBeDefined();
+	});
 });

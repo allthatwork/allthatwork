@@ -1,45 +1,46 @@
 import type { ChatAttachment, MessageContext } from "./chat";
 import type { AssistantDocument } from "./document";
+import type { DocumentConversations } from "@/features/dorel/panel";
+import type { AssistantTab } from "@/features/resume/editor/store";
 import type { RouterOutput } from "@/libs/orpc/client";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { ph, plural, t } from "@lingui/core/macro";
-import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { measureOverflow } from "@reactive-resume/pdf/page-map";
 import { lintResumeForAts } from "@reactive-resume/resume/ats";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
-import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { cn } from "@reactive-resume/utils/style";
 import { acceptOnCopy } from "./accept-on-copy";
 import { ChatWelcome, ModelMenu } from "./chat-chrome";
 import { ConnectionNotice } from "./connection-notice";
 import { Composer, Conversation } from "./conversation";
+import { aboutDocument, liveConversationOfDocument } from "./subject";
 import { TranslateResume } from "./translate-resume";
 import { ListRow } from "@/components/calm/list-row";
 import { SetUpAiLine } from "@/components/calm/set-up-ai-line";
 import { useDialogStore } from "@/dialogs/store";
 import { useSetUpAi } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { useConversationActions } from "@/features/dorel/actions";
+import { isLive } from "@/features/dorel/conversations";
+import { DorelPanelFrame, PanelConversations } from "@/features/dorel/panel";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
 import { useEffectiveResumePages } from "@/features/resume/editor/design/fit";
 import { useEditorStore } from "@/features/resume/editor/store";
-import { formatVersionTime } from "@/features/resume/share/format";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
-import { useConfirm } from "@/hooks/use-confirm";
 import { toastError } from "@/libs/error-message";
-import { ENTER_CLASS, stagger } from "@/libs/motion";
 import { client, orpc } from "@/libs/orpc/client";
 
 type ThreadSummary = RouterOutput["agent"]["threads"]["list"][number];
@@ -49,23 +50,72 @@ type AssistantPanelProps = {
 	onClose: () => void;
 };
 
-const belongsTo = (thread: ThreadSummary, document: AssistantDocument) =>
-	document.kind === "letter"
-		? thread.coverLetterId === document.id
-		: thread.workingResumeId === document.id && !thread.coverLetterId;
-
 /**
- * The assistant beside the page: it knows the open document and the posting it's for, proposes edits that appear on
- * the page and as cards, and asks before writing anything the document doesn't say.
+ * Dorel's panel in the editor: the name, the connection and Close, then This resume (This letter), the document's one
+ * conversation, and Conversations, the same list as beside any other page. Its edits come back as proposals to accept.
  */
 export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
+	const tab = useEditorStore((state) => state.assistantTab);
+	const conversations = useDocumentConversations(document);
+
+	return (
+		<DorelPanelFrame
+			className="bg-surface"
+			tabs={[
+				{
+					value: "document",
+					label: document.kind === "letter" ? <Trans>This letter</Trans> : <Trans>This resume</Trans>,
+				},
+				{ value: "conversations", label: <Trans>Conversations</Trans> },
+			]}
+			tab={tab}
+			onTabChange={(value) => useEditorStore.setState({ assistantTab: value as AssistantTab })}
+			onClose={onClose}
+			takeFocus={() => {
+				if (!useEditorStore.getState().assistantFocus) return false;
+				useEditorStore.setState({ assistantFocus: false });
+				return true;
+			}}
+		>
+			{(modelSlot) =>
+				tab === "conversations" ? (
+					<PanelConversations modelSlot={modelSlot} document={conversations} />
+				) : (
+					<DocumentTab document={document} onClose={onClose} modelSlot={modelSlot} />
+				)
+			}
+		</DorelPanelFrame>
+	);
+}
+
+/** In the Conversations tab: this document's own conversations stay in the editor; its live one is This resume. */
+function useDocumentConversations(document: AssistantDocument): DocumentConversations {
+	const ref = useMemo(() => ({ kind: document.kind, id: document.id }), [document.kind, document.id]);
+	const threads = useQuery(orpc.agent.threads.list.queryOptions());
+	const liveId = liveConversationOfDocument(threads.data ?? [], ref)?.id;
+	const onOpenLive = useCallback(() => useEditorStore.setState({ assistantTab: "document" }), []);
+	return {
+		owns: (thread) => aboutDocument(thread, ref),
+		isLive: (thread) => thread.id === liveId,
+		onOpenLive,
+		render: (thread, headStart) => (
+			<EarlierConversation key={thread.id} thread={thread} document={document} headStart={headStart} />
+		),
+	};
+}
+
+type DocumentTabProps = { document: AssistantDocument; onClose: () => void; modelSlot: HTMLElement | null };
+
+/**
+ * This resume (This letter): the document's one live conversation, started by its first message (the server finds it
+ * when it already exists), and before that what Dorel can do here.
+ */
+function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const queryClient = useQueryClient();
 	const providers = useHasUsableAiProvider();
 	const threads = useQuery(orpc.agent.threads.list.queryOptions());
-	const selected = useEditorStore((state) => state.assistantThread);
 	const prompt = useEditorStore((state) => state.assistantPrompt);
 	const draft = useEditorStore((state) => state.assistantDraft);
-	const [view, setView] = useState<"thread" | "history">("thread");
 	const setUp = useSetUpAi();
 
 	const [translating, setTranslating] = useState(false);
@@ -74,13 +124,18 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 	const [starting, setStarting] = useState(false);
 	const [context, setContext] = useState<MessageContext>({ document: true, posting: true });
 	const [promptAttachments, setPromptAttachments] = useState<ChatAttachment[]>([]);
-	const [draftKey, setDraftKey] = useState(0);
-	const draftThread = useRef<string | null>(null);
+	/** The conversation the first message went to, until the list shows it. */
+	const [started, setStarted] = useState<string | null>(null);
+	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
+	const [draftId, setDraftId] = useState<string | null>(null);
 	const creatingThread = useRef<Promise<string> | null>(null);
 
-	const mine = (threads.data ?? []).filter((thread) => belongsTo(thread, document));
-	// Opens the document's latest conversation unless a new one (or another) was asked for.
-	const threadId = selected === "new" ? null : (selected ?? mine[0]?.id ?? null);
+	const ref = { kind: document.kind, id: document.id };
+	const live = liveConversationOfDocument(threads.data ?? [], ref);
+	const listed = (id: string) => threads.data?.some((thread) => thread.id === id) ?? false;
+	// Only ever this document's live conversation: one archived or moved since (the list says so) isn't shown here.
+	const current = live?.id ?? (started && !listed(started) ? started : null);
+	const threadId = current && current === draftId && current !== started ? null : current;
 	const summary = threads.data?.find((item) => item.id === threadId);
 
 	const usable = providers.usableProviders;
@@ -101,16 +156,15 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 			: null;
 
 	const ensureThread = async (): Promise<string> => {
-		if (draftThread.current) return draftThread.current;
+		if (draftId) return draftId;
 		if (creatingThread.current) return creatingThread.current;
-		// A list refetch must not auto-open this empty draft while its composer still holds unsent files.
-		useEditorStore.setState({ assistantThread: "new" });
 		const input = {
 			...(document.kind === "letter" ? { coverLetterId: document.id } : { resumeId: document.id }),
 			...(provider ? { aiProviderId: provider.id } : {}),
 		};
+		// Find-or-create: a document has one live conversation, so a second message on its way gets the same one.
 		const creating = client.agent.threads.start(input).then((created) => {
-			if (creatingThread.current === creating) draftThread.current = created.id;
+			if (creatingThread.current === creating) setDraftId(created.id);
 			return created.id;
 		});
 		creatingThread.current = creating;
@@ -126,12 +180,10 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 		setStarting(true);
 		try {
 			const id = await ensureThread();
-			useEditorStore.setState({ assistantPrompt: text, assistantDraft: null });
+			useEditorStore.setState({ assistantPrompt: text, assistantDraft: null, assistantSuggestions: null });
 			setPromptAttachments(attachments);
-			useEditorStore.setState({ assistantThread: id });
-			draftThread.current = null;
-			useEditorStore.setState({ assistantSuggestions: null });
-			setView("thread");
+			setStarted(id);
+			setDraftId(null);
 			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 		} catch (error) {
 			toastError(error, t`Couldn't start the conversation. Try again.`);
@@ -139,17 +191,18 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 		setStarting(false);
 	};
 
-	// A question from ⌘K or Job match starts a conversation as soon as the assistant can. A link's draft never does.
+	// A question from Job match starts the conversation as soon as Dorel can. A link's draft never does.
 	const autoStarted = useRef<string | null>(null);
 	useEffect(() => {
-		if (!prompt || selected !== "new" || !providers.hasUsableProvider || autoStarted.current === prompt) return;
+		if (!prompt || threadId || threads.isPending || !providers.hasUsableProvider || autoStarted.current === prompt)
+			return;
 		autoStarted.current = prompt;
 		void start(prompt);
 	});
 
 	const chooseProvider = async (id: string) => {
 		if (!threadId) setProviderId(id);
-		const targetThreadId = threadId ?? draftThread.current;
+		const targetThreadId = threadId ?? draftId;
 		if (!targetThreadId) return;
 		try {
 			await client.agent.threads.update({ id: targetThreadId, aiProviderId: id });
@@ -162,13 +215,13 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 	const notSetUp = threads.error instanceof ORPCError && threads.error.code === "PRECONDITION_FAILED";
 
 	return (
-		<section aria-label={ASSISTANT_NAME} className="relative flex h-full min-h-0 flex-col bg-surface">
-			<header className="flex shrink-0 items-center gap-1.5 ps-6 pe-2.5 pt-[11px]">
-				<Icon name="sparkle" size={20} className="me-0.5 text-accent-text" />
-				<h2 className="me-1 t-page-title">{ASSISTANT_NAME}</h2>
-
-				{(providers.providers.length > 0 || summary) && (
+		<>
+			{(providers.providers.length > 0 || summary) &&
+				modelSlot &&
+				createPortal(
 					<ModelMenu
+						variant="chip"
+						size="sm"
 						open={modelMenuOpen}
 						onOpenChange={setModelMenuOpen}
 						providers={providers.providers}
@@ -176,35 +229,13 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 						label={menuLabel}
 						onChoose={(id) => void chooseProvider(id)}
 						onConnect={() => setUp.open()}
-					/>
+					/>,
+					modelSlot,
 				)}
-
-				<span className="ms-auto flex shrink-0 items-center">
-					{providers.hasUsableProvider && (
-						<IconButton
-							icon="chats"
-							label={t`Conversations`}
-							size="icon-sm"
-							aria-pressed={view === "history"}
-							className={cn("text-ink-2", view === "history" && "bg-accent-soft text-accent-text")}
-							onClick={() => setView(view === "history" ? "thread" : "history")}
-						/>
-					)}
-					<IconButton
-						icon="x"
-						label={t`Close ${ASSISTANT_NAME}`}
-						shortcut="⌘J"
-						// Alone in the header without AI, the close button is the full 36.
-						size={providers.hasUsableProvider ? "icon-sm" : "icon"}
-						className="text-ink-2"
-						onClick={onClose}
-					/>
-				</span>
-			</header>
 			{setUp.dialog}
 
-			{providers.hasUsableProvider && view !== "history" && (
-				<p className="mx-6 flex items-center gap-2.5 border-b border-line pt-[13px] pb-3 text-[13px]/[18px] text-ink-2">
+			{providers.hasUsableProvider && (
+				<p className="mx-4 flex items-center gap-2.5 border-b border-line pt-[13px] pb-3 text-[13px]/[18px] text-ink-2 sm:mx-6">
 					<Icon
 						name={document.kind === "resume" ? "copy" : "clock-counter-clockwise"}
 						size={16}
@@ -231,7 +262,7 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 						else works without it.
 					</Trans>
 				</Notice>
-			) : providers.error && view !== "history" && !threadId ? (
+			) : providers.error && !threadId ? (
 				<AiProviderLoadState
 					state={{
 						...providers,
@@ -241,39 +272,22 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 						},
 					}}
 				/>
-			) : (providers.isLoading && view !== "history" && !threadId) || threads.isPending ? (
+			) : (providers.isLoading && !threadId) || threads.isPending ? (
 				<div className="grid flex-1 place-items-center">
 					<Spinner />
 				</div>
-			) : !providers.hasUsableProvider && view !== "history" && !threadId ? (
+			) : !providers.hasUsableProvider && !threadId ? (
 				<WithoutAi document={document} onSetUp={setUp.open} onClose={onClose} />
-			) : view === "history" ? (
-				<PastConversations
-					onNew={() => {
-						draftThread.current = null;
-						creatingThread.current = null;
-						setDraftKey((key) => key + 1);
-						setContext({ document: true, posting: true });
-						setPromptAttachments([]);
-						useEditorStore.setState({ assistantDraft: null, assistantThread: "new" });
-						setView("thread");
-					}}
-					threads={threads.data ?? []}
-					document={document}
-					currentId={threadId}
-					onOpen={(id) => {
-						useEditorStore.setState({ assistantThread: id });
-						setView("thread");
-					}}
-				/>
 			) : threadId ? (
 				<ConversationLoader
 					key={threadId}
 					threadId={threadId}
 					document={document}
 					providerLabel={providerLabel}
-					prompt={selected === threadId ? prompt : null}
+					prompt={prompt}
 					promptAttachments={promptAttachments}
+					draft={draft}
+					onDraftUsed={() => useEditorStore.setState({ assistantDraft: null })}
 					initialContext={{ ...context, ...(document.posting ? { applicationId: document.posting.id } : {}) }}
 					onPromptSent={() => {
 						useEditorStore.setState({ assistantPrompt: null });
@@ -281,7 +295,6 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 					}}
 					onSwitchModel={() => setModelMenuOpen(true)}
 					destinationUnavailable={!provider}
-
 					{...(stranded
 						? {
 								notice: (
@@ -311,7 +324,7 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 					<Composer
 						notice={document.locked ? <LockedNotice document={document} /> : undefined}
 						// A draft arriving while the box is open replaces what's in it.
-						key={`${draftKey}:${draft ?? ""}`}
+						key={draft ?? ""}
 						initialText={draft ?? undefined}
 						document={document}
 						context={context}
@@ -325,9 +338,55 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 					/>
 				</>
 			)}
-		</section>
+		</>
 	);
 }
+
+type EarlierConversationProps = { thread: ThreadSummary; document: AssistantDocument; headStart: ReactNode };
+
+/**
+ * One of this document's conversations other than its live one, under Conversations: an archived one, read-only until
+ * it is unarchived (then it is This resume again), or a Prepare review.
+ */
+function EarlierConversation({ thread, document, headStart }: EarlierConversationProps) {
+	const providers = useHasUsableAiProvider();
+	const actions = useConversationActions();
+	const archived = !isLive(thread);
+	const saved = providers.usableProviders.find((item) => item.id === thread.aiProviderId);
+	return (
+		<>
+			<header className="flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line py-1.5 ps-1.5 pe-2.5">
+				{headStart}
+				<div className="grid min-w-0 flex-1">
+					<h3 title={thread.title} className="truncate text-[15px]/[22px] font-semibold">
+						{thread.title}
+					</h3>
+					<p className="truncate text-xs text-ink-3">
+						{archived ? <Trans>Archived. Unarchive it to continue.</Trans> : thread.providerLabel}
+					</p>
+				</div>
+				{archived && (
+					<Button variant="secondary" size="sm" onClick={() => void actions.unarchive(thread)}>
+						<Trans>Unarchive</Trans>
+					</Button>
+				)}
+			</header>
+			<ConversationLoader
+				threadId={thread.id}
+				document={document}
+				providerLabel={saved?.label ?? thread.providerLabel ?? t`your provider`}
+				prompt={null}
+				promptAttachments={NO_ATTACHMENTS}
+				initialContext={{ document: true, posting: true }}
+				onPromptSent={() => undefined}
+				onSwitchModel={() => undefined}
+				destinationUnavailable={archived || !saved}
+			/>
+		</>
+	);
+}
+
+const NO_ATTACHMENTS: ChatAttachment[] = [];
 
 type ConversationLoaderProps = {
 	threadId: string;
@@ -338,8 +397,11 @@ type ConversationLoaderProps = {
 	initialContext: MessageContext;
 	onPromptSent: () => void;
 	onSwitchModel: () => void;
+	/** Nothing can be sent: no connection, or an archived conversation. */
 	destinationUnavailable: boolean;
-
+	/** Text waiting in the reply box (a link's `?ask=`, ⌘K, a chat's hand-off), sent only on Send. */
+	draft?: string | null;
+	onDraftUsed?: () => void;
 	notice?: ReactNode;
 };
 
@@ -347,7 +409,8 @@ type ConversationLoaderProps = {
 function ConversationLoader({ threadId, document, destinationUnavailable, ...props }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	// Carry the original job into the copy only when the posting used to make it matches.
+	// Opened from a job, the copy opens with it too, so the editor's back link still returns there (it checks the copy
+	// belongs to that job).
 	const { applicationId } = useSearch({ strict: false });
 	const thread = useQuery({
 		...orpc.agent.threads.get.queryOptions({ input: { id: threadId } }),
@@ -373,12 +436,13 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 								posting: document.posting,
 								proposals,
 								queryClient,
-								open: (copyId) =>
+								// The panel opens on This resume there: this conversation once moved, or the copy's own.
+								open: (copyId, conversationId) =>
 									navigate({
 										to: "/builder/$resumeId",
 										params: { resumeId: copyId },
 										search: {
-											assistant: threadId,
+											assistant: conversationId ?? threadId,
 											applicationId: document.posting?.id === applicationId ? applicationId : undefined,
 										},
 									}),
@@ -628,171 +692,6 @@ function EmptyState({ document, disabled, onPick, onTranslate }: EmptyStateProps
 				</button>
 			)}
 		</div>
-	);
-}
-
-type PastConversationsProps = {
-	threads: readonly ThreadSummary[];
-	document: AssistantDocument;
-	currentId: string | null;
-	onOpen: (id: string) => void;
-	onNew: () => void;
-};
-
-/** D3: conversations grouped by document, titled by their task, with what came of them. */
-function PastConversations({ threads, document, currentId, onOpen, onNew }: PastConversationsProps) {
-	const { i18n } = useLingui();
-	const navigate = useNavigate();
-	const queryClient = useQueryClient();
-	const confirm = useConfirm();
-	const mine = threads.filter((thread) => belongsTo(thread, document));
-	const others = threads.filter(
-		(thread) => !belongsTo(thread, document) && (thread.workingResumeId || thread.coverLetterId),
-	);
-
-	const outcome = (thread: ThreadSummary) =>
-		thread.editsProposed === 0 ? t`no edits` : t`${thread.editsAccepted} of ${thread.editsProposed} edits accepted`;
-
-	const open = (thread: ThreadSummary) => {
-		if (belongsTo(thread, document)) return onOpen(thread.id);
-		// Another document's conversation opens that document, with the assistant on it.
-		if (thread.coverLetterId)
-			void navigate({
-				// Never from a job: another document's conversation, which this job may not own.
-				to: "/builder/letter/$coverLetterId",
-				params: { coverLetterId: thread.coverLetterId },
-				search: { assistant: thread.id },
-			});
-		else if (thread.workingResumeId)
-			void navigate({
-				// Never from a job: another document's conversation, which this job may not own.
-				to: "/builder/$resumeId",
-				params: { resumeId: thread.workingResumeId },
-				search: { assistant: thread.id },
-			});
-	};
-
-	const remove = async (thread: ThreadSummary) => {
-		const confirmed = await confirm(t`Delete this conversation?`, {
-			description: t`Its messages and attachments are deleted. Edits you accepted stay in the document.`,
-			confirmText: t`Delete conversation`,
-		});
-		if (!confirmed) return;
-		try {
-			await client.agent.threads.delete({ id: thread.id });
-			await queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
-			if (thread.id === currentId) useEditorStore.setState({ assistantThread: "new" });
-		} catch (error) {
-			toastError(error, t`Couldn't delete this conversation. Try again.`);
-		}
-	};
-
-	return (
-		<div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pt-3 pb-4">
-			<div className="flex items-center justify-between gap-3 ps-3 pe-0">
-				<h3 className="text-[15px]/[22px] font-semibold">
-					<Trans>Conversations</Trans>
-				</h3>
-				<Button size="sm" variant="secondary" onClick={onNew}>
-					<Icon name="note-pencil" />
-					<Trans>New conversation</Trans>
-				</Button>
-			</div>
-			<section aria-labelledby="assistant-this-document" className="grid gap-1">
-				<h3 id="assistant-this-document" className="px-3 text-[13px]/[18px] text-ink-3">
-					<Trans>This document</Trans>
-				</h3>
-				{mine.length > 0 ? (
-					<ul className="grid">
-						{mine.map((thread, index) => (
-							<ConversationRow
-								key={thread.id}
-								index={index}
-								thread={thread}
-								current={thread.id === currentId}
-								detail={`${formatVersionTime(new Date(thread.lastMessageAt), i18n.locale)} · ${outcome(thread)}`}
-								onOpen={() => open(thread)}
-								onDelete={() => void remove(thread)}
-							/>
-						))}
-					</ul>
-				) : (
-					<p className="px-3 text-sm text-ink-2">
-						<Trans>No conversations about this document yet.</Trans>
-					</p>
-				)}
-			</section>
-			{others.length > 0 && (
-				<section aria-labelledby="assistant-other-documents" className="grid gap-1">
-					<h3 id="assistant-other-documents" className="px-3 text-[13px]/[18px] text-ink-3">
-						<Trans>Other documents · {i18n.number(others.length)}</Trans>
-					</h3>
-					<ul className="grid">
-						{others.map((thread, index) => (
-							<ConversationRow
-								key={thread.id}
-								index={mine.length + index}
-								thread={thread}
-								current={false}
-								detail={`${formatVersionTime(new Date(thread.lastMessageAt), i18n.locale)} · ${outcome(thread)} · ${thread.coverLetterName ?? thread.resumeName ?? ""}`}
-								onOpen={() => open(thread)}
-								onDelete={() => void remove(thread)}
-							/>
-						))}
-					</ul>
-				</section>
-			)}
-			<p className="px-3 text-[13px]/[18px] text-ink-3">
-				<Trans>
-					A conversation from another document opens that document. Deleting one removes its messages and files; edits
-					you accepted stay.
-				</Trans>
-			</p>
-		</div>
-	);
-}
-
-type ConversationRowProps = {
-	thread: ThreadSummary;
-	current: boolean;
-	detail: string;
-	index: number;
-	onOpen: () => void;
-	onDelete: () => void;
-};
-
-/** A request remains recognizable even when its proposed edits give the conversation a new title. */
-function ConversationRow({ thread, current, detail, index, onOpen, onDelete }: ConversationRowProps) {
-	return (
-		<li
-			style={stagger(index)}
-			// cn keeps the last transition list, so the hover colour is named again after ENTER_CLASS's.
-			className={cn(
-				"group/row flex items-center gap-1 rounded-lg hover:bg-hover has-[[aria-current]]:bg-sunken",
-				ENTER_CLASS,
-				"transition-[opacity,translate,background-color]",
-			)}
-		>
-			<button
-				type="button"
-				aria-current={current ? "true" : undefined}
-				onClick={onOpen}
-				className={cn(
-					"grid min-w-0 flex-1 rounded-lg px-3 py-2.5 text-start transition-colors duration-quick ease-enter active:bg-press",
-				)}
-			>
-				<span className="truncate text-[15px]/[22px] font-medium">{thread.title}</span>
-				{thread.firstMessage && <span className="truncate text-sm/5 text-ink-2">{thread.firstMessage}</span>}
-				<span className="truncate text-[13px]/[18px] text-ink-3">{detail}</span>
-			</button>
-			<IconButton
-				icon="x"
-				label={t`Delete ${thread.title}`}
-				size="icon-sm"
-				className="me-2 text-ink-3 opacity-0 transition-[opacity,background-color,border-color,color,filter,scale] group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-				onClick={onDelete}
-			/>
-		</li>
 	);
 }
 

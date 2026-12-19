@@ -58,6 +58,19 @@ describe("Coach's old address", () => {
 	});
 });
 
+describe("/agent/new", () => {
+	it("opens the resume's editor with Dorel's panel on This resume", async () => {
+		const { beforeLoad, validateSearch } = await optionsOf(() => import("../agent/new"));
+		const search = validateSearch?.parse({ resumeId: "resume-1" }) ?? {};
+		expect(await sent(() => beforeLoad?.({ search } as never))).toEqual({
+			to: "/builder/$resumeId",
+			params: { resumeId: "resume-1" },
+			search: { assistant: "new" },
+			replace: true,
+		});
+	});
+});
+
 describe("a conversation's own address, /agent/<id>", () => {
 	const agent = () => optionsOf(() => import("../agent/$threadId"));
 	const load = async (detail: unknown) => {

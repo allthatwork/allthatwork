@@ -1148,7 +1148,6 @@ msgstr "{0} de {1} verificações"
 
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "Edições {0} de {1} aceitas"
@@ -1225,11 +1224,6 @@ msgstr ""
 #: src/features/directory/lists.tsx
 msgid "{0} open"
 msgstr ""
-
-#. placeholder {0}: document.posting.company
-#: src/features/assistant/conversation.tsx
-msgid "{0} posting"
-msgstr "Anúncio de emprego {0}"
 
 #. placeholder {0}: templates[id].name
 #: src/features/templates/gallery.tsx
@@ -2688,10 +2682,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "Uma conexão cobra a fala à parte e pode usar tokens da sua conta. A fala do navegador é gratuita, mas o fabricante pode processar o áudio. O servidor guarda transcrições, nunca gravações."
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
-msgstr "Uma conversa de outro documento abre esse documento. Apagar uma conversa remove as mensagens e arquivos; as edições aceitas permanecem."
 
 #: src/features/assistant/chat.ts
 msgid "A conversation's files can total up to 100 MB. Start a new conversation."
@@ -4498,6 +4488,7 @@ msgstr ""
 msgid "Archived: “{quote}”"
 msgstr ""
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Archived. Unarchive it to continue."
 msgstr ""
@@ -6198,10 +6189,6 @@ msgstr "fechar"
 msgid "Close"
 msgstr "Fechar"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close {ASSISTANT_NAME}"
-msgstr ""
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Fechar histórico e voltar ao agora"
@@ -7173,7 +7160,6 @@ msgstr "Não foi possível excluir a entrevista. Tente novamente."
 msgid "Couldn't delete the selected documents. Try again."
 msgstr "Não foi possível excluir os documentos selecionados. Tente novamente."
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Não foi possível apagar esta conversa. Tente novamente."
@@ -8515,11 +8501,6 @@ msgstr "Excluir “{0}”?"
 msgid "Delete “{title}”?"
 msgstr "Excluir “{title}”?"
 
-#. placeholder {0}: thread.title
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete {0}"
-msgstr "Excluir {0}"
-
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/data.tsx
 msgid "Delete account"
@@ -8544,10 +8525,6 @@ msgstr "Apagar conexão"
 #: src/features/directory/page.tsx
 msgid "Delete contact"
 msgstr ""
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete conversation"
-msgstr "Excluir conversa"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Delete documents and account data"
@@ -8620,10 +8597,6 @@ msgstr "Apagar a candidatura {0} permanentemente?"
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "Excluir a entrevista ({kind}) de {date}?"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete this conversation?"
-msgstr "Excluir esta conversa?"
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete this entry?"
@@ -12320,10 +12293,6 @@ msgstr ""
 msgid "Its documentation"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Its messages and attachments are deleted. Edits you accepted stay in the document."
-msgstr "Suas mensagens e anexos são excluídos. As edições que você aceitou permanecem no documento."
-
 #: src/features/directory/watch.tsx
 msgid "Its new roles show up in Today."
 msgstr ""
@@ -13127,7 +13096,6 @@ msgstr "carta"
 
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/assistant/document.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
@@ -14745,7 +14713,6 @@ msgstr "Novos códigos"
 msgid "New contact"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "New conversation"
 msgstr "Nova conversa"
@@ -15077,10 +15044,6 @@ msgstr "Nenhum contato ainda."
 msgid "No conventional section headings were found."
 msgstr "Nenhum título de seção convencional foi encontrado."
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "No conversations about this document yet."
-msgstr "Ainda não há conversas sobre este documento."
-
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
 msgstr ""
@@ -15139,7 +15102,6 @@ msgstr ""
 msgid "No earlier conversations."
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "sem edições"
@@ -16800,11 +16762,6 @@ msgstr "Outro"
 msgid "Other benefits"
 msgstr "Outros benefícios"
 
-#. placeholder {0}: i18n.number(others.length)
-#: src/features/assistant/assistant-panel.tsx
-msgid "Other documents · {0}"
-msgstr "Outros documentos · {0}"
-
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Other imported fact text"
 msgstr ""
@@ -17510,6 +17467,7 @@ msgid "posting"
 msgstr "anúncio"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/assistant/conversation.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19457,7 +19415,6 @@ msgstr "retomar"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -23969,6 +23926,10 @@ msgstr "A conexão de IA desta conversa não está disponível. O histórico con
 msgid "This conversation's connection is off or was removed. Choose the one it uses next."
 msgstr "A conexão desta conversa está desativada ou foi removida. Escolha a que ela vai usar a seguir."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "This copy already has its own conversation, so {ASSISTANT_NAME} opened that one. The edits were accepted on the copy."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "This cover letter and its version history are deleted for good. Keeping it leaves it in Trash for {kept}."
 msgstr "Esta carta de apresentação e seu histórico de versões serão apagados de vez. Mantê-la a deixa na lixeira por {kept}."
@@ -23986,10 +23947,6 @@ msgstr "Esta descrição está cortada ou incompleta. Revise ou cole a descriç�
 #: src/features/settings/account/sessions.tsx
 msgid "This device · last active {active}"
 msgstr "Este dispositivo · última atividade {active}"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "This document"
-msgstr "Este documento"
 
 #: src/features/dorel/actions.ts
 msgid "This document already has a conversation. Archive that one first, then unarchive this one."
@@ -24102,6 +24059,11 @@ msgstr "Este não é um tamanho de página comum para currículos."
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
 msgstr "Este JSON não é um arquivo do Reactive Resume nem do JSON Resume."
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
+msgid "This letter"
+msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "This letter and “{resumeName}” as two PDFs, named to match."
@@ -24240,6 +24202,8 @@ msgstr "Este link de redefinição expirou ou já foi usado. Enviar um novo link
 msgid "This reset link expired or was already used. Send yourself a new one."
 msgstr "Este link de redefinição expirou ou já foi usado. Envie um novo para você."
 
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Este currículo"
@@ -25027,6 +24991,7 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"

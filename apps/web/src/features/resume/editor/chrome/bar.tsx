@@ -11,6 +11,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { loadAssistantPanel } from "@/features/assistant/dock";
+import { toggleAssistant } from "@/features/assistant/open";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { showKeyboardShortcuts } from "@/features/keyboard-shortcuts/store";
 import { useResumeData, useResumeStore } from "@/features/resume/builder/draft";
@@ -109,13 +110,13 @@ function HistoryButton({ inPanel }: { inPanel: boolean }) {
 }
 
 /**
- * Opens and closes the assistant (⌘J) in the panel's place. It has its label from 1280 up and is an icon below;
- * accent-soft while open. Closing the assistant returns focus here (`data-assistant-toggle`).
+ * The Dorel button: it opens Dorel's panel on This resume (This letter), and closes it (⌘J). The sparkle and the name
+ * from 1280 up, the icon alone below; accent-soft while open; the edits waiting on the page are counted, and named
+ * for screen readers ("Dorel · 2 proposed"). Closing the panel returns focus here (`data-assistant-toggle`).
  */
 function AssistantToggle() {
 	const shortcutEnabled = useAssistantShortcutEnabled();
 	const open = useEditorStore((state) => state.assistantOpen);
-	const setOpen = useEditorStore((state) => state.setAssistantOpen);
 	const labelled = useBreakpoint() === "wide";
 	const data = useResumeData();
 	const assistantProposals = useEditorStore((state) => state.assistantProposals);
@@ -123,34 +124,21 @@ function AssistantToggle() {
 	const proposed = data ? pendingProposals(data, assistantProposals, undefined, applications).length : 0;
 	const preload = () => void loadAssistantPanel();
 
-	if (!labelled) {
-		return (
-			<IconButton
-				icon="sparkle"
-				label={proposed ? t`${ASSISTANT_NAME} · ${proposed} proposed` : ASSISTANT_NAME}
-				shortcut={shortcutEnabled ? "⌘J" : ""}
-				aria-pressed={open}
-				data-assistant-toggle=""
-				onPointerEnter={preload}
-				onFocus={preload}
-				onClick={() => setOpen(!open)}
-			/>
-		);
-	}
-
 	const button = (
 		<Button
-			variant="ghost"
-			aria-label={ASSISTANT_NAME}
+			variant="secondary"
+			size={labelled ? "default" : "icon"}
+			aria-label={proposed ? t`${ASSISTANT_NAME} · ${proposed} proposed` : ASSISTANT_NAME}
 			aria-pressed={open}
 			data-assistant-toggle=""
 			onPointerEnter={preload}
 			onFocus={preload}
-			onClick={() => setOpen(!open)}
+			onClick={() => toggleAssistant()}
+			className="aria-pressed:bg-accent-soft aria-pressed:text-accent-text aria-pressed:shadow-none"
 		>
-			<Icon name="sparkle" />
-			{ASSISTANT_NAME}
-			{proposed > 0 && (
+			<Icon name="sparkle" className="text-accent-text" />
+			{labelled && ASSISTANT_NAME}
+			{labelled && proposed > 0 && (
 				<span data-assistant-pending className="rounded-xs bg-accent-soft px-1.5 t-caption text-accent-text">
 					<Plural value={proposed} one="# proposed" other="# proposed" />
 				</span>

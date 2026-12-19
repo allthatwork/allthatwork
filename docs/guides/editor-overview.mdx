@@ -8,7 +8,7 @@ The editor is where you write and shape a resume. This page explains what each p
 The editor has three parts:
 
 - **The editor bar** across the top, with the document name, the mode switcher and actions such as **History** and **Download PDF**.
-- **The panel** on the left. What it shows depends on the mode you're in. In Write, a section replaces the outline and an entry replaces its section. Use the back button to return. Dorel and History take the same panel's place.
+- **The panel** on the left. What it shows depends on the mode you're in. In Write, a section replaces the outline and an entry replaces its section. Use the back button to return. History takes the same panel's place, and so does Dorel on screens narrower than 1280 pixels. From 1280 pixels Dorel docks as its own column on the right, beside the page, and the panel stays.
 - **The page canvas** on the right. It shows your resume exactly as it will print and updates as you type.
 
 To leave the editor, select the back arrow at the far left of the bar. Opened from an application (its details, its workspace, Dorel in that workspace, or a document created for it), it names that application (for example **Back to Cloudflare**) and returns there, but only after checking that the application still owns this document. Opened from anywhere else (Documents, the command bar, Today), it reads **Back to documents** and returns there, even when the document is linked to an application.
@@ -17,14 +17,14 @@ To leave the editor, select the back arrow at the far left of the bar. Opened fr
 
 From left to right:
 
-| Part                                           | What it does                                                                                                                                                      |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Back arrow                                     | Returns to Documents, or to the application you opened the editor from. Any unsaved changes are saved first.                                                      |
-| Document name                                  | Opens the document menu (see below). Under the name is the save status.                                                                                           |
-| **Write** · **Design** · **Check** · **Share** | Switches the panel between modes. **Check** shows how many issues are open, or a check mark when there are none. **Share** shows a dot when the resume is public. |
-| **History** (clock icon)                       | Replaces the current panel with **History**, where you can preview and restore earlier versions.                                                                  |
-| **Dorel** (sparkle icon)                       | Opens or closes Dorel.                                                                                                                                            |
-| **Download PDF**                               | Downloads the resume as a PDF straight away. The arrow next to it (**More download formats**) opens the download menu with other formats and **Print**.           |
+| Part                                           | What it does                                                                                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Back arrow                                     | Returns to Documents, or to the application you opened the editor from. Any unsaved changes are saved first.                                                                                                     |
+| Document name                                  | Opens the document menu (see below). Under the name is the save status.                                                                                             |
+| **Write** · **Design** · **Check** · **Share** | Switches the panel between modes. **Check** shows how many issues are open, or a check mark when there are none. **Share** shows a dot when the resume is public.   |
+| **History** (clock icon)                       | Replaces the current panel with **History**, where you can preview and restore earlier versions.                                                                    |
+| **Dorel** (sparkle icon)                       | Opens or closes Dorel on **This resume** (**This letter** in the letter editor). It counts the edits Dorel proposed that are still waiting, such as **2 proposed**. |
+| **Download PDF**                               | Downloads the resume as a PDF straight away. The arrow next to it (**More download formats**) opens the download menu with other formats and **Print**.             |
 
 On narrower screens some buttons show only their icon, and **History** moves into the document menu. See [Editing on a phone or tablet](/guides/editing-on-mobile).
 
@@ -67,14 +67,14 @@ Each resume has its own editor page. Its address is your instance's address foll
 
 The address can carry extra settings, which the editor reads when the page opens:
 
-| Setting            | Opens the editor with                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `?mode=design`     | The Design panel. Use `write`, `design`, `check` or `share` to pick any mode.                                      |
-| `?version=<id>`    | A past version, read-only. See [Undoing changes and version history](/guides/undoing-changes-and-version-history). |
-| `?assistant=new`   | Dorel open on a new conversation.                                                                                  |
-| `?ask=<text>`      | Dorel's composer filled in, ready to send.                                                                         |
-| `?applicationId=`  | The editor prepared for one job application.                                                                       |
-| `?imported=<file>` | A note that the resume came from an imported file.                                                                 |
+| Setting            | Opens the editor with                                                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `?mode=design`     | The Design panel. Use `write`, `design`, `check` or `share` to pick any mode.                                                                                                                                         |
+| `?version=<id>`    | A past version, read-only. See [Undoing changes and version history](/guides/undoing-changes-and-version-history).                                                                                                    |
+| `?assistant=new`   | Dorel open on **This resume**, the resume's one conversation. A conversation's id opens it: the resume's own on **This resume**, any other under **Conversations**, and another document's in that document's editor. |
+| `?ask=<text>`      | Dorel's reply box filled in on **This resume**, ready to send.                                                                                                                                                        |
+| `?applicationId=`  | The editor prepared for one job application.                                                                                                                                                                          |
+| `?imported=<file>` | A note that the resume came from an imported file.                                                                                                                                                                    |
 
 Cover letters work the same way and open at `/builder/letter/<cover-letter-id>`. See [Writing a cover letter](/guides/writing-a-cover-letter).
 

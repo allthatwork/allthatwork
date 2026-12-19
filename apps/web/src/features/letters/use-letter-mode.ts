@@ -50,9 +50,10 @@ export function useOpenLetterVersionFromUrl() {
 	}, [version, applicationId, navigate]);
 }
 
-/** `?assistant=` opens the assistant on that conversation; `?ask=` only fills its composer. Both then leave the URL. */
+/** `?assistant=` opens Dorel's panel (see `useAssistantInUrl`); `?ask=` only fills its reply box. */
 export function useOpenLetterAssistantFromUrl() {
 	const { assistant, ask } = routeApi.useSearch();
+	const { coverLetterId } = routeApi.useParams();
 	const navigate = routeApi.useNavigate();
 
 	const setSearch = useCallback(
@@ -65,5 +66,5 @@ export function useOpenLetterAssistantFromUrl() {
 			}),
 		[navigate],
 	);
-	useAssistantInUrl({ assistant, ask }, setSearch);
+	useAssistantInUrl({ kind: "letter", id: coverLetterId }, { assistant, ask }, setSearch);
 }

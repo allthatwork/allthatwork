@@ -97,6 +97,10 @@ type ConversationProps = {
 	notice?: ReactNode;
 	/** Above the box without stopping sends: why edits wait (a locked document). */
 	banner?: ReactNode;
+	/** Text waiting in the reply box (a link's `?ask=`, ⌘K, a chat's hand-off), sent only when the user presses Send. */
+	draft?: string | null;
+	/** The draft went out with a message. */
+	onDraftUsed?: () => void;
 };
 
 /** One conversation: the thread (role="log"), change sets and questions in it, and the composer. */
@@ -167,7 +171,12 @@ export function Conversation(props: ConversationProps) {
 	const { prompt, promptAttachments, onPromptSent } = props;
 	const sentPrompt = useRef(false);
 	useEffect(() => {
-		if (!prompt || sentPrompt.current || readOnly) return;
+		// Each question that arrives goes once: a later one (Job match again) follows into the same conversation.
+		if (!prompt) {
+			sentPrompt.current = false;
+			return;
+		}
+		if (sentPrompt.current || readOnly) return;
 		sentPrompt.current = true;
 		onPromptSent();
 		const files = promptAttachments.map(attachmentPart);
@@ -467,6 +476,9 @@ export function Conversation(props: ConversationProps) {
 			</MessageScrollerProvider>
 
 			<Composer
+				// A draft arriving while the conversation is open replaces what's in the box.
+				key={props.draft ?? ""}
+				initialText={props.draft ?? undefined}
 				initialAttachments={props.initialAttachments ?? []}
 				document={document}
 				context={context}
@@ -475,7 +487,10 @@ export function Conversation(props: ConversationProps) {
 				disabled={readOnly || !!props.notice}
 				threadId={threadId}
 				notice={props.notice ?? props.banner}
-				onSend={send}
+				onSend={(text, attachments) => {
+					send(text, attachments);
+					if (props.draft) props.onDraftUsed?.();
+				}}
 				onStop={stopReply}
 			/>
 		</div>
@@ -1148,15 +1163,15 @@ export function Composer(props: ComposerProps) {
 		{
 			key: "document" as const,
 			icon: document.kind === "letter" ? ("envelope-simple" as const) : ("file-text" as const),
-			// The kind, as the board draws it: one short row of chips. The document's name is on the panel already.
-			label: document.kind === "letter" ? t`Letter` : t`Resume`,
+			// As the panel's tab names it: one short row of chips. The posting's company is on the panel already.
+			label: document.kind === "letter" ? t`This letter` : t`This resume`,
 		},
 		...(document.posting
 			? [
 					{
 						key: "posting" as const,
 						icon: "briefcase" as const,
-						label: t`${document.posting.company} posting`,
+						label: t`Posting`,
 					},
 				]
 			: []),

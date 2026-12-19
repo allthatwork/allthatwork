@@ -1,7 +1,7 @@
 import type { DorelContext } from "./context";
 import type { Conversation } from "./conversations";
 import type { DorelTab } from "./store";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -12,6 +12,7 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { cn } from "@reactive-resume/utils/style";
 import { useConversationActions } from "./actions";
 import { ApplicationConversation } from "./application-conversation";
 import { ConversationList } from "./conversation-list";
@@ -33,55 +34,27 @@ type DorelPanelProps = { context: DorelContext };
  */
 export function DorelPanel({ context }: DorelPanelProps) {
 	const storedTab = useDorelPanel((state) => state.tab);
-	const [modelSlot, setModelSlot] = useState<HTMLElement | null>(null);
-	const ref = useRef<HTMLElement>(null);
 	const applications = useQuery({ ...applicationsListQueryOptions(), enabled: context.applicationId !== null });
 	const application = applications.data?.find((item) => item.id === context.applicationId);
 	const tab: DorelTab = context.applicationId ? storedTab : "conversations";
 
-	// Opening moves focus into the panel, so the keyboard and screen readers follow; a reload leaves focus be.
-	useLayoutEffect(() => {
-		if (!useDorelPanel.getState().focus) return;
-		useDorelPanel.setState({ focus: false });
-		ref.current?.focus({ preventScroll: true });
-	}, []);
-
-	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-		// A menu, a rename or a dialog in the panel takes Esc first; one opened from it is outside it.
-		if (event.key !== "Escape" || event.defaultPrevented) return;
-		if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
-		event.preventDefault();
-		closeDorelPanel();
-	};
-
 	return (
-		<section
-			ref={ref}
-			tabIndex={-1}
-			aria-label={ASSISTANT_NAME}
-			onKeyDown={onKeyDown}
-			className="flex h-full min-h-0 flex-col outline-none"
+		<DorelPanelFrame
+			tabs={[
+				...(context.applicationId ? [{ value: "application", label: <Trans>This application</Trans> }] : []),
+				{ value: "conversations", label: <Trans>Conversations</Trans> },
+			]}
+			tab={tab}
+			onTabChange={(value) => useDorelPanel.setState({ tab: value as DorelTab })}
+			onClose={() => closeDorelPanel()}
+			takeFocus={() => {
+				if (!useDorelPanel.getState().focus) return false;
+				useDorelPanel.setState({ focus: false });
+				return true;
+			}}
 		>
-			<header className="flex shrink-0 items-center gap-2 ps-4 pe-2.5 pt-3 sm:ps-6">
-				<Icon name="sparkle" size={24} className="shrink-0 text-accent-text" />
-				<h2 className="font-display text-[28px]/[34px]">{ASSISTANT_NAME}</h2>
-				<div ref={setModelSlot} className="flex min-w-0 flex-1" />
-				<IconButton icon="x" label={t`Close`} iconSize={20} className="text-ink-2" onClick={() => closeDorelPanel()} />
-			</header>
-			<Tabs value={tab} onValueChange={(value: DorelTab) => useDorelPanel.setState({ tab: value })}>
-				<TabsList variant="line" className="w-full justify-start px-4 sm:px-6">
-					{context.applicationId && (
-						<TabsTrigger value="application">
-							<Trans>This application</Trans>
-						</TabsTrigger>
-					)}
-					<TabsTrigger value="conversations">
-						<Trans>Conversations</Trans>
-					</TabsTrigger>
-				</TabsList>
-			</Tabs>
-			<div className="flex min-h-0 flex-1 flex-col">
-				{tab === "application" ? (
+			{(modelSlot) =>
+				tab === "application" ? (
 					application ? (
 						<ApplicationConversation application={application} tab={context.tab} modelSlot={modelSlot} />
 					) : (
@@ -91,22 +64,111 @@ export function DorelPanel({ context }: DorelPanelProps) {
 					)
 				) : (
 					<PanelConversations modelSlot={modelSlot} />
-				)}
-			</div>
+				)
+			}
+		</DorelPanelFrame>
+	);
+}
+
+type DorelPanelFrameProps = {
+	tabs: { value: string; label: ReactNode }[];
+	tab: string;
+	onTabChange: (tab: string) => void;
+	onClose: () => void;
+	/** Whether it was opened just now (not restored by a reload), so focus moves into it; clears the mark. */
+	takeFocus: () => boolean;
+	className?: string;
+	/** The open tab's content, given the header's slot for the open conversation's connection. */
+	children: (modelSlot: HTMLElement | null) => ReactNode;
+};
+
+/**
+ * The panel around Dorel's tabs, beside a dashboard page and in the editor alike: the name, the connection's slot and
+ * Close, then the tabs. Esc with focus inside closes it.
+ */
+export function DorelPanelFrame({
+	tabs,
+	tab,
+	onTabChange,
+	onClose,
+	takeFocus,
+	className,
+	children,
+}: DorelPanelFrameProps) {
+	const [modelSlot, setModelSlot] = useState<HTMLElement | null>(null);
+	const ref = useRef<HTMLElement>(null);
+
+	// Opening moves focus into the panel, so the keyboard and screen readers follow; a reload leaves focus be.
+	useLayoutEffect(() => {
+		if (takeFocus()) ref.current?.focus({ preventScroll: true });
+		// oxlint-disable-next-line react-hooks/exhaustive-deps -- once, as the panel opens
+	}, []);
+
+	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+		// A menu, a rename or a dialog in the panel takes Esc first; one opened from it is outside it.
+		if (event.key !== "Escape" || event.defaultPrevented) return;
+		if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+		event.preventDefault();
+		onClose();
+	};
+
+	return (
+		<section
+			ref={ref}
+			tabIndex={-1}
+			aria-label={ASSISTANT_NAME}
+			data-dorel-panel=""
+			onKeyDown={onKeyDown}
+			className={cn("flex h-full min-h-0 flex-col outline-none", className)}
+		>
+			<header className="flex shrink-0 items-center gap-2 ps-4 pe-2.5 pt-3 sm:ps-6">
+				<Icon name="sparkle" size={24} className="shrink-0 text-accent-text" />
+				<h2 className="font-display text-[28px]/[34px]">{ASSISTANT_NAME}</h2>
+				<div ref={setModelSlot} className="flex min-w-0 flex-1" />
+				<IconButton icon="x" label={t`Close`} iconSize={20} className="text-ink-2" onClick={onClose} />
+			</header>
+			<Tabs value={tab} onValueChange={(value: string) => onTabChange(value)}>
+				<TabsList variant="line" className="w-full justify-start px-4 sm:px-6">
+					{tabs.map((item) => (
+						<TabsTrigger key={item.value} value={item.value}>
+							{item.label}
+						</TabsTrigger>
+					))}
+				</TabsList>
+			</Tabs>
+			<div className="flex min-h-0 flex-1 flex-col">{children(modelSlot)}</div>
 		</section>
 	);
 }
 
-type PanelConversationsProps = { modelSlot: HTMLElement | null };
+/**
+ * In the editor: the conversations about its own document. Its live one is This resume (This letter); an earlier one,
+ * or a Prepare review, opens here (read-only once archived).
+ */
+export type DocumentConversations = {
+	owns: (thread: Conversation) => boolean;
+	isLive: (thread: Conversation) => boolean;
+	/** Shows the live one, on This resume (This letter). */
+	onOpenLive: () => void;
+	render: (thread: Conversation, headStart: ReactNode) => ReactNode;
+};
+
+type PanelConversationsProps = {
+	modelSlot: HTMLElement | null;
+	/** In the editor: its own document's conversations. Elsewhere a resume or letter conversation opens its editor. */
+	document?: DocumentConversations;
+};
 
 /**
  * Conversations: the list from Dorel's page. It opens on the conversation you were last in, with Back to the list,
- * where that row is marked. A resume or letter conversation opens in its editor.
+ * where that row is marked. A resume or letter conversation opens in its editor (in the editor, its own document's
+ * open here, or on This resume).
  */
-function PanelConversations({ modelSlot }: PanelConversationsProps) {
+export function PanelConversations({ modelSlot, document }: PanelConversationsProps) {
 	const navigate = useNavigate();
-	const { session } = useRouteContext({ from: "/dashboard" });
-	const userId = session.user.id;
+	// Beside a dashboard page and in the editor alike: both have a signed-in session.
+	const { session } = useRouteContext({ strict: false });
+	const userId = session?.user.id ?? "";
 	const conversation = useDorelPanel((state) => state.conversation);
 	const setConversation = (next: string | null) => useDorelPanel.setState({ conversation: next });
 	const threads = useQuery(orpc.agent.threads.list.queryOptions());
@@ -127,14 +189,30 @@ function PanelConversations({ modelSlot }: PanelConversationsProps) {
 	useEffect(() => {
 		if (openedHere) writeLastConversation(userId, openedHere);
 	}, [openedHere, userId]);
-	const gone = threads.isSuccess && !threads.isFetching && typeof shownId === "string" && !summary;
+	// A resume or letter conversation shows here only in its own document's editor; its live one only on This resume.
+	const own = summary && !opensHere(summary) && document?.owns(summary) ? summary : undefined;
+	const live = own !== undefined && document?.isLive(own) === true;
+	const gone =
+		threads.isSuccess &&
+		!threads.isFetching &&
+		typeof shownId === "string" &&
+		(!summary || (!opensHere(summary) && !own));
 	useEffect(() => {
 		if (gone) setConversation(LIST);
 	}, [gone]);
+	const onOpenLive = document?.onOpenLive;
+	useEffect(() => {
+		if (!live) return;
+		setConversation(LIST);
+		onOpenLive?.();
+	}, [live, onOpenLive]);
 
 	const open = (thread: Conversation) => {
 		if (opensHere(thread)) setConversation(thread.id);
-		else void navigate({ to: "/agent/$threadId", params: { threadId: thread.id } });
+		else if (document?.owns(thread)) {
+			if (document.isLive(thread)) document.onOpenLive();
+			else setConversation(thread.id);
+		} else void navigate({ to: "/agent/$threadId", params: { threadId: thread.id } });
 	};
 
 	if (threads.isPending && conversation !== NEW_CHAT)
@@ -168,6 +246,23 @@ function PanelConversations({ modelSlot }: PanelConversationsProps) {
 			</div>
 		);
 
+	const back = (
+		<IconButton
+			icon="caret-left"
+			label={t`Back to Conversations`}
+			className="text-ink-2"
+			onClick={() => setConversation(LIST)}
+		/>
+	);
+	if (own && !live && document) return <div className="flex min-h-0 flex-1 flex-col">{document.render(own, back)}</div>;
+	// Not shown here (another document's, or this one's live one, on its way to This resume).
+	if (summary && !opensHere(summary))
+		return (
+			<div className="grid flex-1 place-items-center">
+				<Spinner />
+			</div>
+		);
+
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<DorelConversation
@@ -184,14 +279,7 @@ function PanelConversations({ modelSlot }: PanelConversationsProps) {
 				actions={actions}
 				onCreated={setConversation}
 				modelSlot={modelSlot}
-				headStart={
-					<IconButton
-						icon="caret-left"
-						label={t`Back to Conversations`}
-						className="text-ink-2"
-						onClick={() => setConversation(LIST)}
-					/>
-				}
+				headStart={back}
 			/>
 		</div>
 	);

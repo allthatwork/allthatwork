@@ -104,8 +104,8 @@ function useOpenVersionFromUrl(panelBesidePage: boolean) {
 }
 
 /**
- * The assistant and the URL (see `useAssistantInUrl`). Text handed over in the app (the coach's Add to resume) fills the
- * composer the same way, without passing through the URL.
+ * Dorel's panel and the URL (see `useAssistantInUrl`). Text handed over in the app (a chat's Add to resume) opens the
+ * panel on This resume with the text in its reply box, without passing through the URL.
  */
 function useOpenAssistantFromUrl() {
 	const { assistant, ask } = routeApi.useSearch();
@@ -128,7 +128,7 @@ function useOpenAssistantFromUrl() {
 			}),
 		[navigate],
 	);
-	useAssistantInUrl({ assistant, ask }, setSearch);
+	useAssistantInUrl({ kind: "resume", id: resumeId }, { assistant, ask }, setSearch);
 }
 
 /**

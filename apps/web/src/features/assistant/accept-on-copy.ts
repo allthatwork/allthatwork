@@ -3,7 +3,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import { t } from "@lingui/core/macro";
 import { ORPCError } from "@orpc/client";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { pendingRequestId, settleRequestId } from "@reactive-resume/utils/string";
+import { liveConversationOfDocument } from "./subject";
 import { applicationsListQueryKey } from "@/features/applications/queries";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
 import { savePendingChanges, useResumeStore } from "@/features/resume/builder/draft";
@@ -20,8 +22,11 @@ type AcceptOnCopyInput = {
 	posting: { id: string } | null;
 	proposals: readonly Proposal[];
 	queryClient: QueryClient;
-	/** Opens the copy in the builder with this conversation in the assistant. */
-	open: (copyId: string) => Promise<unknown>;
+	/**
+	 * Opens the copy in the builder with Dorel's panel on This resume: this conversation, or `conversationId`, the
+	 * copy's own when it already had one.
+	 */
+	open: (copyId: string, conversationId?: string) => Promise<unknown>;
 };
 
 const inFlight = new Set<string>();
@@ -49,10 +54,18 @@ function opened(id: string) {
 	});
 }
 
+/** The copy's own live conversation, when it already has one: the reason a move to it is refused. */
+async function conversationOfCopy(copyId: string) {
+	const threads = await client.agent.threads.list({}).catch(() => null);
+	return threads ? liveConversationOfDocument(threads, { kind: "resume", id: copyId }) : undefined;
+}
+
 /**
  * The first accepted edit on a resume the conversation started on: the assistant never edits it. A copy is made (for
  * the posting's job when there is one), the conversation moves to it, the copy opens and the edits are applied there.
- * When the copy or the move fails, nothing is applied and the edits stay pending.
+ * When the copy already has a conversation of its own (one per resume), this one stays where it is, and the edits are
+ * still applied on the copy, which opens on its own conversation. When the copy or the move fails otherwise, nothing
+ * is applied and the edits stay pending.
  */
 export async function acceptOnCopy({ threadId, resumeId, posting, proposals, queryClient, open }: AcceptOnCopyInput) {
 	if (inFlight.has(threadId)) return;
@@ -77,6 +90,7 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 			return;
 		}
 
+		let copyConversation: string | undefined;
 		try {
 			await client.agent.threads.update({ id: threadId, workingResumeId: copyId });
 		} catch (error) {
@@ -87,7 +101,12 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 					.get({ id: threadId })
 					.then(({ thread }) => thread.workingResumeId === copyId)
 					.catch(() => false));
-			if (!moved) {
+			// Refused because the copy already has its own conversation: the edits still go to the copy, which keeps it.
+			copyConversation =
+				!moved && error instanceof ORPCError && error.code === "CONFLICT"
+					? (await conversationOfCopy(copyId))?.id
+					: undefined;
+			if (!moved && !copyConversation) {
 				// Refused for good (the resume changed meanwhile): this copy can't be used, so the next try makes another.
 				if (error instanceof ORPCError && error.code === "CONFLICT") {
 					settleRequestId(key);
@@ -106,11 +125,15 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 		void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });
 		await queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 
-		await open(copyId);
+		await open(copyId, copyConversation);
 		if (!(await opened(copyId))) {
 			toast.add({ description: t`The copy was made. Open it to accept the edits there.` });
 			return;
 		}
+		if (copyConversation)
+			toast.add({
+				description: t`This copy already has its own conversation, so ${ASSISTANT_NAME} opened that one. The edits were accepted on the copy.`,
+			});
 		// Applied in the copy's own builder, as one undo step with Undo in the toast; its save records the acceptance.
 		acceptResumeProposals(proposals);
 	} finally {

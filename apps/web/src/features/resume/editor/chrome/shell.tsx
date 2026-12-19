@@ -22,10 +22,14 @@ import { AssistantOverlay } from "@/features/assistant/dock";
 import { useEditorStore } from "@/features/resume/editor/store";
 
 // The editor shell resumes and letters share: the layout for the screen, the one panel slot beside the page (the
-// mode's panel, or the assistant or History in its place) and the phone tab bar. Each editor brings its own bar,
+// mode's panel, or History or, below 1280px, Dorel's panel in its place), Dorel's docked column from 1280px and the
+// phone tab bar. Each editor brings its own bar,
 // panels, page and phone body. How another area mounts in the slot: `.agents` handoff, B/work/B/PANEL-SLOT.md.
 
-/** One panel beside the page from 640px; phones show one view at a time. */
+/**
+ * One panel beside the page from 640px; phones show one view at a time. Dorel's panel docks as its own column at the
+ * end side from 1280px (as beside every other page), takes the panel's place from 640, and is the screen on phones.
+ */
 export function useEditorLayout() {
 	const breakpoint = useBreakpoint();
 	const layout = breakpoint === "mobile" ? "mobile" : breakpoint === "tablet" ? "tablet" : "desktop";
@@ -33,7 +37,7 @@ export function useEditorLayout() {
 		layout,
 		pinnable: false,
 		pinned: layout === "tablet",
-		assistantPlace: layout === "mobile" ? "screen" : "replace",
+		assistantPlace: breakpoint === "wide" ? "dock" : layout === "mobile" ? "screen" : "replace",
 	} as const;
 }
 
@@ -55,7 +59,10 @@ type EditorFrameProps = {
 	children: ReactNode;
 };
 
-/** A 56px bar over the one panel slot and the page; the assistant and History take the panel's place. */
+/**
+ * A 56px bar over the one panel slot and the page; History takes the panel's place, and so does Dorel's panel below
+ * 1280px. From 1280 Dorel's panel docks beside the page instead.
+ */
 export function EditorFrame({
 	editorLayout,
 	bar,
@@ -88,6 +95,7 @@ export function EditorFrame({
 					panel={panel}
 					page={page}
 					assistant={assistantPlace === "replace" ? assistant : null}
+					dock={assistantPlace === "dock" ? assistant : null}
 					history={history}
 					narrow={layout === "tablet"}
 				/>
@@ -106,17 +114,23 @@ const DEFAULT_PANEL_WIDTH = 400;
 const MIN_PANEL_WIDTH = 360;
 /** The page keeps at least this much room beside a dragged panel. */
 const MIN_PAGE_WIDTH = 480;
+/** Dorel's panel docked beside the page (from 1280px). */
+const DOCK_WIDTH = 400;
 const PANEL_WIDTH_STEP = 24;
 /** Shift+arrow and the Narrower/Wider menu items move the edge this far. */
 const PANEL_WIDTH_BIG_STEP = PANEL_WIDTH_STEP * 4;
 /** The Design template gallery's width: room for a grid of template previews. */
 const WIDE_PANEL_CSS = "clamp(380px, 65vw, 936px)";
+/** The same beside Dorel's docked panel, which leaves the page its room too. */
+const WIDE_PANEL_DOCKED_CSS = `clamp(380px, min(65vw, calc(100vw - ${MIN_PAGE_WIDTH + DOCK_WIDTH}px)), 936px)`;
 
-const maxPanelWidth = () => Math.max(MIN_PANEL_WIDTH, window.innerWidth - MIN_PAGE_WIDTH);
-const clampPanelWidth = (width: number) => Math.round(Math.min(Math.max(width, MIN_PANEL_WIDTH), maxPanelWidth()));
+/** `reserved`: room taken beside the page by Dorel's docked panel. */
+const maxPanelWidth = (reserved = 0) => Math.max(MIN_PANEL_WIDTH, window.innerWidth - MIN_PAGE_WIDTH - reserved);
+const clampPanelWidth = (width: number, reserved = 0) =>
+	Math.round(Math.min(Math.max(width, MIN_PANEL_WIDTH), maxPanelWidth(reserved)));
 /** The CSS width, clamped again by the window so a width saved on a wider screen still leaves the page its room. */
-const panelWidthCss = (width: number) =>
-	`clamp(${MIN_PANEL_WIDTH}px, ${width}px, max(${MIN_PANEL_WIDTH}px, calc(100vw - ${MIN_PAGE_WIDTH}px)))`;
+const panelWidthCss = (width: number, reserved = 0) =>
+	`clamp(${MIN_PANEL_WIDTH}px, ${width}px, max(${MIN_PANEL_WIDTH}px, calc(100vw - ${MIN_PAGE_WIDTH + reserved}px)))`;
 
 // A per-browser convenience: private windows or blocked storage fall back to the default width.
 function readPanelWidth() {
@@ -141,6 +155,8 @@ type PanelResizerProps = {
 	width: number;
 	onResize: (width: number) => void;
 	onCommit: (width: number) => void;
+	/** Room taken beside the page by Dorel's docked panel, which the page keeps besides its own. */
+	reserved?: number;
 };
 
 /** How long the share-of-screen badge stays up after the last arrow key or menu choice. */
@@ -164,14 +180,14 @@ const useViewportWidth = () =>
  * right-to-left layouts the panel sits on the right, so dragging left widens it. While it is being resized, a badge
  * beside the edge shows the panel's share of the screen.
  */
-export function PanelResizer({ width, onResize, onCommit }: PanelResizerProps) {
+export function PanelResizer({ width, onResize, onCommit, reserved = 0 }: PanelResizerProps) {
 	const { i18n } = useLingui();
 	const drag = useRef<{ x: number; width: number; rtl: boolean; last: number } | null>(null);
 	const badgeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	/** Where the badge shows: at the pointer's height while dragging, centred (null) for the keyboard. */
 	const [badge, setBadge] = useState<{ y: number | null } | null>(null);
 	const viewport = useViewportWidth();
-	const maxWidth = Math.max(MIN_PANEL_WIDTH, viewport - MIN_PAGE_WIDTH);
+	const maxWidth = Math.max(MIN_PANEL_WIDTH, viewport - MIN_PAGE_WIDTH - reserved);
 	// The width the panel actually has: a saved width is clamped again by a narrower window.
 	const shownWidth = Math.min(Math.max(width, MIN_PANEL_WIDTH), maxWidth);
 	const share = viewport ? i18n.number(shownWidth / viewport, { style: "percent", maximumFractionDigits: 0 }) : null;
@@ -182,7 +198,7 @@ export function PanelResizer({ width, onResize, onCommit }: PanelResizerProps) {
 		[],
 	);
 	const set = (next: number) => {
-		const clamped = clampPanelWidth(next);
+		const clamped = clampPanelWidth(next, reserved);
 		onResize(clamped);
 		return clamped;
 	};
@@ -261,7 +277,7 @@ export function PanelResizer({ width, onResize, onCommit }: PanelResizerProps) {
 					let next: number | null = null;
 					if (event.key in keys) next = shownWidth + (keys[event.key] ?? 0);
 					else if (event.key === "Home") next = MIN_PANEL_WIDTH;
-					else if (event.key === "End") next = maxPanelWidth();
+					else if (event.key === "End") next = maxPanelWidth(reserved);
 					if (next === null) return;
 					event.preventDefault();
 					step(next);
@@ -312,8 +328,10 @@ export function PanelResizer({ width, onResize, onCommit }: PanelResizerProps) {
 type BodyProps = { mode: string; panelLabel: string; panel: ReactNode; page: ReactNode };
 
 type DesktopBodyProps = BodyProps & {
-	/** Takes the panel's place while `assistantOpen`. */
+	/** Takes the panel's place while `assistantOpen` (640 to 1279px). */
 	assistant: ReactNode;
+	/** Docks beside the page while `assistantOpen` (from 1280px); the mode's panel stays. */
+	dock: ReactNode;
 	/** Takes the panel's place while `historyOpen`. */
 	history: ReactNode;
 	/** Pinned on a tablet: a 380px panel. */
@@ -323,9 +341,9 @@ type DesktopBodyProps = BodyProps & {
 /**
  * The panel slot beside the page: 400px on desktop by default and resizable from its edge, 380px when pinned on a tablet. It holds one thing at a time: the
  * mode's panel, or the assistant or History in its place, so the page keeps its width. Hidden (`panelHidden`), the
- * page has the whole canvas.
+ * page has the whole canvas. From 1280px Dorel's panel docks as a 400px column at the end side instead, beside the page.
  */
-function DesktopBody({ mode, panelLabel, panel, page, assistant, history, narrow }: DesktopBodyProps) {
+function DesktopBody({ mode, panelLabel, panel, page, assistant, dock, history, narrow }: DesktopBodyProps) {
 	const assistantOpen = useEditorStore((state) => state.assistantOpen);
 	const historyOpen = useEditorStore((state) => state.historyOpen);
 	const instant = useEditorStore((state) => state.assistantInstant);
@@ -334,7 +352,8 @@ function DesktopBody({ mode, panelLabel, panel, page, assistant, history, narrow
 	const [panelWidth, setPanelWidth] = useState(readPanelWidth);
 	// The Design template gallery takes a wide panel while it is open; the chosen width comes back when it closes.
 	const wide = useEditorStore((state) => state.panelWide) && !narrow;
-	const panelCss = wide ? WIDE_PANEL_CSS : panelWidthCss(panelWidth);
+	const docked = assistantOpen && dock ? DOCK_WIDTH : 0;
+	const panelCss = wide ? (docked ? WIDE_PANEL_DOCKED_CSS : WIDE_PANEL_CSS) : panelWidthCss(panelWidth, docked);
 	// Toasts live in a portal; anchor their viewport to the visible panel through the document root.
 	useEffect(() => {
 		if (hidden) return;
@@ -393,6 +412,7 @@ function DesktopBody({ mode, panelLabel, panel, page, assistant, history, narrow
 			{!hidden && !narrow && !wide && (
 				<PanelResizer
 					width={panelWidth}
+					reserved={docked}
 					onResize={setPanelWidth}
 					onCommit={(width) => {
 						setPanelWidth(width);
@@ -403,6 +423,16 @@ function DesktopBody({ mode, panelLabel, panel, page, assistant, history, narrow
 			<main id="main-content" className="min-h-0 min-w-0 flex-1">
 				{page}
 			</main>
+			{assistantOpen && dock && (
+				<aside
+					aria-label={ASSISTANT_NAME}
+					data-design="edock"
+					className={cn("flex min-h-0 shrink-0 flex-col border-s border-line bg-surface", enter)}
+					style={{ width: DOCK_WIDTH }}
+				>
+					{dock}
+				</aside>
+			)}
 		</div>
 	);
 }

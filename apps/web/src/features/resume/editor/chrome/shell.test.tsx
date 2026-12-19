@@ -1,16 +1,24 @@
+import type { ReactNode } from "react";
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { useState } from "react";
 import { Tabs } from "@reactive-resume/ui/components/tabs";
-import { EditorFrame, PanelResizer } from "./shell";
+import { EditorFrame, PanelResizer, useEditorLayout } from "./shell";
 import { useEditorStore } from "@/features/resume/editor/store";
 
-vi.mock("@/features/assistant/dock", () => ({ AssistantOverlay: () => null }));
-vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => "desktop" }));
+const layoutApi = vi.hoisted(() => ({ breakpoint: "desktop" as "mobile" | "tablet" | "desktop" | "wide" }));
+vi.mock("@/features/assistant/dock", async () => {
+	const { useEditorStore: store } = await import("@/features/resume/editor/store");
+	return {
+		AssistantOverlay: ({ children }: { children: ReactNode }) =>
+			store((state) => state.assistantOpen) ? <div data-testid="sheet">{children}</div> : null,
+	};
+});
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => layoutApi.breakpoint }));
 
 function Harness({ initial, onCommit }: { initial: number; onCommit?: ((width: number) => void) | undefined }) {
 	const [width, setWidth] = useState(initial);
@@ -38,6 +46,93 @@ const renderResizer = (initial: number, onCommit?: (width: number) => void) => {
 
 afterEach(() => {
 	vi.useRealTimers();
+	layoutApi.breakpoint = "desktop";
+	useEditorStore.getState().reset();
+});
+
+/** The editor as the resume and letter editors lay it out, with Dorel's panel open. */
+function Editor() {
+	const layout = useEditorLayout();
+	return (
+		<Tabs value="write">
+			<EditorFrame
+				editorLayout={layout}
+				bar={null}
+				mode="write"
+				panelLabel="Content"
+				panel={<p>Sections</p>}
+				page={<p>Page</p>}
+				assistant={<p>Dorel's panel</p>}
+				mobile={<p>Phone views</p>}
+			>
+				{null}
+			</EditorFrame>
+		</Tabs>
+	);
+}
+
+const showEditor = (breakpoint: typeof layoutApi.breakpoint, width: number) => {
+	layoutApi.breakpoint = breakpoint;
+	window.innerWidth = width;
+	i18n.loadAndActivate({ locale: "en", messages: {} });
+	useEditorStore.getState().setAssistantOpen(true);
+	return render(
+		<I18nProvider i18n={i18n}>
+			<Editor />
+		</I18nProvider>,
+	);
+};
+
+describe("Dorel's panel in the editor", () => {
+	it("docks at the end side at 1440px, beside the page, with Sections staying where it is", () => {
+		const { container } = showEditor("wide", 1440);
+		const slot = container.querySelector<HTMLElement>("#editor-panel");
+		expect(slot).toHaveAttribute("data-panel", "write");
+		expect(slot?.textContent).toBe("Sections");
+		const dock = container.querySelector<HTMLElement>('[data-design="edock"]');
+		expect(dock?.textContent).toBe("Dorel's panel");
+		expect(dock?.style.width).toBe("400px");
+		// Sections, the page, then Dorel: the end side.
+		const body = dock?.parentElement;
+		const order = [...(body?.children ?? [])].map(
+			(child) => child.id || child.getAttribute("data-design") || child.getAttribute("role"),
+		);
+		expect(order).toEqual(["editor-panel", "separator", "main-content", "edock"]);
+		expect(screen.queryByTestId("sheet")).toBeNull();
+		// The page keeps its 480px beside both panels: a wide saved Sections width gives way.
+		expect(body?.style.getPropertyValue("--editor-panel")).toContain("calc(100vw - 880px)");
+	});
+
+	it("takes the Sections panel's place at 1100px, as the assistant did", () => {
+		const { container } = showEditor("desktop", 1100);
+		const slot = container.querySelector<HTMLElement>("#editor-panel");
+		expect(slot).toHaveAttribute("data-panel", "assistant");
+		expect(slot?.textContent).toBe("Dorel's panel");
+		expect(screen.queryByText("Sections")).toBeNull();
+		expect(container.querySelector('[data-design="edock"]')).toBeNull();
+		expect(slot?.parentElement?.style.getPropertyValue("--editor-panel")).toContain("calc(100vw - 480px)");
+	});
+
+	it("takes the panel's place on a tablet too", () => {
+		const { container } = showEditor("tablet", 768);
+		expect(container.querySelector("#editor-panel")).toHaveAttribute("data-panel", "assistant");
+		expect(container.querySelector('[data-design="edock"]')).toBeNull();
+	});
+
+	it("fills the screen at 390px, over the phone's views", () => {
+		const { container } = showEditor("mobile", 390);
+		expect(screen.getByTestId("sheet").textContent).toBe("Dorel's panel");
+		expect(container.querySelector("#editor-panel")).toBeNull();
+		expect(container.querySelector('[data-design="edock"]')).toBeNull();
+		expect(screen.getByText("Phone views")).toBeDefined();
+	});
+
+	it("leaves the page the whole width again when closed at 1440px", () => {
+		const { container } = showEditor("wide", 1440);
+		act(() => useEditorStore.getState().setAssistantOpen(false));
+		expect(container.querySelector('[data-design="edock"]')).toBeNull();
+		expect(container.querySelector("#editor-panel")?.textContent).toBe("Sections");
+	});
 });
 
 it("shows the panel's share of the screen while resizing with the keyboard, then hides it", async () => {

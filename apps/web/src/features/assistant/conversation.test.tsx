@@ -115,7 +115,7 @@ it("offers explicit save only beneath a successfully read page", () => {
 	]);
 	expect(screen.getByText("Sources")).toBeDefined();
 	expect(screen.getByRole("button", { name: "Save as a job…" })).toBeDefined();
-	fireEvent.click(screen.getByRole("button", { name: "Don't send Resume" }));
+	fireEvent.click(screen.getByRole("button", { name: "Don't send This resume" }));
 	expect(screen.getByRole("button", { name: "Save as a job…" })).toBeEnabled();
 });
 
