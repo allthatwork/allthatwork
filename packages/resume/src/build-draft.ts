@@ -19,8 +19,8 @@ const skillKey = (name: string) => name.trim().toLowerCase();
 /**
  * The base resume with the draft written in: the headline, the summary, each shown item's and role's bullets, which
  * experience and project items show, the skills, and the new project items. Every other field stays as the base has
- * it: an item's company, position, period, dates, location and link are never read from the draft, and the draft
- * can't add an experience item.
+ * it: an item's or a role's company, position, period, dates, location and link are never read from the draft, and
+ * the draft can't add an experience item or a role. A role the draft leaves out is dropped.
  */
 export function applyDraft(base: ResumeData, draft: Draft): ResumeData {
 	const experience = new Map(draft.experience.map((item) => [item.id, item]));
@@ -43,13 +43,16 @@ export function applyDraft(base: ResumeData, draft: Draft): ResumeData {
 					const shown = experience.get(item.id);
 					if (!shown) return { ...item, hidden: true };
 					const roles = new Map(shown.roles.map((role) => [role.id, role]));
-					// shortcut: a role has no hidden flag, so a role the draft leaves out keeps its title line with no
-					// bullets; give roles a hidden flag if a draft must drop one.
+					// A role has no hidden flag, so one the draft leaves out is dropped from the copy: the claim gate only
+					// lets a draft leave out a role that ended before the earliest role shown.
 					return {
 						...item,
 						hidden: false,
 						description: bulletList(shown.bullets),
-						roles: item.roles.map((role) => ({ ...role, description: bulletList(roles.get(role.id)?.bullets ?? []) })),
+						roles: item.roles.flatMap((role) => {
+							const drafted = roles.get(role.id);
+							return drafted ? [{ ...role, description: bulletList(drafted.bullets) }] : [];
+						}),
 					};
 				}),
 			},

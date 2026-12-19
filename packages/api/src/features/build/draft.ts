@@ -2,7 +2,7 @@ import type { StepContext, StepResult } from "../runs/procedure";
 import type { setup } from "./setup";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
 import type { RunUsage } from "@reactive-resume/schema/runs";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { buildDraftSystemPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
@@ -43,14 +43,19 @@ function withinBudget<T>(items: readonly T[], budget: number, text: (item: T) =>
 
 const bullets = (html: string) => htmlToMarkdown(html);
 
-/** The base resume as the writer reads it: what the draft writes, with the ids and identity fields it keeps. */
-async function readBase(userId: string, copyId: string) {
-	const [copy] = await db
-		.select({ data: tables.resume.data })
+/**
+ * The resume the draft is written on: the base the build's copy was made from, so a rebuild that reuses the last
+ * build's copy still drafts from the base and never from the earlier package; the copy itself once the base is gone.
+ * The copy is made from the base's data as it is, so both carry the same item ids.
+ */
+async function readBase(userId: string, { baseId, copyId }: Pick<SetupOutput, "baseId" | "copyId">) {
+	const rows = await db
+		.select({ id: tables.resume.id, data: tables.resume.data })
 		.from(tables.resume)
-		.where(and(eq(tables.resume.id, copyId), eq(tables.resume.userId, userId)));
+		.where(and(inArray(tables.resume.id, [baseId ?? copyId, copyId]), eq(tables.resume.userId, userId)));
+	const copy = rows.find((row) => row.id === copyId);
 	if (!copy) throw new StepFailed(COPY_GONE);
-	return copy.data;
+	return (rows.find((row) => row.id === baseId) ?? copy).data;
 }
 
 const resumeView = (data: Awaited<ReturnType<typeof readBase>>) => ({
@@ -114,7 +119,7 @@ const unreadable = (error: unknown): Refusal => ({
 
 async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput) {
 	const limits = await careerService.aiLimits(run.userId);
-	const base = await readBase(run.userId, setupOutput.copyId);
+	const base = await readBase(run.userId, setupOutput);
 	const posting = setupOutput.posting.text.slice(0, limits.buildPostingChars);
 	const facts = withinBudget(
 		setupOutput.facts.map(({ id, text, category, group }) => ({ id, text, category, ...(group ? { group } : {}) })),

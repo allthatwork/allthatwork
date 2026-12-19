@@ -344,6 +344,14 @@ describe("claimGate", () => {
 			expect(rulesOf(draft)).toEqual(["No placeholders."]);
 		});
 
+		it.each(["Built a todo app.", "Kept p99 <200 ms and errors >0.1 percent."])(
+			"doesn't take %s for a placeholder",
+			(text) => {
+				const draft = changed((d) => d.skills.push({ name: text, keywords: [] }));
+				expect(rulesOf(draft)).not.toContain("No placeholders.");
+			},
+		);
+
 		it("refuses an empty headline and an empty summary", () => {
 			const draft = changed((d) => {
 				d.headline = "";
@@ -415,6 +423,22 @@ describe("claimGate", () => {
 	});
 
 	describe("new items", () => {
+		it("refuses an item or a role the draft lists twice", () => {
+			const draft = changed((d) => {
+				const [north] = d.experience;
+				const [harbor, tide] = d.projects;
+				if (!north || !harbor || !tide) return;
+				d.experience.push(structuredClone(north));
+				d.projects.push(structuredClone(tide));
+				d.experience[1]?.roles.push(structuredClone(role(d, 0)));
+			});
+			expect(rulesOf(draft)).toEqual([
+				'The draft lists the experience item "e-north" twice.',
+				'The draft lists the project item "new-tide" twice.',
+				'The draft lists the role "r-senior" twice.',
+			]);
+		});
+
 		it("refuses an experience item or a role that isn't in the base", () => {
 			const draft = changed((d) => {
 				d.experience.push({ id: "e-new", name: "Invented Labs", bullets: [], roles: [] });

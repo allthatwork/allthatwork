@@ -188,8 +188,9 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		}
 		throw new Error("The run didn't settle");
 	}
-	const start = (applicationId: string | null = "app") =>
-		runs.startRun({ userId: "alice", procedure: build.RESUME_PACKAGE, applicationId });
+	/** Starts a build with the steps of `registry`: setup alone unless a registry is given. */
+	const start = (applicationId: string | null = "app", registry: ProcedureRegistry = setupOnly()) =>
+		runs.startRun({ userId: "alice", procedure: build.RESUME_PACKAGE, applicationId }, registry);
 	type Setup = {
 		posting: { text: string; source: unknown; savedAt: string | null; readAt: string };
 		baseId: string | null;
@@ -693,8 +694,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 					...encryptCredential("made-up-key"),
 				});
 
-			const { id } = await start();
 			const { procedures } = await import("../runs/procedures");
+			const { id } = await start("app", procedures);
 			expect((await drive(id, procedures)).status).toBe("completed");
 			expect(bodies).toHaveLength(1);
 			expect(bodies[0]).toContain("Fictional Robotics is hiring a platform engineer");

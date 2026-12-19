@@ -11,7 +11,8 @@ import { StepFailed } from "../runs/procedure";
 
 /** What the made-up writer does on each call, in order, and the prompts it was sent. */
 const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as unknown[] }));
-const store = vi.hoisted(() => ({ base: null as unknown, limits: {} as Record<string, number> }));
+/** The resumes the step can read, by id: the base and the build's copy. */
+const store = vi.hoisted(() => ({ rows: [] as { id: string; data: unknown }[], limits: {} as Record<string, number> }));
 
 vi.mock("../ai-providers/service", () => ({
 	aiProvidersService: {
@@ -47,7 +48,7 @@ vi.mock("../ai/service", () => ({
 }));
 vi.mock("@reactive-resume/db/client", () => ({
 	db: {
-		select: () => ({ from: () => ({ where: async () => (store.base ? [{ data: store.base }] : []) }) }),
+		select: () => ({ from: () => ({ where: async () => store.rows }) }),
 	},
 }));
 
@@ -193,7 +194,10 @@ const asked = () =>
 beforeEach(() => {
 	writer.next = [];
 	writer.prompts = [];
-	store.base = structuredClone(sampleResumeData);
+	store.rows = [
+		{ id: "base", data: structuredClone(sampleResumeData) },
+		{ id: "copy", data: structuredClone(sampleResumeData) },
+	];
 	store.limits = {};
 });
 
@@ -355,8 +359,28 @@ describe("the draft step", () => {
 		]);
 	});
 
+	it("drafts from the base resume, not from a copy an earlier build already wrote, and from the copy once the base is gone", async () => {
+		const copy = structuredClone(sampleResumeData);
+		copy.basics.headline = "An earlier package's headline";
+		store.rows = [
+			{
+				id: "base",
+				data: { ...sampleResumeData, basics: { ...sampleResumeData.basics, headline: "The base's headline" } },
+			},
+			{ id: "copy", data: copy },
+		];
+		writer.next = [answer(reply()), answer(reply())];
+		await draft(context());
+		store.rows = [{ id: "copy", data: copy }];
+		await draft(context());
+		expect(asked().map((message) => (message.resume as { headline: string }).headline)).toEqual([
+			"The base's headline",
+			"An earlier package's headline",
+		]);
+	});
+
 	it("stops with the copy's reason when the build's copy is gone", async () => {
-		store.base = null;
+		store.rows = [{ id: "base", data: sampleResumeData }];
 		await expect(draft(context())).rejects.toThrow(COPY_GONE);
 		expect(writer.prompts).toHaveLength(0);
 	});

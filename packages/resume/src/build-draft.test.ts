@@ -102,7 +102,7 @@ describe("applyDraft", () => {
 		expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
 	});
 
-	it("writes a role's bullets into the role, and empties a role the draft leaves out", () => {
+	it("writes a role's bullets into the role, and drops a role the draft leaves out", () => {
 		const withRoles: ResumeData = structuredClone(base);
 		const item = withRoles.sections.experience.items[0];
 		if (!item) throw new Error("No item");
@@ -128,7 +128,6 @@ describe("applyDraft", () => {
 				period: "2024 - Present",
 				description: "<ul><li><p>Led &lt;the&gt; team &amp; more.</p></li></ul>",
 			},
-			{ id: "r2", position: "Developer", period: "2022 - 2024", description: "" },
 		]);
 	});
 

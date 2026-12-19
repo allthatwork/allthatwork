@@ -31,7 +31,8 @@ const numbersIn = (text: string) => text.match(NUMBER) ?? [];
 const digitsOf = (number: string) => number.replace(/[,%+xkKMB]/g, "");
 const numberSet = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn).map(digitsOf));
 
-const PLACEHOLDER = /\[[^\]\n]*\]|<[^<>\n]*>|\b(?:TBD|TODO)\b|lorem ipsum/iu;
+// A tag-like `<company>` starts with a letter, so a range such as "<200 ms" isn't one; TBD and TODO are in capitals.
+const PLACEHOLDERS = [/\[[^\]\n]*\]/u, /<\p{L}[^<>\n]*>/u, /\b(?:TBD|TODO)\b/u, /lorem ipsum/iu];
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -79,6 +80,20 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	const baseExperience = new Map(base.sections.experience.items.map((item) => [item.id, item]));
 	const baseProjects = new Map(base.sections.projects.items.map((item) => [item.id, item]));
 	const newProjects = draft.projects.filter((item) => !baseProjects.has(item.id));
+
+	// Each item and role once: a repeated id would repeat an item's id on the resume.
+	const draftRoles = draft.experience.flatMap((item) => item.roles);
+	for (const [section, entries] of [
+		["experience item", draft.experience],
+		["project item", draft.projects],
+		["role", draftRoles],
+	] as const) {
+		const seen = new Set<string>();
+		for (const entry of entries) {
+			if (seen.has(entry.id)) refuse(`The draft lists the ${section} "${entry.id}" twice.`, entry.id);
+			seen.add(entry.id);
+		}
+	}
 
 	// Every bullet cites a fact the run sent.
 	const cited = (bullet: DraftBullet) => bullet.factIds.filter((id) => factText.has(id));
@@ -150,7 +165,7 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	}
 	for (const text of texts) {
 		if (text.includes("\u2014")) refuse("No em dashes.", text);
-		if (PLACEHOLDER.test(text)) refuse("No placeholders.", text);
+		if (PLACEHOLDERS.some((pattern) => pattern.test(text))) refuse("No placeholders.", text);
 	}
 	if (!draft.headline.trim()) refuse("The headline can't be empty.", "");
 	if (!draft.summary.trim()) refuse("The summary can't be empty.", "");
