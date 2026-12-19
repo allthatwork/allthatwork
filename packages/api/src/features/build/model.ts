@@ -33,7 +33,8 @@ export class CallTimedOut extends Error {
 
 export type ModelCall = {
 	userId: string;
-	system: string;
+	/** The step's instructions, after the safety rules. Left out, the call has no system prompt at all (a reviewer). */
+	system?: string;
 	/** Text, and page images as image files when the step sends them. */
 	content: (TextPart | FilePart)[];
 	signal: AbortSignal;
@@ -88,7 +89,7 @@ export async function callModel(input: ModelCall & { connectionId: string }): Pr
 				maxRetries: 0,
 				maxOutputTokens: limits.buildOutputTokens,
 			}),
-			system: `${safetySystemPrompt}\n\n${input.system}`,
+			...(input.system === undefined ? {} : { system: `${safetySystemPrompt}\n\n${input.system}` }),
 			messages: [{ role: "user", content: input.content }],
 		});
 		const { inputTokens, outputTokens, totalTokens } = result.usage;

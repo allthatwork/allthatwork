@@ -225,6 +225,21 @@ describe("callModel", () => {
 		);
 	});
 
+	it("sends no system prompt at all, not even the safety rules, when the call gives none", async () => {
+		let prompt: unknown;
+		behave.set("w", (options) => {
+			prompt = (options as { prompt: unknown }).prompt;
+			return answer("Seen.")();
+		});
+		await callModel({
+			userId: "user-1",
+			connectionId: "w",
+			content: [{ type: "text", text: "The reviewer prompt." }],
+			signal: new AbortController().signal,
+		});
+		expect(prompt).toEqual([{ role: "user", content: [{ type: "text", text: "The reviewer prompt." }] }]);
+	});
+
 	it("unwraps a retry error to find the limit", async () => {
 		behave.set("w", () => {
 			throw new RetryError({

@@ -29,3 +29,28 @@ export const FIT_MOVES_MAX = 8;
 
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
+
+/** Times a reviewer whose answer lacks the FIT and INTERVIEW lines is asked again, as Dorel's `reviews.py` does. */
+export const REVIEW_FORMAT_RETRIES = 1;
+
+/** Times a short review round asks its missing reviewers once more before the run fails (Dorel's `step_reviews`). */
+export const REVIEW_ROUND_RERUNS = 1;
+
+/** How long a round waits on a reviewer at its provider limit before the run fails: 24 hours (Dorel's rule). */
+export const REVIEW_WAIT_MAX_MS = 24 * 60 * 60_000;
+
+/**
+ * A fit is a percentage, 0 to this, as written: Dorel's `review_scores.py` refuses "100.4%" rather than round it. A fit
+ * written as a fraction (`FIT: 0.72`) is read in hundredths of it.
+ */
+export const PERCENT_MAX = 100;
+
+/** Each script's digits sit in Unicode in runs of ten, 0 to 9, which is how a digit's value is read. */
+export const DIGITS_PER_SCRIPT = 10;
+
+/**
+ * How far the review score reader looks, as Dorel's `review_scores.py` does: softening words dropped before a verdict
+ * ("a cautious yes"), clauses of an answer read for a verdict, words in a fit heading whose number is on the next
+ * lines, and how many lines after a fit heading or an interview question hold their answer.
+ */
+export const REVIEW_SCORE_READING = { softeners: 3, clauses: 4, headingWords: 6, fitLines: 2, answerLines: 3 };

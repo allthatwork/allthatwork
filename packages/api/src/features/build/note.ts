@@ -2,6 +2,7 @@ import type { DraftOutput, SetupOutput } from "./draft";
 import type { EditorOutput } from "./editor";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
+import type { ReviewOutput } from "./reviews";
 import { sameOutput } from "../runs/procedure";
 
 /**
@@ -16,6 +17,7 @@ export type NoteOutputs = {
 	editor?: EditorOutput | null;
 	fit_editor?: FitOutput | null;
 	mechanical_editor?: MechanicalOutput | null;
+	review_1?: ReviewOutput | null;
 };
 
 /** A table cell: one line, with its pipes escaped. */
@@ -118,11 +120,39 @@ function editorSection(editor: EditorOutput, setup: SetupOutput, read: FitOutput
 	];
 }
 
+/** Why a reviewer's review isn't independent. */
+const sameAs = (reviewer: ReviewOutput["reviewers"][number]) =>
+	reviewer.sameModelAs?.role === "writer"
+		? `reviewer ${reviewer.letter} ran the writer's model`
+		: `reviewer ${reviewer.letter} ran the same model as reviewer ${reviewer.sameModelAs?.letter ?? ""}`;
+
+/** The blind review round: one row per reviewer, and why the review wasn't independent when it wasn't. */
+function reviewsSection(review: ReviewOutput) {
+	const ran = review.reviewers.filter((reviewer) => reviewer.status === "ran");
+	return [
+		`## Reviews (round ${review.round})`,
+		table(
+			["Reviewer", "Model", "Fit", "Interview"],
+			review.reviewers.map((reviewer) =>
+				reviewer.status === "ran"
+					? [reviewer.letter, reviewer.answeredModel ?? reviewer.model, `${reviewer.fit}%`, reviewer.verdict ?? ""]
+					: [reviewer.letter, reviewer.model, "", `No review (${reviewer.status}): ${reviewer.reason ?? ""}`],
+			),
+		),
+		review.independent
+			? ""
+			: `The review was not independent: ${ran
+					.filter((reviewer) => !reviewer.independent)
+					.map(sameAs)
+					.join("; ")}.`,
+	];
+}
+
 /**
  * The targeting note as Markdown, from the saved step outputs, with its sections in a fixed order: the header (with a
  * "Hey, note this:" line per posting concern and per preference check not met or unknown), the role, the three central
  * requirements, the requirement table (its "on the page" column as the editor left it), the keyword map, selection and
- * fit, gaps, then the mechanical checks, the page check and the editor pass once those steps ran. Pure, so a rebuild of the note
+ * fit, gaps, then the mechanical checks, the page check, the editor pass and the reviews once those steps ran. Pure, so a rebuild of the note
  * from the same outputs is the same note.
  */
 export function composeTargetingNote(outputs: NoteOutputs) {
@@ -213,6 +243,7 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		sections.push(pageCheckSection(editor, { draft: outputs.fit_draft, editor: outputs.fit_editor }));
 		sections.push(editorSection(editor, setup, outputs.fit_draft));
 	}
+	if (outputs.review_1) sections.push(reviewsSection(outputs.review_1));
 
 	return `${[header.join("\n"), ...sections.map((blocks) => blocks.filter(Boolean).join("\n\n"))].join("\n\n")}\n`;
 }

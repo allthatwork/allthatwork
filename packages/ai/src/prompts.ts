@@ -58,6 +58,28 @@ const buildDraftSystemPrompt = readPrompt("build-draft.md");
 // The fit steps' whole-bullet moves, and the editor pass over the rendered pages.
 const buildFitSystemPrompt = readPrompt("build-fit.md");
 const buildEditorSystemPrompt = readPrompt("build-editor.md");
+const buildReviewerTemplate = readPrompt("build-reviewer.md");
+
+/** How the reviewer reads the resume: its extracted text alone, or the page images with the text for reference. */
+const REVIEWER_READS_TEXT =
+	"The resume's text was extracted from its PDF: treat its layout and any garbled text fragments as extraction artifacts, not findings.";
+const REVIEWER_READS_IMAGES =
+	"The resume's pages are attached as images, exactly as the employer sees them: look at every page image. The extracted text follows for reference: judge layout from the images, and treat garbled text fragments as extraction artifacts, not findings.";
+
+/**
+ * A blind reviewer's whole request, sent as the only message with no system prompt: the fixed recruiter prompt, then
+ * the date, the two format lines, the data markers line, how to read the resume, the posting and the resume's text.
+ */
+export function buildReviewerPrompt(input: { date: string; posting: string; resume: string; images: boolean }) {
+	const values: Record<string, string> = {
+		DATE: input.date,
+		READING: input.images ? REVIEWER_READS_IMAGES : REVIEWER_READS_TEXT,
+		POSTING: input.posting.trim(),
+		RESUME: input.resume.trim(),
+	};
+	// One pass, so a posting or a resume that holds "{{RESUME}}" stays as it is.
+	return buildReviewerTemplate.trim().replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
+}
 const atsReviewUserPromptTemplate = readPrompt("ats-review-user.md");
 const docxParserUserPrompt = readPrompt("docx-parser-user.md");
 const improveSystemPrompt = readPrompt("improve-system.md");

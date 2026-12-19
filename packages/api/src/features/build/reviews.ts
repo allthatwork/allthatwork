@@ -1,0 +1,421 @@
+import type { StepContext, StepResult } from "../runs/procedure";
+import type { DraftOutput, SetupOutput } from "./draft";
+import type { FitOutput } from "./fit";
+import type { WrittenBy } from "./model";
+import type { ReviewVerdict } from "./scores";
+import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
+import type { RunUsage } from "@reactive-resume/schema/runs";
+import type { PgInsertValue } from "drizzle-orm/pg-core";
+import { ORPCError } from "@orpc/client";
+import { and, eq, sql } from "drizzle-orm";
+import { modelKey, runReviewers } from "@reactive-resume/ai/build-models";
+import { buildReviewerPrompt } from "@reactive-resume/ai/prompts";
+import { db } from "@reactive-resume/db/client";
+import * as tables from "@reactive-resume/db/schema";
+import { env } from "@reactive-resume/env/server";
+import { buildExtractedDocument } from "@reactive-resume/resume/ats-pdf";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
+import { careerService } from "../career/service";
+import { measureRenderedResume } from "../resume/measure";
+import { extractPdf } from "../resume/pdf-analysis";
+import { resumeService } from "../resume/service";
+import { StepFailed } from "../runs/procedure";
+import { addUsage, listFailure } from "./draft";
+import {
+	PROVIDER_LIMIT_WAIT_MS,
+	REVIEW_FORMAT_RETRIES,
+	REVIEW_ROUND_RERUNS,
+	REVIEW_WAIT_MAX_MS,
+	UNREADABLE_REPLY_ERROR_CHARS,
+} from "./limits";
+import { callModel, ProviderLimited } from "./model";
+import { COPY_GONE } from "./procedure";
+import { readReviewScore } from "./scores";
+
+type ReviewRow = typeof tables.careerBuildReview.$inferSelect;
+
+/** One reviewer of a round as the round step's output reports it. */
+export type ReviewerResult = {
+	letter: string;
+	connection: BuildConnection;
+	/** The model the connection was set to. */
+	model: string;
+	/** The model the response named; null when no answer came. */
+	answeredModel: string | null;
+	independent: boolean;
+	/** What the reviewer shares a model with; null when its review is independent. */
+	sameModelAs: SameModelAs | null;
+	status: ReviewRow["status"];
+	fit: number | null;
+	verdict: ReviewVerdict | null;
+	reason: string | null;
+};
+
+export type ReviewOutput = {
+	round: number;
+	reviewOnly: boolean;
+	/** The sha256 of the PDF every reviewer read. */
+	sha256: string;
+	/** How many reviewers had to answer. */
+	quorum: number;
+	/** Every reviewer that answered was independent. */
+	independent: boolean;
+	reviewers: ReviewerResult[];
+};
+
+export const PDF_CHANGED =
+	"The resume copy is no longer the one the build fitted: it was changed after the fit step, so the reviewers would read another PDF. Start a new build to review the copy as it is now.";
+export const SHORT_ROUND = "Fewer reviewers answered than the round needs:";
+export const NO_SCORE = "no fit or verdict";
+export const CONNECTION_GONE = "Its connection was removed.";
+
+const name = (reviewer: BuildReviewer) => `reviewer ${reviewer.letter} (${reviewer.connection.label})`;
+const errorText = (error: unknown) =>
+	(error instanceof Error && error.message ? error.message : "The call failed.").slice(0, UNREADABLE_REPLY_ERROR_CHARS);
+/** A model name compared as #187 compares them: vendor prefix and case don't count. */
+const keyOf = (model: string) => modelKey({ id: "", label: "", model });
+
+/**
+ * What each reviewer shares a model with, in letter order: #187's judgment on the connections, else the model it
+ * answered as, compared with the writer's (the connection and the model it answered as) and each earlier reviewer's.
+ */
+function sameModels(
+	reviewers: readonly BuildReviewer[],
+	answeredModel: (letter: string) => string | null | undefined,
+	writtenBy: WrittenBy,
+) {
+	const writer = new Set([modelKey(writtenBy.connection), keyOf(writtenBy.model)]);
+	const earlier: { letter: string; keys: string[] }[] = [];
+	const result = new Map<string, SameModelAs | null>();
+	for (const reviewer of reviewers) {
+		const answered = answeredModel(reviewer.letter);
+		const keys = [modelKey(reviewer.connection), ...(answered ? [keyOf(answered)] : [])];
+		const twin = earlier.find((entry) => keys.some((key) => entry.keys.includes(key)));
+		result.set(
+			reviewer.letter,
+			reviewer.sameModelAs ??
+				(keys.some((key) => writer.has(key))
+					? { role: "writer" }
+					: twin
+						? { role: "reviewer", letter: twin.letter }
+						: null),
+		);
+		earlier.push({ letter: reviewer.letter, keys });
+	}
+	return result;
+}
+
+/** The copy rendered again as the export renders it, and the text an ATS reads from that PDF, page by page. */
+async function readCopy(context: Pick<StepContext, "run" | "signal">, setup: SetupOutput) {
+	const copy = await resumeService.getById({ id: setup.copyId, userId: context.run.userId }).catch((error) => {
+		if (error instanceof ORPCError && error.code === "NOT_FOUND") throw new StepFailed(COPY_GONE);
+		throw error;
+	});
+	const rendered = await measureRenderedResume({
+		data: copy.data,
+		targetPages: setup.pageTarget,
+		minLastPageFill: setup.resumeRules.lastPageFill,
+		uploadOrigin: env.APP_URL,
+		signal: context.signal,
+	});
+	const file = new File([rendered.pdf as Uint8Array<ArrayBuffer>], "resume.pdf", { type: "application/pdf" });
+	// No operator pass: the reviewers read the text, not the drawing.
+	const document = buildExtractedDocument(await extractPdf(file, context.signal, 0));
+	const text = document.pages
+		.map((page) => `--- PAGE ${page.pageNumber} ---\n${page.lines.map((line) => line.text).join("\n")}`)
+		.join("\n\n");
+	return { sha256: rendered.sha256, text };
+}
+
+export type ReviewRoundInput = {
+	run: StepContext["run"];
+	signal: AbortSignal;
+	round: number;
+	/** A round with no triage after it. */
+	reviewOnly: boolean;
+	setup: SetupOutput;
+	/** Who wrote the draft: the reviewers follow from it (#187's run reviewers). */
+	writtenBy: WrittenBy;
+	/** The last fit step's output: the PDF every reviewer must read is the one it measured. */
+	fit: FitOutput;
+};
+
+/**
+ * One blind review round. Each reviewer gets only the reviewer prompt (the posting and the rendered resume's text),
+ * with no system prompt, side by side, and its row is saved as it lands; a reviewer with a `ran` row for this round
+ * and this PDF is never asked again. The round counts once #187's quorum ran. A limited reviewer is asked again only
+ * once its own limit has passed. A short round that its limited reviewers can fill pauses until enough of them may be
+ * asked; any other short round asks its failed reviewers once more (`REVIEW_ROUND_RERUNS`) and then fails.
+ *
+ * One life of a round runs from its start, or from a retry of the failed run, across every pause, resume and dead
+ * worker: its counts are saved with the rows. In it a failed reviewer is asked at most twice, and a reviewer's first
+ * limit stays through a failure in between. The waiting stops 24 hours after the life's first limit: the step never
+ * pauses past it, and woken then it asks a reviewer whose own limit has ended once more and fails while one is still
+ * limited. When the step fails the run the counts start again, so a retry asks each reviewer without an answer at once.
+ */
+export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
+	const { run, signal, round, setup, writtenBy } = input;
+	const review = runReviewers(setup.lineup, writtenBy.connection);
+	if (review.waitsForWriter) {
+		// No one else can review: the run waits until the first writer's limit has passed.
+		const limit = writtenBy.fellBackFrom.find((entry) => entry.connection.id === setup.lineup.writer.id);
+		const until = new Date(limit?.until ?? 0);
+		if (until.getTime() > Date.now())
+			return { pause: { kind: "provider-limit", until, detail: { limited: limit ? [limit] : [] } } };
+	}
+
+	const [{ sha256, text }, limits, [owner]] = await Promise.all([
+		readCopy({ run, signal }, setup),
+		careerService.aiLimits(run.userId),
+		db.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, run.userId)),
+	]);
+	if (sha256 !== input.fit.sha256) throw new StepFailed(PDF_CHANGED);
+	const prompt = buildReviewerPrompt({
+		date: dayKey(new Date(), owner?.timezone ?? "UTC"),
+		posting: setup.posting.text.slice(0, limits.buildPostingChars),
+		resume: text,
+		images: false,
+	});
+
+	const table = tables.careerBuildReview;
+	const saved = await db
+		.select()
+		.from(table)
+		.where(and(eq(table.runId, run.id), eq(table.round, round)));
+	// Only a row for this PDF counts: one for an earlier render is asked again and replaced.
+	const rows = new Map(saved.filter((row) => row.pdfSha256 === sha256).map((row) => [row.letter, row]));
+	let usage: RunUsage = {};
+
+	const upsert = async (values: PgInsertValue<typeof table>) => {
+		const [row] = await db
+			.insert(table)
+			.values(values)
+			.onConflictDoUpdate({ target: [table.runId, table.round, table.letter], set: values })
+			.returning();
+		if (row) rows.set(row.letter, row);
+	};
+
+	type Landed = Pick<ReviewRow, "status"> &
+		Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict" | "limitedUntil">>;
+	const save = async (reviewer: BuildReviewer, landed: Landed & Pick<ReviewRow, "answeredModel" | "usage">) => {
+		const before = rows.get(reviewer.letter);
+		await upsert({
+			userId: run.userId,
+			runId: run.id,
+			round,
+			letter: reviewer.letter,
+			// Null when the connection was deleted since setup: the row keeps its letter and model.
+			connectionId: sql<
+				string | null
+			>`(select ${tables.aiProvider.id} from ${tables.aiProvider} where ${tables.aiProvider.id} = ${reviewer.connection.id})`,
+			model: reviewer.connection.model,
+			pdfSha256: sha256,
+			reason: null,
+			answer: null,
+			fit: null,
+			verdict: null,
+			limitedUntil: null,
+			...landed,
+			// Marked against what is known as it lands; the finished round marks every row again.
+			independent: !sameModels(
+				review.reviewers,
+				(letter) => (letter === reviewer.letter ? landed.answeredModel : rows.get(letter)?.answeredModel),
+				writtenBy,
+			).get(reviewer.letter),
+			// This life's counts: the first limit stays through a failure in between, and only an answer clears it.
+			limitedSince:
+				landed.status === "ran" ? null : (before?.limitedSince ?? (landed.status === "limited" ? new Date() : null)),
+			failures: landed.status === "ran" ? 0 : (before?.failures ?? 0) + (landed.status === "failed" ? 1 : 0),
+		});
+	};
+
+	/**
+	 * Ends this life of the round as the step fails the run: a retry starts both counts again and asks every reviewer
+	 * without an answer once more at once. The rows keep what happened (status, reason, answer).
+	 */
+	const fail = async (message: string): Promise<never> => {
+		for (const row of rows.values())
+			if (row.status !== "ran") {
+				const { connectionId: _kept, id: _id, createdAt: _created, updatedAt: _updated, ...rest } = row;
+				await upsert({ ...rest, failures: 0, limitedSince: null, limitedUntil: null });
+			}
+		throw new StepFailed(message);
+	};
+
+	/** Asks one reviewer, once more when its answer lacks the format lines, and saves its row. */
+	const ask = async (reviewer: BuildReviewer) => {
+		let own: RunUsage = {};
+		let kept: { text: string; model: string; score: ReturnType<typeof readReviewScore> } | null = null;
+		let last: { text: string; model: string } | null = null;
+		let failure: unknown = null;
+		for (let retry = 0; retry <= REVIEW_FORMAT_RETRIES; retry++) {
+			try {
+				const reply = await callModel({
+					userId: run.userId,
+					content: [{ type: "text", text: prompt }],
+					signal,
+					connectionId: reviewer.connection.id,
+				});
+				own = addUsage(own, reply.usage);
+				usage = addUsage(usage, reply.usage);
+				last = { text: reply.text, model: reply.answeredModel };
+				const score = readReviewScore(reply.text);
+				// The latest answer with a fit and a verdict counts; the format lines end the asking.
+				if (score.fit !== null && score.verdict) kept = { ...last, score };
+				if (score.from === "format-lines") break;
+			} catch (error) {
+				if (signal.aborted) throw error;
+				failure = error;
+				break;
+			}
+		}
+		if (kept)
+			return save(reviewer, {
+				status: "ran",
+				answer: kept.text,
+				answeredModel: kept.model,
+				fit: kept.score.fit,
+				verdict: kept.score.verdict,
+				usage: own,
+			});
+		if (failure instanceof ProviderLimited)
+			return save(reviewer, {
+				status: "limited",
+				reason: `At its provider limit until ${failure.until.toISOString()}.`,
+				limitedUntil: failure.until,
+				answeredModel: last?.model ?? null,
+				usage: own,
+			});
+		const gone = failure instanceof ORPCError && failure.code === "NOT_FOUND";
+		return save(reviewer, {
+			status: "failed",
+			reason: gone ? CONNECTION_GONE : failure ? errorText(failure) : NO_SCORE,
+			answer: last?.text ?? null,
+			answeredModel: last?.model ?? null,
+			usage: own,
+		});
+	};
+
+	const rowOf = (reviewer: BuildReviewer) => rows.get(reviewer.letter);
+	const ran = () => review.reviewers.filter((reviewer) => rowOf(reviewer)?.status === "ran");
+	const limited = () => review.reviewers.filter((reviewer) => rowOf(reviewer)?.status === "limited");
+	const since = (reviewer: BuildReviewer) => rowOf(reviewer)?.limitedSince ?? new Date();
+	// The 24 hours count the waiting of this life: from the first limit of a reviewer that hasn't answered.
+	const deadline = () => {
+		const starts = [...rows.values()].flatMap((row) =>
+			row.status !== "ran" && row.limitedSince ? [row.limitedSince.getTime()] : [],
+		);
+		return starts.length ? Math.min(...starts) + REVIEW_WAIT_MAX_MS : Number.POSITIVE_INFINITY;
+	};
+	// When the provider said the reviewer may be asked again.
+	const ends = (reviewer: BuildReviewer) =>
+		rowOf(reviewer)?.limitedUntil?.getTime() ?? since(reviewer).getTime() + PROVIDER_LIMIT_WAIT_MS;
+	// Not asked yet in this life: no row for this PDF, or one a failed run's retry started again.
+	const fresh = (reviewer: BuildReviewer) => {
+		const row = rowOf(reviewer);
+		return !row || (row.status !== "ran" && row.failures === 0 && !row.limitedSince);
+	};
+	for (;;) {
+		// A round that counts returns without asking anyone, whatever the clocks say.
+		if (ran().length >= review.quorum) break;
+		const now = Date.now();
+		// First asks, and a limited reviewer whose own limit has ended (once more, even past the 24 hours).
+		const due = review.reviewers.filter(
+			(reviewer) => fresh(reviewer) || (rowOf(reviewer)?.status === "limited" && ends(reviewer) <= now),
+		);
+		if (due.length) {
+			await Promise.all(due.map(ask));
+			continue;
+		}
+		// 24 hours of waiting in this life: a reviewer still limited, or whose limit hasn't ended, stops the round.
+		if (limited().length && now >= deadline())
+			return fail(
+				`${limited().map(name).join(", ")} still at the provider limit after 24 hours of waiting, since ${new Date(deadline() - REVIEW_WAIT_MAX_MS).toISOString()}, and the round can't count without ${limited().length === 1 ? "it" : "them"}.`,
+			);
+		// Wait while the limited reviewers can fill the round: until enough of them may be asked again, and never past
+		// the 24 hours.
+		const waiting = limited();
+		const needed = review.quorum - ran().length;
+		const times = waiting.map((reviewer) => Math.min(ends(reviewer), deadline())).sort((a, b) => a - b);
+		const enough = times[needed - 1];
+		if (enough !== undefined) {
+			const detail = {
+				limited: waiting.map((reviewer) => ({
+					letter: reviewer.letter,
+					connection: reviewer.connection,
+					reason: "provider-limit",
+					until: new Date(Math.min(ends(reviewer), deadline())).toISOString(),
+					since: since(reviewer).toISOString(),
+				})),
+			};
+			return { pause: { kind: "provider-limit", until: new Date(enough), detail } };
+		}
+		// The round's one re-run: a failed reviewer is asked at most twice in a life, and one that was limited not again
+		// once the 24 hours have passed (its one more ask was then).
+		const rerun = review.reviewers.filter((reviewer) => {
+			const row = rowOf(reviewer);
+			return (
+				row?.status === "failed" && row.failures <= REVIEW_ROUND_RERUNS && !(row.limitedSince && now >= deadline())
+			);
+		});
+		if (rerun.length) {
+			await Promise.all(rerun.map(ask));
+			continue;
+		}
+		return fail(
+			listFailure(SHORT_ROUND, [
+				`${ran().length} answered and ${review.quorum} must`,
+				...review.reviewers
+					.filter((reviewer) => !ran().includes(reviewer))
+					.map((reviewer) => `${name(reviewer)}: ${rowOf(reviewer)?.reason ?? NO_SCORE}`),
+			]),
+		);
+	}
+
+	// Every row marked again, now that each reviewer's answered model is known.
+	const same = sameModels(review.reviewers, (letter) => rows.get(letter)?.answeredModel, writtenBy);
+	const reviewers = await Promise.all(
+		review.reviewers.map(async (reviewer): Promise<ReviewerResult> => {
+			const row = rows.get(reviewer.letter);
+			if (!row) throw new Error(`Reviewer ${reviewer.letter} has no row.`);
+			const sameModelAs = same.get(reviewer.letter) ?? null;
+			if (row.independent !== !sameModelAs)
+				await db.update(table).set({ independent: !sameModelAs }).where(eq(table.id, row.id));
+			return {
+				letter: reviewer.letter,
+				connection: reviewer.connection,
+				model: reviewer.connection.model,
+				answeredModel: row.answeredModel,
+				independent: !sameModelAs,
+				sameModelAs,
+				status: row.status,
+				fit: row.fit,
+				verdict: row.verdict,
+				reason: row.reason,
+			};
+		}),
+	);
+	const output: ReviewOutput = {
+		round,
+		reviewOnly: input.reviewOnly,
+		sha256,
+		quorum: review.quorum,
+		independent: reviewers.every((reviewer) => reviewer.status !== "ran" || reviewer.independent),
+		reviewers,
+	};
+	return { output, usage };
+}
+
+/** The first review round, after the last fit step: setup's round, on the PDF `fit_editor` measured. */
+export const reviewFirst = (context: StepContext): Promise<StepResult> => {
+	const setup = context.inputs.setup as SetupOutput;
+	return runReviewRound({
+		run: context.run,
+		signal: context.signal,
+		round: setup.firstReviewRound,
+		reviewOnly: false,
+		setup,
+		writtenBy: (context.inputs.draft as DraftOutput).writtenBy,
+		fit: context.inputs.fit_editor as FitOutput,
+	});
+};
