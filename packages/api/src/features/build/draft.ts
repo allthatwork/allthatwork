@@ -108,6 +108,27 @@ const resumeView = (data: ResumeData) => ({
 		.filter((section) => section.text),
 });
 
+/**
+ * The first id two entries of the base share, with both entries' names, or null. The draft names experience items,
+ * their roles and project items by id, so an id that names two of them would let one lend the other its dates.
+ */
+export function sharedId(base: ResumeData) {
+	const entries = [
+		...base.sections.experience.items.flatMap((item) => [
+			{ id: item.id, name: item.company },
+			...item.roles.map((role) => ({ id: role.id, name: `${role.position} at ${item.company}` })),
+		]),
+		...base.sections.projects.items.map((item) => ({ id: item.id, name: item.name })),
+	];
+	const seen = new Map<string, string>();
+	for (const { id, name } of entries) {
+		const first = seen.get(id);
+		if (first !== undefined) return { id, names: [first, name] };
+		seen.set(id, name);
+	}
+	return null;
+}
+
 const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
 	Object.fromEntries(
 		(["inputTokens", "outputTokens", "totalTokens"] as const)
@@ -143,6 +164,11 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 	const limits = await careerService.aiLimits(run.userId);
 	// The base as setup read it: never read again, so an edit to it during the build can't split the draft and the copy.
 	const { base } = setupOutput;
+	const shared = sharedId(base);
+	if (shared)
+		throw new StepFailed(
+			`Two entries of the base resume share the id "${shared.id}": ${shared.names.map((name) => `"${name}"`).join(" and ")}, so the build can't tell them apart. Re-create one of them in the resume, or choose another base resume, then retry the build.`,
+		);
 	const posting = setupOutput.posting.text.slice(0, limits.buildPostingChars);
 	const facts = withinBudget(
 		setupOutput.facts.map(({ id, text, category, group }) => ({ id, text, category, ...(group ? { group } : {}) })),

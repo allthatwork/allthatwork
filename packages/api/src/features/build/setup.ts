@@ -7,6 +7,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { postingSourceSchema } from "@reactive-resume/schema/applications/data";
 import { preferencesForAi } from "@reactive-resume/schema/career";
+import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { stableId } from "@reactive-resume/utils/string";
 import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
@@ -209,10 +210,16 @@ export async function setup({ run, signal }: StepContext) {
 			.where(and(eq(tables.resume.userId, run.userId), inArray(tables.resume.id, [baseId ?? copyId, copyId]))),
 	]);
 	if (!pages) throw new Error("The resume copy is gone.");
-	// The base as it is now, which the draft and every later step read instead of reading it again; the copy's data once
-	// the base is gone. The copy is made from the base's data as it is, so both carry the same item ids.
-	const base = (resumes.find((resume) => resume.id === baseId) ?? resumes.find((resume) => resume.id === copyId))?.data;
-	if (!base) throw new Error("The resume copy is gone.");
+	// The base the draft and every later step read instead of reading it again. On a first build it is the copy setup
+	// just made, so nothing can change between the copy and this snapshot; on a rebuild that reuses the last build's copy
+	// it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
+	// Read through the resume data schema, so an entry saved in an older shape comes out in today's.
+	const reused = copyId !== copyIdOf(run.id);
+	const source =
+		(reused ? resumes.find((resume) => resume.id === baseId) : undefined) ??
+		resumes.find((resume) => resume.id === copyId);
+	if (!source) throw new Error("The resume copy is gone.");
+	const base = parseResumeData(source.data);
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 
 	return {

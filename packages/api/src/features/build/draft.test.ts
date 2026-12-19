@@ -390,6 +390,42 @@ describe("the draft step", () => {
 		expect(others.otherSections.map((section) => section.id)).not.toContain("experience");
 	});
 
+	it.each([
+		[
+			"two experience items",
+			(base: typeof sampleResumeData) => {
+				const [first] = base.sections.experience.items;
+				if (first) base.sections.experience.items.push({ ...structuredClone(first), company: "Made-up Tin Studio" });
+			},
+			"Cascade Studios",
+			"Made-up Tin Studio",
+		],
+		[
+			"two roles",
+			(base: typeof sampleResumeData) => {
+				const [first] = base.sections.experience.items;
+				if (first)
+					first.roles = [
+						{ id: "same", position: "Workshop Lead", period: "2021 - 2024", description: "" },
+						{ id: "same", position: "Associate", period: "2018 - 2020", description: "" },
+					];
+			},
+			"Workshop Lead at Cascade Studios",
+			"Associate at Cascade Studios",
+		],
+	])(
+		"stops before the first ask when %s of the base share an id, naming both",
+		async (_name, change, first, second) => {
+			const base = structuredClone(sampleResumeData);
+			change(base);
+			writer.next = [answer(reply())];
+			const failure = (await draft(context(setupOutput({ base }))).catch((error: unknown) => error)) as Error;
+			expect(failure).toBeInstanceOf(StepFailed);
+			expect(failure.message).toContain(`"${first}" and "${second}"`);
+			expect(writer.prompts).toHaveLength(0);
+		},
+	);
+
 	it("counts a reply that gives a project roles as unreadable, so no bullet sits where the gate doesn't read", async () => {
 		const [project] = sampleResumeData.sections.projects.items;
 		const roles = [{ id: "r", bullets: [{ id: "b", text: "An unchecked claim.", factIds: [] }] }];

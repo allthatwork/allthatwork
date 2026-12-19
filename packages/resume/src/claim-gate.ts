@@ -22,22 +22,77 @@ export type ClaimGateInput = {
 
 /**
  * A number as the gate reads one: a word that starts with digits, with thousands separators, a decimal part and an
- * attached `%`, `+` or unit (`40%`, `1,200`, `3.5x`, `200ms`, `5TB`); its leading digits are what's checked. A word
- * that starts with a letter (`S3`, `EC2`, `K8s`, `OAuth2`) is a name and isn't one. A number is found wherever it
- * stands, right after punctuation too (`,19`); only digits that go on from a letter or a digit and a dot aren't.
+ * attached `%`, `+` or unit (`40%`, `1,200`, `3.5x`, `200ms`, `5TB`). A word that starts with a letter (`S3`, `EC2`,
+ * `K8s`, `OAuth2`) is a name and isn't one. A number is found wherever it stands, right after punctuation too (`,19`);
+ * only digits that go on from a letter, or from a digit and a dot or comma, aren't.
  */
-const NUMBER = /(?<![\p{L}\p{N}_]|\p{N}\.)(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?[%+]?\p{L}*/gu;
+const NUMBER = /(?<![\p{L}\p{N}_]|\p{N}[.,])\d+(?:[.,]\d+)*[%+]?[\p{L}\p{N}]*/gu;
 
-/** The numbers in a text, compared by their digits once thousands separators and the suffix or unit are dropped. */
-const numbersIn = (text: string) => text.match(NUMBER) ?? [];
-const digitsOf = (number: string) => number.replace(/[^\d.]/g, "");
-const numberSet = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn).map(digitsOf));
+/** A decimal digit of any script as its ASCII digit: its place in its run of ten (Unicode keeps each run in order). */
+function asciiDigit(digit: string) {
+	if (digit >= "0" && digit <= "9") return digit;
+	const at = digit.codePointAt(0) ?? 0;
+	let place = 0;
+	while (/\p{Nd}/u.test(String.fromCodePoint(at - place - 1))) place++;
+	return String(place % 10);
+}
+
+/** Text as the gate reads it for numbers: NFKC (fullwidth digits become ASCII), then every decimal digit as ASCII. */
+const plainDigits = (text: string) => text.normalize("NFKC").replace(/\p{Nd}/gu, asciiDigit);
+
+/** The numbers in a text, in any script. */
+const numbersIn = (text: string) => plainDigits(text).match(NUMBER) ?? [];
+/**
+ * How two numbers are compared: their leading digits once thousands separators are dropped, the suffix or unit set
+ * aside; a word that goes on in more digits (`2e9`, `5x5`) is compared whole, so `2e9` isn't the fact's `2`.
+ */
+function numberKey(number: string) {
+	const lead = /^\d+(?:[.,]\d+)*/.exec(number)?.[0] ?? "";
+	const rest = number.slice(lead.length).replace(/^[%+]/, "");
+	const digits = lead.replaceAll(",", "");
+	return /\d/.test(rest) ? `${digits}${rest}`.toLowerCase() : digits;
+}
+const numberSet = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn).map(numberKey));
+
+/** A link as the gate reads one, and how two are compared: lower case, without trailing punctuation or slash. */
+const LINK = /(?:https?:\/\/|www\.)[^\s<>()"']+/giu;
+const linksIn = (text: string) =>
+	(text.match(LINK) ?? []).map((link) =>
+		link
+			.replace(/[.,;:!?]+$/, "")
+			.replace(/\/$/, "")
+			.toLowerCase(),
+	);
+
+/**
+ * Everything on the page is plain text: an export would print markup or a hidden character differently than the gate
+ * reads it (`2**0**` prints as 20). Control and format characters (zero-width ones among them) and line breaks; an
+ * HTML tag or entity; Markdown strong, emphasis, code or strikethrough marks, a heading, a link's target. `C#`, `C++`,
+ * `snake_case` and `<200 ms` are text.
+ */
+const HIDDEN = /[\p{Cc}\p{Cf}\u2028\u2029]/gu;
+const MARKUP = [
+	/<\/?[A-Za-z!][^<>]*>/u,
+	/&(?:[A-Za-z][A-Za-z0-9]*|#\d+|#x[0-9A-Fa-f]+);/u,
+	/\*\*|__|~~|`/u,
+	/(?<![\p{L}\p{N}*])\*(?![\s*])[^*\n]*?(?<![\s*])\*(?![\p{L}\p{N}*])/u,
+	/(?<![\p{L}\p{N}_])_(?![\s_])[^_\n]*?(?<![\s_])_(?![\p{L}\p{N}_])/u,
+	/^\s{0,3}#{1,6}(?:\s|$)/u,
+	/\]\(/u,
+];
+/** The text without hidden characters: what's left when a string is judged empty. */
+const visible = (text: string) => text.replace(HIDDEN, "").trim();
+/** Whole words, any case: how a skill is found in a fact. */
+const wholeWords = (term: string) =>
+	new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(term.normalize("NFKC"))}(?![\\p{L}\\p{N}_])`, "iu");
 
 // A tag-like `<company>` or `<...>` starts with a letter, a dot or an underscore, so a range such as "<200 ms" isn't
 // one; TBD and TODO are in capitals.
 const PLACEHOLDERS = [/\[[^\]\n]*\]/u, /<[\p{L}._\u2026][^<>\n]*>/u, /\b(?:TBD|TODO)\b/u, /lorem ipsum/iu];
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
-const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function escapeRegex(text: string) {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 /** A phrase case-insensitively on word boundaries, or the pattern itself with the `iu` flags. */
 const claimPattern = (claim: ResumeRules["rejectedClaims"][number]) =>
@@ -82,7 +137,9 @@ function writtenTexts(draft: Draft, newProjects: readonly DraftProject[]) {
 
 /**
  * Every rule the draft breaks: uncited or unknown facts, rejected claims, the fixed headline, word caps, the earliest
- * role, identity fields, em dashes and placeholders, numbers the facts don't state, and items the draft may not add.
+ * role, identity fields, em dashes, placeholders and anything but plain text, numbers (in any script) and links the
+ * facts don't state, skills no fact or base skill names, and items the draft may not add. It checks what code can
+ * check; whether a cited fact supports its sentence is a reading for a model.
  * An empty list passes. Pure: the build runs it on the writer's reply before anything is saved.
  */
 export function claimGate(draft: Draft, { base, facts, rules, title, lane }: ClaimGateInput): Refusal[] {
@@ -115,13 +172,18 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 		for (const id of bullet.factIds)
 			if (!factText.has(id))
 				refuse(`A bullet cites the fact "${id}", which isn't one of the facts given.`, bullet.text);
-		const known = numberSet([...cited(bullet).map((id) => factText.get(id) ?? ""), ...periods]);
+		const sources = cited(bullet).map((id) => factText.get(id) ?? "");
+		const known = numberSet([...sources, ...periods]);
 		for (const number of numbersIn(bullet.text))
-			if (!known.has(digitsOf(number)))
+			if (!known.has(numberKey(number)))
 				refuse(
 					`A number its facts don't state: ${number}. Use numbers only as the cited facts state them.`,
 					bullet.text,
 				);
+		const recorded = sources.join("\n").toLowerCase();
+		for (const link of linksIn(bullet.text))
+			if (!recorded.includes(link))
+				refuse(`A link its cited facts don't record: ${link}. Never invent a link.`, bullet.text);
 	};
 	for (const item of draft.experience) {
 		const known = baseExperience.get(item.id);
@@ -151,18 +213,35 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 			refuse("A new project item's name must be in one of the facts it cites.", item.name ?? item.id);
 	}
 
-	// Numbers in the headline and summary: in a fact the draft cites, the contact details or the user's own rules.
-	const allCited = allBullets(draft).flatMap(cited);
+	// Numbers and links in every other string on the page (the headline, the summary, the skills, a new project's name):
+	// in a fact the draft cites, the contact details or the user's own rules, and a skill's also in the base's skills.
+	const citedTexts = [...new Set(allBullets(draft).flatMap(cited))].map((id) => factText.get(id) ?? "");
 	const known = numberSet([
-		...new Set(allCited.map((id) => factText.get(id) ?? "")),
+		...citedTexts,
 		...Object.values(base.basics).map((value) => (typeof value === "string" ? value : JSON.stringify(value))),
 		...rules.notes,
 		...rules.headlines.map((entry) => entry.headline),
 	]);
-	for (const text of [draft.headline, draft.summary])
+	const baseSkills = base.sections.skills.items.flatMap((item) => [item.name, ...item.keywords]);
+	const knownInSkills = numberSet(baseSkills);
+	const skillTexts = draft.skills.flatMap((skill) => [skill.name, ...skill.keywords]);
+	const others = [draft.headline, draft.summary, ...newProjects.map((item) => item.name ?? ""), ...skillTexts];
+	for (const text of others)
 		for (const number of numbersIn(text))
-			if (!known.has(digitsOf(number)))
+			if (!known.has(numberKey(number)) && !(skillTexts.includes(text) && knownInSkills.has(numberKey(number))))
 				refuse(`A number its facts don't state: ${number}. Use numbers only as the facts state them.`, text);
+	const recordedAnywhere = [...citedTexts, JSON.stringify(base)].join("\n").toLowerCase();
+	for (const text of others)
+		for (const link of linksIn(text))
+			if (!recordedAnywhere.includes(link))
+				refuse(`A link neither the cited facts nor the base resume record: ${link}. Never invent a link.`, text);
+
+	// A skill the base resume doesn't list must be in a fact the run read, as whole words.
+	const listed = new Set(baseSkills.map((term) => squash(term).toLowerCase()));
+	const allFacts = facts.map((fact) => fact.text.normalize("NFKC"));
+	for (const term of skillTexts)
+		if (!listed.has(squash(term).toLowerCase()) && !allFacts.some((text) => wholeWords(squash(term)).test(text)))
+			refuse("A skill the base resume doesn't list must be in a fact, word for word.", term);
 
 	// Rejected claims, em dashes and placeholders, in everything the writer wrote.
 	const texts = writtenTexts(draft, newProjects);
@@ -178,9 +257,11 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	for (const text of texts) {
 		if (text.includes("\u2014")) refuse("No em dashes.", text);
 		if (PLACEHOLDERS.some((pattern) => pattern.test(text))) refuse("No placeholders.", text);
+		if (new RegExp(HIDDEN.source, "u").test(text) || MARKUP.some((pattern) => pattern.test(text)))
+			refuse("Plain text only: no markup, line breaks or hidden characters.", text);
 	}
-	if (!draft.headline.trim()) refuse("The headline can't be empty.", "");
-	if (!draft.summary.trim()) refuse("The summary can't be empty.", "");
+	if (!visible(draft.headline)) refuse("The headline can't be empty.", "");
+	if (!visible(draft.summary)) refuse("The summary can't be empty.", "");
 
 	// The fixed headline: the first matching the job title, else the first for the primary lane.
 	const fixed =

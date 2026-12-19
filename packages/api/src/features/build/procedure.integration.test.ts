@@ -1,5 +1,6 @@
 import type { ProcedureRegistry } from "../runs/procedures";
 import type { Draft } from "@reactive-resume/schema/build";
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -12,6 +13,7 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { truncateCascade } from "../../test-database";
@@ -195,7 +197,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		posting: { text: string; source: unknown; savedAt: string | null; readAt: string };
 		baseId: string | null;
 		copyId: string;
-		base: { basics: { headline: string } };
+		base: ResumeData;
 		pageTarget: number;
 		facts: { id: string; text: string; category: string; group: string | null }[];
 		lineup: { writer: { id: string }; fallbacks: { id: string }[]; reviewers: unknown[]; quorum: number };
@@ -519,7 +521,36 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			.select({ data: tables.resume.data })
 			.from(tables.resume)
 			.where(eq(tables.resume.id, made?.id ?? ""));
-		expect((await setupOf(id)).base).toEqual(copy?.data);
+		expect((await setupOf(id)).base).toEqual(parseResumeData(copy?.data));
+	});
+
+	it("takes the base from the copy on a first build and from the base on a rebuild, reading an older shape", async () => {
+		const legacy = structuredClone(sampleResumeData);
+		legacy.basics.headline = "First";
+		const [entry] = legacy.sections.experience.items;
+		// An entry saved before roles existed.
+		if (entry) delete (entry as { roles?: unknown }).roles;
+		await resume("base", 10, { data: legacy });
+		const first = await start();
+		expect((await drive(first.id)).status).toBe("completed");
+		const firstSetup = await setupOf(first.id);
+		const [copy] = await getDb()
+			.select({ data: tables.resume.data })
+			.from(tables.resume)
+			.where(eq(tables.resume.id, firstSetup.copyId));
+		expect(firstSetup.base).toEqual(parseResumeData(copy?.data));
+		expect(firstSetup.base.sections.experience.items[0]?.roles).toEqual([]);
+
+		await getDb()
+			.update(tables.resume)
+			.set({ data: { ...legacy, basics: { ...legacy.basics, headline: "Edited base" } } })
+			.where(eq(tables.resume.id, "base"));
+		const second = await start();
+		expect((await drive(second.id)).status).toBe("completed");
+		const secondSetup = await setupOf(second.id);
+		expect(secondSetup.copyId).toBe(firstSetup.copyId);
+		expect(secondSetup.base.basics.headline).toBe("Edited base");
+		expect(secondSetup.base.sections.experience.items[0]?.roles).toEqual([]);
 	});
 
 	it("saves the base resume's data as setup read it, for the draft and the later steps to read", async () => {

@@ -59,7 +59,7 @@ base.sections.projects.items = [
 const facts = [
 	{
 		id: "f-migrate",
-		text: "Led the migration of 40 services to Kubernetes at Northwind Robotics, cutting deploys from 2 hours to 15 minutes.",
+		text: "Led the migration of 40 services to Kubernetes with Helm and Argo CD at Northwind Robotics, cutting deploys from 2 hours to 15 minutes.",
 	},
 	{ id: "f-routing", text: "Built the routing engine at Example Freight that handles 1,200 shipments a day." },
 	{ id: "f-mentor", text: "Mentored 3 engineers at Example Freight." },
@@ -200,7 +200,9 @@ describe("claimGate", () => {
 			const refusals = gate(draft, {
 				rules: rules({ rejectedClaims: [{ match: "^ocean\\s+ROBOTS?$", regex: true }] }),
 			});
-			expect(refusals.map((refusal) => refusal.text)).toEqual(["Ocean robots"]);
+			expect(
+				refusals.filter((refusal) => refusal.rule.startsWith("The user rejected")).map((refusal) => refusal.text),
+			).toEqual(["Ocean robots"]);
 		});
 	});
 
@@ -429,14 +431,14 @@ describe("claimGate", () => {
 			"TODO: add impact.",
 			"Lorem ipsum dolor.",
 		])("refuses the placeholder in %s", (text) => {
-			const draft = changed((d) => d.skills.push({ name: text, keywords: [] }));
-			expect(rulesOf(draft)).toEqual(["No placeholders."]);
+			const draft = changed((d) => (d.summary = text));
+			expect(rulesOf(draft)).toContain("No placeholders.");
 		});
 
 		it.each(["Built a todo app.", "Kept p99 <200 ms and errors >0.1 percent."])(
 			"doesn't take %s for a placeholder",
 			(text) => {
-				const draft = changed((d) => d.skills.push({ name: text, keywords: [] }));
+				const draft = changed((d) => (d.summary = text));
 				expect(rulesOf(draft)).not.toContain("No placeholders.");
 			},
 		);
@@ -550,6 +552,160 @@ describe("claimGate", () => {
 		it("doesn't count a fact the draft doesn't cite for the summary", () => {
 			const draft = changed((d) => (d.summary = "Moved backups for 7 teams."));
 			expect(rulesOf(draft, { facts: [...facts, { id: "f-teams", text: "Supported 7 teams." }] })).toHaveLength(1);
+		});
+	});
+
+	describe("plain text", () => {
+		const plain = "Plain text only: no markup, line breaks or hidden characters.";
+		it.each([
+			"Acted as Chief **Security** Officer.",
+			"Acted as Chief\nSecurity Officer.",
+			"Acted as Chief Securi\u0001ty Officer.",
+			"Measured 2\u200b0 widgets.",
+			"Built &mdash; tested.",
+			"Built &lbrack;company&rbrack;.",
+			"## Built a prototype with several additional words",
+			"Engineer_\n\n### Helio Labs\n\n_Research Director",
+			"Ran `kubectl` daily.",
+			"Shipped a <b>bold</b> claim.",
+			"Led a *small* team.",
+			"Led a _small_ team.",
+			"Retired ~~old~~ tooling.",
+			"Split\u2028across lines.",
+			"Hidden\u00adsoft hyphen.",
+		])("refuses markup or a hidden character in %j", (text) => {
+			expect(rulesOf(changed((d) => (d.summary = text)))).toContain(plain);
+		});
+
+		it.each([
+			"Wrote C# and C++ services.",
+			"Named snake_case fields.",
+			"Kept p99 <200 ms.",
+			"Rated five* by users.",
+			"Ran the R&D lab.",
+			"Ranked #1 in the made-up league.",
+		])("takes %j for plain text", (text) => {
+			expect(rulesOf(changed((d) => (d.summary = text)))).not.toContain(plain);
+		});
+
+		it("checks every string the writer puts on the page: bullets, skills and a new project's name", () => {
+			const draft = changed((d) => {
+				firstBullet(d).text = "Moved 40 **services**.";
+				d.skills.push({ name: "Kubernetes", keywords: ["Helm\u200b"] });
+				const project = d.projects[1];
+				if (project) project.name = "Tidepool\nTracker";
+			});
+			expect(
+				gate(draft)
+					.filter((refusal) => refusal.rule === plain)
+					.map((refusal) => refusal.text),
+			).toEqual(["Moved 40 **services**.", "Tidepool\nTracker", "Helm\u200b"]);
+		});
+
+		it("takes a headline or summary of only hidden characters for an empty one", () => {
+			const draft = changed((d) => {
+				d.headline = "\u200b";
+				d.summary = "\u200b\u2060";
+			});
+			expect(rulesOf(draft)).toEqual(
+				expect.arrayContaining(["The headline can't be empty.", "The summary can't be empty."]),
+			);
+		});
+	});
+
+	describe("numbers in any script and in every string", () => {
+		const measured = (text: string, fact = "Built a prototype named Sand Table.") =>
+			rulesOf(
+				changed((d) => {
+					Object.assign(firstBullet(d), { text, factIds: ["f-proto"] });
+					d.summary = "Platform engineer.";
+				}),
+				{ facts: [...facts, { id: "f-proto", text: fact }] },
+			);
+
+		it.each(["Measured \u0664\u0662 widgets.", "Measured \u096a\u0968 widgets.", "Measured \uff14\uff12 widgets."])(
+			"refuses %j, which is 42, when the facts don't state 42",
+			(text) => {
+				expect(measured(text)).toEqual([expect.stringMatching(/^A number its facts don't state: 42\./)]);
+				expect(measured(text, "Measured 42 widgets in a made-up lab.")).toEqual([]);
+			},
+		);
+
+		it("matches a fact that writes the number in another script", () => {
+			expect(measured("Measured 42 widgets.", "Measured \u0664\u0662 widgets in a made-up lab.")).toEqual([]);
+		});
+
+		it("compares a word that goes on in more digits whole, and every group of a dotted number", () => {
+			expect(measured("Processed 2e9 requests.", "Processed 2 batches.")).toHaveLength(1);
+			expect(measured("Measured 1.234.567 ms.", "Measured 1.234 ms.")).toHaveLength(1);
+			expect(measured("Processed 2e9 requests.", "Processed 2e9 requests in a made-up lab.")).toEqual([]);
+		});
+
+		it("checks numbers in skill names, keywords and a new project's name", () => {
+			const draft = changed((d) => {
+				d.skills.push({ name: "Kubernetes", keywords: ["99 years experience"] });
+				const project = d.projects[1];
+				if (project) project.name = "Tidepool Tracker 7";
+			});
+			const refusals = gate(draft).filter((refusal) => refusal.rule.startsWith("A number"));
+			expect(refusals.map((refusal) => refusal.text)).toEqual(["Tidepool Tracker 7", "99 years experience"]);
+		});
+
+		it("takes a skill's number from the base resume's skills", () => {
+			const withPython = baseWith((data) => {
+				const [skill] = data.sections.skills.items;
+				if (skill) skill.keywords = ["Python 3"];
+			});
+			const draft = changed((d) => d.skills.push({ name: "Kubernetes", keywords: ["Python 3"] }));
+			expect(gate(draft, { base: withPython })).toEqual([]);
+		});
+	});
+
+	describe("links", () => {
+		it("refuses a link in a bullet that its cited facts don't record, and passes one they do", () => {
+			const bullet = (text: string, fact: string) =>
+				rulesOf(
+					changed((d) => {
+						Object.assign(firstBullet(d), { text, factIds: ["f-demo"] });
+						d.summary = "Platform engineer.";
+					}),
+					{ facts: [...facts, { id: "f-demo", text: fact }] },
+				);
+			expect(bullet("Demo at https://demo.example.test/.", "Built a made-up demo.")).toEqual([
+				"A link its cited facts don't record: https://demo.example.test. Never invent a link.",
+			]);
+			expect(bullet("Demo at www.demo.example.test.", "Built a made-up demo.")).toHaveLength(1);
+			expect(bullet("Demo at https://demo.example.test/.", "Built a demo, live at https://demo.example.test.")).toEqual(
+				[],
+			);
+		});
+
+		it("takes a link in the summary from a cited fact or the base resume, and refuses an invented one", () => {
+			const summary = (text: string) => rulesOf(changed((d) => (d.summary = text)));
+			expect(summary("Platform engineer, see https://northwind.example.test.")).toEqual([]);
+			expect(summary("Platform engineer, see https://invented.example.test.")).toEqual([
+				"A link neither the cited facts nor the base resume record: https://invented.example.test. Never invent a link.",
+			]);
+		});
+	});
+
+	describe("skills", () => {
+		it("refuses a skill or keyword the base doesn't list unless a fact states it as whole words, in any case", () => {
+			const draft = changed((d) => {
+				d.skills.push({ name: "Nuclear Reactor Operations", keywords: ["kubernetes", "Hel"] });
+			});
+			expect(gate(draft).filter((refusal) => refusal.rule.startsWith("A skill"))).toEqual([
+				{
+					rule: "A skill the base resume doesn't list must be in a fact, word for word.",
+					text: "Nuclear Reactor Operations",
+				},
+				{ rule: "A skill the base resume doesn't list must be in a fact, word for word.", text: "Hel" },
+			]);
+		});
+
+		it("passes a skill the base resume lists, though no fact states it", () => {
+			const listed = base.sections.skills.items[0]?.name ?? "";
+			expect(gate(changed((d) => d.skills.push({ name: listed, keywords: [] })))).toEqual([]);
 		});
 	});
 
