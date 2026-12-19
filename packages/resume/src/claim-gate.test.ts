@@ -336,6 +336,8 @@ describe("claimGate", () => {
 		it.each([
 			"Led [Company]'s platform team.",
 			"Cut costs by <metric>.",
+			"Grew revenue <...> a year.",
+			"Shipped [...] on time.",
 			"Owned the TBD rollout.",
 			"TODO: add impact.",
 			"Lorem ipsum dolor.",

@@ -31,8 +31,9 @@ const numbersIn = (text: string) => text.match(NUMBER) ?? [];
 const digitsOf = (number: string) => number.replace(/[,%+xkKMB]/g, "");
 const numberSet = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn).map(digitsOf));
 
-// A tag-like `<company>` starts with a letter, so a range such as "<200 ms" isn't one; TBD and TODO are in capitals.
-const PLACEHOLDERS = [/\[[^\]\n]*\]/u, /<\p{L}[^<>\n]*>/u, /\b(?:TBD|TODO)\b/u, /lorem ipsum/iu];
+// A tag-like `<company>` or `<...>` starts with a letter, a dot or an underscore, so a range such as "<200 ms" isn't
+// one; TBD and TODO are in capitals.
+const PLACEHOLDERS = [/\[[^\]\n]*\]/u, /<[\p{L}._\u2026][^<>\n]*>/u, /\b(?:TBD|TODO)\b/u, /lorem ipsum/iu];
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
