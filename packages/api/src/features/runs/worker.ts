@@ -20,6 +20,7 @@ import {
 	isPause,
 	nextWork,
 	runPauseOf,
+	StepFailed,
 	sameOutput,
 	stepsToReset,
 	toJson,
@@ -326,7 +327,7 @@ async function workStep(
 		if (lost.aborted) return "lost";
 		// Stopped by a shutdown: the step starts again on the next claim, and the interrupted try doesn't count.
 		const interrupted = Boolean(stop?.aborted);
-		const failed = !interrupted && step.attempts + 1 >= RUN_STEP_ATTEMPTS;
+		const failed = !interrupted && (error instanceof StepFailed || step.attempts + 1 >= RUN_STEP_ATTEMPTS);
 		const saved = await whileHeld(run, (tx) =>
 			tx
 				.update(tables.careerRunStep)

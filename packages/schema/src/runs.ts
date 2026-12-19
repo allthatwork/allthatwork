@@ -1,7 +1,8 @@
 /** Why a run stopped to wait, and the step it stopped at. Saved on `career_run.pause_reason`. */
 export type RunPause =
 	| { kind: "needs-input"; needs: string; step: string }
-	| { kind: "provider-limit"; until: string; step: string };
+	/** `detail` is what the step said about the limit, such as the resume build's writers that were limited. */
+	| { kind: "provider-limit"; until: string; step: string; detail?: unknown };
 
 /** What a step's model calls used, as the AI SDK reports it. Saved on `career_run_step.usage`. */
 export type RunUsage = { inputTokens?: number; outputTokens?: number; totalTokens?: number };

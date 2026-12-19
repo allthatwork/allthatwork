@@ -11,7 +11,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { truncateCascade } from "../../test-database";
-import { defineProcedure, needsInput, providerLimit } from "./procedure";
+import { defineProcedure, needsInput, providerLimit, StepFailed } from "./procedure";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -1740,6 +1740,36 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			error: "The worker stopped while running this step.",
 		});
 		expect(calls).not.toHaveBeenCalled();
+	});
+
+	it("fails the run on a step's first StepFailed, keeps the finished steps, and a retry starts that step again", async () => {
+		const calls = { first: 0, refuse: 0 };
+		let refuse = true;
+		const refusing = defineProcedure({
+			name: "refusing",
+			steps: [
+				{ key: "first", run: async () => ({ output: ++calls.first }) },
+				{
+					key: "refuse",
+					reads: ["first"],
+					run: async () => {
+						calls.refuse += 1;
+						if (refuse) throw new StepFailed("The draft was refused.");
+						return { output: "built" };
+					},
+				},
+			],
+		});
+		const { id } = await service.startRun({ userId: "alice", procedure: "refusing" }, { refusing });
+		expect(await drive(id, { refusing })).toMatchObject({ status: "failed", error: "The draft was refused." });
+		expect(calls).toEqual({ first: 1, refuse: 1 });
+		expect(await step(id, "refuse")).toMatchObject({ status: "failed", error: "The draft was refused." });
+		expect(await step(id, "first")).toMatchObject({ status: "done", output: 1 });
+
+		refuse = false;
+		await service.retryRun("alice", id, { refusing });
+		expect((await drive(id, { refusing })).status).toBe("completed");
+		expect(calls).toEqual({ first: 1, refuse: 2 });
 	});
 
 	it("works one run per account at a time, and other accounts' runs meanwhile", async () => {

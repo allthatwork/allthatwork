@@ -1,0 +1,292 @@
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { APICallError, RetryError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { z } from "zod";
+import { aiLimitsSchema } from "@reactive-resume/schema/career";
+
+/** What each made-up connection's model does on its next call, by connection id. */
+const behave = vi.hoisted(() => new Map<string, (options: unknown) => unknown>());
+const calls = vi.hoisted(() => [] as string[]);
+const usages = vi.hoisted(() => [] as unknown[]);
+
+vi.mock("../ai-providers/service", () => ({
+	aiProvidersService: {
+		getRunnableById: vi.fn(async ({ id }: { id: string }) => ({
+			id,
+			label: `Connection ${id}`,
+			provider: "openai",
+			model: `model-${id}`,
+			apiKey: "test-key",
+			baseURL: "",
+			reasoning: null,
+			contextTokens: null,
+		})),
+	},
+}));
+vi.mock("../career/service", () => ({
+	careerService: { aiLimits: vi.fn(async () => aiLimitsSchema.parse({ buildCallTimeoutSeconds: 30 })) },
+}));
+// No test calls a provider: every connection is a mock model that does what the test set for it.
+vi.mock("../ai/service", () => ({
+	getModel: vi.fn((input: { model: string; usage: unknown }) => {
+		usages.push(input.usage);
+		const id = input.model.replace("model-", "");
+		return new MockLanguageModelV4({
+			modelId: input.model,
+			doGenerate: async (options) => {
+				calls.push(id);
+				const next = behave.get(id);
+				if (!next) throw new Error(`No behaviour for ${id}`);
+				return next(options) as never;
+			},
+		});
+	}),
+}));
+
+const { callJson, callModel, callWriter, limitedUntil, ProviderLimited } = await import("./model");
+
+const answer = (text: string, modelId?: string) => () => ({
+	content: [{ type: "text", text }],
+	finishReason: { unified: "stop", raw: "stop" },
+	usage: {
+		inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+		outputTokens: { total: 5, text: 5, reasoning: 0 },
+	},
+	warnings: [],
+	...(modelId ? { response: { modelId } } : {}),
+});
+const failing =
+	(statusCode: number, headers: Record<string, string> = {}) =>
+	() => {
+		throw new APICallError({
+			message: `Status ${statusCode}`,
+			url: "https://provider.example.test/v1/chat",
+			requestBodyValues: {},
+			statusCode,
+			responseHeaders: headers,
+		});
+	};
+
+const connection = (id: string) => ({ id, label: `Connection ${id}`, model: `model-${id}` });
+const lineup = { writer: connection("w"), fallbacks: [connection("f1"), connection("f2")] };
+const call = (overrides: Partial<Parameters<typeof callWriter>[0]> = {}) =>
+	callWriter({
+		userId: "user-1",
+		system: "Write the draft.",
+		content: [{ type: "text", text: "The posting." }],
+		signal: new AbortController().signal,
+		lineup,
+		...overrides,
+	});
+
+beforeEach(() => {
+	behave.clear();
+	calls.length = 0;
+	usages.length = 0;
+});
+
+describe("callWriter", () => {
+	it("moves to the first fallback when the writer answers 429, and writtenBy names both", async () => {
+		behave.set("w", failing(429, { "retry-after": "60" }));
+		behave.set("f1", answer("Draft from the fallback."));
+		const reply = await call();
+		if ("pause" in reply) throw new Error("Expected a reply");
+		expect(reply.text).toBe("Draft from the fallback.");
+		expect(calls).toEqual(["w", "f1"]);
+		expect(reply.writtenBy.connection).toEqual(connection("f1"));
+		expect(reply.writtenBy.fellBackFrom).toEqual([
+			{ connection: connection("w"), reason: "provider-limit", until: expect.any(String) },
+		]);
+	});
+
+	it("treats a 402 as a limit too", async () => {
+		behave.set("w", failing(402));
+		behave.set("f1", answer("Draft."));
+		const reply = await call();
+		expect("pause" in reply).toBe(false);
+		expect(calls).toEqual(["w", "f1"]);
+	});
+
+	it("retries a 500 once on the same model and fails without a fallback", async () => {
+		behave.set("w", failing(500));
+		behave.set("f1", answer("Never used."));
+		await expect(call()).rejects.toMatchObject({ statusCode: 500 });
+		expect(calls).toEqual(["w", "w"]);
+	});
+
+	it("answers from the same writer when the retry after a transient failure works", async () => {
+		let first = true;
+		behave.set("w", () => {
+			if (!first) return answer("Second try.")();
+			first = false;
+			return failing(503)();
+		});
+		const reply = await call();
+		if ("pause" in reply) throw new Error("Expected a reply");
+		expect(reply.text).toBe("Second try.");
+		expect(reply.writtenBy).toMatchObject({ connection: connection("w"), fellBackFrom: [] });
+		expect(calls).toEqual(["w", "w"]);
+	});
+
+	it("doesn't retry or fall back on a failure another try can't fix", async () => {
+		behave.set("w", failing(401));
+		await expect(call()).rejects.toMatchObject({ statusCode: 401 });
+		expect(calls).toEqual(["w"]);
+	});
+
+	it("doesn't retry once the run is stopped", async () => {
+		const stop = new AbortController();
+		behave.set("w", () => {
+			stop.abort();
+			return failing(500)();
+		});
+		await expect(call({ signal: stop.signal })).rejects.toBeDefined();
+		expect(calls).toEqual(["w"]);
+	});
+
+	it("pauses until the soonest Retry-After when every writer is at its limit, trying each once", async () => {
+		const before = Date.now();
+		behave.set("w", failing(429, { "retry-after": "600" }));
+		behave.set("f1", failing(429, { "retry-after": "120" }));
+		behave.set("f2", failing(429, { "retry-after": "900" }));
+		const reply = await call();
+		if (!("pause" in reply)) throw new Error("Expected a pause");
+		expect(reply.pause.kind).toBe("provider-limit");
+		const until = reply.pause.kind === "provider-limit" ? reply.pause.until.getTime() : 0;
+		expect(until).toBeGreaterThanOrEqual(before + 120_000);
+		expect(until).toBeLessThan(before + 600_000);
+		expect(calls).toEqual(["w", "f1", "f2"]);
+		// The pause names every writer it tried and why, as writtenBy would have.
+		expect(reply.pause.kind === "provider-limit" && reply.pause.detail).toEqual({
+			limited: ["w", "f1", "f2"].map((id) => ({
+				connection: connection(id),
+				reason: "provider-limit",
+				until: expect.any(String),
+			})),
+		});
+	});
+
+	it("pauses in One model mode, where there are no fallbacks", async () => {
+		behave.set("w", failing(429));
+		const reply = await call({ lineup: { writer: connection("w"), fallbacks: [] } });
+		expect("pause" in reply).toBe(true);
+		expect(calls).toEqual(["w"]);
+	});
+});
+
+describe("callModel", () => {
+	it("records the call as a resume build and names the model the response gives", async () => {
+		behave.set("w", answer("Text.", "model-w-2026-12"));
+		const reply = await callModel({
+			userId: "user-1",
+			connectionId: "w",
+			system: "System.",
+			content: [{ type: "text", text: "Hello." }],
+			signal: new AbortController().signal,
+		});
+		expect(usages).toEqual([expect.objectContaining({ action: "resume-build", providerId: "w", userId: "user-1" })]);
+		expect(reply).toEqual({
+			text: "Text.",
+			usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+			connection: connection("w"),
+			answeredModel: "model-w-2026-12",
+		});
+	});
+
+	it("sends the system text and the user's text and image parts", async () => {
+		let prompt: unknown;
+		behave.set("w", (options) => {
+			prompt = (options as { prompt: unknown }).prompt;
+			return answer("Seen.")();
+		});
+		await callModel({
+			userId: "user-1",
+			connectionId: "w",
+			system: "Review the page.",
+			content: [
+				{ type: "text", text: "Page one:" },
+				{ type: "file", data: new Uint8Array([1, 2, 3]), mediaType: "image/png" },
+			],
+			signal: new AbortController().signal,
+		});
+		expect(JSON.stringify(prompt)).toContain("Review the page.");
+		expect(prompt).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					role: "user",
+					content: [
+						expect.objectContaining({ type: "text", text: "Page one:" }),
+						expect.objectContaining({ type: "file", mediaType: "image/png" }),
+					],
+				}),
+			]),
+		);
+	});
+
+	it("unwraps a retry error to find the limit", async () => {
+		behave.set("w", () => {
+			throw new RetryError({
+				message: "Failed after retries",
+				reason: "maxRetriesExceeded",
+				errors: [
+					new APICallError({
+						message: "Limited",
+						url: "https://provider.example.test",
+						requestBodyValues: {},
+						statusCode: 429,
+					}),
+				],
+			});
+		});
+		await expect(
+			callModel({
+				userId: "user-1",
+				connectionId: "w",
+				system: "System.",
+				content: [{ type: "text", text: "Hello." }],
+				signal: new AbortController().signal,
+			}),
+		).rejects.toBeInstanceOf(ProviderLimited);
+	});
+});
+
+describe("limitedUntil", () => {
+	const limited = (headers: Record<string, string>) =>
+		new APICallError({
+			message: "Limited",
+			url: "https://provider.example.test",
+			requestBodyValues: {},
+			statusCode: 429,
+			responseHeaders: headers,
+		});
+	const now = Date.parse("2026-12-18T12:00:00Z");
+
+	it("reads Retry-After in seconds or as a date, else waits the default", () => {
+		expect(limitedUntil(limited({ "retry-after": "90" }), now).toISOString()).toBe("2026-12-18T12:01:30.000Z");
+		expect(limitedUntil(limited({ "retry-after": "Fri, 18 Dec 2026 13:00:00 GMT" }), now).toISOString()).toBe(
+			"2026-12-18T13:00:00.000Z",
+		);
+		expect(limitedUntil(limited({}), now).toISOString()).toBe("2026-12-18T12:15:00.000Z");
+		expect(limitedUntil(limited({ "retry-after": "soon" }), now).toISOString()).toBe("2026-12-18T12:15:00.000Z");
+	});
+
+	it("waits the default on a Retry-After of zero or in the past, so a provider answering 0 can't make a run spin", () => {
+		expect(limitedUntil(limited({ "retry-after": "0" }), now).toISOString()).toBe("2026-12-18T12:15:00.000Z");
+		expect(limitedUntil(limited({ "retry-after": "Fri, 18 Dec 2026 11:00:00 GMT" }), now).toISOString()).toBe(
+			"2026-12-18T12:15:00.000Z",
+		);
+	});
+});
+
+describe("callJson", () => {
+	it("reads JSON inside a fence and cuts an over-long field to fit", () => {
+		const schema = z.object({ headline: z.string().max(10) });
+		expect(callJson(schema, 'Here it is:\n```json\n{"headline":"Platform engineer"}\n```')).toEqual({
+			headline: "Platform e",
+		});
+	});
+
+	it("refuses a reply with no JSON in it", () => {
+		expect(() => callJson(z.object({ a: z.string() }), "No JSON here.")).toThrow("couldn't be read");
+	});
+});

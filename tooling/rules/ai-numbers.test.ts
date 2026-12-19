@@ -10,6 +10,7 @@ const aiFolders = [
 	"packages/api/src/features/web-access",
 	"packages/api/src/features/boards",
 	"packages/api/src/features/runs",
+	"packages/api/src/features/build",
 ];
 const aiFiles = [
 	"packages/api/src/features/applications/ai.ts",

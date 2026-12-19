@@ -8,6 +8,9 @@ export function generateId() {
 	return uuidv7();
 }
 
+/** The same UUID every time for the same key, for a row a retried job must find again instead of making twice. */
+export const stableId = (key: string) => uuidv5(key, uuidv5.URL);
+
 /** One title rule for optimistic conversation lists and the saved transcript. */
 export function buildConversationTitle(input: string, fallback: string, max = 60) {
 	const text = input.replace(/\s+/g, " ").trim();

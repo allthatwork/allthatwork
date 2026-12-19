@@ -19489,6 +19489,7 @@ msgstr ""
 msgid "resume builder"
 msgstr "សម្រាប់បង្កើតប្រវត្តិរូបសង្ខេប"
 
+#: src/features/ai/usage.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Resume builds"
 msgstr ""

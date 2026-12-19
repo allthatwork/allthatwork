@@ -11,7 +11,8 @@ export type StepContext = {
 	signal: AbortSignal;
 };
 
-type StepPause = { kind: "needs-input"; needs: string } | { kind: "provider-limit"; until: Date };
+/** A provider-limit pause can carry what the step knows about the limit (`detail`), saved with the pause as it is. */
+type StepPause = { kind: "needs-input"; needs: string } | { kind: "provider-limit"; until: Date; detail?: unknown };
 export type StepResult = { output: unknown; model?: string | null; usage?: RunUsage | null } | { pause: StepPause };
 
 export type ProcedureStep = {
@@ -35,12 +36,23 @@ export const needsInput = (needs: string): StepResult => ({ pause: { kind: "need
 /** Ends a step by pausing the run until a provider's limit resets; the run goes on by itself after `until`. */
 export const providerLimit = (until: Date): StepResult => ({ pause: { kind: "provider-limit", until } });
 
+/**
+ * Thrown by a step to fail the run at once with its message: the step isn't tried again, finished steps stay, and
+ * `retryRun` starts the step again. For an outcome another try can't change, such as a refusal.
+ */
+export class StepFailed extends Error {}
+
 export const isPause = (result: StepResult): result is { pause: StepPause } => "pause" in result;
 
 export const toRunPause = (pause: StepPause, step: string): RunPause =>
 	pause.kind === "needs-input"
 		? { kind: "needs-input", needs: pause.needs, step }
-		: { kind: "provider-limit", until: pause.until.toISOString(), step };
+		: {
+				kind: "provider-limit",
+				until: pause.until.toISOString(),
+				step,
+				...(pause.detail === undefined ? {} : { detail: pause.detail }),
+			};
 
 /** Checks a procedure's shape once, when it's defined: unique keys, reads of earlier steps only, groups together. */
 export function defineProcedure(procedure: Procedure): Procedure {

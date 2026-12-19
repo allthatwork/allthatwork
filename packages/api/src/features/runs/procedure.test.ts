@@ -9,6 +9,7 @@ import {
 	runPauseOf,
 	sameOutput,
 	stepsToReset,
+	toRunPause,
 	waitingPause,
 } from "./procedure";
 
@@ -257,5 +258,22 @@ describe("defineProcedure", () => {
 			defineProcedure({ name: "p", steps: [step("a", { group: "g" })], groups: { g: { needed: 2 } } }),
 		).toThrow(/needs 2 of 1/);
 		expect(() => defineProcedure({ name: "p", steps: [step("a"), step("a")] })).toThrow(/twice/);
+	});
+});
+
+describe("toRunPause", () => {
+	it("keeps what a step said about a provider limit, and adds nothing when it said nothing", () => {
+		const until = new Date("2026-12-18T12:00:00Z");
+		expect(toRunPause({ kind: "provider-limit", until, detail: { limited: ["a"] } }, "draft")).toEqual({
+			kind: "provider-limit",
+			until: "2026-12-18T12:00:00.000Z",
+			step: "draft",
+			detail: { limited: ["a"] },
+		});
+		expect(toRunPause({ kind: "provider-limit", until }, "draft")).toEqual({
+			kind: "provider-limit",
+			until: "2026-12-18T12:00:00.000Z",
+			step: "draft",
+		});
 	});
 });

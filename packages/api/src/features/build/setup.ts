@@ -1,0 +1,240 @@
+import type { StepContext } from "../runs/procedure";
+import { ORPCError } from "@orpc/client";
+import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { z } from "zod";
+import { buildLineup } from "@reactive-resume/ai/build-models";
+import { db } from "@reactive-resume/db/client";
+import * as tables from "@reactive-resume/db/schema";
+import { postingSourceSchema } from "@reactive-resume/schema/applications/data";
+import { preferencesForAi } from "@reactive-resume/schema/career";
+import { stableId } from "@reactive-resume/utils/string";
+import { aiProvidersService } from "../ai-providers/service";
+import { activeApplications } from "../applications/access";
+import { fetchJobPosting, PostingFetchError, postingClosed } from "../applications/posting";
+import { careerService } from "../career/service";
+import { lockUser } from "../documents/ownership";
+import { documentsService } from "../documents/service";
+import { resumeService } from "../resume/service";
+import { needsInput, StepFailed } from "../runs/procedure";
+import { webAccessService } from "../web-access/credentials";
+import { COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
+
+type Application = NonNullable<Awaited<ReturnType<typeof careerService.context>>["application"]>;
+
+async function readContext(userId: string, applicationId: string | null) {
+	if (!applicationId) throw new StepFailed("This build has no application.");
+	try {
+		const context = await careerService.context({ userId, applicationId });
+		if (context.application) return { ...context, application: context.application };
+	} catch (error) {
+		if (!(error instanceof ORPCError && error.code === "NOT_FOUND")) throw error;
+	}
+	throw new StepFailed("The application is gone.");
+}
+
+/** The card's own posting; else its link read once and saved on the card as it was that day; else null. */
+async function readPosting(userId: string, application: Application, signal: AbortSignal) {
+	if (application.jobDescription?.trim())
+		return { text: application.jobDescription, source: application.postingSource ?? null };
+	const link = application.sourceUrl;
+	if (!link) return null;
+	const connection = await webAccessService.resolve(userId);
+	const fetched = await fetchJobPosting(link, { userId, connection, signal }).catch((error: unknown) => {
+		if (error instanceof PostingFetchError) return null;
+		throw error;
+	});
+	if (!fetched?.text.trim()) return null;
+	if (postingClosed(fetched.page, fetched.text)) throw new StepFailed("The posting is closed.");
+	const source = postingSourceSchema.parse(fetched.source);
+	// Saved only while the card still has no posting and still links where it was read: a posting the user saved
+	// meanwhile wins, and the one read is dropped.
+	const [saved] = await db.transaction(async (tx) => {
+		await lockUser(tx, userId);
+		return tx
+			.update(tables.application)
+			.set({ jobDescription: fetched.text, postingSource: source })
+			.where(
+				and(
+					eq(tables.application.id, application.id),
+					activeApplications(userId),
+					eq(tables.application.sourceUrl, link),
+					or(isNull(tables.application.jobDescription), sql`btrim(${tables.application.jobDescription}) = ''`),
+				),
+			)
+			.returning({ id: tables.application.id });
+	});
+	if (saved) return { text: fetched.text, source };
+	const [card] = await db
+		.select({ text: tables.application.jobDescription, source: tables.application.postingSource })
+		.from(tables.application)
+		.where(and(eq(tables.application.id, application.id), activeApplications(userId)));
+	if (!card) throw new StepFailed("The application is gone.");
+	if (card.text?.trim()) return { text: card.text, source: card.source ?? null };
+	// The link changed while it was read: the next try reads the new one.
+	throw new Error("The posting's link changed while the build read it.");
+}
+
+/** The connections that write and review, frozen for the run. */
+async function readLineup(userId: string, choice: Parameters<typeof buildLineup>[0]["choice"]) {
+	const providers = await aiProvidersService.list({ userId });
+	const lineup = buildLineup({
+		connections: providers
+			.filter((provider) => provider.enabled && provider.testStatus === "success")
+			.map(({ id, label, model }) => ({ id, label, model })),
+		defaultId: providers.find((provider) => provider.isDefault)?.id,
+		choice,
+	});
+	if (!lineup) throw new StepFailed("Add an AI connection and test it, then retry the build.");
+	return lineup;
+}
+
+/** The copy's id is fixed by the run alone, so a setup that starts again finds the copy it made whatever its base. */
+const copyIdOf = (runId: string) => stableId(`${RESUME_PACKAGE}:${runId}`);
+
+const priorSetup = z.object({ baseId: z.string().nullable(), copyId: z.string() });
+
+/** The copy made by the application's last completed build, from its setup's output. */
+async function lastBuildCopy(userId: string, applicationId: string, runId: string) {
+	const [last] = await db
+		.select({ output: tables.careerRunStep.output })
+		.from(tables.careerRun)
+		.innerJoin(
+			tables.careerRunStep,
+			and(eq(tables.careerRunStep.runId, tables.careerRun.id), eq(tables.careerRunStep.key, "setup")),
+		)
+		.where(
+			and(
+				eq(tables.careerRun.userId, userId),
+				eq(tables.careerRun.applicationId, applicationId),
+				eq(tables.careerRun.procedure, RESUME_PACKAGE),
+				eq(tables.careerRun.status, "completed"),
+				ne(tables.careerRun.id, runId),
+			),
+		)
+		.orderBy(desc(tables.careerRun.createdAt))
+		.limit(1);
+	return priorSetup.safeParse(last?.output).data ?? null;
+}
+
+/**
+ * The run's one copy and the resume it was made from. In order: the copy this run already made (setup started
+ * again); the last build's copy while it is live, unlocked again (a rebuild); else a new copy of the base, chosen as
+ * the resume rules' base, the resume linked to the card unless it was made for this application, or the most
+ * recently updated live resume not made for any application.
+ */
+async function resumeCopy(userId: string, application: Application, runId: string, baseResumeId: string | null) {
+	const resumes = await db
+		.select({
+			id: tables.resume.id,
+			applicationId: tables.resume.applicationId,
+			isLocked: tables.resume.isLocked,
+			trashedAt: tables.resume.trashedAt,
+			archivedAt: tables.resume.archivedAt,
+			updatedAt: tables.resume.updatedAt,
+		})
+		.from(tables.resume)
+		.where(eq(tables.resume.userId, userId))
+		.orderBy(desc(tables.resume.updatedAt));
+	const live = (resume: (typeof resumes)[number] | undefined) => !!resume && !resume.trashedAt && !resume.archivedAt;
+	const copyId = copyIdOf(runId);
+	const copyOf = async (baseId: string) => {
+		try {
+			await documentsService.copyForJob({ userId, resumeId: baseId, applicationId: application.id, newId: copyId });
+			return { baseId, copyId };
+		} catch (error) {
+			// The run's copy was deleted for good since: its id can't make another.
+			if (error instanceof ORPCError && error.code === "CONFLICT") throw new StepFailed(COPY_GONE);
+			throw error;
+		}
+	};
+
+	const made = resumes.find((resume) => resume.id === copyId);
+	if (made) {
+		if (!live(made)) throw new StepFailed(COPY_GONE);
+		const bases = resumes.map((resume) => resume.id);
+		const baseId = await documentsService.copySource({ userId, newId: copyId, applicationId: application.id, bases });
+		// Asked again with its own base, `copyForJob` returns the same copy and finishes any link the first try didn't.
+		if (baseId) return copyOf(baseId);
+		// shortcut: the base was deleted for good after the copy was made, so it is no longer known and the copy is
+		// kept as `copyForJob` left it (linked, unless the worker also died between saving the copy and linking it).
+		return { baseId: null, copyId };
+	}
+
+	const last = await lastBuildCopy(userId, application.id, runId);
+	const previous = resumes.find((resume) => resume.id === last?.copyId);
+	if (last && live(previous)) {
+		if (previous?.isLocked) await resumeService.setLocked({ id: last.copyId, userId, isLocked: false });
+		return last;
+	}
+
+	const linked = resumes.find((resume) => resume.id === application.resumeId);
+	const baseId =
+		baseResumeId ??
+		(live(linked) && linked?.applicationId !== application.id ? linked?.id : undefined) ??
+		resumes.find((resume) => live(resume) && !resume.applicationId)?.id;
+	if (!baseId) throw new StepFailed("Create a resume for the build to start from.");
+	return copyOf(baseId);
+}
+
+/** Reads, once, everything the later steps read, so a restart or a retry never builds from different inputs. */
+export async function setup({ run, signal }: StepContext) {
+	const context = await readContext(run.userId, run.applicationId);
+	const { application } = context;
+	const [lineup, rules] = await Promise.all([
+		readLineup(run.userId, context.profile.buildModels),
+		careerService.resumeRules(run.userId),
+	]);
+	const posting = await readPosting(run.userId, application, signal);
+	if (!posting) return needsInput(PASTE_POSTING);
+	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId);
+
+	const [[pages], groups] = await Promise.all([
+		db
+			.select({ copy: tables.resume.resumePages, account: tables.user.resumePages })
+			.from(tables.resume)
+			.innerJoin(tables.user, eq(tables.user.id, tables.resume.userId))
+			.where(eq(tables.resume.id, copyId)),
+		db
+			.select({ id: tables.careerFact.id, group: tables.careerFact.group })
+			.from(tables.careerFact)
+			.where(
+				inArray(
+					tables.careerFact.id,
+					context.facts.map((fact) => fact.id),
+				),
+			),
+	]);
+	if (!pages) throw new Error("The resume copy is gone.");
+	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
+
+	return {
+		output: {
+			// `savedAt` is the day the card's posting was saved, empty when it was saved without one (a paste); `readAt`
+			// is when this setup read it, for the note to fall back on.
+			posting: {
+				text: posting.text,
+				source: posting.source,
+				savedAt: posting.source?.retrievedAt ?? null,
+				readAt: new Date().toISOString(),
+			},
+			sourceUrl: application.sourceUrl,
+			company: application.company,
+			role: application.role,
+			baseId,
+			copyId,
+			pageTarget: pages.copy ?? pages.account,
+			facts: context.facts.map(({ id, text, category }) => ({ id, text, category, group: groupOf.get(id) ?? null })),
+			stories: context.stories,
+			preferences: preferencesForAi(context.profile),
+			resumeRules: rules,
+			card: {
+				foundBy: application.foundBy,
+				source: application.source,
+				searchNotes: application.searchNotes,
+				notes: application.notes,
+			},
+			firstReviewRound: Math.max(0, ...application.targetingReviews.map((review) => review.round)) + 1,
+			lineup,
+		},
+	};
+}
