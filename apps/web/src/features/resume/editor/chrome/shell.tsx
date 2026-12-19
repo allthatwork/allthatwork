@@ -76,6 +76,8 @@ export function EditorFrame({
 	children,
 }: EditorFrameProps) {
 	const { layout, assistantPlace } = editorLayout;
+	// On a phone Dorel's panel is the whole screen: the editor under it is out of reach until it closes.
+	const covered = useEditorStore((state) => state.assistantOpen) && assistantPlace === "screen";
 
 	return (
 		<div className="grid h-svh grid-rows-[var(--editor-bar)_minmax(0,1fr)] overflow-hidden bg-bg">
@@ -86,7 +88,9 @@ export function EditorFrame({
 				<Trans>Skip to the page</Trans>
 			</a>
 
-			{bar}
+			<div inert={covered} className="contents">
+				{bar}
+			</div>
 
 			{layout !== "mobile" && (
 				<DesktopBody
@@ -100,7 +104,11 @@ export function EditorFrame({
 					narrow={layout === "tablet"}
 				/>
 			)}
-			{layout === "mobile" && mobile}
+			{layout === "mobile" && (
+				<div inert={covered} className="contents">
+					{mobile}
+				</div>
+			)}
 
 			{assistantPlace === "screen" && <AssistantOverlay>{assistant}</AssistantOverlay>}
 

@@ -124,7 +124,10 @@ describe("Dorel's panel in the editor", () => {
 		expect(screen.getByTestId("sheet").textContent).toBe("Dorel's panel");
 		expect(container.querySelector("#editor-panel")).toBeNull();
 		expect(container.querySelector('[data-design="edock"]')).toBeNull();
-		expect(screen.getByText("Phone views")).toBeDefined();
+		// The editor under the sheet is out of reach until it closes.
+		expect(screen.getByText("Phone views").closest("[inert]")).not.toBeNull();
+		act(() => useEditorStore.getState().setAssistantOpen(false));
+		expect(screen.getByText("Phone views").closest("[inert]")).toBeNull();
 	});
 
 	it("leaves the page the whole width again when closed at 1440px", () => {
