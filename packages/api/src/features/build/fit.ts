@@ -13,6 +13,7 @@ import { env } from "@reactive-resume/env/server";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { claimGate, requiredTitleLines } from "@reactive-resume/resume/claim-gate";
 import { buildFitReplySchema } from "@reactive-resume/schema/build";
+import { escapeRegex } from "@reactive-resume/utils/string";
 import { careerService } from "../career/service";
 import { measureRenderedResume } from "../resume/measure";
 import { resumeService } from "../resume/service";
@@ -73,7 +74,7 @@ function titlePattern(title: string) {
 			.replace(/[\s\u00ad\u2010\u2011-]+/gu, ""),
 	];
 	if (!letters.length) return null;
-	const body = letters.map((letter) => RegExp.escape(letter)).join(TITLE_GAP);
+	const body = letters.map((letter) => escapeRegex(letter)).join(TITLE_GAP);
 	return new RegExp(`(?<![\\p{L}\\p{N}])${body}(?![\\p{L}\\p{N}])`, "u");
 }
 

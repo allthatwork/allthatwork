@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { slugify } from "./slug";
 import {
 	buildConversationTitle,
+	escapeRegex,
 	filterOptions,
 	fitLabel,
 	getInitials,
@@ -185,5 +186,14 @@ describe("getInitials", () => {
 
 	it("keeps Arabic initials apart so they don't join into a word", () => {
 		expect(getInitials("ليلى حداد")).toBe("ل\u200cح");
+	});
+});
+
+describe("escapeRegex", () => {
+	it("makes every special character literal, also under the u flag", () => {
+		const text = "a.b*c+d?e^f$g{h}i(j)k|l[m]n\\o-p";
+		expect(new RegExp(`^${escapeRegex(text)}$`, "u").test(text)).toBe(true);
+		expect(new RegExp(escapeRegex("c++"), "u").test("c+")).toBe(false);
+		expect(new RegExp(escapeRegex("a.c"), "u").test("abc")).toBe(false);
 	});
 });

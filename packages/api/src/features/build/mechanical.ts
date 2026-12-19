@@ -5,6 +5,7 @@ import { lintResumeForAts } from "@reactive-resume/resume/ats";
 import { matchJobDescription, surfaceFormsOf } from "@reactive-resume/resume/ats-pdf";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { buildMarkdown } from "@reactive-resume/resume/markdown";
+import { escapeRegex } from "@reactive-resume/utils/string";
 
 export type MechanicalOutput = ReturnType<typeof mechanicalChecks>;
 
@@ -15,7 +16,7 @@ export type MechanicalOutput = ReturnType<typeof mechanicalChecks>;
 export function onPage(term: string, text: string) {
 	const words = term.trim().toLowerCase().split(/\s+/).filter(Boolean);
 	if (!words.length) return false;
-	const pattern = words.map((word) => RegExp.escape(word)).join("\\s+");
+	const pattern = words.map((word) => escapeRegex(word)).join("\\s+");
 	return new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, "u").test(text.toLowerCase());
 }
 
