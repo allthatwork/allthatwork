@@ -129,17 +129,23 @@ function DefaultViewRow({ id }: DefaultViewRowProps) {
 		...(views ?? []).map((view) => ({ value: view.id, label: view.name })),
 	];
 
-	const choose = async (next: string) => {
-		const target = next === NO_VIEW ? views?.find((view) => view.isDefault) : views?.find((view) => view.id === next);
-		if (!target) return;
+	// Resolve a clear against the star the preceding save actually left, including when that save failed.
+	const queue = useRef(Promise.resolve());
+	const choose = (next: string) => {
 		setChoosing(next);
-		try {
-			await savedViews.update({ id: target.id, isDefault: next !== NO_VIEW });
-		} catch {
-			layoutSaveFailed();
-		} finally {
-			setChoosing(null);
-		}
+		const save = queue.current
+			.then(async () => {
+				const current = savedViews.current().find((view) => view.isDefault)?.id ?? NO_VIEW;
+				if (current === next) return;
+				await savedViews.update({ id: next || current, isDefault: next !== NO_VIEW });
+			})
+			.catch(() => {
+				if (queue.current === save) layoutSaveFailed();
+			});
+		queue.current = save;
+		void save.then(() => {
+			if (queue.current === save) setChoosing(null);
+		});
 	};
 
 	return (

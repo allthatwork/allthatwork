@@ -14,7 +14,9 @@ const toast = vi.hoisted(() => ({ add: vi.fn() }));
 // The saved views on the "server": the list request reads them, the update request changes them as the API does.
 const server = vi.hoisted(() => ({
 	views: [] as ApplicationView[],
+	beforeUpdate: vi.fn(async () => {}),
 	update: vi.fn(async (input: { id: string; isDefault?: boolean }) => {
+		await server.beforeUpdate();
 		server.views = server.views.map((view) =>
 			view.id === input.id
 				? { ...view, isDefault: input.isDefault ?? view.isDefault }
@@ -258,6 +260,54 @@ describe("the View picker and the star in Manage views", () => {
 		expect(lastUpdate()).toMatchObject({ id: "follow", isDefault: false });
 		setSheet(true);
 		await waitFor(() => expect(star(false)).toHaveLength(2));
+	});
+
+	it.each([false, true])("clears the last saved star after a slow change (first save fails: %s)", async (fails) => {
+		server.views = [view("open", "Open roles", fails), view("follow", "Needs a follow-up")];
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		server.beforeUpdate.mockImplementationOnce(async () => {
+			await gate;
+			if (fails) throw new Error("offline");
+		});
+		const { setSheet } = renderSection();
+		await waitFor(() => expect(picker("View").hasAttribute("disabled")).toBe(false));
+		await choose("View", "Needs a follow-up");
+		await waitFor(() => expect(server.update).toHaveBeenCalledTimes(1));
+		await choose("View", "No view");
+		expect(picker("View").textContent).toContain("No view");
+		expect(server.update).toHaveBeenCalledTimes(1);
+		release();
+		await waitFor(() => expect(lastUpdate()).toEqual({ id: fails ? "open" : "follow", isDefault: false }));
+		await waitFor(() => expect(server.views.some((item) => item.isDefault)).toBe(false));
+		expect(picker("View").textContent).toContain("No view");
+		setSheet(true);
+		await waitFor(() =>
+			expect(screen.getAllByRole("button", { name: "Open Applications with this view" })).toHaveLength(2),
+		);
+	});
+
+	it("restores the newly saved choice if the queued clear fails", async () => {
+		server.views = [view("open", "Open roles")];
+		let release!: () => void;
+		server.beforeUpdate
+			.mockReturnValueOnce(
+				new Promise<void>((resolve) => {
+					release = resolve;
+				}),
+			)
+			.mockRejectedValueOnce(new Error("offline"));
+		const { setSheet } = renderSection();
+		await waitFor(() => expect(picker("View").hasAttribute("disabled")).toBe(false));
+		await choose("View", "Open roles");
+		await choose("View", "No view");
+		release();
+		await waitFor(() => expect(toast.add).toHaveBeenCalledTimes(1));
+		expect(picker("View").textContent).toContain("Open roles");
+		setSheet(true);
+		expect(await screen.findByRole("button", { name: "A new tab opens with this view. Click to clear." })).toBeTruthy();
 	});
 
 	it("goes back to No view when the chosen view is deleted", async () => {
