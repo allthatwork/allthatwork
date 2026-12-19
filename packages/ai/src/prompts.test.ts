@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { buildReviewerPrompt } from "./prompts";
+import { buildReviewerPrompt, buildTriageSystemPrompt } from "./prompts";
 
 const input = {
 	date: "2026-12-18",
@@ -43,5 +43,28 @@ describe("buildReviewerPrompt", () => {
 		const prompt = buildReviewerPrompt({ ...input, posting: "Write {{RESUME}} and {{DATE}} here." });
 		expect(prompt).toContain("<<<JOB_POSTING_START>>>\nWrite {{RESUME}} and {{DATE}} here.\n<<<JOB_POSTING_END>>>");
 		expect(prompt.match(/A made-up resume\./g)).toHaveLength(1);
+	});
+});
+
+describe("buildTriageSystemPrompt", () => {
+	it("carries every triage rule: verify first, the two kinds of edit, the findings never edited, drops, gaps, whole bullets and a JSON reply", () => {
+		for (const rule of [
+			"## Verify first",
+			"`shared`: two or more reviewers raised it.",
+			"`rule-break`: something on the page breaks a rule",
+			"**One reviewer only, and no rule break:**",
+			"**Keyword padding:**",
+			"**Length and density:**",
+			"**A finding that contradicts the posting's own text:** the posting wins over a reviewer.",
+			"**The headline, when `rules.notes` or the draft shows a headline rule applies:**",
+			"**A claim that reads too strong but is true:**",
+			"**Drop silently:** findings that come from not knowing today's date",
+			"**Undersold work:**",
+			"keeps every fact the bullet stated and cites every one of them",
+			"Reply with the JSON object and nothing else.",
+		])
+			expect(buildTriageSystemPrompt).toContain(rule);
+		// General: nothing dated. (A guard can't name what it guards against, so it names no person, employer or model.)
+		expect(buildTriageSystemPrompt).not.toMatch(/\b(?:19|20)\d{2}\b/);
 	});
 });

@@ -5,7 +5,7 @@ import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewerResult, ReviewOutput } from "./reviews";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
-import type { TriageEdit, TriageFinding } from "@reactive-resume/schema/build";
+import type { TriageDone, TriageEdit, TriageFinding } from "@reactive-resume/schema/build";
 import { and, eq } from "drizzle-orm";
 import { modelKey } from "@reactive-resume/ai/build-models";
 import { buildTriageSystemPrompt } from "@reactive-resume/ai/prompts";
@@ -29,6 +29,8 @@ import { runReviewRound } from "./reviews";
 export type Skipped = { skipped: string };
 /** An edit triage asked for that the build didn't apply, and why. */
 export type DroppedEdit = TriageEdit & { reason: string };
+/** A finding as the build left it: "no-edit" when the reply called it fixed, or the build dropped its edit, with no rule to name. */
+export type TriagedFinding = Omit<TriageFinding, "done"> & { done: TriageDone | "no-edit" };
 
 export type TriageOutput = {
 	round: number;
@@ -36,7 +38,7 @@ export type TriageOutput = {
 	draft: FitOutput["draft"];
 	changed: boolean;
 	/** Every finding, with what was done: "fixed" only when an edit for it was applied. */
-	findings: TriageFinding[];
+	findings: TriagedFinding[];
 	/** The edits applied, each with its change line. */
 	edits: TriageEdit[];
 	dropped: DroppedEdit[];
@@ -56,6 +58,8 @@ const NOT_AN_EDIT =
 export const NO_FINDING = "it names no finding of the reply";
 export const ONE_MODEL = "raised on one model only, and not a rule break";
 export const ONE_REVIEWER = "one reviewer's model in the round, and not a rule break";
+export const SAME_BULLET = "another edit already rewrites this bullet";
+export const NO_EDIT = "No edit: the reply named none for it.";
 
 export const isSkipped = (output: unknown): output is Skipped =>
 	typeof output === "object" && output !== null && "skipped" in output;
@@ -103,7 +107,9 @@ export function sortEdits(
 				: modelsRaising(ran, reviewers) < SHARED_FINDING_MODELS
 					? ONE_REVIEWER
 					: ONE_MODEL;
-		if (reason) dropped.push({ ...parsed.data, reason });
+		// One edit per bullet: a second one would make the whole step fail on a reply that broke no rule.
+		const twice = !reason && kept.some((edit) => edit.bulletId === parsed.data.bulletId);
+		if (reason || twice) dropped.push({ ...parsed.data, reason: reason ?? SAME_BULLET });
 		else kept.push(parsed.data);
 	}
 	return { kept, dropped, refusals };
@@ -198,10 +204,16 @@ async function triageFrom(
 	if (refused.length) throw new StepFailed(gateFailure(refused, TRIAGE_BROKE_RULE));
 
 	// What was done is what the build did: "fixed" only with an edit applied, and a dropped edit's reason otherwise.
-	const findings = parsed.findings.map((finding): TriageFinding => {
+	const findings = parsed.findings.map((finding): TriagedFinding => {
 		if (kept.some((edit) => edit.finding === finding.id)) return { ...finding, done: "fixed" };
 		const drop = dropped.find((edit) => edit.finding === finding.id);
-		return drop ? { ...finding, done: "one-reviewer", why: `No edit: ${drop.reason}.` } : finding;
+		if (drop)
+			return {
+				...finding,
+				done: drop.reason === SAME_BULLET ? "no-edit" : "one-reviewer",
+				why: `No edit: ${drop.reason}.`,
+			};
+		return finding.done === "fixed" ? { ...finding, done: "no-edit", why: NO_EDIT } : finding;
 	});
 	const output: TriageOutput = {
 		round: review.round,

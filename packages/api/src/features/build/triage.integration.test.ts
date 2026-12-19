@@ -419,6 +419,26 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect(await copyText(id)).toContain(REWRITE);
 	}, 120_000);
 
+	it("fails the run when the fit can't fit triage's edit, and no round reads it or comes after it", async () => {
+		await connect(["a", "b"]);
+		const long = Array.from({ length: 8 }, () => target?.text).join(" ");
+		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, long)] })]);
+		const { id } = await start();
+
+		const failed = await drive(id);
+		expect(failed.status).toBe("failed");
+		expect(failed.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
+		const steps = await db().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
+		const status = new Map(steps.map((step) => [step.key, step.status]));
+		expect([status.get("fit_triage"), status.get("mechanical_triage"), status.get("review_2")]).toEqual([
+			"failed",
+			"pending",
+			"pending",
+		]);
+		expect(await rounds(id)).toEqual([1, 1]);
+		expect(asks("review")).toBe(2);
+	}, 120_000);
+
 	it("asks triage once more after the worker stopped during it, and still ends with two rounds", async () => {
 		await connect(["a", "b"]);
 		const stop = new AbortController();
