@@ -46,6 +46,8 @@ export type ModelReply = {
 	connection: BuildConnection;
 	/** The model the response names, which a router or an alias can make differ from the connection's. */
 	answeredModel: string;
+	/** The AI request's operation id, which a resume written from the reply records as its source. */
+	operationId: string;
 };
 
 const providerError = (error: unknown) => (RetryError.isInstance(error) ? error.lastError : error);
@@ -66,8 +68,9 @@ export async function callModel(input: ModelCall & { connectionId: string }): Pr
 		aiProvidersService.getRunnableById({ id: input.connectionId, userId: input.userId }),
 		careerService.aiLimits(input.userId),
 	]);
+	const usage = createAiUsage(input.userId, "resume-build", provider);
 	const model = getModel({
-		usage: createAiUsage(input.userId, "resume-build", provider),
+		usage,
 		provider: provider.provider,
 		model: provider.model,
 		apiKey: provider.apiKey,
@@ -96,6 +99,7 @@ export async function callModel(input: ModelCall & { connectionId: string }): Pr
 			),
 			connection: { id: provider.id, label: provider.label, model: provider.model },
 			answeredModel: result.response.modelId || provider.model,
+			operationId: usage.operationId,
 		};
 	} catch (error) {
 		const cause = providerError(error);

@@ -143,3 +143,83 @@ export type Draft = z.infer<typeof draftSchema>;
 
 export const buildDraftReplySchema = z.object({ targeting: targetingSchema, draft: draftSchema });
 export type BuildDraftReply = z.infer<typeof buildDraftReplySchema>;
+
+// A fit step's reply: whole-bullet moves that bring the draft to the page target. Each move is read on its own
+// (`fitMoveSchema`), so a reply with one bad move is refused with that move's reason.
+
+/** Takes one whole bullet off the page, by its id. */
+export const fitRemoveMoveSchema = z.strictObject({ remove: text(100) });
+/**
+ * Puts one whole bullet on the page: on an item the draft shows, or one of its roles (`roleId`), after the bullet
+ * `after` names (null puts it first). Its facts are ones the page doesn't state yet.
+ */
+export const fitAddMoveSchema = z.strictObject({
+	add: z.strictObject({
+		itemId: text(100),
+		roleId: text(100).nullable().default(null),
+		after: text(100).nullable().default(null),
+		text: text(1000),
+		factIds,
+	}),
+});
+export const fitMoveSchema = z.union([fitRemoveMoveSchema, fitAddMoveSchema]);
+export type FitMove = z.infer<typeof fitMoveSchema>;
+
+/** The writer's moves, read as they come: the build cuts them to its limit and checks each one. */
+export const buildFitReplySchema = z.object({ moves: z.array(z.unknown()).max(100) });
+
+// The editor's reply: a page check, then findings and whole-bullet rewrites. Rewrites and the swap are read on their
+// own, so a reply that changes anything but whole bullets is refused with the reason.
+
+export const editorRatingSchema = z.enum(["high", "medium", "low"]);
+
+/** One bullet written again, whole, by its id: it cites every fact the bullet cited. */
+export const editorRewriteSchema = z.strictObject({ bulletId: text(100), text: text(1000), factIds });
+export type EditorRewrite = z.infer<typeof editorRewriteSchema>;
+
+/** The one project swap: the shown project `out` gives its place to `in`, a base project or a new one from facts. */
+export const editorSwapSchema = z.strictObject({
+	out: text(100),
+	in: z.strictObject({
+		id: text(100),
+		name: text(300).optional(),
+		bullets: z.array(z.strictObject({ text: text(1000), factIds })).max(30),
+	}),
+	why: text(500).default(""),
+});
+export type EditorSwap = z.infer<typeof editorSwapSchema>;
+
+export const buildEditorReplySchema = z.object({
+	/** The page check: whether the pages look right. */
+	visual: z.enum(["pass", "fail"]),
+	/** What the page check saw wrong, one line each ("page 2: ..."). */
+	problems: z.array(text(500)).max(20).default([]),
+	/** How the editor read the pages; the build records "text" whenever it sent no images. */
+	seen: z.enum(["images", "text"]).default("text"),
+	findings: z
+		.array(
+			z.object({
+				rating: editorRatingSchema,
+				bulletId: text(100).nullable().default(null),
+				finding: text(1000),
+			}),
+		)
+		.max(40)
+		.default([]),
+	rewrites: z.array(z.unknown()).max(60).default([]),
+	swap: z.unknown().nullable().default(null),
+	/** Every project the editor weighed against the posting, and why it's on or off the page. */
+	projects: z
+		.array(z.object({ name: text(300), onPage: z.boolean(), why: text(500) }))
+		.max(60)
+		.default([]),
+	/** The requirement table's "on the page" column after the edit, by each row's `n`. */
+	requirements: z
+		.array(z.object({ n: z.number().int().min(0), onPage: z.enum(["supported", "partial", "missing"]) }))
+		.max(60)
+		.default([]),
+	/** Questions only the person can answer, such as a number the facts don't hold. */
+	gaps: z.array(text(500)).max(20).default([]),
+	changed: z.boolean().default(false),
+});
+export type BuildEditorReply = z.infer<typeof buildEditorReplySchema>;

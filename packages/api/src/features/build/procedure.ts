@@ -13,5 +13,30 @@ export const resumePackage = defineProcedure({
 	steps: [
 		{ key: "setup", run: async (context) => (await import("./setup")).setup(context) },
 		{ key: "draft", reads: ["setup"], run: async (context) => (await import("./draft")).draft(context) },
+		{
+			key: "fit_draft",
+			reads: ["setup", "draft"],
+			run: async (context) => (await import("./fit")).fitDraft(context),
+		},
+		{
+			key: "mechanical_draft",
+			reads: ["setup", "fit_draft"],
+			run: async (context) => (await import("./mechanical")).mechanical("fit_draft")(context),
+		},
+		{
+			key: "editor",
+			reads: ["setup", "draft", "fit_draft", "mechanical_draft"],
+			run: async (context) => (await import("./editor")).editor(context),
+		},
+		{
+			key: "fit_editor",
+			reads: ["setup", "draft", "fit_draft", "editor"],
+			run: async (context) => (await import("./fit")).fitEditor(context),
+		},
+		{
+			key: "mechanical_editor",
+			reads: ["setup", "fit_editor"],
+			run: async (context) => (await import("./mechanical")).mechanical("fit_editor")(context),
+		},
 	],
 });

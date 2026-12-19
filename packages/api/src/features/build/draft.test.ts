@@ -209,6 +209,8 @@ describe("the draft step", () => {
 				leftOut: { facts: 0, stories: 0 },
 				classification: "core-fit",
 				lanes: { primary: "Gameplay", secondary: null },
+				// The request behind the draft, which the copy records as its source once a fit step writes it.
+				operationIds: [expect.any(String)],
 			},
 			model: "model-w",
 			usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },

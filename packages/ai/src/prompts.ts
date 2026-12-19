@@ -55,6 +55,9 @@ export const careerSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSyste
 const atsReviewSystemPrompt = readPrompt("ats-review-system.md");
 // The resume build's writer; `callModel` puts the safety rules first.
 const buildDraftSystemPrompt = readPrompt("build-draft.md");
+// The fit steps' whole-bullet moves, and the editor pass over the rendered pages.
+const buildFitSystemPrompt = readPrompt("build-fit.md");
+const buildEditorSystemPrompt = readPrompt("build-editor.md");
 const atsReviewUserPromptTemplate = readPrompt("ats-review-user.md");
 const docxParserUserPrompt = readPrompt("docx-parser-user.md");
 const improveSystemPrompt = readPrompt("improve-system.md");
@@ -67,6 +70,8 @@ export {
 	atsReviewSystemPrompt,
 	atsReviewUserPromptTemplate,
 	buildDraftSystemPrompt,
+	buildEditorSystemPrompt,
+	buildFitSystemPrompt,
 	docxParserSystemPrompt,
 	docxParserUserPrompt,
 	improveSystemPrompt,
