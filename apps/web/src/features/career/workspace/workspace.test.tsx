@@ -21,6 +21,7 @@ import { FitTab } from "./fit";
 import { MessagesTab } from "./messages";
 import { PractiseTab, StoryPractice } from "./practise";
 import { SavedTab } from "./saved";
+import { DorelButtonPlaced } from "@/components/calm/page";
 import { invalidateAccountScope, setAccountScope } from "@/libs/auth/account-scope";
 
 const api = vi.hoisted(() => ({
@@ -261,9 +262,12 @@ function mount(children: ReactNode) {
 	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 	clients.push(queryClient);
 	for (const [key, value] of Object.entries(api.data)) queryClient.setQueryData([key], value);
+	// As in the workspace, whose own header has the Dorel button.
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<QueryClientProvider client={queryClient}>
-			<I18nProvider i18n={i18n}>{children}</I18nProvider>
+			<I18nProvider i18n={i18n}>
+				<DorelButtonPlaced value>{children}</DorelButtonPlaced>
+			</I18nProvider>
 		</QueryClientProvider>
 	);
 	return { ...render(children, { wrapper }), queryClient };

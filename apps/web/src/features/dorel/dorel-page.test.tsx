@@ -295,6 +295,13 @@ describe("Dorel's list of conversations", () => {
 		expect(screen.getByRole("link", { name: "Resume for Harbor Labs" }).getAttribute("href")).toBe("/agent/resume");
 	});
 
+	it("has no Dorel button in its header, so the panel can't show a conversation beside it", async () => {
+		show();
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+		expect(screen.getByRole("heading", { level: 1, name: "Dorel" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Dorel" })).toBeNull();
+	});
+
 	it("searches by a word in any message after a pause, and shows the full list again once cleared", async () => {
 		show();
 		await waitFor(() => expect(rowTitles()).toHaveLength(4));

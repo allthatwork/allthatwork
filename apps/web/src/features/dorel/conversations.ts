@@ -2,6 +2,9 @@ import type { RouterOutput } from "@/libs/orpc/client";
 
 export type Conversation = RouterOutput["agent"]["threads"]["list"][number];
 
+/** In the address and the panel: a new chat. */
+export const NEW_CHAT = "new";
+
 type Dated = { id: string; lastMessageAt: Date; archivedAt: Date | null; scope: Conversation["scope"] };
 
 /** Newest message first; the list's own order, kept when two share a time. */
@@ -10,6 +13,13 @@ export const newestFirst = <T extends Dated>(threads: readonly T[]) =>
 
 /** Live conversations are the list; archived ones, and every one from before Dorel, sit behind Earlier conversations. */
 export const isLive = (thread: Pick<Dated, "archivedAt">) => thread.archivedAt === null;
+
+/** An application's one live conversation, the one This application shows. */
+export const liveConversationOf = <T extends Dated & { applicationId: string | null }>(
+	threads: readonly T[],
+	applicationId: string,
+) =>
+	threads.find((thread) => thread.scope === "application" && thread.applicationId === applicationId && isLive(thread));
 
 /** Resume and letter conversations open in their editor; the rest open on Dorel's page. */
 export const opensHere = (thread: Pick<Dated, "scope">) => thread.scope !== "document";

@@ -78,10 +78,12 @@ describe("a conversation's own address, /agent/<id>", () => {
 		});
 	});
 
-	it("still sends an application's to its workspace and a resume's to its editor", async () => {
+	it("sends an application's to its application with Dorel's panel open on it, and a resume's to its editor", async () => {
 		expect(await load(thread("application", "app-1"))).toMatchObject({
 			to: "/dashboard/applications/$applicationId/{-$tab}",
 			params: { applicationId: "app-1" },
+			// The coach link the workspace turns into the panel (its tests: shell.test.tsx, an old link to the coach).
+			search: { coach: "thread-1" },
 		});
 		expect(await load({ document: { kind: "resume", id: "resume-1" }, thread: { scope: "document" } })).toMatchObject({
 			to: "/builder/$resumeId",

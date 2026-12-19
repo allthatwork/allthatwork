@@ -1454,9 +1454,10 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "{ASSISTANT_NAME} needs AI."
 msgstr ""
@@ -1551,6 +1552,10 @@ msgstr "{closed, plural, one {हर उस आवेदन को गिनत�
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
 msgstr "सिर्फ़ {company}"
+
+#: src/features/dorel/application-conversation.tsx
+msgid "{company}, {role}. I read the posting, your notes and what you sent."
+msgstr ""
 
 #: src/routes/dashboard/applications/index.tsx
 msgid "{company}: a follow-up is due."
@@ -2998,16 +3003,6 @@ msgstr "एक साल"
 #: src/features/assistant/chat.ts
 msgid "A: {answer}"
 msgstr "A: {answer}"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0}"
-msgstr "{0} के बारे में"
-
-#. placeholder {0}: isolate(application.company)
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "About {0} · {label} · {model}"
-msgstr "{0} के बारे में · {label} · {model}"
 
 #: src/features/settings/root.tsx
 msgid "About {APP_NAME}"
@@ -4550,7 +4545,6 @@ msgstr "{0} से पूछें"
 
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
-#: src/features/career/workspace/shell.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "Ask {ASSISTANT_NAME}"
 msgstr ""
@@ -4567,7 +4561,7 @@ msgstr ""
 msgid "Ask {company}"
 msgstr "{company} से पूछें"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "इस आवेदन के बारे में पूछें…"
 
@@ -4575,8 +4569,12 @@ msgstr "इस आवेदन के बारे में पूछें…"
 msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 msgstr "अपनी खोज के बारे में पूछें, या कोई उपलब्धि लाएँ जिसे आप बेहतर समझाना चाहते हैं। उत्तर नीचे चालू की गई चीज़ों का उपयोग करते हैं, और हर उत्तर के साथ दिखता है कि उसके साथ क्या भेजा गया।"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent."
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
@@ -4825,6 +4823,10 @@ msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Back to contacts"
+msgstr ""
+
+#: src/features/dorel/panel.tsx
+msgid "Back to Conversations"
 msgstr ""
 
 #: src/features/career/workspace/shell.tsx
@@ -5865,10 +5867,6 @@ msgstr "एक देश चुनें"
 msgid "Choose a currency."
 msgstr "मुद्रा चुनें।"
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Choose a destination before continuing. Earlier messages may be sent to the chosen provider."
-msgstr "जारी रखने से पहले गंतव्य चुनें। पुराने संदेश चुने गए प्रोवाइडर को भेजे जा सकते हैं।"
-
 #: src/features/command-palette/pages/ask.tsx
 msgid "Choose a document; review your question before sending"
 msgstr "एक दस्तावेज़ चुनें; भेजने से पहले अपना प्रश्न दोबारा देखें"
@@ -6169,7 +6167,6 @@ msgstr "बंद करें"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/application-packet.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
@@ -6178,6 +6175,7 @@ msgstr "बंद करें"
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/documents/new-document-dialog.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/keyboard-shortcuts/index.tsx
 #: src/features/resume/builder/password-dialog.tsx
 #: src/features/resume/editor/check/check-panel.tsx
@@ -6787,10 +6785,10 @@ msgid "Conversation with {ASSISTANT_NAME}"
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Conversations"
 msgstr "बात चिट"
@@ -7833,13 +7831,12 @@ msgstr ""
 msgid "Couldn't suggest roles. Try again or enter roles manually."
 msgstr "भूमिकाओं के सुझाव नहीं दिए जा सके। फिर से कोशिश करें या भूमिकाएँ स्वयं भरें।"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't switch connections. Try again."
 msgstr "कनेक्शन बदला नहीं जा सका। पुनः प्रयास करें।"
 
 #: src/features/assistant/assistant-panel.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "Couldn't switch models. Try again."
 msgstr "मॉडल स्विच नहीं किया जा सका। पुनः प्रयास करें।"
 
@@ -8626,10 +8623,6 @@ msgstr "{0} आवेदन को हमेशा के लिए हटाए
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "{date} का {kind} साक्षात्कार हटाएँ?"
-
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "Delete this conversation"
-msgstr "यह बातचीत हटाएँ"
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Delete this conversation?"
@@ -10195,7 +10188,7 @@ msgstr ""
 msgid "Facts shared with each message"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Facts, stories and preferences that are switched on in Knowledge"
 msgstr "ज्ञानकोश में चालू तथ्य, कहानियाँ और प्राथमिकताएँ"
@@ -12286,10 +12279,6 @@ msgstr "हो सकता है इसे हटा दिया गया �
 msgid "It may have been moved, or it no longer exists."
 msgstr "शायद इसे हटा दिया गया है, या यह अब मौजूद नहीं है।"
 
-#: src/features/career/workspace/coach-sheet.tsx
-msgid "It reads the posting, your notes and what you sent, and knows you are on {tabName}."
-msgstr "यह पोस्टिंग, आपकी टिप्पणियाँ और आपका भेजा हुआ पढ़ता है, और जानता है कि आप {tabName} पर हैं।"
-
 #: src/features/resume/share/feedback-links.tsx
 msgid "It stops opening at once. Comments already left are kept. You can make a new link anytime."
 msgstr "यह तुरंत खुलना बंद कर देता है। पहले छोड़ी गई टिप्पणियाँ बनी रहती हैं। आप कभी भी नया लिंक बना सकते हैं।"
@@ -12732,9 +12721,9 @@ msgstr "सादर प्रणाम,"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/career-page.tsx
 #: src/features/career/knowledge/frame.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/homepage/remember.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -12771,7 +12760,7 @@ msgstr ""
 msgid "Knowledge import complete"
 msgstr ""
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Knowledge is off for this message: {ASSISTANT_NAME} doesn't read it or remember anything you say"
 msgstr ""
@@ -14753,7 +14742,6 @@ msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
-#: src/features/career/workspace/coach-sheet.tsx
 msgid "New conversation"
 msgstr "नई बातचीत"
 
@@ -15901,7 +15889,7 @@ msgstr "जब तक आप न चुनें, न कोई आवेदन 
 msgid "Nothing is created until you have checked what was read."
 msgstr "जब तक आप पढ़े गए को जाँच नहीं लेते, कुछ नहीं बनता।"
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Nothing is sent until you choose a connection for this conversation."
 msgstr "जब तक आप इस बातचीत के लिए कनेक्शन नहीं चुनते, कुछ भी नहीं भेजा जाता।"
@@ -23898,6 +23886,7 @@ msgid "This address is made from words, so someone could guess it. New random ad
 msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/dorel/panel.tsx
 msgid "This application"
 msgstr "यह आवेदन"
 
@@ -24580,9 +24569,10 @@ msgid "today, {time}"
 msgstr "आज, {time}"
 
 #: src/features/career/career-page.tsx
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 msgid "Today, Knowledge, offers and schedules work without it."
 msgstr "आज, ज्ञानकोश, ऑफ़र और शेड्यूल इसके बिना काम करते हैं।"
 
@@ -27056,7 +27046,7 @@ msgstr "आपका हाइलाइट, केवल पढ़ने के 
 msgid "Your account was deleted."
 msgstr "आपका खाता हटा दिया गया था."
 
-#: src/features/career/workspace/coach-sheet.tsx
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Your AI"
 msgstr "आपका AI"

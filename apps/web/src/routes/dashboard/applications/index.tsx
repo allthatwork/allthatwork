@@ -87,6 +87,8 @@ import { isNameTaken, useSavedViews } from "@/features/applications/use-saved-vi
 import { useTabLabels } from "@/features/applications/use-tab-labels";
 import { useToolbarLines } from "@/features/applications/use-toolbar-lines";
 import { useCareerTime, useNow } from "@/features/career/shared";
+import { DorelButton } from "@/features/dorel/button";
+import { useDorelPanel } from "@/features/dorel/store";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
 import { toastError } from "@/libs/error-message";
@@ -535,6 +537,14 @@ function RouteComponent() {
 			search: (prev: Search) => ({ ...prev, applicationId: undefined }),
 		});
 	}, [applicationId, applications, navigate, returnArrival.linked]);
+	// Dorel's This application follows the application open in the sheet (Split reports its own).
+	useEffect(() => {
+		if (split) return;
+		useDorelPanel.setState({ selected: selectedId });
+		return () => {
+			useDorelPanel.setState({ selected: null });
+		};
+	}, [split, selectedId]);
 	const empty = !!applications && applications.length === 0;
 	// Hoisted so the compiler keeps one function; inline, it changes with every keystroke and re-renders each row.
 	const openApplication = (application: ApplicationSummary) => {
@@ -673,6 +683,7 @@ function RouteComponent() {
 					)}
 				</div>
 				<div ref={actionsRef} className="flex shrink-0 items-center gap-2">
+					<DorelButton />
 					{/* One More menu beside the one accent action: icon-only buttons are for back, close and more. */}
 					<DropdownMenu>
 						<DropdownMenuTrigger render={<Button size="icon" variant="secondary" aria-label={t`More`} />}>

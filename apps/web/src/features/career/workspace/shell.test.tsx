@@ -1,15 +1,17 @@
 // @vitest-environment happy-dom
 import type { SavedItem } from "../hooks";
+import type { WorkspaceSearch } from "./shell";
 import type { Application } from "@/features/applications/types";
 import type { CareerWorkspace } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { EMPTY_WORKSPACE, offerTermsSchema } from "@reactive-resume/schema/career";
 import { Workspace } from "./shell";
+import { useDorelPanel } from "@/features/dorel/store";
 
 const api = vi.hoisted(() => ({
 	saved: vi.fn(),
@@ -18,6 +20,7 @@ const api = vi.hoisted(() => ({
 	save: vi.fn(),
 	navigate: vi.fn(),
 	timeZone: "UTC",
+	threads: vi.fn(),
 }));
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string, queryFn = async (): Promise<unknown> => [], mutationFn = vi.fn()) => ({
@@ -40,6 +43,7 @@ vi.mock("@/libs/orpc/client", () => {
 				linkApplication: endpoint("linkApplication"),
 			},
 			coverLetters: { create: endpoint("createLetter") },
+			agent: { threads: { list: endpoint("threads", api.threads) } },
 			career: {
 				answers: {
 					list: endpoint("reviewedAnswers"),
@@ -76,7 +80,6 @@ vi.mock("@/features/applications/components/interview-dialog", () => ({ Intervie
 vi.mock("@/features/applications/components/application-detail-sheet", () => ({ ApplicationDetailSheet: () => null }));
 vi.mock("@/features/applications/components/application-form-sheet", () => ({ ApplicationFormSheet: () => null }));
 vi.mock("@/features/applications/components/application-actions-menu", () => ({ ApplicationActionsMenu: () => null }));
-vi.mock("./coach-sheet", () => ({ CoachSheet: () => null }));
 vi.mock("./knowledge", () => ({ ApplicationKnowledge: () => null }));
 vi.mock("./fit", () => ({ FitTab: () => null, AiNotice: () => null }));
 vi.mock("./prepare", () => ({ PrepareTab: () => null }));
@@ -167,6 +170,7 @@ function mount(
 		posting?: Partial<Application>;
 		application?: Partial<Application>;
 		overview?: boolean;
+		search?: WorkspaceSearch;
 	} = {},
 ) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -184,7 +188,7 @@ function mount(
 				<Workspace
 					applicationId={application.id}
 					tab={options.overview ? undefined : "apply"}
-					search={version ? { version } : {}}
+					search={options.search ?? (version ? { version } : {})}
 				/>
 			</I18nProvider>
 		</QueryClientProvider>,
@@ -480,4 +484,45 @@ it("shows a day picked by hand on that day in the phone header and the overview,
 	});
 	expect(await screen.findByText("Stage 2 of 5 · since Dec 7")).toBeTruthy();
 	expect(document.body.textContent).not.toContain("Dec 8");
+});
+
+describe("an old link to the coach", () => {
+	const thread = (id: string, archivedAt: Date | null) => ({
+		id,
+		scope: "application",
+		applicationId: application.id,
+		archivedAt,
+		lastMessageAt: application.createdAt,
+	});
+	beforeEach(() => {
+		useDorelPanel.setState({ open: false, tab: "conversations", conversation: null });
+		api.threads.mockResolvedValue([thread("live", null), thread("earlier", new Date("2026-11-01T12:00:00Z"))]);
+	});
+
+	it("opens the application with Dorel's panel on This application, then leaves the address", async () => {
+		mount(undefined, { search: { coach: true } });
+		await waitFor(() => expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "application" }));
+		expect(api.navigate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				search: { coach: undefined },
+				params: { applicationId: application.id, tab: "apply" },
+			}),
+		);
+	});
+
+	it("opens on This application when it names the live conversation, or one that's gone", async () => {
+		mount(undefined, { search: { coach: "live" } });
+		await waitFor(() => expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "application" }));
+		cleanup();
+		useDorelPanel.setState({ open: false, tab: "conversations" });
+		mount(undefined, { search: { coach: "deleted-since" } });
+		await waitFor(() => expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "application" }));
+	});
+
+	it("opens an archived conversation it names under Conversations, read-only there", async () => {
+		mount(undefined, { search: { coach: "earlier" } });
+		await waitFor(() =>
+			expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "conversations", conversation: "earlier" }),
+		);
+	});
 });

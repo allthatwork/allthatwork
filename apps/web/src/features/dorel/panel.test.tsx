@@ -1,0 +1,474 @@
+// @vitest-environment happy-dom
+import type { ReactNode } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+type Row = {
+	id: string;
+	title: string;
+	scope: "career" | "application" | "document";
+	applicationId: string | null;
+	messageCount: number;
+	editsProposed: number;
+	editsAccepted: number;
+	aiProviderId: string | null;
+	providerLabel: string | null;
+	lastMessageAt: Date;
+	createdAt: Date;
+	archivedAt: Date | null;
+};
+
+const api = vi.hoisted(() => ({
+	breakpoint: "wide" as "mobile" | "tablet" | "desktop" | "wide",
+	apple: true,
+	/** The workspace the address shows, or false. */
+	workspace: false as { applicationId: string; tab?: string } | false,
+	onDorelPage: false,
+	threads: [] as Row[],
+	starts: 0,
+	navigations: [] as { to: string; params?: Record<string, string | undefined> }[],
+	hotkeys: new Map<string, { callback: () => void; enabled: boolean; name: string | undefined }>(),
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	Link: ({ children, ...props }: { children?: ReactNode } & Record<string, unknown>) => (
+		<a href="#link" className={props.className as string}>
+			{children}
+		</a>
+	),
+	useNavigate: () => (options: { to: string; params?: Record<string, string | undefined> }) =>
+		api.navigations.push(options),
+	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "America/Los_Angeles" } } }),
+	useMatchRoute: () => (options: { to: string }) =>
+		options.to === "/dashboard/dorel" ? api.onDorelPage : options.to.includes("$applicationId") && api.workspace,
+}));
+vi.mock("@tanstack/react-hotkeys", () => ({
+	useHotkey: (keys: string, callback: () => void, options: { enabled?: boolean; meta?: { name?: string } }) =>
+		api.hotkeys.set(keys, { callback, enabled: options.enabled ?? true, name: options.meta?.name }),
+}));
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
+vi.mock("@reactive-resume/ui/components/kbd", async (original) => ({
+	...(await original<typeof import("@reactive-resume/ui/components/kbd")>()),
+	isApple: () => api.apple,
+}));
+vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: () => {} } }));
+vi.mock("@/libs/orpc/client", () => {
+	const list = {
+		key: () => ["threads", "list"],
+		queryKey: () => ["threads", "list", ""],
+		queryOptions: (options?: { input?: { query?: string } }) => ({
+			queryKey: ["threads", "list", options?.input?.query ?? ""],
+			queryFn: async () => api.threads.map((row) => ({ ...row })),
+		}),
+	};
+	return {
+		orpc: { agent: { threads: { key: () => ["threads"], list } } },
+		client: {
+			agent: {
+				threads: {
+					// The server's find-or-create: an application has one live conversation.
+					start: async (input: { scope: "application"; applicationId: string }) => {
+						await new Promise((resolve) => setTimeout(resolve, 5));
+						const live = api.threads.find(
+							(row) => row.scope === "application" && row.applicationId === input.applicationId && !row.archivedAt,
+						);
+						if (live) return { ...live };
+						api.starts++;
+						const row: Row = {
+							id: `conversation-${api.starts}`,
+							title: "",
+							scope: "application",
+							applicationId: input.applicationId,
+							messageCount: 0,
+							editsProposed: 0,
+							editsAccepted: 0,
+							aiProviderId: "provider-1",
+							providerLabel: "Demo",
+							lastMessageAt: new Date(),
+							createdAt: new Date(),
+							archivedAt: null,
+						};
+						api.threads.push(row);
+						return { ...row };
+					},
+					update: async () => ({}),
+				},
+			},
+		},
+	};
+});
+vi.mock("@/features/applications/queries", () => ({
+	applicationsListQueryOptions: () => ({
+		queryKey: ["applications"],
+		queryFn: async () => [
+			{ id: "app-1", company: "Halden Robotics", role: "Platform Engineer", status: "saved" },
+			{ id: "app-2", company: "Tessel Grid", role: "Release Engineer", status: "applied" },
+		],
+	}),
+}));
+// The chat itself is Coach's, tested on its own: here Send starts the conversation the way it does (the first message
+// creates it, unless the conversation is already there), and the composer's draft is named by its key.
+vi.mock("@/features/career/coach-thread", async (original) => ({
+	...(await original<typeof import("@/features/career/coach-thread")>()),
+	CoachThread: (props: {
+		threadId: string | null;
+		draftKey?: string;
+		createThread: () => Promise<string>;
+		onThreadCreated: (id: string, text: string) => void;
+		header: (messages: []) => ReactNode;
+		placeholder: string;
+		closed?: ReactNode;
+	}) => (
+		<div data-testid="chat" data-thread={props.threadId ?? "none"} data-draft={props.draftKey ?? ""}>
+			{props.header([])}
+			{props.closed ?? <textarea aria-label={props.placeholder} />}
+			<button
+				type="button"
+				onClick={async () => props.onThreadCreated(props.threadId ?? (await props.createThread()), "Hello")}
+			>
+				Send
+			</button>
+		</div>
+	),
+	useCoachKnowledge: () => ({ kept: 3, isPending: false, isError: false, retry: () => {} }),
+	useWebSearch: () => ({ status: {}, canSearch: false }),
+	WebResearchChip: () => null,
+}));
+vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
+	useHasUsableAiProvider: () => ({
+		usableProviders: [{ id: "provider-1", label: "Demo" }],
+		providers: [],
+		hasUsableProvider: true,
+		isLoading: false,
+		isUnavailable: false,
+		error: null,
+		retry: () => {},
+	}),
+}));
+vi.mock("@/features/assistant/chat-chrome", () => ({
+	ModelMenu: () => <button type="button" aria-label="Connection: Demo" />,
+	ChatWelcome: () => null,
+}));
+vi.mock("@/features/assistant/connection-notice", () => ({ ConnectionNotice: () => null }));
+vi.mock("@/features/assistant/provider-setup", () => ({ SetUpAi: () => null }));
+vi.mock("@/features/ai/set-up-ai", () => ({ SetUpAi: () => null }));
+vi.mock("@/features/settings/ai/web-access", () => ({ WebAccessAttention: () => null }));
+vi.mock("@/features/settings/integrations/ai-provider-load-state", () => ({ AiProviderLoadState: () => null }));
+vi.mock("@/features/career/prepare-now", () => ({ PracticeHandoff: () => null }));
+vi.mock("./starters", () => ({ DorelWelcome: () => <p>What should we work on?</p> }));
+
+const { DorelButton } = await import("./button");
+const { DorelDock, useDorelHost } = await import("./dock");
+const { useDorelPanel } = await import("./store");
+
+/** What the dashboard shell does: a page header's button, the host and its ⌘J. */
+function Shell() {
+	const host = useDorelHost();
+	return (
+		<>
+			<DorelButton />
+			<DorelDock context={host.context} shown={host.shown} />
+		</>
+	);
+}
+
+let client: QueryClient;
+const tree = () => (
+	<I18nProvider i18n={i18n}>
+		<QueryClientProvider client={client}>
+			<Shell />
+		</QueryClientProvider>
+	</I18nProvider>
+);
+const show = () => render(tree());
+
+const row = (id: string, title: string, extra: Partial<Row> = {}): Row => ({
+	id,
+	title,
+	scope: "career",
+	applicationId: null,
+	messageCount: 2,
+	editsProposed: 0,
+	editsAccepted: 0,
+	aiProviderId: "provider-1",
+	providerLabel: "Demo",
+	lastMessageAt: new Date("2026-12-17T18:00:00Z"),
+	createdAt: new Date("2026-12-17T18:00:00Z"),
+	archivedAt: null,
+	...extra,
+});
+
+const button = () => screen.getByRole("button", { name: "Dorel" });
+const panel = () => screen.findByRole("region", { name: "Dorel" });
+const chat = () => screen.getByTestId("chat");
+const shortcut = () => {
+	const hotkey = api.hotkeys.get("Mod+J");
+	if (!hotkey) throw new Error("⌘J isn't registered");
+	return hotkey;
+};
+/** The application's conversations, on the server. */
+const conversationsOf = (applicationId: string) =>
+	api.threads.filter((item) => item.scope === "application" && item.applicationId === applicationId);
+
+beforeAll(() => {
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+});
+beforeEach(() => {
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	api.breakpoint = "wide";
+	api.apple = true;
+	api.workspace = false;
+	api.onDorelPage = false;
+	api.threads = [];
+	api.starts = 0;
+	api.navigations = [];
+	api.hotkeys.clear();
+	localStorage.clear();
+	sessionStorage.clear();
+	useDorelPanel.setState({ open: false, tab: "conversations", conversation: null, selected: null, focus: false });
+});
+afterEach(() => {
+	cleanup();
+	client.clear();
+});
+
+describe("the button", () => {
+	it("opens the panel on Conversations where the page has no application, and closes it again", async () => {
+		show();
+		expect(button()).toHaveAttribute("aria-expanded", "false");
+		fireEvent.click(button());
+		expect(button()).toHaveAttribute("aria-expanded", "true");
+		const region = await panel();
+		expect(within(region).queryByRole("tab", { name: "This application" })).toBeNull();
+		expect(within(region).getByRole("tab", { name: "Conversations" })).toHaveAttribute("aria-selected", "true");
+		await waitFor(() => expect(region).toHaveFocus());
+
+		fireEvent.click(button());
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+		expect(button()).toHaveAttribute("aria-expanded", "false");
+	});
+
+	it("opens on This application on an application", async () => {
+		api.workspace = { applicationId: "app-1", tab: "fit" };
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		expect(within(region).getByRole("tab", { name: "This application" })).toHaveAttribute("aria-selected", "true");
+		expect(await within(region).findByText(/Halden Robotics, Platform Engineer\./)).toBeInTheDocument();
+		expect(within(region).getByRole("textbox", { name: "Ask about this application…" })).toBeInTheDocument();
+	});
+
+	it("is the same panel as a full-screen sheet on a phone", async () => {
+		api.breakpoint = "mobile";
+		api.workspace = { applicationId: "app-1" };
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		expect(within(region).getByRole("tab", { name: "This application" })).toBeInTheDocument();
+		expect(within(region).getByRole("tab", { name: "Conversations" })).toBeInTheDocument();
+		expect(region.closest(".fixed")).toHaveClass("inset-0");
+	});
+});
+
+describe("closing", () => {
+	it("closes with Esc from inside the panel and hands focus back to the button", async () => {
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		fireEvent.keyDown(within(region).getByRole("tab", { name: "Conversations" }), { key: "Escape" });
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+		await waitFor(() => expect(button()).toHaveFocus());
+	});
+
+	it("leaves Esc to what inside the panel took it first", async () => {
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		const tab = within(region).getByRole("tab", { name: "Conversations" });
+		tab.addEventListener("keydown", (event) => event.preventDefault());
+		fireEvent.keyDown(tab, { key: "Escape" });
+		expect(screen.getByRole("region", { name: "Dorel" })).toBeInTheDocument();
+	});
+
+	it("closes with Close", async () => {
+		show();
+		fireEvent.click(button());
+		fireEvent.click(within(await panel()).getByRole("button", { name: "Close" }));
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+	});
+});
+
+describe("⌘J", () => {
+	it("toggles the panel on a Mac, and is listed under the name", async () => {
+		const view = show();
+		expect(shortcut()).toMatchObject({ enabled: true, name: "Dorel" });
+		act(() => shortcut().callback());
+		view.rerender(tree());
+		expect(await panel()).toBeInTheDocument();
+		act(() => shortcut().callback());
+		view.rerender(tree());
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+	});
+
+	it("only closes elsewhere, where Ctrl+J is the browser's Downloads", async () => {
+		api.apple = false;
+		const view = show();
+		expect(shortcut().enabled).toBe(false);
+		fireEvent.click(button());
+		view.rerender(tree());
+		expect(shortcut().enabled).toBe(true);
+	});
+
+	it("does nothing on Dorel's page", () => {
+		api.onDorelPage = true;
+		show();
+		expect(shortcut().enabled).toBe(false);
+	});
+});
+
+describe("never shown twice", () => {
+	it("is closed on Dorel's page, also after a reload with the panel kept open", async () => {
+		sessionStorage.setItem(
+			"dorel-panel",
+			JSON.stringify({ state: { open: true, tab: "conversations", conversation: null }, version: 0 }),
+		);
+		await useDorelPanel.persist.rehydrate();
+		expect(useDorelPanel.getState().open).toBe(true);
+		api.onDorelPage = true;
+		show();
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+		await waitFor(() => expect(useDorelPanel.getState().open).toBe(false));
+	});
+
+	it("closes when the user goes to Dorel's page with the panel open, and stays closed after", async () => {
+		const view = show();
+		fireEvent.click(button());
+		await panel();
+		api.onDorelPage = true;
+		view.rerender(tree());
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+		api.onDorelPage = false;
+		view.rerender(tree());
+		expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+	});
+});
+
+describe("This application", () => {
+	it("follows the page, keeps one conversation per application, and each its own draft", async () => {
+		api.workspace = { applicationId: "app-1" };
+		const view = show();
+		fireEvent.click(button());
+		const region = await panel();
+		await within(region).findByText(/Halden Robotics/);
+		expect(chat()).toHaveAttribute("data-draft", "application:app-1");
+		fireEvent.click(within(region).getByRole("button", { name: "Send" }));
+		await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "conversation-1"));
+
+		api.workspace = { applicationId: "app-2" };
+		view.rerender(tree());
+		await within(region).findByText(/Tessel Grid, Release Engineer\./);
+		expect(chat()).toHaveAttribute("data-thread", "none");
+		expect(chat()).toHaveAttribute("data-draft", "application:app-2");
+
+		api.workspace = { applicationId: "app-1" };
+		view.rerender(tree());
+		await within(region).findByText(/Halden Robotics/);
+		expect(chat()).toHaveAttribute("data-thread", "conversation-1");
+		fireEvent.click(within(region).getByRole("button", { name: "Send" }));
+		await waitFor(() => expect(conversationsOf("app-1")).toHaveLength(1));
+		expect(conversationsOf("app-2")).toHaveLength(0);
+	});
+
+	it("starts one conversation when a second message goes before the first one's reply", async () => {
+		api.workspace = { applicationId: "app-1" };
+		show();
+		fireEvent.click(button());
+		const send = await within(await panel()).findByRole("button", { name: "Send" });
+		fireEvent.click(send);
+		fireEvent.click(send);
+		await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "conversation-1"));
+		expect(conversationsOf("app-1")).toHaveLength(1);
+		const listed = client.getQueryData<Row[]>(["threads", "list", ""]) ?? [];
+		expect(listed.filter((item) => item.applicationId === "app-1")).toHaveLength(1);
+	});
+
+	it("shows the application's live conversation, never an archived one", async () => {
+		api.threads = [
+			row("old", "Older", { scope: "application", applicationId: "app-1", archivedAt: new Date() }),
+			row("live", "Live", { scope: "application", applicationId: "app-1" }),
+		];
+		api.workspace = { applicationId: "app-1" };
+		show();
+		fireEvent.click(button());
+		await within(await panel()).findByText(/Halden Robotics/);
+		await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "live"));
+	});
+
+	it("follows the application selected on Applications, and leaves with it", async () => {
+		show();
+		act(() => useDorelPanel.setState({ selected: "app-2" }));
+		fireEvent.click(button());
+		const region = await panel();
+		expect(await within(region).findByText(/Tessel Grid/)).toBeInTheDocument();
+		act(() => useDorelPanel.setState({ selected: null }));
+		await waitFor(() => expect(within(region).queryByRole("tab", { name: "This application" })).toBeNull());
+		expect(within(region).getByRole("tab", { name: "Conversations" })).toHaveAttribute("aria-selected", "true");
+	});
+});
+
+describe("Conversations", () => {
+	it("opens on the conversation you were last in, with Back to the list where its row is marked", async () => {
+		api.threads = [row("call", "Should I take the call?"), row("salary", "Salary range")];
+		localStorage.setItem("dorel-last:account-1", "call");
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		expect(await within(region).findByRole("heading", { name: "Should I take the call?" })).toBeInTheDocument();
+		fireEvent.click(within(region).getByRole("button", { name: "Back to Conversations" }));
+		const list = await within(region).findByRole("navigation", { name: "Conversations" });
+		const marked = within(list)
+			.getAllByRole("button")
+			.filter((item) => item.getAttribute("aria-current") === "page");
+		expect(marked.map((item) => item.textContent)).toEqual(["Should I take the call?"]);
+		expect(within(list).getByRole("button", { name: "New chat" })).toBeInTheDocument();
+	});
+
+	it("opens a chat from the list in the panel, and a resume's conversation in its editor", async () => {
+		api.threads = [row("chat", "A chat"), row("resume", "Resume edits", { scope: "document" })];
+		useDorelPanel.setState({ conversation: "list" });
+		show();
+		act(() => useDorelPanel.setState({ open: true }));
+		const list = await within(await panel()).findByRole("navigation", { name: "Conversations" });
+		fireEvent.click(within(list).getByRole("button", { name: "Resume edits" }));
+		expect(api.navigations).toEqual([{ to: "/agent/$threadId", params: { threadId: "resume" } }]);
+		fireEvent.click(within(list).getByRole("button", { name: "A chat" }));
+		expect(await screen.findByRole("heading", { name: "A chat" })).toBeInTheDocument();
+		expect(localStorage.getItem("dorel-last:account-1")).toBe("chat");
+	});
+
+	it("keeps the view it was on through a reload", async () => {
+		api.threads = [row("call", "Should I take the call?")];
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		fireEvent.click(await within(region).findByRole("button", { name: "Back to Conversations" }));
+		await within(region).findByRole("navigation", { name: "Conversations" });
+		cleanup();
+		const stored = sessionStorage.getItem("dorel-panel") ?? "{}";
+		expect((JSON.parse(stored) as { state?: unknown }).state).toEqual({
+			open: true,
+			tab: "application",
+			conversation: "list",
+		});
+
+		// A reload: the page starts from nothing and reads the browser tab's storage.
+		useDorelPanel.setState({ open: false, conversation: null });
+		sessionStorage.setItem("dorel-panel", stored);
+		await useDorelPanel.persist.rehydrate();
+		show();
+		expect(await within(await panel()).findByRole("navigation", { name: "Conversations" })).toBeInTheDocument();
+	});
+});
