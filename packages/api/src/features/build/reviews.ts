@@ -5,6 +5,7 @@ import type { WrittenBy } from "./model";
 import type { ReviewVerdict } from "./scores";
 import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
 import type { RunUsage } from "@reactive-resume/schema/runs";
+import type { PgInsertValue } from "drizzle-orm/pg-core";
 import { ORPCError } from "@orpc/client";
 import { and, eq, sql } from "drizzle-orm";
 import { modelKey, runReviewers } from "@reactive-resume/ai/build-models";
@@ -143,9 +144,14 @@ export type ReviewRoundInput = {
  * One blind review round. Each reviewer gets only the reviewer prompt (the posting and the rendered resume's text),
  * with no system prompt, side by side, and its row is saved as it lands; a reviewer with a `ran` row for this round
  * and this PDF is never asked again. The round counts once #187's quorum ran. A limited reviewer is asked again only
- * once its own limit has passed, and the round fails when one has been limited for `REVIEW_WAIT_MAX_MS`. A short round
- * that its limited reviewers can fill pauses until enough of them may be asked; any other short round asks its failed
- * reviewers once more (`REVIEW_ROUND_RERUNS`) and then fails.
+ * once its own limit has passed. A short round that its limited reviewers can fill pauses until enough of them may be
+ * asked; any other short round asks its failed reviewers once more (`REVIEW_ROUND_RERUNS`) and then fails.
+ *
+ * One life of a round runs from its start, or from a retry of the failed run, across every pause, resume and dead
+ * worker: its counts are saved with the rows. In it a failed reviewer is asked at most twice, and a reviewer's first
+ * limit stays through a failure in between. The waiting stops 24 hours after the life's first limit: the step never
+ * pauses past it, and woken then it asks a reviewer whose own limit has ended once more and fails while one is still
+ * limited. When the step fails the run the counts start again, so a retry asks each reviewer without an answer at once.
  */
 export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
 	const { run, signal, round, setup, writtenBy } = input;
@@ -180,11 +186,20 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	const rows = new Map(saved.filter((row) => row.pdfSha256 === sha256).map((row) => [row.letter, row]));
 	let usage: RunUsage = {};
 
+	const upsert = async (values: PgInsertValue<typeof table>) => {
+		const [row] = await db
+			.insert(table)
+			.values(values)
+			.onConflictDoUpdate({ target: [table.runId, table.round, table.letter], set: values })
+			.returning();
+		if (row) rows.set(row.letter, row);
+	};
+
 	type Landed = Pick<ReviewRow, "status"> &
 		Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict" | "limitedUntil">>;
 	const save = async (reviewer: BuildReviewer, landed: Landed & Pick<ReviewRow, "answeredModel" | "usage">) => {
 		const before = rows.get(reviewer.letter);
-		const values = {
+		await upsert({
 			userId: run.userId,
 			runId: run.id,
 			round,
@@ -207,16 +222,24 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				(letter) => (letter === reviewer.letter ? landed.answeredModel : rows.get(letter)?.answeredModel),
 				writtenBy,
 			).get(reviewer.letter),
-			// The first time this reviewer was found at its limit for this PDF, kept while it stays limited.
+			// This life's counts: the first limit stays through a failure in between, and only an answer clears it.
 			limitedSince:
-				landed.status === "limited" ? (before?.status === "limited" ? before.limitedSince : new Date()) : null,
-		};
-		const [row] = await db
-			.insert(table)
-			.values(values)
-			.onConflictDoUpdate({ target: [table.runId, table.round, table.letter], set: values })
-			.returning();
-		if (row) rows.set(row.letter, row);
+				landed.status === "ran" ? null : (before?.limitedSince ?? (landed.status === "limited" ? new Date() : null)),
+			failures: landed.status === "ran" ? 0 : (before?.failures ?? 0) + (landed.status === "failed" ? 1 : 0),
+		});
+	};
+
+	/**
+	 * Ends this life of the round as the step fails the run: a retry starts both counts again and asks every reviewer
+	 * without an answer once more at once. The rows keep what happened (status, reason, answer).
+	 */
+	const fail = async (message: string): Promise<never> => {
+		for (const row of rows.values())
+			if (row.status !== "ran") {
+				const { connectionId: _kept, id: _id, createdAt: _created, updatedAt: _updated, ...rest } = row;
+				await upsert({ ...rest, failures: 0, limitedSince: null, limitedUntil: null });
+			}
+		throw new StepFailed(message);
 	};
 
 	/** Asks one reviewer, once more when its answer lacks the format lines, and saves its row. */
@@ -273,59 +296,80 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		});
 	};
 
-	const status = (reviewer: BuildReviewer) => rows.get(reviewer.letter)?.status;
-	const ran = () => review.reviewers.filter((reviewer) => status(reviewer) === "ran");
-	const since = (reviewer: BuildReviewer) => rows.get(reviewer.letter)?.limitedSince ?? new Date();
-	// When a limited reviewer may be asked again: the provider's time, never past 24 hours from its first limit.
-	const freeAt = (reviewer: BuildReviewer) =>
-		Math.min(
-			rows.get(reviewer.letter)?.limitedUntil?.getTime() ?? Date.now() + PROVIDER_LIMIT_WAIT_MS,
-			since(reviewer).getTime() + REVIEW_WAIT_MAX_MS,
+	const rowOf = (reviewer: BuildReviewer) => rows.get(reviewer.letter);
+	const ran = () => review.reviewers.filter((reviewer) => rowOf(reviewer)?.status === "ran");
+	const limited = () => review.reviewers.filter((reviewer) => rowOf(reviewer)?.status === "limited");
+	const since = (reviewer: BuildReviewer) => rowOf(reviewer)?.limitedSince ?? new Date();
+	// The 24 hours count the waiting of this life: from the first limit of a reviewer that hasn't answered.
+	const deadline = () => {
+		const starts = [...rows.values()].flatMap((row) =>
+			row.status !== "ran" && row.limitedSince ? [row.limitedSince.getTime()] : [],
 		);
-	for (let reruns = 0; ; reruns++) {
-		// A reviewer limited for 24 hours ends the round before it is asked again.
-		const over = review.reviewers.filter(
-			(reviewer) => status(reviewer) === "limited" && Date.now() - since(reviewer).getTime() >= REVIEW_WAIT_MAX_MS,
-		);
-		if (over.length)
-			throw new StepFailed(
-				`${over.map((reviewer) => `${name(reviewer)} has been at its provider limit since ${since(reviewer).toISOString()}`).join("; ")}, over 24 hours, and the round can't count without it.`,
-			);
-		// Asked now: a reviewer not asked yet, one whose limit has passed, and on the round's one re-run one that failed.
-		const now = Date.now();
-		const due = review.reviewers.filter((reviewer) => {
-			const state = status(reviewer);
-			return !state || (state === "limited" && freeAt(reviewer) <= now) || (state === "failed" && reruns > 0);
-		});
-		await Promise.all(due.map(ask));
+		return starts.length ? Math.min(...starts) + REVIEW_WAIT_MAX_MS : Number.POSITIVE_INFINITY;
+	};
+	// When the provider said the reviewer may be asked again.
+	const ends = (reviewer: BuildReviewer) =>
+		rowOf(reviewer)?.limitedUntil?.getTime() ?? since(reviewer).getTime() + PROVIDER_LIMIT_WAIT_MS;
+	// Not asked yet in this life: no row for this PDF, or one a failed run's retry started again.
+	const fresh = (reviewer: BuildReviewer) => {
+		const row = rowOf(reviewer);
+		return !row || (row.status !== "ran" && row.failures === 0 && !row.limitedSince);
+	};
+	for (;;) {
+		// A round that counts returns without asking anyone, whatever the clocks say.
 		if (ran().length >= review.quorum) break;
-
-		// Wait while the limited reviewers can fill the round: until enough of them may be asked again.
-		const waiting = review.reviewers.filter((reviewer) => status(reviewer) === "limited");
+		const now = Date.now();
+		// First asks, and a limited reviewer whose own limit has ended (once more, even past the 24 hours).
+		const due = review.reviewers.filter(
+			(reviewer) => fresh(reviewer) || (rowOf(reviewer)?.status === "limited" && ends(reviewer) <= now),
+		);
+		if (due.length) {
+			await Promise.all(due.map(ask));
+			continue;
+		}
+		// 24 hours of waiting in this life: a reviewer still limited, or whose limit hasn't ended, stops the round.
+		if (limited().length && now >= deadline())
+			return fail(
+				`${limited().map(name).join(", ")} still at the provider limit after 24 hours of waiting, since ${new Date(deadline() - REVIEW_WAIT_MAX_MS).toISOString()}, and the round can't count without ${limited().length === 1 ? "it" : "them"}.`,
+			);
+		// Wait while the limited reviewers can fill the round: until enough of them may be asked again, and never past
+		// the 24 hours.
+		const waiting = limited();
 		const needed = review.quorum - ran().length;
-		const times = waiting.map(freeAt).sort((a, b) => a - b);
-		const until = times[needed - 1];
-		if (until !== undefined) {
+		const times = waiting.map((reviewer) => Math.min(ends(reviewer), deadline())).sort((a, b) => a - b);
+		const enough = times[needed - 1];
+		if (enough !== undefined) {
 			const detail = {
 				limited: waiting.map((reviewer) => ({
 					letter: reviewer.letter,
 					connection: reviewer.connection,
 					reason: "provider-limit",
-					until: new Date(freeAt(reviewer)).toISOString(),
+					until: new Date(Math.min(ends(reviewer), deadline())).toISOString(),
 					since: since(reviewer).toISOString(),
 				})),
 			};
-			return { pause: { kind: "provider-limit", until: new Date(until), detail } };
+			return { pause: { kind: "provider-limit", until: new Date(enough), detail } };
 		}
-		if (reruns >= REVIEW_ROUND_RERUNS)
-			throw new StepFailed(
-				listFailure(SHORT_ROUND, [
-					`${ran().length} answered and ${review.quorum} must`,
-					...review.reviewers
-						.filter((reviewer) => !ran().includes(reviewer))
-						.map((reviewer) => `${name(reviewer)}: ${rows.get(reviewer.letter)?.reason ?? NO_SCORE}`),
-				]),
+		// The round's one re-run: a failed reviewer is asked at most twice in a life, and one that was limited not again
+		// once the 24 hours have passed (its one more ask was then).
+		const rerun = review.reviewers.filter((reviewer) => {
+			const row = rowOf(reviewer);
+			return (
+				row?.status === "failed" && row.failures <= REVIEW_ROUND_RERUNS && !(row.limitedSince && now >= deadline())
 			);
+		});
+		if (rerun.length) {
+			await Promise.all(rerun.map(ask));
+			continue;
+		}
+		return fail(
+			listFailure(SHORT_ROUND, [
+				`${ran().length} answered and ${review.quorum} must`,
+				...review.reviewers
+					.filter((reviewer) => !ran().includes(reviewer))
+					.map((reviewer) => `${name(reviewer)}: ${rowOf(reviewer)?.reason ?? NO_SCORE}`),
+			]),
+		);
 	}
 
 	// Every row marked again, now that each reviewer's answered model is known.

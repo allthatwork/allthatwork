@@ -311,10 +311,15 @@ export const careerBuildReview = pg.pgTable(
 		/** The sha256 of the PDF the reviewer read. */
 		pdfSha256: pg.text("pdf_sha256").notNull(),
 		usage: pg.jsonb("usage").$type<RunUsage>(),
-		/** When the reviewer was first found at its provider limit for this PDF. */
+		/**
+		 * When the reviewer was first found at its provider limit in this life of the round: kept through a failure in
+		 * between, cleared by an answer or when the step fails the run (a retry starts a new life).
+		 */
 		limitedSince: pg.timestamp("limited_since", { withTimezone: true }),
 		/** When the provider said this reviewer may be asked again; the round asks it no sooner. */
 		limitedUntil: pg.timestamp("limited_until", { withTimezone: true }),
+		/** Failed asks in this life of the round: the first ask and one re-run at most. */
+		failures: pg.integer("failures").notNull().default(0),
 	},
 	(t) => [
 		pg.uniqueIndex().on(t.runId, t.round, t.letter),

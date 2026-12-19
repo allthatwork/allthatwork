@@ -18,7 +18,8 @@ CREATE TABLE "career_build_review" (
 	"pdf_sha256" text NOT NULL,
 	"usage" jsonb,
 	"limited_since" timestamp with time zone,
-	"limited_until" timestamp with time zone
+	"limited_until" timestamp with time zone,
+	"failures" integer DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX "career_build_review_run_id_round_letter_index" ON "career_build_review" ("run_id","round","letter");--> statement-breakpoint

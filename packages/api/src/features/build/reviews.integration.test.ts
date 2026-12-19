@@ -430,7 +430,9 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		await elapse(id, 24 * 60 * 60_000 + 1);
 		const run = await drive(id, using);
 		expect(run.status).toBe("failed");
-		expect(run.error).toMatch(/^reviewer B \(Made-up b\) has been at its provider limit since /);
+		expect(run.error).toMatch(
+			/^reviewer B \(Made-up b\) still at the provider limit after 24 hours of waiting, since /,
+		);
 		expect(asks("made-up-b")).toBe(1);
 	}, 120_000);
 
@@ -562,13 +564,14 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect(output.reviewers.map(({ status }) => status)).toEqual(["ran", "failed", "ran"]);
 	}, 120_000);
 
-	it("fails the run when a reviewer has been at its limit for over 24 hours, naming it", async () => {
+	it("fails the run after 24 hours of waiting, naming the reviewer, and a retry asks it once more at once and passes", async () => {
 		await connect(["w", "a", "b"], ["a", "b"]);
 		models.behave.set("made-up-a", [scored(70, "yes")]);
 		models.behave.set("made-up-b", [failing(429)]);
 		const using = registry();
 		const { id } = await start(using);
 		expect((await drive(id, using)).status).toBe("paused");
+		// A day goes by: B's first limit was 25 hours ago and its own limit has just ended.
 		await waitOut(id);
 		const first = new Date(Date.now() - 25 * 60 * 60_000);
 		await db()
@@ -577,13 +580,75 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 			.where(eq(tables.careerBuildReview.letter, "B"));
 		const run = await drive(id, using);
 		expect(run.status).toBe("failed");
-		// Stopped before B was asked again.
-		expect(asks("made-up-b")).toBe(1);
+		// Asked once more, as its own limit had ended, and still limited.
+		expect(asks("made-up-b")).toBe(2);
 		expect(run.error).toBe(
-			`reviewer B (Made-up b) has been at its provider limit since ${first.toISOString()}, over 24 hours, and the round can't count without it.`,
+			`reviewer B (Made-up b) still at the provider limit after 24 hours of waiting, since ${first.toISOString()}, and the round can't count without it.`,
 		);
-		// The first time it was limited is kept.
-		expect((await rowsOf(id))[1]?.limitedSince?.toISOString()).toBe(first.toISOString());
+		// The failed run ends this life of the round: its counts start again, and the row keeps what happened.
+		expect((await rowsOf(id))[1]).toMatchObject({
+			status: "limited",
+			limitedSince: null,
+			limitedUntil: null,
+			failures: 0,
+		});
+
+		// Retry build: B is asked at once and now answers; A isn't asked again.
+		models.behave.set("made-up-b", [scored(55, "maybe")]);
+		await runs.retryRun("alice", id, using);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([1, 3]);
+	}, 120_000);
+
+	it("re-runs a failed reviewer once in a life, across a pause and the resume", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		models.behave.set("made-up-a", [failing(500), scored(70, "yes")]);
+		models.behave.set("made-up-b", [failing(500)]);
+		models.behave.set("made-up-c", [failing(429, { "retry-after": "600" }), failing(500), scored(62, "maybe")]);
+		const using = registry();
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("paused");
+		// The re-run asked A and B again; C waits for its own limit.
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([2, 2, 1]);
+		expect((await rowsOf(id))[1]).toMatchObject({ status: "failed", failures: 2 });
+
+		await elapse(id, 601_000);
+		expect((await drive(id, using)).status).toBe("completed");
+		// C failed after the pause and had its re-run; B, failed twice already, wasn't asked a third time.
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([2, 2, 3]);
+	}, 120_000);
+
+	it("returns a round that already counts without asking anyone when the step starts over a day later", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [scored(60, "no")]);
+		models.behave.set("made-up-c", [failing(429, { "retry-after": String(3 * 24 * 60 * 60) })]);
+		const using = registry();
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("completed");
+		const first = (await reviewStep(id)).output;
+
+		// The step starts over 25 hours on with C still marked limited: it returns the same round, asking no one.
+		await elapse(id, 25 * 60 * 60_000);
+		const steps = build.resumePackage.steps;
+		const review = steps.find((step) => step.key === "review_1");
+		const [setupRow, draftRow, fitRow] = await Promise.all(
+			["setup", "draft", "fit_editor"].map(async (key) => {
+				const [row] = await db()
+					.select()
+					.from(tables.careerRunStep)
+					.where(and(eq(tables.careerRunStep.runId, id), eq(tables.careerRunStep.key, key)));
+				return row?.output;
+			}),
+		);
+		const again = await review?.run({
+			run: { id, userId: "alice", applicationId: "app" },
+			inputs: { setup: setupRow, draft: draftRow, fit_editor: fitRow },
+			input: null,
+			signal: new AbortController().signal,
+		});
+		expect(again).toMatchObject({ output: first });
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([1, 1, 1]);
 	}, 120_000);
 
 	it.each([
