@@ -115,6 +115,20 @@ describe("useRememberedFilters", () => {
 		expect(restored(onRestore)).toEqual({ build: "built" });
 	});
 
+	it("drops only malformed parameters, keeping the view, valid filters and sort", () => {
+		const storage = memoryStorage({
+			v: 2,
+			search: { q: null, stage: ["saved"], tag: [null], closed: "yes", fit: 85, sort: "role" },
+			viewId: "v1",
+			viewColumns: ["fit"],
+		});
+		expect(readTabState(storage)).toEqual({
+			search: { stage: ["saved"], fit: 85, sort: "role" },
+			viewId: "v1",
+			viewColumns: ["fit"],
+		});
+	});
+
 	it("remembers the sort only while a view is on", () => {
 		const storage = memoryStorage();
 		const { result, rerender } = renderHook(

@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 
 import type { ApplicationView } from "@reactive-resume/schema/applications/views";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DEFAULT_APPLICATION_VIEW_FILTERS } from "@reactive-resume/schema/applications/views";
+import { invalidateAccountScope, setAccountScope } from "@/libs/auth/account-scope";
 
 // `layout` is what the page loaded with; `server` is what the account holds now.
 const auth = vi.hoisted(() => ({ updateUser: vi.fn(), layout: undefined as unknown, server: undefined as unknown }));
@@ -70,7 +71,10 @@ const { useSavedViews } = await import("@/features/applications/use-saved-views"
 const { sessionQueryKey } = await import("@/libs/root-context");
 
 beforeAll(() => i18n.loadAndActivate({ locale: "en", messages: {} }));
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	invalidateAccountScope();
+});
 
 const view = (id: string, name: string, isDefault = false): ApplicationView => ({
 	id,
@@ -288,6 +292,46 @@ describe("the View picker and the star in Manage views", () => {
 			expect(screen.getAllByRole("button", { name: "Open Applications with this view" })).toHaveLength(2),
 		);
 	});
+
+	it.each([
+		{ queued: true, fails: true },
+		{ queued: true, fails: false },
+		{ queued: false, fails: true },
+	])(
+		"leaves the next account alone after sign-out (queued clear: $queued, failed save: $fails)",
+		async ({ queued, fails }) => {
+			setAccountScope("alice");
+			let release!: () => void;
+			const gate = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			server.views = [view("open", "Open roles")];
+			server.update.mockImplementationOnce(async () => {
+				await gate;
+				if (fails) throw new Error("offline");
+				return view("open", "Open roles", true);
+			});
+			renderSection();
+			await waitFor(() => expect(picker("View").hasAttribute("disabled")).toBe(false));
+			await choose("View", "Open roles");
+			await waitFor(() => expect(server.update).toHaveBeenCalledTimes(1));
+			if (queued) await choose("View", "No view");
+
+			// Same-tab sign-out unmounts Preferences and clears the shared client, but the first RPC is still pending.
+			cleanup();
+			invalidateAccountScope();
+			queryClient.clear();
+			setAccountScope("bob");
+			server.views = [view("later", "Later", true)];
+			const key = ["applications", "views", "list"];
+			queryClient.setQueryData(key, structuredClone(server.views));
+			await act(async () => release());
+			expect(server.update).toHaveBeenCalledTimes(1);
+			expect(queryClient.getQueryData(key)).toEqual([expect.objectContaining({ id: "later", isDefault: true })]);
+			expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false);
+			expect(toast.add).not.toHaveBeenCalled();
+		},
+	);
 
 	it("restores the newly saved choice if the queued clear fails", async () => {
 		server.views = [view("open", "Open roles")];

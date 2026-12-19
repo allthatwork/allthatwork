@@ -3,6 +3,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { ORPCError } from "@orpc/client";
 import { hashKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
 
 export const isNameTaken = (error: unknown) => error instanceof ORPCError && error.code === "CONFLICT";
@@ -36,17 +37,21 @@ export function useSavedViews() {
 				]),
 		}),
 	);
-	const update = useMutation(
-		orpc.applications.views.update.mutationOptions({
-			...settled,
-			onSuccess: (updated) =>
-				setList((views) =>
-					views.map((view) =>
-						view.id === updated.id ? updated : updated.isDefault ? { ...view, isDefault: false } : view,
-					),
+	const update = useMutation({
+		...orpc.applications.views.update.mutationOptions(),
+		onMutate: () => getAccountGeneration(),
+		onSuccess: (updated, _input, generation) => {
+			if (generation !== getAccountGeneration()) return;
+			setList((views) =>
+				views.map((view) =>
+					view.id === updated.id ? updated : updated.isDefault ? { ...view, isDefault: false } : view,
 				),
-		}),
-	);
+			);
+		},
+		onSettled: (_data, _error, _input, generation) => {
+			if (generation === getAccountGeneration()) return settled.onSettled();
+		},
+	});
 	const remove = useMutation(
 		orpc.applications.views.delete.mutationOptions({
 			...settled,

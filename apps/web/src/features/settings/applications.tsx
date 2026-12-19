@@ -11,6 +11,7 @@ import { List } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
 import { changeLayout, layoutSaveFailed, saveLayoutChanges } from "@/features/applications/use-applications-layout";
 import { useSavedViews } from "@/features/applications/use-saved-views";
+import { getAccountGeneration } from "@/libs/auth/account-scope";
 
 /** Phones: the picker goes under the row's text at full width, as the mockup draws these rows. */
 const rowClassName =
@@ -132,19 +133,22 @@ function DefaultViewRow({ id }: DefaultViewRowProps) {
 	// Resolve a clear against the star the preceding save actually left, including when that save failed.
 	const queue = useRef(Promise.resolve());
 	const choose = (next: string) => {
+		const generation = getAccountGeneration();
 		setChoosing(next);
 		const save = queue.current
 			.then(async () => {
+				// The next account may have loaded its own star while the previous save was in flight.
+				if (generation !== getAccountGeneration()) return;
 				const current = savedViews.current().find((view) => view.isDefault)?.id ?? NO_VIEW;
 				if (current === next) return;
 				await savedViews.update({ id: next || current, isDefault: next !== NO_VIEW });
 			})
 			.catch(() => {
-				if (queue.current === save) layoutSaveFailed();
+				if (generation === getAccountGeneration() && queue.current === save) layoutSaveFailed();
 			});
 		queue.current = save;
 		void save.then(() => {
-			if (queue.current === save) setChoosing(null);
+			if (generation === getAccountGeneration() && queue.current === save) setChoosing(null);
 		});
 	};
 

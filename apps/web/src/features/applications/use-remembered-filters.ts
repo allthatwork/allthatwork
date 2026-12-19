@@ -4,7 +4,13 @@ import type { ListColumnId } from "@reactive-resume/schema/applications/layout";
 import type { ApplicationView } from "@reactive-resume/schema/applications/views";
 import { useEffect, useEffectEvent, useState } from "react";
 import { LIST_COLUMN_IDS } from "@reactive-resume/schema/applications/layout";
-import { FILTER_SEARCH_KEYS, hasFilterParams, REMEMBERED_SEARCH_KEYS, searchFromFilters } from "./filter-search";
+import {
+	FILTER_SEARCH_KEYS,
+	filterSearchSchema,
+	hasFilterParams,
+	REMEMBERED_SEARCH_KEYS,
+	searchFromFilters,
+} from "./filter-search";
 import { filtersOfView, openingFor } from "./saved-views";
 
 export const REMEMBERED_FILTERS_KEY = "applications-filters";
@@ -31,10 +37,12 @@ export function readTabState(storage: Storage | null): TabState | null {
 		if (!raw) return null;
 		const parsed = JSON.parse(raw) as unknown;
 		if (!isRecord(parsed)) return null;
-		if (parsed.v !== 2) return { search: pickParams(parsed as FilterSearch, false), viewId: null, viewColumns: null };
-		const viewId = typeof parsed.viewId === "string" ? parsed.viewId : null;
+		// Validate both storage formats like the route. A discarded param can never arrive to finish a restore.
+		const rawSearch = parsed.v === 2 ? parsed.search : parsed;
+		const search = isRecord(rawSearch) ? filterSearchSchema.parse(rawSearch) : {};
+		const viewId = parsed.v === 2 && typeof parsed.viewId === "string" ? parsed.viewId : null;
 		return {
-			search: isRecord(parsed.search) ? pickParams(parsed.search as FilterSearch, viewId !== null) : {},
+			search: pickParams(search, viewId !== null),
 			viewId,
 			viewColumns: viewId ? readColumns(parsed.viewColumns) : null,
 		};

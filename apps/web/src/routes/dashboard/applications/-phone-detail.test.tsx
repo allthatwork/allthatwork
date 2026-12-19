@@ -305,6 +305,20 @@ it.each(["mobile", "desktop"] as const)(
 	},
 );
 
+it.each([{ q: null }, { v: 2, search: { q: null } }, { v: 2, search: {} }])(
+	"opens a linked role when the remembered filters normalize to empty (%j)",
+	async (stored) => {
+		sessionStorage.setItem("applications-filters", JSON.stringify(stored));
+		state.search = address({ applicationId: "c" });
+		const commitNavigation = mountPage();
+		commitNavigation();
+		expect(await screen.findByRole("heading", { level: 2, name: "Adatum" })).toBeTruthy();
+		commitNavigation();
+		expect(state.search.applicationId).toBeUndefined();
+		expect(state.search.q).toBeUndefined();
+	},
+);
+
 it("on a phone a remembered query excludes the linked role even when the list loads before navigation commits", async () => {
 	sessionStorage.setItem("applications-filters", JSON.stringify({ q: "ware" }));
 	state.search = address({ view: "list", applicationId: "c" });
