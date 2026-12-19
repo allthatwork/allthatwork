@@ -86,7 +86,8 @@ export function PageHeader({
 		<header className={cn("flex flex-col", className)} {...props}>
 			{crumb}
 			<div className="flex flex-wrap items-center gap-2">
-				<h1 className="min-w-0 flex-1 t-page-title">{title}</h1>
+				{/* The title keeps its width: the actions wrap under it rather than cut it short. */}
+				<h1 className="max-w-full shrink-0 grow t-page-title">{title}</h1>
 				{dorel && <DorelButton />}
 				{actions}
 			</div>
