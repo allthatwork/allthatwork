@@ -210,7 +210,9 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 	 * The build with setup as it is, a draft written by `writtenBy` (the lineup's writer unless given), a fit that
 	 * measured the copy as it is (or the PDF `sha256` names), and the real review round.
 	 */
-	function registry(options: { writtenBy?: (setup: SetupOutput) => WrittenBy; sha256?: string } = {}) {
+	function registry(
+		options: { writtenBy?: (setup: SetupOutput) => WrittenBy; sha256?: string; before?: () => Promise<unknown> } = {},
+	) {
 		const [setup] = build.resumePackage.steps;
 		const review = build.resumePackage.steps.find((step) => step.key === "review_1");
 		if (!setup || !review) throw new Error("The build changed");
@@ -237,6 +239,7 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 						reads: ["setup"],
 						run: async ({ inputs, run }: StepContext) => {
 							const output = inputs.setup as SetupOutput;
+							await options.before?.();
 							const [copy] = await db().select().from(tables.resume).where(eq(tables.resume.id, output.copyId));
 							if (!copy || copy.userId !== run.userId) throw new Error("No copy");
 							const rendered = await measure.measureRenderedResume({
@@ -285,17 +288,30 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 			.from(tables.careerBuildReview)
 			.where(eq(tables.careerBuildReview.runId, id))
 			.orderBy(tables.careerBuildReview.letter);
-	/** The provider limit has passed: the pause's time is moved into the past, as if it had been waited out. */
-	async function waitOut(id: string) {
-		const past = new Date(Date.now() - 1_000).toISOString();
+	/** Time passes: every time the run, its pause and its reviews stored moves `ms` into the past. */
+	async function elapse(id: string, ms: number) {
+		const by = sql`make_interval(secs => ${ms / 1000})`;
+		const review = tables.careerBuildReview;
+		const step = tables.careerRunStep;
+		await db()
+			.update(review)
+			.set({ limitedUntil: sql`${review.limitedUntil} - ${by}`, limitedSince: sql`${review.limitedSince} - ${by}` })
+			.where(eq(review.runId, id));
 		await db()
 			.update(tables.careerRun)
-			.set({ runAfter: new Date(past) })
+			.set({ runAfter: sql`${tables.careerRun.runAfter} - ${by}` })
 			.where(eq(tables.careerRun.id, id));
 		await db()
-			.update(tables.careerRunStep)
-			.set({ pauseReason: sql`jsonb_set(${tables.careerRunStep.pauseReason}, '{until}', to_jsonb(${past}::text))` })
-			.where(eq(tables.careerRunStep.runId, id));
+			.update(step)
+			.set({
+				pauseReason: sql`case when ${step.pauseReason} ? 'until' then jsonb_set(${step.pauseReason}, '{until}', to_jsonb(to_char(((${step.pauseReason}->>'until')::timestamptz - ${by}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) else ${step.pauseReason} end`,
+			})
+			.where(eq(step.runId, id));
+	}
+	/** The run's pause has passed: time moves on to just after it. */
+	async function waitOut(id: string) {
+		const { runAfter } = await runOf(id);
+		await elapse(id, Math.max(0, (runAfter?.getTime() ?? Date.now()) - Date.now()) + 1_000);
 	}
 
 	it("finishes three reviewers on the two that answered and reports the third as failed with its reason", async () => {
@@ -399,16 +415,119 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		]);
 	}, 120_000);
 
-	it("waits no longer than 24 hours from the first limit, whatever the Retry-After says", async () => {
+	it("waits no longer than 24 hours from the first limit, then stops before asking again, whatever the Retry-After says", async () => {
 		await connect(["w", "a", "b"], ["a", "b"]);
 		models.behave.set("made-up-a", [scored(70, "yes")]);
-		models.behave.set("made-up-b", [failing(429, { "retry-after": String(3 * 24 * 60 * 60) })]);
+		models.behave.set("made-up-b", [failing(429, { "retry-after": String(3 * 24 * 60 * 60) }), scored(55, "yes")]);
 		const using = registry();
 		const { id } = await start(using);
 		const paused = await drive(id, using);
 		expect(paused.status).toBe("paused");
 		const since = (await rowsOf(id))[1]?.limitedSince?.getTime() ?? 0;
 		expect(Date.parse((paused.pauseReason as { until: string }).until)).toBe(since + 24 * 60 * 60_000);
+
+		// 24 hours and a moment on, B's own limit still holds; the round stops and names it, without asking it.
+		await elapse(id, 24 * 60 * 60_000 + 1);
+		const run = await drive(id, using);
+		expect(run.status).toBe("failed");
+		expect(run.error).toMatch(/^reviewer B \(Made-up b\) has been at its provider limit since /);
+		expect(asks("made-up-b")).toBe(1);
+	}, 120_000);
+
+	it("asks each limited reviewer again only once its own limit has passed", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		models.behave.set("made-up-a", [failing(429, { "retry-after": "60" }), scored(66, "yes")]);
+		models.behave.set("made-up-b", [failing(429, { "retry-after": "3600" })]);
+		models.behave.set("made-up-c", [scored(70, "yes")]);
+		const using = registry();
+		const { id } = await start(using);
+		const started = Date.now();
+		const paused = await drive(id, using);
+		// One more answer completes the round: the pause ends when A, the sooner, may be asked.
+		expect(paused.status).toBe("paused");
+		const until = Date.parse((paused.pauseReason as { until: string }).until);
+		expect(until).toBeGreaterThanOrEqual(started + 60_000);
+		expect(until).toBeLessThan(started + 3_600_000);
+
+		await elapse(id, 61_000);
+		expect((await drive(id, using)).status).toBe("completed");
+		// B's limit hadn't passed, so it wasn't asked again.
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([2, 1, 1]);
+		const output = (await reviewStep(id)).output as ReviewOutput;
+		expect(output.reviewers.map(({ status }) => status)).toEqual(["ran", "limited", "ran"]);
+	}, 120_000);
+
+	it("waits for the later limit when the round needs both limited reviewers, asking no one before", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		models.behave.set("made-up-a", [failing(429, { "retry-after": "60" }), scored(66, "yes")]);
+		models.behave.set("made-up-b", [failing(429, { "retry-after": "3600" }), scored(58, "maybe")]);
+		const using = registry();
+		const { id } = await start(using);
+		const started = Date.now();
+		const paused = await drive(id, using);
+		expect(Date.parse((paused.pauseReason as { until: string }).until)).toBeGreaterThanOrEqual(started + 3_600_000);
+
+		await elapse(id, 61_000);
+		expect((await drive(id, using)).status).toBe("paused");
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([1, 1]);
+		await waitOut(id);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([2, 2]);
+	}, 120_000);
+
+	it("re-runs a failed reviewer at once and waits for a limited one's own time", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		models.behave.set("made-up-a", [failing(500), scored(64, "yes")]);
+		models.behave.set("made-up-b", [failing(429, { "retry-after": "600" }), scored(57, "no")]);
+		const using = registry();
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("paused");
+		// The round's one re-run asked A again; B's limit hadn't passed.
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([2, 1]);
+
+		await elapse(id, 601_000);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([2, 2]);
+	}, 120_000);
+
+	it("finishes on the reviewers that answered when one's connection was deleted after setup", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		models.behave.set("made-up-a", [scored(72, "yes")]);
+		models.behave.set("made-up-b", [scored(61, "maybe")]);
+		models.behave.set("made-up-c", [scored(50, "no")]);
+		const using = registry({ before: () => db().delete(tables.aiProvider).where(eq(tables.aiProvider.id, "c")) });
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("completed");
+
+		expect(asks("made-up-c")).toBe(0);
+		expect((await rowsOf(id))[2]).toMatchObject({
+			letter: "C",
+			connectionId: null,
+			model: "made-up-c",
+			status: "failed",
+			reason: "Its connection was removed.",
+			fit: null,
+			verdict: null,
+		});
+		const output = (await reviewStep(id)).output as ReviewOutput;
+		expect(output.reviewers[2]).toMatchObject({ letter: "C", status: "failed", reason: "Its connection was removed." });
+	}, 120_000);
+
+	it("doesn't count a fit over 100: the reviewer is asked once more, then fails without a score", async () => {
+		await connect(["w", "a"], ["a"]);
+		models.behave.set("made-up-a", [answer("FIT: 100.4%\nINTERVIEW: yes")]);
+		const using = registry();
+		const { id } = await start(using);
+		const run = await drive(id, using);
+		expect(run.status).toBe("failed");
+		// Asked once more for the lines, then the round's one re-run: twice each time.
+		expect(asks("made-up-a")).toBe(4);
+		expect((await rowsOf(id))[0]).toMatchObject({
+			status: "failed",
+			fit: null,
+			verdict: null,
+			reason: "no fit or verdict",
+		});
 	}, 120_000);
 
 	it("fails at once, without waiting, when the reviewers at their limit couldn't fill the round", async () => {
@@ -422,7 +541,8 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect(run.status).toBe("failed");
 		expect(run.error).toMatch(/^Fewer reviewers answered than the round needs: 0 answered and 2 must; /);
 		expect(run.error).toContain("reviewer C (Made-up c): At its provider limit until");
-		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([2, 2, 2]);
+		// C's limit hadn't passed, so only the failed reviewers were asked again.
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([2, 2, 1]);
 	}, 120_000);
 
 	it("asks only the limited reviewer on resume when it alone can fill the round, not the one that failed", async () => {
@@ -449,15 +569,16 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		const using = registry();
 		const { id } = await start(using);
 		expect((await drive(id, using)).status).toBe("paused");
+		await waitOut(id);
 		const first = new Date(Date.now() - 25 * 60 * 60_000);
 		await db()
 			.update(tables.careerBuildReview)
 			.set({ limitedSince: first })
 			.where(eq(tables.careerBuildReview.letter, "B"));
-
-		await waitOut(id);
 		const run = await drive(id, using);
 		expect(run.status).toBe("failed");
+		// Stopped before B was asked again.
+		expect(asks("made-up-b")).toBe(1);
 		expect(run.error).toBe(
 			`reviewer B (Made-up b) has been at its provider limit since ${first.toISOString()}, over 24 hours, and the round can't count without it.`,
 		);

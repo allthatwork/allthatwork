@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "6a2a56c2-fc63-4aea-81fd-3372930d9333",
+  "id": "fffc0ae6-c8bb-4201-a45c-4dc57fda8644",
   "prevIds": [
     "1425dddf-4280-49a9-a7f1-6c789b933b06"
   ],
@@ -3173,6 +3173,19 @@
       "generated": null,
       "identity": null,
       "name": "limited_since",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "career_build_review"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "limited_until",
       "entityType": "columns",
       "schema": "public",
       "table": "career_build_review"

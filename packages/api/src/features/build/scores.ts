@@ -1,5 +1,4 @@
-import { targetingReviewSchema } from "@reactive-resume/schema/applications/data";
-import { FRACTION_TO_PERCENT, REVIEW_SCORE_READING as READING } from "./limits";
+import { DIGITS_PER_SCRIPT, PERCENT_MAX, REVIEW_SCORE_READING as READING } from "./limits";
 
 /**
  * A reviewer's fit and interview verdict, read from the answer itself, ported from Dorel's `review_scores.py`
@@ -19,18 +18,19 @@ export type ReviewScore = {
 
 // Markdown and quote characters a model wraps a label or value in.
 const MD = String.raw`[\s*_\x60>#|~"'\u2018\u2019\u201c\u201d\[\]-]*`;
-const NUM = String.raw`(\d{1,3}(?:\.\d+)?)(?:\s*(?:-|\u2013|\u2014|to)\s*\d{1,3}(?:\.\d+)?)?`;
+// Any script's decimal digits, as Python's `\d` reads them ("７５", "٧٢").
+const NUM = String.raw`(\p{Nd}{1,3}(?:\.\p{Nd}+)?)(?:\s*(?:-|\u2013|\u2014|to)\s*\p{Nd}{1,3}(?:\.\p{Nd}+)?)?`;
 // The number ends in % or ends the line, so "Fit: 3 of 5 requirements" is not a FIT line.
-const FIT_LINE = new RegExp(String.raw`^${MD}fit${MD}:${MD}${NUM}\s*(?:%|[\s*_.]*$)`, "i");
+const FIT_LINE = new RegExp(String.raw`^${MD}fit${MD}:${MD}${NUM}\s*(?:%|[\s*_.]*$)`, "iu");
 const INTERVIEW_LINE = new RegExp(String.raw`^${MD}interview${MD}:${MD}(yes|no|maybe)\b(?!\s*\|)`, "i");
 const TEMPLATE = /^.*(?:<number>|\byes\s*\|\s*no\s*\|\s*maybe\b).*$/gim;
 // A percentage within a few words of "fit" (or "match score"), either side, on one line.
 const FIT_WORD = String.raw`\bfit\b|\bmatch(?:\s+(?:score|percentage))?[\s*_]*:`;
 const FIT_NEAR = new RegExp(
-	String.raw`(?:${FIT_WORD})[^%\n.]{0,70}?${NUM}\s*%|(?<![\d.])${NUM}\s*%[\s*_]*(?:[a-z]+\s+){0,2}fit\b`,
-	"i",
+	String.raw`(?:${FIT_WORD})[^%\n.]{0,70}?${NUM}\s*%|(?<![\p{Nd}.])${NUM}\s*%[\s*_]*(?:[a-z]+\s+){0,2}fit\b`,
+	"iu",
 );
-const PERCENT = new RegExp(String.raw`(?<![\d.])${NUM}\s*%`);
+const PERCENT = new RegExp(String.raw`(?<![\p{Nd}.])${NUM}\s*%`, "u");
 
 // Where an interview answer starts: "Would I schedule an interview? Yes...", "Interview: ...", "Decision: YES, ...".
 const QUESTION = /\b(?:would|will)\s+(?:i|you|we)\s+(?:schedule|interview|book|advance|move)\b[^?\n]*\?/gi;
@@ -74,15 +74,25 @@ const clean = (text: string) =>
 		" \t-\u2013\u2014:",
 	).toLowerCase();
 
+/** A digit of any script as its value: each script's digits run 0 to 9 in Unicode, so it counts from its run's start. */
+function asciiDigits(text: string) {
+	return text.replace(/\p{Nd}/gu, (digit) => {
+		const point = digit.codePointAt(0) ?? 0;
+		let start = point;
+		while (/\p{Nd}/u.test(String.fromCodePoint(start - 1))) start--;
+		return String((point - start) % DIGITS_PER_SCRIPT);
+	});
+}
+
 /**
- * "72" is 72, "62.5" rounds to 63; null when it isn't a percentage. `fraction` (a FIT line without "%"): a decimal of
- * 1 or less is a fraction, so "FIT: 0.72" is 72.
+ * "72" is 72, "62.6" rounds to 63; null when it isn't a percentage, "100.4" included, before any rounding. `fraction`
+ * (a FIT line without "%"): a decimal of 1 or less is a fraction, so "FIT: 0.72" is 72.
  */
 function percentOf(text: string, fraction = false) {
-	let value = Number(text);
-	if (fraction && text.includes(".") && value <= 1) value *= FRACTION_TO_PERCENT;
-	const fit = targetingReviewSchema.shape.fit.safeParse(Math.round(value));
-	return fit.success ? fit.data : null;
+	const written = asciiDigits(text);
+	let value = Number(written);
+	if (fraction && written.includes(".") && value <= 1) value *= PERCENT_MAX;
+	return Number.isFinite(value) && value <= PERCENT_MAX ? Math.round(value) : null;
 }
 
 /** The decision a cleaned phrase opens with: "yes, a recruiter screen", "probably not", "a cautious yes"; else null. */
@@ -135,7 +145,7 @@ function fallbackFit(text: string) {
 		// A short "fit" heading with the number on the next line: "## Percentage fit" then "**~58%**".
 		if (
 			new RegExp(FIT_WORD, "i").test(line) &&
-			!/\d/.test(line) &&
+			!/\p{Nd}/u.test(line) &&
 			clean(line).split(" ").length <= READING.headingWords
 		) {
 			const next = all.slice(i + 1, i + 1 + READING.fitLines).find((entry) => clean(entry)) ?? "";

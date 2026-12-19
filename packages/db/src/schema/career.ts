@@ -313,6 +313,8 @@ export const careerBuildReview = pg.pgTable(
 		usage: pg.jsonb("usage").$type<RunUsage>(),
 		/** When the reviewer was first found at its provider limit for this PDF. */
 		limitedSince: pg.timestamp("limited_since", { withTimezone: true }),
+		/** When the provider said this reviewer may be asked again; the round asks it no sooner. */
+		limitedUntil: pg.timestamp("limited_until", { withTimezone: true }),
 	},
 	(t) => [
 		pg.uniqueIndex().on(t.runId, t.round, t.letter),

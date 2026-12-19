@@ -6,7 +6,7 @@ import type { ReviewVerdict } from "./scores";
 import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import { ORPCError } from "@orpc/client";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { modelKey, runReviewers } from "@reactive-resume/ai/build-models";
 import { buildReviewerPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
@@ -66,6 +66,7 @@ export const PDF_CHANGED =
 	"The resume copy is no longer the one the build fitted: it was changed after the fit step, so the reviewers would read another PDF. Start a new build to review the copy as it is now.";
 export const SHORT_ROUND = "Fewer reviewers answered than the round needs:";
 export const NO_SCORE = "no fit or verdict";
+export const CONNECTION_GONE = "Its connection was removed.";
 
 const name = (reviewer: BuildReviewer) => `reviewer ${reviewer.letter} (${reviewer.connection.label})`;
 const errorText = (error: unknown) =>
@@ -141,9 +142,10 @@ export type ReviewRoundInput = {
 /**
  * One blind review round. Each reviewer gets only the reviewer prompt (the posting and the rendered resume's text),
  * with no system prompt, side by side, and its row is saved as it lands; a reviewer with a `ran` row for this round
- * and this PDF is never asked again. The round counts once #187's quorum ran. A short round that its reviewers at a
- * provider limit could fill pauses until the soonest limit ends (failing after `REVIEW_WAIT_MAX_MS`); any other short
- * round asks the missing reviewers once more and then fails.
+ * and this PDF is never asked again. The round counts once #187's quorum ran. A limited reviewer is asked again only
+ * once its own limit has passed, and the round fails when one has been limited for `REVIEW_WAIT_MAX_MS`. A short round
+ * that its limited reviewers can fill pauses until enough of them may be asked; any other short round asks its failed
+ * reviewers once more (`REVIEW_ROUND_RERUNS`) and then fails.
  */
 export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
 	const { run, signal, round, setup, writtenBy } = input;
@@ -176,10 +178,10 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		.where(and(eq(table.runId, run.id), eq(table.round, round)));
 	// Only a row for this PDF counts: one for an earlier render is asked again and replaced.
 	const rows = new Map(saved.filter((row) => row.pdfSha256 === sha256).map((row) => [row.letter, row]));
-	const untils = new Map<string, Date>();
 	let usage: RunUsage = {};
 
-	type Landed = Pick<ReviewRow, "status"> & Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict">>;
+	type Landed = Pick<ReviewRow, "status"> &
+		Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict" | "limitedUntil">>;
 	const save = async (reviewer: BuildReviewer, landed: Landed & Pick<ReviewRow, "answeredModel" | "usage">) => {
 		const before = rows.get(reviewer.letter);
 		const values = {
@@ -187,13 +189,17 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			runId: run.id,
 			round,
 			letter: reviewer.letter,
-			connectionId: reviewer.connection.id,
+			// Null when the connection was deleted since setup: the row keeps its letter and model.
+			connectionId: sql<
+				string | null
+			>`(select ${tables.aiProvider.id} from ${tables.aiProvider} where ${tables.aiProvider.id} = ${reviewer.connection.id})`,
 			model: reviewer.connection.model,
 			pdfSha256: sha256,
 			reason: null,
 			answer: null,
 			fit: null,
 			verdict: null,
+			limitedUntil: null,
 			...landed,
 			// Marked against what is known as it lands; the finished round marks every row again.
 			independent: !sameModels(
@@ -249,68 +255,67 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				verdict: kept.score.verdict,
 				usage: own,
 			});
-		if (failure instanceof ProviderLimited) {
-			untils.set(reviewer.letter, failure.until);
+		if (failure instanceof ProviderLimited)
 			return save(reviewer, {
 				status: "limited",
 				reason: `At its provider limit until ${failure.until.toISOString()}.`,
+				limitedUntil: failure.until,
 				answeredModel: last?.model ?? null,
 				usage: own,
 			});
-		}
+		const gone = failure instanceof ORPCError && failure.code === "NOT_FOUND";
 		return save(reviewer, {
 			status: "failed",
-			reason: failure ? errorText(failure) : NO_SCORE,
+			reason: gone ? CONNECTION_GONE : failure ? errorText(failure) : NO_SCORE,
 			answer: last?.text ?? null,
 			answeredModel: last?.model ?? null,
 			usage: own,
 		});
 	};
 
-	const ran = () => review.reviewers.filter((reviewer) => rows.get(reviewer.letter)?.status === "ran");
-	const limited = () => review.reviewers.filter((reviewer) => rows.get(reviewer.letter)?.status === "limited");
-	for (let reruns = 0; ; reruns++) {
-		const missing = review.reviewers.filter((reviewer) => !ran().includes(reviewer));
-		// Back from a limit that alone can fill the round: a reviewer that already failed isn't asked again for nothing.
-		const enoughWithLimited = limited().length > 0 && ran().length + limited().length >= review.quorum;
-		await Promise.all(
-			missing.filter((reviewer) => !enoughWithLimited || rows.get(reviewer.letter)?.status !== "failed").map(ask),
+	const status = (reviewer: BuildReviewer) => rows.get(reviewer.letter)?.status;
+	const ran = () => review.reviewers.filter((reviewer) => status(reviewer) === "ran");
+	const since = (reviewer: BuildReviewer) => rows.get(reviewer.letter)?.limitedSince ?? new Date();
+	// When a limited reviewer may be asked again: the provider's time, never past 24 hours from its first limit.
+	const freeAt = (reviewer: BuildReviewer) =>
+		Math.min(
+			rows.get(reviewer.letter)?.limitedUntil?.getTime() ?? Date.now() + PROVIDER_LIMIT_WAIT_MS,
+			since(reviewer).getTime() + REVIEW_WAIT_MAX_MS,
 		);
+	for (let reruns = 0; ; reruns++) {
+		// A reviewer limited for 24 hours ends the round before it is asked again.
+		const over = review.reviewers.filter(
+			(reviewer) => status(reviewer) === "limited" && Date.now() - since(reviewer).getTime() >= REVIEW_WAIT_MAX_MS,
+		);
+		if (over.length)
+			throw new StepFailed(
+				`${over.map((reviewer) => `${name(reviewer)} has been at its provider limit since ${since(reviewer).toISOString()}`).join("; ")}, over 24 hours, and the round can't count without it.`,
+			);
+		// Asked now: a reviewer not asked yet, one whose limit has passed, and on the round's one re-run one that failed.
+		const now = Date.now();
+		const due = review.reviewers.filter((reviewer) => {
+			const state = status(reviewer);
+			return !state || (state === "limited" && freeAt(reviewer) <= now) || (state === "failed" && reruns > 0);
+		});
+		await Promise.all(due.map(ask));
 		if (ran().length >= review.quorum) break;
 
-		// A limited reviewer is waited for only when the round can count once it answers.
-		const waiting = limited();
-		if (waiting.length && ran().length + waiting.length >= review.quorum) {
-			const since = (reviewer: BuildReviewer) => rows.get(reviewer.letter)?.limitedSince ?? new Date();
-			const over = waiting.filter((reviewer) => Date.now() - since(reviewer).getTime() > REVIEW_WAIT_MAX_MS);
-			if (over.length)
-				throw new StepFailed(
-					`${over.map((reviewer) => `${name(reviewer)} has been at its provider limit since ${since(reviewer).toISOString()}`).join("; ")}, over 24 hours, and the round can't count without it.`,
-				);
-			// Never past the 24 hours: a longer Retry-After wakes the step then, to fail it if the limit still holds.
-			const until = (reviewer: BuildReviewer) =>
-				new Date(
-					Math.min(
-						(untils.get(reviewer.letter) ?? new Date(Date.now() + PROVIDER_LIMIT_WAIT_MS)).getTime(),
-						since(reviewer).getTime() + REVIEW_WAIT_MAX_MS,
-					),
-				);
+		// Wait while the limited reviewers can fill the round: until enough of them may be asked again.
+		const waiting = review.reviewers.filter((reviewer) => status(reviewer) === "limited");
+		const needed = review.quorum - ran().length;
+		const times = waiting.map(freeAt).sort((a, b) => a - b);
+		const until = times[needed - 1];
+		if (until !== undefined) {
 			const detail = {
 				limited: waiting.map((reviewer) => ({
 					letter: reviewer.letter,
 					connection: reviewer.connection,
 					reason: "provider-limit",
-					until: until(reviewer).toISOString(),
+					until: new Date(freeAt(reviewer)).toISOString(),
 					since: since(reviewer).toISOString(),
 				})),
 			};
-			return {
-				pause: {
-					kind: "provider-limit",
-					until: new Date(Math.min(...waiting.map((reviewer) => until(reviewer).getTime()))),
-					detail,
-				},
-			};
+			return { pause: { kind: "provider-limit", until: new Date(until), detail } };
 		}
 		if (reruns >= REVIEW_ROUND_RERUNS)
 			throw new StepFailed(

@@ -29,6 +29,30 @@ describe("readReviewScore", () => {
 		expect(readReviewScore("FIT: 140%\nINTERVIEW: yes")).toMatchObject({ fit: null, from: "fallback" });
 	});
 
+	it("refuses a fit over 100 as written, before rounding, so it is no format line", () => {
+		expect(readReviewScore("FIT: 100.4%\nINTERVIEW: yes")).toEqual({ fit: null, verdict: "yes", from: "fallback" });
+		expect(readReviewScore("FIT: 100.4\nINTERVIEW: yes").from).toBe("fallback");
+		expect(readReviewScore("FIT: 100%\nINTERVIEW: yes")).toEqual({ fit: 100, verdict: "yes", from: "format-lines" });
+	});
+
+	it("reads digits of any script, as the reference reader does", () => {
+		expect(readReviewScore("FIT: \uff17\uff15%\nINTERVIEW: yes")).toEqual({
+			fit: 75,
+			verdict: "yes",
+			from: "format-lines",
+		});
+		expect(readReviewScore("FIT: \u0667\u0662%\nINTERVIEW: yes")).toEqual({
+			fit: 72,
+			verdict: "yes",
+			from: "format-lines",
+		});
+		expect(readReviewScore("Fit: about \u0664\u0660-\u0664\u0665%. I would not schedule an interview.")).toEqual({
+			fit: 40,
+			verdict: "no",
+			from: "fallback",
+		});
+	});
+
 	it("doesn't take a count for a fit line", () => {
 		expect(readReviewScore("Fit: 3 of 5 requirements\nINTERVIEW: no").fit).toBeNull();
 	});

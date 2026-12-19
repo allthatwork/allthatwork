@@ -39,8 +39,14 @@ export const REVIEW_ROUND_RERUNS = 1;
 /** How long a round waits on a reviewer at its provider limit before the run fails: 24 hours (Dorel's rule). */
 export const REVIEW_WAIT_MAX_MS = 24 * 60 * 60_000;
 
-/** A fit written as a fraction (`FIT: 0.72`) is read in hundredths, as Dorel's `review_gate.py` reads it. */
-export const FRACTION_TO_PERCENT = 100;
+/**
+ * A fit is a percentage, 0 to this, as written: Dorel's `review_scores.py` refuses "100.4%" rather than round it. A fit
+ * written as a fraction (`FIT: 0.72`) is read in hundredths of it.
+ */
+export const PERCENT_MAX = 100;
+
+/** Each script's digits sit in Unicode in runs of ten, 0 to 9, which is how a digit's value is read. */
+export const DIGITS_PER_SCRIPT = 10;
 
 /**
  * How far the review score reader looks, as Dorel's `review_scores.py` does: softening words dropped before a verdict
