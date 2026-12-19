@@ -122,6 +122,7 @@ vi.mock("@/features/applications/queries", () => ({
 vi.mock("@/features/career/coach-thread", async (original) => ({
 	...(await original<typeof import("@/features/career/coach-thread")>()),
 	CoachThread: (props: {
+		onChangeConnection: () => void;
 		threadId: string | null;
 		header: (messages: []) => ReactNode;
 		empty: (send: () => void) => ReactNode;
@@ -132,6 +133,9 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 			{props.header([])}
 			{props.threadId === null && props.empty(() => {})}
 			{props.closed ?? <textarea aria-label={props.placeholder} />}
+			<button type="button" onClick={props.onChangeConnection}>
+				Change connection
+			</button>
 		</>
 	),
 	useCoachKnowledge: () => ({ kept: 3, isPending: false, isError: false, retry: () => {} }),
@@ -455,6 +459,10 @@ describe("on a phone", () => {
 		for (let node: HTMLElement | null = connection; node; node = node.parentElement)
 			expect(node.className).not.toMatch(/(^|\s)(max-sm:)?hidden(\s|$)/);
 		expect(connection.closest("header")).toBeTruthy();
+		// Change connection, after a failed answer, opens that menu: the one in the head.
+		expect(connection.getAttribute("aria-expanded")).toBe("false");
+		fireEvent.click(screen.getByRole("button", { name: "Change connection" }));
+		expect(screen.getByRole("button", { name: "Connection: Demo" }).getAttribute("aria-expanded")).toBe("true");
 		expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 
 		fireEvent.click(screen.getByRole("link", { name: "Back to Dorel's conversations" }));
