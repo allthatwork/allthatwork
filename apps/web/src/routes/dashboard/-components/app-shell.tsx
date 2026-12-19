@@ -222,6 +222,8 @@ export function AppShell({ children }: AppShellProps) {
 
 	const dorel = useDorelHost();
 	const docked = dorel.shown && breakpoint === "wide";
+	// On a phone the panel is the whole screen: the page under it is out of reach until it closes.
+	const covered = dorel.shown && breakpoint === "mobile";
 
 	useHotkey(
 		"N",
@@ -302,7 +304,7 @@ export function AppShell({ children }: AppShellProps) {
 			) : navigation === "sidebar" ? (
 				<Sidebar onCollapse={() => toggleNavigation(true)} />
 			) : null}
-			<main id="main-content" data-design="main" className="group/main flex min-w-0 flex-col">
+			<main id="main-content" data-design="main" inert={covered} className="group/main flex min-w-0 flex-col">
 				<GuestBanner />
 				{/* calm: remove once every page with tabs places PhoneHeaderActions in its own header. */}
 				{tabs && (
@@ -313,7 +315,7 @@ export function AppShell({ children }: AppShellProps) {
 				)}
 				<DocumentLibraryProvider>{children}</DocumentLibraryProvider>
 			</main>
-			{tabs && <MobileTabs />}
+			{tabs && !covered && <MobileTabs />}
 			<DorelDock context={dorel.context} shown={dorel.shown} />
 		</div>
 	);
