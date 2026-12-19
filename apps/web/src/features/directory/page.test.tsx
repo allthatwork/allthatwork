@@ -132,6 +132,7 @@ const api = vi.hoisted(() => ({
 	deleteContact: vi.fn(),
 	deleteAll: vi.fn(),
 	watch: vi.fn(),
+	timeZone: "UTC",
 	width: 1200,
 	phone: false,
 }));
@@ -187,7 +188,7 @@ vi.mock("@tanstack/react-router", () => {
 		}),
 		useRouterState: ({ select }: { select: (state: { location: ReturnType<typeof location> }) => unknown }) =>
 			select({ location: useSyncExternalStore(nav.subscribe, location) }),
-		useRouteContext: () => ({ session: { user: { timezone: "UTC" } } }),
+		useRouteContext: () => ({ session: { user: { timezone: api.timeZone } } }),
 	};
 });
 const account = vi.hoisted(() => ({ id: "account-1" as string | null }));
@@ -378,6 +379,7 @@ const visibleHeadings = () =>
 
 beforeEach(() => {
 	seed();
+	api.timeZone = "UTC";
 	api.width = 1200;
 	api.phone = false;
 	api.deleteCompany.mockReset().mockResolvedValue(undefined);
@@ -405,6 +407,43 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	sessionStorage.clear();
 	localStorage.clear();
+});
+
+describe("application dates in Directory", () => {
+	const at = new Date("2026-12-20T12:00:00Z");
+	const application = { id: "job", role: "Architect", status: "applied", company: "Northstar", at };
+
+	it("keeps a picked day in company details but reads a real move in the account zone", async () => {
+		api.timeZone = "Pacific/Auckland";
+		api.companyDetail.set("northstar", {
+			...companyDetail(NORTHSTAR, []),
+			applications: [
+				application,
+				{ ...application, id: "other", role: "Analyst", at: new Date("2026-12-20T12:01:00Z") },
+			],
+		});
+		mount({ tab: "companies", company: "northstar" });
+		await shownHeading("Northstar");
+		expect(within(detailPane()).getByRole("link", { name: /Architect/ }).textContent).toContain("Dec 20");
+		expect(within(detailPane()).getByRole("link", { name: /Analyst/ }).textContent).toContain("Dec 21");
+	});
+
+	it("keeps the application day on the contact timeline while notes and interviews keep their local time", async () => {
+		api.timeZone = "Pacific/Auckland";
+		api.contactDetail.set(MAYA.id, {
+			...contactDetail(MAYA),
+			applications: [application],
+			notes: [{ id: "note", at, text: "Called back" }],
+			interviews: [{ ...application, role: "Engineer", entryId: "round" }],
+		});
+		mount({ tab: "contacts", contact: MAYA.id });
+		await shownHeading("Maya Chen");
+		const stamp = (text: string) =>
+			within(detailPane()).getByText(text).closest("li")?.querySelector("time")?.textContent;
+		expect(stamp("Architect")).toBe("Dec 20, 2026");
+		expect(stamp("Called back")).toMatch(/Dec 21, 2026.*1:00/);
+		expect(stamp("Engineer")).toMatch(/Dec 21, 2026.*1:00/);
+	});
 });
 
 describe("both panes", () => {

@@ -466,3 +466,60 @@ it("shows a day picked by hand on that day in the stage history, east of the dat
 	expect(stages.textContent).toContain("since Dec 6");
 	expect(stages.textContent).not.toContain("Dec 7");
 });
+
+it("dates a pending return to Saved from the move waiting on Undo", async () => {
+	const yesterday = new Date();
+	yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+	const first = new Date(yesterday);
+	first.setUTCDate(first.getUTCDate() - 1);
+	mount({
+		...saved,
+		status: "applied",
+		activity: [
+			{ id: "moved", type: "stage", stage: "applied", at: yesterday },
+			{ id: "first", type: "stage", stage: "saved", at: first },
+		],
+	});
+	fireEvent.click(await screen.findByRole("button", { name: /^Saved done/ }));
+	const toast = await moveToast("Moved to Saved");
+	await waitFor(() => expect(screen.getByRole("button", { name: /^Saved since/ }).textContent).toContain(today()));
+	expect(api.bulkUpdate).not.toHaveBeenCalled();
+	toast.actionProps?.onClick();
+});
+
+it("uses the newest known lane date before falling back to the newest category date", async () => {
+	mount({
+		...saved,
+		laneId: "saved",
+		activity: [
+			{
+				id: "unknown",
+				type: "stage",
+				stage: "saved",
+				laneId: "saved",
+				dateUnknown: true,
+				at: new Date("2026-12-23T12:00:00Z"),
+			},
+			{ id: "other", type: "stage", stage: "saved", laneId: "other", at: new Date("2026-12-22T12:00:00Z") },
+			{ id: "return", type: "stage", stage: "saved", laneId: "saved", at: new Date("2026-12-20T12:00:00Z") },
+			{ id: "applied", type: "stage", stage: "applied", at: new Date("2026-12-19T12:00:00Z") },
+			{ id: "old", type: "stage", stage: "applied", at: new Date("2026-12-18T12:00:00Z") },
+			{ id: "first", type: "stage", stage: "saved", laneId: "saved", at: new Date("2026-12-16T12:00:00Z") },
+		],
+	});
+	expect(await screen.findByRole("button", { name: "Saved since Dec 20" })).toBeDefined();
+	expect(screen.getByRole("button", { name: "Applied Dec 19" })).toBeDefined();
+});
+
+it("keeps the latest saved visit when a previous visit has a later display date", async () => {
+	mount({
+		...saved,
+		status: "interview",
+		activity: [
+			{ id: "interview", type: "stage", stage: "interview", writeSequence: 4, at: new Date("2026-12-20T03:00:00Z") },
+			{ id: "first", type: "stage", stage: "applied", writeSequence: 1, at: new Date("2026-12-18T12:00:00Z") },
+			{ id: "return", type: "stage", stage: "applied", writeSequence: 3, at: new Date("2026-12-17T12:00:00Z") },
+		],
+	});
+	expect((await screen.findByRole("button", { name: /Applied done/ })).textContent).toContain("Dec 17");
+});

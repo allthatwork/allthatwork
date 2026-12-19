@@ -7,6 +7,7 @@ import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
+import { latestStageEntryId } from "@reactive-resume/schema/applications/data";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	DropdownMenu,
@@ -316,12 +317,13 @@ function Detail({
 		opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		setInterview({ open: true, entry });
 	};
-	// When each stage was reached: its own lane's move, else the latest move into its stage.
+	// A date edit can reorder the timeline. Pending and saved moves both carry their write sequence.
+	const moves = application.activity.filter((event) => event.type === "stage" && !event.dateUnknown);
 	const reachedOn = (lane: ApplicationLane) => {
-		const moves = application.activity.filter((event) => event.type === "stage" && !event.dateUnknown);
-		const entry =
-			moves.findLast((event) => event.type === "stage" && event.laneId === lane.id) ??
-			moves.findLast((event) => event.type === "stage" && event.stage === lane.category);
+		const id =
+			latestStageEntryId(moves.filter((event) => event.type === "stage" && event.laneId === lane.id)) ??
+			latestStageEntryId(moves.filter((event) => event.type === "stage" && event.stage === lane.category));
+		const entry = moves.find((event) => event.id === id);
 		if (!entry) return undefined;
 		return lane.id === current.id && !closed ? t`since ${time.recordedDate(entry.at)}` : time.recordedDate(entry.at);
 	};

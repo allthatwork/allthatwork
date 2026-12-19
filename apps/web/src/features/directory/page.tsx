@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cloneElement, isValidElement, useId, useState } from "react";
 import { APPLICATION_STATUSES } from "@reactive-resume/schema/applications/data";
+import { dayKey, isWholeDay, recordedDay } from "@reactive-resume/schema/applications/recorded-day";
 import { companyFieldsSchema, contactFieldsSchema } from "@reactive-resume/schema/directory";
 import { contactFullName, groupCompanies, groupContacts, sortContacts } from "@reactive-resume/schema/directory-names";
 import {
@@ -41,16 +42,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { CompanyBoards, WatchSuggestions } from "./boards";
 import { ContactDetails, DeleteAction } from "./details";
-import {
-	CompaniesHead,
-	CompanyLogo,
-	CompanyRow,
-	ContactRow,
-	ContactsHead,
-	GroupedList,
-	hostname,
-	useShortDate,
-} from "./lists";
+import { CompaniesHead, CompanyLogo, CompanyRow, ContactRow, ContactsHead, GroupedList, hostname } from "./lists";
 import { DirectorySplit, useDirectoryMemory } from "./split";
 import { FilterBar, FilterField } from "@/components/calm/filter-bar";
 import { List, ListRow } from "@/components/calm/list-row";
@@ -422,7 +414,11 @@ const COMPANY_CONTACTS_SHOWN = 5;
 
 function CompanyPage({ id, onDeleted }: DetailProps) {
 	const { i18n } = useLingui();
-	const shortDate = useShortDate();
+	const { recordedDate, timeZone } = useCareerTime();
+	const [now] = useState(() => new Date());
+	const year = dayKey(now, timeZone).slice(0, 4);
+	const applicationDate = (at: Date) =>
+		recordedDay(at, timeZone).startsWith(year) ? recordedDate(at) : recordedDate(at, { dateStyle: "medium" });
 	const query = useQuery({ ...orpc.directory.company.queryOptions({ input: { id } }), retry: retryUnlessGone });
 	const [editing, setEditing] = useState(false);
 	const [adding, setAdding] = useState(false);
@@ -511,7 +507,9 @@ function CompanyPage({ id, onDeleted }: DetailProps) {
 							title={row.role}
 							value={<Stage status={row.status} />}
 							trailing={
-								<span className="w-16 text-end text-[13px]/[18px] text-ink-3 tabular-nums">{shortDate(row.at)}</span>
+								<span className="w-16 text-end text-[13px]/[18px] text-ink-3 tabular-nums">
+									{applicationDate(row.at)}
+								</span>
 							}
 						/>
 					))}
@@ -564,7 +562,7 @@ function ApplicationLink({ application }: ApplicationLinkProps) {
 }
 
 function ContactPage({ id, onDeleted }: DetailProps) {
-	const { format } = useCareerTime();
+	const { format, recordedDate, timeZone } = useCareerTime();
 	const query = useQuery({ ...orpc.directory.contact.queryOptions({ input: { id } }), retry: retryUnlessGone });
 	const [editing, setEditing] = useState(false);
 	const [note, setNote] = useState("");
@@ -586,12 +584,14 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 			at: row.at,
 			content: <p className="whitespace-pre-wrap">{row.text}</p>,
 			note: true,
+			day: null,
 		})),
 		...applications.map((row) => ({
 			id: `application:${row.id}`,
 			at: row.at,
 			content: <ApplicationLink application={row} />,
 			note: false,
+			day: isWholeDay(row.at) ? recordedDay(row.at, timeZone) : null,
 		})),
 		...interviews.map((row) => ({
 			id: `interview:${row.entryId}`,
@@ -606,6 +606,7 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 				</div>
 			),
 			note: false,
+			day: null,
 		})),
 	].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 	return (
@@ -691,8 +692,10 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 					<ul className="border-t border-line">
 						{timeline.map((row) => (
 							<li key={row.id} className="grid gap-2 border-b border-line py-3 text-sm last:border-b-0">
-								<time className="text-[13px]/[18px] text-ink-3" dateTime={new Date(row.at).toISOString()}>
-									{format(row.at, { dateStyle: "medium", timeStyle: "short" })}
+								<time className="text-[13px]/[18px] text-ink-3" dateTime={row.day ?? new Date(row.at).toISOString()}>
+									{row.day
+										? recordedDate(row.at, { dateStyle: "medium" })
+										: format(row.at, { dateStyle: "medium", timeStyle: "short" })}
 								</time>
 								{row.content}
 								{row.note && (
