@@ -163,7 +163,14 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		const [thread] = await list();
 		if (!thread) throw new Error("Missing report");
 		const resume = (threadId: string, job = applicationId) =>
-			runs.resumeRun(userId, id, "Staff engineer. Develop the platform.", { applicationId: job, threadId });
+			runs.resumeRun(userId, id, "Staff engineer. Develop the platform.", {
+				applicationId: job,
+				threadId,
+				attempts: 1,
+			});
+		await expect(
+			runs.resumeRun(userId, id, "A later posting", { applicationId, threadId: thread.id, attempts: 0 }),
+		).rejects.toMatchObject({ code: "CONFLICT" });
 		await expect(resume("unrelated")).rejects.toMatchObject({ code: "CONFLICT" });
 		await expect(resume(thread.id, "another")).rejects.toMatchObject({ code: "CONFLICT" });
 		await db

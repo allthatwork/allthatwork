@@ -344,7 +344,8 @@ export const readsKnowledge = (message: UIMessage) =>
  * directly or through another reply (a question it asked, a proposal it made). So every reply from the first lookup on
  * depends on Knowledge: a conservative history boundary, not a guess at which words came from a fact. They're
  * withdrawn once a fact changed, was switched off or was forgotten after they began (the career memory cutoff), and
- * from the model's history whenever a message leaves Knowledge out (`shared` false).
+ * from the model's history whenever a message leaves Knowledge out (`shared` false). An answer produced
+ * with those lookups already withheld can still be continued with Knowledge off.
  */
 export function knowledgeWithdrawals(
 	history: ReadonlyArray<{ message: UIMessage; createdAt: Date }>,
@@ -358,7 +359,9 @@ export function knowledgeWithdrawals(
 			.slice(first)
 			.filter(
 				({ message, createdAt }) =>
-					message.role === "assistant" && (!shared || (cutoff !== null && createdAt <= cutoff)),
+					message.role === "assistant" &&
+					((!shared && (message.metadata as { knowledgeOff?: boolean } | undefined)?.knowledgeOff !== true) ||
+						(cutoff !== null && createdAt <= cutoff)),
 			)
 			.map(({ message }) => message.id),
 	);

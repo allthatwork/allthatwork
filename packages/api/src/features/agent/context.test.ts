@@ -235,3 +235,21 @@ it.each(["tool-read_knowledge", "tool-read_runs"])(
 		expect(JSON.stringify(withdrawKnowledgeReply(derived, true))).not.toContain("Private fact");
 	},
 );
+
+it("keeps a new question written without access to the withdrawn lookup", () => {
+	const createdAt = new Date();
+	const lookup: UIMessage = {
+		id: "read",
+		role: "assistant",
+		parts: [{ type: "tool-read_runs", toolCallId: "read", state: "output-available", input: {}, output: {} }],
+	};
+	const question: UIMessage = {
+		id: "question",
+		role: "assistant",
+		metadata: { knowledgeOff: true },
+		parts: [{ type: "text", text: "Which office?" }],
+	};
+	const history = [lookup, question].map((message) => ({ message, createdAt }));
+	expect([...knowledgeWithdrawals(history, null, false)]).toEqual(["read"]);
+	expect([...knowledgeWithdrawals(history, createdAt)]).toEqual(["read", "question"]);
+});

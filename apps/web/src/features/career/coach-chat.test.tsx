@@ -811,19 +811,32 @@ it.each<[string | null, string]>([
 	expect(screen.getByText(label)).toBeDefined();
 });
 
-it("shows the separate resumed report after the reply without a reload", async () => {
+it.each([true, false])("shows the matching delayed report without a reload, with a later turn %s", async (followup) => {
 	const response = textMessage("Continuing from the paused step.");
 	response.parts.unshift({
 		type: "tool-resume_run",
 		toolCallId: "resume",
 		state: "output-available",
 		input: {},
-		output: { resumed: true },
+		output: { resumed: true, runId: "run" },
 	});
 	const report = textMessage("You sent the posting. I went on from step 1.", "report");
 	report.parts.push({ type: "data-run", data: { runId: "run" } });
-	mocks.get.mockResolvedValueOnce({ messages: [response, report] });
-	mount([response], "job");
-	expect(await screen.findByText("You sent the posting. I went on from step 1.")).toBeDefined();
+	const wrong = textMessage("An unrelated report", "another");
+	wrong.parts.push({ type: "data-run", data: { runId: "different" } });
+	const history = { history: { cutoffAt: null, withheld: [] }, interrupted: [] };
+	const stale = { ...history, messages: [response, wrong] };
+	const later = followup ? [userMessage("Anything else?"), textMessage("All done.", "later")] : [];
+	const updated = { ...history, messages: [response, wrong, report, ...later] };
+	mocks.thread.mockResolvedValueOnce(stale).mockResolvedValue(updated);
+	mount([response, ...later], "job");
+	expect(await screen.findByText("You sent the posting. I went on from step 1.", {}, { timeout: 4000 })).toBeDefined();
+	expect(screen.queryByText("An unrelated report")).toBeNull();
+	if (followup)
+		expect(
+			screen
+				.getByText("You sent the posting. I went on from step 1.")
+				.compareDocumentPosition(screen.getByText("All done.")) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	expect(screen.getAllByText("Continuing from the paused step.")).toHaveLength(1);
 });

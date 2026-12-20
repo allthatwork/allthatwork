@@ -123,6 +123,8 @@ it("shares the user's preferences with the coach without the models that build r
 	} as unknown as Parameters<typeof buildCareerInstructions>[0]["context"];
 	const instructions = buildCareerInstructions({ context, shareApplication: false, shareMemory: true, tab: undefined });
 	expect(instructions).toContain("Calm teams");
+	expect(instructions).toContain("read_runs");
+	expect(instructions).not.toContain("resume_run");
 	expect(instructions).not.toMatch(/buildModels|connection-1/);
 });
 
@@ -132,6 +134,7 @@ it("requires Knowledge for run tools and only offers resume for the current appl
 	>[0]["context"];
 	const latestBuild = {
 		id: "run",
+		attempts: 1,
 		applicationId: "job",
 		status: "paused",
 		pause: { kind: "needs-input", step: "setup", needs: "posting" },
@@ -151,6 +154,7 @@ it("requires Knowledge for run tools and only offers resume for the current appl
 	const hidden = buildCareerTools({ ...input, shareMemory: false });
 	expect(hidden).not.toHaveProperty("resume_run");
 	expect(hidden).not.toHaveProperty("read_runs");
+	expect(buildCareerInstructions({ ...input, shareMemory: false })).not.toMatch(/read_runs|resume_run|latestBuildId/);
 	const provider = {
 		...latestBuild,
 		pause: { kind: "provider-limit", until: "2026-12-20T00:00:00Z", step: "setup" },

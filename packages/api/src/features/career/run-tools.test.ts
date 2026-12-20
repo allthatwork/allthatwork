@@ -7,6 +7,7 @@ vi.mock("@reactive-resume/db/client", () => ({ db: {} }));
 vi.mock("../runs/service", () => ({ runsService: { getRun, resumeRun } }));
 const latestBuild = {
 	id: "build",
+	attempts: 1,
 	applicationId: "job",
 	status: "paused",
 	pause: { kind: "needs-input", step: "setup", needs: "posting" },
@@ -52,23 +53,45 @@ it("bounds both levels of a run and never passes through raw fields", async () =
 });
 
 it.each([
-	["Why did you pause?", "Why did you pause?"],
-	["Can you use https://example.org/jobs?", "https://example.org/jobs"],
-	["Please continue", "Please continue"],
-	["No thanks", "No thanks"],
-	["How do I resume this", "How do I resume this"],
-	["The original message", "Invented words"],
-	["Please do not use this posting", "this posting"],
-])("refuses a question or ungrounded input from %s", async (userText, text) => {
-	const result = await runTools({ ...input, userText }).resume_run?.execute?.({ text }, options);
-	expect(result).toMatchObject({ resumed: false });
+	"Use the attached file",
+	"I'm still looking for it",
+	"Wait a minute",
+	"Can you use https://example.org/jobs?",
+	"https://localhost/job",
+	"http://example.org/jobs",
+	"https://example.org/a https://example.org/b",
+	"x".repeat(119),
+])("does not treat %s as a posting", async (userText) => {
+	resumeRun.mockClear();
+	const result = await runTools({ ...input, userText }).resume_run?.execute?.({}, options);
+	expect(result).toMatchObject({ resumed: false, reason: expect.stringContaining("posting") });
 	expect(resumeRun).not.toHaveBeenCalled();
 });
-it("forwards the user's link with the conversation and run fixed by the server", async () => {
+it.each(["Who we are", "What you'll do", "Are you passionate about design?", "À propos de nous"])(
+	"submits the full server-side paste opening with %s",
+	async (heading) => {
+		resumeRun.mockClear();
+		const userText = (heading + "\nBuild accessible software. ".repeat(900)).slice(0, 20000);
+		const tool = runTools({ ...input, userText }).resume_run;
+		expect(await tool?.execute?.({}, options)).toMatchObject({ resumed: true });
+		expect(resumeRun).toHaveBeenCalledWith("alice", "build", userText, expect.objectContaining({ attempts: 1 }));
+	},
+);
+it("accepts a short label before one public link without taking text from the model", async () => {
+	resumeRun.mockClear();
 	const text = "https://example.org/jobs?id=5";
-	await runTools({ ...input, userText: "Posting: " + text }).resume_run?.execute?.({ text }, options);
+	const resume = runTools({ ...input, userText: "Emploi: " + text }).resume_run;
+	expect(await resume?.execute?.({}, options)).toMatchObject({ resumed: true });
 	expect(resumeRun).toHaveBeenCalledExactlyOnceWith("alice", "build", text, {
 		applicationId: "job",
 		threadId: "thread",
+		attempts: 1,
 	});
+});
+
+it("accepts exactly the minimum length of posting without reproducing it in tool input", async () => {
+	const userText = "Design engineer for a team building accessible web applications. ".repeat(2).slice(0, 120);
+	const resume = runTools({ ...input, userText }).resume_run;
+	expect(await resume?.execute?.({}, options)).toMatchObject({ resumed: true });
+	expect(resumeRun).toHaveBeenCalledWith("alice", "build", userText, expect.anything());
 });

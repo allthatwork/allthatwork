@@ -70,6 +70,8 @@ const rememberSchema = z.object({
 type Remember = z.infer<typeof rememberSchema> & { toolCallId: string };
 
 const opportunitiesSchema = z.array(z.object({ id: z.string(), company: z.string(), role: z.string() }));
+const resumedSchema = z.object({ resumed: z.literal(true), runId: z.string() });
+const reportSchema = z.object({ type: z.literal("data-run"), data: z.object({ runId: z.string() }) });
 const storySchema = z.object({ id: z.string(), data: z.object({ title: z.string() }) });
 
 type Part = { type: string; text?: string; toolCallId?: string; state?: string; input?: unknown; output?: unknown };
@@ -81,6 +83,25 @@ const textOf = (message: UIMessage) =>
 		.trim();
 const outputsOf = (message: UIMessage, tool: string) =>
 	partsOf(message).filter((part) => part.type === `tool-${tool}` && part.state === "output-available");
+
+const hasReport = (message: UIMessage, runId: string) =>
+	message.parts.some((part) => part.type === "data-run" && reportSchema.safeParse(part).data?.data.runId === runId);
+
+// A new user turn can arrive before the report. Look back to the last successful resume, not just the last message.
+function pendingResume(messages: readonly UIMessage[]) {
+	for (let index = messages.length - 1; index >= 0; index--) {
+		const answer = messages[index];
+		if (!answer || answer.role !== "assistant") continue;
+		for (const part of outputsOf(answer, "resume_run")) {
+			const runId = resumedSchema.safeParse(part.output).data?.runId;
+			if (runId)
+				return messages.slice(index + 1).some((message) => hasReport(message, runId))
+					? undefined
+					: { answerId: answer.id, runId };
+		}
+	}
+	return undefined;
+}
 
 const isReport = (message: UIMessage) =>
 	message.role === "assistant" && message.parts.some((part) => part.type === "data-run");
@@ -149,39 +170,15 @@ export function ChatView(props: ChatViewProps) {
 	// A pending resume keeps the SDK at "ready"; lock the conversation until the replayed run starts or ends.
 	const busy = streaming || resuming;
 	const last = messages.at(-1);
-	// A resume report has its own sequence after the streamed answer. Append it only while that answer is still last.
-	useEffect(() => {
-		if (
-			busy ||
-			!last ||
-			!outputsOf(last, "resume_run").some(
-				({ output }) => z.object({ resumed: z.literal(true) }).safeParse(output).success,
-			)
-		)
-			return;
-		let current = true;
-		void client.agent.threads
-			.get({ id: threadId })
-			.then(({ messages: saved }) => {
-				if (!current) return;
-				const index = saved.findIndex((message) => message.id === last.id);
-				const report = index < 0 ? undefined : saved[index + 1];
-				if (report?.parts.some((part) => part.type === "data-run"))
-					setMessages((messages) =>
-						messages.at(-1)?.id === last.id ? [...messages, report as AgentUIMessage] : messages,
-					);
-			})
-			.catch(() => undefined);
-		return () => {
-			current = false;
-		};
-	}, [busy, last, setMessages, threadId]);
+	// The report commits independently after the reply. Keep the history query fresh until it arrives.
+	const { runId: waitingFor } = (!busy && props.applicationId ? pendingResume(messages) : undefined) ?? {};
 	// What the server no longer sends (Knowledge changed) and which replies ended early, read again whenever Knowledge
 	// changes; the transcript itself is the chat's own.
 	const historyOptions = orpc.agent.threads.get.queryOptions({ input: { id: threadId } });
 	const history = useQuery({
 		...historyOptions,
 		queryKey: [...historyOptions.queryKey, "history", knowledge.updatedAt, props.listAt],
+		refetchInterval: waitingFor ? 1000 : false,
 		select: (data) => ({
 			saved: data.messages,
 			at: data.thread?.lastMessageAt?.getTime(),

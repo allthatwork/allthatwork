@@ -6,6 +6,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { isUniqueViolation } from "../../db-errors";
+import { liveSubject } from "../agent/live";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { lockUser } from "../documents/ownership";
@@ -139,7 +140,7 @@ export async function cancelRunIn(tx: DbOrTx, userId: string, runId: string) {
 export async function latestBuild(tx: DbOrTx, userId: string, applicationId: string, procedure = RESUME_PACKAGE) {
 	const r = tables.careerRun;
 	const [latest] = await tx
-		.select({ id: r.id, applicationId: r.applicationId, status: r.status, pause: r.pauseReason })
+		.select({ id: r.id, applicationId: r.applicationId, status: r.status, pause: r.pauseReason, attempts: r.attempts })
 		.from(r)
 		.where(and(eq(r.userId, userId), eq(r.applicationId, applicationId), eq(r.procedure, procedure)))
 		.orderBy(desc(r.createdAt), desc(r.id))
@@ -214,7 +215,7 @@ export const runsService = {
 		userId: string,
 		runId: string,
 		input?: unknown,
-		conversation?: { applicationId: string; threadId: string },
+		conversation?: { applicationId: string; threadId: string; attempts: number },
 	) =>
 		db
 			.transaction(async (tx) => {
@@ -225,7 +226,8 @@ export const runsService = {
 				const pause = run.pauseReason;
 				if (
 					conversation &&
-					(run.applicationId !== conversation.applicationId ||
+					(run.attempts !== conversation.attempts ||
+						run.applicationId !== conversation.applicationId ||
 						run.procedure !== RESUME_PACKAGE ||
 						pause.kind !== "needs-input" ||
 						pause.step !== "setup" ||
@@ -249,6 +251,20 @@ export const runsService = {
 					.where(and(eq(step.runId, run.id), eq(step.key, pause.step), eq(step.status, "pending")));
 				if (!waiting || waiting.pause?.kind !== pause.kind || waiting.pause.step !== pause.step)
 					throw new ORPCError("CONFLICT", { message: "The paused step has changed." });
+				if (conversation) {
+					const t = tables.agentThread;
+					const [live] = await tx
+						.select({ id: t.id })
+						.from(t)
+						.where(
+							and(
+								eq(t.id, conversation.threadId),
+								liveSubject(userId, "application", eq(t.applicationId, conversation.applicationId)),
+							),
+						)
+						.for("update");
+					if (!live) throw new ORPCError("CONFLICT", { message: "The build conversation changed." });
+				}
 				const deliver = await reportRun(tx, userId, runId, "resume");
 				await tx
 					.update(step)

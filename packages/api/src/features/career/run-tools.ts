@@ -1,4 +1,5 @@
 import type { latestBuild } from "../runs/service";
+import { ORPCError } from "@orpc/client";
 import { tool } from "ai";
 import { and, desc, eq, sql } from "drizzle-orm";
 import z from "zod";
@@ -6,7 +7,14 @@ import { db } from "@reactive-resume/db/client";
 import { application, careerRun as run, careerRunStep as step } from "@reactive-resume/db/schema";
 import { activeApplications } from "../applications/access";
 import { isPostingLink } from "../applications/posting";
-import { RUN_HISTORY_MAX, RUN_REVIEWERS_MAX, RUN_STEPS_MAX } from "./limits";
+import { postingReply } from "../build/posting-reply";
+import {
+	CHAT_POSTING_MIN_CHARS,
+	POSTING_LINK_LABEL_MAX,
+	RUN_HISTORY_MAX,
+	RUN_REVIEWERS_MAX,
+	RUN_STEPS_MAX,
+} from "./limits";
 
 export type LatestBuild = Awaited<ReturnType<typeof latestBuild>>;
 export type UsedRun = { id: string; applicationId: string | null; company: string | null };
@@ -35,34 +43,41 @@ function recentRuns(userId: string) {
 		.limit(RUN_HISTORY_MAX);
 }
 
-// A model may copy the paste or link, never select words from a question, tool result or older turn.
-function postingFromMessage(message: string, text: string) {
-	const reply = message.trim();
-	const supplied = reply.replace(/^(?:here(?:['’]s| is) (?:the )?)?(?:posting|link|job description)\s*:\s*/iu, "");
-	if (!supplied || (supplied !== text.trim() && reply !== text.trim())) return null;
-	if (isPostingLink(supplied)) return supplied;
-	// Refuse questions (including a question about a link) and short conversation commands.
-	// Allow a pasted ad to contain a question in a later paragraph.
-	const firstLine = supplied.split(/\r?\n/u, 1)[0] ?? "";
-	if (
-		/[?？؟]/u.test(firstLine) ||
-		/[?？؟]$/u.test(supplied) ||
-		/^(?:who|what|when|where|why|which|how|can|could|should|would|will|do|did|does|is|are|was|has|have|please|don['’]t|no|stop|resume|continue|go on|yes)\b/iu.test(
-			firstLine,
-		)
-	)
-		return null;
-	return supplied;
+// The tool has no arguments. Only the server's copy of the new message can become a posting.
+function postingFromMessage(message: string) {
+	const text = message.trim();
+	const labeled = /^([\p{L}\p{N}\p{M} ’'-]+):\s*(https:\/\/\S+)$/iu.exec(text);
+	if (labeled?.[1] && labeled[1].length <= POSTING_LINK_LABEL_MAX) return labeled[2];
+	if (isPostingLink(text)) return text;
+	return text.length >= CHAT_POSTING_MIN_CHARS ? text : null;
 }
 
-export function runTools(input: {
-	userId: string;
-	applicationId: string | null;
+export type RunContext = {
 	threadId?: string;
 	latestBuild?: LatestBuild | undefined;
 	userText?: string | undefined;
 	recordRun?: (run: UsedRun) => void;
-}) {
+	onResume?: () => void;
+};
+
+export function canResume({
+	threadId,
+	latestBuild: latest,
+	userText,
+	applicationId,
+}: RunContext & { applicationId?: string | null | undefined }) {
+	return Boolean(
+		threadId &&
+		applicationId &&
+		latest?.applicationId === applicationId &&
+		latest.status === "paused" &&
+		latest.pause?.kind === "needs-input" &&
+		latest.pause.step === "setup" &&
+		userText,
+	);
+}
+
+export function runTools(input: RunContext & { userId: string; applicationId: string | null }) {
 	const { userId, applicationId, threadId, latestBuild: latest } = input;
 	const read_runs = tool({
 		description: "List recent runs newest first, or give a runId for the steps and reviewer details shown on that run.",
@@ -113,26 +128,30 @@ export function runTools(input: {
 			};
 		},
 	});
-	if (
-		threadId &&
-		applicationId &&
-		latest?.applicationId === applicationId &&
-		latest.status === "paused" &&
-		latest.pause?.kind === "needs-input" &&
-		latest.pause.step === "setup" &&
-		input.userText
-	) {
+	if (canResume(input) && latest && threadId && applicationId && input.userText) {
 		const message = input.userText;
 		const resume_run = tool({
-			description:
-				"Continue this build with the exact posting text or one public HTTPS link supplied in the current reply.",
-			inputSchema: z.strictObject({ text: z.string() }),
-			execute: async ({ text }) => {
-				const posting = postingFromMessage(message, text);
-				if (!posting)
-					return { resumed: false, reason: "Ask the user to send just the posting or its public HTTPS link." };
+			description: "Resume the paused build with the posting in the user's latest message. Takes no arguments.",
+			inputSchema: z.strictObject({}),
+			execute: async () => {
+				const posting = postingFromMessage(message);
+				const refused = {
+					resumed: false,
+					reason: "Ask the user to send the posting or one public HTTPS link, or use the posting form.",
+				};
+				if (!posting || !postingReply.safeParse({ value: posting, sourceUrl: null }).success) return refused;
 				const { runsService } = await import("../runs/service");
-				await runsService.resumeRun(userId, latest.id, posting, { applicationId, threadId });
+				try {
+					await runsService.resumeRun(userId, latest.id, posting, {
+						applicationId,
+						threadId,
+						attempts: latest.attempts,
+					});
+				} catch (error) {
+					if (error instanceof ORPCError && error.code === "BAD_REQUEST") return refused;
+					throw error;
+				}
+				input.onResume?.();
 				return { resumed: true, runId: latest.id, step: 1 };
 			},
 		});

@@ -30,3 +30,7 @@ export const BULK_FACT_IDS = 1000;
 export const RUN_HISTORY_MAX = 10;
 export const RUN_STEPS_MAX = 20;
 export const RUN_REVIEWERS_MAX = 20;
+
+/** Chat has no dedicated posting field. Keep ordinary short replies out and allow a brief label on a link. */
+export const CHAT_POSTING_MIN_CHARS = 120;
+export const POSTING_LINK_LABEL_MAX = 40;

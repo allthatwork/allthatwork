@@ -29,6 +29,8 @@ const fixture = vi.hoisted(() => {
 		plan: [] as Array<{ tool?: string; input?: unknown; text?: string }>,
 		prompts: [] as string[],
 		offered: [] as string[][],
+		chunks: [] as string[],
+		stop: undefined as AbortController | undefined,
 	};
 });
 vi.mock("@reactive-resume/db/client", () => ({
@@ -49,6 +51,7 @@ vi.mock("../ai/service", async (importOriginal) => {
 					fixture.prompts.push(JSON.stringify(options.prompt));
 					fixture.offered.push(options.tools?.map((tool) => tool.name) ?? []);
 					const step = fixture.plan.shift();
+					if (step?.text === "STOP") fixture.stop?.abort();
 					const parts = step?.tool
 						? [{ type: "tool-call", toolCallId: randomUUID(), toolName: step.tool, input: JSON.stringify(step.input) }]
 						: [
@@ -175,9 +178,10 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 				parts: [{ type: "text", text: "Tailor the resume to the posting." }],
 			},
 			context: { applicationId: "job-a", ...context },
+			signal: fixture.stop?.signal,
 		});
 		for await (const _chunk of stream) {
-			// Drain: the run persists as it streams.
+			fixture.chunks.push(String(_chunk));
 		}
 		return agent.threads.get({ id: threadId, userId });
 	}
@@ -1719,63 +1723,175 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			parts: expect.arrayContaining([expect.objectContaining({ type: "tool-read_runs", state: "output-available" })]),
 		});
 	});
-	it("resumes setup with this reply and appends one report after the streamed answer", async () => {
+	it("confirms a real marked build after setup has already saved the posting", async () => {
 		const db = fixture.db;
-		if (!db) throw new Error("Missing fixture database");
+		if (!db) throw new Error("Missing database");
 		const applicationId = "posting-job";
 		await db.insert(tables.application).values({ id: applicationId, userId, company: "Fennel", role: "Engineer" });
 		const { runsService } = await import("../runs/service");
 		const { workNextRun } = await import("../runs/worker");
+		const { enableResumeBuild, markResumeBuild } = await import("../runs/resume-build");
+		enableResumeBuild();
+		const resume = runsService.resumeRun;
+		const spy = vi.spyOn(runsService, "resumeRun").mockImplementation(async (...args) => {
+			await resume(...args);
+			await workNextRun();
+		});
+		try {
+			const { id } = await runsService.startRun({ userId, applicationId, procedure: "resume-package" });
+			await workNextRun();
+			expect((await runsService.getRun(userId, id)).status).toBe("paused");
+			await askBuild(applicationId, "What do you need?", false);
+			expect(fixture.offered.at(-1)).not.toContain("resume_run");
+			expect(fixture.offered.at(-1)).not.toContain("read_runs");
+			fixture.plan.push({ tool: "resume_run", input: {} }, { text: "Please send the posting." });
+			const { id: threadId } = await agent.threads.start({ userId, scope: "application", applicationId });
+			const data = new TextEncoder().encode("We need a staff designer to lead projects. ".repeat(12));
+			const [file] = await db
+				.insert(tables.agentAttachment)
+				.values({ userId, threadId, storageKey: "ad", filename: "ad.txt", mediaType: "text/plain", size: data.length })
+				.returning();
+			if (!file) throw new Error("Missing attachment");
+			const storage = (await import("../storage/service")).getStorageService();
+			const read = vi.spyOn(storage, "read").mockResolvedValue({ data, size: data.length });
+			try {
+				const stream = await agent.messages.send({
+					threadId,
+					userId,
+					attachmentIds: [file.id],
+					message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Use the attached file" }] },
+				});
+				for await (const _ of stream) {
+					/* drain */
+				}
+				expect(read).toHaveBeenCalled();
+			} finally {
+				read.mockRestore();
+			}
+			expect(spy).not.toHaveBeenCalled();
+			const text =
+				"Are you passionate about design? We are hiring a staff engineer to build accessible tools and mentor designers. Work with our remote team to ship great interfaces.";
+			fixture.chunks = [];
+			fixture.plan.push({ tool: "resume_run", input: {} });
+			const result = await askBuild(applicationId, text);
+			expect(spy).toHaveBeenCalledTimes(1);
+			expect((await runsService.getRun(userId, id)).steps[0]).toMatchObject({
+				status: "done",
+				output: { posting: { text } },
+			});
+			const confirmation = "I resumed the build from step 1.";
+			expect(fixture.chunks.join("")).toContain(confirmation);
+			expect(result.messages.slice(-3)).toMatchObject([
+				{ role: "user", parts: [{ type: "text", text }] },
+				{
+					role: "assistant",
+					parts: expect.arrayContaining([
+						expect.objectContaining({ type: "text", text: confirmation }),
+						expect.objectContaining({ type: "tool-resume_run", output: expect.objectContaining({ resumed: true }) }),
+					]),
+				},
+				{
+					role: "assistant",
+					parts: [
+						{ type: "text", text: "You sent the posting. I went on from step 1." },
+						{ type: "data-run", data: { runId: id } },
+					],
+				},
+			]);
+			expect(JSON.stringify(result.messages).split("You sent the posting.")).toHaveLength(2);
+			await runsService.cancelRun(userId, id);
+		} finally {
+			spy.mockRestore();
+			markResumeBuild(null);
+			fixture.plan = [];
+		}
+	});
+
+	it("never reuses an earlier reply when setup asks again or a newer run pauses", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing database");
+		const applicationId = "repeat-job";
+		await db.insert(tables.application).values({ id: applicationId, userId, company: "Grid", role: "Author" });
+		const { runsService } = await import("../runs/service");
+		const { workNextRun } = await import("../runs/worker");
 		const { needsInput } = await import("../runs/procedure");
 		const procedure = "resume-package";
-		const inputs: unknown[] = [];
 		const registry = {
-			[procedure]: {
-				name: procedure,
-				steps: [
-					{
-						key: "setup",
-						run: async ({ input }: import("../runs/procedure").StepContext) => {
-							inputs.push(input);
-							return input ? { output: "saved" } : needsInput("posting");
-						},
-					},
-				],
-			},
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("posting") }] },
 		};
-		const { id } = await runsService.startRun({ userId, applicationId, procedure }, registry);
-		await workNextRun(registry);
-		await askBuild(applicationId, "What do you need?", false);
-		expect(fixture.offered.at(-1)).not.toContain("resume_run");
-		expect(fixture.offered.at(-1)).not.toContain("read_runs");
-		const question = "Can you tell me why you paused?";
-		fixture.plan.push({ tool: "resume_run", input: { text: question } }, { text: "Please send the posting." });
-		await askBuild(applicationId, question);
-		expect((await runsService.getRun(userId, id)).status).toBe("paused");
-		const text = "Staff engineer. Build accessible tools and mentor designers.";
-		fixture.plan.push({ tool: "resume_run", input: { text } }, { text: "Continuing from the paused step." });
-		const result = await askBuild(applicationId, text);
-		expect(fixture.offered.at(-2)).toContain("resume_run");
-		expect(result.messages.slice(-3)).toMatchObject([
-			{ role: "user", parts: [{ type: "text", text }] },
-			{
-				role: "assistant",
-				parts: expect.arrayContaining([
-					expect.objectContaining({ type: "tool-resume_run", output: expect.objectContaining({ resumed: true }) }),
-				]),
-			},
-			{
-				role: "assistant",
-				parts: [
-					{ type: "text", text: "You sent the posting. I went on from step 1." },
-					{ type: "data-run", data: { runId: id } },
-				],
-			},
-		]);
-		expect(JSON.stringify(result.messages).split("You sent the posting.")).toHaveLength(2);
+		const start = async () => {
+			const { id } = await runsService.startRun({ userId, applicationId, procedure }, registry);
+			await workNextRun(registry);
+			return id;
+		};
+		const id = await start();
+		const { id: threadId } = await agent.threads.start({ userId, scope: "application", applicationId });
+		const text = "https://example.org/job";
+		const reply = { id: randomUUID(), role: "user" as const, parts: [{ type: "text" as const, text }] };
+		const submit = () => send(threadId, { applicationId }, reply);
+		fixture.plan.push({ tool: "resume_run", input: {} });
+		await submit();
 		expect((await runsService.getRun(userId, id)).status).toBe("queued");
 		await workNextRun(registry);
-		expect(inputs).toEqual([null, { value: text, sourceUrl: null }]);
+		await submit();
+		expect(fixture.offered.at(-1)).not.toContain("resume_run");
+		await runsService.cancelRun(userId, id);
+		const newer = await start();
+		await submit();
+		expect(fixture.offered.at(-1)).not.toContain("resume_run");
+		await runsService.cancelRun(userId, newer);
+	});
+
+	const answer = (message: UIMessage) =>
+		({
+			...message,
+			parts: message.parts.map((part) =>
+				part.type === "tool-ask_user_question" ? { ...part, state: "output-available", output: "Yes" } : part,
+			),
+		}) as UIMessage;
+	const ask = { tool: "ask_user_question", input: { question: "Read another?", choices: ["Yes", "No"] } };
+	async function lookupThread() {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing database");
+		const { id } = await agent.threads.start({ userId, scope: "career" });
+		const runs = [randomUUID(), randomUUID()];
+		await db
+			.insert(tables.careerRun)
+			.values(runs.map((id) => ({ id, userId, procedure: "resume-package", status: "completed" as const })));
+		return { id, runs, read: (i: number) => ({ tool: "read_runs", input: { runId: runs[i] } }) };
+	}
+	it("keeps later Knowledge-off questions answerable and rejects a private continuation before merging it", async () => {
+		const { id, read } = await lookupThread();
+		fixture.plan.push(read(0), ask);
+		const question = (await send(id, { memory: true })).messages.at(-1) as UIMessage;
+		await expect(send(id, { memory: false }, answer(question))).rejects.toThrow("Knowledge changed");
+		expect((await agent.threads.get({ id, userId })).messages.at(-1)).toEqual(question);
+		fixture.plan.push({ text: "Answered." }, ask);
+		await send(id, { memory: true }, answer(question));
+		const unrelated = (await send(id, { memory: false })).messages.at(-1) as UIMessage;
+		fixture.plan.push({ text: "New answer." });
+		const result = await send(id, { memory: false }, answer(unrelated));
+		expect(JSON.stringify(result.messages.at(-1))).toContain("New answer.");
+	});
+	it("carries both used runs across an answered question", async () => {
+		const { id, runs, read } = await lookupThread();
+		fixture.plan.push(read(0), ask);
+		const question = (await send(id, { memory: true })).messages.at(-1) as UIMessage;
+		fixture.plan.push(read(1), { text: "Compared." });
+		const result = await send(id, { memory: true }, answer(question));
+		expect(result.messages.at(-1)).toMatchObject({ metadata: { context: { runs: runs.map((id) => ({ id })) } } });
+	});
+	it("persists a successful lookup even when stopped on the next model call", async () => {
+		const { id, runs, read } = await lookupThread();
+		fixture.plan.push(read(0), { text: "STOP" });
+		fixture.stop = new AbortController();
+		try {
+			const result = await send(id, { memory: true });
+			expect(fixture.stop.signal.aborted).toBe(true);
+			expect(result.messages.at(-1)).toMatchObject({ metadata: { context: { runs: [{ id: runs[0] }] } } });
+		} finally {
+			fixture.stop = undefined;
+		}
 	});
 
 	it("bounds recent runs, showing only the owner's jobs and refusing another account's id", async () => {
