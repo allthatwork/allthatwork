@@ -2,13 +2,23 @@ import type { runMemberSchema } from "../../dto/runs";
 import type { NoteOutputs } from "../build/note";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunPause } from "@reactive-resume/schema/runs";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { reviewerLetter } from "@reactive-resume/ai/build-models";
 import { application, careerBuildReview, type careerRun, type careerRunStep, resume } from "@reactive-resume/db/schema";
 import { targetingReviewSchema } from "@reactive-resume/schema/applications/data";
 import { buildClassificationSchema } from "@reactive-resume/schema/build";
+import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { activeApplications } from "../applications/access";
-import { LANES_CHANGED, REVIEW_TIMEOUT, TRIAGE_BROKE_RULE } from "../build/errors";
+import {
+	CALL_TIMEOUT_PREFIX,
+	EDITOR_BROKE_RULE,
+	EDITOR_UNREADABLE,
+	LANES_CHANGED,
+	REVIEW_TIMEOUT,
+	TRIAGE_BROKE_RULE,
+	TRIAGE_UNREADABLE,
+} from "../build/errors";
 import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "../build/procedure";
 import { isLive } from "../documents/live";
 
@@ -35,17 +45,15 @@ const labels = new Map(
 );
 
 // Read just the fields used for display, including on older runs. Never interpolate an answer, error suffix or checkpoint.
-const name = targetingReviewSchema.shape.model
-	.unwrap()
-	.trim()
-	.min(1)
+const shortName = targetingReviewSchema.shape.model.unwrap().trim().min(1);
+const modelName = shortName
 	.regex(/^[\p{L}\p{N} ._:/+()@-]+$/u)
 	.refine((value) => !/(:\/\/|^bearer |^sk-)/i.test(value));
 const reviewer = z.object({
-	letter: z.string().regex(/^[A-Z]$/),
+	letter: z.enum(Array.from({ length: BUILD_MODELS_LIST_MAX }, (_, i) => reviewerLetter(i))),
 	status: z.enum(["ran", "failed", "limited"]),
-	model: name.nullish().catch(null),
-	answeredModel: name.nullish().catch(null),
+	model: modelName.nullish().catch(null),
+	answeredModel: modelName.nullish().catch(null),
 	fit: targetingReviewSchema.shape.fit.catch(null),
 	verdict: z.enum(["yes", "no", "maybe"]).nullish().catch(null),
 	independent: z.boolean().optional(),
@@ -113,7 +121,7 @@ async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: Readonly
 				eq(r.pdfSha256, fit.sha256),
 			),
 		)
-		.orderBy(r.letter);
+		.orderBy(sql`length(${r.letter})`, r.letter);
 	const waiting =
 		run.status === "paused" &&
 		run.pauseReason?.kind === "provider-limit" &&
@@ -173,7 +181,13 @@ function summary(key: string, output: unknown, members: Member[]) {
 	}
 }
 
-const limits = z.object({ limited: z.array(z.object({ connection: z.object({ label: name }), until: z.string() })) });
+// Connection labels are user-written and can contain punctuation that model IDs cannot.
+const providerLabel = shortName
+	.regex(/^[\p{L}\p{M}\p{N} ._:/+()@'’&,–-]+$/u)
+	.refine((value) => !/(:\/\/|\bbearer |\bsk-)/i.test(value));
+const limitRow = z.object({ connection: z.object({ label: providerLabel }), until: z.iso.datetime({ offset: true }) });
+const limits = z.object({ limited: z.array(limitRow.nullable().catch(null)) });
+
 function pauseInfo(pause: RunPause, build: boolean) {
 	if (pause.kind === "needs-input") {
 		const posting = build && pause.step === "setup";
@@ -187,7 +201,7 @@ function pauseInfo(pause: RunPause, build: boolean) {
 	}
 	const time = Date.parse(pause.until);
 	const rows = limits.safeParse(pause.detail).data?.limited ?? [];
-	const match = rows.find((row) => Date.parse(row.until) === time) ?? (rows.length === 1 ? rows[0] : undefined);
+	const match = rows.find((row) => row && Date.parse(row.until) === time);
 	return {
 		kind: pause.kind,
 		provider: match?.connection.label ?? null,
@@ -212,11 +226,15 @@ const safeErrors = new Set([
 ]);
 function failure(error: string | null) {
 	if (error && (safeErrors.has(error) || /^Status [45]\d\d$/.test(error))) return error;
+	if (error?.startsWith(CALL_TIMEOUT_PREFIX))
+		return "The AI request timed out. Test the connection in Settings, then retry this step.";
+	if (error?.startsWith(EDITOR_UNREADABLE)) return `${EDITOR_UNREADABLE} Retry to ask the editor for a new reply.`;
+	if (error?.startsWith(TRIAGE_UNREADABLE)) return `${TRIAGE_UNREADABLE} Retry to ask for a new triage reply.`;
 	if (error?.startsWith(TRIAGE_BROKE_RULE))
 		return "A triage edit failed the claim check. Check your facts and resume rules before retrying.";
 	if (error?.startsWith("reviewer ") && error.includes(REVIEW_TIMEOUT))
 		return "Too few reviews came in after 24 hours. Check your provider limits before retrying.";
-	if (error?.startsWith("The editor broke a rule:")) return "The editor made a change that failed the claim check.";
+	if (error?.startsWith(EDITOR_BROKE_RULE)) return "The editor made a change that failed the claim check.";
 	if (error?.startsWith("The claim gate refused")) return "The draft failed the claim check.";
 	if (error?.startsWith("The layout still fails")) return "The resume did not fit after layout adjustments.";
 	if (error?.startsWith("Fewer reviewers answered")) return "Too few reviewers answered.";
@@ -298,7 +316,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 		subject: job ? { company: job.company, role: job.role } : null,
 		startedAt,
 		finishedAt,
-		durationMs: elapsed(startedAt, finishedAt ?? (pause ? run.updatedAt : now)),
+		durationMs: elapsed(startedAt, finishedAt ?? now),
 		stoppedAt: stopped?.position ?? null,
 		kept: steps.filter((s) => s.status === "done").map((s) => s.position),
 		failure: failed ? failure(run.error) : null,
@@ -326,7 +344,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 				display: {
 					label: (build ? labels.get(step.key) : null) ?? `Step ${step.position + 1}`,
 					summary: build ? summary(step.key, output, members) : null,
-					model: step.status === "done" ? (name.safeParse(step.model).data ?? null) : null,
+					model: step.status === "done" ? (modelName.safeParse(step.model).data ?? null) : null,
 					durationMs: elapsed(step.startedAt, end),
 					members,
 				},

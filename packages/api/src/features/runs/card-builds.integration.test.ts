@@ -252,6 +252,104 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 				});
 		}));
 
+	it("explains model timeouts and unreadable replies without showing the reply or error suffix", () =>
+		inDb(async () => {
+			const { CallTimedOut } = await import("../build/model");
+			const { buildError, EDITOR_UNREADABLE, TRIAGE_UNREADABLE } = await import("../build/errors");
+			const cases = [
+				[
+					buildError(new CallTimedOut(60)),
+					"The AI request timed out. Test the connection in Settings, then retry this step.",
+				],
+				[EDITOR_UNREADABLE, "The editor's reply couldn't be read. Retry to ask the editor for a new reply."],
+				[TRIAGE_UNREADABLE, "Triage's reply couldn't be read. Retry to ask for a new triage reply."],
+			] as const;
+			for (const [reason, expected] of cases) {
+				const id = randomUUID();
+				await db.insert(tables.careerRun).values({
+					id,
+					userId: "alice",
+					procedure: resumePackage.name,
+					status: "failed",
+					error: `${reason} private model reply sk-test-secret`,
+				});
+				expect((await client().runs.get({ id })).display.failure).toBe(expected);
+			}
+		}));
+
+	it("matches only a safe connection at the pause time, regardless of row order", () =>
+		inDb(async () => {
+			const until = "2099-01-01T01:00:00.000Z";
+			const other = { connection: { label: "Other" }, until: "2099-01-01T02:00:00.000Z" };
+			const valid = { connection: { label: "Alex's backup", id: "private-id" }, until };
+			const unsafe = [
+				{ connection: { label: "sk-test-secret" }, until },
+				{ connection: { label: "Backup sk-test-secret" }, until },
+				{ connection: { label: "Private".repeat(40) }, until },
+				{ connection: { label: "Bearer private" }, until },
+				{ connection: { label: "https://private.test" }, until },
+				{ connection: null, until },
+			];
+			const pause = async (limited: unknown[]) => {
+				const id = randomUUID();
+				await db.insert(tables.careerRun).values({
+					id,
+					userId: "alice",
+					procedure: resumePackage.name,
+					status: "paused",
+					pauseReason: { kind: "provider-limit", step: "draft", until, detail: { limited } },
+				});
+				return (await client().runs.get({ id })).display.pause;
+			};
+			const expected = { kind: "provider-limit", provider: "Alex's backup", until: new Date(until) };
+			for (const rows of [
+				[other, ...unsafe, valid],
+				[valid, ...unsafe, other],
+				[null, valid],
+				[valid, null],
+			]) {
+				expect(await pause(rows)).toEqual(expected);
+			}
+			for (const rows of [
+				[other],
+				...unsafe.flatMap((row) => [
+					[row, other],
+					[other, row],
+				]),
+			]) {
+				expect(await pause(rows)).toEqual({ ...expected, provider: null });
+			}
+		}));
+
+	it("includes waits through read time and freezes elapsed time for terminal runs", () =>
+		inDb(async () => {
+			const startedAt = new Date("2030-01-01T00:00:00Z");
+			const updatedAt = new Date("2030-01-01T00:01:00Z");
+			vi.useFakeTimers({ toFake: ["Date"] });
+			try {
+				for (const status of ["queued", "running", "paused", "completed", "failed", "canceled"] as const) {
+					const id = randomUUID();
+					const pauseReason =
+						status === "paused" ? { kind: "needs-input" as const, step: "setup", needs: "Posting" } : null;
+					await db
+						.insert(tables.careerRun)
+						.values({ id, userId: "alice", procedure: resumePackage.name, status, updatedAt, pauseReason });
+					await db
+						.insert(tables.careerRunStep)
+						.values({ runId: id, position: 0, key: "setup", startedAt, pauseReason });
+					const terminal = ["completed", "failed", "canceled"].includes(status);
+					for (const elapsed of [120_000, 180_000]) {
+						vi.setSystemTime(startedAt.getTime() + elapsed);
+						const { display } = await client().runs.get({ id });
+						expect(display.durationMs, status).toBe(terminal ? 60_000 : elapsed);
+						expect(display.finishedAt).toEqual(terminal ? updatedAt : null);
+					}
+				}
+			} finally {
+				vi.useRealTimers();
+			}
+		}));
+
 	it("retries Editor at step five, resumes at a provider limit and cancels without repeating the draft", () =>
 		inDb(async () => {
 			const calls = [0, 0, 0, 0, 0];

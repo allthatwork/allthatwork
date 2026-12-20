@@ -13,7 +13,7 @@ import { getModel } from "../ai/service";
 import { tolerant } from "../ai/tolerant";
 import { createAiUsage } from "../ai/usage";
 import { careerService } from "../career/service";
-import { RetryBuildError } from "./errors";
+import { CALL_TIMEOUT_PREFIX, RetryBuildError } from "./errors";
 import { PROVIDER_LIMIT_STATUSES, PROVIDER_LIMIT_WAIT_MS, WRITER_TRANSIENT_RETRIES } from "./limits";
 
 /** The provider said the connection is at its limit (402 or 429); it may be called again from `until`. */
@@ -27,7 +27,7 @@ export class ProviderLimited extends Error {
 export class CallTimedOut extends RetryBuildError {
 	constructor(seconds: number) {
 		super(
-			`The AI didn't finish within the ${seconds}-second time limit for a build step. Raise it in Settings → AI & developer → AI limits.`,
+			`${CALL_TIMEOUT_PREFIX}${seconds}-second time limit for a build step. Raise it in Settings → AI & developer → AI limits.`,
 		);
 	}
 }

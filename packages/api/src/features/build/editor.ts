@@ -9,15 +9,14 @@ import { buildEditorReplySchema, editorRatingSchema } from "@reactive-resume/sch
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { gateFailure, withinBudget } from "./draft";
-import { RetryBuildError } from "./errors";
+import { EDITOR_BROKE_RULE, EDITOR_UNREADABLE, RetryBuildError } from "./errors";
 import { EDITOR_FINDINGS_MAX } from "./limits";
 import { callJson, callWriter } from "./model";
 import { applyEditorChanges, citedFacts, draftView, projectsNotShown } from "./moves";
 
-export type EditorOutput = Extract<Awaited<ReturnType<typeof editorFrom>>, { output: unknown }>["output"];
+export { EDITOR_BROKE_RULE, EDITOR_UNREADABLE };
 
-export const EDITOR_BROKE_RULE = "The editor broke a rule:";
-export const EDITOR_UNREADABLE = "The editor's reply couldn't be read.";
+export type EditorOutput = Extract<Awaited<ReturnType<typeof editorFrom>>, { output: unknown }>["output"];
 
 const UNREADABLE_EDITOR =
 	"The reply must be one JSON object with visual, problems, seen, findings, rewrites, swap, projects, requirements and changed, in the shape asked for.";

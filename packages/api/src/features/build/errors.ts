@@ -4,7 +4,11 @@ import { HTTP_ERROR_STATUS } from "./limits";
 
 export const LANES_CHANGED =
 	"The lanes changed during the build. Check the application's lanes and your preferences before retrying.";
+export const EDITOR_BROKE_RULE = "The editor broke a rule:";
+export const EDITOR_UNREADABLE = "The editor's reply couldn't be read.";
+export const TRIAGE_UNREADABLE = "Triage's reply couldn't be read.";
 export const TRIAGE_BROKE_RULE = "Triage broke a rule:";
+export const CALL_TIMEOUT_PREFIX = "The AI didn't finish within the ";
 export const REVIEW_TIMEOUT = "still at the provider limit after 24 hours of waiting";
 
 /** Like StepFailed, carries a reason written for the user, but allows automatic retries. */

@@ -352,6 +352,56 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		copy.data.basics.headline = "The user's concurrent edit";
 		await db().update(tables.resume).set({ data: copy.data }).where(eq(tables.resume.id, copy.id));
 	}
+	it("shows all 27 reviewer slots and links only to their reviewed copy", async () => {
+		await connect(Array.from({ length: 27 }, (_, i) => `seat-${i}`));
+		write([], { classification: "stretch" });
+		const { markResumeBuild } = await import("../runs/resume-build");
+		markResumeBuild(build.resumePackage, procedures);
+		try {
+			models.onReview = async (model, round) => {
+				if (round === 1 && ["made-up-seat-0", "made-up-seat-26"].includes(model)) limited();
+			};
+			const { id } = await start();
+			const detail = () => runs.getRun("alice", id);
+			const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "AA"];
+			expect((await drive(id)).status).toBe("paused");
+			const paused = (await detail()).steps.find((step) => step.key === "review_1");
+			expect(paused?.display.members.map((member) => member.letter)).toEqual(letters);
+			expect(paused?.display.members.at(-1)?.status).toBe("limited");
+			await elapse(id);
+			expect((await drive(id)).status).toBe("completed");
+			const completed = await detail();
+			const review = completed.steps.find((step) => step.key === "review_1");
+			expect(review?.display.members.map((member) => member.letter)).toEqual(letters);
+			expect(review?.display.summary).toBe("27 of 27 recorded reviewers answered.");
+			expect(completed.display.delivered.resumeId).toBe((await linked(id)).id);
+
+			const original = (await outputs(id)).get("review_1") as ReviewOutput;
+			const step = tables.careerRunStep;
+			const replace = (output: ReviewOutput) =>
+				db()
+					.update(step)
+					.set({ output })
+					.where(and(eq(step.runId, id), eq(step.key, "review_1")));
+			for (const letter of ["", "aa", "A1", "A A", "INVALID"]) {
+				await replace({
+					...original,
+					reviewers: original.reviewers.map((row) => (row.letter === "AA" ? { ...row, letter } : row)),
+				});
+				const invalid = await detail();
+				expect(invalid.steps.find((s) => s.key === "review_1")?.display.members).toHaveLength(26);
+				expect(invalid.display.delivered.resumeId).toBeNull();
+			}
+			await replace({ ...original, sha256: "0".repeat(64) });
+			expect((await detail()).display.delivered.resumeId).toBeNull();
+			await replace(original);
+			await editCopy(id);
+			expect((await detail()).display.delivered.resumeId).toBeNull();
+		} finally {
+			markResumeBuild(null);
+		}
+	}, 120_000);
+
 	it.each(["round one", "round two", "unchanged", "stretch", "before fit"])(
 		"fails closed on a concurrent edit at %s",
 		async (phase) => {
