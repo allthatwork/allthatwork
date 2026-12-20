@@ -2170,6 +2170,81 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			},
 			120_000,
 		);
+		describe.each([null, "base"])("applied job with submitted resume %s", (submittedId) => {
+			it.each(["rejected output", "expired lease", "manual retry"])(
+				"recovers after the copy commits but setup stops (%s)",
+				async (fault) => {
+					const { applicationService } = await import("../applications/service");
+					await applicationService.update({ userId: "alice", id: "app", status: "applied", resumeId: submittedId });
+					const original = await card();
+					expect(original?.resumeId).toBe(submittedId);
+					if (submittedId) expect(original?.sentResumeVersionId).toBeTruthy();
+					else expect(original?.sentResumeVersionId).toBeNull();
+					const versions = () =>
+						db().select().from(tables.resumeVersion).where(eq(tables.resumeVersion.resumeId, "base"));
+					const before = await versions();
+					const id = await queue();
+					const copyId = stableId(`${build.RESUME_PACKAGE}:${id}`);
+					if (fault === "expired lease") {
+						const { documentsService } = await import("../documents/service");
+						const create = documentsService.createBuildCopy;
+						const spy = vi.spyOn(documentsService, "createBuildCopy").mockImplementationOnce(async (input) => {
+							const copy = await create(input);
+							await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+							return copy;
+						});
+						try {
+							await worker.workNextRun(procedures);
+							expect((await runOf(id)).status).toBe("running");
+						} finally {
+							spy.mockRestore();
+						}
+					} else {
+						// Allow the checkpoint write. Reject only the completed setup result.
+						await pool.query(
+							"alter table career_run_step add constraint reject_setup check (key <> 'setup' or status <> 'done')",
+						);
+						try {
+							if (fault === "manual retry") expect((await drive(id)).status).toBe("failed");
+							else {
+								await worker.workNextRun(procedures);
+								expect((await runOf(id)).status).toBe("queued");
+							}
+						} finally {
+							await pool.query("alter table career_run_step drop constraint reject_setup");
+						}
+					}
+					const selection = {
+						status: "applied",
+						resumeId: submittedId ?? copyId,
+						sentResumeVersionId: original?.sentResumeVersionId,
+					};
+					expect(await card()).toMatchObject(selection);
+					expect((await outputs(id)).get("setup")).toMatchObject({
+						kind: "resume-selection",
+						workingCopyId: copyId,
+						submittedId,
+					});
+					const copies = () => db().select().from(tables.resume).where(eq(tables.resume.applicationId, "app"));
+					expect(await copies()).toMatchObject([{ id: copyId, isLocked: false }]);
+					expect(models.asked).toHaveLength(0);
+					if (fault === "manual retry") expect(await queue()).toBe(id);
+
+					expect(await drive(id)).toMatchObject({ id, status: "completed", error: null });
+					expect((await outputs(id)).get("setup")).toMatchObject({ copyId, baseId: "base", submittedId });
+					expect(await card()).toMatchObject({ ...selection, targetingBuildStatus: "built" });
+					expect(await copies()).toMatchObject([{ id: copyId, isLocked: true, isPublic: false }]);
+					expect(await db().select().from(tables.createRequest)).toMatchObject([{ id: copyId }]);
+					expect(await versions()).toEqual(before);
+					expect(asks("draft")).toBe(1);
+					expect((await notices()).map((n) => n.type)).toEqual(
+						fault === "manual retry" ? ["build-failed", "build-done"] : ["build-done"],
+					);
+				},
+				120_000,
+			);
+		});
+
 		it("cancels after finish was saved without publishing", async () => {
 			const id = await queue();
 			await finishLastStep(id, true);

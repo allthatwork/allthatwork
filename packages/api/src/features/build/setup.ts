@@ -343,7 +343,9 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 				searchNotes: application.searchNotes,
 				notes: application.notes,
 			},
-			submittedId: protectedResumeId(application),
+			// An applied job with no resume now points to our working copy. On recovery the
+			// checkpoint's null still means there was no submitted resume to protect.
+			submittedId: checkpoint.original ? checkpoint.original.submittedId : protectedResumeId(application),
 			originalLanes: { primary: application.targetingPrimaryLane, secondary: application.targetingSecondaryLane },
 			firstReviewRound: Math.max(0, ...application.targetingReviews.map((review) => review.round)) + 1,
 			lineup,
