@@ -373,10 +373,19 @@ export const documentsService = {
 		await update(input, tags, tags, { unarchivedOnly: true });
 	},
 
-	setLocked: async (input: DocumentRef & { isLocked: boolean }) => {
-		if (input.type === "resume")
-			await resumeService.setLocked({ id: input.id, userId: input.userId, isLocked: input.isLocked });
-		else await update(input, { isLocked: input.isLocked });
+	setLocked: async (input: DocumentRef & { isLocked: boolean }, tx?: DbOrTx) => {
+		if (input.type === "resume") {
+			const row = await resumeService.setLocked({ id: input.id, userId: input.userId, isLocked: input.isLocked, tx });
+			if (tx)
+				return () =>
+					notifyResumeUpdated({
+						type: "resume.updated",
+						resumeId: input.id,
+						userId: input.userId,
+						updatedAt: row.updatedAt.toISOString(),
+						mutation: "lock",
+					});
+		} else await update(input, { isLocked: input.isLocked });
 	},
 
 	linkApplication: async (

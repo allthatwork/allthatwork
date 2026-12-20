@@ -128,6 +128,7 @@ describe("the steps after the draft", () => {
 			["fit_triage", ["setup", "draft", "fit_editor", "triage_1"]],
 			["mechanical_triage", ["setup", "mechanical_editor", "triage_1", "fit_triage"]],
 			["review_2", ["setup", "draft", "fit_editor", "review_1", "triage_1", "fit_triage"]],
+			["finish", resumePackage.steps.slice(0, -1).map((step) => step.key)],
 		]);
 	});
 

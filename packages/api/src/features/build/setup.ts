@@ -270,6 +270,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 				searchNotes: application.searchNotes,
 				notes: application.notes,
 			},
+			originalLanes: { primary: application.targetingPrimaryLane, secondary: application.targetingSecondaryLane },
 			firstReviewRound: Math.max(0, ...application.targetingReviews.map((review) => review.round)) + 1,
 			lineup,
 		},

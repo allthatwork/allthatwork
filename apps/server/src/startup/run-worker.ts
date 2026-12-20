@@ -1,3 +1,4 @@
+import { enableResumeBuild } from "@reactive-resume/api/features/runs/resume-build";
 import { runWorker } from "@reactive-resume/api/features/runs/worker";
 
 /**
@@ -5,6 +6,7 @@ import { runWorker } from "@reactive-resume/api/features/runs/worker";
  * tick must not wait for it. PostgreSQL leases coordinate runs across server instances.
  */
 export function startRunWorker() {
+	enableResumeBuild();
 	const stop = new AbortController();
 	const loop = runWorker(stop.signal).catch(() => {
 		console.error("[runs] The run worker stopped.");

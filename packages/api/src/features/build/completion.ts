@@ -2,11 +2,12 @@ import type { StepContext } from "../runs/procedure";
 import type { NoteOutputs } from "./note";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { and, eq } from "drizzle-orm";
-import { application, resume } from "@reactive-resume/db/schema";
+import { application, careerProfile, resume } from "@reactive-resume/db/schema";
 import { activeApplications } from "../applications/access";
 import { isLive } from "../documents/live";
 import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { sameOutput } from "../runs/procedure";
+import { deliveryError } from "./finish";
 import { fittedData } from "./fit";
 import { COPY_GONE } from "./procedure";
 import { PDF_CHANGED } from "./reviewed-copy";
@@ -29,13 +30,19 @@ function reviewedData(outputs: NoteOutputs) {
 	return sameOutput(fit.candidate, fittedData(setup, fit.draft, original.metadata)) ? fit.candidate : null;
 }
 
-/** Also runs after takeover when review_2 committed but the previous worker never released the run. */
+/** Also runs after takeover when finish committed but the previous worker never released the run. */
 export async function completionError(tx: DbOrTx, run: StepContext["run"], saved: ReadonlyMap<string, unknown>) {
 	const outputs = Object.fromEntries(saved) as NoteOutputs;
 	const copyId = outputs.setup?.copyId;
 	if (!run.applicationId || !copyId) return COPY_GONE;
 	const [job] = await tx
-		.select({ id: application.id })
+		.select({
+			id: application.id,
+			targetingPrimaryLane: application.targetingPrimaryLane,
+			targetingSecondaryLane: application.targetingSecondaryLane,
+			targetingNotes: application.targetingNotes,
+			targetingReviews: application.targetingReviews,
+		})
 		.from(application)
 		.where(and(eq(application.id, run.applicationId), activeApplications(run.userId)))
 		.for("no key update");
@@ -46,8 +53,23 @@ export async function completionError(tx: DbOrTx, run: StepContext["run"], saved
 		.where(and(eq(resume.id, copyId), eq(resume.userId, run.userId), eq(resume.applicationId, job.id), isLive(resume)))
 		.for("update");
 	if (!copy) return COPY_GONE;
+	const [profile] = await tx
+		.select({ data: careerProfile.data })
+		.from(careerProfile)
+		.where(eq(careerProfile.userId, run.userId));
 	try {
-		return sameOutput(parseStoredResumeData(copy.data), reviewedData(outputs)) ? null : PDF_CHANGED;
+		if (!sameOutput(parseStoredResumeData(copy.data), reviewedData(outputs))) return PDF_CHANGED;
+		const original = outputs.setup.originalLanes;
+		const { primaryLane, secondaryLane } = outputs.draft.targeting;
+		const lanes = profile?.data.lanes ?? [];
+		if (
+			(original &&
+				((job.targetingPrimaryLane !== original.primary && job.targetingPrimaryLane !== primaryLane) ||
+					(job.targetingSecondaryLane !== original.secondary && job.targetingSecondaryLane !== secondaryLane))) ||
+			[primaryLane, secondaryLane].some((name) => name && !lanes.includes(name))
+		)
+			return "The lanes changed during the build. Check the application's lanes and your preferences before retrying.";
+		return deliveryError(saved, job);
 	} catch {
 		// Malformed or obsolete saved data cannot be fixed by reclaiming this already finished set of steps.
 		return PDF_CHANGED;

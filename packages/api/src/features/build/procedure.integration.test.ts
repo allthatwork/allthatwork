@@ -285,7 +285,9 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 					completeness: "unknown",
 					retrievedAt: "2026-12-01T09:00:00.000Z",
 				},
-				targetingReviews: [{ round: 2, reviewer: "A", model: "x", status: "ran", fit: 70, verdict: "", reason: null }],
+				targetingReviews: [
+					{ round: 2, reviewer: "A", model: "x", independent: true, status: "ran", fit: 70, verdict: "", reason: null },
+				],
 			})
 			.where(eq(tables.application.id, "app"));
 

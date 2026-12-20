@@ -459,6 +459,8 @@ export async function notifyResumeUpdated(event: ResumeUpdatedEvent) {
  * conditional like `update`: a revision the caller hasn't seen returns RESUME_VERSION_CONFLICT.
  */
 export async function writeResumeFields(input: {
+	/** Caller owns the transaction and publishes the update after commit. */
+	tx?: DbOrTx | undefined;
 	lockRun?: LockRun | undefined;
 	id: string;
 	userId: string;
@@ -492,6 +494,7 @@ export async function writeResumeFields(input: {
 		await checkRun?.();
 		return updated;
 	};
+	if (input.tx) return write(input.tx);
 	const resume = await db.transaction(write);
 	await notifyResumeUpdated({
 		type: "resume.updated",
@@ -1027,6 +1030,7 @@ export const resumeService = {
 	patchInTransaction: applyResumePatchTx,
 
 	setLocked: (input: {
+		tx?: DbOrTx | undefined;
 		lockRun?: LockRun;
 		id: string;
 		userId: string;
@@ -1037,6 +1041,7 @@ export const resumeService = {
 			id: input.id,
 			userId: input.userId,
 			set: { isLocked: input.isLocked },
+			tx: input.tx,
 			lockRun: input.lockRun,
 			unlockedOnly: false,
 			expectedUpdatedAt: input.expectedUpdatedAt,

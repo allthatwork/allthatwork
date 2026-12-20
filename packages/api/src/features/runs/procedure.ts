@@ -38,6 +38,12 @@ export type Procedure = {
 		run: StepContext["run"],
 		outputs: ReadonlyMap<string, unknown>,
 	) => Promise<string | null>;
+	/** Publish under the claim in the release transaction. Return any event to send only after commit. */
+	onEnd?: (
+		tx: DbOrTx,
+		run: StepContext["run"] & { applicationId: string; attempts: number },
+		end: { status: "completed" | "failed"; error: string | null; outputs: ReadonlyMap<string, unknown> },
+	) => Promise<void | (() => Promise<void>)>;
 	/** How many of a group's steps must be done for the run to go on; all of them when a group isn't listed. */
 	groups?: Readonly<Record<string, { needed: number }>>;
 };

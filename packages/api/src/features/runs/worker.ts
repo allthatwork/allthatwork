@@ -187,25 +187,38 @@ const errorText = (error: unknown) =>
  * Releases the run with its outcome; a no-op once the run is no longer this worker's. A run that ends moves its job's
  * build status in the same transaction (`cardFollowsRun`); queued and paused leave the job `building`.
  */
-const release = (
+const release = async (
 	run: Run,
 	outcome: Partial<typeof tables.careerRun.$inferInsert>,
 	completionError?: Procedure["completionError"],
-) =>
-	whileHeld(run, async (tx, live) => {
+) => {
+	const released = await whileHeld(run, async (tx, live) => {
 		let values = outcome;
+		const outputs =
+			values.status === "completed" || values.status === "failed"
+				? currentOutputs(await stepsOf(tx, run.id))
+				: new Map<string, unknown>();
 		if (values.status === "completed" && completionError) {
 			const ref = { id: run.id, userId: run.userId, applicationId: run.applicationId };
-			const error = await completionError(tx, ref, currentOutputs(await stepsOf(tx, run.id)));
+			const error = await completionError(tx, ref, outputs);
 			if (!(await live())) return;
 			if (error) values = { ...values, status: "failed", error };
 		}
+		const afterCommit =
+			values.status === "completed" || values.status === "failed"
+				? await cardFollowsRun(tx, run, values.status, { error: values.error ?? null, outputs })
+				: undefined;
+		// A lock wait during publication can also outlast the lease. Roll back every write for takeover.
+		if (!(await live())) throw new Error("The run lease expired during release.");
 		await tx
 			.update(tables.careerRun)
 			.set({ lease: null, leaseUntil: null, ...values })
 			.where(eq(tables.careerRun.id, run.id));
-		if (values.status === "completed" || values.status === "failed") await cardFollowsRun(tx, run, values.status);
+		return afterCommit;
 	});
+	await released?.value?.();
+	return released;
+};
 
 /**
  * Works one claimed run: its next step, or every unfinished step of its next group side by side, each saved as it

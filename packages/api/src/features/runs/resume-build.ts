@@ -5,11 +5,11 @@ import type { TargetingBuildStatus } from "@reactive-resume/schema/applications/
 import type { RunStatus } from "@reactive-resume/schema/runs";
 import { and, eq } from "drizzle-orm";
 import * as tables from "@reactive-resume/db/schema";
+import { resumePackage } from "../build/procedure";
 import { procedures } from "./procedures";
 
 /**
- * The procedure queuing a job for a build starts. None on this server yet: a procedure being in `procedures` by name
- * doesn't make it the resume build, so a half-built one can never be started by queuing a job.
+ * Only the server running the worker enables the built-in queue.
  */
 let marked: { procedure: Procedure; registry: ProcedureRegistry } | null = null;
 
@@ -22,6 +22,8 @@ export function markResumeBuild(procedure: Procedure | null, registry: Procedure
 		throw new Error(`The resume build ${procedure.name} isn't among the procedures the worker runs.`);
 	marked = procedure ? { procedure, registry } : null;
 }
+
+export const enableResumeBuild = () => markResumeBuild(resumePackage);
 
 /** The procedure marked as the resume build, or null while none is. */
 export const resumeBuild = (): Procedure | null => marked?.procedure ?? null;
@@ -40,7 +42,7 @@ export const CARD_FOR_RUN: Record<RunStatus, TargetingBuildStatus | null> = {
 	canceled: null,
 };
 
-type RunRef = { userId: string; applicationId: string | null; procedure: string };
+type RunRef = { id: string; attempts: number; userId: string; applicationId: string | null; procedure: string };
 
 /** True for a run of the procedure marked as the resume build that belongs to a job. */
 export const isCardBuild = (run: RunRef): run is RunRef & { applicationId: string } =>
@@ -50,10 +52,22 @@ export const isCardBuild = (run: RunRef): run is RunRef & { applicationId: strin
  * The job follows its build run: called in the transaction that moves the run to `status`, so the two never disagree.
  * Runs of other procedures, and runs without a job, change nothing.
  */
-export async function cardFollowsRun(tx: DbOrTx, run: RunRef, status: RunStatus) {
+export async function cardFollowsRun(
+	tx: DbOrTx,
+	run: RunRef,
+	status: RunStatus,
+	end?: { error: string | null; outputs: ReadonlyMap<string, unknown> },
+) {
 	if (!isCardBuild(run)) return;
+	const publish = resumeBuild()?.onEnd;
+	if (publish && (status === "completed" || status === "failed")) {
+		if (!end) throw new Error("A build needs its saved results to end.");
+		if (status === "completed") return publish(tx, run, { ...end, status });
+	}
+
 	await tx
 		.update(tables.application)
 		.set({ targetingBuildStatus: CARD_FOR_RUN[status] })
 		.where(and(eq(tables.application.id, run.applicationId), eq(tables.application.userId, run.userId)));
+	if (status === "failed" && end && publish) return publish(tx, run, { ...end, status });
 }

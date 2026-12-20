@@ -969,7 +969,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	// The last step commits before the worker settles the run. Expire the claim at that boundary to
 	// reproduce a dead worker, or land an edit in the gap without interrupting normal settlement.
 	async function finishLastStep(id: string, crash: boolean) {
-		await through(id, "mechanical_triage");
+		await through(id, "review_2");
 		const copy = await linked(id);
 		const claim = await worker.claimRun();
 		if (!claim) throw new Error("Missing final claim");
@@ -984,14 +984,14 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				return new;
 			end $$;
 			create trigger after_review after update on career_run_step
-				for each row when (new.key = 'review_2' and new.status = 'done') execute function after_review();
+				for each row when (new.key = 'finish' and new.status = 'done') execute function after_review();
 		`);
 		try {
 			await worker.workRun(claim, procedures);
 		} finally {
 			await pool.query("drop trigger after_review on career_run_step; drop function after_review()");
 		}
-		expect((await outputs(id)).get("review_2")).toBeTruthy();
+		expect((await outputs(id)).get("finish")).toBeTruthy();
 		if (crash) expect((await runOf(id)).status).toBe("running");
 		else expect((await linked(id)).data.basics.headline).toBe("Concurrent edit");
 		return copy.id;
@@ -1053,7 +1053,11 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				const [card] = await db().select().from(tables.application).where(eq(tables.application.id, "app"));
 				expect(card?.targetingBuildStatus).toBe(healthy ? "built" : "failed");
 				expect(await worker.claimRun()).toBeNull();
-				expect(await linked(id)).toEqual(saved);
+				expect(await linked(id)).toEqual(healthy ? { ...saved, isLocked: true, updatedAt: expect.any(Date) } : saved);
+				expect(await db().select().from(tables.careerNotification)).toMatchObject([
+					{ notice: { type: healthy ? "build-done" : "build-failed" } },
+				]);
+				expect(card?.targetingReviews).toHaveLength(healthy ? (path === "changed" ? 4 : 2) : 0);
 				expect(models.asked).toHaveLength(requests);
 				expect(await rounds(id)).toEqual(path === "changed" ? [1, 1, 2, 2] : [1, 1]);
 			} finally {
@@ -1184,8 +1188,8 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect(second.sha256).not.toBe((steps.get("review_1") as ReviewOutput).sha256);
 		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
 		expect([asks("triage"), asks("review")]).toEqual([1, 4]);
-		// Nothing after round 2 edits: it is the build's last step.
-		expect(build.resumePackage.steps.at(-1)?.key).toBe("review_2");
+		// Finish only prepares the delivery.
+		expect(build.resumePackage.steps.at(-1)?.key).toBe("finish");
 		const copy = await copyText(id);
 		expect(copy).toContain(REWRITE);
 		expect(copy).not.toContain(target?.text);
@@ -1399,4 +1403,306 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			})
 			.where(eq(step.runId, id));
 	}
+	describe("package delivery", () => {
+		beforeEach(async () => {
+			const { enableResumeBuild, markResumeBuild } = await import("../runs/resume-build");
+			enableResumeBuild();
+			await connect(["a", "b"]);
+			await db()
+				.update(tables.careerProfile)
+				.set({
+					data: careerProfileDataSchema.parse({
+						builtInBuilds: true,
+						lanes: ["Gameplay", "Tools"],
+						buildModels: { mode: "manual", writer: "w", reviewers: ["a", "b"], fallbacks: [] },
+					}),
+				});
+			write([change()]);
+			return () => markResumeBuild(null);
+		});
+		const card = async () => (await db().select().from(tables.application))[0];
+		const notices = async () =>
+			(await db().select().from(tables.careerNotification).orderBy(tables.careerNotification.createdAt)).map(
+				(row) => row.notice,
+			);
+		const queue = async () => {
+			const { applicationService } = await import("../applications/service");
+			expect(
+				await applicationService.update({ userId: "alice", id: "app", targetingBuildStatus: "build" }),
+			).toMatchObject({ targetingBuildStatus: "building" });
+			const [run] = await db().select().from(tables.careerRun).where(eq(tables.careerRun.status, "queued"));
+			if (!run) throw new Error("No queued build");
+			return run.id;
+		};
+		it("publishes the whole package once, keeps outside results added during the build and rebuilds in a new run", async () => {
+			const { id } = await start();
+			await through(id, "review_2");
+			const { applicationService } = await import("../applications/service");
+			const previous = {
+				round: 4,
+				reviewer: "A",
+				model: "old",
+				independent: false,
+				status: "ran" as const,
+				fit: 23,
+				verdict: "maybe",
+				reason: null,
+			};
+			await applicationService.update({
+				userId: "alice",
+				id: "app",
+				targetingReviews: [previous],
+				targetingNotes: "Earlier note",
+				followUpNote: "Keep this",
+			});
+			const before = await card();
+			expect(before?.targetingBuildStatus).toBe("building");
+			expect(await notices()).toEqual([]);
+			const claim = await worker.claimRun();
+			if (!claim) throw new Error("No finish claim");
+			await worker.workRun(claim, procedures);
+			await worker.workRun(claim, procedures);
+			const built = await card();
+			expect(await runOf(id)).toMatchObject({ status: "completed" });
+			expect(built).toMatchObject({
+				targetingBuildStatus: "built",
+				targetingPrimaryLane: "Gameplay",
+				targetingSecondaryLane: null,
+				targetingFit: 70,
+				targetingAt: expect.any(Date),
+				status: before?.status,
+				activity: before?.activity,
+				followUpAt: before?.followUpAt,
+				followUpNote: before?.followUpNote,
+			});
+			expect(built?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6]);
+			expect(built?.targetingReviews[0]).toEqual(previous);
+			expect(built?.targetingReviews[1]).toMatchObject({
+				independent: true,
+				reviewer: "A",
+				status: "ran",
+				fit: 70,
+				verdict: "yes",
+			});
+			for (const name of [
+				"Classification",
+				"Primary lane",
+				"Three central requirements",
+				"Requirement table",
+				"Worth asking the recruiter",
+				"Keyword map",
+				"Selection and fit",
+				"Mechanical checks",
+				"Page check",
+				"Editor pass",
+				"Reviews (round 5)",
+				"Changed after review",
+				"Reviews (round 6)",
+				"Written by",
+				"Draft: made-up-w",
+				"Editor: made-up-w",
+				"Triage: made-up-w",
+				"Earlier note",
+			])
+				expect(built?.targetingNotes).toContain(name);
+			expect(await linked(id)).toMatchObject({ isLocked: true, applicationId: "app", id: built?.resumeId });
+			expect(await notices()).toEqual([{ type: "build-done", company: "Fictional Arcade", role: "Gameplay Engineer" }]);
+			const next = await queue();
+			expect(next).not.toBe(id);
+			expect(await drive(next)).toMatchObject({ status: "completed" });
+			expect((await card())?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6, 7, 7, 8, 8]);
+			expect((await card())?.targetingNotes).toContain(built?.targetingNotes);
+			expect(await notices()).toHaveLength(2);
+		}, 120_000);
+		it("fails twice on refused drafts, retaining earlier results and notifying once each time", async () => {
+			const bad = structuredClone(made.draft);
+			const bullet = bad.experience[0]?.bullets[0];
+			if (!bullet) throw new Error("Missing bullet");
+			bullet.text = "Led 9000 fictional studios.";
+			write([], { draft: bad });
+			await db()
+				.update(tables.application)
+				.set({
+					targetingNotes: "Earlier note",
+					targetingReviews: [
+						{
+							round: 1,
+							reviewer: "A",
+							model: "earlier",
+							independent: true,
+							status: "ran",
+							fit: 53,
+							verdict: "yes",
+							reason: null,
+						},
+					],
+					targetingFit: 53,
+				});
+			const id = await queue();
+			for (const attempt of [1, 2]) {
+				if (attempt === 2) expect(await queue()).toBe(id);
+				const run = await drive(id);
+				expect(run.status).toBe("failed");
+				expect(run.error).toContain("9000");
+				expect(asks("draft")).toBe(2 * attempt);
+				const failed = await card();
+				expect(failed).toMatchObject({
+					targetingBuildStatus: "failed",
+					targetingFit: 53,
+					targetingReviews: [{ model: "earlier" }],
+				});
+				expect(failed?.targetingNotes?.split("\n").slice(0, 2)).toEqual([
+					run.error,
+					"The resume made for this job holds the build's last try and wasn't reviewed in full.",
+				]);
+				expect(failed?.targetingNotes).toContain("Earlier note");
+				expect((await linked(id)).isLocked).toBe(false);
+				expect(await notices()).toHaveLength(attempt);
+				expect((await notices()).at(-1)).toMatchObject({ type: "build-failed", reason: run.error });
+			}
+		}, 120_000);
+		it("retries finish in the same run without another model call", async () => {
+			const id = await queue();
+			await through(id, "review_2");
+			const requests = models.asked.length;
+			const { StepFailed } = await import("../runs/procedure");
+			const finishing = await import("./finish");
+			const fail = vi.spyOn(finishing, "finish").mockImplementationOnce(() => {
+				throw new StepFailed("Try delivery again.");
+			});
+			try {
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+			} finally {
+				fail.mockRestore();
+			}
+			expect((await card())?.targetingNotes).toMatch(/^Try delivery again\.[\s\S]+## Written by/);
+			expect((await card())?.targetingReviews).toEqual([]);
+			expect((await linked(id)).isLocked).toBe(false);
+			expect(await queue()).toBe(id);
+			expect(await drive(id)).toMatchObject({ status: "completed" });
+			expect((await card())?.targetingReviews).toHaveLength(4);
+			expect((await linked(id)).isLocked).toBe(true);
+			expect(models.asked).toHaveLength(requests);
+			expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-done"]);
+		}, 120_000);
+		it("isolates a failed note write with a savepoint and logs no private data", async () => {
+			models.writer.draft = [reply("invalid")];
+			const id = await queue();
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			await pool.query("alter table application add constraint refuse_note check(targeting_notes is null)");
+			try {
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+				expect(await card()).toMatchObject({ targetingBuildStatus: "failed", targetingNotes: null });
+				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				expect(log).toHaveBeenCalledWith("[runs] Could not save the failed build's targeting note.");
+			} finally {
+				log.mockRestore();
+				await pool.query("alter table application drop constraint refuse_note");
+			}
+		}, 120_000);
+		it("rolls back the notification and lock on a publication fault, then recovers once", async () => {
+			const id = await queue();
+			await through(id, "review_2");
+			const requests = models.asked.length;
+			const before = await card();
+			await pool.query("alter table application add constraint refuse_note check(targeting_notes is null)");
+			try {
+				await expect(worker.workNextRun(procedures)).rejects.toThrow();
+			} finally {
+				await pool.query("alter table application drop constraint refuse_note");
+			}
+			expect(await card()).toEqual(before);
+			expect((await linked(id)).isLocked).toBe(false);
+			expect(await notices()).toEqual([]);
+			expect((await runOf(id)).status).toBe("running");
+			await pool.query("update career_run set lease_until=clock_timestamp()");
+			expect(await drive(id)).toMatchObject({ status: "completed" });
+			expect(await notices()).toHaveLength(1);
+			expect((await card())?.targetingReviews).toHaveLength(4);
+			expect(models.asked).toHaveLength(requests);
+		}, 120_000);
+		it.each(["edited lane", "removed lane", "full history", "lost finish"])(
+			"keeps user changes on takeover with %s",
+			async (problem) => {
+				const id = await queue();
+				await finishLastStep(id, true);
+				const requests = models.asked.length;
+				if (problem === "edited lane") await db().update(tables.application).set({ targetingPrimaryLane: "Tools" });
+				if (problem === "removed lane")
+					await db()
+						.update(tables.careerProfile)
+						.set({ data: careerProfileDataSchema.parse({ lanes: ["Tools"] }) });
+				if (problem === "lost finish") await pool.query("update career_run_step set output=null where key='finish'");
+				if (problem === "full history")
+					await db()
+						.update(tables.application)
+						.set({
+							targetingReviews: [
+								{
+									round: 99,
+									reviewer: "A",
+									model: "previous",
+									status: "ran",
+									fit: 56,
+									verdict: "yes",
+									independent: true,
+									reason: null,
+								},
+							],
+						});
+				const previous = await card();
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+				expect(await card()).toMatchObject({
+					targetingBuildStatus: "failed",
+					targetingPrimaryLane: previous?.targetingPrimaryLane,
+					targetingReviews: previous?.targetingReviews,
+				});
+				expect((await linked(id)).isLocked).toBe(false);
+				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
+		it.each(["notification", "expired lease"])(
+			"rolls back publication on %s failure and reclaims the saved finish",
+			async (problem) => {
+				const id = await queue();
+				await through(id, "review_2");
+				const before = await card();
+				const requests = models.asked.length;
+				await pool.query(`
+				create function break_delivery() returns trigger language plpgsql as $$
+				begin
+					${problem === "notification" ? "raise exception 'Notification unavailable';" : "update career_run set lease_until=clock_timestamp();"}
+					return new;
+				end $$;
+				create trigger break_delivery after insert on career_notification for each row execute function break_delivery();
+			`);
+				try {
+					await expect(worker.workNextRun(procedures)).rejects.toThrow();
+				} finally {
+					await pool.query("drop trigger break_delivery on career_notification; drop function break_delivery()");
+				}
+				expect(await card()).toEqual(before);
+				expect(await notices()).toEqual([]);
+				expect((await linked(id)).isLocked).toBe(false);
+				await pool.query("update career_run set lease_until=clock_timestamp()");
+				expect(await drive(id)).toMatchObject({ status: "completed" });
+				expect(await notices()).toHaveLength(1);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
+		it("cancels after finish was saved without publishing", async () => {
+			const id = await queue();
+			await finishLastStep(id, true);
+			await runs.cancelRun("alice", id);
+			expect(await worker.claimRun()).toBeNull();
+			expect(await card()).toMatchObject({ targetingBuildStatus: null, targetingNotes: null, targetingReviews: [] });
+			expect((await linked(id)).isLocked).toBe(false);
+			expect(await notices()).toEqual([]);
+		}, 120_000);
+	});
 });

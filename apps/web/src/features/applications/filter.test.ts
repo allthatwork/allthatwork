@@ -240,6 +240,7 @@ describe("each filter on its own", () => {
 		const review = (round: number, reviewer: string, fit: number | null, status: "ran" | "skipped" = "ran") => ({
 			round,
 			reviewer,
+			independent: true,
 			model: "",
 			status,
 			fit,
@@ -283,6 +284,7 @@ describe("each filter on its own", () => {
 		const review = (reviewer: string, model: string) => ({
 			round: 1,
 			reviewer,
+			independent: true,
 			model,
 			status: "ran" as const,
 			fit: 80,

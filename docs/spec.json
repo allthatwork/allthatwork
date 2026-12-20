@@ -20332,6 +20332,10 @@
 															"minLength": 1,
 															"maxLength": 40
 														},
+														"independent": {
+															"type": "boolean",
+															"default": true
+														},
 														"model": {
 															"type": "string",
 															"maxLength": 200,
@@ -21370,6 +21374,10 @@
 													"minLength": 1,
 													"maxLength": 40
 												},
+												"independent": {
+													"type": "boolean",
+													"default": true
+												},
 												"model": {
 													"type": "string",
 													"maxLength": 200,
@@ -22079,6 +22087,10 @@
 													"type": "string",
 													"minLength": 1,
 													"maxLength": 40
+												},
+												"independent": {
+													"type": "boolean",
+													"default": true
 												},
 												"model": {
 													"type": "string",
@@ -23623,6 +23635,10 @@
 															"minLength": 1,
 															"maxLength": 40
 														},
+														"independent": {
+															"type": "boolean",
+															"default": true
+														},
 														"model": {
 															"type": "string",
 															"maxLength": 200,
@@ -24312,6 +24328,10 @@
 																	"type": "string",
 																	"minLength": 1,
 																	"maxLength": 40
+																},
+																"independent": {
+																	"type": "boolean",
+																	"default": true
 																},
 																"model": {
 																	"type": "string",
@@ -25558,6 +25578,10 @@
 														"minLength": 1,
 														"maxLength": 40
 													},
+													"independent": {
+														"type": "boolean",
+														"default": true
+													},
 													"model": {
 														"type": "string",
 														"maxLength": 200,
@@ -26586,6 +26610,10 @@
 													"minLength": 1,
 													"maxLength": 40
 												},
+												"independent": {
+													"type": "boolean",
+													"default": true
+												},
 												"model": {
 													"type": "string",
 													"maxLength": 200,
@@ -27287,6 +27315,10 @@
 													"type": "string",
 													"minLength": 1,
 													"maxLength": 40
+												},
+												"independent": {
+													"type": "boolean",
+													"default": true
 												},
 												"model": {
 													"type": "string",
@@ -28158,6 +28190,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -29259,6 +29295,10 @@
 													"minLength": 1,
 													"maxLength": 40
 												},
+												"independent": {
+													"type": "boolean",
+													"default": true
+												},
 												"model": {
 													"type": "string",
 													"maxLength": 200,
@@ -29960,6 +30000,10 @@
 													"type": "string",
 													"minLength": 1,
 													"maxLength": 40
+												},
+												"independent": {
+													"type": "boolean",
+													"default": true
 												},
 												"model": {
 													"type": "string",
@@ -30831,6 +30875,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -31858,6 +31906,10 @@
 																"type": "string",
 																"minLength": 1,
 																"maxLength": 40
+															},
+															"independent": {
+																"type": "boolean",
+																"default": true
 															},
 															"model": {
 																"type": "string",
@@ -32956,6 +33008,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -34141,6 +34197,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -35385,6 +35445,10 @@
 														"minLength": 1,
 														"maxLength": 40
 													},
+													"independent": {
+														"type": "boolean",
+														"default": true
+													},
 													"model": {
 														"type": "string",
 														"maxLength": 200,
@@ -36593,6 +36657,10 @@
 														"minLength": 1,
 														"maxLength": 40
 													},
+													"independent": {
+														"type": "boolean",
+														"default": true
+													},
 													"model": {
 														"type": "string",
 														"maxLength": 200,
@@ -37777,6 +37845,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -38983,6 +39055,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -40273,6 +40349,10 @@
 														"minLength": 1,
 														"maxLength": 40
 													},
+													"independent": {
+														"type": "boolean",
+														"default": true
+													},
 													"model": {
 														"type": "string",
 														"maxLength": 200,
@@ -41561,6 +41641,10 @@
 														"minLength": 1,
 														"maxLength": 40
 													},
+													"independent": {
+														"type": "boolean",
+														"default": true
+													},
 													"model": {
 														"type": "string",
 														"maxLength": 200,
@@ -42846,6 +42930,10 @@
 														"minLength": 1,
 														"maxLength": 40
 													},
+													"independent": {
+														"type": "boolean",
+														"default": true
+													},
 													"model": {
 														"type": "string",
 														"maxLength": 200,
@@ -44060,6 +44148,10 @@
 														"minLength": 1,
 														"maxLength": 40
 													},
+													"independent": {
+														"type": "boolean",
+														"default": true
+													},
 													"model": {
 														"type": "string",
 														"maxLength": 200,
@@ -45250,6 +45342,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -46461,6 +46557,10 @@
 														"type": "string",
 														"minLength": 1,
 														"maxLength": 40
+													},
+													"independent": {
+														"type": "boolean",
+														"default": true
 													},
 													"model": {
 														"type": "string",
@@ -65251,6 +65351,10 @@
 																	"minLength": 1,
 																	"maxLength": 40
 																},
+																"independent": {
+																	"type": "boolean",
+																	"default": true
+																},
 																"model": {
 																	"type": "string",
 																	"maxLength": 200,
@@ -69475,6 +69579,48 @@
 																		"required": [
 																			"type",
 																			"failed"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"type": {
+																				"const": "build-done"
+																			},
+																			"company": {
+																				"type": "string"
+																			},
+																			"role": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"type",
+																			"company",
+																			"role"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"type": {
+																				"const": "build-failed"
+																			},
+																			"company": {
+																				"type": "string"
+																			},
+																			"role": {
+																				"type": "string"
+																			},
+																			"reason": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"type",
+																			"company",
+																			"role",
+																			"reason"
 																		]
 																	},
 																	{
@@ -75903,6 +76049,48 @@
 														"required": [
 															"type",
 															"failed"
+														]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"type": {
+																"const": "build-done"
+															},
+															"company": {
+																"type": "string"
+															},
+															"role": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"type",
+															"company",
+															"role"
+														]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"type": {
+																"const": "build-failed"
+															},
+															"company": {
+																"type": "string"
+															},
+															"role": {
+																"type": "string"
+															},
+															"reason": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"type",
+															"company",
+															"role",
+															"reason"
 														]
 													},
 													{
@@ -202700,6 +202888,10 @@
 																"type": "string",
 																"minLength": 1,
 																"maxLength": 40
+															},
+															"independent": {
+																"type": "boolean",
+																"default": true
 															},
 															"model": {
 																"type": "string",

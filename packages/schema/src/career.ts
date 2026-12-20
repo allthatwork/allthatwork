@@ -686,6 +686,8 @@ export const careerNoticeSchema = z.discriminatedUnion("type", [
 	}),
 	/** A board check found nothing new, and some boards couldn't be read. */
 	z.object({ type: z.literal("boards-failed"), failed: z.array(z.string()) }),
+	z.object({ type: z.literal("build-done"), company: z.string(), role: z.string() }),
+	z.object({ type: z.literal("build-failed"), company: z.string(), role: z.string(), reason: z.string() }),
 	z.object({ type: z.literal("briefing"), company: z.string(), role: z.string() }),
 	z.object({ type: z.literal("followup"), company: z.string(), role: z.string(), note: z.string().optional() }),
 	z.object({ type: z.literal("schedule-failed"), reason: z.enum(["stopped", "failed"]) }),

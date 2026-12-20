@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from "vite-plus/test";
+import { resumeBuild, markResumeBuild } from "@reactive-resume/api/features/runs/resume-build";
 import { startRunWorker } from "./run-worker";
 
 const runWorker = vi.hoisted(() => vi.fn<(stop: AbortSignal) => Promise<void>>());
 vi.mock("@reactive-resume/api/features/runs/worker", () => ({ runWorker }));
 
 afterEach(() => {
+	markResumeBuild(null);
 	runWorker.mockReset();
 	vi.restoreAllMocks();
 });
@@ -18,6 +20,7 @@ it("starts the loop at once and drains it on stop, after aborting its signal", a
 	});
 	const worker = startRunWorker();
 	expect(runWorker).toHaveBeenCalledOnce();
+	expect(resumeBuild()?.name).toBe("resume-package");
 	expect(signal?.aborted).toBe(false);
 
 	const stopped = vi.fn();

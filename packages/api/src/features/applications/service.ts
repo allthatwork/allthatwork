@@ -820,6 +820,23 @@ const applicationSummarySelect = {
 };
 
 export const applicationService = {
+	/** Worker only. The account, run and job are locked. Avoid re-entering queue handling or changing the stage. */
+	writeBuildResult: async (
+		tx: DbOrTx,
+		userId: string,
+		id: string,
+		fields: Pick<
+			EditableFields,
+			"targetingNotes" | "targetingReviews" | "targetingPrimaryLane" | "targetingSecondaryLane" | "targetingBuildStatus"
+		>,
+	) => {
+		const [written] = await tx
+			.update(schema.application)
+			.set(stampAssessments(fields, new Date()))
+			.where(and(activeApplications(userId), eq(schema.application.id, id)))
+			.returning({ id: schema.application.id });
+		if (!written) throw new ORPCError("NOT_FOUND");
+	},
 	findPosting: (input: { userId: string; sourceUrl: string }) => findTrackedPosting(db, input.userId, input.sourceUrl),
 	list: async (input: {
 		userId: string;

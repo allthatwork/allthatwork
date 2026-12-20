@@ -136,7 +136,9 @@ export const documentsRouter = {
 		.input(documentsDto.setLocked.input)
 		.use(resumeMutationRateLimit)
 		.output(documentsDto.setLocked.output)
-		.handler(({ context, input }) => documentsService.setLocked({ ...input, userId: context.user.id })),
+		.handler(async ({ context, input }) => {
+			await documentsService.setLocked({ ...input, userId: context.user.id });
+		}),
 
 	linkApplication: protectedProcedure
 		.route(

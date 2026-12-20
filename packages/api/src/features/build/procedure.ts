@@ -5,12 +5,13 @@ export const PASTE_POSTING = "Paste the posting into the application, then resum
 export const COPY_GONE = "This build's resume copy is in Trash, archived or deleted. Restore it, or start a new build.";
 
 /**
- * The resume package build. Later cards append its steps after setup. Each step's code loads when it first runs: it
+ * The resume package build. Each step's code loads when it first runs: it
  * reaches the applications and documents services, which load the runner, so importing it here would be a cycle.
  */
 export const resumePackage = defineProcedure({
 	name: RESUME_PACKAGE,
 	completionError: async (tx, run, outputs) => (await import("./completion")).completionError(tx, run, outputs),
+	onEnd: async (tx, run, end) => (await import("./finish")).publish(tx, run, end),
 	steps: [
 		{ key: "setup", run: async (context) => (await import("./setup")).setup(context) },
 		{ key: "draft", reads: ["setup"], run: async (context) => (await import("./draft")).draft(context) },
@@ -63,6 +64,24 @@ export const resumePackage = defineProcedure({
 			key: "review_2",
 			reads: ["setup", "draft", "fit_editor", "review_1", "triage_1", "fit_triage"],
 			run: async (context) => (await import("./triage")).reviewSecond(context),
+		},
+		{
+			key: "finish",
+			reads: [
+				"setup",
+				"draft",
+				"fit_draft",
+				"mechanical_draft",
+				"editor",
+				"fit_editor",
+				"mechanical_editor",
+				"review_1",
+				"triage_1",
+				"fit_triage",
+				"mechanical_triage",
+				"review_2",
+			],
+			run: async ({ inputs }) => (await import("./finish")).finish(inputs),
 		},
 	],
 });
