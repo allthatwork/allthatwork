@@ -1,5 +1,6 @@
 import type { EditableFields } from "../../dto/application";
 import type { DocumentFilters, DocumentSummary } from "../../dto/documents";
+import type { LockRun } from "../runs/procedure";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { SQL } from "drizzle-orm";
 import { ORPCError } from "@orpc/client";
@@ -71,10 +72,11 @@ async function update(
 	ref: DocumentRef,
 	resume: ResumeChanges,
 	letter: LetterChanges = resume as LetterChanges,
-	{ unarchivedOnly = false } = {},
+	{ unarchivedOnly = false, lockRun }: { unarchivedOnly?: boolean; lockRun?: LockRun | undefined } = {},
 ) {
 	const updatedAt = await db.transaction(async (tx) => {
-		await lockUser(tx, ref.userId);
+		const checkRun = await lockRun?.(tx, ref.userId);
+		if (!checkRun) await lockUser(tx, ref.userId);
 		if (resume.applicationId) await assertOwnedApplication(ref.userId, resume.applicationId, tx);
 		// A private resume's app-made address follows a new name, like a rename in the editor.
 		if (ref.type === "resume" && resume.name !== undefined)
@@ -86,6 +88,7 @@ async function update(
 				.where(and(owned(ref), unarchivedOnly ? isNull(schema.resume.archivedAt) : undefined))
 				.returning({ updatedAt: schema.resume.updatedAt });
 			if (!row) throw unarchivedOnly ? archivedDocument() : new ORPCError("NOT_FOUND");
+			await checkRun?.();
 			return row.updatedAt;
 		}
 		const rows = await tx
@@ -556,6 +559,7 @@ export const documentsService = {
 	 * With `newId`, a retry (a lost response, a second press, a remounted screen) returns the copy already made.
 	 */
 	copyForJob: async (input: {
+		lockRun?: LockRun;
 		userId: string;
 		resumeId: string;
 		applicationId?: string | undefined;
@@ -581,6 +585,7 @@ export const documentsService = {
 			const source = await resumeService.getById({ id: resumeId, userId });
 			try {
 				id = await resumeService.create({
+					lockRun: input.lockRun,
 					...(created ? { id: created.id } : {}),
 					userId,
 					name: name ?? suggestCopyName(source.name, application?.company ?? newJob?.company),
@@ -642,10 +647,12 @@ export const documentsService = {
 		if (application) {
 			const jobUnchanged = !application.resumeId || application.resumeId === resumeId;
 			if (!retried || (!copy?.applicationId && (jobUnchanged || application.resumeId === id)))
-				await update({ userId, type: "resume", id }, { applicationId: application.id });
+				await update({ userId, type: "resume", id }, { applicationId: application.id }, undefined, {
+					lockRun: input.lockRun,
+				});
 			const linkable = !application.sentResumeVersionId && (!application.resumeId || application.status === "saved");
 			if (linkable && application.resumeId !== id && (!retried || jobUnchanged))
-				await applicationService.update({ userId, id: application.id, resumeId: id });
+				await applicationService.update({ userId, id: application.id, resumeId: id, lockRun: input.lockRun });
 		}
 
 		return id;

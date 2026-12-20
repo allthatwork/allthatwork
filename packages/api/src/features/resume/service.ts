@@ -1,3 +1,4 @@
+import type { LockRun } from "../runs/procedure";
 import type { ResumeUpdatedEvent } from "./events";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { JsonPatchOperation } from "@reactive-resume/resume/patch";
@@ -458,6 +459,7 @@ export async function notifyResumeUpdated(event: ResumeUpdatedEvent) {
  * conditional like `update`: a revision the caller hasn't seen returns RESUME_VERSION_CONFLICT.
  */
 export async function writeResumeFields(input: {
+	lockRun?: LockRun | undefined;
 	id: string;
 	userId: string;
 	set: Partial<typeof schema.resume.$inferInsert>;
@@ -469,6 +471,7 @@ export async function writeResumeFields(input: {
 	before?: (tx: DbOrTx) => Promise<unknown>;
 }) {
 	const write = async (tx: DbOrTx) => {
+		const checkRun = await input.lockRun?.(tx, input.userId);
 		await input.before?.(tx);
 		const [existing] = await tx
 			.select({ isLocked: schema.resume.isLocked, updatedAt: schema.resume.updatedAt })
@@ -486,6 +489,7 @@ export async function writeResumeFields(input: {
 			.where(activeResumeWhere(input.id, input.userId))
 			.returning(resumeColumns);
 		if (!updated) throw new ORPCError("NOT_FOUND");
+		await checkRun?.();
 		return updated;
 	};
 	const resume = await db.transaction(write);
@@ -703,6 +707,7 @@ export const resumeService = {
 		autoName?: boolean;
 		/** More writes that must land with the resume or not at all, in its transaction. */
 		inTransaction?: (tx: DbOrTx, id: string) => Promise<void>;
+		lockRun?: LockRun | undefined;
 	}) => {
 		const id = input.id ?? generateId();
 		const data = parseWritableResumeData(structuredClone(input.data ?? defaultResumeData));
@@ -715,7 +720,8 @@ export const resumeService = {
 		try {
 			const slug = input.slug ?? (await findFreeRandomSlug(db, input.userId));
 			await db.transaction(async (tx) => {
-				if (input.aiOperationIds?.length) await lockUser(tx, input.userId);
+				const checkRun = await input.lockRun?.(tx, input.userId);
+				if (!checkRun && input.aiOperationIds?.length) await lockUser(tx, input.userId);
 				await assertAiOperations(input.userId, input.aiOperationIds ?? [], RESUME_AI_ACTIONS, tx);
 				// The resume row comes first: letters an imported file carried are saved linked to it.
 				const stored = structuredClone(data);
@@ -734,6 +740,7 @@ export const resumeService = {
 				});
 				await adoptEmbeddedLetters(tx, { userId: input.userId, resumeId: id, resumeName: input.name, data });
 				await input.inTransaction?.(tx, id);
+				await checkRun?.();
 			});
 
 			// History is never empty: its first entry is where the document came from (best effort).
@@ -789,7 +796,7 @@ export const resumeService = {
 		isPrimary?: boolean;
 		expectedUpdatedAt?: Date;
 		/** A build acquires the owner and run locks here, then rechecks its lease after the document lock. */
-		lockRun?: (tx: DbOrTx, userId: string) => Promise<() => Promise<void>>;
+		lockRun?: LockRun;
 		/** For reviewed writes, compare the actual inputs under the row lock even for same-millisecond saves. */
 		expectedContent?: { data: ResumeData; aiOperationIds: string[]; applicationId: string | null };
 		skipAutoSnapshot?: boolean;
@@ -1019,11 +1026,18 @@ export const resumeService = {
 
 	patchInTransaction: applyResumePatchTx,
 
-	setLocked: (input: { id: string; userId: string; isLocked: boolean; expectedUpdatedAt?: Date | undefined }) =>
+	setLocked: (input: {
+		lockRun?: LockRun;
+		id: string;
+		userId: string;
+		isLocked: boolean;
+		expectedUpdatedAt?: Date | undefined;
+	}) =>
 		writeResumeFields({
 			id: input.id,
 			userId: input.userId,
 			set: { isLocked: input.isLocked },
+			lockRun: input.lockRun,
 			unlockedOnly: false,
 			expectedUpdatedAt: input.expectedUpdatedAt,
 			mutation: "lock",

@@ -596,6 +596,53 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(await copiesFor("app")).toEqual([made]);
 	});
 
+	it.each(["create", "resume link", "application link", "unlock"])(
+		"blocks a canceled setup before its %s write",
+		async (mode) => {
+			await resume("base", 10);
+			if (mode === "unlock") {
+				const first = await start();
+				await drive(first.id);
+				const { copyId } = await setupOf(first.id);
+				await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, copyId));
+			}
+			const { id } = await start();
+			const { resumeService } = await import("../resume/service");
+			const { applicationService } = await import("../applications/service");
+			const cancel = () => runs.cancelRun("alice", id);
+			const { create, setLocked } = resumeService;
+			const update = applicationService.update;
+			const spy =
+				mode === "unlock"
+					? vi.spyOn(resumeService, "setLocked").mockImplementationOnce(async (input) => {
+							await cancel();
+							return setLocked(input);
+						})
+					: mode === "application link"
+						? vi.spyOn(applicationService, "update").mockImplementationOnce(async (...args) => {
+								await cancel();
+								return update(...args);
+							})
+						: vi.spyOn(resumeService, "create").mockImplementationOnce(async (input) => {
+								if (mode === "create") await cancel();
+								const result = await create(input);
+								if (mode === "resume link") await cancel();
+								return result;
+							});
+			try {
+				await worker.workNextRun(setupOnly());
+				expect((await runOf(id)).status).toBe("canceled");
+				if (mode === "create")
+					expect(await getDb().select({ id: tables.resume.id }).from(tables.resume)).toEqual([{ id: "base" }]);
+				if (mode === "resume link") expect(await copiesFor("app")).toEqual([]);
+				if (mode === "application link") expect((await card()).resumeId).toBeNull();
+				if (mode === "unlock") expect(await copiesFor("app")).toMatchObject([{ isLocked: true }]);
+			} finally {
+				spy.mockRestore();
+			}
+		},
+	);
+
 	it("reuses and unlocks the last build's copy on a rebuild, and makes a new one once that copy is in Trash", async () => {
 		await resume("base", 10);
 		const first = await start();

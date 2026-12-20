@@ -1,4 +1,4 @@
-import type { StepContext } from "../runs/procedure";
+import type { LockRun, StepContext } from "../runs/procedure";
 import { ORPCError } from "@orpc/client";
 import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -123,7 +123,13 @@ async function lastBuildCopy(userId: string, applicationId: string, runId: strin
  * the resume rules' base, the resume linked to the card unless it was made for this application, or the most
  * recently updated live resume not made for any application.
  */
-async function resumeCopy(userId: string, application: Application, runId: string, baseResumeId: string | null) {
+async function resumeCopy(
+	userId: string,
+	application: Application,
+	runId: string,
+	baseResumeId: string | null,
+	lockRun: LockRun,
+) {
 	const resumes = await db
 		.select({
 			id: tables.resume.id,
@@ -140,7 +146,13 @@ async function resumeCopy(userId: string, application: Application, runId: strin
 	const copyId = copyIdOf(runId);
 	const copyOf = async (baseId: string) => {
 		try {
-			await documentsService.copyForJob({ userId, resumeId: baseId, applicationId: application.id, newId: copyId });
+			await documentsService.copyForJob({
+				userId,
+				resumeId: baseId,
+				applicationId: application.id,
+				newId: copyId,
+				lockRun,
+			});
 			return { baseId, copyId };
 		} catch (error) {
 			// The run's copy was deleted for good since: its id can't make another.
@@ -164,7 +176,14 @@ async function resumeCopy(userId: string, application: Application, runId: strin
 	const last = await lastBuildCopy(userId, application.id, runId);
 	const previous = resumes.find((resume) => resume.id === last?.copyId);
 	if (last && live(previous)) {
-		if (previous?.isLocked) await resumeService.setLocked({ id: last.copyId, userId, isLocked: false });
+		if (previous?.isLocked)
+			await resumeService.setLocked({
+				id: last.copyId,
+				userId,
+				isLocked: false,
+				lockRun,
+				expectedUpdatedAt: previous.updatedAt,
+			});
 		return last;
 	}
 
@@ -178,7 +197,8 @@ async function resumeCopy(userId: string, application: Application, runId: strin
 }
 
 /** Reads, once, everything the later steps read, so a restart or a retry never builds from different inputs. */
-export async function setup({ run, signal }: StepContext) {
+export async function setup({ run, signal, lockRun }: StepContext) {
+	if (!lockRun) throw new Error("Setting up a build requires a claimed run.");
 	const context = await readContext(run.userId, run.applicationId);
 	const { application } = context;
 	const [lineup, rules] = await Promise.all([
@@ -187,7 +207,7 @@ export async function setup({ run, signal }: StepContext) {
 	]);
 	const posting = await readPosting(run.userId, application, signal);
 	if (!posting) return needsInput(PASTE_POSTING);
-	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId);
+	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun);
 
 	const [[pages], groups, resumes] = await Promise.all([
 		db
