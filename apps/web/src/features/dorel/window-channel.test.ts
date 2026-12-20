@@ -49,3 +49,7 @@ it("does not redirect a draft to a replacement thread or connection", () => {
 	expect(destinationChanged(original, "replacement", "selected")).toBe(true);
 	expect(destinationChanged(original, "thread", "default")).toBe(true);
 });
+
+it("docks away from a missing document even when the main editor still shows it", () => {
+	expect(dockTarget({ ...follow(initial, resume), unavailable: true }, resume)).toBe("dashboard");
+});

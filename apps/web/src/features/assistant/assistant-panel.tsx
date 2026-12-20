@@ -37,6 +37,7 @@ import { useConversationActions } from "@/features/dorel/actions";
 import { isLive } from "@/features/dorel/conversations";
 import { DorelPanelFrame, PanelConversations } from "@/features/dorel/panel";
 import { useWindowDraft } from "@/features/dorel/window-draft";
+import { useWindowRequests } from "@/features/dorel/window-requests";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
@@ -238,7 +239,9 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		refetchOnWindowFocus: false,
 	});
 
+	const { requests, consume } = useWindowRequests(document);
 	const [input, save] = useWindowDraft<{
+		previousDrafts?: DisplacedDraft[];
 		owner: string | null;
 		providerId: string;
 		context: MessageContext;
@@ -271,7 +274,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [started, setStarted] = useState<ThreadSummary | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
 	const [draftId, setDraftId] = useState<string | null>(null);
-	const [previousDrafts, setPreviousDrafts] = useState<DisplacedDraft[]>([]);
+	const [previousDrafts, setPreviousDrafts] = useState<DisplacedDraft[]>(input?.previousDrafts ?? []);
 	const [rejected, setRejected] = useState<DisplacedDraft | null>(null);
 	const [switching, setSwitching] = useState(false);
 	const [composerKey, setComposerKey] = useState(0);
@@ -300,8 +303,12 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const current = live?.id ?? (listedStart || missingStart ? null : (started?.id ?? null));
 	// Keep the empty composer's choices for its first thread only. An archive, move
 	// or replacement must never carry a Knowledge opt-in into the next conversation.
-	const [contextOwner, setContextOwner] = useState(current);
-	if (contextOwner !== current) {
+	// A cached list can predate a thread created by an attachment in the other window.
+	const checkingRestore =
+		(!!input && !threads.isFetchedAfterMount && threads.isFetching) ||
+		(!!edit?.owner && edit.owner !== current && (threads.isFetching || threads.isError));
+	const [contextOwner, setContextOwner] = useState(input?.owner ?? current);
+	if (!checkingRestore && contextOwner !== current) {
 		if (contextOwner) setContext(DEFAULT_CONTEXT);
 		setContextOwner(current);
 	}
@@ -365,14 +372,21 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		setEdit({ handoff: request, text: request.text, owner });
 	}, []);
 	if (awaitingHandoff && checkedList && !current && !starting) acceptDraft(handoff, null);
-	if (edit && current && !starting && !edit.owner && !awaitingHandoff) setEdit({ ...edit, owner: current });
+	if (!checkingRestore && edit && current && !starting && !edit.owner && !awaitingHandoff)
+		setEdit({ ...edit, owner: current });
 	const restored = !!input && !!edit && edit.text === input.text && !handoff;
 	const changedDestination =
 		restored &&
 		!threads.isFetching &&
 		!providers.isLoading &&
 		(input.providerId !== connection || (input.posting && postingId && input.posting !== postingId));
-	const staleDraft = !!edit && !threads.isPending && ((!!edit.owner && edit.owner !== current) || !!changedDestination);
+	const staleDraft =
+		!!edit &&
+		!checkingRestore &&
+		!threads.isPending &&
+		!threads.isError &&
+		!threads.isFetching &&
+		((!!edit.owner && edit.owner !== current) || !!changedDestination);
 	// Several requests can lose their owner in one refresh. Keep each distinct text
 	// together with its origin in this editor only, outside the new composer.
 	let displaced = previousDrafts;
@@ -387,16 +401,54 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	if (displaced !== previousDrafts) setPreviousDrafts(displaced);
 	const listFailed = threads.isError && (awaitingHandoff || !(started && pending));
 	const blocked =
+		checkingRestore ||
 		switching ||
 		awaitingHandoff ||
 		listCheck.checking ||
 		(!threads.isFetchedAfterMount && threads.isFetching) ||
 		listFailed;
-	const draft = awaitingHandoff ? handoff.text : staleDraft ? null : (edit?.text ?? null);
+	const draft = awaitingHandoff ? handoff.text : staleDraft || checkingRestore ? null : (edit?.text ?? null);
+	const [accepted, setAccepted] = useState<typeof requests | null>(null);
+	const canSave =
+		provider &&
+		!blocked &&
+		!starting &&
+		!staleDraft &&
+		threads.data &&
+		!providers.isLoading &&
+		!(threads.isFetching && edit?.owner && edit.owner !== current);
+	if (canSave && provider && requests.length && requests !== accepted && !threads.isFetching) {
+		let held = previousDrafts;
+		let text = draft ?? "";
+		for (const request of requests) {
+			// A Job match question was intended for the previous destination. If it
+			// cannot be confirmed, keep it separately for review, never as a send.
+			const { destination } = request;
+			const changed =
+				request.question &&
+				(!destination ||
+					destination.owner !== current ||
+					destination.providerId !== provider.id ||
+					destination.posting !== (postingId ?? null));
+			if (text || changed) held = keepDraft(held, destination?.owner ?? document.id, request.text);
+			else text = request.text;
+		}
+		if (held !== previousDrafts) setPreviousDrafts(held);
+		if (text !== (draft ?? "")) setEdit({ owner: current, text, handoff: null });
+		setAccepted(requests);
+	}
 	useLayoutEffect(() => {
-		if (provider && !blocked && !starting && !staleDraft && threads.data)
-			save({ owner: current, providerId: provider.id, context, text: draft ?? "", posting: postingId ?? null });
-	}, [blocked, context, current, draft, postingId, provider, save, staleDraft, starting, threads.data]);
+		if (!canSave || !provider) return;
+		save({
+			owner: current,
+			providerId: provider.id,
+			context,
+			text: draft ?? "",
+			posting: postingId ?? null,
+			previousDrafts,
+		});
+		if (requests.length && requests === accepted) consume();
+	}, [canSave, provider, current, context, draft, postingId, previousDrafts, requests, accepted, save, consume]);
 	const editText: ChangeDraft = (text, pasted) => {
 		if (pasted) {
 			// An upload may complete after a new draft, a clear or a thread change.

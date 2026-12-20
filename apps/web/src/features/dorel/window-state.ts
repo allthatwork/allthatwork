@@ -105,7 +105,11 @@ export function launchWindow(selection: Selection) {
 		if (typeof BroadcastChannel === "undefined") throw Error();
 		const token = crypto.randomUUID();
 		for (const [name, entry] of pendingInputs) {
-			if (entry.generation === getAccountGeneration() && name.startsWith(key + ":input:"))
+			if (
+				entry.generation === getAccountGeneration() &&
+				name.startsWith(key + ":input:") &&
+				sessionStorage.getItem(name) === null
+			)
 				sessionStorage.setItem(name, JSON.stringify(entry.value));
 		}
 		sessionStorage.setItem(ownerKey(user), token);
@@ -139,4 +143,9 @@ export function launchWindow(selection: Selection) {
 		});
 		return false;
 	}
+}
+
+export function ownsLiveWindow(user: string) {
+	const lease = leaseFor(user);
+	return alive(lease, Date.now()) && sessionStorage.getItem(ownerKey(user)) === lease?.token;
 }

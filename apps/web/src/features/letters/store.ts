@@ -18,6 +18,7 @@ import {
 	coverLetterSchema,
 } from "@reactive-resume/schema/cover-letter/data";
 import { generateId } from "@reactive-resume/utils/string";
+import { letterSaved } from "./saved-revision";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { client, streamClient } from "@/libs/orpc/client";
 
@@ -130,7 +131,7 @@ type LetterEditorStore = {
 	/** One editing visit: its saves share one History version. */
 	sessionId: string;
 	draft: LetterDraft;
-	load: (letter: CoverLetter, options?: { recover?: boolean }) => void;
+	load: (letter: CoverLetter, options?: { recover?: boolean; remote?: boolean }) => void;
 	edit: (
 		edits: LetterEdits,
 		options?: {
@@ -437,7 +438,7 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 				/* Reload still opens the server document when browser storage is unavailable. */
 			}
 		} else persistRecovery();
-		let recovery = options.recover === false ? undefined : readRecovery(letter.id);
+		let recovery = options.recover === false || options.remote ? undefined : readRecovery(letter.id);
 		if (
 			recovery &&
 			Object.keys(recovery.pendingProposalApplications).length === 0 &&
@@ -477,7 +478,7 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 			pending: restore?.pending ?? {},
 			sessionId: generateId(),
 			// A ready draft from before a reload is shown again, never re-requested.
-			draft: readStoredDraft(letter.id, letter.revision) ?? idleDraft,
+			draft: options.remote ? idleDraft : (readStoredDraft(letter.id, letter.revision) ?? idleDraft),
 			undoStack: [],
 			redoStack: [],
 		});
@@ -559,6 +560,7 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 		set({ pending: {}, status: "saving" });
 		inflight = (async () => {
 			try {
+				const generation = getAccountGeneration();
 				const saved = await client.coverLetters.update({
 					id: letter.id,
 					expectedRevision: letter.revision,
@@ -569,6 +571,7 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 						? { proposalApplications: { ...pendingProposalApplications } }
 						: {}),
 				});
+				letterSaved(saved.id, generation);
 				// What was typed stays as typed (the server trims and cleans what it stores), and so does anything typed
 				// since.
 				set((state) =>
@@ -627,7 +630,9 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 			if (!(await get().flush())) throw new Error(t`Couldn't save your changes. Try again before continuing.`);
 			const { letter } = get();
 			if (!letter || get().sessionId !== sessionId) throw new Error("No letter is open.");
+			const generation = getAccountGeneration();
 			const next = await action(letter);
+			letterSaved(next.id, generation);
 			set((state) =>
 				state.letter?.id === letter.id && state.sessionId === sessionId
 					? { letter: applyEdits(next, state.pending), savedName: next.name }
@@ -829,4 +834,22 @@ export function discardLetterDraft() {
 	drafting = null;
 	if (id) clearStoredLetterDraft(id);
 	useLetterEditorStore.setState({ draft: idleDraft });
+}
+
+// An older read or another window's autosave may never take over a live edit.
+// Do not import another tab's local recovery entry when observing the server.
+export function adoptSavedLetter(letter: CoverLetter) {
+	const state = useLetterEditorStore.getState();
+	if (
+		state.letter?.id !== letter.id ||
+		state.letter.revision >= letter.revision ||
+		state.status !== "saved" ||
+		state.changing ||
+		state.draft.phase !== "idle" ||
+		hasEdits(state.pending) ||
+		Object.keys(state.pendingProposalApplications).length ||
+		inflight
+	)
+		return;
+	state.load(letter, { remote: true });
 }

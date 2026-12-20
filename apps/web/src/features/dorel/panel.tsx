@@ -21,8 +21,10 @@ import { DorelConversation } from "./dorel-conversation";
 import { closeDorelPanel, useDorelPanel } from "./store";
 import { OpenWindow } from "./window-controls";
 import { WindowFrameContext } from "./window-frame";
+import { SplitFrame } from "@/components/calm/split-frame";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
 
 /** In the store: the Conversations tab shows the list. */
@@ -142,7 +144,7 @@ export function DorelPanelFrame({
 					</>
 				)}
 			</header>
-			{frame?.banner}
+			{!frame?.list && frame?.banner}
 			{!frame?.list && (
 				<Tabs value={tab} onValueChange={(value: string) => onTabChange(value)}>
 					<TabsList variant="line" className="w-full justify-start px-4 sm:px-6">
@@ -154,10 +156,25 @@ export function DorelPanelFrame({
 					</TabsList>
 				</Tabs>
 			)}
-			<div className="flex min-h-0 flex-1">
-				{frame?.list}
+			{frame ? (
+				<SplitFrame
+					wide={!!frame.list}
+					storageKey={`split:${getAccountId()}:dorel-window`}
+					listLabel={t`Conversations`}
+					detailLabel={t`Conversation with ${ASSISTANT_NAME}`}
+					list={frame.list}
+					detailOpen
+					className="min-h-0 flex-1 rounded-none border-0 [&>section:last-child]:min-h-0 [&>section:last-child]:flex-1"
+					detail={
+						<div className="flex h-full min-h-0 flex-col">
+							{frame.list && frame.banner}
+							{children(modelSlot)}
+						</div>
+					}
+				/>
+			) : (
 				<div className="flex min-h-0 min-w-0 flex-1 flex-col">{children(modelSlot)}</div>
-			</div>
+			)}
 		</section>
 	);
 }

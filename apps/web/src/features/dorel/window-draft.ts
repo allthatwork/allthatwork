@@ -9,7 +9,9 @@ export function useWindowDraft<T>(scope: string) {
 	const [generation] = useState(getAccountGeneration);
 	const load = () => {
 		try {
-			return key ? read<T>(sessionStorage, key) : null;
+			if (!key || generation !== getAccountGeneration()) return null;
+			const pending = pendingInputs.get(key);
+			return read<T>(sessionStorage, key) ?? (pending?.generation === generation ? (pending.value as T) : null);
 		} catch {
 			return null;
 		}
@@ -24,7 +26,8 @@ export function useWindowDraft<T>(scope: string) {
 		}
 		pendingInputs.set(key, { value, generation });
 		try {
-			sessionStorage.removeItem(key);
+			// Once a draft has crossed windows, keep its recovery copy current through reload.
+			if (sessionStorage.getItem(key) !== null) sessionStorage.setItem(key, JSON.stringify(value));
 		} catch {
 			/* The input stays in memory. */
 		}

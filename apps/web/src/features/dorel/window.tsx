@@ -18,8 +18,10 @@ import { useDorelPanel } from "./store";
 import { channelName, follow, sameSubject } from "./window-channel";
 import { WindowLetter, WindowResume } from "./window-document";
 import { WindowFrameContext } from "./window-frame";
+import { leaveRequest } from "./window-requests";
 import { useWindowStatus, leaseFor, mirror, ownerKey, snapshot, snapshotKey, windowKey } from "./window-state";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { takeAssistantHandoff } from "@/features/assistant/handoff";
 import { liveConversationOfDocument } from "@/features/assistant/subject";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
 import { useLetterEditorStore } from "@/features/letters/store";
@@ -175,16 +177,50 @@ export function AssistantWindow({ user }: WindowProps) {
 				return true;
 			}
 			if (next.pathname.startsWith("/dashboard") || next.pathname.startsWith("/builder")) {
-				const url = new URL(next.pathname, window.location.origin);
+				if (!token || user !== getAccountId() || token !== leaseFor(user)?.token) return true;
+				const search: Record<string, string> = {};
 				for (const [name, value] of Object.entries(next.search))
-					if (typeof value === "string") url.searchParams.set(name, value);
-				window.opener.location.assign(url.href);
+					if (typeof value === "string" && name !== "ask") search[name] = value;
+				const resumeId = "resumeId" in next.params ? next.params.resumeId : undefined;
+				const text = resumeId && takeAssistantHandoff(user, resumeId);
+				if (state && resumeId && text) {
+					const target = { kind: "resume" as const, id: resumeId };
+					leaveRequest(user, target, text);
+					change({
+						...state,
+						subject: {
+							document: target,
+							posting: search.applicationId,
+							applicationId: null,
+							tab: undefined,
+							onDorelPage: false,
+						},
+						tab: "document",
+						conversation: LIST,
+						offers: [],
+					});
+				}
+				const channel = new BroadcastChannel(channelName(user));
+				channel.postMessage({ type: "navigate", token, path: next.pathname, search } satisfies WindowMessage);
+				channel.close();
 				return true;
 			}
 			return false;
 		},
 	});
 	if (!ready || !state || !subject) return null;
+	function recover() {
+		if (!state) return;
+		mirror(snapshotKey(user), {
+			...state,
+			subject: { document: null, applicationId: null, onDorelPage: false },
+			tab: "conversations",
+			conversation: LIST,
+			offers: [],
+			unavailable: true,
+		});
+		dock();
+	}
 	function choose(id: string) {
 		if (!state) return;
 		change({ ...state, tab: "conversations", conversation: id, offers: [] });
@@ -249,7 +285,7 @@ export function AssistantWindow({ user }: WindowProps) {
 			</div>
 		),
 		list: wide ? (
-			<div className="w-1/3 shrink-0 overflow-auto border-e border-line p-3">
+			<div className="p-3">
 				<ConversationList
 					threads={threads}
 					currentId={current ?? null}
@@ -273,10 +309,10 @@ export function AssistantWindow({ user }: WindowProps) {
 			<WindowFrameContext value={frame}>
 				{doc?.kind === "resume" ? (
 					<WindowResumeId value={doc.id}>
-						<WindowResume key={doc.id} id={doc.id} dock={dock} />
+						<WindowResume key={doc.id} id={doc.id} dock={dock} recover={recover} />
 					</WindowResumeId>
 				) : doc ? (
-					<WindowLetter key={doc.id} id={doc.id} dock={dock} />
+					<WindowLetter key={doc.id} id={doc.id} dock={dock} recover={recover} />
 				) : (
 					<DorelPanel context={subject} />
 				)}

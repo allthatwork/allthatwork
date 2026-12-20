@@ -1,5 +1,8 @@
-import { focusWindow } from "@/features/dorel/window-state";
+import { alive } from "@/features/dorel/window-channel";
+import { leaveRequest } from "@/features/dorel/window-requests";
+import { focusWindow, useWindowStatus, isPopup, leaseFor } from "@/features/dorel/window-state";
 import { useEditorStore } from "@/features/resume/editor/store";
+import { getAccountId } from "@/libs/auth/account-scope";
 
 type OpenAssistant = {
 	/** "prepare" for an application's next step; anything else (a conversation is read by `useAssistantInUrl`) opens This resume. */
@@ -16,6 +19,14 @@ type OpenAssistant = {
  */
 export function openAssistantFrom(search: OpenAssistant) {
 	if (!search.assistant && !search.ask && !search.draft) return false;
+	const user = getAccountId();
+	const { away, subject } = useWindowStatus.getState();
+	if (user && !isPopup() && (away || alive(leaseFor(user), Date.now()))) {
+		const text = search.ask || search.draft;
+		if (subject?.document && text) leaveRequest(user, subject.document, text, !!search.ask);
+		focusWindow();
+		return true;
+	}
 	const prepare = search.assistant === "prepare";
 	useEditorStore.getState().setAssistantOpen(true);
 	useEditorStore.setState({ assistantSuggestions: prepare ? "prepare" : null });

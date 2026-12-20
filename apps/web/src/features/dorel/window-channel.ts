@@ -4,6 +4,7 @@ import { WINDOW_TIMEOUT_MS } from "./limits";
 
 export type Subject = DorelContext & { document: DocumentRef | null; posting?: string | undefined };
 export type Selection = {
+	unavailable?: boolean;
 	subject: Subject;
 	tab: "application" | "document" | "conversations";
 	conversation: string | null;
@@ -14,7 +15,8 @@ export type Lease = { token: string; at: number };
 export type WindowMessage = { token: string } & (
 	| { type: "context"; subject: Subject }
 	| { type: "heartbeat"; visible: boolean }
-	| { type: "focus" | "goodbye" | "dock" | "return" }
+	| { type: "navigate"; path: string; search: Record<string, string> }
+	| { type: "request" | "focus" | "goodbye" | "dock" | "return" }
 );
 
 export const alive = (lease: Lease | null, now: number) =>
@@ -39,7 +41,8 @@ export function follow(state: WindowState, main: Subject, force = false): Window
 	};
 }
 
-export function dockTarget({ subject, tab }: Selection, main: Subject) {
+export function dockTarget({ subject, tab, unavailable }: Selection, main: Subject) {
+	if (unavailable) return "dashboard";
 	if (tab !== "application" && subject.document && !sameSubject(subject, main)) return subject.document.kind;
 	if (tab === "application" && subject.applicationId && subject.applicationId !== main.applicationId)
 		return "application";

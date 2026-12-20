@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import z from "zod";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { LetterShell } from "./-components/letter-shell";
-import { useLetterEditorStore } from "@/features/letters/store";
+import { useSavedRevision } from "@/features/letters/saved-revision";
+import { adoptSavedLetter, useLetterEditorStore } from "@/features/letters/store";
 import { orpc } from "@/libs/orpc/client";
 import { getPageTitle, createNoindexFollowMeta } from "@/libs/seo";
 
@@ -89,9 +90,10 @@ function RouteComponent() {
 		enableBeforeUnload: false,
 	});
 
-	// The editor owns the letter from here; later refetches don't overwrite what's being typed.
+	useSavedRevision(coverLetterId);
 	useEffect(() => {
 		if (useLetterEditorStore.getState().letter?.id !== letter.id) useLetterEditorStore.getState().load(letter);
+		else adoptSavedLetter(letter);
 	}, [letter]);
 
 	// Leaving saves what's pending, then lets lists (Documents, Applications) catch up.

@@ -646,3 +646,24 @@ it("tells Dorel's panel which role's details show, on a wide screen and on a pho
 	fireEvent.click(row("Arcwell"));
 	expect(useDorelPanel.getState().selected).toBe("a");
 });
+
+it("keeps the same role when docking narrows the wide split, until explicit Back", () => {
+	mount();
+	fireEvent.click(row("Bloom"));
+	expect(useDorelPanel.getState().selected).toBe("b");
+	act(() => {
+		useDorelPanel.setState({ open: true, tab: "application" });
+		mocks.width = 760;
+		window.dispatchEvent(new Event("resize"));
+	});
+	try {
+		expect(useDorelPanel.getState().selected).toBe("b");
+		expect(shownDetail()).toEqual(["Bloom"]);
+		fireEvent.click(screen.getByRole("button", { name: "Back to applications" }));
+		act(() => window.dispatchEvent(new Event("resize")));
+		expect(useDorelPanel.getState().selected).toBeNull();
+		expect(row("Bloom")).toBeVisible();
+	} finally {
+		useDorelPanel.setState({ open: false, tab: "conversations" });
+	}
+});

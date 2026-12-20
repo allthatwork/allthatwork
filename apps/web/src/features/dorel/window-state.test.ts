@@ -6,6 +6,7 @@ import {
 	launchWindow,
 	leaseFor,
 	ownerKey,
+	ownsLiveWindow,
 	pendingInputs,
 	releasePopup,
 	snapshot,
@@ -75,4 +76,16 @@ it("never transfers a draft typed before sign-out, even on the same account", ()
 	vi.spyOn(window, "open").mockReturnValue({ closed: false } as Window);
 	expect(launchWindow(selection)).toBe(true);
 	expect(sessionStorage.getItem(key)).toBeNull();
+});
+
+it("rejects late named launches after expiration or replacement", () => {
+	sessionStorage.setItem(ownerKey("one"), "launch");
+	localStorage.setItem(windowKey("one"), JSON.stringify({ token: "launch", at: Date.now() }));
+	expect(ownsLiveWindow("one")).toBe(true);
+	localStorage.setItem(windowKey("one"), JSON.stringify({ token: "launch", at: 0 }));
+	expect(ownsLiveWindow("one")).toBe(false);
+	localStorage.setItem(windowKey("one"), JSON.stringify({ token: "replacement", at: Date.now() }));
+	expect(ownsLiveWindow("one")).toBe(false);
+	localStorage.clear();
+	expect(ownsLiveWindow("one")).toBe(false);
 });

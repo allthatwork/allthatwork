@@ -11,8 +11,14 @@ vi.mock("@/libs/orpc/client", () => ({
 	streamClient: { coverLetters: { draft: mocks.draft } },
 }));
 
-const { discardLetterDraft, dismissLetterDraftFailure, startLetterDraft, stopLetterDraft, useLetterEditorStore } =
-	await import("./store");
+const {
+	adoptSavedLetter,
+	discardLetterDraft,
+	dismissLetterDraftFailure,
+	startLetterDraft,
+	stopLetterDraft,
+	useLetterEditorStore,
+} = await import("./store");
 
 const letter: CoverLetter = {
 	id: "letter",
@@ -551,6 +557,43 @@ describe("undo and redo", () => {
 			expect(store().redoStack).toHaveLength(0);
 		} finally {
 			vi.useRealTimers();
+		}
+	});
+});
+
+describe("another window saved the letter", () => {
+	const saved = { ...letter, revision: 2, content: "<p>Accepted</p>" };
+	it("bases the next change on the accepted revision, ignoring late older reads", async () => {
+		adoptSavedLetter(saved);
+		adoptSavedLetter(letter);
+		expect(store().letter?.content).toBe(saved.content);
+		mocks.update.mockResolvedValue({ ...saved, revision: 3 });
+		store().edit({ name: "Revised" });
+		await store().flush();
+		expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ expectedRevision: 2 }));
+	});
+	it("does not replace typing or an in-flight save", async () => {
+		const pending = deferred<CoverLetter>();
+		mocks.update.mockReturnValue(pending.promise);
+		store().edit({ content: "Mine" });
+		adoptSavedLetter(saved);
+		expect(store().letter?.content).toBe("Mine");
+		const saving = store().flush();
+		adoptSavedLetter(saved);
+		expect(store().letter?.content).toBe("Mine");
+		pending.resolve({ ...saved, content: "Mine" });
+		await saving;
+	});
+	it("leaves a draft, a pending decision or a change alone", () => {
+		for (const state of [
+			{ changing: true },
+			{ draft: { phase: "ready" as const, text: "Draft", versions: [], aiOperationIds: [] } },
+			{ pendingProposalApplications: { proposal: true } },
+		]) {
+			store().load(letter);
+			useLetterEditorStore.setState(state);
+			adoptSavedLetter(saved);
+			expect(store().letter?.revision).toBe(1);
 		}
 	});
 });

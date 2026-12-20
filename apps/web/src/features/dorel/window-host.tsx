@@ -71,7 +71,7 @@ export function WindowHost({ user }: WindowHostProps) {
 				to: "/dashboard/applications/$applicationId/{-$tab}",
 				params: { applicationId: origin.applicationId, tab: origin.tab },
 			});
-		} else if (subject.document) {
+		} else if (subject.document && target !== "dashboard") {
 			useEditorStore.getState().setAssistantOpen(true, true, tab === "document" ? "document" : "conversations");
 		} else {
 			if (target === "dashboard")
@@ -129,6 +129,14 @@ export function WindowHost({ user }: WindowHostProps) {
 		const update = () => check();
 		channel.onmessage = ({ data }: MessageEvent<WindowMessage>) => {
 			if (data.token !== leaseFor(user)?.token) return;
+			if (
+				data.type === "navigate" &&
+				user === getAccountId() &&
+				sessionStorage.getItem(ownerKey(user)) === data.token &&
+				/^\/(dashboard|builder)(\/|$)/.test(data.path)
+			) {
+				void navigate({ to: data.path, search: data.search });
+			}
 			if (data.type === "heartbeat" && data.visible) confirmedFocus();
 			if (data.type === "dock" || data.type === "goodbye") check(data.type === "dock");
 		};
@@ -142,14 +150,14 @@ export function WindowHost({ user }: WindowHostProps) {
 			window.removeEventListener("storage", update);
 			window.removeEventListener("pageshow", update);
 		};
-	}, [user, context]);
+	}, [user, context, navigate]);
 
 	useLayoutEffect(() => {
 		if (!away) return;
 		const hide = () => {
 			if (!useWindowStatus.getState().away) return;
 			if (useDorelPanel.getState().open) useDorelPanel.setState({ open: false });
-			if (useEditorStore.getState().assistantOpen)
+			if (useEditorStore.getState().assistantOpen || useEditorStore.getState().assistantPrompt)
 				useEditorStore.setState({ assistantOpen: false, assistantPrompt: null });
 		};
 		hide();
