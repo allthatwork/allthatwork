@@ -182,6 +182,8 @@ type SendMessageInput = {
 	deviceTimeZone?: string | undefined;
 	threadId: string;
 	message: UIMessage;
+	expectedProviderId?: string | undefined;
+	expectedDocument?: AssistantDocument | undefined;
 	attachmentIds?: string[] | undefined;
 	context?: MessageContext | undefined;
 };
@@ -1242,6 +1244,9 @@ async function repointableTo(tx: DbOrTx, sourceId: string | null, targetId: stri
 	return and(
 		eq(schema.agentThread.scope, "document"),
 		isNull(schema.agentThread.coverLetterId),
+		// A send can win the claim after this move read the thread. Keep its subject
+		// stable through message persistence, attachment linking and the reply.
+		isNull(schema.agentThread.activeRunId),
 		eq(schema.agentThread.sourceResumeId, sourceId),
 		eq(schema.agentThread.workingResumeId, sourceId),
 		sql`(${schema.agentThread.review} is true or not exists (
@@ -1311,6 +1316,18 @@ const subjectTaken = (thread: ThreadSubject) =>
 		: thread.coverLetterId
 			? SUBJECT_TAKEN.letter
 			: SUBJECT_TAKEN.resume;
+
+function checkSendDestination(input: SendMessageInput, thread: AgentThreadRecord) {
+	const expected = input.expectedDocument;
+	const document = documentOf(thread);
+	const moved =
+		expected && (thread.scope !== "document" || document?.kind !== expected.kind || document.id !== expected.id);
+	if (moved || (input.expectedProviderId && input.expectedProviderId !== thread.aiProviderId))
+		throw new ORPCError("CONFLICT", {
+			message: "This conversation changed. Open it again before sending.",
+			data: { reason: moved ? "document-changed" : "provider-changed" },
+		});
+}
 
 export const agentService = {
 	threads: {
@@ -1634,6 +1651,7 @@ export const agentService = {
 				id: input.threadId,
 				userId: input.userId,
 			});
+			checkSendDestination(input, thread);
 			if (thread.status === "archived") {
 				throw new ORPCError("CONFLICT", {
 					message: "This conversation is archived. Start a new conversation to continue.",
@@ -1729,8 +1747,15 @@ export const agentService = {
 				userId: input.userId,
 				runId,
 				streamId,
+				// Close the gap between reading the conversation and claiming the run, before writing any messages.
+				expectedProviderId: input.expectedProviderId,
+				expectedDocument: input.expectedDocument,
 			});
 			if (!claimed) {
+				if (input.expectedProviderId || input.expectedDocument) {
+					const current = await getThread({ id: input.threadId, userId: input.userId });
+					checkSendDestination(input, current);
+				}
 				throw new ORPCError("CONFLICT", {
 					message: "This conversation is still replying. Wait for it to finish, or stop it.",
 				});

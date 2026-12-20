@@ -2,8 +2,6 @@ import type { EditorMode } from "@/features/resume/editor/store";
 import { useLingui } from "@lingui/react/macro";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { DOCUMENT_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useShortcutsPage } from "@/features/keyboard-shortcuts/store";
@@ -15,12 +13,11 @@ import { switchModeInstantly } from "@/libs/motion";
 
 /**
  * The editor's keyboard map: 1/2/3/4 switch modes (4 is Share) outside fields, ⌘Z and ⇧⌘Z undo and redo outside
- * fields (fields keep their own undo), ⌘P downloads the PDF, ⌘⇧E opens Download, ⌘J toggles the assistant, and Esc
+ * fields (fields keep their own undo), ⌘P downloads the PDF, ⌘⇧E opens Download, and Esc
  * steps up in Write (entry, section, outline), leaving a field first. Downloads need a connection, so ⌘P and ⌘⇧E do nothing offline.
  */
 export function useEditorHotkeys(setMode: (mode: EditorMode) => void) {
 	const { t } = useLingui();
-	const assistantShortcutEnabled = useAssistantShortcutEnabled();
 	const hasSelection = useEditorStore((state) => Boolean(state.selection));
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const undo = useResumeStore((state) => state.undo);
@@ -89,14 +86,6 @@ export function useEditorHotkeys(setMode: (mode: EditorMode) => void) {
 			if (isOnline()) useEditorStore.getState().setSheetTab("download");
 		},
 		{ meta: { name: t`Download and history`, group: DOCUMENT_GROUP } },
-	);
-	useHotkey(
-		"Mod+J",
-		() => {
-			const { assistantOpen, setAssistantOpen } = useEditorStore.getState();
-			setAssistantOpen(!assistantOpen, true);
-		},
-		{ enabled: assistantShortcutEnabled, meta: { name: ASSISTANT_NAME } },
 	);
 	useHotkey(
 		"Escape",

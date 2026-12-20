@@ -50,6 +50,7 @@ export function LetterBar({ layout, pinnable }: LetterBarProps) {
 
 	return (
 		<EditorBarFrame
+			kind="letter"
 			layout={layout}
 			pinnable={pinnable}
 			menu={<LetterMenu />}

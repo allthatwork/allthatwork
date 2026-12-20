@@ -1,3 +1,4 @@
+import type { AssistantDocument } from "./document";
 import type { UIMessage } from "ai";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
@@ -26,9 +27,17 @@ export function isStaleAgentRun(thread: StaleRunThreadFields, now = new Date()) 
 }
 
 export async function claimActiveAgentRun(
-	input: { threadId: string; userId: string; runId: string; streamId: string },
+	input: {
+		threadId: string;
+		userId: string;
+		runId: string;
+		streamId: string;
+		expectedProviderId?: string | undefined;
+		expectedDocument?: AssistantDocument | undefined;
+	},
 	database: AgentRunStateDb = db,
 ) {
+	const document = input.expectedDocument;
 	const claimed = await database
 		.update(schema.agentThread)
 		.set({ activeRunId: input.runId, activeStreamId: input.streamId, activeRunStartedAt: new Date() })
@@ -36,6 +45,13 @@ export async function claimActiveAgentRun(
 			and(
 				eq(schema.agentThread.id, input.threadId),
 				eq(schema.agentThread.userId, input.userId),
+				input.expectedProviderId ? eq(schema.agentThread.aiProviderId, input.expectedProviderId) : undefined,
+				document ? eq(schema.agentThread.scope, "document") : undefined,
+				document?.kind === "letter"
+					? eq(schema.agentThread.coverLetterId, document.id)
+					: document
+						? and(isNull(schema.agentThread.coverLetterId), eq(schema.agentThread.workingResumeId, document.id))
+						: undefined,
 				isNull(schema.agentThread.activeRunId),
 				isNull(schema.agentThread.deletedAt),
 				eq(schema.agentThread.status, "active"),

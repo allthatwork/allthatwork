@@ -1148,7 +1148,6 @@ msgstr "{1}-ൽ {0} പരിശോധനകൾ"
 
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{1} എഡിറ്റുകളുടെ {0} സ്വീകരിച്ചു"
@@ -1225,11 +1224,6 @@ msgstr ""
 #: src/features/directory/lists.tsx
 msgid "{0} open"
 msgstr ""
-
-#. placeholder {0}: document.posting.company
-#: src/features/assistant/conversation.tsx
-msgid "{0} posting"
-msgstr "{0} ജോലി പോസ്റ്റിംഗ്"
 
 #. placeholder {0}: templates[id].name
 #: src/features/templates/gallery.tsx
@@ -2688,10 +2682,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "ഒരു കണക്ഷൻ സംഭാഷണത്തിന് പ്രത്യേകം ബിൽ ചെയ്യും, നിങ്ങളുടെ അക്കൗണ്ടിലെ ടോക്കണുകൾ ഉപയോഗിച്ചേക്കാം. നിങ്ങളുടെ ബ്രൗസറിന്റെ സംഭാഷണം സൗജന്യമാണ്, പക്ഷേ അതിന്റെ നിർമ്മാതാവ് ഓഡിയോ പ്രോസസ്സ് ചെയ്തേക്കാം. സെർവർ ട്രാൻസ്ക്രിപ്റ്റുകൾ സൂക്ഷിക്കും, റെക്കോർഡിംഗുകൾ ഒരിക്കലും സൂക്ഷിക്കില്ല."
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
-msgstr "മറ്റൊരു പ്രമാണത്തിൽ നിന്നുള്ള സംഭാഷണം ആ പ്രമാണം തുറക്കുന്നു. ഒന്ന് ഡിലീറ്റ് ചെയ്താൽ അതിന്റെ സന്ദേശങ്ങളും ഫയലുകളും നീക്കം ചെയ്യും; നിങ്ങൾ സ്വീകരിച്ച തിരുത്തുകൾ നിലനിൽക്കും."
 
 #: src/features/assistant/chat.ts
 msgid "A conversation's files can total up to 100 MB. Start a new conversation."
@@ -4498,6 +4488,7 @@ msgstr ""
 msgid "Archived: “{quote}”"
 msgstr ""
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Archived. Unarchive it to continue."
 msgstr ""
@@ -6198,10 +6189,6 @@ msgstr "അടയ്ക്കുക"
 msgid "Close"
 msgstr "അടയ്ക്കുക"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close {ASSISTANT_NAME}"
-msgstr ""
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "ചരിത്രം അടച്ച് ഇപ്പോഴത്തേതിലേക്ക് മടങ്ങുക"
@@ -7173,7 +7160,6 @@ msgstr "അഭിമുഖം ഇല്ലാതാക്കാനായില�
 msgid "Couldn't delete the selected documents. Try again."
 msgstr "തിരഞ്ഞെടുത്ത പ്രമാണങ്ങൾ ഡിലീറ്റ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't delete this conversation. Try again."
 msgstr "ഈ സംഭാഷണം ഇല്ലാതാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
@@ -8515,11 +8501,6 @@ msgstr "“{0}” ഇല്ലാതാക്കണോ?"
 msgid "Delete “{title}”?"
 msgstr "\"{title}\" ഇല്ലാതാക്കണോ?"
 
-#. placeholder {0}: thread.title
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete {0}"
-msgstr "{0} ഇല്ലാതാക്കുക"
-
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/data.tsx
 msgid "Delete account"
@@ -8544,10 +8525,6 @@ msgstr "കണക്ഷൻ ഡിലീറ്റ് ചെയ്യുക"
 #: src/features/directory/page.tsx
 msgid "Delete contact"
 msgstr ""
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete conversation"
-msgstr "സംഭാഷണം ഇല്ലാതാക്കുക"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Delete documents and account data"
@@ -8620,10 +8597,6 @@ msgstr "{0} അപേക്ഷ ശാശ്വതമായി ഡിലീറ്
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "{date}-ലെ {kind} അഭിമുഖം ഡിലീറ്റ് ചെയ്യണോ?"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete this conversation?"
-msgstr "ഈ സംഭാഷണം ഇല്ലാതാക്കണോ?"
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete this entry?"
@@ -12320,10 +12293,6 @@ msgstr ""
 msgid "Its documentation"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Its messages and attachments are deleted. Edits you accepted stay in the document."
-msgstr "അതിലെ സന്ദേശങ്ങളും അറ്റാച്ച്‌മെൻ്റുകളും ഇല്ലാതാക്കി. നിങ്ങൾ അംഗീകരിച്ച എഡിറ്റുകൾ പ്രമാണത്തിൽ തുടരും."
-
 #: src/features/directory/watch.tsx
 msgid "Its new roles show up in Today."
 msgstr ""
@@ -13127,7 +13096,6 @@ msgstr "കത്ത്"
 
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/assistant/document.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
@@ -14745,7 +14713,6 @@ msgstr "പുതിയ കോഡുകൾ"
 msgid "New contact"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "New conversation"
 msgstr "പുതിയ സംഭാഷണം"
@@ -15077,10 +15044,6 @@ msgstr "ഇതുവരെ കോൺടാക്‌റ്റുകളൊന്�
 msgid "No conventional section headings were found."
 msgstr "പതിവ് വിഭാഗ തലക്കെട്ടുകളൊന്നും കണ്ടെത്തിയില്ല."
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "No conversations about this document yet."
-msgstr "ഈ പ്രമാണത്തെക്കുറിച്ച് ഇതുവരെ സംഭാഷണങ്ങളൊന്നുമില്ല."
-
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
 msgstr ""
@@ -15139,7 +15102,6 @@ msgstr ""
 msgid "No earlier conversations."
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "തിരുത്തലുകളൊന്നുമില്ല"
@@ -15147,6 +15109,10 @@ msgstr "തിരുത്തലുകളൊന്നുമില്ല"
 #: src/features/career/workspace/prepare-review.tsx
 msgid "No edits proposed."
 msgstr "തിരുത്തലുകൾ നിർദേശിച്ചിട്ടില്ല."
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
@@ -16502,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "ബ്രീഫിംഗ് തുറക്കുക"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16552,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "ഒറിജിനൽ തുറക്കുക"
@@ -16799,11 +16770,6 @@ msgstr "മറ്റുള്ളവ"
 #: src/features/career/workspace/messages.tsx
 msgid "Other benefits"
 msgstr "മറ്റ് ആനുകൂല്യങ്ങൾ"
-
-#. placeholder {0}: i18n.number(others.length)
-#: src/features/assistant/assistant-panel.tsx
-msgid "Other documents · {0}"
-msgstr "മറ്റ് പ്രമാണങ്ങൾ · {0}"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Other imported fact text"
@@ -17510,6 +17476,7 @@ msgid "posting"
 msgstr "പോസ്റ്റിംഗ്"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/assistant/conversation.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19457,7 +19424,6 @@ msgstr "പുനരാരംഭിക്കുക"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19795,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "സേവ് ചെയ്ത പതിപ്പ് അവലോകനം ചെയ്യുക"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23320,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "കോപ്പിയ്ക്ക് ജോലിയുടെ പോസ്റ്റിംഗ് ലഭിക്കുന്നു; ഈ റെസ്യൂമെ മറ്റ് ജോലികൾക്ക് അതേപടി തുടരുന്നു."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "പകർപ്പ് ഉണ്ടാക്കി. അവിടെ തിരുത്തുകൾ സ്വീകരിക്കാൻ അത് തുറക്കുക."
 
@@ -23956,6 +23934,7 @@ msgstr "ഈ കോൺടാക്റ്റ് മറ്റെവിടെയോ 
 msgid "This conversation couldn't be opened."
 msgstr "ഈ സംഭാഷണം തുറക്കാനായില്ല."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
@@ -23968,6 +23947,10 @@ msgstr "ഈ സംഭാഷണത്തിലെ AI കണക്ഷൻ ലഭ്
 #: src/features/assistant/connection-notice.tsx
 msgid "This conversation's connection is off or was removed. Choose the one it uses next."
 msgstr "ഈ സംഭാഷണത്തിൻ്റെ കണക്ഷൻ ഓഫാണ് അല്ലെങ്കിൽ നീക്കം ചെയ്തു. അടുത്ത് അത് ഉപയോഗിക്കേണ്ടത് തിരഞ്ഞെടുക്കുക."
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "This copy already has its own conversation, so {ASSISTANT_NAME} opened that one. The edits were accepted on the copy."
+msgstr ""
 
 #: src/features/trash/trash-page.tsx
 msgid "This cover letter and its version history are deleted for good. Keeping it leaves it in Trash for {kept}."
@@ -23986,10 +23969,6 @@ msgstr "ഈ വിവരണം ക്ലിപ്പ് ചെയ്തതോ �
 #: src/features/settings/account/sessions.tsx
 msgid "This device · last active {active}"
 msgstr "ഈ ഉപകരണം · അവസാനം സജീവം {active}"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "This document"
-msgstr "ഈ പ്രമാണം"
 
 #: src/features/dorel/actions.ts
 msgid "This document already has a conversation. Archive that one first, then unarchive this one."
@@ -24102,6 +24081,11 @@ msgstr "ഇത് സാധാരണ റിസ്യൂം പേജ് വല�
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
 msgstr "ഈ JSON ഒരു Reactive Resume അല്ലെങ്കിൽ JSON Resume ഫയൽ അല്ല."
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
+msgid "This letter"
+msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "This letter and “{resumeName}” as two PDFs, named to match."
@@ -24240,6 +24224,8 @@ msgstr "ഈ പുനഃസജ്ജീകരണ ലിങ്ക് കാലഹ
 msgid "This reset link expired or was already used. Send yourself a new one."
 msgstr "ഈ റീസെറ്റ് ലിങ്കിന്റെ കാലാവധി കഴിഞ്ഞു അല്ലെങ്കിൽ ഇതിനകം ഉപയോഗിച്ചു. സ്വയം പുതിയൊന്ന് അയയ്ക്കുക."
 
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "ഈ റെസ്യൂമെ"
@@ -25027,6 +25013,7 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"

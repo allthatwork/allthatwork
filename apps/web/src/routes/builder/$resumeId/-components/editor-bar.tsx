@@ -1,6 +1,7 @@
 import type { EditorMode } from "@/features/resume/editor/store";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
+import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
 import { cn } from "@reactive-resume/utils/style";
@@ -75,7 +76,7 @@ const MODE_ICONS = {
 } as const;
 
 type ModeTabsProps = {
-	/** Tablets keep the mode names with tighter padding. */
+	/** Narrow tablets use the mode icons to leave room for the name and save state. */
 	compact: boolean;
 	/** Share needs a connection: its tab is dimmed while offline. */
 	offline: boolean;
@@ -105,7 +106,7 @@ function ModeTabs({ compact, offline }: ModeTabsProps) {
 					disabled={mode === "share" && offline}
 					className={cn(
 						"flex-none disabled:text-ink-2 disabled:opacity-100 data-disabled:text-ink-2 data-disabled:opacity-100",
-						compact && "px-2.5",
+						compact && "px-2.5 max-md:px-2",
 					)}
 					aria-keyshortcuts={characterShortcuts ? String(index + 1) : undefined}
 					title={
@@ -117,7 +118,8 @@ function ModeTabs({ compact, offline }: ModeTabsProps) {
 							: labels[mode]
 					}
 				>
-					{labels[mode]}
+					{compact && <Icon name={MODE_ICONS[mode]} className="md:hidden" size={18} />}
+					<span className={compact ? "max-md:sr-only" : undefined}>{labels[mode]}</span>
 					{mode === "check" && (
 						<span className="sr-only">
 							{issueCount === 0 ? (

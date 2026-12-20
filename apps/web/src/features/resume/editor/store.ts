@@ -13,6 +13,12 @@ export type SheetTab = "download" | "history";
 
 type CheckTab = "issues" | "match" | "writing";
 
+/** Dorel's panel in the editor: This resume (This letter), or Conversations. */
+export type AssistantTab = "document" | "conversations";
+
+/** Each explicit handoff has its own identity, even if the user picks the same answer again. */
+export type AssistantDraft = { text: string };
+
 /** Phones show one view at a time: the page, or one mode's panel. */
 export type MobileView = "page" | EditorMode;
 
@@ -38,7 +44,7 @@ export const ZOOM_MAX = 3;
 export const FIT_MAX = 1;
 export const ZOOM_STEP = 0.1;
 
-type EditorStore = {
+export type EditorStore = {
 	/** The mode just picked, shown while `?mode=` catches up (every navigation refetches the session first). */
 	pendingMode: EditorMode | null;
 	selection: EditorSelection | null;
@@ -54,15 +60,21 @@ type EditorStore = {
 	panelHidden: boolean;
 	/** The Design template gallery wants a wide panel (65% of the window); the panel can't be resized meanwhile. */
 	panelWide: boolean;
+	/** Dorel's panel is open: docked beside the page from 1280px, in the panel's place below that, the screen on phones. */
 	assistantOpen: boolean;
 	/** ⌘J toggled the assistant: its column, drawer or screen switches without a transition. */
 	assistantInstant: boolean;
-	/** The assistant's conversation: a thread id, "new" for a fresh one, or null for the document's latest. */
-	assistantThread: string | null;
+	/**
+	 * The panel's tab: This resume (This letter), the document's one live conversation, or Conversations, whose open
+	 * conversation is the one `useDorelPanel` keeps (the same tab as beside any other page).
+	 */
+	assistantTab: AssistantTab;
+	/** Opened just now (not restored from the address): focus moves into the panel. */
+	assistantFocus: boolean;
 	/** A message to send once the assistant is ready, from ⌘K Ask or Job match. Never from a link. */
 	assistantPrompt: string | null;
-	/** Text from a link (`?ask=`) put in the composer, sent only when the user presses Send. */
-	assistantDraft: string | null;
+	/** A pending draft from Add to resume, a link or the command palette. Only Send submits it. */
+	assistantDraft: AssistantDraft | null;
 	/** The assistant's pending edits, marked on the page and counted in the outline. */
 	assistantProposals: readonly Proposal[];
 	/** Prepare for next step (Applications) opens the assistant with suggestions for the application. */
@@ -114,7 +126,8 @@ type EditorStore = {
 	setZoom: (zoom: number | "fit") => void;
 	/** Opens the sheet on a tab, or closes it (which also returns the page to now). */
 	setSheetTab: (tab: SheetTab | null) => void;
-	setAssistantOpen: (open: boolean, instant?: boolean) => void;
+	/** Opens the panel (on This resume unless `tab` says otherwise) or closes it. */
+	setAssistantOpen: (open: boolean, instant?: boolean, tab?: AssistantTab) => void;
 	/** Opens History in the panel's place, or closes it (which also returns the page to now). */
 	setHistoryOpen: (open: boolean) => void;
 	setSectionOpen: (sectionId: string, open: boolean) => void;
@@ -148,7 +161,8 @@ const initialState = {
 	panelWide: false,
 	assistantOpen: false,
 	assistantInstant: false,
-	assistantThread: null,
+	assistantTab: "document",
+	assistantFocus: false,
 	assistantPrompt: null,
 	assistantDraft: null,
 	assistantProposals: [],
@@ -179,10 +193,17 @@ export const useEditorStore = create<EditorStore>()((set) => ({
 	setZoom: (zoom) => set({ zoom: zoom === "fit" ? "fit" : clampZoom(zoom) }),
 	setSheetTab: (sheetTab) => set(sheetTab ? { sheetTab } : { sheetTab, historyVersionId: null }),
 	// One panel slot: opening the assistant or History closes the other and brings a hidden panel back.
-	setAssistantOpen: (assistantOpen, instant = false) =>
+	setAssistantOpen: (assistantOpen, instant = false, tab = "document") =>
 		set(
 			assistantOpen
-				? { assistantOpen, assistantInstant: instant, historyOpen: false, historyVersionId: null, panelHidden: false }
+				? {
+						assistantOpen,
+						assistantInstant: instant,
+						assistantTab: tab,
+						historyOpen: false,
+						historyVersionId: null,
+						panelHidden: false,
+					}
 				: { assistantOpen, assistantInstant: instant },
 		),
 	setHistoryOpen: (historyOpen) =>

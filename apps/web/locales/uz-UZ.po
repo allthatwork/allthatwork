@@ -1148,7 +1148,6 @@ msgstr "{0}/{1} tekshiruv"
 
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{0} {1} tahrirlari qabul qilindi"
@@ -1225,11 +1224,6 @@ msgstr ""
 #: src/features/directory/lists.tsx
 msgid "{0} open"
 msgstr ""
-
-#. placeholder {0}: document.posting.company
-#: src/features/assistant/conversation.tsx
-msgid "{0} posting"
-msgstr "{0} ish e'lonlari"
 
 #. placeholder {0}: templates[id].name
 #: src/features/templates/gallery.tsx
@@ -2688,10 +2682,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "Ulanish nutq uchun alohida haq oladi va hisobingizdagi tokenlardan foydalanishi mumkin. Brauzeringizdagi nutq bepul, ammo uning ishlab chiqaruvchisi audioni qayta ishlashi mumkin. Server yozuvlarni emas, faqat matnli transkriptlarni saqlaydi."
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
-msgstr "Boshqa hujjatdagi suhbat o'sha hujjatni ochadi. Suhbatni o'chirish uning xabarlari va fayllarini o'chiradi; siz qabul qilgan tahrirlar qoladi."
 
 #: src/features/assistant/chat.ts
 msgid "A conversation's files can total up to 100 MB. Start a new conversation."
@@ -4498,6 +4488,7 @@ msgstr ""
 msgid "Archived: “{quote}”"
 msgstr ""
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Archived. Unarchive it to continue."
 msgstr ""
@@ -6198,10 +6189,6 @@ msgstr "yopish"
 msgid "Close"
 msgstr "Yopish"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close {ASSISTANT_NAME}"
-msgstr ""
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Tarixni yopib, hozirgi holatga qaytish"
@@ -7173,7 +7160,6 @@ msgstr "Suhbatni oʻchirib boʻlmadi. Qayta urinib ko'ring."
 msgid "Couldn't delete the selected documents. Try again."
 msgstr "Tanlangan hujjatlarni o'chirib bo'lmadi. Qayta urinib ko'ring."
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Bu suhbatni o'chirib bo'lmadi. Qayta urinib ko'ring."
@@ -8515,11 +8501,6 @@ msgstr "“{0}” o'chirilsinmi?"
 msgid "Delete “{title}”?"
 msgstr "“{title}” oʻchirilsinmi?"
 
-#. placeholder {0}: thread.title
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete {0}"
-msgstr "{0}-ni o'chirib tashlang"
-
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/data.tsx
 msgid "Delete account"
@@ -8544,10 +8525,6 @@ msgstr "Ulanishni o'chirish"
 #: src/features/directory/page.tsx
 msgid "Delete contact"
 msgstr ""
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete conversation"
-msgstr "Suhbatni o'chirish"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Delete documents and account data"
@@ -8620,10 +8597,6 @@ msgstr "{0} arizasi butunlay o'chirilsinmi?"
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "{date} sanasidagi {kind} intervyusini o'chirasizmi?"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete this conversation?"
-msgstr "Bu suhbat oʻchirilsinmi?"
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete this entry?"
@@ -12320,10 +12293,6 @@ msgstr ""
 msgid "Its documentation"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Its messages and attachments are deleted. Edits you accepted stay in the document."
-msgstr "Uning xabarlari va qo'shimchalari o'chiriladi. Siz qabul qilgan tahrirlar hujjatda qoladi."
-
 #: src/features/directory/watch.tsx
 msgid "Its new roles show up in Today."
 msgstr ""
@@ -13127,7 +13096,6 @@ msgstr "xat"
 
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/assistant/document.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
@@ -14745,7 +14713,6 @@ msgstr "Yangi kodlar"
 msgid "New contact"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "New conversation"
 msgstr "Yangi suhbat"
@@ -15077,10 +15044,6 @@ msgstr "Hozircha kontaktlar yoʻq."
 msgid "No conventional section headings were found."
 msgstr "Odatiy boʻlim sarlavhalari topilmadi."
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "No conversations about this document yet."
-msgstr "Ushbu hujjat haqida hali hech qanday suhbat yo'q."
-
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
 msgstr ""
@@ -15139,7 +15102,6 @@ msgstr ""
 msgid "No earlier conversations."
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "tahrirlar yo'q"
@@ -15147,6 +15109,10 @@ msgstr "tahrirlar yo'q"
 #: src/features/career/workspace/prepare-review.tsx
 msgid "No edits proposed."
 msgstr "Tahrirlar taklif qilinmadi."
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
@@ -16502,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "Brifingni ochish"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16552,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "Aslini ochish"
@@ -16799,11 +16770,6 @@ msgstr "Boshqa"
 #: src/features/career/workspace/messages.tsx
 msgid "Other benefits"
 msgstr "Boshqa imtiyozlar"
-
-#. placeholder {0}: i18n.number(others.length)
-#: src/features/assistant/assistant-panel.tsx
-msgid "Other documents · {0}"
-msgstr "Boshqa hujjatlar · {0}"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Other imported fact text"
@@ -17510,6 +17476,7 @@ msgid "posting"
 msgstr "e'lon"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/assistant/conversation.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19457,7 +19424,6 @@ msgstr "Rezyume; qayta boshlash"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19795,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "Saqlangan versiyani ko'rib chiqish"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23320,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "Nusxa ishning e'lonini oladi va bu rezyume boshqa ishlar uchun shunday qoladi."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "Nusxa yaratildi. Tahrirlarni o'sha yerda qabul qilish uchun uni oching."
 
@@ -23956,6 +23934,7 @@ msgstr "Bu kontakt boshqa joyda o'zgardi. Bekor qilib, uni qaytadan tahrirlang."
 msgid "This conversation couldn't be opened."
 msgstr "Bu suhbatni ochib bo‘lmadi."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
@@ -23968,6 +23947,10 @@ msgstr "Bu suhbatning AI ulanishi mavjud emas. Uning tarixi shu yerda qoladi. Ya
 #: src/features/assistant/connection-notice.tsx
 msgid "This conversation's connection is off or was removed. Choose the one it uses next."
 msgstr "Bu suhbatning ulanishi o'chirilgan yoki olib tashlangan. U keyin qaysi biridan foydalanishini tanlang."
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "This copy already has its own conversation, so {ASSISTANT_NAME} opened that one. The edits were accepted on the copy."
+msgstr ""
 
 #: src/features/trash/trash-page.tsx
 msgid "This cover letter and its version history are deleted for good. Keeping it leaves it in Trash for {kept}."
@@ -23986,10 +23969,6 @@ msgstr "Bu tavsif kesilgan yoki toʻliq emas. Tayyorlashdan oldin uni ko'rib chi
 #: src/features/settings/account/sessions.tsx
 msgid "This device · last active {active}"
 msgstr "Shu qurilma · oxirgi faollik: {active}"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "This document"
-msgstr "Ushbu hujjat"
 
 #: src/features/dorel/actions.ts
 msgid "This document already has a conversation. Archive that one first, then unarchive this one."
@@ -24102,6 +24081,11 @@ msgstr "Bu keng tarqalgan rezyume sahifa oʻlchami emas."
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
 msgstr "Bu JSON Reactive Resume yoki JSON Resume fayli emas."
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
+msgid "This letter"
+msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "This letter and “{resumeName}” as two PDFs, named to match."
@@ -24240,6 +24224,8 @@ msgstr "Bu tiklash havolasining muddati tugagan yoki ishlatilgan. Yangi havola y
 msgid "This reset link expired or was already used. Send yourself a new one."
 msgstr "Bu tiklash havolasining muddati tugagan yoki u allaqachon ishlatilgan. O'zingizga yangisini yuboring."
 
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Bu rezyume"
@@ -25027,6 +25013,7 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"

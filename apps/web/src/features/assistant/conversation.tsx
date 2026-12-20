@@ -9,8 +9,9 @@ import { i18n } from "@lingui/core";
 import { ph, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
 import { lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import {
 	AGENT_ATTACHMENT_TYPES,
 	agentKnowledgeUsed,
@@ -41,7 +42,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@reactive-resume/ui/components/trace";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
-import { attachmentErrorMessages, attachmentPart, fileToBase64, transcriptOf } from "./chat";
+import { attachmentErrorMessages, attachmentPart, documentContext, fileToBase64, transcriptOf } from "./chat";
 import { ChatComposer } from "./chat-chrome";
 import { AssistantMarkdown } from "./markdown";
 import { QuestionCard } from "./question-card";
@@ -76,7 +77,13 @@ type ToolPart = Part & {
 	errorText?: string;
 };
 
+type Refresh = { messages: UIMessage[]; files: ChatAttachment[] };
+export type ChangeDraft = (text: string, pasted?: { text: string; threadId: string }) => void;
 type ConversationProps = {
+	refreshed?: Refresh | null;
+	onStreaming?: (busy: boolean) => void;
+	onFileActivity?: (busy: boolean) => void;
+	publishProposals?: boolean;
 	threadId: string;
 	initialMessages: UIMessage[];
 	interrupted?: readonly string[];
@@ -87,16 +94,26 @@ type ConversationProps = {
 	readOnly: boolean;
 	localEditsLocked?: boolean;
 	providerLabel: string;
+	expectedProviderId?: string | undefined;
+	onDestinationConflict?: (text: string) => void;
 	/** A message to send as soon as the conversation opens (the first message, ⌘K Ask). */
 	prompt: string | null;
+	/** The first request and a later Job match question can arrive back to back with identical text. */
+	queuedRequest?: { context: MessageContext } | null | undefined;
 	promptAttachments: ChatAttachment[];
 	initialContext: MessageContext;
+	onContextChange?: (context: MessageContext) => void;
 	onPromptSent: () => void;
 	onSwitchModel: () => void;
 	/** The conversation's connection was switched off or removed: nothing is sent until the user picks another. */
 	notice?: ReactNode;
 	/** Above the box without stopping sends: why edits wait (a locked document). */
 	banner?: ReactNode;
+	/** Text waiting in the reply box (a link's `?ask=`, ⌘K, a chat's hand-off), sent only when the user presses Send. */
+	draft?: string | null;
+	/** The draft went out with a message. */
+	onDraftUsed?: () => void;
+	onTextChange?: ChangeDraft | undefined;
 };
 
 /** One conversation: the thread (role="log"), change sets and questions in it, and the composer. */
@@ -111,8 +128,16 @@ export function Conversation(props: ConversationProps) {
 		[props.document, savedPosting],
 	);
 	const queryClient = useQueryClient();
-	const [context, setContext] = useState<MessageContext>(props.initialContext);
-	if (savedPosting && props.document.posting?.id === savedPosting.id) setSavedPosting(null);
+	// Save as a job bridges the gap until the list catches up with its route.
+	const { applicationId } = useSearch({ strict: false });
+	if (savedPosting && (applicationId !== savedPosting.id || props.document.posting?.id === savedPosting.id))
+		setSavedPosting(null);
+	// Keep chip choices across handoffs, never the previous route's application ID.
+	const [localContext, setLocalContext] = useState(props.initialContext);
+	const chips = props.onContextChange ? props.initialContext : localContext;
+	const [hadPosting, setHadPosting] = useState(!!document.posting);
+	if (document.posting && !hadPosting) setHadPosting(true);
+	const context = documentContext(chips, document.posting?.id, hadPosting || !!applicationId);
 	const [rejections, setStatuses] = useState<ReadonlyMap<string, EditStatus>>(new Map());
 	const writes = useRef(0);
 	const owners = useRef(new Map<string, { write: number; previous: EditStatus | undefined }>());
@@ -129,6 +154,7 @@ export function Conversation(props: ConversationProps) {
 		});
 	const {
 		messages,
+		setMessages,
 		sendMessage,
 		status,
 		error: chatError,
@@ -141,13 +167,26 @@ export function Conversation(props: ConversationProps) {
 	} = useAssistantChat({
 		threadId,
 		initialMessages: props.initialMessages,
+		expectedProviderId: props.expectedProviderId,
+		expectedDocument: { kind: document.kind, id: document.id },
+		onDestinationConflict: props.onDestinationConflict,
 		resume: props.activeRun,
-		context,
+		// The loader checked the queued request against the current chips, posting and provider.
+		context: props.prompt && props.queuedRequest ? props.queuedRequest.context : context,
 		onFinish: refresh,
 	});
 	const streaming = status === "submitted" || status === "streaming";
 	// A pending resume keeps the SDK at "ready"; lock the conversation until the replayed run starts or ends.
 	const busy = streaming || resuming;
+	const { refreshed, onStreaming } = props;
+	useLayoutEffect(() => onStreaming?.(busy), [busy, onStreaming]);
+	// SDK messages are only seeded on mount. Apply an explicit return once, never a routine invalidation.
+	const applied = useRef(refreshed);
+	useLayoutEffect(() => {
+		if (applied.current === refreshed) return;
+		applied.current = refreshed;
+		if (refreshed && !busy && !chatError) setMessages(refreshed.messages as typeof messages);
+	}, [refreshed, busy, chatError, setMessages]);
 	const continuationBlocked =
 		(!context.document || !context.posting) &&
 		(messages.at(-1)?.metadata as { contextScope?: string } | undefined)?.contextScope !==
@@ -157,26 +196,40 @@ export function Conversation(props: ConversationProps) {
 		if (busy || readOnly) return;
 		clearError();
 		setStopped(false);
+		// Pass an array even for text alone so the SDK skips asynchronous file preparation.
 		const files = attachments.map(attachmentPart);
-		sendMessage(files.length > 0 ? { text, files } : { text }, {
-			body: { attachmentIds: attachments.map((attachment) => attachment.id) },
-		});
+		sendMessage(
+			{ text, files },
+			{
+				body: { attachmentIds: attachments.map((attachment) => attachment.id) },
+			},
+		);
 	};
 
-	// The first message (or ⌘K's question) goes out once the conversation is open.
+	// The first message or a Job match question goes out once the conversation is open.
 	const { prompt, promptAttachments, onPromptSent } = props;
-	const sentPrompt = useRef(false);
+	const request = props.queuedRequest ?? prompt;
+	const sentPrompt = useRef<typeof request>(null);
 	useEffect(() => {
-		if (!prompt || sentPrompt.current || readOnly) return;
-		sentPrompt.current = true;
+		// Each question that arrives goes once: a later one (Job match again) follows into the same conversation.
+		if (!prompt) {
+			sentPrompt.current = null;
+			return;
+		}
+		// One that arrives while a reply is still coming waits for it: the conversation takes one message at a time.
+		if (sentPrompt.current === request || readOnly || busy) return;
+		sentPrompt.current = request;
 		onPromptSent();
 		const files = promptAttachments.map(attachmentPart);
-		sendMessage(files.length > 0 ? { text: prompt, files } : { text: prompt }, {
-			body: {
-				attachmentIds: promptAttachments.map((attachment) => attachment.id),
+		sendMessage(
+			{ text: prompt, files },
+			{
+				body: {
+					attachmentIds: promptAttachments.map((attachment) => attachment.id),
+				},
 			},
-		});
-	}, [prompt, promptAttachments, onPromptSent, sendMessage, readOnly]);
+		);
+	}, [request, prompt, promptAttachments, onPromptSent, sendMessage, readOnly, busy]);
 
 	// A failed continuation (after an answer) is sent again as it was; regenerating would drop the answer.
 	const retry = () => {
@@ -260,14 +313,22 @@ export function Conversation(props: ConversationProps) {
 	);
 	// Published only when they change: the page canvas and every section row re-render on each publish, and a
 	// streaming reply rebuilds this list on every chunk.
+	const visible = props.publishProposals ?? true;
 	const published = useRef("[]");
 	useEffect(() => {
+		if (!visible) return;
 		const key = JSON.stringify(proposals);
 		if (key === published.current) return;
 		published.current = key;
 		useEditorStore.setState({ assistantProposals: proposals });
-	}, [proposals]);
-	useEffect(() => () => useEditorStore.setState({ assistantProposals: [] }), []);
+	}, [proposals, visible]);
+	useEffect(() => {
+		if (!visible) return;
+		return () => {
+			published.current = "[]";
+			useEditorStore.setState({ assistantProposals: [] });
+		};
+	}, [visible]);
 
 	// Rejections and their Undo are recorded here; an acceptance is recorded with the document save that applies it.
 	const record = (message: UIMessage, part: ToolPart, changed: readonly Proposal[], next: EditStatus) => {
@@ -441,10 +502,7 @@ export function Conversation(props: ConversationProps) {
 											onAnswer={answer}
 											onRecord={record}
 											onSaveWording={saveWording}
-											onPostingSaved={(posting) => {
-												setSavedPosting(posting);
-												setContext((previous) => ({ ...previous, posting: true, applicationId: posting.id }));
-											}}
+											onPostingSaved={setSavedPosting}
 										/>
 										<ToolApprovals
 											message={message}
@@ -467,15 +525,23 @@ export function Conversation(props: ConversationProps) {
 			</MessageScrollerProvider>
 
 			<Composer
+				// A draft arriving while the conversation is open replaces the text in the box; its files stay.
+				initialText={props.draft ?? undefined}
+				onTextChange={props.onTextChange}
 				initialAttachments={props.initialAttachments ?? []}
+				refreshed={refreshed}
+				onFileActivity={props.onFileActivity}
 				document={document}
-				context={context}
-				onContextChange={setContext}
+				context={chips}
+				onContextChange={props.onContextChange ?? setLocalContext}
 				streaming={busy}
 				disabled={readOnly || !!props.notice}
 				threadId={threadId}
 				notice={props.notice ?? props.banner}
-				onSend={send}
+				onSend={(text, attachments) => {
+					send(text, attachments);
+					if (props.draft) props.onDraftUsed?.();
+				}}
 				onStop={stopReply}
 			/>
 		</div>
@@ -1054,6 +1120,8 @@ function Status({ working, children }: { working: boolean; children: ReactNode }
 }
 
 type ComposerProps = {
+	refreshed?: Refresh | null | undefined;
+	onFileActivity?: ((busy: boolean) => void) | undefined;
 	document: AssistantDocument;
 	context: MessageContext;
 	onContextChange: (context: MessageContext) => void;
@@ -1063,27 +1131,41 @@ type ComposerProps = {
 	threadId: string | null;
 	/** Creates a draft conversation lazily for the first attachment. */
 	ensureThread?: () => Promise<string>;
-	onSend: (text: string, attachments?: ChatAttachment[]) => void;
+	onSend: (text: string, attachments: ChatAttachment[]) => void;
 	onStop: () => void;
 	/** Text the box starts with (a link's `?ask=`); the user still presses Send. */
 	initialText?: string | undefined;
+	onTextChange?: ChangeDraft | undefined;
 	initialAttachments?: ChatAttachment[];
 	/** Above the box: what needs a decision before the next message. */
 	notice?: ReactNode;
 };
 
-/**
- * Context chips (removing one leaves it out of what's sent), a two-row text box, Send (Stop while a reply streams)
- * and the line saying what's sent where.
- */
+/** Context and attachment chips, the message box and Send (Stop while a reply streams). */
 export function Composer(props: ComposerProps) {
 	const { document, context, onContextChange, streaming, disabled } = props;
 	const [text, setText] = useState(props.initialText ?? "");
+	// A new draft handed over while the box is open (⌘K Ask, a chat's Add to resume) replaces what's typed in it.
+	const [draft, setDraft] = useState(props.initialText);
+	if (props.initialText !== draft) {
+		setDraft(props.initialText);
+		if (props.initialText) setText(props.initialText);
+	}
 	const [attachments, setAttachments] = useState<ChatAttachment[]>(props.initialAttachments ?? []);
 	const removal = useAttachmentRemoval(`${document.kind}:${document.id}:${props.threadId ?? "draft"}`, (id) =>
 		setAttachments((current) => current.filter((item) => item.id !== id)),
 	);
 	const [uploading, setUploading] = useState(false);
+	const { onFileActivity, refreshed } = props;
+	useLayoutEffect(
+		() => onFileActivity?.(uploading || removal.isPending),
+		[uploading, removal.isPending, onFileActivity],
+	);
+	const [applied, setApplied] = useState(refreshed);
+	if (applied !== refreshed) {
+		setApplied(refreshed);
+		if (refreshed && !uploading && !removal.isPending) setAttachments(refreshed.files);
+	}
 	const fileInput = useRef<HTMLInputElement>(null);
 	const owner = useRef({ accountId: getAccountId(), generation: getAccountGeneration() });
 	const currentUpload = () =>
@@ -1093,6 +1175,8 @@ export function Composer(props: ComposerProps) {
 	const submit = () => {
 		if (!hasText || streaming || disabled || uploading || removal.isPending) return;
 		props.onSend(text.trim(), attachments);
+		// The first composer unmounts on success. On a start error leave the exact draft available for retry.
+		if (!props.threadId) return;
 		setText("");
 		setAttachments([]);
 	};
@@ -1126,7 +1210,7 @@ export function Composer(props: ComposerProps) {
 			);
 			if (!currentUpload()) return false;
 			setAttachments((current) => [...current, ...uploaded]);
-			return true;
+			return threadId;
 		} catch (error) {
 			if (!currentUpload()) return false;
 			toastError(error, t`Couldn't attach the file. Try again.`, { byCode: attachmentErrorMessages() });
@@ -1139,8 +1223,11 @@ export function Composer(props: ComposerProps) {
 	const attachPaste = async () => {
 		if (disabled || streaming || uploading || removal.isPending) return;
 		const pasted = text;
-		if (await upload([new File([pasted], "message.txt", { type: "text/plain" })])) {
-			setText((current) => (current === pasted ? t`Read the attachment` : current));
+		const threadId = await upload([new File([pasted], "message.txt", { type: "text/plain" })]);
+		if (threadId) {
+			const replacement = t`Read the attachment`;
+			setText((current) => (current === pasted ? replacement : current));
+			props.onTextChange?.(replacement, { text: pasted, threadId });
 		}
 	};
 
@@ -1148,15 +1235,15 @@ export function Composer(props: ComposerProps) {
 		{
 			key: "document" as const,
 			icon: document.kind === "letter" ? ("envelope-simple" as const) : ("file-text" as const),
-			// The kind, as the board draws it: one short row of chips. The document's name is on the panel already.
-			label: document.kind === "letter" ? t`Letter` : t`Resume`,
+			// As the panel's tab names it: one short row of chips. The posting's company is on the panel already.
+			label: document.kind === "letter" ? t`This letter` : t`This resume`,
 		},
 		...(document.posting
 			? [
 					{
 						key: "posting" as const,
 						icon: "briefcase" as const,
-						label: t`${document.posting.company} posting`,
+						label: t`Posting`,
 					},
 				]
 			: []),
@@ -1181,7 +1268,10 @@ export function Composer(props: ComposerProps) {
 					label={t`Message ${ASSISTANT_NAME}`}
 					placeholder={t`Ask, or describe a change…`}
 					value={text}
-					onValueChange={setText}
+					onValueChange={(value) => {
+						setText(value);
+						props.onTextChange?.(value);
+					}}
 					disabled={disabled}
 					sendDisabled={!hasText || disabled || uploading || removal.isPending}
 					streaming={streaming}
@@ -1244,7 +1334,7 @@ export function Composer(props: ComposerProps) {
 										icon="paperclip"
 										label={t`Attach a file`}
 										size="icon-sm"
-										disabled={disabled || uploading || removal.isPending}
+										disabled={disabled || (!props.threadId && streaming) || uploading || removal.isPending}
 										className="text-ink-2"
 										onClick={() => fileInput.current?.click()}
 									/>

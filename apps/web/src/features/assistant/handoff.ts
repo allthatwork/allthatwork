@@ -4,9 +4,20 @@
  * The user still reviews it and presses Send.
  */
 let pending: { userId: string; resumeId: string; text: string } | null = null;
+const listeners = new Set<() => void>();
 
 export function handToAssistant(userId: string, resumeId: string, text: string) {
 	pending = { userId, resumeId, text };
+	// The resume may be open already (a chat in its editor's Dorel panel): it takes the text at once.
+	for (const listener of listeners) listener();
+}
+
+/** Called whenever text is handed over, so an editor already open on that resume takes it. */
+export function onAssistantHandoff(listener: () => void) {
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
 }
 
 export function takeAssistantHandoff(userId: string | undefined, resumeId: string) {

@@ -127,7 +127,8 @@ export function SavePosting({ posting, resumeId, disabled, onSaved }: SavePostin
 				);
 		} finally {
 			lock.current = false;
-			if (active.current) setBusy(false);
+			// Closing the panel suspends this form. A retry still needs the original receipt.
+			setBusy(false);
 		}
 	};
 	if (saved)

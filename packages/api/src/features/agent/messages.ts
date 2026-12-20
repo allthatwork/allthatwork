@@ -19,6 +19,18 @@ export const messagesRouter = {
 		.input(
 			z.object({
 				threadId: z.string(),
+				expectedDocument: z
+					.object({ kind: z.enum(["resume", "letter"]), id: z.string().min(1) })
+					.optional()
+					.describe(
+						"Reject the send if the conversation no longer belongs to this editor document, even when document sharing is off.",
+					),
+				expectedProviderId: z
+					.string()
+					.trim()
+					.min(1)
+					.optional()
+					.describe("Reject the send if the conversation now uses a different AI connection."),
 				message: uiMessageSchema,
 				attachmentIds: z
 					.array(z.string().trim().min(1))
@@ -66,6 +78,8 @@ export const messagesRouter = {
 				nativeSearchFallback: context.reqHeaders.get("x-ai-native-search") === "1",
 				deviceTimeZone: context.reqHeaders.get("x-client-timezone") ?? undefined,
 				threadId: input.threadId,
+				expectedProviderId: input.expectedProviderId,
+				expectedDocument: input.expectedDocument,
 				message: input.message,
 				...(input.attachmentIds ? { attachmentIds: input.attachmentIds } : {}),
 				...(input.context ? { context: input.context } : {}),

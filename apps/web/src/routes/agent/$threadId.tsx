@@ -8,7 +8,8 @@ import { orpc } from "@/libs/orpc/client";
 export const Route = createFileRoute("/agent/$threadId")({
 	loader: async ({ params, context }) => {
 		const detail = await context.queryClient
-			.fetchQuery(orpc.agent.threads.get.queryOptions({ input: { id: params.threadId } }))
+			// A cached document can redirect a moved conversation straight back to its old editor.
+			.fetchQuery({ ...orpc.agent.threads.get.queryOptions({ input: { id: params.threadId } }), staleTime: 0 })
 			.catch(() => null);
 		const document = detail?.document;
 		if (document?.kind === "letter")

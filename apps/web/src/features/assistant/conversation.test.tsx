@@ -115,7 +115,7 @@ it("offers explicit save only beneath a successfully read page", () => {
 	]);
 	expect(screen.getByText("Sources")).toBeDefined();
 	expect(screen.getByRole("button", { name: "Save as a job…" })).toBeDefined();
-	fireEvent.click(screen.getByRole("button", { name: "Don't send Resume" }));
+	fireEvent.click(screen.getByRole("button", { name: "Don't send This resume" }));
 	expect(screen.getByRole("button", { name: "Save as a job…" })).toBeEnabled();
 });
 
@@ -921,6 +921,6 @@ it("restores the interrupted reply notice after reopening and continues only on 
 	expect(screen.getByText("Stopped. No edits were proposed.")).toBeDefined();
 	expect(mocks.send).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-	expect(mocks.send).toHaveBeenCalledWith({ text: "Continue" }, { body: { attachmentIds: [] } });
+	expect(mocks.send).toHaveBeenCalledWith({ text: "Continue", files: [] }, { body: { attachmentIds: [] } });
 	expect(screen.queryByText("Stopped. No edits were proposed.")).toBeNull();
 });

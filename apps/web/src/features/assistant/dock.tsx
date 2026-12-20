@@ -5,25 +5,22 @@ import { lazy, Suspense } from "react";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useLetterAssistantDocument, useResumeAssistantDocument } from "./document";
+import { closeAssistant } from "./open";
 import { SlideOver } from "@/features/dorel/dock";
 import { useEditorStore } from "@/features/resume/editor/store";
 
-type AssistantOverlayProps = { place: "drawer" | "screen"; children: ReactNode };
+type AssistantOverlayProps = { children: ReactNode };
 
-/** Tablets: a 400px drawer that slides in from the end edge, under the bar. Phones: the whole screen, rising. */
-export function AssistantOverlay({ place, children }: AssistantOverlayProps) {
+/** Phones: Dorel's panel is the whole screen, rising from the bottom. */
+export function AssistantOverlay({ children }: AssistantOverlayProps) {
 	const open = useEditorStore((state) => state.assistantOpen);
 	const instant = useEditorStore((state) => state.assistantInstant);
 	return (
 		<SlideOver
 			open={open}
 			instant={instant}
-			place={place}
-			className={
-				place === "drawer"
-					? "fixed end-0 top-(--editor-bar) bottom-0 z-40 flex w-[400px] max-w-full flex-col border-s border-line bg-surface shadow-e3"
-					: "fixed inset-0 z-40 flex flex-col bg-surface pb-[env(safe-area-inset-bottom)]"
-			}
+			place="screen"
+			className="fixed inset-0 z-40 flex flex-col bg-surface pb-[env(safe-area-inset-bottom)]"
 		>
 			{children}
 		</SlideOver>
@@ -47,15 +44,9 @@ function Panel({ document }: { document: AssistantDocument }) {
 				</div>
 			}
 		>
-			<AssistantPanel document={document} onClose={closeAssistant} />
+			<AssistantPanel document={document} onClose={() => closeAssistant()} />
 		</Suspense>
 	);
-}
-
-/** Closing the panel hands focus back to the ✦ button in the bar, as closing any panel should. */
-function closeAssistant() {
-	useEditorStore.getState().setAssistantOpen(false);
-	requestAnimationFrame(() => globalThis.document.querySelector<HTMLElement>("[data-assistant-toggle]")?.focus());
 }
 
 export function ResumeAssistant() {

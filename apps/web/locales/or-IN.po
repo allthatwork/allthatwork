@@ -1148,7 +1148,6 @@ msgstr "{1} ମଧ୍ୟରୁ {0} ଯାଞ୍ଚ"
 
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{1} ସଂପାଦନର {0} ଗ୍ରହଣ କରାଯାଇଛି |"
@@ -1225,11 +1224,6 @@ msgstr ""
 #: src/features/directory/lists.tsx
 msgid "{0} open"
 msgstr ""
-
-#. placeholder {0}: document.posting.company
-#: src/features/assistant/conversation.tsx
-msgid "{0} posting"
-msgstr "{0} ଚାକିରି ପୋଷ୍ଟିଂ |"
 
 #. placeholder {0}: templates[id].name
 #: src/features/templates/gallery.tsx
@@ -2688,10 +2682,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "ଏକ ସଂଯୋଗ ସ୍ପିଚ୍ ପାଇଁ ଅଲଗା ବିଲ୍ କରେ ଓ ଆପଣଙ୍କ ଆକାଉଣ୍ଟର ଟୋକେନ୍ ବ୍ୟବହାର କରିପାରେ। ଆପଣଙ୍କ ବ୍ରାଉଜରର ସ୍ପିଚ୍ ମାଗଣା, କିନ୍ତୁ ଏହାର ନିର୍ମାତା ଅଡିଓ ପ୍ରକ୍ରିୟା କରିପାରନ୍ତି। ସର୍ଭର ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ ରଖେ, ରେକର୍ଡିଂ କେବେ ନୁହେଁ।"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
-msgstr "ଅନ୍ୟ ଡକ୍ୟୁମେଣ୍ଟର କଥାବାର୍ତ୍ତା ସେହି ଡକ୍ୟୁମେଣ୍ଟ ଖୋଲେ। ଗୋଟିଏ ବିଲୋପ କଲେ ଏହାର ମେସେଜ୍ ଓ ଫାଇଲ୍ ହଟେ; ଆପଣ ଗ୍ରହଣ କରିଥିବା ସମ୍ପାଦନା ରହେ।"
 
 #: src/features/assistant/chat.ts
 msgid "A conversation's files can total up to 100 MB. Start a new conversation."
@@ -4498,6 +4488,7 @@ msgstr ""
 msgid "Archived: “{quote}”"
 msgstr ""
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Archived. Unarchive it to continue."
 msgstr ""
@@ -6198,10 +6189,6 @@ msgstr "ବନ୍ଦ କରନ୍ତୁ"
 msgid "Close"
 msgstr "ବନ୍ଦ"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close {ASSISTANT_NAME}"
-msgstr ""
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "ଇତିହାସ ବନ୍ଦ କରି ବର୍ତ୍ତମାନକୁ ଫେରନ୍ତୁ"
@@ -7173,7 +7160,6 @@ msgstr "ସାକ୍ଷାତକାର ବିଲୋପ କରିହେଲା ନ
 msgid "Couldn't delete the selected documents. Try again."
 msgstr "ବଛାଯାଇଥିବା ଡକ୍ୟୁମେଣ୍ଟ୍‌ଗୁଡ଼ିକ ବିଲୋପ କରାଯାଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't delete this conversation. Try again."
 msgstr "ଏହି ବାର୍ତ୍ତାଳାପ ବିଲୋପ କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
@@ -8515,11 +8501,6 @@ msgstr "“{0}” ବିଲୋପ କରିବେ?"
 msgid "Delete “{title}”?"
 msgstr "“{title}” ବିଲୋପ କରନ୍ତୁ?"
 
-#. placeholder {0}: thread.title
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete {0}"
-msgstr "{0} ବିଲୋପ କରନ୍ତୁ |"
-
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/data.tsx
 msgid "Delete account"
@@ -8544,10 +8525,6 @@ msgstr "ସଂଯୋଗ ବିଲୋପ କରନ୍ତୁ"
 #: src/features/directory/page.tsx
 msgid "Delete contact"
 msgstr ""
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete conversation"
-msgstr "ବାର୍ତ୍ତାଳାପ ବିଲୋପ କରନ୍ତୁ"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Delete documents and account data"
@@ -8620,10 +8597,6 @@ msgstr "{0} ଆବେଦନ ସ୍ଥାୟୀ ଭାବେ ବିଲୋପ କ�
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "{date}ର {kind} ସାକ୍ଷାତକାର ବିଲୋପ କରିବେ କି?"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete this conversation?"
-msgstr "ଏହି ବାର୍ତ୍ତାଳାପ ବିଲୋପ କରିବେ କି?"
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete this entry?"
@@ -12320,10 +12293,6 @@ msgstr ""
 msgid "Its documentation"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Its messages and attachments are deleted. Edits you accepted stay in the document."
-msgstr "ଏହାର ବାର୍ତ୍ତା ଏବଂ ସଂଲଗ୍ନଗୁଡିକ ବିଲୋପ ହୋଇଛି | ଆପଣ ଡକ୍ୟୁମେଣ୍ଟରେ ରହିବାକୁ ଗ୍ରହଣ କରିଥିବା ସଂପାଦନା |"
-
 #: src/features/directory/watch.tsx
 msgid "Its new roles show up in Today."
 msgstr ""
@@ -13127,7 +13096,6 @@ msgstr "ଚିଠି"
 
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/assistant/document.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
@@ -14745,7 +14713,6 @@ msgstr "ନୂଆ କୋଡ୍"
 msgid "New contact"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "New conversation"
 msgstr "ନୂତନ ବାର୍ତ୍ତାଳାପ |"
@@ -15077,10 +15044,6 @@ msgstr "ଏପର୍ଯ୍ୟନ୍ତ କ contacts ଣସି ସମ୍ପର୍
 msgid "No conventional section headings were found."
 msgstr "କୌଣସି ପାରମ୍ପରିକ ବିଭାଗ ଶୀର୍ଷକ ମିଳିଲା ନାହିଁ।"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "No conversations about this document yet."
-msgstr "ଏହି ଡକ୍ୟୁମେଣ୍ଟ ବିଷୟରେ ଏପର୍ଯ୍ୟନ୍ତ କ No ଣସି ବାର୍ତ୍ତାଳାପ ନାହିଁ |"
-
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
 msgstr ""
@@ -15139,7 +15102,6 @@ msgstr ""
 msgid "No earlier conversations."
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "କ ed ଣସି ସମ୍ପାଦନା ନାହିଁ |"
@@ -15147,6 +15109,10 @@ msgstr "କ ed ଣସି ସମ୍ପାଦନା ନାହିଁ |"
 #: src/features/career/workspace/prepare-review.tsx
 msgid "No edits proposed."
 msgstr "କୌଣସି ସମ୍ପାଦନା ପ୍ରସ୍ତାବିତ ହୋଇନାହିଁ।"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
@@ -16502,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "ବ୍ରିଫିଂ ଖୋଲନ୍ତୁ"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16552,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "ମୂଳ ଖୋଲନ୍ତୁ"
@@ -16799,11 +16770,6 @@ msgstr "ଅନ୍ୟାନ୍ୟ"
 #: src/features/career/workspace/messages.tsx
 msgid "Other benefits"
 msgstr "ଅନ୍ୟାନ୍ୟ ସୁବିଧା"
-
-#. placeholder {0}: i18n.number(others.length)
-#: src/features/assistant/assistant-panel.tsx
-msgid "Other documents · {0}"
-msgstr "ଅନ୍ୟାନ୍ୟ ଡକ୍ୟୁମେଣ୍ଟ୍ · {0} |"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Other imported fact text"
@@ -17510,6 +17476,7 @@ msgid "posting"
 msgstr "ଚାକିରି ବିଜ୍ଞାପନ"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/assistant/conversation.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19458,7 +19425,6 @@ msgstr "ରେଜୁମ୍"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19796,6 +19762,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "ସେଭ୍ ହୋଇଥିବା ସଂସ୍କରଣ ଯାଞ୍ଚ କରନ୍ତୁ"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23321,6 +23295,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "ପ୍ରତିଲିପି ଚାକିରିର ବିଜ୍ଞାପନ ପାଏ ଏବଂ ଏହି ରେଜ୍ୟୁମେ ଅନ୍ୟ ଚାକିରି ପାଇଁ ଯେପରି ଅଛି ସେପରି ରହିଥାଏ।"
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "କପି ତିଆରି ହେଲା। ସେଠାରେ ସମ୍ପାଦନା ଗ୍ରହଣ କରିବାକୁ ଏହାକୁ ଖୋଲନ୍ତୁ।"
 
@@ -23957,6 +23935,7 @@ msgstr "ଏହି ସମ୍ପର୍କ ଅନ୍ୟତ୍ର ବଦଳିଯା
 msgid "This conversation couldn't be opened."
 msgstr "ଏହି ବାର୍ତ୍ତାଳାପ ଖୋଲାଯାଇ ପାରିଲା ନାହିଁ |"
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
@@ -23969,6 +23948,10 @@ msgstr "ଏହି ବାର୍ତ୍ତାଳାପର AI ସଂଯୋଗ ଅନ
 #: src/features/assistant/connection-notice.tsx
 msgid "This conversation's connection is off or was removed. Choose the one it uses next."
 msgstr "ଏହି ବାର୍ତ୍ତାଳାପର ସଂଯୋଗ ବନ୍ଦ ଅଛି ବା ହଟାଯାଇଛି। ଏହା ପରବର୍ତ୍ତୀ ଥର କେଉଁଟି ବ୍ୟବହାର କରିବ ତାହା ବାଛନ୍ତୁ।"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "This copy already has its own conversation, so {ASSISTANT_NAME} opened that one. The edits were accepted on the copy."
+msgstr ""
 
 #: src/features/trash/trash-page.tsx
 msgid "This cover letter and its version history are deleted for good. Keeping it leaves it in Trash for {kept}."
@@ -23987,10 +23970,6 @@ msgstr "ଏହି ବର୍ଣ୍ଣନା କ୍ଲିପ୍ ହୋଇଛି �
 #: src/features/settings/account/sessions.tsx
 msgid "This device · last active {active}"
 msgstr "ଏହି ଡିଭାଇସ୍ · ଶେଷ ସକ୍ରିୟ {active}"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "This document"
-msgstr "ଏହି ଡକ୍ୟୁମେଣ୍ଟ୍ |"
 
 #: src/features/dorel/actions.ts
 msgid "This document already has a conversation. Archive that one first, then unarchive this one."
@@ -24103,6 +24082,11 @@ msgstr "ଏହା ଏକ ସାଧାରଣ ରେଜ୍ୟୁମେ ପୃଷ�
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
 msgstr "ଏହି JSON Reactive Resume ବା JSON Resume ଫାଇଲ୍ ନୁହେଁ।"
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
+msgid "This letter"
+msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "This letter and “{resumeName}” as two PDFs, named to match."
@@ -24241,6 +24225,8 @@ msgstr "ଏହି ରିସେଟ୍ ଲିଙ୍କ୍‌ର ଅବଧି ସ�
 msgid "This reset link expired or was already used. Send yourself a new one."
 msgstr "ଏହି ରିସେଟ୍ ଲିଙ୍କର ମିଆଦ ଶେଷ ହୋଇଛି କିମ୍ବା ପୂର୍ବରୁ ବ୍ୟବହୃତ। ନିଜକୁ ଏକ ନୂଆ ଲିଙ୍କ୍ ପଠାନ୍ତୁ।"
 
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "ଏହି ରେଜ୍ୟୁମେ"
@@ -25028,6 +25014,7 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"

@@ -12,7 +12,7 @@ import { EditorBar } from "./editor-bar";
 import { loadDesignPanel, ModePanel } from "./mode-panels";
 import { useEditorHotkeys } from "./use-editor-hotkeys";
 import { ResumeAssistant } from "@/features/assistant/dock";
-import { takeAssistantHandoff } from "@/features/assistant/handoff";
+import { onAssistantHandoff, takeAssistantHandoff } from "@/features/assistant/handoff";
 import { openAssistantFrom } from "@/features/assistant/open";
 import { useAssistantInUrl } from "@/features/assistant/use-assistant-url";
 import { useMarkDocumentOpened } from "@/features/documents/new-documents";
@@ -104,8 +104,8 @@ function useOpenVersionFromUrl(panelBesidePage: boolean) {
 }
 
 /**
- * The assistant and the URL (see `useAssistantInUrl`). Text handed over in the app (the coach's Add to resume) fills the
- * composer the same way, without passing through the URL.
+ * Dorel's panel and the URL (see `useAssistantInUrl`). Text handed over in the app (a chat's Add to resume) opens the
+ * panel on This resume with the text in its reply box, without passing through the URL.
  */
 function useOpenAssistantFromUrl() {
 	const { assistant, ask } = routeApi.useSearch();
@@ -114,8 +114,12 @@ function useOpenAssistantFromUrl() {
 	const navigate = routeApi.useNavigate();
 
 	useEffect(() => {
-		const handed = takeAssistantHandoff(session.user.id, resumeId);
-		if (handed) openAssistantFrom({ draft: handed });
+		const take = () => {
+			const handed = takeAssistantHandoff(session.user.id, resumeId);
+			if (handed) openAssistantFrom({ draft: handed });
+		};
+		take();
+		return onAssistantHandoff(take);
 	}, [session.user.id, resumeId]);
 
 	const setSearch = useCallback(
@@ -128,7 +132,7 @@ function useOpenAssistantFromUrl() {
 			}),
 		[navigate],
 	);
-	useAssistantInUrl({ assistant, ask }, setSearch);
+	useAssistantInUrl({ kind: "resume", id: resumeId }, { assistant, ask }, setSearch);
 }
 
 /**

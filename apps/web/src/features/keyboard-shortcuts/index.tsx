@@ -48,7 +48,7 @@ export function KeyboardShortcuts() {
 			}}
 		>
 			{shortcuts !== null && (
-				<HotkeysProvider scope={scope} exclusive>
+				<HotkeysProvider scope={scope} exclusive={{ allow: ["editor-dorel"] }}>
 					<ShortcutContent
 						shortcuts={shortcuts}
 						page={page}

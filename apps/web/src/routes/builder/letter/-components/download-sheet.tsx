@@ -28,12 +28,24 @@ import { client, orpc } from "@/libs/orpc/client";
 /** Download & history for letters. Letters have no public link, so Export opens Download. */
 export function LetterDownloadSheet() {
 	const history = useLetterHistory(useEditorStore((state) => state.sheetTab) === "history");
+	// The shortcut can close the sheet mid-edit. Keep the draft above its unmounted tabs, scoped to this letter.
+	const letterId = useLetterEditorStore((state) => state.letter?.id);
+	const [draft, setDraft] = useState<{ id: string | undefined; name: string; format: LetterFormat } | null>(null);
 
 	return (
 		<DownloadSheetFrame
 			fallback="download"
 			tabs={[
-				{ value: "download", label: <Trans>Download</Trans>, content: <LetterDownloadTab /> },
+				{
+					value: "download",
+					label: <Trans>Download</Trans>,
+					content: (
+						<LetterDownloadTab
+							draft={draft?.id === letterId ? draft : null}
+							onChange={(name, format) => setDraft({ id: letterId, name, format })}
+						/>
+					),
+				},
 				{ value: "history", label: <Trans>History</Trans>, content: <HistoryTimeline source={history} /> },
 			]}
 		/>
@@ -127,16 +139,19 @@ export function LetterHistoryPanel() {
  * Download (phones and tablets, from the sheet): the letter as PDF (or Word, OpenDocument, Markdown, JSON), or, for a
  * letter with a resume, both as two PDFs named to match: First-Last-Resume.pdf and First-Last-Cover-Letter.pdf.
  */
-function LetterDownloadTab() {
+type LetterDownloadTabProps = {
+	draft: { name: string; format: LetterFormat } | null;
+	onChange: (name: string, format: LetterFormat) => void;
+};
+function LetterDownloadTab({ draft, onChange }: LetterDownloadTabProps) {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const formats = useLetterFormats(letter);
-	const [format, setFormat] = useState<LetterFormat>("pdf");
-	const [fileName, setFileName] = useState<string | null>(null);
+	const format = draft?.format ?? "pdf";
 	const [state, setState] = useState<DownloadState>("idle");
 	if (!letter) return null;
 
 	const selected = formats.find((option) => option.id === format) ?? (formats[0] as DownloadFormat<LetterFormat>);
-	const name = fileName ?? letterFileName(letter);
+	const name = draft?.name ?? letterFileName(letter);
 
 	const download = async (as: LetterFormat) => {
 		setState("busy");
@@ -156,7 +171,7 @@ function LetterDownloadTab() {
 				formats={formats}
 				value={selected.id}
 				onChange={(value) => {
-					setFormat(value);
+					onChange(name, value);
 					setState("idle");
 				}}
 			/>
@@ -166,7 +181,7 @@ function LetterDownloadTab() {
 					value={name}
 					extension={selected.extension}
 					hint={<Trans>Recruiters see this name. Your name plus “Cover Letter” works well.</Trans>}
-					onChange={setFileName}
+					onChange={(value) => onChange(value, format)}
 				/>
 			)}
 

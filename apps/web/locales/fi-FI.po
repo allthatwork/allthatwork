@@ -1148,7 +1148,6 @@ msgstr "{0}/{1} tarkistusta"
 
 #. placeholder {0}: thread.editsAccepted
 #. placeholder {1}: thread.editsProposed
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "{0} of {1} edits accepted"
 msgstr "{0}/{1}-muokkaukset hyväksytään"
@@ -1225,11 +1224,6 @@ msgstr ""
 #: src/features/directory/lists.tsx
 msgid "{0} open"
 msgstr ""
-
-#. placeholder {0}: document.posting.company
-#: src/features/assistant/conversation.tsx
-msgid "{0} posting"
-msgstr "{0} työpaikkailmoitus"
 
 #. placeholder {0}: templates[id].name
 #: src/features/templates/gallery.tsx
@@ -2688,10 +2682,6 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "A connection bills speech separately and may use tokens on your account. Your browser's speech is free, but its maker may process the audio. The server keeps transcripts, never recordings."
 msgstr "Yhteys laskuttaa puheen erikseen ja voi käyttää tilisi tokeneita. Selaimesi puhe on ilmaista, mutta sen valmistaja voi käsitellä äänen. Palvelin säilyttää tekstitykset, ei koskaan tallenteita."
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "A conversation from another document opens that document. Deleting one removes its messages and files; edits you accepted stay."
-msgstr "Toisen asiakirjan keskustelu avaa kyseisen asiakirjan. Keskustelun poistaminen poistaa sen viestit ja tiedostot; hyväksymäsi muutokset säilyvät."
 
 #: src/features/assistant/chat.ts
 msgid "A conversation's files can total up to 100 MB. Start a new conversation."
@@ -4498,6 +4488,7 @@ msgstr ""
 msgid "Archived: “{quote}”"
 msgstr ""
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Archived. Unarchive it to continue."
 msgstr ""
@@ -6198,10 +6189,6 @@ msgstr "sulje"
 msgid "Close"
 msgstr "Sulje"
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Close {ASSISTANT_NAME}"
-msgstr ""
-
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
 msgstr "Sulje historia ja palaa nykyhetkeen"
@@ -7173,7 +7160,6 @@ msgstr "Haastattelua ei voitu poistaa. Yritä uudelleen."
 msgid "Couldn't delete the selected documents. Try again."
 msgstr "Valittujen asiakirjojen poisto epäonnistui. Yritä uudelleen."
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Couldn't delete this conversation. Try again."
 msgstr "Tätä keskustelua ei voitu poistaa. Yritä uudelleen."
@@ -8515,11 +8501,6 @@ msgstr "Poistetaanko ”{0}”?"
 msgid "Delete “{title}”?"
 msgstr "Poistetaanko \"{title}\"?"
 
-#. placeholder {0}: thread.title
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete {0}"
-msgstr "Poista {0}"
-
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/settings/account/data.tsx
 msgid "Delete account"
@@ -8544,10 +8525,6 @@ msgstr "Poista yhteys"
 #: src/features/directory/page.tsx
 msgid "Delete contact"
 msgstr ""
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete conversation"
-msgstr "Poista keskustelu"
 
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Delete documents and account data"
@@ -8620,10 +8597,6 @@ msgstr "Poistetaanko hakemus {0} pysyvästi?"
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete the {kind} interview on {date}?"
 msgstr "Poistetaanko {kind}-haastattelu {date}?"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "Delete this conversation?"
-msgstr "Poistetaanko tämä keskustelu?"
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Delete this entry?"
@@ -12320,10 +12293,6 @@ msgstr ""
 msgid "Its documentation"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "Its messages and attachments are deleted. Edits you accepted stay in the document."
-msgstr "Sen viestit ja liitteet poistetaan. Hyväksytyt muokkaukset pysyvät asiakirjassa."
-
 #: src/features/directory/watch.tsx
 msgid "Its new roles show up in Today."
 msgstr ""
@@ -13127,7 +13096,6 @@ msgstr "kirje"
 
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/assistant/document.ts
 #: src/features/command-palette/pages/navigation.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
@@ -14745,7 +14713,6 @@ msgstr "Uudet koodit"
 msgid "New contact"
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "New conversation"
 msgstr "Uusi keskustelu"
@@ -15077,10 +15044,6 @@ msgstr "Ei vielä yhteystietoja."
 msgid "No conventional section headings were found."
 msgstr "Tavanomaisia osio-otsikoita ei löytynyt."
 
-#: src/features/assistant/assistant-panel.tsx
-msgid "No conversations about this document yet."
-msgstr "Tästä asiakirjasta ei ole vielä keskusteltu."
-
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
 msgstr ""
@@ -15139,7 +15102,6 @@ msgstr ""
 msgid "No earlier conversations."
 msgstr ""
 
-#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 msgid "no edits"
 msgstr "ei muokkauksia"
@@ -15147,6 +15109,10 @@ msgstr "ei muokkauksia"
 #: src/features/career/workspace/prepare-review.tsx
 msgid "No edits proposed."
 msgstr "Ei muutosehdotuksia."
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
@@ -16502,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "Avaa muistio"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16552,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "Avaa alkuperäinen"
@@ -16799,11 +16770,6 @@ msgstr "Muu"
 #: src/features/career/workspace/messages.tsx
 msgid "Other benefits"
 msgstr "Muut edut"
-
-#. placeholder {0}: i18n.number(others.length)
-#: src/features/assistant/assistant-panel.tsx
-msgid "Other documents · {0}"
-msgstr "Muut asiakirjat · {0}"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Other imported fact text"
@@ -17510,6 +17476,7 @@ msgid "posting"
 msgstr "ilmoitus"
 
 #: src/features/applications/components/application-detail-sheet.tsx
+#: src/features/assistant/conversation.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19457,7 +19424,6 @@ msgstr "jatkaa"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/next-step.ts
-#: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -19795,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "Tarkista tallennettu versio"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23320,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "Kopio saa työpaikan ilmoituksen ja säilyttää tämän ansioluettelon muille töille sellaisenaan."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "Kopio tehtiin. Avaa se hyväksyäksesi muutokset siellä."
 
@@ -23956,6 +23934,7 @@ msgstr "Tämä yhteystieto muutettiin muualla. Peruuta ja muokkaa sitä uudellee
 msgid "This conversation couldn't be opened."
 msgstr "Tätä keskustelua ei voitu avata."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
@@ -23968,6 +23947,10 @@ msgstr "Tämän keskustelun tekoälyyhteys ei ole käytettävissä. Sen historia
 #: src/features/assistant/connection-notice.tsx
 msgid "This conversation's connection is off or was removed. Choose the one it uses next."
 msgstr "Tämän keskustelun yhteys on pois käytöstä tai se on poistettu. Valitse yhteys, jota se käyttää seuraavaksi."
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "This copy already has its own conversation, so {ASSISTANT_NAME} opened that one. The edits were accepted on the copy."
+msgstr ""
 
 #: src/features/trash/trash-page.tsx
 msgid "This cover letter and its version history are deleted for good. Keeping it leaves it in Trash for {kept}."
@@ -23986,10 +23969,6 @@ msgstr "Tämä kuvaus on leikattu tai epätäydellinen. Tarkista se tai liitä k
 #: src/features/settings/account/sessions.tsx
 msgid "This device · last active {active}"
 msgstr "Tämä laite · viimeksi aktiivinen {active}"
-
-#: src/features/assistant/assistant-panel.tsx
-msgid "This document"
-msgstr "Tämä asiakirja"
 
 #: src/features/dorel/actions.ts
 msgid "This document already has a conversation. Archive that one first, then unarchive this one."
@@ -24102,6 +24081,11 @@ msgstr "Tämä ei ole tavallinen ansioluettelon sivukoko."
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
 msgstr "Tämä JSON ei ole Reactive Resume- tai JSON Resume -tiedosto."
+
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
+msgid "This letter"
+msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "This letter and “{resumeName}” as two PDFs, named to match."
@@ -24240,6 +24224,8 @@ msgstr "Tämä salasanan palautuslinkki on vanhentunut tai jo käytetty. Lähet�
 msgid "This reset link expired or was already used. Send yourself a new one."
 msgstr "Tämä palautuslinkki on vanhentunut tai jo käytetty. Lähetä itsellesi uusi."
 
+#: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/conversation.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Tämä ansioluettelo"
@@ -25027,6 +25013,7 @@ msgid "Ultra"
 msgstr ""
 
 #: src/features/archive/archive-page.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Unarchive"

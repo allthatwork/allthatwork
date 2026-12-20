@@ -16060,6 +16060,32 @@
 									"threadId": {
 										"type": "string"
 									},
+									"expectedDocument": {
+										"type": "object",
+										"properties": {
+											"kind": {
+												"enum": [
+													"resume",
+													"letter"
+												],
+												"type": "string"
+											},
+											"id": {
+												"type": "string",
+												"minLength": 1
+											}
+										},
+										"required": [
+											"kind",
+											"id"
+										],
+										"description": "Reject the send if the conversation no longer belongs to this editor document, even when document sharing is off."
+									},
+									"expectedProviderId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "Reject the send if the conversation now uses a different AI connection."
+									},
 									"message": {
 										"type": "object",
 										"properties": {
@@ -204214,6 +204240,32 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"expectedDocument": {
+										"type": "object",
+										"properties": {
+											"kind": {
+												"enum": [
+													"resume",
+													"letter"
+												],
+												"type": "string"
+											},
+											"id": {
+												"type": "string",
+												"minLength": 1
+											}
+										},
+										"required": [
+											"kind",
+											"id"
+										],
+										"description": "Reject the send if the conversation no longer belongs to this editor document, even when document sharing is off."
+									},
+									"expectedProviderId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "Reject the send if the conversation now uses a different AI connection."
+									},
 									"message": {
 										"type": "object",
 										"properties": {

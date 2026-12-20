@@ -295,6 +295,8 @@ export function BackLink() {
 /** Tablet: hide the panel to give the page the whole canvas. */
 export function DrawerControls({ pinnable: _pinnable }: { pinnable: boolean }) {
 	const hidden = useEditorStore((state) => state.panelHidden);
+	const assistantOpen = useEditorStore((state) => state.assistantOpen);
+	if (assistantOpen) return null;
 	return (
 		<IconButton
 			icon="sidebar-simple"
