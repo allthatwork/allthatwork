@@ -29,9 +29,10 @@ Nothing else changes. Never trim, reword or merge a bullet that stays; never cha
 
 - Too long, or a break that needs a shorter entry: remove the whole bullets least tied to the posting and its requirements, the weakest first. Prefer bullets in older or less relevant entries; keep at least one bullet on every entry that has some.
 - Last page too short, or a break that needs a longer entry: add bullets from `factsNotOnPage` that matter to the posting, paid work first.
+- A bullet goes only on the entry its fact is about. Never put work for another employer, a project or education under an experience item. When no fact left belongs to an entry on the page, add nothing.
 - An added bullet states its facts as recorded: never invent or improve a number, scope, title, customer or outcome, and use a number only as a cited fact states it. Leave out any limit, correction note or clause about what happened afterwards that a fact carries. Lead with the decision and the result.
 - Each added bullet cites the `factIds` it states, all from `factsNotOnPage`. A fact already on the page is never stated again.
-- Never remove the only bullet that cites a fact whose number the headline or summary uses: the number would lose its source, and the whole reply would be refused.
+- Never remove the only bullet that cites a fact whose number the headline, the summary or a skill uses (a version such as 5.3 counts): the number would lose its source, and the whole reply would be refused.
 - Plain text only: no Markdown, HTML, line breaks, em dashes or placeholders.
 - Respect every `rules.wordCaps` entry, and never make a claim in `rules.rejectedClaims`.
 - Make as few moves as fix the failing checks, up to `movesMax`. A page roughly one page too long usually needs several removals at once; size them from `pages`.

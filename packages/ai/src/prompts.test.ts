@@ -1,5 +1,7 @@
+import type z from "zod";
 import { describe, expect, it } from "vite-plus/test";
-import { buildReviewerPrompt, buildTriageSystemPrompt } from "./prompts";
+import { buildDraftReplySchema } from "@reactive-resume/schema/build";
+import { buildDraftSystemPrompt, buildReviewerPrompt, buildTriageSystemPrompt } from "./prompts";
 
 const input = {
 	date: "2026-12-18",
@@ -68,5 +70,45 @@ describe("buildTriageSystemPrompt", () => {
 			expect(buildTriageSystemPrompt).toContain(rule);
 		// General: nothing dated. (A guard can't name what it guards against, so it names no person, employer or model.)
 		expect(buildTriageSystemPrompt).not.toMatch(/\b(?:19|20)\d{2}\b/);
+	});
+});
+
+type Def = { type: string; shape?: Record<string, z.ZodType>; element?: z.ZodType; innerType?: z.ZodType };
+const defOf = (schema: z.ZodType) => (schema as unknown as { _zod: { def: Def } })._zod.def;
+const WRAPPERS = new Set(["optional", "nullable", "default"]);
+
+/** Every key the schema reads, as dotted paths, with `[]` for a list's rows; `required` leaves out those that may be left out. */
+function keysOf(schema: z.ZodType, required: boolean, path = ""): string[] {
+	const def = defOf(schema);
+	if (WRAPPERS.has(def.type) && def.innerType) return keysOf(def.innerType, required, path);
+	if (def.type === "array" && def.element) return keysOf(def.element, required, `${path}[]`);
+	if (def.type !== "object" || !def.shape) return [];
+	return Object.entries(def.shape).flatMap(([key, field]) => {
+		const optional = ["optional", "default"].includes(defOf(field).type);
+		if (required && optional) return [];
+		const at = path ? `${path}.${key}` : key;
+		return [at, ...keysOf(field, required, at)];
+	});
+}
+
+/** Every key a JSON example uses, the same way. */
+function keysIn(value: unknown, path = ""): string[] {
+	if (Array.isArray(value)) return value.flatMap((row) => keysIn(row, `${path}[]`));
+	if (!value || typeof value !== "object") return [];
+	return Object.entries(value).flatMap(([key, field]) => {
+		const at = path ? `${path}.${key}` : key;
+		return [at, ...keysIn(field, at)];
+	});
+}
+
+describe("buildDraftSystemPrompt", () => {
+	// A real model guessed `name` for `check` and wrote `onPage` as a list when the prompt named these fields in prose only.
+	it("shows the reply's shape with every key the build reads, spelled as the build reads it", () => {
+		const block = /```json\n([\s\S]*?)\n```/.exec(buildDraftSystemPrompt)?.[1];
+		expect(block).toBeDefined();
+		const shown = new Set(keysIn(JSON.parse(block ?? "{}")));
+		const read = new Set(keysOf(buildDraftReplySchema, false));
+		expect([...shown].filter((key) => !read.has(key))).toEqual([]);
+		expect(keysOf(buildDraftReplySchema, true).filter((key) => !shown.has(key))).toEqual([]);
 	});
 });
