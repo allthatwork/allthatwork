@@ -108,14 +108,14 @@ export async function settleBuildStatus(
 		requested: TargetingBuildStatus | null;
 		expectedBuild?: ExpectedBuild | undefined;
 	},
-): Promise<TargetingBuildStatus | null> {
+): Promise<{ status: TargetingBuildStatus | null; afterCommit?: (() => Promise<void>) | undefined }> {
 	const { userId, applicationId, current, requested, expectedBuild } = input;
 	const staleBuild = () =>
 		new ORPCError("CONFLICT", { message: "The build changed. Check the latest build before rebuilding." });
 	const procedure = resumeBuild();
 	if (!procedure) {
 		if (expectedBuild) throw staleBuild();
-		return requested;
+		return { status: requested };
 	}
 	// Cancel and claims look at the job's active run; Retry build at its newest, which alone can be retried.
 	const { active, newest } = await buildRuns(tx, userId, applicationId, procedure.name);
@@ -128,32 +128,34 @@ export async function settleBuildStatus(
 	if (active) {
 		if (requested === null) {
 			await cancelRunIn(tx, userId, active.id);
-			return null;
+			return { status: null };
 		}
 		if (requested === "build" || requested === "building") {
 			// Queuing a job being built again changes nothing; claiming it from outside is refused.
 			if (requested === "building") throw runActive();
-			return "building";
+			return { status: "building" };
 		}
 		throw runActive();
 	}
-	if (requested !== "build" && requested !== "building") return requested;
+	if (requested !== "build" && requested !== "building") return { status: requested };
 	// On as the screen shows it: switched on, with a connection to build with.
 	const on = (await builtInBuildsOn(tx, userId)) && (await hasUsableConnection(tx, userId));
 	if (requested === "building") {
 		if (on && current !== "building") throw claimRefused();
-		return requested;
+		return { status: requested };
 	}
 	if (!on) {
 		if (expectedBuild) throw staleBuild();
-		return requested;
+		return { status: requested };
 	}
 	if (current === "building") throw buildingOutside();
 	// Retry build goes on where the run failed; a job that moved on since (built, cleared) gets a new run.
-	if (newest?.status === "failed" && current === "failed")
-		await retryRunIn(tx, userId, newest.id, runnableProcedures());
-	else await startRunIn(tx, { userId, procedure: procedure.name, applicationId }, runnableProcedures());
-	return "building";
+	if (newest?.status === "failed" && current === "failed") {
+		const afterCommit = await retryRunIn(tx, userId, newest.id, runnableProcedures());
+		return { status: "building", afterCommit };
+	}
+	await startRunIn(tx, { userId, procedure: procedure.name, applicationId }, runnableProcedures());
+	return { status: "building" };
 }
 
 /**

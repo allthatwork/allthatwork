@@ -527,7 +527,12 @@ async function settleNewJob(
 	status: ApplicationRow["targetingBuildStatus"] | undefined,
 ) {
 	if (!status) return;
-	const settled = await settleBuildStatus(tx, { userId, applicationId: id, current: null, requested: status });
+	const { status: settled } = await settleBuildStatus(tx, {
+		userId,
+		applicationId: id,
+		current: null,
+		requested: status,
+	});
 	if (settled !== status)
 		await tx
 			.update(schema.application)
@@ -1270,7 +1275,7 @@ export const applicationService = {
 		await assertOwnedCoverLetter(userId, fields.coverLetterId);
 
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, async (uploadedFields) => {
-			const result = await db.transaction(async (tx) => {
+			const { view, afterCommit } = await db.transaction(async (tx) => {
 				await lockUser(tx, userId);
 				const [current] = await tx
 					.select()
@@ -1308,9 +1313,9 @@ export const applicationService = {
 					Object.values(fields).every((value) => value === undefined) &&
 					Object.keys(uploadedFields).length === 0
 				)
-					return applicationView(current);
+					return { view: applicationView(current), afterCommit: undefined };
 				// Queuing, clearing or claiming a build moves its run here in the same transaction.
-				const buildStatus =
+				const build =
 					fields.targetingBuildStatus === undefined
 						? undefined
 						: await settleBuildStatus(tx, {
@@ -1324,7 +1329,7 @@ export const applicationService = {
 					.update(schema.application)
 					.set({
 						...fields,
-						...(buildStatus !== undefined ? { targetingBuildStatus: buildStatus } : {}),
+						...(build ? { targetingBuildStatus: build.status } : {}),
 						...(fields.targetingQuestions !== undefined
 							? {
 									targetingQuestions: mergeTargetingQuestions(
@@ -1375,8 +1380,9 @@ export const applicationService = {
 							applicationId: id,
 						});
 				}
-				return applicationView(result);
+				return { view: applicationView(result), afterCommit: build?.afterCommit };
 			});
+			await afterCommit?.();
 			if (
 				fields.resumeFileUrl !== undefined ||
 				fields.coverLetterUrl !== undefined ||
@@ -1387,7 +1393,7 @@ export const applicationService = {
 			) {
 				await deleteApplicationAttachments(userId, [existing]).catch(() => {});
 			}
-			return result;
+			return view;
 		});
 	},
 

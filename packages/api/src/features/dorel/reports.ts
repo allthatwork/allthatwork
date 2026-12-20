@@ -182,8 +182,7 @@ async function describeEvent(tx: DbOrTx, run: Run, action?: Action) {
 	return reportText(view, view.display.subject.company, owner?.timezone ?? "UTC", action);
 }
 
-// The run and its durable event commit together. Calling the returned function is a fast path only.
-// A process that dies after committing, or a card retry inside another transaction, needs no special handling.
+// Call the returned function after commit. It retries a failed outbox insert before draining the queue.
 export async function reportRun(
 	tx: DbOrTx,
 	userId: string,

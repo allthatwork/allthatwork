@@ -570,6 +570,53 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			expect(await statusOf()).toBe("built");
 		}));
 
+	it("Retry build queues the failed run and reports it once when the first outbox insert fails", () =>
+		inDb(async () => {
+			const { retryReports } = await import("../dorel/reports");
+			const build = defineProcedure({ name: resumePackage.name, steps: stub.build.steps });
+			const registry = { [build.name]: build };
+			markResumeBuild(build, registry);
+			await turnOn();
+			stub.control.refuseReview = true;
+			await setStatus("build");
+			await workNextRun(registry);
+			await workNextRun(registry);
+			const failed = await onlyRun();
+			expect(failed.status).toBe("failed");
+
+			// A sequence advances even when the failed insert rolls back to its savepoint.
+			await pool.query(`
+				create sequence retry_attempt;
+				create function reject_first_retry() returns trigger language plpgsql as $$
+				begin
+					if nextval('retry_attempt') = 1 then raise exception 'Unavailable'; end if;
+					return new;
+				end $$;
+				create trigger fail_once before insert on career_run_report for each row execute function reject_first_retry();
+			`);
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			try {
+				await expect(setStatus("build")).resolves.toMatchObject({ targetingBuildStatus: "building" });
+				expect(await onlyRun()).toMatchObject({ id: failed.id, status: "queued" });
+				expect(log).toHaveBeenCalledWith(expect.stringContaining("Retrying after commit"));
+			} finally {
+				log.mockRestore();
+				await pool.query(
+					"drop trigger fail_once on career_run_report; drop function reject_first_retry(); drop sequence retry_attempt",
+				);
+			}
+			await retryReports({ userId: "alice", applicationId: "job" });
+			const messages = await db.select().from(tables.agentMessage).orderBy(tables.agentMessage.sequence);
+			expect(messages.map((message) => message.id)).toEqual([
+				`build:${failed.id}:${failed.attempts}:failed`,
+				`build:${failed.id}:${failed.attempts}:retry`,
+			]);
+			expect(messages[1]?.uiMessage.parts).toEqual([
+				{ type: "text", text: expect.stringContaining("You pressed Retry on the application.") },
+				{ type: "data-run", data: { runId: failed.id } },
+			]);
+		}));
+
 	it("a paused run leaves the job building, and resuming it through the runs procedures finishes the build", () =>
 		inDb(async () => {
 			await turnOn();
