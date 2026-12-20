@@ -1,7 +1,9 @@
 import { defineProcedure } from "../runs/procedure";
+import { buildError } from "./errors";
 
 export const RESUME_PACKAGE = "resume-package";
 export const PASTE_POSTING = "Paste the posting into the application, then resume the build.";
+export const COPY_PUBLIC = "This resume copy is public. The build can continue only on a private copy.";
 export const COPY_GONE =
 	"This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build.";
 
@@ -11,6 +13,7 @@ export const COPY_GONE =
  */
 export const resumePackage = defineProcedure({
 	name: RESUME_PACKAGE,
+	stepError: buildError,
 	completionError: async (tx, run, outputs) => (await import("./completion")).completionError(tx, run, outputs),
 	onEnd: async (tx, run, end) => (await import("./finish")).publish(tx, run, end),
 	steps: [

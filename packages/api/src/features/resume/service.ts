@@ -1,4 +1,3 @@
-import type { LockRun } from "../runs/procedure";
 import type { ResumeUpdatedEvent } from "./events";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { JsonPatchOperation } from "@reactive-resume/resume/patch";
@@ -28,6 +27,7 @@ import { assertAiOperations, readAiUsage } from "../ai/usage";
 import { adoptEmbeddedLetters } from "../cover-letters/embedded";
 import { isLive } from "../documents/live";
 import { idInUse, lockUser } from "../documents/ownership";
+import { type LockRun, StepFailed } from "../runs/procedure";
 import { enqueueStorageCleanup, reportStorageCleanupSummary, runStorageCleanup } from "../storage/cleanup";
 import { grantResumeAccess, hasResumeAccess } from "./access";
 import {
@@ -765,7 +765,7 @@ export const resumeService = {
 
 			return id;
 		} catch (error) {
-			if (error instanceof ORPCError) throw error;
+			if (error instanceof ORPCError || (input.lockRun && error instanceof StepFailed)) throw error;
 
 			const constraint = uniqueConstraint(error);
 
@@ -961,7 +961,7 @@ export const resumeService = {
 			})
 			.catch(async (error: unknown) => {
 				if (error instanceof CurrentClientRequired) throw await refuseOlderClient(input);
-				if (error instanceof ORPCError) throw error;
+				if (error instanceof ORPCError || (input.lockRun && error instanceof StepFailed)) throw error;
 
 				if (uniqueConstraint(error) === "resume_slug_user_id_unique") {
 					throw new ORPCError("RESUME_SLUG_ALREADY_EXISTS", { status: 400 });

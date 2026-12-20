@@ -1993,6 +1993,183 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			120_000,
 		);
 
+		async function publicSnapshot(id: string, locked: boolean) {
+			const { resumeService } = await import("../resume/service");
+			const copy = await linked(id);
+			// Keep the revision unchanged to prove visibility is checked independently.
+			await pool.query("update resume set is_public=true, is_locked=$1 where id=$2", [locked, copy.id]);
+			const [user] = await db().select().from(tables.user);
+			if (!user?.username) throw new Error("Missing user");
+			const username = user.username;
+			const read = () =>
+				resumeService.getBySlug({
+					username,
+					slug: copy.slug,
+					requestHeaders: new Headers(),
+					requirePublic: true,
+				});
+			const before = await linked(id);
+			const publicPage = await read();
+			return async () => {
+				expect(await read()).toEqual(publicPage);
+				expect(await linked(id)).toEqual(before);
+			};
+		}
+
+		it.each(["cancel", "editor failure", "success", "submitted"])(
+			"keeps a published resume unchanged during rebuild (%s)",
+			async (mode) => {
+				const firstId = await queue();
+				expect((await drive(firstId)).status).toBe("completed");
+				const original = await linked(firstId);
+				const unchanged = await publicSnapshot(firstId, mode !== "success");
+				if (mode === "submitted") {
+					const { applicationService } = await import("../applications/service");
+					await applicationService.update({ userId: "alice", id: "app", status: "applied" });
+				}
+				const sent = (await card())?.sentResumeVersionId;
+				const data = structuredClone(made.base);
+				data.basics.name = "Private Example";
+				await db().update(tables.resume).set({ data }).where(eq(tables.resume.id, "base"));
+				const id = await queue();
+				await through(id, "fit_draft");
+				await unchanged();
+				const copy = await linked(id);
+				expect(copy.id).not.toBe(original.id);
+				expect(copy.isPublic).toBe(false);
+				expect(copy.data.basics.name).toBe("Private Example");
+				if (mode === "cancel") await runs.cancelRun("alice", id);
+				if (mode === "editor failure") models.writer.editor = [reply("unreadable")];
+				const success = mode === "success" || mode === "submitted";
+				expect((await drive(id)).status).toBe(success ? "completed" : mode === "cancel" ? "canceled" : "failed");
+				await unchanged();
+				expect(await card()).toMatchObject({
+					resumeId: mode === "submitted" ? original.id : copy.id,
+					sentResumeVersionId: sent,
+				});
+				expect(await linked(id)).toMatchObject({ isPublic: false, isLocked: success });
+				expect(await db().select().from(tables.resume)).toHaveLength(3);
+				expect((await notices()).filter((n) => n.type === "build-done")).toHaveLength(success ? 2 : 1);
+			},
+			120_000,
+		);
+
+		it.each(["before fit", "during fit", "before review write", "completion", "takeover"])(
+			"stops on a newly published resume (%s)",
+			async (when) => {
+				const id = await queue();
+				const { resumeService } = await import("../resume/service");
+				const update = resumeService.update;
+				const writes = vi.spyOn(resumeService, "update");
+				let unchanged: (() => Promise<void>) | undefined;
+				try {
+					if (when === "takeover") await finishLastStep(id, true);
+					else
+						await through(
+							id,
+							when === "completion" ? "review_2" : when === "before review write" ? "mechanical_triage" : "draft",
+						);
+					if (when === "during fit" || when === "before review write") {
+						writes.mockImplementationOnce(async (input) => {
+							unchanged = await publicSnapshot(id, false);
+							return update(input);
+						});
+					} else unchanged = await publicSnapshot(id, false);
+					expect(await drive(id)).toMatchObject({ status: "failed", error: build.COPY_PUBLIC });
+				} finally {
+					writes.mockRestore();
+				}
+				if (!unchanged) throw new Error("Did not publish the copy");
+				if (when !== "completion" && when !== "takeover") {
+					const failed = (await runs.getRun("alice", id)).steps.find((step) => step.status === "failed");
+					expect(failed).toMatchObject({ error: build.COPY_PUBLIC, attempts: 1 });
+				}
+				await unchanged();
+				const calls = models.asked.length;
+				expect(await queue()).toBe(id);
+				expect((await drive(id)).status).toBe("failed");
+				await unchanged();
+				expect(models.asked).toHaveLength(calls);
+				expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-failed" }]);
+				expect(await card()).toMatchObject({ targetingBuildStatus: "failed", targetingReviews: [] });
+			},
+			120_000,
+		);
+
+		it("reads a published resume as a base and only reuses its private copy", async () => {
+			await db().update(tables.resume).set({ isPublic: true, isLocked: true }).where(eq(tables.resume.id, "base"));
+			const base = async () => (await db().select().from(tables.resume).where(eq(tables.resume.id, "base")))[0];
+			const saved = await base();
+			const firstId = await queue();
+			await through(firstId, "setup");
+			const copy = await linked(firstId);
+			expect(copy.isPublic).toBe(false);
+			expect((await drive(firstId)).status).toBe("completed");
+			const next = await queue();
+			expect((await drive(next)).status).toBe("completed");
+			expect(await linked(next)).toMatchObject({ id: copy.id, isPublic: false, isLocked: true });
+			expect(await base()).toEqual(saved);
+			expect(await db().select().from(tables.resume)).toHaveLength(2);
+		}, 120_000);
+
+		it.each(["database", "writer", "reviewer", "provider", "invalid editor"])(
+			"withholds private build error details (%s)",
+			async (source) => {
+				const marker = "synthetic-private-parameter";
+				const fail = () => {
+					throw new Error(marker);
+				};
+				const id = await queue();
+				if (source === "database") {
+					await pool.query("update application set job_description=$1 where id='app'", [marker]);
+					await pool.query(
+						"alter table career_run_step add constraint synthetic_private_sql check (key <> 'setup' or status <> 'done')",
+					);
+				} else if (source === "writer") models.writer.draft = [fail];
+				else if (source === "provider")
+					models.writer.draft = [
+						() => {
+							throw new APICallError({
+								message: marker,
+								url: "https://example.test",
+								requestBodyValues: {},
+								statusCode: 401,
+								isRetryable: false,
+							});
+						},
+					];
+				else if (source === "invalid editor") models.writer.editor = [reply("{" + marker + "}")];
+				else models.onReview = async () => fail();
+				try {
+					if (source === "database") {
+						await worker.workNextRun(procedures);
+						const pending = await runs.getRun("alice", id);
+						expect(pending.steps[0]).toMatchObject({
+							status: "pending",
+							attempts: 1,
+							error: "The build step failed. Retry the build.",
+						});
+					}
+					expect((await drive(id)).status).toBe("failed");
+				} finally {
+					if (source === "database")
+						await pool.query("alter table career_run_step drop constraint synthetic_private_sql");
+				}
+				const run = await runs.getRun("alice", id);
+				const failed = run.steps.find((s) => s.status === "failed");
+				expect(failed?.attempts).toBe(source === "reviewer" ? 1 : 3);
+				expect(run.error).toBeTruthy();
+				if (source === "provider") expect(run.error).toContain("401");
+				if (source === "invalid editor") expect(run.error).toContain("editor's reply");
+				expect(failed?.error).toBe(run.error);
+				expect((await card())?.targetingNotes).toContain(run.error);
+				expect(await notices()).toMatchObject([{ type: "build-failed", reason: run.error }]);
+				expect(
+					JSON.stringify([run.error, run.steps.map((s) => s.error), await notices(), (await card())?.targetingNotes]),
+				).not.toMatch(/synthetic-private-parameter|synthetic_private_sql|career_run_step|Failed query|params:/);
+			},
+			120_000,
+		);
 		it("cancels after finish was saved without publishing", async () => {
 			const id = await queue();
 			await finishLastStep(id, true);

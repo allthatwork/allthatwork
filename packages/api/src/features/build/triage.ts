@@ -15,8 +15,9 @@ import { buildTriageReplySchema, triageEditSchema } from "@reactive-resume/schem
 import { parseJsonReply } from "../ai/generate-json";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { gateFailure, unreadable } from "./draft";
+import { gateFailure } from "./draft";
 import { markedPages, pageFacts } from "./editor";
+import { RetryBuildError } from "./errors";
 import { fitFrom, fittedData } from "./fit";
 import { SHARED_FINDING_MODELS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
@@ -213,10 +214,8 @@ async function triageFrom(
 	try {
 		// Truncating a list or an identifier can change which edit earns approval.
 		parsed = parseJsonReply(reply.text, buildTriageReplySchema);
-	} catch (error) {
-		// No rule broken, only a reply that can't be read: the runner asks again, up to its tries for a step.
-		const { rule, text } = unreadable(error, UNREADABLE_TRIAGE);
-		throw new Error(`${TRIAGE_UNREADABLE} ${rule} ${text}`);
+	} catch {
+		throw new RetryBuildError(`${TRIAGE_UNREADABLE} ${UNREADABLE_TRIAGE}`);
 	}
 	const bullets = reviewBullets(
 		fit.draft,

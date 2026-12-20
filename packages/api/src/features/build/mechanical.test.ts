@@ -91,8 +91,8 @@ describe("the mechanical step", () => {
 			});
 			expect(result).toEqual({
 				output: {
-					ats: { error: "A made-up rule broke." },
-					jobMatch: { error: "A made-up matcher broke." },
+					ats: { error: "ATS unavailable." },
+					jobMatch: { error: "Job match unavailable." },
 					gaps: [],
 					lexicalMisses: [],
 				},

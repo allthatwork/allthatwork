@@ -9,7 +9,7 @@ import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { lockCopy } from "./copy-link";
 import { COPY_LOCKED, fittedData } from "./fit";
-import { COPY_GONE } from "./procedure";
+import { COPY_GONE, COPY_PUBLIC } from "./procedure";
 
 type Context = Pick<StepContext, "run" | "signal">;
 export const PDF_CHANGED =
@@ -27,6 +27,7 @@ function copyError(error: unknown): never {
 export async function readLinkedCopy({ run }: Context, setup: SetupOutput) {
 	const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId, liveOnly: true }).catch(copyError);
 	if (copy.applicationId !== run.applicationId) throw new StepFailed(COPY_GONE);
+	if (copy.isPublic) throw new StepFailed(COPY_PUBLIC);
 	return copy;
 }
 

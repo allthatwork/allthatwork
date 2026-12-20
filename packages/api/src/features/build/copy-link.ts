@@ -4,7 +4,7 @@ import { application, resume } from "@reactive-resume/db/schema";
 import { activeApplications } from "../applications/access";
 import { isLive } from "../documents/live";
 import { StepFailed } from "../runs/procedure";
-import { COPY_GONE } from "./procedure";
+import { COPY_GONE, COPY_PUBLIC } from "./procedure";
 
 export const jobLink = {
 	resumeId: application.resumeId,
@@ -47,11 +47,12 @@ export function lockCopy(lockRun: LockRun, applicationId: string | null, identit
 			throw new StepFailed(COPY_GONE);
 		if (creatingFor) return check;
 		const [copy] = await tx
-			.select({ applicationId: resume.applicationId, live: isLive(resume) })
+			.select({ applicationId: resume.applicationId, live: isLive(resume), isPublic: resume.isPublic })
 			.from(resume)
 			.where(and(eq(resume.id, identity.copyId), eq(resume.userId, userId)))
 			.for("update");
 		if (!copy?.live || copy.applicationId !== applicationId) throw new StepFailed(COPY_GONE);
+		if (copy.isPublic) throw new StepFailed(COPY_PUBLIC);
 		return check;
 	};
 }

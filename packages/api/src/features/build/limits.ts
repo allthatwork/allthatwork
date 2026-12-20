@@ -9,6 +9,9 @@ export const WRITER_TRANSIENT_RETRIES = 1;
 /** What a provider answers when a connection is at its limit: 402 (out of credit) and 429 (too many requests). */
 export const PROVIDER_LIMIT_STATUSES: readonly number[] = [402, 429];
 
+/** HTTP defines client and server errors in the 4xx and 5xx ranges. */
+export const HTTP_ERROR_STATUS = { first: 400, last: 599 } as const;
+
 /** Times the writer is asked again after the claim gate refuses a draft: once, then the run fails (Dorel's rule). */
 export const DRAFT_GATE_RERUNS = 1;
 

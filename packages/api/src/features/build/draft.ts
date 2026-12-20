@@ -254,7 +254,8 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 					usage,
 				};
 		}
-		if (reruns >= DRAFT_GATE_RERUNS) throw new StepFailed(gateFailure(refusals));
+		if (reruns >= DRAFT_GATE_RERUNS)
+			throw new StepFailed(parsed ? gateFailure(refusals) : GATE_REFUSED_TWICE + " " + UNREADABLE_DRAFT);
 	}
 }
 

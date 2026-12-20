@@ -18,7 +18,8 @@ import { resumeService } from "../resume/service";
 import { needsInput, StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
 import { lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
-import { COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
+import { RetryBuildError } from "./errors";
+import { COPY_PUBLIC, COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
 
 type Application = NonNullable<Awaited<ReturnType<typeof careerService.context>>["application"]>;
 
@@ -74,7 +75,7 @@ async function readPosting(userId: string, application: Application, signal: Abo
 	if (!card) throw new StepFailed("The application is gone.");
 	if (card.text?.trim()) return { text: card.text, source: card.source ?? null };
 	// The link changed while it was read: the next try reads the new one.
-	throw new Error("The posting's link changed while the build read it.");
+	throw new RetryBuildError("The posting's link changed while the build read it.");
 }
 
 /** The connections that write and review, frozen for the run. */
@@ -161,7 +162,7 @@ async function lastBuildCopy(userId: string, applicationId: string, runId: strin
 
 /**
  * The run's one copy and the resume it was made from. In order: the copy this run already made (setup started
- * again); the last build's copy while it is live, unlocked again (a rebuild); else a new copy of the base, chosen as
+ * again); the last build's copy while it is private and live, unlocked again (a rebuild); else a new copy of the base, chosen as
  * the resume rules' base, the resume linked to the card unless it was made for this application, or the most
  * recently updated live resume not made for any application.
  */
@@ -178,6 +179,7 @@ async function resumeCopy(
 			id: tables.resume.id,
 			applicationId: tables.resume.applicationId,
 			isLocked: tables.resume.isLocked,
+			isPublic: tables.resume.isPublic,
 			trashedAt: tables.resume.trashedAt,
 			archivedAt: tables.resume.archivedAt,
 			updatedAt: tables.resume.updatedAt,
@@ -208,6 +210,7 @@ async function resumeCopy(
 	const { original, rememberSelection } = checkpoint;
 	const made = resumes.find((resume) => resume.id === copyId);
 	if (made) {
+		if (made.isPublic) throw new StepFailed(COPY_PUBLIC);
 		// An already committed copy needs no repair. A missing link could be an intentional edit,
 		// even when an older worker left the copy behind.
 		if (
@@ -232,6 +235,13 @@ async function resumeCopy(
 		previous.applicationId === application.id &&
 		matchesCopy(application, { copyId: previous.id, submittedId })
 	) {
+		// A public copy is read-only. Rebuild privately from the same source, falling back
+		// to the published resume if the old source is gone.
+		if (previous.isPublic) {
+			const source = resumes.find((resume) => resume.id === last.baseId);
+			await rememberSelection(copyId);
+			return copyOf(source && live(source) ? source.id : previous.id);
+		}
 		await rememberSelection(last.copyId);
 		if (previous.isLocked)
 			await resumeService.setLocked({
@@ -293,7 +303,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 			.from(tables.resume)
 			.where(and(eq(tables.resume.userId, run.userId), inArray(tables.resume.id, [baseId ?? copyId, copyId]))),
 	]);
-	if (!pages) throw new Error("The resume copy is gone.");
+	if (!pages) throw new RetryBuildError("The resume copy is gone.");
 	// The base the draft and every later step read instead of reading it again. On a first build it is the copy setup
 	// just made, so nothing can change between the copy and this snapshot; on a rebuild that reuses the last build's copy
 	// it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
@@ -302,7 +312,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 	const source =
 		(reused ? resumes.find((resume) => resume.id === baseId) : undefined) ??
 		resumes.find((resume) => resume.id === copyId);
-	if (!source) throw new Error("The resume copy is gone.");
+	if (!source) throw new RetryBuildError("The resume copy is gone.");
 	const base = parseResumeData(source.data);
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 

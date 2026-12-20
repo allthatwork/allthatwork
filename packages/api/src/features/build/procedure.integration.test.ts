@@ -887,7 +887,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(await documents()).toEqual(rows);
 	});
 
-	it.each(["before setup", "during unlock", "job relink", "archived"])(
+	it.each(["before setup", "during unlock", "job relink", "archived", "published"])(
 		"protects the previous copy on reassignment %s",
 		async (mode) => {
 			await resume("base", 10);
@@ -902,6 +902,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				// Deliberately keep the revision identical. A timestamp check cannot prove the copy is still ours.
 				if (mode === "job relink") await pool.query("update application set resume_id='base' where id='app'");
 				else if (mode === "archived") await pool.query("update resume set archived_at=now() where id=$1", [copyId]);
+				else if (mode === "published") await pool.query("update resume set is_public=true where id=$1", [copyId]);
 				else {
 					await pool.query("update resume set application_id='other' where id=$1", [copyId]);
 					await pool.query("update application set resume_id=$1 where id='other'", [copyId]);
@@ -920,7 +921,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const after = await previous();
 				expect(after).toEqual({
 					...before,
-					applicationId: mode === "job relink" || mode === "archived" ? "app" : "other",
+					applicationId: mode === "job relink" || mode === "archived" || mode === "published" ? "app" : "other",
+					isPublic: mode === "published",
 					archivedAt: mode === "archived" ? expect.any(Date) : null,
 				});
 				if (mode === "before setup") {

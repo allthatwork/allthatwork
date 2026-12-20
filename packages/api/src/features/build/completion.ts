@@ -10,7 +10,7 @@ import { sameOutput } from "../runs/procedure";
 import { matchesCopy, jobLink } from "./copy-link";
 import { deliveryError, earlierNotes } from "./finish";
 import { fittedData } from "./fit";
-import { COPY_GONE } from "./procedure";
+import { COPY_GONE, COPY_PUBLIC } from "./procedure";
 import { PDF_CHANGED } from "./reviewed-copy";
 import { isSkipped } from "./triage";
 import { checkReviewedBullets, hasRelocatedBullet } from "./visible-bullets";
@@ -50,11 +50,12 @@ export async function completionError(tx: DbOrTx, run: StepContext["run"], saved
 		.for("no key update");
 	if (!job || !matchesCopy(job, outputs.setup)) return COPY_GONE;
 	const [copy] = await tx
-		.select({ data: resume.data })
+		.select({ data: resume.data, isPublic: resume.isPublic })
 		.from(resume)
 		.where(and(eq(resume.id, copyId), eq(resume.userId, run.userId), eq(resume.applicationId, job.id), isLive(resume)))
 		.for("update");
 	if (!copy) return COPY_GONE;
+	if (copy.isPublic) return COPY_PUBLIC;
 	const [profile] = await tx
 		.select({ data: careerProfile.data })
 		.from(careerProfile)

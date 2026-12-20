@@ -32,6 +32,8 @@ export type ProcedureStep = {
 export type Procedure = {
 	name: string;
 	steps: readonly ProcedureStep[];
+	/** User-facing reason to save for a thrown step or output write. Retry decisions use the original error. */
+	stepError?: (error: unknown) => string;
 	/** Under the owner and run locks, check saved results against live rows. A reason fails the run in this transaction. */
 	completionError?: (
 		tx: DbOrTx,

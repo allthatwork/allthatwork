@@ -178,8 +178,8 @@ const renewLease = (run: Run) =>
 	);
 
 // Postgres text can't hold a NUL byte; a provider's error message with one would fail the save.
-const errorText = (error: unknown) =>
-	(error instanceof Error && error.message ? error.message : "The step failed.")
+const errorText = (error: unknown, procedure: Procedure) =>
+	(procedure.stepError?.(error) ?? (error instanceof Error && error.message ? error.message : "The step failed."))
 		.replaceAll("\u0000", "")
 		.slice(0, RUN_ERROR_CHARS);
 
@@ -371,7 +371,7 @@ async function workStep(
 						? { status: "pending", attempts: step.attempts }
 						: {
 								status: failed ? "failed" : "pending",
-								error: errorText(error),
+								error: errorText(error, procedure),
 								finishedAt: failed ? new Date() : null,
 							},
 				)
