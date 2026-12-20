@@ -3,6 +3,7 @@ import { t } from "@lingui/core/macro";
 import { create } from "zustand/react";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { generateId } from "@reactive-resume/utils/string";
 import { FOCUS_WAIT_MS } from "./limits";
 import { alive, channelName } from "./window-channel";
 import { getAccountId, getAccountGeneration } from "@/libs/auth/account-scope";
@@ -33,10 +34,10 @@ export function holdWindowLock(name: string) {
 /** A missed heartbeat only starts a check. Give the original tab first
  * chance to take the panel back. A fresh tab may retire an orphaned lease
  * only when both the writer and its opener have gone. */
-export function checkWindowGone(user: string, lease: Lease, owner: boolean, retire: () => void) {
+export function checkWindowGone(user: string, lease: Lease, owner: boolean, retire: () => void, requested = false) {
 	const fallback = () => {
 		// Without Web Locks, a timeout alone cannot distinguish a frozen popup from a crash.
-		if (lease.departed) retire();
+		if (lease.departed || requested) retire();
 	};
 	if (!navigator.locks) return fallback();
 	void navigator.locks
@@ -138,7 +139,8 @@ export function launchWindow(selection: Selection) {
 	const key = windowKey(user);
 	try {
 		if (typeof BroadcastChannel === "undefined") throw Error();
-		const token = crypto.randomUUID();
+		// Like Web Locks, crypto.randomUUID requires a secure context.
+		const token = generateId();
 		for (const [name, entry] of pendingInputs) {
 			if (
 				entry.generation === getAccountGeneration() &&

@@ -1,10 +1,10 @@
-import type { Subject, WindowMessage } from "./window-channel";
+import type { Lease, Subject, WindowMessage } from "./window-channel";
 import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffectEvent, useLayoutEffect } from "react";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { HEARTBEAT_MS } from "./limits";
+import { DOCK_REPLY_MS, HEARTBEAT_MS } from "./limits";
 import { useDorelPanel } from "./store";
 import { alive, channelName, dockTarget } from "./window-channel";
 import { useWindowSubject } from "./window-controls";
@@ -120,13 +120,28 @@ export function WindowHost({ user }: WindowHostProps) {
 		const generation = getAccountGeneration();
 		let disposed = false;
 		const current = () => !disposed && user === getAccountId() && generation === getAccountGeneration();
-		const check = (dock = false) => {
+		let replyTimer: number | undefined;
+		let observed: { token: string; owner: boolean } | undefined;
+		// The tab removing the lease might be a dashboard with no draft of its own.
+		// Each tab finishes the handoff it observed, but only the owner restores the panel.
+		const finish = (dock = false) => {
+			const previous = observed;
+			observed = undefined;
+			useWindowStatus.setState({ away: false });
+			if (!previous) return;
+			const { token, owner } = previous;
+			if (owner !== (sessionStorage.getItem(ownerKey(user)) === token)) return;
+			if (owner) {
+				sessionStorage.removeItem(ownerKey(user));
+				releasePopup();
+				restore(dock ? undefined : token);
+			} else if (main.document?.kind === "resume") recoverWindowResume(main.document.id, token);
+		};
+		const check = (dock = false, unanswered?: Lease) => {
 			if (!current()) return;
 			const lease = leaseFor(user);
-			if (!lease) {
-				useWindowStatus.setState({ away: false });
-				return;
-			}
+			if (!lease) return finish();
+			if (unanswered && (lease.token !== unanswered.token || lease.at !== unanswered.at)) return;
 			const owner = sessionStorage.getItem(ownerKey(user)) === lease.token;
 			// A new tab opened by another same-origin tab can inherit a copy of its storage.
 			// It must never drive or recover the original tab's window.
@@ -141,6 +156,7 @@ export function WindowHost({ user }: WindowHostProps) {
 					/* A cross-origin opener did not copy this session. */
 				}
 			}
+			observed = { token: lease.token, owner };
 			const closed = owner && (dock || popupClosed());
 			const retire = () => {
 				const latest = leaseFor(user);
@@ -148,24 +164,15 @@ export function WindowHost({ user }: WindowHostProps) {
 					!current() ||
 					latest?.token !== lease.token ||
 					owner !== (sessionStorage.getItem(ownerKey(user)) === lease.token) ||
-					(!closed && alive(latest, Date.now()))
+					(!closed && (unanswered ? latest.at !== unanswered.at : alive(latest, Date.now())))
 				)
 					return;
 				localStorage.removeItem(windowKey(user));
-				useWindowStatus.setState({ away: false });
-				if (owner) {
-					sessionStorage.removeItem(ownerKey(user));
-					releasePopup();
-					restore(dock ? undefined : lease.token);
-				} else if (main.document?.kind === "resume") {
-					// Initialization may already have skipped the protected draft.
-					// Only take back this document, never another tab's panel.
-					recoverWindowResume(main.document.id, lease.token);
-				}
+				finish(dock);
 			};
 			if (closed) return retire();
 			useWindowStatus.setState({ away: true });
-			if (!alive(lease, Date.now())) return checkWindowGone(user, lease, owner, retire);
+			if (unanswered || !alive(lease, Date.now())) return checkWindowGone(user, lease, owner, retire, !!unanswered);
 			if (owner)
 				channel.postMessage({
 					type: "context",
@@ -175,7 +182,10 @@ export function WindowHost({ user }: WindowHostProps) {
 		};
 		const update = () => check();
 		channel.onmessage = ({ data }: MessageEvent<WindowMessage>) => {
-			if (data.token !== leaseFor(user)?.token) return;
+			const lease = leaseFor(user);
+			if (!current() || !lease || data.token !== lease.token) return;
+			if (data.type === "return" || data.type === "heartbeat" || data.type === "dock") window.clearTimeout(replyTimer);
+			if (data.type === "return") replyTimer = window.setTimeout(() => check(false, lease), DOCK_REPLY_MS);
 			if (
 				data.type === "navigate" &&
 				user === getAccountId() &&
@@ -193,6 +203,7 @@ export function WindowHost({ user }: WindowHostProps) {
 		window.addEventListener("pageshow", update);
 		return () => {
 			disposed = true;
+			window.clearTimeout(replyTimer);
 			channel.close();
 			clearInterval(timer);
 			window.removeEventListener("storage", update);

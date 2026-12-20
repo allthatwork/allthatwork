@@ -201,7 +201,11 @@ export function AssistantWindow({ user }: WindowProps) {
 			if (data.type === "focus") {
 				window.focus();
 				beat();
-			} else receive(data);
+			} else {
+				// Acknowledge Dock back even when saving fails or takes longer than the reply timeout.
+				if (data.type === "return") beat();
+				receive(data);
+			}
 		};
 		const unsubscribe = subscribeAccountChange(() => window.close());
 		const release = holdWindowLock(windowLock(user, token));
