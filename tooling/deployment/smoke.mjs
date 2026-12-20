@@ -87,9 +87,23 @@ try {
 	});
 	assert.equal((await rpc("resume/getById", { id })).name, "Deployment Smoke");
 	await rpc("resume/update", { id, isPublic: true });
-	const publicPage = await checked(await request(`/${username}/deployment-smoke`, {}, false));
-	// Publishing the first resume makes it primary, even when reached through its full slug.
-	assert.ok((await publicPage.text()).includes(`<link rel="canonical" href="${base}/${username}">`));
+	const fullPath = `/${username}/deployment-smoke`;
+	const primaryPath = `/${username}`;
+	async function checkCanonical(path, canonical) {
+		const page = await checked(await request(path, {}, false));
+		assert.ok(
+			(await page.text()).includes(`<link rel="canonical" href="${base}${canonical}">`),
+			`canonical URL for ${path}`,
+		);
+	}
+
+	// Publishing keeps the full address until the owner chooses a primary resume.
+	assert.equal((await rpc("resume/getById", { id })).isPrimary, false);
+	await checkCanonical(fullPath, fullPath);
+	await rpc("resume/update", { id, isPrimary: true });
+	assert.equal((await rpc("resume/getById", { id })).isPrimary, true);
+	await checkCanonical(fullPath, primaryPath);
+	await checkCanonical(primaryPath, primaryPath);
 	const pdf = await checked(await request(`/api/resumes/${username}/deployment-smoke/pdf`, {}, false));
 	assert.equal(
 		Buffer.from(await pdf.arrayBuffer())
