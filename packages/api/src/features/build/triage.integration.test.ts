@@ -1814,30 +1814,42 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		);
 
 		it.each(["report", "expired lease"])(
-			"rolls back publication on %s failure and reclaims the saved finish",
+			"isolates delivery from publication during %s failure",
 			async (problem) => {
 				const id = await queue();
 				await through(id, "review_2");
 				const before = await card();
 				const requests = models.asked.length;
+				const target = problem === "report" ? "agent_messages" : "career_run_report";
 				await pool.query(`
 				create function break_delivery() returns trigger language plpgsql as $$
 				begin
 					${problem === "report" ? "raise exception 'Report unavailable';" : "update career_run set lease_until=clock_timestamp();"}
 					return new;
 				end $$;
-				create trigger break_delivery after insert on agent_messages for each row execute function break_delivery();
+				create trigger break_delivery after insert on ${target} for each row execute function break_delivery();
 			`);
 				try {
-					await expect(worker.workNextRun(procedures)).rejects.toThrow();
+					if (problem === "report") await worker.workNextRun(procedures);
+					else await expect(worker.workNextRun(procedures)).rejects.toThrow();
 				} finally {
-					await pool.query("drop trigger break_delivery on agent_messages; drop function break_delivery()");
+					await pool.query(`drop trigger break_delivery on ${target}; drop function break_delivery()`);
 				}
-				expect(await card()).toEqual(before);
-				expect(await reports()).toEqual([]);
-				expect((await linked(id)).isLocked).toBe(false);
-				await pool.query("update career_run set lease_until=clock_timestamp()");
-				expect(await drive(id)).toMatchObject({ status: "completed" });
+				if (problem === "expired lease") {
+					expect(await card()).toEqual(before);
+					expect(await reports()).toEqual([]);
+					expect((await linked(id)).isLocked).toBe(false);
+					await pool.query("update career_run set lease_until=clock_timestamp()");
+					expect(await drive(id)).toMatchObject({ status: "completed" });
+				} else {
+					expect(await runOf(id)).toMatchObject({ status: "completed", lease: null });
+					expect((await linked(id)).isLocked).toBe(true);
+					expect((await card())?.targetingBuildStatus).toBe("built");
+					expect(await reports()).toEqual([]);
+					expect(await worker.claimRun()).toBeNull();
+					const { retryReports } = await import("../dorel/reports");
+					await retryReports({ userId: "alice", applicationId: "app" });
+				}
 				expect(await reports()).toHaveLength(1);
 				expect(models.asked).toHaveLength(requests);
 			},

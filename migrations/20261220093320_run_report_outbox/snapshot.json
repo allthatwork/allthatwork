@@ -1,0 +1,524 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2e4e65a7-7b11-416b-9936-f64f68dbff7d",
+  "prevIds": [
+    "f0423973-0e3a-480b-81ef-f939c3c532be"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "career_run_report"
+      ],
+      "writes": [
+        "s|tbl|public.career_run_report",
+        "n|tbl|public.career_run_report",
+        "e|tbl|public.career_run_report",
+        "n|rel|public.career_run_report",
+        "n|type|public.career_run_report",
+        "n|rel|public.career_run_report_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "career_run_report",
+        "career_run_report_user_id_index"
+      ],
+      "writes": [
+        "s|idx|public.career_run_report_user_id_index",
+        "n|idx|public.career_run_report_user_id_index",
+        "e|idx|public.career_run_report_user_id_index",
+        "n|rel|public.career_run_report_user_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|col|public.career_run_report.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "career_run_report",
+        "career_run_report_application_id_ordinal_index"
+      ],
+      "writes": [
+        "s|idx|public.career_run_report_application_id_ordinal_index",
+        "n|idx|public.career_run_report_application_id_ordinal_index",
+        "e|idx|public.career_run_report_application_id_ordinal_index",
+        "n|rel|public.career_run_report_application_id_ordinal_index"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|col|public.career_run_report.application_id",
+        "n|col|public.career_run_report.ordinal"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "career_run_report",
+        "career_run_report_run_id_index"
+      ],
+      "writes": [
+        "s|idx|public.career_run_report_run_id_index",
+        "n|idx|public.career_run_report_run_id_index",
+        "e|idx|public.career_run_report_run_id_index",
+        "n|rel|public.career_run_report_run_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|col|public.career_run_report.run_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "career_run_report",
+        "career_run_report_retry_at_ordinal_index"
+      ],
+      "writes": [
+        "s|idx|public.career_run_report_retry_at_ordinal_index",
+        "n|idx|public.career_run_report_retry_at_ordinal_index",
+        "e|idx|public.career_run_report_retry_at_ordinal_index",
+        "n|rel|public.career_run_report_retry_at_ordinal_index"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|col|public.career_run_report.retry_at",
+        "n|col|public.career_run_report.ordinal"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "career_run_report"
+      ],
+      "writes": [
+        "s|fk|public.career_run_report.career_run_report_user_id_user_id_fkey",
+        "n|fk|public.career_run_report.career_run_report_user_id_user_id_fkey",
+        "e|fk|public.career_run_report.career_run_report_user_id_user_id_fkey",
+        "n|con|public.career_run_report.career_run_report_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.career_run_report.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "career_run_report"
+      ],
+      "writes": [
+        "s|fk|public.career_run_report.career_run_report_application_id_application_id_fkey",
+        "n|fk|public.career_run_report.career_run_report_application_id_application_id_fkey",
+        "e|fk|public.career_run_report.career_run_report_application_id_application_id_fkey",
+        "n|con|public.career_run_report.career_run_report_application_id_application_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|tbl|public.application",
+        "n|sch|public",
+        "n|col|public.career_run_report.application_id",
+        "n|col|public.application.id",
+        "e|uniqueness|public.application.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "career_run_report"
+      ],
+      "writes": [
+        "s|fk|public.career_run_report.career_run_report_run_id_career_run_id_fkey",
+        "n|fk|public.career_run_report.career_run_report_run_id_career_run_id_fkey",
+        "e|fk|public.career_run_report.career_run_report_run_id_career_run_id_fkey",
+        "n|con|public.career_run_report.career_run_report_run_id_career_run_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|tbl|public.career_run",
+        "n|sch|public",
+        "n|col|public.career_run_report.run_id",
+        "n|col|public.career_run.id",
+        "e|uniqueness|public.career_run.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "career_run_report",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "ordinal",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "career_run_report_ordinal_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "application_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "run_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "remind",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "failures",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "retry_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_user_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_application_id_ordinal_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ordinal",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_run_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "run_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_retry_at_ordinal_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "retry_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "ordinal",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"retry_at\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_application_id_application_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "application_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "application",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_run_id_career_run_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "run_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "career_run",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "career_run_report_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

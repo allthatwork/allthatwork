@@ -6,7 +6,7 @@ import {
 	threadListRowSchema,
 	threadAttentionSchema,
 } from "../../dto/agent";
-import { paginate, paginationShape } from "../../pagination";
+import { paginationShape } from "../../pagination";
 import { THREAD_TEXT_MAX, THREAD_LIST_MAX, ATTENTION_RUNS_MAX } from "./limits";
 import { mapAgentEnvironmentError } from "./routing";
 import { agentService } from "./service";
@@ -27,6 +27,9 @@ export const threadsRouter = {
 			z
 				.object({
 					...paginationShape,
+					limit: paginationShape.limit.describe(
+						"Maximum results (1–100). With no pagination fields, returns the first conversation page.",
+					),
 					query: z
 						.string()
 						.trim()
@@ -37,12 +40,8 @@ export const threadsRouter = {
 				})
 				.default({}),
 		)
-		.handler(async ({ context, input }) =>
-			paginate(
-				await agentService.threads.list({ userId: context.user.id, query: input.query }),
-				input,
-				context.resHeaders,
-			),
+		.handler(({ context, input }) =>
+			agentService.threads.list({ userId: context.user.id, ...input }, context.resHeaders),
 		),
 
 	attention: protectedProcedure
@@ -51,13 +50,19 @@ export const threadsRouter = {
 			path: "/agent/threads/attention",
 			tags: ["Agent"],
 			operationId: "agentThreadAttention",
-			description: `Returns the unread count and up to ${ATTENTION_RUNS_MAX} builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.`,
+			description: `Returns the unread count, total builds needing the user and up to ${ATTENTION_RUNS_MAX} builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.`,
 			summary: "Count unread conversations and list builds waiting for input or a retry",
 		})
-		.input(z.object({}).default({}))
+		.input(
+			z
+				.object({
+					offset: paginationShape.offset.describe("Zero-based offset into the waiting builds. Defaults to 0."),
+				})
+				.default({}),
+		)
 		.use(mapAgentEnvironmentError)
 		.output(threadAttentionSchema)
-		.handler(({ context }) => agentService.threads.attention({ userId: context.user.id })),
+		.handler(({ context, input }) => agentService.threads.attention({ userId: context.user.id, offset: input.offset })),
 	start: protectedProcedure
 		.route({
 			method: "POST",

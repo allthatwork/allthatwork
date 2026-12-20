@@ -71,7 +71,7 @@ import {
 	resolveDocumentEdits,
 	withUsableTailoring,
 } from "./document";
-import { THREAD_LIST_MAX } from "./limits";
+import { THREAD_LIST_MAX, THREAD_PAGE_DEFAULT } from "./limits";
 import { findOrCreateThread, liveSubject } from "./live";
 import { mergeClientToolResponses } from "./messages-merge";
 import {
@@ -672,7 +672,7 @@ function updateAssistantToolResultMessage(input: {
 
 		await tx
 			.update(schema.agentThread)
-			.set({ lastMessageAt: new Date() })
+			.set({ lastReadAt: sql`clock_timestamp()`, lastMessageAt: sql`statement_timestamp()` })
 			.where(
 				and(
 					eq(schema.agentThread.id, input.threadId),
@@ -1192,7 +1192,15 @@ const storedMessageText = (message: SQL) => sql`regexp_replace(coalesce((
 const unread = sql<boolean>`coalesce(
 	(${schema.agentThread.lastReadAt} is null or ${schema.agentThread.lastMessageAt} > ${schema.agentThread.lastReadAt})
 	and (
-		select ${schema.agentMessage.role} = 'assistant' from ${schema.agentMessage}
+		select ${schema.agentMessage.role} = 'assistant' and ${schema.agentMessage.status} = 'completed'
+			and exists (
+				select 1 from jsonb_array_elements(case
+					when jsonb_typeof(${schema.agentMessage.uiMessage}->'parts') = 'array'
+					then ${schema.agentMessage.uiMessage}->'parts' else '[]'::jsonb end) part
+				where part->>'type' not in ('step-start', 'reasoning')
+					and (part->>'type' <> 'text' or part->>'text' ~ '[^[:space:]]')
+			)
+		from ${schema.agentMessage}
 		where ${schema.agentMessage.threadId} = ${schema.agentThread.id}
 			and ${schema.agentMessage.userId} = ${schema.agentThread.userId}
 		order by ${schema.agentMessage.sequence} desc limit 1
@@ -1298,7 +1306,7 @@ async function describeDocument(userId: string, document: AssistantDocument | nu
 }
 
 /** Conversation rows with their document, connection and outcome, newest first. */
-async function threadSummaries(userId: string, where: SQL | undefined) {
+async function threadSummaries(userId: string, where: SQL | undefined, limit = THREAD_LIST_MAX, offset = 0) {
 	const rows = await db
 		.select(threadSummarySelection)
 		.from(schema.agentThread)
@@ -1307,7 +1315,8 @@ async function threadSummaries(userId: string, where: SQL | undefined) {
 		.leftJoin(schema.aiProvider, eq(schema.agentThread.aiProviderId, schema.aiProvider.id))
 		.where(where)
 		.orderBy(desc(schema.agentThread.lastMessageAt), desc(schema.agentThread.id))
-		.limit(THREAD_LIST_MAX);
+		.limit(limit)
+		.offset(offset);
 	const { conversationRuns } = await import("../dorel/attention");
 	const runs = await conversationRuns(
 		userId,
@@ -1364,15 +1373,27 @@ function checkSendDestination(input: SendMessageInput, thread: AgentThreadRecord
 export const agentService = {
 	threads: {
 		/** Every conversation, newest first, with its document and outcome, for past conversations. */
-		list: async (input: { userId: string; query?: string | undefined }) => {
+		list: async (
+			input: { userId: string; query?: string | undefined; limit?: number | undefined; offset?: number | undefined },
+			headers?: Headers,
+		) => {
 			assertAgentEnvironment();
-
-			return await threadSummaries(
-				input.userId,
-				and(visibleThreads(input.userId), input.query ? threadMatches(input.query) : undefined),
+			const where = and(visibleThreads(input.userId), input.query ? threadMatches(input.query) : undefined);
+			const limit = Math.min(
+				input.limit ?? (input.offset === undefined ? THREAD_LIST_MAX : THREAD_PAGE_DEFAULT),
+				THREAD_LIST_MAX,
 			);
+			const offset = input.offset ?? 0;
+			const rows = await threadSummaries(input.userId, where, limit, offset);
+			if (headers) {
+				const [total] = await db.select({ value: count() }).from(schema.agentThread).where(where);
+				headers.set("X-Total-Count", String(total?.value ?? 0));
+				headers.set("X-Limit", String(limit));
+				headers.set("X-Offset", String(offset));
+			}
+			return rows;
 		},
-		attention: async ({ userId }: { userId: string }) => {
+		attention: async ({ userId, offset }: { userId: string; offset?: number | undefined }) => {
 			assertAgentEnvironment();
 			const { waitingRuns } = await import("../dorel/attention");
 			const [[total], runs] = await Promise.all([
@@ -1380,9 +1401,9 @@ export const agentService = {
 					.select({ value: count() })
 					.from(schema.agentThread)
 					.where(and(visibleThreads(userId), unread)),
-				waitingRuns(userId),
+				waitingRuns(userId, offset),
 			]);
-			return { unread: total?.value ?? 0, runs };
+			return { unread: total?.value ?? 0, ...runs };
 		},
 
 		/**
@@ -1941,10 +1962,10 @@ export const agentService = {
 					? await careerService.context({ userId: input.userId, applicationId: thread.applicationId })
 					: null;
 				const history = await listThreadMessages({ threadId: input.threadId, userId: input.userId });
-				// Replay up to this turn, excluding its empty draft and reports appended behind it.
-				const draftIndex = insertedDraft ? history.findIndex((row) => row.id === draftRowId) : -1;
+				// Replay through the answered tool row, or up to a new empty draft. Later reports belong to neither turn.
+				const draftIndex = history.findIndex((row) => row.id === draftRowId);
 				const messageRows = await repairLegacyAskUserQuestionAnswers(
-					draftIndex < 0 ? history : history.slice(0, draftIndex),
+					draftIndex < 0 ? history : history.slice(0, insertedDraft ? draftIndex : draftIndex + 1),
 					{ threadId: input.threadId, userId: input.userId },
 				);
 				const messages = messageRows.map(toMessage);

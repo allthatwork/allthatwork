@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool, type PoolClient } from "pg";
 import * as tables from "@reactive-resume/db/schema";
@@ -33,10 +34,10 @@ vi.mock("../ai/service", async (importOriginal) => {
 				doStream: async () => ({
 					stream: new ReadableStream({
 						start(controller) {
-							fixture.model();
+							const text = fixture.model() ?? "Here are two edits to review.";
 							controller.enqueue({ type: "stream-start", warnings: [] });
 							controller.enqueue({ type: "text-start", id: "t" });
-							controller.enqueue({ type: "text-delta", id: "t", delta: "Here are two edits to review." });
+							controller.enqueue({ type: "text-delta", id: "t", delta: text });
 							controller.enqueue({ type: "text-end", id: "t" });
 							controller.enqueue({
 								type: "finish",
@@ -144,6 +145,160 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		await admin?.end();
 	});
 
+	it("a real send reads the previous reply, and its streaming draft is not unread", async () => {
+		const applicationId = await application(randomUUID());
+		const { id: threadId } = await agent.threads.start({ userId, scope: "application", applicationId });
+		await db()
+			.insert(tables.agentMessage)
+			.values({
+				threadId,
+				userId,
+				role: "assistant",
+				sequence: 0,
+				uiMessage: { role: "assistant", id: "old", parts: [{ type: "text", text: "Old" }] },
+			});
+		const row = async () => (await agent.threads.list({ userId })).find((t) => t.id === threadId);
+		expect((await row())?.unread).toBe(true);
+		const { aiProvidersService } = await import("../ai-providers/service");
+		const original = aiProvidersService.markUsed;
+		let during;
+		const hook = vi.spyOn(aiProvidersService, "markUsed").mockImplementationOnce(async (input) => {
+			during = await row();
+			return original(input);
+		});
+		try {
+			const stream = await agent.messages.send({
+				userId,
+				threadId,
+				message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Continue" }] },
+			});
+			for await (const _ of stream) {
+				/* drain */
+			}
+			expect(during).toMatchObject({ unread: false, lastReadAt: expect.any(Date) });
+			expect((await row())?.unread).toBe(true);
+		} finally {
+			hook.mockRestore();
+		}
+	});
+	it.each(["empty", "canceled"])(
+		"a real send with a reply that is %s leaves the conversation read",
+		async (outcome) => {
+			const applicationId = await application(randomUUID());
+			const { id: threadId } = await agent.threads.start({ userId, scope: "application", applicationId });
+			const stop = new AbortController();
+			fixture.model.mockImplementationOnce(() => {
+				if (outcome === "canceled") stop.abort();
+				return outcome === "empty" ? "  " : "Interrupted";
+			});
+			const stream = await agent.messages.send({
+				userId,
+				threadId,
+				signal: stop.signal,
+				message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Continue" }] },
+			});
+			for await (const _ of stream) {
+				/* drain */
+			}
+			const result = await agent.threads.get({ userId, id: threadId });
+			expect(result.interrupted).toHaveLength(outcome === "canceled" ? 1 : 0);
+			expect((await agent.threads.list({ userId })).find((t) => t.id === threadId)).toMatchObject({
+				unread: false,
+				lastReadAt: expect.any(Date),
+			});
+		},
+	);
+
+	it.each([
+		["question", "before answer"],
+		["question", "during continuation"],
+		["approval", "before answer"],
+		["approval", "during continuation"],
+	])("preserves the %s and its continuation when a report arrives %s", async (kind, timing) => {
+		const applicationId = await application(randomUUID());
+		const { id: threadId } = await agent.threads.start({ userId, scope: "application", applicationId });
+		const question = {
+			type: "tool-ask_user_question" as const,
+			toolCallId: "q",
+			input: { question: "Which office?", choices: ["Oslo", "Paris"] },
+		};
+		const search = { type: "tool-search_web" as const, toolCallId: "search", input: { query: "Paris" } };
+		const request =
+			kind === "question"
+				? { ...question, state: "input-available" }
+				: { ...search, state: "approval-requested", approval: { id: "decision", signature: "stored" } };
+		const response =
+			kind === "question"
+				? { ...question, state: "output-available" as const, output: "Paris" }
+				: { ...search, state: "approval-responded" as const, approval: { id: "decision", approved: false } };
+		const id = randomUUID();
+		const initial = { id, role: "assistant" as const, parts: [request] };
+		await db()
+			.insert(tables.agentMessage)
+			.values([
+				{
+					threadId,
+					userId,
+					role: "user",
+					sequence: 0,
+					uiMessage: { ...userMessage("Choose an office"), id: randomUUID() },
+				},
+				{ threadId, userId, role: "assistant", sequence: 1, uiMessage: initial },
+			]);
+		const runId = randomUUID();
+		await db()
+			.insert(tables.careerRun)
+			.values({ id: runId, userId, applicationId, procedure: "resume-package", status: "failed" });
+		const { reportRun, retryReports } = await import("../dorel/reports");
+		const { db: client } = await import("@reactive-resume/db/client");
+		const report = async () => {
+			const after = await client.transaction((tx) => reportRun(tx, userId, runId));
+			await after?.();
+		};
+		const { aiProvidersService } = await import("../ai-providers/service");
+		const original = aiProvidersService.markUsed;
+		if (timing === "before answer") await report();
+		const hook = vi.spyOn(aiProvidersService, "markUsed").mockImplementationOnce(async (input) => {
+			if (timing === "during continuation") await report();
+			return original(input);
+		});
+		try {
+			const stream = await agent.messages.send({
+				userId,
+				threadId,
+				message: { id, role: "assistant", parts: [response] },
+			});
+			for await (const _ of stream) {
+				/* drain */
+			}
+			const saved = async () => (await agent.threads.get({ userId, id: threadId })).messages;
+			const answered = await saved();
+			expect(answered[1]?.id).toBe(id);
+			expect(answered[1]?.parts).toEqual(
+				expect.arrayContaining([
+					expect.objectContaining(
+						kind === "question"
+							? { input: question.input, output: "Paris" }
+							: { input: search.input, approval: expect.objectContaining({ id: "decision", approved: false }) },
+					),
+					expect.objectContaining({ type: "text", text: "Here are two edits to review." }),
+				]),
+			);
+			await retryReports({ userId, applicationId });
+			const all = await saved();
+			expect(all).toHaveLength(3);
+			const sequences = await db()
+				.select({ sequence: tables.agentMessage.sequence })
+				.from(tables.agentMessage)
+				.where(eq(tables.agentMessage.threadId, threadId))
+				.orderBy(tables.agentMessage.sequence);
+			expect(sequences.map((row) => row.sequence)).toEqual([0, 1, 2]);
+			expect(new Set(all.map((m) => m.id)).size).toBe(3);
+			expect(all[2]?.parts[1]).toEqual({ type: "data-run", data: { runId } });
+		} finally {
+			hook.mockRestore();
+		}
+	});
 	it.each(["before lookup", "before claim"])(
 		"rejects a moved editor destination %s, even with sharing off",
 		async (timing) => {

@@ -1,6 +1,7 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
+import { setTimeout as sleep } from "node:timers/promises";
 import { ORPCError } from "@orpc/client";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import {
 	agentMessage,
@@ -9,6 +10,7 @@ import {
 	application,
 	careerRun,
 	careerRunStep,
+	careerRunReport as outbox,
 	careerSchedule,
 	user,
 } from "@reactive-resume/db/schema";
@@ -18,11 +20,12 @@ import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { generateId } from "@reactive-resume/utils/string";
 import { findOrCreateThread, liveSubject } from "../agent/live";
 import { nextMessageSequence, touchThread } from "../agent/messages-persistence";
+import { isStaleAgentRun } from "../agent/runs";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { presentRun } from "../runs/display";
 import { currentOutputs } from "../runs/procedure";
-import { REPORT_STEPS_MAX } from "./limits";
+import { REPORT_STEPS_MAX, REPORT_POLL_MS, REPORT_FAILURE_LIMIT, REPORT_BATCH, REPORT_LOCK_MS } from "./limits";
 
 type Run = typeof careerRun.$inferSelect;
 type Display = Awaited<ReturnType<typeof presentRun>>;
@@ -86,9 +89,14 @@ function reportText({ display, steps, status }: Display, company: string, timezo
 }
 
 function reportThread(tx: DbOrTx, userId: string, applicationId: string, title: string) {
+	const fields = {
+		id: agentThread.id,
+		activeRunId: agentThread.activeRunId,
+		activeRunStartedAt: agentThread.activeRunStartedAt,
+	};
 	const live = liveSubject(userId, "application", eq(agentThread.applicationId, applicationId));
 	return findOrCreateThread(
-		async () => (await tx.select({ id: agentThread.id }).from(agentThread).where(live).for("update").limit(1))[0],
+		async () => (await tx.select(fields).from(agentThread).where(live).for("update").limit(1))[0],
 		async () => {
 			// Follow automatic connection order without resolving credentials. A report still works with no provider.
 			const [provider] = await tx
@@ -102,7 +110,7 @@ function reportThread(tx: DbOrTx, userId: string, applicationId: string, title: 
 					.insert(agentThread)
 					.values({ userId, applicationId, scope: "application", title, aiProviderId: provider?.id ?? null })
 					.onConflictDoNothing()
-					.returning({ id: agentThread.id })
+					.returning(fields)
 			)[0];
 		},
 	);
@@ -156,8 +164,26 @@ async function emailReminder(run: Run, threadId: string, key: string) {
 	}
 }
 
-// The caller owns the transition transaction. Project its outcome before the final lease check, or the
-// stopped step before a resume/retry clears it. Only the winner of the insert may send mail after commit.
+type Event = typeof outbox.$inferSelect;
+type Scope = { userId: string; applicationId: string };
+
+// Capture only the safe text while the stopped step and the published result still belong to this event.
+// A failure reading optional display data must not prevent the transition.
+async function describeEvent(tx: DbOrTx, run: Run, action?: Action) {
+	const steps = await tx
+		.select()
+		.from(careerRunStep)
+		.where(eq(careerRunStep.runId, run.id))
+		.orderBy(asc(careerRunStep.position))
+		.limit(REPORT_STEPS_MAX);
+	const view = await presentRun(tx, run, steps, currentOutputs(steps));
+	if (!view.display.subject) return null;
+	const [owner] = await tx.select({ timezone: user.timezone }).from(user).where(eq(user.id, run.userId));
+	return reportText(view, view.display.subject.company, owner?.timezone ?? "UTC", action);
+}
+
+// The run and its durable event commit together. Calling the returned function is a fast path only.
+// A process that dies after committing, or a card retry inside another transaction, needs no special handling.
 export async function reportRun(
 	tx: DbOrTx,
 	userId: string,
@@ -174,29 +200,78 @@ export async function reportRun(
 	const run = typeof transition === "object" ? { ...saved, ...transition } : saved;
 	if (run.procedure !== RESUME_PACKAGE || !run.applicationId || !["paused", "completed", "failed"].includes(run.status))
 		return;
-	const key = `build:${run.id}:${run.attempts}:${action ?? run.status}`;
-	const [already] = await tx
-		.select({ id: agentMessage.id })
+	const applicationId = run.applicationId;
+	const id = `build:${run.id}:${run.attempts}:${action ?? run.status}`;
+	const text = await tx
+		.transaction((inner) => describeEvent(inner, run, action))
+		.catch(() => {
+			console.error("[reports] Could not describe a build. Using its status.");
+			if (action)
+				return action === "retry" ? "You pressed Retry on the application." : "You pressed Resume on the application.";
+			return run.status === "completed"
+				? "The package is built."
+				: run.status === "failed"
+					? "The build failed."
+					: "The build is paused.";
+		});
+	if (!text) return;
+	const remind = !action && (run.status === "failed" || run.pauseReason?.kind === "needs-input");
+	const event = { id, userId, applicationId, runId, text, remind };
+	const enqueue = (writer: DbOrTx) => writer.insert(outbox).values(event).onConflictDoNothing();
+	// Isolate even a broken queue write from the worker. Retry the same key after commit in that case.
+	const queued = await tx
+		.transaction(async (inner) => {
+			await enqueue(inner);
+			return true;
+		})
+		.catch(() => {
+			console.error("[reports] Could not queue a report. Retrying after commit.");
+			return false;
+		});
+	return async () => {
+		if (!queued) await enqueue(db).catch(() => console.error("[reports] Failed to store the report after commit."));
+		await retryReports({ userId, applicationId });
+	};
+}
+
+function pendingTool(message: Record<string, unknown>) {
+	return (
+		Array.isArray(message.parts) &&
+		message.parts.some(
+			(part) =>
+				part?.state === "approval-requested" ||
+				part?.state === "approval-responded" ||
+				(part?.type === "tool-ask_user_question" && part.state === "input-available"),
+		)
+	);
+}
+
+// Under the same thread lock as a send, leave the last assistant message in place while it can
+// receive an answer. An unanswered question has no timeout. It remains actionable until answered,
+// superseded by another turn, archived or deleted. The run is immediately visible through attention.
+async function append(tx: DbOrTx, event: Event) {
+	const { userId, applicationId, runId, id, text } = event;
+	const [job] = await tx
+		.select({ company: application.company, role: application.role })
+		.from(application)
+		.where(and(eq(application.id, applicationId), activeApplications(userId)));
+	if (!text) return { delivered: true };
+	if (!job) return { delivered: false };
+	const thread = await reportThread(tx, userId, applicationId, `${job.company} · ${job.role}`);
+	const threadId = thread.id;
+	const [last] = await tx
+		.select({ role: agentMessage.role, message: agentMessage.uiMessage })
 		.from(agentMessage)
-		.where(and(eq(agentMessage.userId, userId), eq(agentMessage.id, key)));
-	if (already) return;
-	const steps = await tx
-		.select()
-		.from(careerRunStep)
-		.where(eq(careerRunStep.runId, run.id))
-		.orderBy(asc(careerRunStep.position))
-		.limit(REPORT_STEPS_MAX);
-	const view = await presentRun(tx, run, steps, currentOutputs(steps));
-	if (!view.display.subject) return;
-	const { company, role } = view.display.subject;
-	const [owner] = await tx.select({ timezone: user.timezone }).from(user).where(eq(user.id, userId));
-	const text = reportText(view, company, owner?.timezone ?? "UTC", action);
-	const { id: threadId } = await reportThread(tx, userId, run.applicationId, `${company} · ${role}`);
+		.where(and(eq(agentMessage.userId, userId), eq(agentMessage.threadId, threadId)))
+		.orderBy(desc(agentMessage.sequence))
+		.limit(1);
+	if ((thread.activeRunId && !isStaleAgentRun(thread)) || (last?.role === "assistant" && pendingTool(last.message)))
+		return { delivered: false, threadId };
 	const sequence = await nextMessageSequence(threadId, tx);
 	const [added] = await tx
 		.insert(agentMessage)
 		.values({
-			id: key,
+			id,
 			userId,
 			threadId,
 			role: "assistant",
@@ -212,8 +287,93 @@ export async function reportRun(
 		})
 		.onConflictDoNothing({ target: agentMessage.id })
 		.returning({ id: agentMessage.id });
-	if (!added) return;
+	if (!added) return { delivered: true };
 	await touchThread({ threadId, userId }, tx);
-	if (!action && (run.status === "failed" || view.display.pause?.kind === "needs-input"))
-		return () => emailReminder(run, threadId, key);
+	return { delivered: true, threadId };
+}
+
+// Lock only the oldest outstanding event per application. A second process skips that application
+// until this transaction commits. Inserting the message and retiring the receipt are atomic.
+async function deliverOne(tx: DbOrTx, scope?: Scope) {
+	const [event] = await tx
+		.select()
+		.from(outbox)
+		.where(
+			and(
+				isNotNull(outbox.retryAt),
+				scope
+					? and(eq(outbox.userId, scope.userId), eq(outbox.applicationId, scope.applicationId))
+					: sql`${outbox.retryAt} <= now()`,
+				sql`not exists (select 1 from career_run_report prior where prior.application_id=${outbox.applicationId}
+					and prior.user_id=${outbox.userId} and prior.ordinal < ${outbox.ordinal} and prior.retry_at is not null)`,
+			),
+		)
+		.orderBy(asc(outbox.retryAt), asc(outbox.ordinal))
+		.limit(1)
+		.for("update", { skipLocked: true });
+	if (!event) return null;
+	const owned = and(eq(outbox.userId, event.userId), eq(outbox.id, event.id));
+	let result: Awaited<ReturnType<typeof append>>;
+	try {
+		result = await tx.transaction(async (inner) => {
+			await inner.execute(sql`select set_config('lock_timeout',${String(REPORT_LOCK_MS)},true)`);
+			return append(inner, event);
+		});
+	} catch {
+		const failures = event.failures + 1;
+		const parked = failures >= REPORT_FAILURE_LIMIT;
+		console.error(
+			parked
+				? "[reports] Delivery repeatedly failed. Report retained for manual retry."
+				: "[reports] Delivery failed. Will retry.",
+		);
+		await tx
+			.update(outbox)
+			.set({ failures, retryAt: parked ? null : new Date(Date.now() + REPORT_POLL_MS * 2 ** failures) })
+			.where(owned);
+		return { more: !scope };
+	}
+	await tx
+		.update(outbox)
+		.set(
+			result.delivered
+				? { retryAt: null, text: null, remind: false }
+				: { retryAt: new Date(Date.now() + REPORT_POLL_MS), remind: false },
+		)
+		.where(owned);
+	const threadId = result.threadId;
+	if (event.remind && threadId) {
+		const [run] = await tx
+			.select()
+			.from(careerRun)
+			.where(
+				and(
+					eq(careerRun.id, event.runId),
+					eq(careerRun.userId, event.userId),
+					eq(careerRun.applicationId, event.applicationId),
+				),
+			);
+		if (run && event.id === `build:${run.id}:${run.attempts}:${run.status}`)
+			return { more: result.delivered || !scope, email: () => emailReminder(run, threadId, event.id) };
+	}
+	return { more: result.delivered || !scope };
+}
+
+export async function retryReports(scope?: Scope) {
+	try {
+		for (let i = 0; i < REPORT_BATCH; i++) {
+			const result = await db.transaction((tx) => deliverOne(tx, scope));
+			await result?.email?.();
+			if (!result?.more) break;
+		}
+	} catch {
+		console.error("[reports] Could not drain the report queue. Will retry.");
+	}
+}
+
+export async function runReportWorker(signal: AbortSignal) {
+	while (!signal.aborted) {
+		await retryReports();
+		await sleep(REPORT_POLL_MS, undefined, { signal }).catch(() => {});
+	}
 }

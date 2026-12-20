@@ -475,3 +475,35 @@ export const careerAnswer = pg.pgTable(
 		pg.index().on(t.sourceApplicationId),
 	],
 );
+
+// One durable receipt per build transition. Delivery clears the text, leaving the key so deleting
+// a conversation cannot make a retried event recreate it. Never exported with account history.
+export const careerRunReport = pg.pgTable(
+	"career_run_report",
+	{
+		id: pg.text("id").primaryKey(),
+		ordinal: pg.bigint("ordinal", { mode: "bigint" }).generatedAlwaysAsIdentity().notNull(),
+		userId: pg
+			.text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		applicationId: applicationId().notNull(),
+		runId: pg
+			.text("run_id")
+			.notNull()
+			.references(() => careerRun.id, { onDelete: "cascade" }),
+		text: pg.text("text"),
+		remind: pg.boolean("remind").notNull(),
+		failures: pg.integer("failures").notNull().default(0),
+		retryAt: pg.timestamp("retry_at", { withTimezone: true }).defaultNow(),
+	},
+	(t) => [
+		pg.index().on(t.userId),
+		pg.index().on(t.applicationId, t.ordinal),
+		pg.index().on(t.runId),
+		pg
+			.index()
+			.on(t.retryAt, t.ordinal)
+			.where(sql`${t.retryAt} is not null`),
+	],
+);

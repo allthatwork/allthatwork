@@ -52,7 +52,16 @@ export const threadListRowSchema = agentThreadSchema.extend({
 });
 export const threadAttentionSchema = z.object({
 	unread: z.number().int(),
-	runs: z.array(z.object({ threadId: z.string(), company: z.string(), role: z.string(), run: conversationRunSchema })),
+	total: z.number().int().describe("Number of builds needing the user across all pages."),
+	runs: z.array(
+		z.object({
+			applicationId: z.string(),
+			threadId: z.string().nullable(),
+			company: z.string(),
+			role: z.string(),
+			run: conversationRunSchema,
+		}),
+	),
 });
 export const agentAttachmentSchema = z.object({
 	id: z.string(),

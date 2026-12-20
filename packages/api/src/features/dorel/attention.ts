@@ -14,7 +14,7 @@ import { failure, membersOf, pauseInfo, stepLabel } from "../runs/display";
 
 // Pick the newest package before testing its status. An earlier failure stops counting on rebuild.
 // Select just the stopped step and the last round's scores, never entire outputs or provider replies.
-function latest(userId: string, ids?: string[]) {
+function latest(userId: string, ids?: string[], offset = 0) {
 	const builds = db
 		.selectDistinctOn([run.applicationId], {
 			applicationId: run.applicationId,
@@ -60,10 +60,11 @@ function latest(userId: string, ids?: string[]) {
 				eq(thread.scope, "application"),
 				eq(thread.applicationId, builds.applicationId),
 				isNull(thread.deletedAt),
+				isNull(thread.archivedAt),
 				sql`${thread.review} is not true`,
 			),
 		)
-		.orderBy(sql`${thread.archivedAt} desc nulls first`, desc(thread.lastMessageAt), desc(thread.id))
+		.orderBy(desc(thread.lastMessageAt), desc(thread.id))
 		.limit(1)
 		.as("conversation");
 	return db
@@ -88,20 +89,23 @@ function latest(userId: string, ids?: string[]) {
 				order by s.position desc limit 1
 			) end`,
 			threadId: conversation.id,
+			applicationId: application.id,
+			total: sql<number>`count(*) over()::int`,
 			company: application.company,
 			role: application.role,
 		})
 		.from(builds)
 		.innerJoin(application, and(eq(application.id, builds.applicationId), activeApplications(userId)))
-		.innerJoinLateral(conversation, sql`true`)
+		.leftJoinLateral(conversation, sql`true`)
 		.leftJoinLateral(stopped, sql`true`)
 		.where(
 			ids
 				? undefined
 				: sql`${builds.status}='failed' or (${builds.status}='paused' and ${builds.pause}->>'kind'='needs-input')`,
 		)
-		.orderBy(desc(conversation.at), conversation.id)
-		.limit(ids ? THREAD_LIST_MAX : ATTENTION_RUNS_MAX);
+		.orderBy(sql`${conversation.at} desc nulls last`, application.id)
+		.limit(ids ? THREAD_LIST_MAX : ATTENTION_RUNS_MAX)
+		.offset(offset);
 }
 
 function project({ build, stopped, reviews }: Awaited<ReturnType<typeof latest>>[number]) {
@@ -141,11 +145,17 @@ export async function conversationRuns(userId: string, ids: string[]) {
 	return new Map(rows.map((row) => [row.build.applicationId, project(row)]));
 }
 
-export async function waitingRuns(userId: string) {
-	return (await latest(userId)).map((row) => ({
-		threadId: row.threadId,
-		company: row.company,
-		role: row.role,
-		run: project(row),
-	}));
+export async function waitingRuns(userId: string, offset = 0) {
+	const rows = await latest(userId, undefined, offset);
+	const total = rows[0]?.total ?? (offset ? (await latest(userId))[0]?.total : 0) ?? 0;
+	return {
+		total,
+		runs: rows.map((row) => ({
+			applicationId: row.applicationId,
+			threadId: row.threadId,
+			company: row.company,
+			role: row.role,
+			run: project(row),
+		})),
+	};
 }

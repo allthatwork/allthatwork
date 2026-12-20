@@ -1,3 +1,4 @@
+import { runReportWorker } from "@reactive-resume/api/features/dorel/reports";
 import { enableResumeBuild } from "@reactive-resume/api/features/runs/resume-build";
 import { runWorker } from "@reactive-resume/api/features/runs/worker";
 
@@ -8,6 +9,7 @@ import { runWorker } from "@reactive-resume/api/features/runs/worker";
 export function startRunWorker() {
 	enableResumeBuild();
 	const stop = new AbortController();
+	const reports = runReportWorker(stop.signal);
 	const loop = runWorker(stop.signal).catch(() => {
 		console.error("[runs] The run worker stopped.");
 	});
@@ -16,7 +18,7 @@ export function startRunWorker() {
 		/** Ends the loop after the current claim; a working step sees the abort and starts again on the next claim. */
 		stop: async () => {
 			stop.abort();
-			await loop;
+			await Promise.all([loop, reports]);
 		},
 	};
 }

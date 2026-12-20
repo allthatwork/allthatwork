@@ -303,10 +303,11 @@ export async function touchThread(
 	input: { threadId: string; userId: string },
 	database: AgentMessagesDb,
 	latestId?: string,
+	read = false,
 ) {
 	await database
 		.update(schema.agentThread)
-		.set({ lastMessageAt: sql`clock_timestamp()` })
+		.set({ lastMessageAt: sql`statement_timestamp()`, ...(read ? { lastReadAt: sql`clock_timestamp()` } : {}) })
 		.where(
 			and(
 				eq(schema.agentThread.id, input.threadId),
@@ -338,7 +339,7 @@ export async function insertDraftAssistantMessage(
 
 	if (!row) throw new Error("AGENT_DRAFT_MESSAGE_CREATE_FAILED");
 
-	await touchThread(input, database);
+	await touchThread(input, database, undefined, true);
 
 	return { rowId: row.id, sequence };
 }

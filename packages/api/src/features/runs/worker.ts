@@ -209,7 +209,7 @@ const release = async (
 			values.status === "completed" || values.status === "failed"
 				? await cardFollowsRun(tx, run, values.status, { error: values.error ?? null, outputs })
 				: undefined;
-		const remind =
+		const deliver =
 			values.status === "paused" || values.status === "completed" || values.status === "failed"
 				? await reportRun(tx, run.userId, run.id, {
 						status: values.status,
@@ -224,8 +224,11 @@ const release = async (
 			.set({ lease: null, leaseUntil: null, ...values })
 			.where(eq(tables.careerRun.id, run.id));
 		return async () => {
-			await afterCommit?.();
-			await remind?.();
+			try {
+				await afterCommit?.();
+			} finally {
+				await deliver?.();
+			}
 		};
 	});
 	await released?.value?.();
