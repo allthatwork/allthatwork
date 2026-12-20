@@ -98,9 +98,7 @@ function pendingResume(messages: readonly UIMessage[]) {
 			const resumed = resumedSchema.safeParse(part.output).data;
 			if (!resumed) continue;
 			const { reportId, runId } = resumed;
-			return messages.slice(index + 1).some((message) => hasReport(message, reportId, runId))
-				? undefined
-				: reportId;
+			return messages.slice(index + 1).some((message) => hasReport(message, reportId, runId)) ? undefined : reportId;
 		}
 	}
 	return undefined;

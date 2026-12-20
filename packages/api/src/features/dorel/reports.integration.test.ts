@@ -213,8 +213,9 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			const registry = {
 				[procedure]: { name: procedure, steps: [{ key: "editor", run: async () => providerLimit(until) }] },
 			};
-			await runs.startRun(start, registry);
+			const { id } = await runs.startRun(start, registry);
 			await work(registry);
+			expect((await messages()).at(-1)?.id).toBe(`build:${id}:1:provider-limit`);
 			expect(await list()).toMatchObject([
 				{ unread: true, run: { status: "paused", step: "Editor", pause: { kind: "provider-limit", until } } },
 			]);

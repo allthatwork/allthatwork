@@ -1829,6 +1829,12 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			});
 			expect(JSON.stringify(delivered.messages).split("You sent the posting.")).toHaveLength(2);
 			expect((await rows()).slice(-2)).toMatchObject([reply, { id: eventId, sequence: reply.sequence + 1 }]);
+			// A tab that still shows only the confirmation cannot clear the later, unread report.
+			const unread = async () => (await agent.threads.list({ userId })).find((row) => row.id === threadId)?.unread;
+			await agent.threads.update({ userId, id: threadId, read: true, readMessageId: result.messages.at(-1)?.id });
+			expect(await unread()).toBe(true);
+			await agent.threads.update({ userId, id: threadId, read: true, readMessageId: eventId });
+			expect(await unread()).toBe(false);
 			await runsService.cancelRun(userId, id);
 		} finally {
 			spy.mockRestore();

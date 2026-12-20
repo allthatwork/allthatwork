@@ -5,11 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { APP_NAME } from "@reactive-resume/utils/brand";
+import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
-	read: vi.fn(async () => ({})),
+	read: vi.fn(async (_input: { readMessageId: string }) => ({})),
 	getRun: vi.fn(),
 	documents: [] as unknown[],
 	send: vi.fn(),
@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
 	stop: vi.fn(),
 	saveFact: vi.fn(),
 	updateFact: vi.fn(),
-	get: vi.fn(async (): Promise<{ messages: UIMessage[] }> => Promise.reject(new Error("Offline"))),
 	thread: vi.fn(async () => ({
 		history: { cutoffAt: null as Date | null, withheld: [] as string[] },
 		interrupted: [] as string[],
@@ -38,7 +37,7 @@ vi.mock("@/libs/orpc/client", () => ({
 			attachments: { create: vi.fn() },
 			messages: { stop: mocks.stop },
 			// The saved copy after Stop is the browser suites' job; here the read fails and the local transcript stays.
-			threads: { update: mocks.read, get: mocks.get },
+			threads: { update: mocks.read, get: async () => Promise.reject(new Error("Offline")) },
 		},
 		career: { saveFact: mocks.saveFact, updateFact: mocks.updateFact, forgetFact: vi.fn() },
 	},
@@ -188,6 +187,7 @@ function mount(
 beforeEach(() => {
 	setAccountScope("coach-account");
 	vi.clearAllMocks();
+	mocks.read.mockReset();
 	mocks.documents = [];
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	mocks.send.mockImplementation(async () => reply());
@@ -570,7 +570,7 @@ it("says an automatic memory is private to one application and shares it only wh
 it("names a lost connection and offers another AI connection only for provider failures", async () => {
 	mocks.send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 	mount([]);
-	const view = screen.getByRole("textbox", { name: "Message Dorel" });
+	const view = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
 	fireEvent.change(view, { target: { value: "Hello" } });
 	fireEvent.keyDown(view, { key: "Enter" });
 	await screen.findByText(`Couldn't reach ${APP_NAME}. Check your internet connection, then try again.`);
@@ -595,7 +595,7 @@ it("keeps the coach draft when sending is declined, and clears only after succes
 			/>
 		</I18nProvider>,
 	);
-	const input = screen.getByRole("textbox", { name: "Message Dorel" });
+	const input = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
 	fireEvent.change(input, { target: { value: "My career draft" } });
 	fireEvent.keyDown(input, { key: "Enter", isComposing: true });
 	expect(send).not.toHaveBeenCalled();
@@ -770,7 +770,7 @@ it("inserts all delayed reports in saved order around local turns, preserving th
 		],
 	});
 	const view = mount([start, local, newest], "application", false, knowledge, 100, 100, false);
-	const input = screen.getByRole("textbox", { name: "Message Dorel" });
+	const input = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
 	fireEvent.change(input, { target: { value: "Unsent draft" } });
 	const detail = {
 		thread: { lastMessageAt: new Date(300), lastReadAt: new Date(300) },
@@ -830,55 +830,76 @@ function runReport(id: string, text: string) {
 }
 const reportText = "You sent the posting. I went on from step 1.";
 
-it.each([true, false])("shows the matching delayed report without a reload, with a later turn %s", async (followup) => {
+function historyAt(at: number, messages: UIMessage[]) {
+	return {
+		thread: { lastMessageAt: new Date(at), lastReadAt: new Date(100) },
+		history: { cutoffAt: null, withheld: [] },
+		interrupted: [],
+		messages,
+	};
+}
+
+it.each([
+	{ separate: true, later: true },
+	{ separate: true, later: false },
+	{ separate: false, later: true },
+	{ separate: false, later: false },
+])("merges a pause and resume once, separate=$separate, later turn=$later", async ({ separate, later }) => {
 	const response = resumeAnswer();
+	const previous = runReport("build:run:1:resume", "An earlier resume");
+	const pause = runReport("build:run:2:paused", "Waiting for the posting");
 	const report = runReport(resumeEvent, reportText);
-	const wrong = textMessage("An unrelated report", "another");
-	wrong.parts.push({ type: "data-run", data: { runId: "different" } });
-	const history = { history: { cutoffAt: null, withheld: [] }, interrupted: [] };
-	const stale = { ...history, messages: [response, wrong] };
-	const later = followup ? [userMessage("Anything else?"), textMessage("All done.", "later")] : [];
-	const updated = { ...history, messages: [response, wrong, report, ...later] };
-	mocks.thread.mockResolvedValueOnce(stale).mockResolvedValue(updated);
-	mount([response, ...later], "job");
-	expect(await screen.findByText("You sent the posting. I went on from step 1.", {}, { timeout: 4000 })).toBeDefined();
-	expect(screen.queryByText("An unrelated report")).toBeNull();
-	if (followup)
-		expect(
-			screen
-				.getByText("You sent the posting. I went on from step 1.")
-				.compareDocumentPosition(screen.getByText("All done.")) & Node.DOCUMENT_POSITION_FOLLOWING,
-		).toBeTruthy();
-	expect(screen.getAllByText("Continuing from the paused step.")).toHaveLength(1);
+	const followup = later ? [userMessage("Anything else?"), textMessage("All done.", "later")] : [];
+	const earlier = [response, previous, pause];
+	const initial = separate ? earlier : [response];
+	mocks.thread.mockResolvedValueOnce(historyAt(200, [...initial, ...followup]));
+	mocks.thread.mockResolvedValue(historyAt(300, [...earlier, report, ...followup]));
+	const reads: string[] = [];
+	mocks.read.mockImplementation(async ({ readMessageId }) => {
+		const rendered = [response, previous, pause, report, ...followup].find((message) => message.id === readMessageId);
+		const firstText = rendered?.parts.find((part) => part.type === "text");
+		reads.push(firstText && screen.queryByText(firstText.text) ? readMessageId : "not displayed");
+		return {};
+	});
+	const view = mount([response, ...followup], "job", false, knowledge, 100, 100, false);
+	const composer = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
+	fireEvent.change(composer, { target: { value: "Unsent draft" } });
+	if (separate) {
+		expect(await screen.findByText("Waiting for the posting")).toBeVisible();
+		expect(screen.queryByText(reportText)).toBeNull();
+	}
+	expect(await screen.findByText(reportText, {}, { timeout: 4000 })).toBeVisible();
+	expect(view.container.textContent).toMatch(
+		/Continuing from the paused step.*An earlier resume.*Waiting for the posting.*You sent the posting/s,
+	);
+	if (later) expect(view.container.textContent).toMatch(/You sent the posting.*Anything else.*All done/s);
+	for (const text of ["Continuing from the paused step.", "An earlier resume", "Waiting for the posting", reportText])
+		expect(screen.getAllByText(text)).toHaveLength(1);
+	expect(composer).toHaveValue("Unsent draft");
+	const expected = later ? ["later"] : [separate ? pause.id : response.id, report.id];
+	await waitFor(() => expect(reads).toEqual(expected));
 });
 
-it.each([true, false])(
-	"waits for the exact resume attempt when a delayed pause arrives separately: %s",
-	async (separate) => {
-		const response = resumeAnswer();
-		const previous = runReport("build:run:1:resume", "An earlier resume");
-		const pause = runReport("build:run:2:paused", "Waiting for the posting");
-		const report = runReport(resumeEvent, reportText);
-		const earlier = [response, previous, pause];
-		const history = { history: { cutoffAt: null, withheld: [] }, interrupted: [] };
-		const stale = { ...history, messages: earlier };
-		const delivered = { ...history, messages: [...earlier, report] };
-		if (separate) mocks.thread.mockResolvedValueOnce(stale);
-		mocks.thread.mockResolvedValue(delivered);
-		mount(separate ? earlier : [response], "job");
-		expect(await screen.findByText(reportText, {}, { timeout: 4000 })).toBeDefined();
-		expect(screen.getAllByText(reportText)).toHaveLength(1);
-		expect(screen.getAllByText("Continuing from the paused step.")).toHaveLength(1);
-		if (separate) expect(screen.getAllByText("Waiting for the posting")).toHaveLength(1);
-	},
-);
+it("keeps refreshing past another run and never acknowledges a newer reply missing from the view", async () => {
+	const response = resumeAnswer();
+	const other = textMessage("An unrelated report", "another");
+	other.parts.push({ type: "data-run", data: { runId: "different" } });
+	const report = runReport(resumeEvent, reportText);
+	const unseen = textMessage("Newer reply in another window", "remote");
+	mocks.thread.mockResolvedValueOnce(historyAt(200, [response, other, unseen]));
+	mocks.thread.mockResolvedValue(historyAt(300, [response, other, report, unseen]));
+	mount([response], "job", false, knowledge, 100, 100, false);
+	expect(await screen.findByText("An unrelated report")).toBeVisible();
+	expect(await screen.findByText(reportText, {}, { timeout: 4000 })).toBeVisible();
+	expect(screen.queryByText("Newer reply in another window")).toBeNull();
+	expect(mocks.read).not.toHaveBeenCalled();
+});
 
 it.each([true, false])("stops refreshing when the resume report is present or unavailable: %s", async (present) => {
 	vi.useFakeTimers();
 	try {
 		const messages = [resumeAnswer(), ...(present ? [runReport(resumeEvent, reportText)] : [])];
-		const saved = { history: { cutoffAt: null, withheld: [] }, interrupted: [], messages };
-		mocks.thread.mockResolvedValue(saved);
+		mocks.thread.mockResolvedValue(historyAt(100, messages));
 		mount(messages, "job");
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(35000);
