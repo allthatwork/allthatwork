@@ -4,6 +4,7 @@ import type { DocumentConversations } from "@/features/dorel/panel";
 import type { AssistantTab } from "@/features/resume/editor/store";
 import type { RouterOutput } from "@/libs/orpc/client";
 import type { IconName } from "@reactive-resume/ui/components/icon";
+import type { QueryObserverResult, RefetchOptions } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { ph, plural, t } from "@lingui/core/macro";
@@ -116,17 +117,37 @@ function useDocumentConversations(document: AssistantDocument): DocumentConversa
 	};
 }
 
+// Invalidation can cancel a return check. Join the newer read instead of treating
+// the old cache returned by the cancelled request as proof of ownership or deletion.
+async function readCurrent<T>(refetch: (options?: RefetchOptions) => Promise<QueryObserverResult<T>>) {
+	let result = await refetch();
+	while (result.isFetching) result = await refetch({ cancelRefetch: false });
+	return result.isSuccess ? result.data : null;
+}
+
 // A browser tab can come back while both queries are still fresh by the clock.
-// Only a return check pauses the composer. Routine invalidations during a reply do not.
-function useReturnCheck(refetch: () => Promise<unknown>, enabled = true) {
+// Only an explicit check pauses the composer. Routine invalidations during a reply do not.
+type CheckOptions = { handoff?: string | null | undefined; enabled?: boolean; checkInitialHandoff?: boolean };
+function useReturnCheck<T>(
+	refetch: () => Promise<T>,
+	{ handoff, enabled = true, checkInitialHandoff = false }: CheckOptions,
+) {
+	const tab = useEditorStore((state) => state.assistantTab);
+	const previousTab = useRef(tab);
+	const previousHandoff = useRef(checkInitialHandoff ? null : handoff);
+	const [result, setResult] = useState<T | null>(null);
 	const [checking, setChecking] = useState(false);
 	const sequence = useRef(0);
 	const check = useCallback(() => {
 		const request = ++sequence.current;
 		setChecking(true);
-		void refetch().finally(() => {
-			if (request === sequence.current) setChecking(false);
-		});
+		void refetch()
+			.then((value) => {
+				if (request === sequence.current) setResult(value);
+			})
+			.finally(() => {
+				if (request === sequence.current) setChecking(false);
+			});
 	}, [refetch]);
 	useEffect(() => {
 		if (!enabled) return;
@@ -136,7 +157,16 @@ function useReturnCheck(refetch: () => Promise<unknown>, enabled = true) {
 		document.addEventListener("visibilitychange", visible);
 		return () => document.removeEventListener("visibilitychange", visible);
 	}, [enabled, check]);
-	return { checking, check };
+	useEffect(() => {
+		if (
+			enabled &&
+			((tab === "document" && previousTab.current !== "document") || (handoff && handoff !== previousHandoff.current))
+		)
+			check();
+		previousTab.current = tab;
+		previousHandoff.current = handoff;
+	}, [tab, handoff, enabled, check]);
+	return { checking, check, result };
 }
 
 type RetryCheckProps = { retry: () => void };
@@ -162,8 +192,12 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const queryClient = useQueryClient();
 	const providers = useHasUsableAiProvider();
 	// A cached empty list cannot tell us whether another tab started a thread while the panel was closed.
-	const threads = useQuery({ ...orpc.agent.threads.list.queryOptions(), refetchOnMount: "always" });
-	const listCheck = useReturnCheck(threads.refetch);
+	const threads = useQuery({
+		...orpc.agent.threads.list.queryOptions(),
+		refetchOnMount: "always",
+		refetchOnWindowFocus: false,
+	});
+
 	const question = useEditorStore((state) => state.assistantPrompt);
 	const [questionOwner, setQuestionOwner] = useState<string | null>(null);
 	const handoff = useEditorStore((state) => state.assistantDraft);
@@ -193,12 +227,25 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [composerKey, setComposerKey] = useState(0);
 	const creatingThread = useRef<Promise<string> | null>(null);
 
+	// A list read that started before an upload created its thread cannot disprove that start.
+	const [uploading, setUploading] = useState(false);
+	const { refetch } = threads;
+	const incoming = useMemo(() => (handoff ? { text: handoff } : null), [handoff]);
+	const listCheck = useReturnCheck(
+		useCallback(async () => {
+			const rows = await readCurrent(refetch);
+			return rows ? { draftId, incoming, missing: draftId && !rows.some((row) => row.id === draftId) } : null;
+		}, [refetch, draftId, incoming]),
+		{ handoff, checkInitialHandoff: true },
+	);
+	const confirmedStart = draftId && listCheck.result?.draftId === draftId ? listCheck.result : null;
 	const ref = { kind: document.kind, id: document.id };
 	const live = liveConversationOfDocument(threads.data ?? [], ref);
 	const listedStart = started && threads.data?.some((item) => item.id === started.id);
-	if (started && (listedStart || live)) setStarted(null);
+	const missingStart = confirmedStart?.missing;
+	if (started && (listedStart || live || missingStart)) setStarted(null);
 	// Only ever this document's live conversation: one archived or moved since (the list says so) isn't shown here.
-	const current = live?.id ?? (listedStart ? null : (started?.id ?? null));
+	const current = live?.id ?? (listedStart || missingStart ? null : (started?.id ?? null));
 	// Never send a queued message (especially files) to a later replacement conversation.
 	const pending = firstMessage?.id === current ? firstMessage : null;
 	// Job match can be queued behind a streaming reply. It belongs to that thread too.
@@ -208,9 +255,12 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const prompt = staleQuestion ? null : question;
 	const threadId = current === draftId ? null : current;
 	const summary = threadId ? (live ?? started) : null;
-	// Bind even an untouched handoff to the first thread that displays it.
-	if (handoff && edit?.handoff !== handoff) setEdit({ handoff, text: handoff, owner: current });
-	else if (edit && current && !edit.owner) setEdit({ ...edit, owner: current });
+	// A new handoff is for this document. Do not assign it to the cached owner.
+	const awaitingHandoff = !!handoff && listCheck.result?.incoming !== incoming && edit?.handoff !== handoff;
+	if (handoff && edit?.handoff !== handoff && !awaitingHandoff) {
+		if (edit?.owner && edit.owner !== current && edit.text) setPreviousDraft(edit.text);
+		setEdit({ handoff, text: handoff, owner: current });
+	} else if (edit && current && !edit.owner && !awaitingHandoff) setEdit({ ...edit, owner: current });
 	const staleDraft = !!edit?.owner && edit.owner !== current;
 	// Leave the old text available to copy without populating the new composer.
 	const leftBehind = staleDraft
@@ -222,29 +272,23 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 				: null;
 	if (leftBehind && previousDraft !== leftBehind) setPreviousDraft(leftBehind);
 	const listFailed = threads.isError && !(started && pending);
-	const blocked = listCheck.checking || (!threads.isFetchedAfterMount && threads.isFetching) || listFailed;
-	const draft = staleDraft ? null : (edit?.text ?? null);
+	const blocked =
+		awaitingHandoff || listCheck.checking || (!threads.isFetchedAfterMount && threads.isFetching) || listFailed;
+	const draft = awaitingHandoff ? handoff : staleDraft ? null : (edit?.text ?? null);
 	useEffect(() => {
 		// Only a mounted editor may consume its own handoff. A start can finish after navigation.
-		if (firstMessage || staleDraft) useEditorStore.setState({ assistantDraft: null, assistantPrompt: null });
+		if (firstMessage || (staleDraft && !awaitingHandoff))
+			useEditorStore.setState({ assistantDraft: null, assistantPrompt: null });
 		else if (staleQuestion) useEditorStore.setState({ assistantPrompt: null });
-	}, [firstMessage, staleDraft, staleQuestion]);
+	}, [firstMessage, staleDraft, staleQuestion, awaitingHandoff]);
 	if (edit && !handoff && (staleDraft || firstMessage)) setEdit(null);
 
 	// Once the list confirms a start, its absence is authoritative too, including after Delete's Undo expires.
 	if (firstMessage && firstMessage.id !== current) setFirstMessage(null);
-	if (draftId && draftId !== current) {
+	if (draftId && (draftId !== current || (confirmedStart && !uploading))) {
 		setDraftId(null);
 		setComposerKey(composerKey + 1);
 	}
-	// The list can stay fresh in the cache long after another tab started a conversation.
-	const tab = useEditorStore((state) => state.assistantTab);
-	const previousTab = useRef(tab);
-	const { check } = listCheck;
-	useEffect(() => {
-		if (previousTab.current !== "document" && tab === "document" && !threadId) check();
-		previousTab.current = tab;
-	}, [tab, threadId, check]);
 	const forget = useCallback(
 		(id: string) => {
 			setStarted((previous) => (previous?.id === id ? null : previous));
@@ -425,6 +469,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					providerLabel={providerLabel}
 					liveOnly
 					checkingList={blocked}
+					handoff={handoff}
 					retryList={listFailed ? listCheck.check : undefined}
 					onTextChange={(text) => setEdit({ handoff, text, owner: threadId })}
 					onMissing={forget}
@@ -482,6 +527,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 						threadId={null}
 						key={composerKey}
 						ensureThread={ensureThread}
+						onFileActivity={setUploading}
 						onTextChange={(text) => setEdit({ handoff, text, owner: current })}
 						onSend={(text, attachments) => void start(text, attachments)}
 						onStop={() => undefined}
@@ -541,6 +587,7 @@ const NO_ATTACHMENTS: ChatAttachment[] = [];
 type ConversationLoaderProps = {
 	liveOnly?: boolean;
 	checkingList?: boolean;
+	handoff?: string | null;
 	retryList?: (() => void) | undefined;
 	onTextChange?: (text: string) => void;
 	onMissing?: (id: string) => void;
@@ -568,6 +615,7 @@ function ConversationLoader({
 	destinationUnavailable,
 	liveOnly = false,
 	checkingList = false,
+	handoff,
 	retryList,
 	onMissing,
 	firstProvider,
@@ -584,13 +632,28 @@ function ConversationLoader({
 		refetchOnWindowFocus: false,
 	});
 	// Returning from Conversations used to mount a fresh loader. Check again without replacing the composer.
-	const previousTab = useRef(tab);
-	const { checking, check } = useReturnCheck(thread.refetch, liveOnly);
-	const blocked = checkingList || checking || thread.isError;
+	const [fileActivity, setFileActivity] = useState(false);
+	const [streaming, setStreaming] = useState(false);
+	const { refetch } = thread;
+	const { checking, check, result } = useReturnCheck(
+		useCallback(async () => {
+			const detail = await readCurrent(refetch);
+			return detail && !streaming && !fileActivity
+				? { messages: detail.messages, files: detail.attachments?.filter((file) => !file.messageId) ?? [] }
+				: null;
+		}, [refetch, streaming, fileActivity]),
+		{ handoff, enabled: liveOnly },
+	);
+	// The read may predate a file upload or removal. Check again when it settles.
+	const deferred = useRef(false);
 	useEffect(() => {
-		if (liveOnly && previousTab.current !== "document" && tab === "document") check();
-		previousTab.current = tab;
-	}, [liveOnly, check, tab]);
+		if (checking && fileActivity) deferred.current = true;
+		if (deferred.current && !fileActivity) {
+			deferred.current = false;
+			check();
+		}
+	}, [check, checking, fileActivity]);
+	const blocked = checkingList || checking || thread.isError;
 	const summary = thread.data?.thread;
 	useEffect(() => {
 		if (thread.isFetchedAfterMount && thread.error instanceof ORPCError && thread.error.code === "NOT_FOUND")
@@ -689,6 +752,9 @@ function ConversationLoader({
 			publishProposals={!liveOnly || tab === "document"}
 			threadId={threadId}
 			initialMessages={thread.data.messages}
+			refreshed={result}
+			onFileActivity={setFileActivity}
+			onStreaming={setStreaming}
 			interrupted={thread.data.interrupted ?? []}
 			initialAttachments={(thread.data.attachments ?? []).filter(
 				(file) => !file.messageId && (retryDraft || !props.promptAttachments.some((sent) => sent.id === file.id)),

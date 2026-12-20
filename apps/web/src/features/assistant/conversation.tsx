@@ -10,7 +10,7 @@ import { ph, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
-import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import {
 	AGENT_ATTACHMENT_TYPES,
 	agentKnowledgeUsed,
@@ -76,7 +76,11 @@ type ToolPart = Part & {
 	errorText?: string;
 };
 
+type Refresh = { messages: UIMessage[]; files: ChatAttachment[] };
 type ConversationProps = {
+	refreshed?: Refresh | null;
+	onStreaming?: (busy: boolean) => void;
+	onFileActivity?: (busy: boolean) => void;
 	publishProposals?: boolean;
 	threadId: string;
 	initialMessages: UIMessage[];
@@ -135,6 +139,7 @@ export function Conversation(props: ConversationProps) {
 		});
 	const {
 		messages,
+		setMessages,
 		sendMessage,
 		status,
 		error: chatError,
@@ -154,6 +159,15 @@ export function Conversation(props: ConversationProps) {
 	const streaming = status === "submitted" || status === "streaming";
 	// A pending resume keeps the SDK at "ready"; lock the conversation until the replayed run starts or ends.
 	const busy = streaming || resuming;
+	const { refreshed, onStreaming } = props;
+	useLayoutEffect(() => onStreaming?.(busy), [busy, onStreaming]);
+	// SDK messages are only seeded on mount. Apply an explicit return once, never a routine invalidation.
+	const applied = useRef(refreshed);
+	useLayoutEffect(() => {
+		if (applied.current === refreshed) return;
+		applied.current = refreshed;
+		if (refreshed && !busy && !chatError) setMessages(refreshed.messages as typeof messages);
+	}, [refreshed, busy, chatError, setMessages]);
 	const continuationBlocked =
 		(!context.document || !context.posting) &&
 		(messages.at(-1)?.metadata as { contextScope?: string } | undefined)?.contextScope !==
@@ -491,6 +505,8 @@ export function Conversation(props: ConversationProps) {
 				initialText={props.draft ?? undefined}
 				onTextChange={props.onTextChange}
 				initialAttachments={props.initialAttachments ?? []}
+				refreshed={refreshed}
+				onFileActivity={props.onFileActivity}
 				document={document}
 				context={context}
 				onContextChange={setContext}
@@ -1080,6 +1096,8 @@ function Status({ working, children }: { working: boolean; children: ReactNode }
 }
 
 type ComposerProps = {
+	refreshed?: Refresh | null | undefined;
+	onFileActivity?: ((busy: boolean) => void) | undefined;
 	document: AssistantDocument;
 	context: MessageContext;
 	onContextChange: (context: MessageContext) => void;
@@ -1117,6 +1135,16 @@ export function Composer(props: ComposerProps) {
 		setAttachments((current) => current.filter((item) => item.id !== id)),
 	);
 	const [uploading, setUploading] = useState(false);
+	const { onFileActivity, refreshed } = props;
+	useLayoutEffect(
+		() => onFileActivity?.(uploading || removal.isPending),
+		[uploading, removal.isPending, onFileActivity],
+	);
+	const [applied, setApplied] = useState(refreshed);
+	if (applied !== refreshed) {
+		setApplied(refreshed);
+		if (refreshed && !uploading && !removal.isPending) setAttachments(refreshed.files);
+	}
 	const fileInput = useRef<HTMLInputElement>(null);
 	const owner = useRef({ accountId: getAccountId(), generation: getAccountGeneration() });
 	const currentUpload = () =>

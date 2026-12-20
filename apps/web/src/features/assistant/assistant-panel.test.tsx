@@ -33,6 +33,9 @@ type Row = {
 
 const api = vi.hoisted(() => ({
 	threads: [] as Row[],
+	realChat: false,
+	stream: vi.fn(),
+	files: new Map<string, { id: string; filename: string; mediaType: string; messageId: string | null }[]>(),
 	listOffline: false,
 	detailOffline: false,
 	onList: vi.fn(),
@@ -70,7 +73,7 @@ vi.mock("@/libs/orpc/client", () => {
 		return {
 			thread,
 			messages: api.messages.get(id) ?? [],
-			attachments: [],
+			attachments: api.files.get(id) ?? [],
 			document: thread?.workingResumeId
 				? { kind: "resume", id: thread.workingResumeId, name: "Resume", locked: false }
 				: null,
@@ -79,7 +82,9 @@ vi.mock("@/libs/orpc/client", () => {
 		};
 	};
 	return {
+		streamClient: { agent: { messages: { send: api.stream } } },
 		orpc: {
+			webAccess: { status: { key: () => ["web-access"] } },
 			agent: {
 				threads: {
 					key: () => ["threads"],
@@ -172,24 +177,32 @@ vi.mock("@/features/applications/queries", () => ({
 	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }),
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
-vi.mock("./use-assistant-chat", () => ({
-	// The chat is tested on its own: here each conversation shows what the server holds, and Send records the message.
-	useAssistantChat: ({ threadId, initialMessages }: { threadId: string; initialMessages: unknown[] }) => ({
-		messages: api.messages.get(threadId) ?? initialMessages,
-		sendMessage: (message: { text: string }) => {
-			api.sent.push({ threadId, text: message.text });
-			const row = api.threads.find((item) => item.id === threadId);
-			if (row) row.messageCount += 1;
+vi.mock("./use-assistant-chat", async (original) => {
+	const real = await original<typeof import("./use-assistant-chat")>();
+	return {
+		// The chat is tested on its own: here each conversation shows what the server holds, and Send records the message.
+		useAssistantChat: (input: Parameters<typeof real.useAssistantChat>[0]) => {
+			if (api.realChat) return real.useAssistantChat(input);
+			const { threadId, initialMessages } = input;
+			return {
+				messages: api.messages.get(threadId) ?? initialMessages,
+				setMessages: vi.fn(),
+				sendMessage: (message: { text: string }) => {
+					api.sent.push({ threadId, text: message.text });
+					const row = api.threads.find((item) => item.id === threadId);
+					if (row) row.messageCount += 1;
+				},
+				status: api.status,
+				clearError: () => {},
+				regenerate: () => {},
+				stop: () => {},
+				resuming: false,
+				addToolOutput: () => {},
+				addToolApprovalResponse: () => {},
+			};
 		},
-		status: api.status,
-		clearError: () => {},
-		regenerate: () => {},
-		stop: () => {},
-		resuming: false,
-		addToolOutput: () => {},
-		addToolApprovalResponse: () => {},
-	}),
-}));
+	};
+});
 vi.mock("./chat", async (importOriginal) => ({
 	...(await importOriginal<typeof import("./chat")>()),
 	fileToBase64: async () => "Zm9v",
@@ -266,6 +279,9 @@ beforeEach(() => {
 	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	setAccountScope("account-1");
 	api.threads = [];
+	api.realChat = false;
+	api.files.clear();
+	api.stream.mockReset();
 	api.listOffline = false;
 	api.detailOffline = false;
 	api.onList.mockReset();
@@ -278,7 +294,11 @@ beforeEach(() => {
 	api.starts.mockClear();
 	api.navigate.mockClear();
 	api.attach.mockReset();
-	api.attach.mockResolvedValue({ id: "file-1", filename: "posting.txt", mediaType: "text/plain" });
+	api.attach.mockImplementation(async ({ threadId }: { threadId: string }) => {
+		const file = { id: "file-1", filename: "posting.txt", mediaType: "text/plain", messageId: null };
+		api.files.set(threadId, [...(api.files.get(threadId) ?? []), file]);
+		return file;
+	});
 	localStorage.clear();
 	sessionStorage.clear();
 	useEditorStore.getState().reset();
@@ -1039,5 +1059,238 @@ describe("returning to the browser tab within a minute", () => {
 		await waitFor(() => expect(replyBox()).toBeEnabled());
 		expect(replyBox()).toHaveValue("Retry this");
 		expect(api.sent).toEqual([]);
+	});
+});
+
+describe("returning with the SDK chat and a one-minute cache", () => {
+	function deferred() {
+		let resolve = () => {};
+		const promise = new Promise<void>((release) => {
+			resolve = release;
+		});
+		return { promise, resolve };
+	}
+	const file = { id: "file-1", filename: "posting.txt", mediaType: "text/plain", messageId: null };
+	const answer = (text: string) => ({ id: text, role: "assistant", parts: [{ type: "text", text }] });
+	const visible = () => fireEvent(globalThis.document, new Event("visibilitychange"));
+	const type = (text: string) => fireEvent.change(replyBox(), { target: { value: text } });
+	const attach = (container: HTMLElement) => {
+		const input = container.querySelector("input[type=file]");
+		if (!input) throw new Error("No file picker");
+		fireEvent.change(input, { target: { files: [new File(["a"], file.filename, { type: file.mediaType })] } });
+	};
+	beforeEach(() => {
+		api.realChat = true;
+		client.setDefaultOptions({ queries: { retry: false, staleTime: 60_000 } });
+		api.stream.mockImplementation(async function* () {
+			yield 'data: {"type":"start","messageId":"reply"}\n\n';
+			yield 'data: {"type":"finish","finishReason":"stop"}\n\n';
+		});
+	});
+	it.each([true, false])("puts a fresh handoff on the confirmed replacement (mounted %s)", async (mounted) => {
+		api.threads = [row("old")];
+		client.setQueryData(["threads", "list", ""], api.threads);
+		if (mounted) {
+			render(view());
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			type("Keep with old");
+		}
+		api.threads = [row("old", { archivedAt: new Date() }), row("next")];
+		api.messages.set("next", [answer("Next thread")]);
+		act(() => useEditorStore.setState({ assistantDraft: "Add the migration" }));
+		if (!mounted) render(view());
+		await screen.findByText("Next thread");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Add the migration");
+		if (mounted) expect(screen.getByText("Keep with old")).toBeDefined();
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("refreshes the transcript and unsent files on the same thread, retaining local text", async () => {
+		api.threads = [row("live")];
+		api.files.set("live", [file]);
+		render(view());
+		await screen.findByText(file.filename);
+		type("Still typing");
+		api.files.set("live", [
+			{ ...file, messageId: "sent" },
+			{ ...file, id: "two", filename: "second.txt" },
+		]);
+		api.messages.set("live", [answer("Other tab replied")]);
+		visible();
+		await screen.findByText("Other tab replied");
+		expect(replyBox()).toHaveValue("Still typing");
+		expect(screen.queryByText(file.filename)).toBeNull();
+		expect(screen.getByText("second.txt")).toBeVisible();
+		expect(api.stream).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Send" }));
+		await waitFor(() =>
+			expect(api.stream).toHaveBeenCalledWith(
+				expect.objectContaining({ threadId: "live", attachmentIds: ["two"] }),
+				expect.anything(),
+			),
+		);
+	});
+	it("forgets a deleted provisional thread only after a successful return check", async () => {
+		const { container } = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		type("First draft");
+		attach(container);
+		await screen.findByText(file.filename);
+		api.threads = [row("unrelated", { workingResumeId: "elsewhere" })];
+		api.listOffline = true;
+		visible();
+		const retry = await screen.findByRole("button", { name: "Retry" });
+		expect(replyBox()).toBeDisabled();
+		expect(screen.getByText(file.filename)).toBeVisible();
+		api.listOffline = false;
+		fireEvent.click(retry);
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(screen.queryByText(file.filename)).toBeNull();
+		expect(screen.getByText("First draft")).toBeDefined();
+		expect(replyBox()).toHaveValue("");
+		send("New question");
+		await waitFor(() =>
+			expect(api.stream).toHaveBeenCalledWith(
+				expect.objectContaining({ threadId: "conversation-2", attachmentIds: [] }),
+				expect.anything(),
+			),
+		);
+		expect(api.stream).toHaveBeenCalledOnce();
+	});
+	it("picks up a message sent elsewhere on the provisional conversation", async () => {
+		const { container } = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		type("Still mine");
+		attach(container);
+		await screen.findByText(file.filename);
+		api.files.set("conversation-1", [{ ...file, messageId: "sent" }]);
+		api.messages.set("conversation-1", [answer("Now live")]);
+		visible();
+		await screen.findByText("Now live");
+		expect(replyBox()).toHaveValue("Still mine");
+		expect(screen.queryByText(file.filename)).toBeNull();
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("keeps an upload that finishes during a return and ignores a routine invalidation", async () => {
+		api.threads = [row("live")];
+		const { container } = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		const upload = deferred();
+		api.attach.mockImplementationOnce(async () => {
+			await upload.promise;
+			api.files.set("live", [file]);
+			return file;
+		});
+		type("Before upload");
+		attach(container);
+		await waitFor(() => expect(api.attach).toHaveBeenCalledOnce());
+		visible();
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalledTimes(2));
+		await act(async () => upload.resolve());
+		await screen.findByText(file.filename);
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		type("After upload");
+		api.files.clear();
+		api.messages.set("live", [answer("Routine response")]);
+		await act(async () => {
+			await client.invalidateQueries();
+		});
+		expect(screen.queryByText("Routine response")).toBeNull();
+		expect(screen.getByText(file.filename)).toBeVisible();
+		expect(replyBox()).toHaveValue("After upload");
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("does not erase or replay a local stream when returning", async () => {
+		api.threads = [row("live")];
+		const finish = deferred();
+		api.stream.mockImplementationOnce(async function* () {
+			yield 'data: {"type":"start","messageId":"active"}\n\n';
+			yield 'data: {"type":"text-start","id":"p"}\n\n';
+			yield 'data: {"type":"text-delta","id":"p","delta":"My live reply"}\n\n';
+			await finish.promise;
+			yield 'data: {"type":"text-end","id":"p"}\n\n';
+			yield 'data: {"type":"finish","finishReason":"stop"}\n\n';
+		});
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Live request");
+		await screen.findByText("My live reply");
+		visible();
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalledTimes(2));
+		await act(async () => finish.resolve());
+		await screen.findByRole("button", { name: "Send" });
+		expect(screen.getByText("My live reply")).toBeDefined();
+		expect(api.stream).toHaveBeenCalledOnce();
+	});
+	it("retains a first upload when a prior empty list resolves after creation", async () => {
+		const { container } = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		const creation = deferred();
+		api.hold = creation.promise;
+		type("Unsent");
+		attach(container);
+		await waitFor(() => expect(api.starts).toHaveBeenCalledOnce());
+		const delayed = deferred();
+		api.onList.mockReturnValueOnce(delayed.promise);
+		visible();
+		await act(async () => creation.resolve());
+		await screen.findByText(file.filename);
+		const rows = api.threads;
+		api.threads = [];
+		await act(async () => delayed.resolve());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		api.threads = rows;
+		expect(screen.getByText(file.filename)).toBeVisible();
+		expect(replyBox()).toHaveValue("Unsent");
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("holds a handoff through a failed read and a delayed retry without sending", async () => {
+		api.threads = [row("old")];
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		type("Earlier");
+		api.threads = [row("old", { workingResumeId: "copy" }), row("replacement")];
+		api.listOffline = true;
+		api.detailOffline = true;
+		act(() => useEditorStore.setState({ assistantDraft: "Review only" }));
+		const retry = await screen.findByRole("button", { name: "Retry" });
+		expect(replyBox()).toBeDisabled();
+		api.listOffline = false;
+		api.detailOffline = false;
+		const delayed = deferred();
+		api.onList.mockReturnValueOnce(delayed.promise);
+		fireEvent.click(retry);
+		fireEvent.keyDown(replyBox(), { key: "Enter" });
+		await act(async () => delayed.resolve());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Review only");
+		expect(screen.getByText("Earlier")).toBeDefined();
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("waits for the superseding read when an invalidation cancels the return check", async () => {
+		const { container } = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		type("Before the return");
+		attach(container);
+		await screen.findByText(file.filename);
+		const older = deferred();
+		const newer = deferred();
+		api.onList.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+		visible();
+		await waitFor(() => expect(api.onList).toHaveBeenCalledTimes(2));
+		const refresh = client.invalidateQueries({ queryKey: ["threads", "list"] });
+		await waitFor(() => expect(api.onList).toHaveBeenCalledTimes(3));
+		await act(async () => older.resolve());
+		expect(screen.getByText(file.filename)).toBeVisible();
+		expect(replyBox()).toBeDisabled();
+		await act(async () => {
+			newer.resolve();
+			await refresh;
+		});
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Before the return");
+		expect(screen.getByText(file.filename)).toBeVisible();
+		expect(api.onList).toHaveBeenCalledTimes(3);
+		expect(api.stream).not.toHaveBeenCalled();
 	});
 });
