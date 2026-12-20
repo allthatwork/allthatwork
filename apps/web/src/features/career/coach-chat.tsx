@@ -48,6 +48,7 @@ import { RememberMessage } from "@/features/assistant/remember-message";
 import { ToolApprovals, type StoryEditorRender } from "@/features/assistant/tool-approvals";
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat";
 import { UsedChip } from "@/features/assistant/used-chip";
+import { RunCard } from "@/features/runs/run-card";
 import { WebAccessAttention } from "@/features/settings/ai/web-access";
 import { getOrpcErrorMessage, isProviderFailure, toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
@@ -499,6 +500,10 @@ const MessageView = memo(function MessageView({
 					<AssistantMarkdown text={text} />
 				</div>
 			)}
+			{message.role === "assistant" &&
+				message.parts.map((part, index) =>
+					part.type === "data-run" ? <RunCard key={index} data={part.data} /> : null,
+				)}
 
 			{questions.map((part, index) => (
 				<QuestionCard

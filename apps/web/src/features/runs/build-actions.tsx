@@ -1,0 +1,285 @@
+import type { Build } from "./queries";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useRouteContext } from "@tanstack/react-router";
+import { useId, useLayoutEffect, useState, useRef } from "react";
+import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
+import { Textarea } from "@reactive-resume/ui/components/textarea";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { latestBuild, useBuildScope, useLatestBuild } from "./queries";
+import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
+import { applicationDetailQueryOptions } from "@/features/applications/queries";
+import { useInvalidateApplications } from "@/features/applications/use-application-actions";
+import { useCareerTime } from "@/features/career/shared";
+import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
+import { useConfirm } from "@/hooks/use-confirm";
+import { client, orpc } from "@/libs/orpc/client";
+
+type Action = { kind: "retry" | "cancel" | "rebuild" } | { kind: "resume"; input?: string };
+
+function keptSteps(run: Build) {
+	const kept = run.display.kept;
+	if (!kept.length) return t`No steps were kept.`;
+	const last = kept.length;
+	if (last > 1 && kept.every((p, i) => p === i)) return t`Steps 1 to ${last} are kept.`;
+	const names = run.steps
+		.filter((s) => kept.includes(s.position))
+		.map((s) => s.display.label)
+		.join(", ");
+	return t`Kept: ${names}.`;
+}
+
+class ChangedBuild extends Error {}
+
+function actionError(error: unknown) {
+	const code = error && typeof error === "object" && "code" in error ? error.code : null;
+	if (code === "BAD_REQUEST") return t`Paste the full posting or a public HTTPS link to one open job.`;
+	if (code === "CONFLICT")
+		return t`The build or posting changed. Check the application and use the saved posting if it is current.`;
+	return t`Couldn't update the build. Check the application and try again.`;
+}
+
+export function BuildActions({ run }: { run: Build }) {
+	if (!run.applicationId || !run.display.subject || run.status === "canceled") return null;
+	return <JobActions run={run} applicationId={run.applicationId} />;
+}
+
+function JobActions({ run, applicationId }: { run: Build; applicationId: string }) {
+	const { id, status, display } = run;
+	const { pause, delivered, stoppedAt } = display;
+	const time = useCareerTime();
+	const postingId = useId();
+	const [posting, setPosting] = useState("");
+	const confirm = useConfirm();
+	const cache = useQueryClient();
+	const invalidate = useInvalidateApplications();
+	const { accountId, generation, current } = useBuildScope();
+	const latest = useLatestBuild(applicationId);
+	const job = useQuery({ ...applicationDetailQueryOptions(applicationId), retry: false, staleTime: 0 });
+	const application = job.isSuccess && job.data.id === applicationId ? job.data : null;
+	const newest = latest.isSuccess && latest.data?.id === id;
+	const expected = status === "failed" ? "failed" : status === "completed" ? "built" : "building";
+	const allowed = newest && !!application && application.targetingBuildStatus === expected && current();
+	const mounted = useRef(false);
+	useLayoutEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
+	const mutationKey = ["build-action", generation, id];
+	const mutation = useMutation({
+		mutationKey,
+		retry: false,
+		mutationFn: async (action: Action) => {
+			if (!allowed || !current()) return;
+			if (
+				action.kind === "cancel" &&
+				!(await confirm(t`Cancel this run?`, {
+					description: t`This stops the build for this application.`,
+					confirmText: t`Cancel this run`,
+					cancelText: t`Keep building`,
+					variant: "danger",
+				}))
+			)
+				return;
+			if (!mounted.current || !current()) return;
+			const options = { context: { accountId } };
+			// A second window may have resumed this step, saved a posting or queued another package.
+			const [fresh, runs, card] = await Promise.all([
+				client.runs.get({ id }, options),
+				client.runs.forApplication({ applicationId }, options),
+				client.applications.getById({ id: applicationId }, options),
+			]);
+			if (!mounted.current || !current()) return;
+			if (
+				fresh.id !== id ||
+				fresh.applicationId !== applicationId ||
+				fresh.status !== status ||
+				fresh.updatedAt.getTime() !== run.updatedAt.getTime() ||
+				latestBuild(runs)?.id !== id ||
+				card.id !== applicationId ||
+				card.targetingBuildStatus !== application?.targetingBuildStatus
+			)
+				throw new ChangedBuild();
+			switch (action.kind) {
+				case "cancel":
+					return client.runs.cancel({ id }, options);
+				case "retry":
+					return client.runs.retry({ id }, options);
+				case "resume":
+					return client.runs.resume(action.input ? { id, input: action.input } : { id }, options);
+				case "rebuild": {
+					const [profile, providers] = await Promise.all([
+						client.career.profile(undefined, options),
+						client.aiProviders.list(undefined, options),
+					]);
+					if (!mounted.current || !current()) return;
+					if (
+						card.targetingBuildStatus !== "built" ||
+						!profile.builtInBuilds ||
+						!providers.some((p) => p.enabled && p.testStatus === "success")
+					)
+						throw new ChangedBuild();
+					await client.applications.update({ id: applicationId, targetingBuildStatus: "build" }, options);
+				}
+			}
+		},
+		onSettled: async (_, error, action) => {
+			if (!current()) return;
+			// A failed paste stays editable even if the network is down. Never reset it with a second failed read.
+			if (error && action.kind === "resume" && !(error instanceof ChangedBuild)) return;
+			invalidate(applicationId);
+			await Promise.all([
+				cache.invalidateQueries({ queryKey: ["builds", generation, "latest", applicationId] }),
+				cache.invalidateQueries({ queryKey: ["builds", generation, "detail", id] }),
+			]);
+		},
+	});
+	const busy = useIsMutating({ mutationKey }) > 0;
+	const send = (action: Action) => {
+		if (allowed && !cache.isMutating({ mutationKey })) mutation.mutate(action);
+	};
+	const canceled = (
+		<Button size="sm" variant="link" disabled={busy} onClick={() => send({ kind: "cancel" })}>
+			<Trans>Cancel this run</Trans>
+		</Button>
+	);
+	const step = run.steps.find((s) => s.position === stoppedAt)?.display.label;
+	const provider = pause?.kind === "provider-limit" ? pause.provider : null;
+	const until = pause?.kind === "provider-limit" && pause.until ? time.when(pause.until) : null;
+	const problem = job.isError || latest.isError;
+	return (
+		<div className="grid min-w-0 gap-2" aria-busy={busy}>
+			{status === "completed" && (
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+					{delivered.resumeId && (
+						<Link
+							className={buttonVariants({ variant: "link", size: "sm" })}
+							to="/builder/$resumeId"
+							params={{ resumeId: delivered.resumeId }}
+							search={{ applicationId }}
+							target="_blank"
+							rel="noopener"
+						>
+							<Trans>Open resume</Trans>
+						</Link>
+					)}
+					{delivered.targetingNote && application?.targetingNotes && (
+						<TargetingNoteButton variant="link" application={application} notes={application.targetingNotes} />
+					)}
+					{allowed && <Rebuild busy={busy} queue={() => send({ kind: "rebuild" })} />}
+				</div>
+			)}
+			{status === "failed" && (
+				<div className="grid gap-1 rounded-md border border-line bg-danger-soft p-3">
+					<h4 className="font-semibold text-danger-text">{step ? t`${step} failed` : t`Build failed`}</h4>
+					<p>
+						{display.failure} {keptSteps(run)} {step && allowed && t`Retry starts at ${step}.`}
+					</p>
+					{allowed && (
+						<Button className="mt-1 w-fit" size="sm" disabled={busy} onClick={() => send({ kind: "retry" })}>
+							<Trans>Retry</Trans>
+						</Button>
+					)}
+				</div>
+			)}
+			{status === "paused" && (
+				<div className="grid gap-2 rounded-md border border-line bg-warn-soft p-3">
+					{pause?.kind === "provider-limit" ? (
+						<>
+							<h4 className="font-semibold text-warn-text">
+								{provider ? t`Waiting for ${provider}` : t`Waiting for the provider`}
+							</h4>
+							<p>
+								{until
+									? t`Nothing is needed from you. ${ASSISTANT_NAME} continues at ${until} when the limit resets.`
+									: t`Nothing is needed from you. ${ASSISTANT_NAME} continues when the limit resets.`}
+							</p>
+							{allowed && (
+								<div className="flex flex-wrap gap-2">
+									<Button size="sm" disabled={busy} onClick={() => send({ kind: "resume" })}>
+										<Trans>Resume now</Trans>
+									</Button>
+									{canceled}
+								</div>
+							)}
+						</>
+					) : (
+						<>
+							<h4 className="font-semibold text-warn-text">{pause?.posting ? t`Needs the posting` : t`Needs input`}</h4>
+							<p>{pause?.explanation}</p>
+							{allowed && pause?.posting && (
+								<label htmlFor={postingId} className="grid gap-1 font-medium">
+									<Trans>Posting text or link</Trans>
+									<Textarea
+										id={postingId}
+										rows={3}
+										className="bg-raised font-normal"
+										placeholder={t`Paste the posting here`}
+										value={posting}
+										disabled={busy}
+										onChange={(event) => setPosting(event.target.value)}
+									/>
+								</label>
+							)}
+							{allowed && (
+								<div className="flex flex-wrap gap-2">
+									{pause?.posting && (
+										<Button
+											size="sm"
+											disabled={busy || !posting.trim()}
+											onClick={() => send({ kind: "resume", input: posting.trim() })}
+										>
+											<Trans>Resume</Trans>
+										</Button>
+									)}
+									{pause?.posting && (
+										<Button size="sm" variant="secondary" disabled={busy} onClick={() => send({ kind: "resume" })}>
+											<Trans>Use saved posting</Trans>
+										</Button>
+									)}
+									{canceled}
+								</div>
+							)}
+						</>
+					)}
+				</div>
+			)}
+			{allowed && (status === "running" || status === "queued") && <div>{canceled}</div>}
+			{problem && (
+				<div role="alert">
+					<Trans>Couldn't check this application.</Trans>{" "}
+					<Button
+						size="sm"
+						variant="link"
+						onClick={() => {
+							void job.refetch();
+							void latest.refetch();
+						}}
+					>
+						<Trans>Try again</Trans>
+					</Button>
+				</div>
+			)}
+			{mutation.isError && (
+				<p role="alert" className="text-danger-text">
+					{actionError(mutation.error)}
+				</p>
+			)}
+		</div>
+	);
+}
+
+function Rebuild({ busy, queue }: { busy: boolean; queue: () => void }) {
+	const { flags } = useRouteContext({ strict: false });
+	const profile = useQuery(orpc.career.profile.queryOptions());
+	const { hasUsableProvider } = useHasUsableAiProvider();
+	if (!flags?.builtInBuilds || !profile.isSuccess || !profile.data.builtInBuilds || !hasUsableProvider) return null;
+	return (
+		<Button size="sm" variant="secondary" disabled={busy} onClick={queue}>
+			<Trans>Rebuild</Trans>
+		</Button>
+	);
+}

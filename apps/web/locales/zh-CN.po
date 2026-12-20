@@ -1818,6 +1818,10 @@ msgstr "已完成 {done}/{count}"
 msgid "{done} of {total} min done"
 msgstr "已完成 {done}/{total} 分钟"
 
+#: src/features/runs/build-steps.tsx
+msgid "{done} of {total} steps"
+msgstr ""
+
 #: src/features/career/workspace/prepare.tsx
 msgid "{doneMinutes} of {total} min done"
 msgstr "已完成 {doneMinutes}/{total} 分钟"
@@ -1888,6 +1892,10 @@ msgstr "低于它 {gap}"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, other {· # 处缺口}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{hours} h {rest} min"
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
@@ -2021,6 +2029,10 @@ msgstr ""
 #: src/features/career/workspace/prepare.tsx
 msgid "{minutes, plural, one {Starts in # minute} other {Starts in # minutes}}"
 msgstr "{minutes, plural, other {# 分钟后开始}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{minutes} min"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 msgid "{missing, plural, one {# with no evidence yet} other {# with no evidence yet}}"
@@ -2216,8 +2228,16 @@ msgstr "{resumes, plural, other {应用于所选的 # 份简历。}}"
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {移除这两条规则；撤销可恢复，历史记录保留每个已保存的版本。重置设计不会改动您的 CSS。} other {移除全部 # 条规则；撤销可恢复，历史记录保留每个已保存的版本。重置设计不会改动您的 CSS。}}"
 
+#: src/features/runs/build-steps.tsx
+msgid "{score}%"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "{seconds, plural, one {# second} other {# seconds}}"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "{seconds} s"
 msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
@@ -2285,6 +2305,10 @@ msgstr ""
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "第 {start}–{end} 个，共 {total} 个"
+
+#: src/features/runs/build-actions.tsx
+msgid "{step} failed"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "{stories, plural, one {# story} other {# stories}}"
@@ -4668,6 +4692,10 @@ msgstr "在 Northwind Labs，我主导了新手引导改版的用户研究。我
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "在 Northwind Labs，大多数新团队还没完成设置就停滞了。"
 
+#: src/features/runs/build-steps.tsx
+msgid "at step {number} of {total}"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/homepage/footer.tsx
 #: src/features/homepage/marketing-layout.tsx
@@ -5215,12 +5243,17 @@ msgstr "浏览免费的简历模板，比较一栏和两栏布局，并下载示
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
 
 #: src/features/homepage/hero.tsx
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "制作一份专业的简历，将其下载为 PDF 或 Microsoft Word，然后在一个地方管理您的求职。免费模板，无广告，无付费专区。"
+
+#: src/features/runs/build-actions.tsx
+msgid "Build failed"
+msgstr ""
 
 #. placeholder {0}: application.role
 #. placeholder {1}: application.company
@@ -5233,6 +5266,10 @@ msgstr ""
 msgid "Build status"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Build steps"
+msgstr ""
+
 #: src/features/homepage/marketing-layout.tsx
 #: src/features/homepage/ui.tsx
 msgid "Build your resume"
@@ -5240,11 +5277,13 @@ msgstr "建立你的简历"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Building"
 msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr ""
 
@@ -5461,6 +5500,18 @@ msgstr "取消连接"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Cancel correction"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run?"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Canceled"
 msgstr ""
 
 #: src/features/settings/ai/provider-fields.tsx
@@ -7067,6 +7118,10 @@ msgstr "无法更改你的密码。请检查当前密码后重试。"
 msgid "Couldn't check for a web search service. Retry."
 msgstr "无法检查网页搜索服务。请重试。"
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't check this application."
+msgstr ""
+
 #: src/features/resume/share/share-panel.tsx
 msgid "Couldn't check which resume opens your short link. Reload the page and try again."
 msgstr "无法检查短链接打开的是哪份简历。请重新加载页面后重试。"
@@ -7317,6 +7372,10 @@ msgstr "无法加载已保存的审阅。"
 #: src/features/applications/components/application-actions-menu.tsx
 msgid "Couldn't load this application. Try again."
 msgstr "无法加载此申请。请重试。"
+
+#: src/features/runs/run-card.tsx
+msgid "Couldn't load this build."
+msgstr ""
 
 #: src/features/directory/boards.tsx
 msgid "Couldn't load this company's open roles."
@@ -7924,6 +7983,10 @@ msgstr "无法更新申请。请重试。"
 #: src/features/applications/use-application-actions.ts
 msgid "Couldn't update the applications. Try again."
 msgstr "无法更新职位申请。再试一次。"
+
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the build. Check the application and try again."
+msgstr ""
 
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't update the comment. Try again."
@@ -8973,6 +9036,7 @@ msgstr "已完成"
 #: src/features/documents/document-actions.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -10194,6 +10258,7 @@ msgstr "知识库中已开启的事实、故事和偏好"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
 msgstr "失败的"
@@ -10421,6 +10486,10 @@ msgstr "正在寻找亮点"
 
 #: src/features/career/knowledge/import.tsx
 msgid "Finish review"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "finished {finished}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -11413,6 +11482,10 @@ msgstr "隐藏照片"
 #: src/features/career/today.tsx
 msgid "Hide read"
 msgstr "隐藏已读"
+
+#: src/features/runs/run-card.tsx
+msgid "Hide steps"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Hide the photo"
@@ -12502,6 +12575,10 @@ msgstr "保留回答"
 msgid "Keep both"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Keep building"
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "Keep company"
 msgstr ""
@@ -12668,6 +12745,10 @@ msgstr "保留在您的笔记中"
 #: src/features/homepage/write.tsx
 msgid "Kept yours"
 msgstr "已保留您的版本"
+
+#: src/features/runs/build-actions.tsx
+msgid "Kept: {names}."
+msgstr ""
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
 #: src/features/ai/set-up-ai.tsx
@@ -13520,6 +13601,10 @@ msgstr "正在加载申请…"
 msgid "Loading applications…"
 msgstr "正在加载申请…"
 
+#: src/features/runs/run-card.tsx
+msgid "Loading build…"
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "Loading connection request…"
 msgstr "正在加载连接请求…"
@@ -14050,6 +14135,10 @@ msgstr ""
 msgid "May be available"
 msgstr "可能可注册"
 
+#: src/features/runs/build-steps.tsx
+msgid "Maybe"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 msgid "MCP"
 msgstr "MCP"
@@ -14171,6 +14260,7 @@ msgstr "一般"
 msgid "mixed format"
 msgstr "混合格式"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/provider-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Model"
@@ -14670,6 +14760,10 @@ msgstr "需要注意"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "需要核对依据或范围 · 无法包含"
 
+#: src/features/runs/build-actions.tsx
+msgid "Needs input"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "needs sponsorship"
 msgstr "需要签证担保"
@@ -14681,6 +14775,10 @@ msgstr "需要签证担保"
 #: src/features/settings/profile.tsx
 msgid "Needs sponsorship in {name}"
 msgstr "在{name}需要签证担保"
+
+#: src/features/runs/build-actions.tsx
+msgid "Needs the posting"
+msgstr ""
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
@@ -14965,6 +15063,7 @@ msgstr ""
 msgid "Next version"
 msgstr "下一个版本"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "否"
@@ -15451,6 +15550,10 @@ msgstr "无法从该职位描述中提取出具体的关键词，它可能大多
 msgid "no sponsorship needed"
 msgstr "无需签证担保"
 
+#: src/features/runs/build-actions.tsx
+msgid "No steps were kept."
+msgstr ""
+
 #: src/features/career/knowledge/stories.tsx
 msgid "No stories yet"
 msgstr "暂无故事"
@@ -15742,6 +15845,7 @@ msgstr "未读取，也不会发送到任何地方"
 #: src/features/applications/components/detail/activity.tsx
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
+#: src/features/runs/build-steps.tsx
 msgid "Not recorded"
 msgstr "未记录"
 
@@ -15807,6 +15911,10 @@ msgstr "未设置"
 #: src/features/settings/root.tsx
 msgid "Not set up"
 msgstr "未设置"
+
+#: src/features/runs/build-steps.tsx
+msgid "Not started: {labels}"
+msgstr ""
 
 #: src/features/career/workspace/messages.tsx
 msgid "Not stated"
@@ -15905,6 +16013,14 @@ msgstr "在您做出选择之前，不会申请任何职位，也不会创建任
 #: src/features/documents/import/import-page.tsx
 msgid "Nothing is created until you have checked what was read."
 msgstr "在您检查读取的内容之前不会创建任何内容。"
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. {ASSISTANT_NAME} continues at {until} when the limit resets."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. {ASSISTANT_NAME} continues when the limit resets."
+msgstr ""
 
 #: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -16582,6 +16698,7 @@ msgid "Open questions"
 msgstr "待解决的问题"
 
 #: src/features/applications/components/detail/sent-documents.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Open resume"
 msgstr "打开简历"
 
@@ -17148,6 +17265,14 @@ msgstr "粘贴邮件或消息，不含签名。"
 msgid "Paste the full job description here…"
 msgstr "在此粘贴完整的职位描述…"
 
+#: src/features/runs/build-actions.tsx
+msgid "Paste the full posting or a public HTTPS link to one open job."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Paste the posting here"
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Paste the posting text or a public link to continue. The built-in reader remains available."
 msgstr "粘贴职位公告文本或公开链接以继续。内置阅读器仍然可用。"
@@ -17184,6 +17309,10 @@ msgstr "粘贴后会自动填充各字段。"
 #: src/features/homepage/sections.tsx
 msgid "Pause the list of languages"
 msgstr "暂停语言列表"
+
+#: src/features/runs/build-steps.tsx
+msgid "Paused"
+msgstr ""
 
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
@@ -17561,6 +17690,10 @@ msgstr "简历中的职位发布条款"
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Posting text"
 msgstr "职位公告文本"
+
+#: src/features/runs/build-actions.tsx
+msgid "Posting text or link"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Postings found"
@@ -18056,6 +18189,10 @@ msgstr "服务提供商"
 msgid "Provider default"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Provider limit"
+msgstr ""
+
 #: src/features/ai/usage.tsx
 msgid "Provider test"
 msgstr "提供商测试"
@@ -18223,6 +18360,7 @@ msgid "Queue for resume build"
 msgstr ""
 
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Queued"
 msgstr ""
 
@@ -18564,6 +18702,7 @@ msgid "Reasoning"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Rebuild"
 msgstr ""
 
@@ -19478,6 +19617,7 @@ msgstr "恢复"
 #: src/features/documents/document-card.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/feedback/review-page.tsx
+#: src/features/runs/build-actions.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Resume"
 msgstr "简历"
@@ -19519,6 +19659,10 @@ msgstr "简历+信件"
 #: src/features/homepage/tailor.tsx
 msgid "Resume attached"
 msgstr "已附简历"
+
+#: src/features/runs/run-card.tsx
+msgid "Resume build"
+msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 msgid "Resume build failed or stopped"
@@ -19580,6 +19724,10 @@ msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Resume length, reminders and the Applications layout. Off keeps yours."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Resume now"
 msgstr ""
 
 #: src/features/applications/components/detail/sent-documents.tsx
@@ -19681,6 +19829,7 @@ msgstr ""
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/resume/editor/save-status.tsx
+#: src/features/runs/build-actions.tsx
 #: src/features/settings/ai/ai-limits.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry"
@@ -19715,6 +19864,10 @@ msgstr "重试已保存的回答"
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry saving"
 msgstr "重试保存"
+
+#: src/features/runs/build-actions.tsx
+msgid "Retry starts at {step}."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/career/coach-thread.tsx
@@ -19838,6 +19991,10 @@ msgstr "请审阅措辞、雇主背景和每一项陈述。保存不会确认知
 #: src/features/settings/ai/next-steps.tsx
 msgid "Review writing"
 msgstr "评论写作"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reviewed"
+msgstr ""
 
 #. placeholder {0}: formatVersionTime(reviewedAt, i18n.locale)
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -20971,6 +21128,10 @@ msgstr "查看全部"
 #: src/features/career/today.tsx
 msgid "See matching roles"
 msgstr "查看匹配的职位"
+
+#: src/features/runs/run-card.tsx
+msgid "See the steps"
+msgstr ""
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22406,6 +22567,10 @@ msgstr "统计数据"
 msgid "Stay here"
 msgstr "留在这里"
 
+#: src/features/runs/build-steps.tsx
+msgid "Step"
+msgstr ""
+
 #. placeholder {0}: step === "enable" ? 1 : step === "verify" ? 2 : 3
 #: src/dialogs/auth/enable-two-factor.tsx
 msgid "Step {0} of 3"
@@ -22415,6 +22580,18 @@ msgstr "第 {0} 步，共 3 步"
 #: src/features/career/workspace/apply.tsx
 msgid "Step {0} of 6"
 msgstr "第 {0} 步，共 6 步"
+
+#: src/features/runs/run-card.tsx
+msgid "Steps"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Steps {first} to {last} haven't started."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Steps 1 to {last} are kept."
+msgstr ""
 
 #: src/features/resume/builder/draft.ts
 msgid "Still saving your latest changes. They're kept on this device if you leave now."
@@ -23321,6 +23498,10 @@ msgstr "浏览器助手可以根据材料包文件填写简单的表单字段。
 
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build or posting changed. Check the application and use the saved posting if it is current."
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -24409,6 +24590,10 @@ msgstr "这会让您在所有设备上退出登录，并移除您的通行密钥
 msgid "This source was already imported. Edit the fact in Knowledge to correct it."
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "This stops the build for this application."
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "This story has no facts in use here. Link a fact to it in Knowledge, or switch its facts on, to practice it."
 msgstr "此故事在这里没有可用的事实。请在知识库中为其关联一条事实，或开启其事实，然后再练习。"
@@ -24496,6 +24681,7 @@ msgstr "更紧凑的标题行距"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 msgid "Time"
 msgstr "时间"
 
@@ -24825,6 +25011,8 @@ msgstr "尝试样品"
 #: src/features/resume/preview/preview.browser.tsx
 #: src/features/resume/share/download-tab.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-actions.tsx
+#: src/features/runs/run-card.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx
@@ -25107,6 +25295,10 @@ msgstr "已取消存档 {0} 份文档中的 {unarchived} 份。"
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
 msgstr "已取消存档 {0} 份文档中的 {unarchived} 份。请刷新后对存档中剩余的文档重试。"
 
+#: src/features/runs/build-steps.tsx
+msgid "Under 1 s"
+msgstr ""
+
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
 msgstr "下划线"
@@ -25168,6 +25360,7 @@ msgid "University of Porto"
 msgstr "University of Porto"
 
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Unknown"
 msgstr "未知"
@@ -25528,6 +25721,10 @@ msgstr "使用已审阅的回答"
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Use sample"
 msgstr "使用示例"
+
+#: src/features/runs/build-actions.tsx
+msgid "Use saved posting"
+msgstr ""
 
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
@@ -25914,9 +26111,17 @@ msgstr "志愿者经历"
 msgid "Volunteering"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for {provider}"
+msgstr ""
+
 #: src/features/applications/next-step.ts
 msgid "Waiting for interview feedback"
 msgstr "等待面试反馈"
+
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for the provider"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "Waiting to hear back"
@@ -26946,6 +27151,7 @@ msgstr "书面录用"
 msgid "Year"
 msgstr "年"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Yes"
 msgstr "是"

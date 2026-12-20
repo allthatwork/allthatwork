@@ -149,3 +149,13 @@ it("lets the page decide when both panes show, whatever the frame's width", () =
 	expect(screen.queryByRole("separator")).toBeNull();
 	expect(onWideChange).toHaveBeenLastCalledWith(false);
 });
+
+it("keeps both panes at the threshold when their border takes two pixels inside it", () => {
+	width = 880;
+	vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(880);
+	render(frame({ detailOpen: true }));
+	expect(share()).toBe(37);
+	width = 878;
+	act(() => resize?.());
+	expect(share()).toBe(37);
+});

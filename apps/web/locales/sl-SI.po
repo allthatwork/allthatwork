@@ -1818,6 +1818,10 @@ msgstr "Opravljeno: {done} od {count}"
 msgid "{done} of {total} min done"
 msgstr "Opravljeno {done} od {total} min"
 
+#: src/features/runs/build-steps.tsx
+msgid "{done} of {total} steps"
+msgstr ""
+
 #: src/features/career/workspace/prepare.tsx
 msgid "{doneMinutes} of {total} min done"
 msgstr "Opravljeno {doneMinutes} od {total} min"
@@ -1888,6 +1892,10 @@ msgstr "{gap} pod tem"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # vrzel} two {· # vrzeli} few {· # vrzeli} other {· # vrzeli}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{hours} h {rest} min"
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
@@ -2021,6 +2029,10 @@ msgstr ""
 #: src/features/career/workspace/prepare.tsx
 msgid "{minutes, plural, one {Starts in # minute} other {Starts in # minutes}}"
 msgstr "{minutes, plural, one {Začne se čez # minuto} two {Začne se čez # minuti} few {Začne se čez # minute} other {Začne se čez # minut}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{minutes} min"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 msgid "{missing, plural, one {# with no evidence yet} other {# with no evidence yet}}"
@@ -2216,8 +2228,16 @@ msgstr "{resumes, plural, one {Velja za # izbrani življenjepis.} two {Velja za 
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {Odstrani obe pravili; Razveljavi ju vrne, Zgodovina pa hrani vse shranjene različice. Ponastavitev oblikovanja nikoli ne spremeni vašega CSS.} one {Odstrani pravilo; Razveljavi ga vrne, Zgodovina pa hrani vse shranjene različice. Ponastavitev oblikovanja nikoli ne spremeni vašega CSS.} two {Odstrani obe pravili; Razveljavi ju vrne, Zgodovina pa hrani vse shranjene različice. Ponastavitev oblikovanja nikoli ne spremeni vašega CSS.} few {Odstrani vsa # pravila; Razveljavi jih vrne, Zgodovina pa hrani vse shranjene različice. Ponastavitev oblikovanja nikoli ne spremeni vašega CSS.} other {Odstrani vseh # pravil; Razveljavi jih vrne, Zgodovina pa hrani vse shranjene različice. Ponastavitev oblikovanja nikoli ne spremeni vašega CSS.}}"
 
+#: src/features/runs/build-steps.tsx
+msgid "{score}%"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "{seconds, plural, one {# second} other {# seconds}}"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "{seconds} s"
 msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
@@ -2285,6 +2305,10 @@ msgstr ""
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{start}–{end} od {total}"
+
+#: src/features/runs/build-actions.tsx
+msgid "{step} failed"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "{stories, plural, one {# story} other {# stories}}"
@@ -4668,6 +4692,10 @@ msgstr "V podjetju Northwind Labs sem vodil raziskavo za prenovo uvajanja. Oprav
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "V podjetju Northwind Labs je večina novih ekip obtičala, preden je dokončala nastavitev."
 
+#: src/features/runs/build-steps.tsx
+msgid "at step {number} of {total}"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/homepage/footer.tsx
 #: src/features/homepage/marketing-layout.tsx
@@ -5215,12 +5243,17 @@ msgstr "Brskajte po brezplačnih predlogah življenjepisa, primerjajte postavitv
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
 
 #: src/features/homepage/hero.tsx
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "Sestavite profesionalni življenjepis, ga prenesite kot PDF ali Microsoft Word in upravljajte iskanje zaposlitve na enem mestu. Brezplačne predloge, brez oglasov, brez plačljivega zidu."
+
+#: src/features/runs/build-actions.tsx
+msgid "Build failed"
+msgstr ""
 
 #. placeholder {0}: application.role
 #. placeholder {1}: application.company
@@ -5233,6 +5266,10 @@ msgstr ""
 msgid "Build status"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Build steps"
+msgstr ""
+
 #: src/features/homepage/marketing-layout.tsx
 #: src/features/homepage/ui.tsx
 msgid "Build your resume"
@@ -5240,11 +5277,13 @@ msgstr "Sestavite svoj življenjepis"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Building"
 msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr ""
 
@@ -5461,6 +5500,18 @@ msgstr "Prekliči povezavo"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Cancel correction"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run?"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Canceled"
 msgstr ""
 
 #: src/features/settings/ai/provider-fields.tsx
@@ -7067,6 +7118,10 @@ msgstr "Gesla ni bilo mogoče spremeniti. Preverite trenutno geslo in poskusite 
 msgid "Couldn't check for a web search service. Retry."
 msgstr "Storitve za spletno iskanje ni bilo mogoče preveriti. Poskusite znova."
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't check this application."
+msgstr ""
+
 #: src/features/resume/share/share-panel.tsx
 msgid "Couldn't check which resume opens your short link. Reload the page and try again."
 msgstr "Ni bilo mogoče preveriti, kateri življenjepis odpre vašo kratko povezavo. Znova naložite stran in poskusite znova."
@@ -7317,6 +7372,10 @@ msgstr "Shranjenega pregleda ni bilo mogoče naložiti."
 #: src/features/applications/components/application-actions-menu.tsx
 msgid "Couldn't load this application. Try again."
 msgstr "Te prijave ni bilo mogoče naložiti. Poskusite znova."
+
+#: src/features/runs/run-card.tsx
+msgid "Couldn't load this build."
+msgstr ""
 
 #: src/features/directory/boards.tsx
 msgid "Couldn't load this company's open roles."
@@ -7924,6 +7983,10 @@ msgstr "Prijave ni bilo mogoče posodobiti. Poskusite znova."
 #: src/features/applications/use-application-actions.ts
 msgid "Couldn't update the applications. Try again."
 msgstr "Prošenj za delo ni bilo mogoče posodobiti. poskusi ponovno"
+
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the build. Check the application and try again."
+msgstr ""
 
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't update the comment. Try again."
@@ -8973,6 +9036,7 @@ msgstr "končano"
 #: src/features/documents/document-actions.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -10194,6 +10258,7 @@ msgstr "Dejstva, zgodbe in želje, ki so vklopljeni v Znanju"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
 msgstr "Ni uspelo"
@@ -10421,6 +10486,10 @@ msgstr "Iskanje tega, kar deluje"
 
 #: src/features/career/knowledge/import.tsx
 msgid "Finish review"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "finished {finished}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -11413,6 +11482,10 @@ msgstr "Skrij fotografijo"
 #: src/features/career/today.tsx
 msgid "Hide read"
 msgstr "Skrij prebrano"
+
+#: src/features/runs/run-card.tsx
+msgid "Hide steps"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Hide the photo"
@@ -12502,6 +12575,10 @@ msgstr "Obdrži odgovor"
 msgid "Keep both"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Keep building"
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "Keep company"
 msgstr ""
@@ -12668,6 +12745,10 @@ msgstr "Shranjeno v vaših opombah"
 #: src/features/homepage/write.tsx
 msgid "Kept yours"
 msgstr "Ohranjeno vaše"
+
+#: src/features/runs/build-actions.tsx
+msgid "Kept: {names}."
+msgstr ""
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
 #: src/features/ai/set-up-ai.tsx
@@ -13520,6 +13601,10 @@ msgstr "Nalaganje prijave …"
 msgid "Loading applications…"
 msgstr "Nalaganje prijav…"
 
+#: src/features/runs/run-card.tsx
+msgid "Loading build…"
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "Loading connection request…"
 msgstr "Nalaganje zahteve za povezavo …"
@@ -14050,6 +14135,10 @@ msgstr ""
 msgid "May be available"
 msgstr "Morda je prosta"
 
+#: src/features/runs/build-steps.tsx
+msgid "Maybe"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 msgid "MCP"
 msgstr "MCP"
@@ -14171,6 +14260,7 @@ msgstr "Mešano"
 msgid "mixed format"
 msgstr "mešani format"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/provider-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Model"
@@ -14670,6 +14760,10 @@ msgstr "Potrebuje pozornost"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "Potreben pregled dokazov ali obsega · ni mogoče vključiti"
 
+#: src/features/runs/build-actions.tsx
+msgid "Needs input"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "needs sponsorship"
 msgstr "potrebuje sponzorstvo"
@@ -14681,6 +14775,10 @@ msgstr "Potrebuje sponzorstvo"
 #: src/features/settings/profile.tsx
 msgid "Needs sponsorship in {name}"
 msgstr "Potrebuje sponzorstvo v državi {name}"
+
+#: src/features/runs/build-actions.tsx
+msgid "Needs the posting"
+msgstr ""
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
@@ -14965,6 +15063,7 @@ msgstr ""
 msgid "Next version"
 msgstr "Naslednja različica"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "Ne"
@@ -15451,6 +15550,10 @@ msgstr "Iz tega opisa delovnega mesta ni bilo mogoče izluščiti konkretnih izr
 msgid "no sponsorship needed"
 msgstr "sponzorstvo ni potrebno"
 
+#: src/features/runs/build-actions.tsx
+msgid "No steps were kept."
+msgstr ""
+
 #: src/features/career/knowledge/stories.tsx
 msgid "No stories yet"
 msgstr "Še ni zgodb"
@@ -15742,6 +15845,7 @@ msgstr "ni prebrano in nikamor poslano"
 #: src/features/applications/components/detail/activity.tsx
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
+#: src/features/runs/build-steps.tsx
 msgid "Not recorded"
 msgstr "Ni zabeleženo"
 
@@ -15807,6 +15911,10 @@ msgstr "Ni nastavljeno"
 #: src/features/settings/root.tsx
 msgid "Not set up"
 msgstr "Ni nastavljeno"
+
+#: src/features/runs/build-steps.tsx
+msgid "Not started: {labels}"
+msgstr ""
 
 #: src/features/career/workspace/messages.tsx
 msgid "Not stated"
@@ -15905,6 +16013,14 @@ msgstr "Dokler se ne odločite, se ne odda nobena prijava in nič se ne ustvari.
 #: src/features/documents/import/import-page.tsx
 msgid "Nothing is created until you have checked what was read."
 msgstr "Nič se ne ustvari, dokler ne preverite, kaj je bilo prebrano."
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. {ASSISTANT_NAME} continues at {until} when the limit resets."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. {ASSISTANT_NAME} continues when the limit resets."
+msgstr ""
 
 #: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -16582,6 +16698,7 @@ msgid "Open questions"
 msgstr "Odprta vprašanja"
 
 #: src/features/applications/components/detail/sent-documents.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Open resume"
 msgstr "Odpri življenjepis"
 
@@ -17148,6 +17265,14 @@ msgstr "Prilepite e-poštno sporočilo ali sporočilo brez podpisa."
 msgid "Paste the full job description here…"
 msgstr "Sem prilepite celoten opis delovnega mesta…"
 
+#: src/features/runs/build-actions.tsx
+msgid "Paste the full posting or a public HTTPS link to one open job."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Paste the posting here"
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Paste the posting text or a public link to continue. The built-in reader remains available."
 msgstr "Za nadaljevanje prilepite besedilo oglasa ali javno povezavo. Vgrajeni bralnik ostane na voljo."
@@ -17184,6 +17309,10 @@ msgstr "Lepljenje samodejno izpolni polja."
 #: src/features/homepage/sections.tsx
 msgid "Pause the list of languages"
 msgstr "Zaustavite seznam jezikov"
+
+#: src/features/runs/build-steps.tsx
+msgid "Paused"
+msgstr ""
 
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
@@ -17561,6 +17690,10 @@ msgstr "Izrazi iz oglasa v vašem življenjepisu"
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Posting text"
 msgstr "Besedilo oglasa"
+
+#: src/features/runs/build-actions.tsx
+msgid "Posting text or link"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Postings found"
@@ -18056,6 +18189,10 @@ msgstr "Ponudnik"
 msgid "Provider default"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Provider limit"
+msgstr ""
+
 #: src/features/ai/usage.tsx
 msgid "Provider test"
 msgstr "Preizkus ponudnika"
@@ -18223,6 +18360,7 @@ msgid "Queue for resume build"
 msgstr ""
 
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Queued"
 msgstr ""
 
@@ -18564,6 +18702,7 @@ msgid "Reasoning"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Rebuild"
 msgstr ""
 
@@ -19478,6 +19617,7 @@ msgstr "življenjepis"
 #: src/features/documents/document-card.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/feedback/review-page.tsx
+#: src/features/runs/build-actions.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Resume"
 msgstr "Življenjepis"
@@ -19519,6 +19659,10 @@ msgstr "življenjepis + pismo"
 #: src/features/homepage/tailor.tsx
 msgid "Resume attached"
 msgstr "Priložen življenjepis"
+
+#: src/features/runs/run-card.tsx
+msgid "Resume build"
+msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 msgid "Resume build failed or stopped"
@@ -19580,6 +19724,10 @@ msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Resume length, reminders and the Applications layout. Off keeps yours."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Resume now"
 msgstr ""
 
 #: src/features/applications/components/detail/sent-documents.tsx
@@ -19681,6 +19829,7 @@ msgstr ""
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/resume/editor/save-status.tsx
+#: src/features/runs/build-actions.tsx
 #: src/features/settings/ai/ai-limits.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry"
@@ -19715,6 +19864,10 @@ msgstr "Znova poskusi shranjene odgovore"
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry saving"
 msgstr "Poskusite znova shraniti"
+
+#: src/features/runs/build-actions.tsx
+msgid "Retry starts at {step}."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/career/coach-thread.tsx
@@ -19838,6 +19991,10 @@ msgstr "Preglejte besedilo, kontekst delodajalca in vsako trditev. Shranjevanje 
 #: src/features/settings/ai/next-steps.tsx
 msgid "Review writing"
 msgstr "Pisanje ocene"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reviewed"
+msgstr ""
 
 #. placeholder {0}: formatVersionTime(reviewedAt, i18n.locale)
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -20971,6 +21128,10 @@ msgstr "Prikaži vse"
 #: src/features/career/today.tsx
 msgid "See matching roles"
 msgstr "Prikaži ustrezna delovna mesta"
+
+#: src/features/runs/run-card.tsx
+msgid "See the steps"
+msgstr ""
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22406,6 +22567,10 @@ msgstr "Statistika"
 msgid "Stay here"
 msgstr "Ostani tukaj"
 
+#: src/features/runs/build-steps.tsx
+msgid "Step"
+msgstr ""
+
 #. placeholder {0}: step === "enable" ? 1 : step === "verify" ? 2 : 3
 #: src/dialogs/auth/enable-two-factor.tsx
 msgid "Step {0} of 3"
@@ -22415,6 +22580,18 @@ msgstr "Korak {0} od 3"
 #: src/features/career/workspace/apply.tsx
 msgid "Step {0} of 6"
 msgstr "Korak {0} od 6"
+
+#: src/features/runs/run-card.tsx
+msgid "Steps"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Steps {first} to {last} haven't started."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Steps 1 to {last} are kept."
+msgstr ""
 
 #: src/features/resume/builder/draft.ts
 msgid "Still saving your latest changes. They're kept on this device if you leave now."
@@ -23321,6 +23498,10 @@ msgstr "Pomočnik v brskalniku lahko izpolni preprosta polja obrazca iz datoteke
 
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build or posting changed. Check the application and use the saved posting if it is current."
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -24409,6 +24590,10 @@ msgstr "S tem se odjavite povsod ter odstranite svoje passkeye, ključe API in p
 msgid "This source was already imported. Edit the fact in Knowledge to correct it."
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "This stops the build for this application."
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "This story has no facts in use here. Link a fact to it in Knowledge, or switch its facts on, to practice it."
 msgstr "Ta zgodba tukaj nima uporabljenih dejstev. Za vadbo v Znanju povežite dejstvo z njo ali vklopite njena dejstva."
@@ -24496,6 +24681,7 @@ msgstr "Ožji razmik vrstic naslovov"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 msgid "Time"
 msgstr "Ura"
 
@@ -24825,6 +25011,8 @@ msgstr "Poskusite vzorec"
 #: src/features/resume/preview/preview.browser.tsx
 #: src/features/resume/share/download-tab.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-actions.tsx
+#: src/features/runs/run-card.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx
@@ -25107,6 +25295,10 @@ msgstr "Iz arhiva obnovljeno: {unarchived} od {0}."
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
 msgstr "Iz arhiva obnovljeno: {unarchived} od {0}. Osveži stran in poskusi znova obnoviti dokumente, ki so ostali v arhivu."
 
+#: src/features/runs/build-steps.tsx
+msgid "Under 1 s"
+msgstr ""
+
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
 msgstr "Podčrtano"
@@ -25168,6 +25360,7 @@ msgid "University of Porto"
 msgstr "University of Porto"
 
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Unknown"
 msgstr "Neznano"
@@ -25528,6 +25721,10 @@ msgstr "Uporabi pregledan odgovor"
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Use sample"
 msgstr "Uporabi vzorec"
+
+#: src/features/runs/build-actions.tsx
+msgid "Use saved posting"
+msgstr ""
 
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
@@ -25914,9 +26111,17 @@ msgstr "Prostovoljec"
 msgid "Volunteering"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for {provider}"
+msgstr ""
+
 #: src/features/applications/next-step.ts
 msgid "Waiting for interview feedback"
 msgstr "Čakanje na povratne informacije o razgovoru"
+
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for the provider"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "Waiting to hear back"
@@ -26946,6 +27151,7 @@ msgstr "Pisna ponudba"
 msgid "Year"
 msgstr "Leto"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Yes"
 msgstr "Da"

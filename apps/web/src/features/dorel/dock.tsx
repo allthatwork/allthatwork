@@ -12,6 +12,7 @@ import { useDorelContext } from "./context";
 import { toggleDorelPanel, useDorelPanel } from "./store";
 import { useWindowStatus } from "./window-state";
 import { assistantShortcutEnabled } from "@/features/assistant/shortcut";
+import { BesideApplication } from "@/features/runs/run-card";
 import { D3, EASE, EXIT } from "@/libs/motion";
 
 type SlideCustom = { instant: boolean; hidden: string; shown: string };
@@ -99,7 +100,9 @@ export function DorelDock({ context, shown }: DorelDockProps) {
 				</div>
 			}
 		>
-			<DorelPanel context={context} />
+			<BesideApplication value={breakpoint === "wide" ? context.applicationId : null}>
+				<DorelPanel context={context} />
+			</BesideApplication>
 		</Suspense>
 	);
 	// On Dorel's own page the panel goes at once, without sliding out over the same conversation.

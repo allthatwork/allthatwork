@@ -31,6 +31,7 @@ import { deadlineDate, describeNextStep, getNextStep, useNoReplyDays } from "@/f
 import { offerHintFor, useOfferHints } from "@/features/applications/queries";
 import { getStageLabel, PIPELINE } from "@/features/applications/stages";
 import { useApplicationLanes } from "@/features/applications/use-application-lanes";
+import { ApplicationBuild } from "@/features/runs/run-card";
 
 export const workspaceIcons: Record<WorkspaceTab, IconName> = {
 	fit: "target",
@@ -322,6 +323,7 @@ export function ApplicationOverview({
 							/>
 							<AssessmentContext application={application} />
 						</List>
+						<ApplicationBuild application={application} />
 						<div className="pt-6">
 							<ApplicationKnowledge applicationId={application.id} />
 						</div>
