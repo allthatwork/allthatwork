@@ -57,7 +57,7 @@ function opened(id: string) {
 /** The copy's own live conversation, when it already has one: the reason a move to it is refused. */
 async function conversationOfCopy(copyId: string) {
 	const threads = await client.agent.threads.list({}).catch(() => null);
-	return threads ? liveConversationOfDocument(threads, { kind: "resume", id: copyId }) : undefined;
+	return threads ? liveConversationOfDocument(threads, { kind: "resume", id: copyId }) : null;
 }
 
 /**
@@ -94,24 +94,20 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 		try {
 			await client.agent.threads.update({ id: threadId, workingResumeId: copyId });
 		} catch (error) {
+			const conflict = error instanceof ORPCError && error.code === "CONFLICT";
 			const moved =
-				error instanceof ORPCError &&
-				error.code === "CONFLICT" &&
+				conflict &&
 				(await client.agent.threads
 					.get({ id: threadId })
 					.then(({ thread }) => thread.workingResumeId === copyId)
 					.catch(() => false));
 			// Refused because the copy already has its own conversation: the edits still go to the copy, which keeps it.
-			copyConversation =
-				!moved && error instanceof ORPCError && error.code === "CONFLICT"
-					? (await conversationOfCopy(copyId))?.id
-					: undefined;
+			const existing = !moved && conflict ? await conversationOfCopy(copyId) : null;
+			copyConversation = existing?.id;
 			if (!moved && !copyConversation) {
-				// Refused for good (the resume changed meanwhile): this copy can't be used, so the next try makes another.
-				if (error instanceof ORPCError && error.code === "CONFLICT") {
-					settleRequestId(key);
-					await client.documents.trash({ type: "resume", id: copyId }).catch(() => undefined);
-				}
+				// An inconclusive lookup must retry the same copy. Even a confirmed mismatch may be a
+				// previously edited copy returned on retry, so never discard it here.
+				if (existing === undefined) settleRequestId(key);
 				toast.add({
 					type: "error",
 					description: `${t`Couldn't move this conversation to a copy.`} ${KEPT()}`,
@@ -132,12 +128,12 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 			toast.add({ description: t`The copy was made. Open it to accept the edits there.` });
 			return;
 		}
-		if (copyConversation)
+		// The copy may have changed in another tab. Only report acceptance after checking the actual writes.
+		const result = acceptResumeProposals(proposals);
+		if (copyConversation && result.applied.length === proposals.length)
 			toast.add({
 				description: t`This copy already has its own conversation, so ${ASSISTANT_NAME} opened that one. The edits were accepted on the copy.`,
 			});
-		// Applied in the copy's own builder, as one undo step with Undo in the toast; its save records the acceptance.
-		acceptResumeProposals(proposals);
 	} finally {
 		inFlight.delete(threadId);
 	}

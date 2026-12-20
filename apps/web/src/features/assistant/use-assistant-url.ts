@@ -80,7 +80,8 @@ export function useAssistantInUrl(
 				if (!active || reading.current !== key) return;
 				const target = assistantTarget(assistant, list, document);
 				openAssistantOn(target, (threadId) => {
-					reading.current = null;
+					// Keep writes paused until this editor unmounts. A list update while the destination
+					// loads would otherwise replace the new address with a relative search update.
 					void navigate({ to: "/agent/$threadId", params: { threadId }, replace: true });
 				});
 				if (!("elsewhere" in target)) done(list ? liveConversationOfDocument(list, document)?.id : undefined);

@@ -125,6 +125,9 @@ describe("?assistant= in the editor", () => {
 			}),
 		);
 		expect(panel().open).toBe(false);
+		// The list also notifies the editor while the destination loader is still on its way.
+		act(() => useEditorStore.setState({ assistantTab: "conversations" }));
+		expect(address.assistant).toBe("other");
 	});
 
 	it("opens This resume for an id that isn't one of the account's", async () => {

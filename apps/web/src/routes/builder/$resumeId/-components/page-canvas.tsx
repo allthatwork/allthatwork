@@ -80,6 +80,7 @@ function ResumePageCanvas() {
 	const proposals = useEditorStore((state) => state.proposals);
 	const assistantProposals = useEditorStore((state) => (state.assistantOpen ? state.assistantProposals : NONE));
 	const sheetOpen = useEditorStore((state) => state.sheetTab !== null);
+	const assistantOpen = useEditorStore((state) => state.assistantOpen);
 	const panelHidden = useEditorStore((state) => state.panelHidden);
 	const locked = useCurrentBuilderResumeSelector((resume) => resume.isLocked);
 	const layoutPages = useCurrentBuilderResumeSelector((resume) => resume.data.metadata.layout.pages.length);
@@ -235,7 +236,8 @@ function ResumePageCanvas() {
 				/>
 			)}
 
-			{(breakpoint === "tablet" || (desktop && panelHidden)) && !viewing && (
+			{/* On narrow tablets the duplicate control would cover the caption. The bar still toggles the panel. */}
+			{((breakpoint === "tablet" && !assistantOpen) || (desktop && panelHidden)) && !viewing && (
 				<Button
 					variant="secondary"
 					size="sm"

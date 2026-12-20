@@ -30,7 +30,6 @@ vi.mock("@/features/resume/editor/write/rich-text-editor", () => ({ preloadRichT
 vi.mock("@/features/resume/editor/webmcp", () => ({ useResumeWebMcpTools: vi.fn() }));
 vi.mock("@/features/resume/share/history-tab", () => ({}));
 vi.mock("@/features/assistant/dock", () => ({ AssistantOverlay: () => null, ResumeAssistant: () => null }));
-vi.mock("@/features/assistant/handoff", () => ({ takeAssistantHandoff: vi.fn() }));
 vi.mock("@/features/assistant/open", () => ({}));
 vi.mock("@/features/assistant/use-assistant-url", () => ({ useAssistantInUrl: vi.fn() }));
 vi.mock("@/features/documents/new-documents", () => ({ useMarkDocumentOpened: vi.fn() }));

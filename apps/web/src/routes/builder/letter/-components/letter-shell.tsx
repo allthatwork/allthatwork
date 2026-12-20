@@ -7,7 +7,6 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Tabs, TabsContent } from "@reactive-resume/ui/components/tabs";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { LetterDesignPanel } from "./design-panel";
 import { LetterDownloadSheet, LetterHistoryPanel } from "./download-sheet";
@@ -15,8 +14,6 @@ import { LetterBar, useDownloadLetter } from "./letter-bar";
 import { LetterPage } from "./letter-page";
 import { LetterWritePanel } from "./write-panel";
 import { LetterAssistant } from "@/features/assistant/dock";
-import { toggleAssistant } from "@/features/assistant/open";
-import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { useMarkDocumentOpened } from "@/features/documents/new-documents";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
 import { useLetterEditorStore } from "@/features/letters/store";
@@ -123,7 +120,6 @@ function MobileBody({ mode, onModeChange }: MobileBodyProps) {
 
 /** 1 and 2 switch modes outside fields, ⌘P downloads the PDF, ⌘⇧E opens Download. Saving is automatic. */
 function LetterHotkeys({ onModeChange }: { onModeChange: (mode: LetterMode) => void }) {
-	const assistantShortcutEnabled = useAssistantShortcutEnabled();
 	const { t } = useLingui();
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	const download = useDownloadLetter();
@@ -149,10 +145,6 @@ function LetterHotkeys({ onModeChange }: { onModeChange: (mode: LetterMode) => v
 	};
 	useHotkey("Mod+Z", () => outsideField() && useLetterEditorStore.getState().undo(), { meta: { name: t`Undo` } });
 	useHotkey("Mod+Shift+Z", () => outsideField() && useLetterEditorStore.getState().redo(), { meta: { name: t`Redo` } });
-	useHotkey("Mod+J", () => toggleAssistant(true), {
-		enabled: assistantShortcutEnabled,
-		meta: { name: ASSISTANT_NAME },
-	});
 	useHotkey(
 		"Mod+S",
 		() => {

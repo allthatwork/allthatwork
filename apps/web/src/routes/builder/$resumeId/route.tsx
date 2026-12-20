@@ -22,7 +22,7 @@ const searchSchema = z.object({
 	checkTab: z.enum(["issues", "match", "writing"]).optional().catch(undefined),
 	// Opens History on this version, read-only; Applications' "Open" on what was sent links here.
 	version: z.string().optional().catch(undefined),
-	// Opens the assistant on a conversation ("new" for a fresh one).
+	// Opens Dorel on a conversation ("new" continues the open document’s conversation).
 	assistant: z.string().optional().catch(undefined),
 	// Fills the assistant's composer. Never sent without the user pressing Send: anyone can make a link.
 	ask: z.string().max(2_000).optional().catch(undefined),

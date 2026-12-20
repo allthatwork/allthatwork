@@ -81,7 +81,7 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 				tab === "conversations" ? (
 					<PanelConversations modelSlot={modelSlot} document={conversations} />
 				) : (
-					<DocumentTab document={document} onClose={onClose} modelSlot={modelSlot} />
+					<DocumentTab key={document.id} document={document} onClose={onClose} modelSlot={modelSlot} />
 				)
 			}
 		</DorelPanelFrame>
@@ -123,7 +123,8 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [modelMenuOpen, setModelMenuOpen] = useState(false);
 	const [starting, setStarting] = useState(false);
 	const [context, setContext] = useState<MessageContext>({ document: true, posting: true });
-	const [promptAttachments, setPromptAttachments] = useState<ChatAttachment[]>([]);
+	// A delayed first send belongs to this document. It must not write a prompt into the next editor.
+	const [firstMessage, setFirstMessage] = useState<{ text: string; attachments: ChatAttachment[] } | null>(null);
 	/** The conversation the first message went to, until the list shows it. */
 	const [started, setStarted] = useState<string | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
@@ -180,8 +181,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		setStarting(true);
 		try {
 			const id = await ensureThread();
-			useEditorStore.setState({ assistantPrompt: text, assistantDraft: null, assistantSuggestions: null });
-			setPromptAttachments(attachments);
+			setFirstMessage({ text, attachments });
 			setStarted(id);
 			setDraftId(null);
 			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
@@ -284,14 +284,14 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					threadId={threadId}
 					document={document}
 					providerLabel={providerLabel}
-					prompt={prompt}
-					promptAttachments={promptAttachments}
-					draft={draft}
+					prompt={firstMessage?.text ?? prompt}
+					promptAttachments={firstMessage?.attachments ?? NO_ATTACHMENTS}
+					draft={firstMessage ? null : draft}
 					onDraftUsed={() => useEditorStore.setState({ assistantDraft: null })}
 					initialContext={{ ...context, ...(document.posting ? { applicationId: document.posting.id } : {}) }}
 					onPromptSent={() => {
-						useEditorStore.setState({ assistantPrompt: null });
-						setPromptAttachments([]);
+						useEditorStore.setState({ assistantPrompt: null, assistantDraft: null, assistantSuggestions: null });
+						setFirstMessage(null);
 					}}
 					onSwitchModel={() => setModelMenuOpen(true)}
 					destinationUnavailable={!provider}
@@ -408,8 +408,7 @@ type ConversationLoaderProps = {
 function ConversationLoader({ threadId, document, destinationUnavailable, ...props }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	// Opened from a job, the copy opens with it too, so the editor's back link still returns there (it checks the copy
-	// belongs to that job).
+	// Carry the job into the copy only when it matches the posting used to make it.
 	const { applicationId } = useSearch({ strict: false });
 	const thread = useQuery({
 		...orpc.agent.threads.get.queryOptions({ input: { id: threadId } }),
@@ -454,7 +453,8 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 		[copyFirst, document, threadId, queryClient, navigate, applicationId],
 	);
 
-	if (thread.error)
+	// Another tab may have moved the thread since the list was read. Never bind those edits to this editor.
+	if (thread.error || (summary && !aboutDocument(summary, document)))
 		return (
 			<Notice>
 				<Trans>This conversation couldn't be opened. Refresh the page to try again.</Trans>
@@ -478,8 +478,8 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 			)}
 			activeRun={Boolean(thread.data.thread.activeRunId)}
 			document={working}
-			readOnly={thread.data.isReadOnly || destinationUnavailable}
-			localEditsLocked={document.locked || !thread.data.document}
+			readOnly={thread.data.isReadOnly || destinationUnavailable || !isLive(thread.data.thread)}
+			localEditsLocked={document.locked || !thread.data.document || !isLive(thread.data.thread)}
 			{...props}
 			// A locked document still takes questions; the banner says why edits wait, with Unlock.
 			banner={document.locked ? <LockedNotice document={document} /> : undefined}

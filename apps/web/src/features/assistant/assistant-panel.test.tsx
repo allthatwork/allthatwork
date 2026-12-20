@@ -137,7 +137,7 @@ vi.mock("@/libs/orpc/client", () => {
 });
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => api.navigate,
-	useSearch: () => ({}),
+	useSearch: () => ({ applicationId: "application-2" }),
 	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "America/Los_Angeles" } } }),
 	useParams: () => ({}),
 	Link: ({ children }: { children?: ReactNode }) => <a href="#link">{children}</a>,
@@ -190,6 +190,7 @@ vi.mock("@/features/dorel/dorel-conversation", () => ({
 }));
 vi.mock("@/features/resume/editor/proposals/page-fit", () => ({ ProposalPageFit: () => null }));
 
+const copyActions = await import("./accept-on-copy");
 const { AssistantPanel } = await import("./assistant-panel");
 const { useEditorStore } = await import("@/features/resume/editor/store");
 const { useDorelPanel } = await import("@/features/dorel/store");
@@ -268,9 +269,40 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
+	vi.restoreAllMocks();
 	client.clear();
 	invalidateAccountScope();
 });
+
+const proposalReply = (tailoredFor: string | null) => [
+	{
+		id: "reply",
+		role: "assistant",
+		parts: [
+			{
+				type: "tool-propose_edits",
+				toolCallId: "call",
+				state: "output-available",
+				output: {
+					title: "Summary",
+					skipped: [],
+					tailoredFor,
+					edits: [
+						{
+							id: "edit-1",
+							target: { sectionId: "summary", field: "content" },
+							location: "Summary",
+							before: "<p>Old</p>",
+							after: "<p>Platform engineer who moved a 340-robot fleet.</p>",
+							why: "Specific",
+							status: "pending",
+						},
+					],
+				},
+			},
+		],
+	},
+];
 
 describe("This resume", () => {
 	it("opens on a resume twice, with a message in between, and finds one conversation for it", async () => {
@@ -294,6 +326,37 @@ describe("This resume", () => {
 		expect(api.starts).toHaveBeenCalledTimes(1);
 	});
 
+	it.each([
+		["application-2", "application-2", undefined],
+		["another-job", undefined, "copy-own"],
+		[null, undefined, undefined],
+	] as const)("opens the right conversation and carries only a matching job for %s", async (postingId, origin, own) => {
+		api.threads = [row("live")];
+		api.messages.set("live", proposalReply(null));
+		const posting = postingId ? { id: postingId, company: "Fieldnote", role: "Engineer" } : null;
+		const accept = vi.spyOn(copyActions, "acceptOnCopy").mockImplementation(async ({ open }) => {
+			await open("copy-1", own);
+		});
+		render(view({ ...document, posting }));
+		fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+		expect(accept).toHaveBeenCalledWith(expect.objectContaining({ threadId: "live", resumeId: document.id, posting }));
+		expect(api.navigate).toHaveBeenCalledWith({
+			to: "/builder/$resumeId",
+			params: { resumeId: "copy-1" },
+			search: { assistant: own ?? "live", applicationId: origin },
+		});
+	});
+
+	it("does not bind a conversation moved after listing to the old resume", async () => {
+		api.threads = [row("live", { workingResumeId: "copy-1" })];
+		api.messages.set("live", proposalReply(null));
+		client.setQueryData(["threads", "list", ""], [row("live")]);
+		client.setDefaultOptions({ queries: { staleTime: Infinity } });
+		render(view());
+		expect(await screen.findByText(/couldn't be opened/i)).toBeDefined();
+		expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+	});
+
 	it("accepts a proposed edit in the panel, which changes the resume as it does today", async () => {
 		let summary = "<p>Old</p>";
 		const applications: Record<string, boolean> = {};
@@ -315,35 +378,7 @@ describe("This resume", () => {
 			},
 		};
 		api.threads = [row("live", { workingResumeId: "resume-1", sourceResumeId: "base" })];
-		api.messages.set("live", [
-			{
-				id: "reply",
-				role: "assistant",
-				parts: [
-					{
-						type: "tool-propose_edits",
-						toolCallId: "call",
-						state: "output-available",
-						output: {
-							title: "Summary",
-							skipped: [],
-							tailoredFor: "application-2",
-							edits: [
-								{
-									id: "edit-1",
-									target: { sectionId: "summary", field: "content" },
-									location: "Summary",
-									before: "<p>Old</p>",
-									after: "<p>Platform engineer who moved a 340-robot fleet.</p>",
-									why: "Specific",
-									status: "pending",
-								},
-							],
-						},
-					},
-				],
-			},
-		]);
+		api.messages.set("live", proposalReply("application-2"));
 		render(view(copy));
 		fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
 		expect(summary).toBe("<p>Platform engineer who moved a 340-robot fleet.</p>");
@@ -373,6 +408,27 @@ describe("This resume", () => {
 		send("Second");
 		expect(api.sent.at(-1)).toEqual({ threadId: "conversation-1", text: "Second" });
 		expect(conversationsOf("resume-1")).toHaveLength(1);
+	});
+
+	it("does not send the first resume's delayed message to the next editor", async () => {
+		let release = () => {};
+		api.hold = new Promise((resolve) => {
+			release = resolve;
+		});
+		const first = render(view());
+		await screen.findByRole("button", { name: /Find weak bullets/ });
+		send("First resume only");
+		expect(api.starts).toHaveBeenCalledOnce();
+		first.unmount();
+		api.threads.push(row("second", { workingResumeId: "resume-2", sourceResumeId: "resume-2" }));
+		render(view({ ...document, id: "resume-2" }));
+		await act(async () => {
+			release();
+			await api.hold;
+		});
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(useEditorStore.getState().assistantPrompt).toBeNull();
+		expect(api.sent).toEqual([]);
 	});
 
 	it("shows only the resume's live conversation: never an archived one, a review or another document's", async () => {
@@ -466,6 +522,12 @@ describe("This resume", () => {
 		);
 		expect(screen.queryByRole("button", { name: /Find weak bullets/ })).toBeNull();
 		expect(api.starts).not.toHaveBeenCalled();
+		send("Translate this resume into German.");
+		await waitFor(() =>
+			expect(api.sent).toEqual([{ threadId: "conversation-1", text: "Translate this resume into German." }]),
+		);
+		expect(replyBox()).toHaveValue("");
+		expect(useEditorStore.getState().assistantDraft).toBeNull();
 	});
 
 	it("puts a hand-off in the reply box of the resume's conversation when it has one, unsent", async () => {
@@ -564,11 +626,13 @@ describe("Conversations", () => {
 
 	it("opens an archived conversation of this resume here, read-only, and back on This resume once unarchived", async () => {
 		api.threads = [row("earlier", { archivedAt: new Date("2026-12-16T18:00:00Z") })];
+		api.messages.set("earlier", proposalReply(null));
 		useDorelPanel.setState({ conversation: "earlier" });
 		useEditorStore.setState({ assistantTab: "conversations" });
 		render(view());
 		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeDefined();
 		await waitFor(() => expect(replyBox()).toBeDisabled());
+		expect(screen.queryByRole("button", { name: "Accept" })?.matches(":enabled")).toBeFalsy();
 		fireEvent.click(screen.getByRole("button", { name: "Unarchive" }));
 		await waitFor(() => expect(tab("This resume")).toHaveAttribute("aria-selected", "true"));
 	});

@@ -81,14 +81,13 @@ export function EditorFrame({
 
 	return (
 		<div className="grid h-svh grid-rows-[var(--editor-bar)_minmax(0,1fr)] overflow-hidden bg-bg">
-			<a
-				href="#main-content"
-				className="sr-only rounded-md bg-raised px-4 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-s-2 focus-visible:top-2 focus-visible:z-[100]"
-			>
-				<Trans>Skip to the page</Trans>
-			</a>
-
-			<div inert={covered} className="contents">
+			<div inert={covered} className={covered ? "hidden" : "contents"}>
+				<a
+					href="#main-content"
+					className="sr-only rounded-md bg-raised px-4 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-s-2 focus-visible:top-2 focus-visible:z-[100]"
+				>
+					<Trans>Skip to the page</Trans>
+				</a>
 				{bar}
 			</div>
 
@@ -105,7 +104,7 @@ export function EditorFrame({
 				/>
 			)}
 			{layout === "mobile" && (
-				<div inert={covered} className="contents">
+				<div inert={covered} className={covered ? "hidden" : "contents"}>
 					{mobile}
 				</div>
 			)}

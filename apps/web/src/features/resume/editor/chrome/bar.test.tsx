@@ -7,6 +7,7 @@ import { I18nProvider } from "@lingui/react";
 const api = vi.hoisted(() => ({
 	breakpoint: "wide" as "mobile" | "tablet" | "desktop" | "wide",
 	pending: 0,
+	closeHelp: vi.fn(),
 }));
 
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
@@ -24,7 +25,10 @@ vi.mock("@/features/resume/editor/proposals/proposals", () => ({
 	pendingProposals: () => Array.from({ length: api.pending }),
 }));
 vi.mock("@/features/assistant/dock", () => ({ loadAssistantPanel: async () => ({}) }));
-vi.mock("@/features/keyboard-shortcuts/store", () => ({ showKeyboardShortcuts: () => {} }));
+vi.mock("@/features/keyboard-shortcuts/store", () => ({
+	showKeyboardShortcuts: () => {},
+	useShortcutHelp: { getState: () => ({ close: api.closeHelp }) },
+}));
 
 const { EditorBarFrame } = await import("./bar");
 const { useEditorStore } = await import("@/features/resume/editor/store");
@@ -84,6 +88,14 @@ describe("the editor's Dorel button", () => {
 		api.breakpoint = "tablet";
 		bar("tablet");
 		expect(dorel()).toHaveAccessibleName("Dorel · 2 proposed");
+	});
+
+	it("opens Dorel without leaving the download sheet or shortcut help over it", () => {
+		useEditorStore.getState().setSheetTab("download");
+		bar();
+		fireEvent.keyDown(document, { key: "j", code: "KeyJ", ctrlKey: true });
+		expect(api.closeHelp).toHaveBeenCalled();
+		expect(useEditorStore.getState()).toMatchObject({ sheetTab: null, assistantOpen: true });
 	});
 
 	it("gets focus back when the panel closes from inside it", async () => {

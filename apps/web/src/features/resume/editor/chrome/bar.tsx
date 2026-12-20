@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
+import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { Button } from "@reactive-resume/ui/components/button";
 import { ButtonGroup } from "@reactive-resume/ui/components/button-group";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -14,7 +15,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { loadAssistantPanel } from "@/features/assistant/dock";
 import { toggleAssistant } from "@/features/assistant/open";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
-import { showKeyboardShortcuts } from "@/features/keyboard-shortcuts/store";
+import { showKeyboardShortcuts, useShortcutHelp } from "@/features/keyboard-shortcuts/store";
 import { useResumeData, useResumeStore } from "@/features/resume/builder/draft";
 import { BackLink, DrawerControls } from "@/features/resume/editor/chrome";
 import { pendingProposals } from "@/features/resume/editor/proposals/proposals";
@@ -60,7 +61,7 @@ export function EditorBarFrame({
 				layout === "desktop"
 					? "grid-cols-[minmax(0,1fr)_auto_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
 					: layout === "tablet"
-						? "grid-cols-[minmax(0,1fr)_auto_auto]"
+						? "grid-cols-[minmax(0,1fr)_auto_auto] max-md:gap-1 max-md:px-2"
 						: "grid-cols-[minmax(0,1fr)_auto] gap-0 px-1",
 			)}
 		>
@@ -75,7 +76,9 @@ export function EditorBarFrame({
 			<div className="flex items-center justify-end gap-1">
 				{history}
 				{layout === "desktop" && <HistoryButton inPanel={historyInPanel} />}
-				<AssistantToggle />
+				<HotkeysProvider scope="editor-dorel">
+					<AssistantToggle />
+				</HotkeysProvider>
 				{layout === "desktop" && (
 					<IconButton
 						icon="question"
@@ -117,6 +120,16 @@ function HistoryButton({ inPanel }: { inPanel: boolean }) {
  */
 function AssistantToggle() {
 	const shortcutEnabled = useAssistantShortcutEnabled();
+	// The same command is available from the shortcuts dialog in both editors.
+	useHotkey(
+		"Mod+J",
+		() => {
+			useShortcutHelp.getState().close();
+			if (useEditorStore.getState().sheetTab) useEditorStore.getState().setSheetTab(null);
+			toggleAssistant(true);
+		},
+		{ enabled: shortcutEnabled, requireReset: true, meta: { name: ASSISTANT_NAME } },
+	);
 	const open = useEditorStore((state) => state.assistantOpen);
 	const labelled = useBreakpoint() === "wide";
 	const data = useResumeData();
