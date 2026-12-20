@@ -1,4 +1,5 @@
 import z from "zod";
+import { BUILD_MODELS_LIST_MAX } from "./career";
 
 // The writer's reply in a resume build: the targeting note's content and the resume draft. Lengths and counts are
 // storage bounds; the build reads a reply with `tolerant`, so an over-long field is cut, not refused.
@@ -237,7 +238,7 @@ export const triageFindingSchema = z.object({
 	id: text(100),
 	finding: text(1000),
 	/** The letters of the reviewers that raised it; empty for a rule break no reviewer raised. */
-	letters: z.array(text(10)).max(26).default([]),
+	letters: z.array(text(10)).max(BUILD_MODELS_LIST_MAX),
 	kind: triageKindSchema,
 	done: triageDoneSchema,
 	why: text(1000).default(""),
@@ -255,6 +256,6 @@ export const triageEditSchema = z.strictObject({
 export type TriageEdit = z.infer<typeof triageEditSchema>;
 
 export const buildTriageReplySchema = z.object({
-	findings: z.array(triageFindingSchema).max(60).default([]),
-	edits: z.array(z.unknown()).max(60).default([]),
+	findings: z.array(triageFindingSchema).max(60),
+	edits: z.array(z.unknown()).max(60),
 });

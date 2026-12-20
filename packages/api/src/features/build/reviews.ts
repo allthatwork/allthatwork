@@ -12,13 +12,10 @@ import { modelKey, runReviewers } from "@reactive-resume/ai/build-models";
 import { buildReviewerPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
-import { env } from "@reactive-resume/env/server";
 import { buildExtractedDocument } from "@reactive-resume/resume/ats-pdf";
 import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { careerService } from "../career/service";
-import { measureRenderedResume } from "../resume/measure";
 import { extractPdf } from "../resume/pdf-analysis";
-import { resumeService } from "../resume/service";
 import { StepFailed } from "../runs/procedure";
 import { addUsage, listFailure } from "./draft";
 import {
@@ -29,7 +26,7 @@ import {
 	UNREADABLE_REPLY_ERROR_CHARS,
 } from "./limits";
 import { callModel, ProviderLimited } from "./model";
-import { COPY_GONE } from "./procedure";
+import { PDF_CHANGED, readLinkedCopy, renderCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { readReviewScore } from "./scores";
 
 type ReviewRow = typeof tables.careerBuildReview.$inferSelect;
@@ -56,6 +53,8 @@ export type ReviewOutput = {
 	reviewOnly: boolean;
 	/** The sha256 of the PDF every reviewer read. */
 	sha256: string;
+	/** The linked copy's revision after round one. A later restore can have identical content. */
+	copyRevision?: string;
 	/** How many reviewers had to answer. */
 	quorum: number;
 	/** Every reviewer that answered was independent. */
@@ -63,8 +62,7 @@ export type ReviewOutput = {
 	reviewers: ReviewerResult[];
 };
 
-export const PDF_CHANGED =
-	"The resume copy is no longer the one the build fitted: it was changed after the fit step, so the reviewers would read another PDF. Start a new build to review the copy as it is now.";
+export { PDF_CHANGED };
 export const SHORT_ROUND = "Fewer reviewers answered than the round needs:";
 export const NO_SCORE = "no fit or verdict";
 export const CONNECTION_GONE = "Its connection was removed.";
@@ -82,9 +80,9 @@ const keyOf = (model: string) => modelKey({ id: "", label: "", model });
 function sameModels(
 	reviewers: readonly BuildReviewer[],
 	answeredModel: (letter: string) => string | null | undefined,
-	writtenBy: WrittenBy,
+	writers: readonly WrittenBy[],
 ) {
-	const writer = new Set([modelKey(writtenBy.connection), keyOf(writtenBy.model)]);
+	const writer = new Set(writers.flatMap(({ connection, model }) => [modelKey(connection), keyOf(model)]));
 	const earlier: { letter: string; keys: string[] }[] = [];
 	const result = new Map<string, SameModelAs | null>();
 	for (const reviewer of reviewers) {
@@ -93,38 +91,26 @@ function sameModels(
 		const twin = earlier.find((entry) => keys.some((key) => entry.keys.includes(key)));
 		result.set(
 			reviewer.letter,
-			reviewer.sameModelAs ??
-				(keys.some((key) => writer.has(key))
-					? { role: "writer" }
-					: twin
-						? { role: "reviewer", letter: twin.letter }
-						: null),
+			keys.some((key) => writer.has(key))
+				? { role: "writer" }
+				: (reviewer.sameModelAs ?? (twin ? { role: "reviewer", letter: twin.letter } : null)),
 		);
 		earlier.push({ letter: reviewer.letter, keys });
 	}
 	return result;
 }
 
-/** The copy rendered again as the export renders it, and the text an ATS reads from that PDF, page by page. */
-async function readCopy(context: Pick<StepContext, "run" | "signal">, setup: SetupOutput) {
-	const copy = await resumeService.getById({ id: setup.copyId, userId: context.run.userId }).catch((error) => {
-		if (error instanceof ORPCError && error.code === "NOT_FOUND") throw new StepFailed(COPY_GONE);
-		throw error;
-	});
-	const rendered = await measureRenderedResume({
-		data: copy.data,
-		targetPages: setup.pageTarget,
-		minLastPageFill: setup.resumeRules.lastPageFill,
-		uploadOrigin: env.APP_URL,
-		signal: context.signal,
-	});
+/** Blind reviews read only the PDF, whether the source is linked or staged. */
+async function readCopy(input: ReviewRoundInput) {
+	const data = input.fit.candidate ?? (await readLinkedCopy(input, input.setup)).data;
+	const rendered = await renderCopy(input, input.setup, data);
 	const file = new File([rendered.pdf as Uint8Array<ArrayBuffer>], "resume.pdf", { type: "application/pdf" });
 	// No operator pass: the reviewers read the text, not the drawing.
-	const document = buildExtractedDocument(await extractPdf(file, context.signal, 0));
+	const document = buildExtractedDocument(await extractPdf(file, input.signal, 0));
 	const text = document.pages
 		.map((page) => `--- PAGE ${page.pageNumber} ---\n${page.lines.map((line) => line.text).join("\n")}`)
 		.join("\n\n");
-	return { sha256: rendered.sha256, text };
+	return { sha256: rendered.sha256, text, data };
 }
 
 export type ReviewRoundInput = {
@@ -155,6 +141,7 @@ export type ReviewRoundInput = {
  */
 export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
 	const { run, signal, round, setup, writtenBy } = input;
+	const writers = [writtenBy, ...(input.fit.contributors ?? [])];
 	const review = runReviewers(setup.lineup, writtenBy.connection);
 	if (review.waitsForWriter) {
 		// No one else can review: the run waits until the first writer's limit has passed.
@@ -164,8 +151,8 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			return { pause: { kind: "provider-limit", until, detail: { limited: limit ? [limit] : [] } } };
 	}
 
-	const [{ sha256, text }, limits, [owner]] = await Promise.all([
-		readCopy({ run, signal }, setup),
+	const [{ sha256, text, data }, limits, [owner]] = await Promise.all([
+		readCopy(input),
 		careerService.aiLimits(run.userId),
 		db.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, run.userId)),
 	]);
@@ -220,7 +207,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			independent: !sameModels(
 				review.reviewers,
 				(letter) => (letter === reviewer.letter ? landed.answeredModel : rows.get(letter)?.answeredModel),
-				writtenBy,
+				writers,
 			).get(reviewer.letter),
 			// This life's counts: the first limit stays through a failure in between, and only an answer clears it.
 			limitedSince:
@@ -316,8 +303,12 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		return !row || (row.status !== "ran" && row.failures === 0 && !row.limitedSince);
 	};
 	for (;;) {
-		// A round that counts returns without asking anyone, whatever the clocks say.
-		if (ran().length >= review.quorum) break;
+		// A worker may die after quorum but before every reviewer has a row. Fill only missing rows.
+		// A saved failure or limit is already a result and its clocks no longer matter at quorum.
+		if (ran().length >= review.quorum) {
+			await Promise.all(review.reviewers.filter((reviewer) => !rowOf(reviewer)).map(ask));
+			break;
+		}
 		const now = Date.now();
 		// First asks, and a limited reviewer whose own limit has ended (once more, even past the 24 hours).
 		const due = review.reviewers.filter(
@@ -373,7 +364,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	}
 
 	// Every row marked again, now that each reviewer's answered model is known.
-	const same = sameModels(review.reviewers, (letter) => rows.get(letter)?.answeredModel, writtenBy);
+	const same = sameModels(review.reviewers, (letter) => rows.get(letter)?.answeredModel, writers);
 	const reviewers = await Promise.all(
 		review.reviewers.map(async (reviewer): Promise<ReviewerResult> => {
 			const row = rows.get(reviewer.letter);
@@ -403,6 +394,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		independent: reviewers.every((reviewer) => reviewer.status !== "ran" || reviewer.independent),
 		reviewers,
 	};
+	if (!input.fit.candidate) output.copyRevision = await verifyReviewedCopy(input, setup, data, sha256);
 	return { output, usage };
 }
 

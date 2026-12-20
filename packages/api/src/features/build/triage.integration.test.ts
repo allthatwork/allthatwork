@@ -47,6 +47,7 @@ type Step = "draft" | "fit" | "editor" | "triage";
 const models = vi.hoisted(() => ({
 	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage", (() => unknown)[]>>,
 	limitSecondReview: false,
+	onReview: undefined as undefined | ((model: string, round: number) => Promise<void>),
 	asked: [] as { model: string; step: string }[],
 }));
 vi.mock("../ai/service", () => ({
@@ -76,6 +77,7 @@ vi.mock("../ai/service", () => ({
 					models.asked.push({ model: input.model, step });
 					if (step === "review") {
 						const calls = models.asked.filter((call) => call.model === input.model && call.step === "review");
+						await models.onReview?.(input.model, calls.length);
 						if (models.limitSecondReview && input.model === "made-up-b" && calls.length === 2) limited();
 						return reply(
 							`The nightly build bullet could state when the build finished. Reviewed by ${input.model}.\n\nFIT: 70%\nINTERVIEW: yes`,
@@ -91,8 +93,9 @@ vi.mock("../ai/service", () => ({
 	),
 }));
 
-const reply = (value: unknown) => () =>
+const reply = (value: unknown, modelId?: string) => () =>
 	({
+		...(modelId ? { response: { modelId } } : {}),
 		content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }],
 		finishReason: { unified: "stop", raw: "stop" },
 		usage: {
@@ -168,6 +171,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	beforeEach(async () => {
 		models.writer = {};
 		models.limitSecondReview = false;
+		models.onReview = undefined;
 		models.asked.length = 0;
 		await truncateCascade(pool, ["user"]);
 		const suffix = randomUUID().slice(0, 8);
@@ -213,7 +217,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	});
 
 	/** Usable connections, one per model, `w` the writer with no fallback, and `reviewers` the reviewers. */
-	async function connect(reviewers: string[]) {
+	async function connect(reviewers: string[], fallbacks: string[] = []) {
 		const ids = ["w", ...reviewers];
 		await db()
 			.insert(tables.aiProvider)
@@ -230,7 +234,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					...encryptCredential(`made-up-key-${id}`),
 				})),
 			);
-		const data = careerProfileDataSchema.parse({ buildModels: { mode: "manual", writer: "w", reviewers } });
+		const data = careerProfileDataSchema.parse({ buildModels: { mode: "manual", writer: "w", reviewers, fallbacks } });
 		await db()
 			.insert(tables.careerProfile)
 			.values({ userId: "alice", data })
@@ -321,6 +325,227 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		const { composeTargetingNote } = await import("./note");
 		return composeTargetingNote(Object.fromEntries(await outputs(id)) as never);
 	}
+
+	const change = (modelId?: string) =>
+		reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] }, modelId);
+	async function linked(id: string) {
+		const { copyId } = (await outputs(id)).get("setup") as { copyId: string };
+		const [copy] = await db().select().from(tables.resume).where(eq(tables.resume.id, copyId));
+		if (!copy) throw new Error("No linked copy");
+		return copy;
+	}
+	async function editCopy(id: string) {
+		const copy = await linked(id);
+		copy.data.basics.headline = "The user's concurrent edit";
+		await db().update(tables.resume).set({ data: copy.data }).where(eq(tables.resume.id, copy.id));
+	}
+	it.each(["round one", "round two", "unchanged", "stretch", "before fit"])(
+		"fails closed on a concurrent edit at %s",
+		async (phase) => {
+			await connect(["a", "b"]);
+			write(
+				[phase === "unchanged" ? reply({ findings: [], edits: [] }) : change()],
+				phase === "stretch" ? { classification: "stretch" } : {},
+			);
+			const { id } = await start();
+			models.onReview = async (model, round) => {
+				if (model === "made-up-a" && ((phase === "round two" && round === 2) || (phase === "round one" && round === 1)))
+					await editCopy(id);
+			};
+			if (!phase.startsWith("round")) {
+				const key = phase === "before fit" ? "triage_1" : "mechanical_triage";
+				await through(id, key);
+				await editCopy(id);
+			}
+			expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("resume copy") });
+			expect((await linked(id)).data.basics.headline).toBe("The user's concurrent edit");
+			expect(await copyText(id)).not.toContain(REWRITE);
+		},
+		120_000,
+	);
+
+	it("labels a fallback reviewing its own rewrite in the row and result without changing seats", async () => {
+		await connect(["a", "b"], ["a"]);
+		write([limited, change()]);
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({ status: "completed" });
+		const steps = await outputs(id);
+		expect(steps.get("triage_1")).toMatchObject({ writtenBy: { model: "made-up-a" } });
+		expect(steps.get("review_1")).toMatchObject({ independent: true });
+		expect(steps.get("review_2")).toMatchObject({
+			independent: false,
+			quorum: 2,
+			reviewers: [
+				{ letter: "A", independent: false, sameModelAs: { role: "writer" } },
+				{ letter: "B", independent: true },
+			],
+		});
+		const rows = await db().select().from(tables.careerBuildReview).where(eq(tables.careerBuildReview.runId, id));
+		expect(rows.filter((row) => !row.independent)).toMatchObject([{ letter: "A", round: 2 }]);
+	}, 120_000);
+
+	it("counts both the fallback connection and the model it answered as", async () => {
+		await connect(["a", "b", "c"], ["a"]);
+		write([limited, change("vendor/MADE-UP-B")]);
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({ status: "completed" });
+		const steps = await outputs(id);
+		expect(steps.get("review_2")).toMatchObject({
+			quorum: 2,
+			reviewers: [
+				{ letter: "A", independent: false, sameModelAs: { role: "writer" } },
+				{ letter: "B", independent: false, sameModelAs: { role: "writer" } },
+				{ letter: "C", independent: true },
+			],
+		});
+		const rows = await db().select().from(tables.careerBuildReview).where(eq(tables.careerBuildReview.runId, id));
+		expect(
+			rows
+				.filter((row) => !row.independent)
+				.map((row) => row.letter)
+				.sort(),
+		).toEqual(["A", "B"]);
+	}, 120_000);
+
+	it("keeps the first copy when round two fails and publishes only after retry", async () => {
+		await connect(["a", "b"]);
+		write([change()]);
+		models.onReview = async (model, n) => {
+			if (n > 1 && model === "made-up-b") throw new Error("No review");
+		};
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("Fewer reviewers") });
+		expect(await copyText(id)).not.toContain(REWRITE);
+		models.onReview = undefined;
+		await runs.retryRun("alice", id, procedures);
+		expect(await drive(id)).toMatchObject({ status: "completed" });
+		expect(await copyText(id)).toContain(REWRITE);
+		expect(asks("triage")).toBe(1);
+	}, 120_000);
+
+	it("retries a missing edits list through the runner", async () => {
+		await connect(["a", "b"]);
+		write([reply({ findings: [] }), change()]);
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({ status: "completed" });
+		expect(asks("triage")).toBe(2);
+		expect(await copyText(id)).toContain(REWRITE);
+	}, 120_000);
+
+	async function through(id: string, key: string) {
+		for (let i = 0; i < 15 && !(await outputs(id)).get(key); i++) await worker.workNextRun(procedures);
+		expect((await outputs(id)).get(key)).toBeTruthy();
+	}
+
+	it("withholds the candidate when the mechanical checks could not run", async () => {
+		await connect(["a", "b"]);
+		write([change()]);
+		const { id } = await start();
+		await through(id, "fit_triage");
+		const mechanical = await import("./mechanical");
+		const check = vi.spyOn(mechanical, "mechanicalChecks").mockReturnValue({
+			ats: { error: "ATS unavailable" },
+			jobMatch: { error: "Matcher unavailable" },
+			gaps: [],
+			lexicalMisses: [],
+		});
+		try {
+			expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("ATS unavailable") });
+			expect(await copyText(id)).not.toContain(REWRITE);
+			expect(asks("review")).toBe(2);
+		} finally {
+			check.mockRestore();
+		}
+	}, 120_000);
+
+	it.each(["unchanged", "restored"])(
+		"reuses saved reviews after losing the worker just after the write, copy %s",
+		async (state) => {
+			await connect(["a", "b"]);
+			write([change()]);
+			const { id } = await start();
+			await through(id, "mechanical_triage");
+			const original = await linked(id);
+			const stop = new AbortController();
+			const { resumeService } = await import("../resume/service");
+			const update = resumeService.update;
+			const writes = vi.spyOn(resumeService, "update").mockImplementationOnce(async (input) => {
+				await update(input);
+				stop.abort();
+				throw new Error("Stopped after writing");
+			});
+			try {
+				await drive(id, stop.signal);
+				expect(stop.signal.aborted).toBe(true);
+				const published = await linked(id);
+				expect(published.data.metadata).toEqual(original.data.metadata);
+				const triage = (await outputs(id)).get("triage_1") as TriageOutput;
+				expect(published.aiOperationIds).toEqual([...original.aiOperationIds, ...triage.operationIds]);
+				if (state === "restored") {
+					// The user restored the entire first draft, including its AI sources, before the worker returned.
+					await db()
+						.update(tables.resume)
+						.set({ data: original.data, aiOperationIds: original.aiOperationIds })
+						.where(eq(tables.resume.id, original.id));
+					expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("resume copy") });
+					expect((await linked(id)).data).toEqual(original.data);
+				} else {
+					expect(await drive(id)).toMatchObject({ status: "completed" });
+					expect(await linked(id)).toEqual(published);
+				}
+				expect(writes).toHaveBeenCalledTimes(1);
+				expect(asks("review")).toBe(4);
+			} finally {
+				writes.mockRestore();
+			}
+		},
+		120_000,
+	);
+
+	it("checks the actual row under lock even when a concurrent save has the same timestamp", async () => {
+		await connect(["a", "b"]);
+		write([change()]);
+		const { id } = await start();
+		await through(id, "mechanical_triage");
+		const { resumeService } = await import("../resume/service");
+		const update = resumeService.update;
+		const writes = vi.spyOn(resumeService, "update").mockImplementationOnce(async (input) => {
+			const copy = await linked(id);
+			copy.data.metadata.fileName = "My own file";
+			await db()
+				.update(tables.resume)
+				.set({ data: copy.data, updatedAt: copy.updatedAt })
+				.where(eq(tables.resume.id, copy.id));
+			return update(input);
+		});
+		try {
+			expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("resume copy") });
+			expect((await linked(id)).data.metadata.fileName).toBe("My own file");
+			expect(await copyText(id)).not.toContain(REWRITE);
+		} finally {
+			writes.mockRestore();
+		}
+	}, 120_000);
+
+	it("checks the stored copy again after publishing", async () => {
+		await connect(["a", "b"]);
+		write([change()]);
+		const { id } = await start();
+		await through(id, "mechanical_triage");
+		const { resumeService } = await import("../resume/service");
+		const update = resumeService.update;
+		const writes = vi.spyOn(resumeService, "update").mockImplementationOnce(async (input) => {
+			const result = await update(input);
+			await editCopy(id);
+			return result;
+		});
+		try {
+			expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("resume copy") });
+			expect((await linked(id)).data.basics.headline).toBe("The user's concurrent edit");
+		} finally {
+			writes.mockRestore();
+		}
+	}, 120_000);
 
 	it("ends with two rounds when triage changes one bullet, the second review only, and the copy holds the change", async () => {
 		await connect(["a", "b"]);
@@ -444,11 +669,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 
 	it("fails the run when the fit can't fit triage's edit, and no round reads it or comes after it", async () => {
 		await connect(["a", "b"]);
-		const long = Array.from({ length: 8 }, () => target?.text).join(" ");
+		const long = Array.from({ length: 4 }, () => target?.text)
+			.join(" ")
+			.slice(0, 1000)
+			.replace(/\s+\S*$/, ".");
 		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, long)] })]);
 		const { id } = await start();
 
 		const failed = await drive(id);
+		expect(asks("fit")).toBe(3);
+		expect(await copyText(id)).not.toContain(long);
 		expect(failed.status).toBe("failed");
 		expect(failed.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
 		const steps = await db().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
@@ -504,6 +734,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			status: "paused",
 			pauseReason: { kind: "provider-limit", step: "review_2" },
 		});
+		expect(await copyText(id)).not.toContain(REWRITE);
 		const saved = (await outputs(id)).get("triage_1");
 		expect(saved).toMatchObject({ changed: true });
 		await elapse(id);

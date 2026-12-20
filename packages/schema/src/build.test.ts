@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { draftSchema } from "./build";
+import { buildTriageReplySchema, draftSchema } from "./build";
 
 const bullet = { id: "b1", text: "Built a made-up thing.", factIds: ["f1"] };
 const draft = (values: Record<string, unknown>) =>
@@ -48,4 +48,11 @@ describe("draftSchema", () => {
 			projects: [{ name: "Made-up Tool", period: "2023", dates: { start: "2023" } }],
 		});
 	});
+});
+
+it("requires both triage lists even when there is nothing to change", () => {
+	for (const value of [{}, { error: "busy" }, { findings: [] }, { edits: [] }]) {
+		expect(buildTriageReplySchema.safeParse(value).success).toBe(false);
+	}
+	expect(buildTriageReplySchema.parse({ findings: [], edits: [] })).toEqual({ findings: [], edits: [] });
 });

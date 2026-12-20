@@ -5,6 +5,7 @@ import type { ReviewerResult, ReviewOutput } from "./reviews";
 import type { TriageOutput } from "./triage";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MockLanguageModelV4 } from "ai/test";
+import { reviewerLetter } from "@reactive-resume/ai/build-models";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { fixture } from "../../test-build";
@@ -44,7 +45,8 @@ vi.mock("../ai/service", () => ({
 			}),
 	),
 }));
-// Triage reads the round's answers and writes nothing: fit_triage writes what it changed.
+// Real copy verification runs in the database suite.
+vi.mock("./reviewed-copy", () => ({ verifyReviewedCopy: vi.fn(), PDF_CHANGED: "Changed" }));
 vi.mock("@reactive-resume/db/client", () => ({
 	db: {
 		select: () => ({
@@ -105,6 +107,7 @@ const build = fixture(3);
 const target = build.long[0];
 const typo = build.original[0];
 const fit = {
+	metadata: build.base.metadata,
 	draft: build.draft,
 	pageText: ["Made-up page one.", "Made-up page two."],
 	operationIds: ["op-draft"],
@@ -396,6 +399,56 @@ describe("the triage step", () => {
 		]);
 	});
 
+	it.each([{}, { error: "busy" }, { findings: [] }, { edits: [] }])("retries incomplete JSON %j", async (value) => {
+		writer.next = [answer(value)];
+		const failure = run(round([reviewer("A", "one")]));
+		await expect(failure).rejects.toThrow(/^Triage's reply couldn't be read/);
+		await expect(failure).rejects.not.toBeInstanceOf(StepFailed);
+	});
+
+	it.each([27, 100])("uses the last of %i letters to decide whether two models agree", async (count) => {
+		const letters = Array.from({ length: count }, (_, i) => reviewerLetter(i));
+		saved.rows = letters.map((letter) => ({ letter, answer: "A review" }));
+		writer.next = [answer({ findings: [finding("f", letters)], edits: [rewrite("f")] })];
+		const output = await run(round(letters.map((letter, i) => reviewer(letter, i === count - 1 ? "other" : "same"))));
+		expect(output.edits).toHaveLength(1);
+		expect(output.findings[0]?.letters).toEqual(letters);
+	});
+
+	it("never clips off a duplicate at position 61 or an oversized decision input", async () => {
+		const id = "x".repeat(100);
+		const f = finding(id, ["A", "B"]);
+		writer.next = [answer({ findings: [f], edits: Array(61).fill(rewrite(id)) })];
+		await expect(run(round([reviewer("A", "a"), reviewer("B", "b")]))).rejects.toThrow(
+			/^Triage's reply couldn't be read/,
+		);
+		for (const findings of [
+			[f, ...Array.from({ length: 59 }, (_, i) => finding(String(i), [])), f],
+			[{ ...f, id: id + "!" }],
+			[{ ...f, letters: Array(101).fill("A") }],
+		]) {
+			writer.next = [answer({ findings, edits: [rewrite(id)] })];
+			await expect(run(round([reviewer("A", "a"), reviewer("B", "b")]))).rejects.toThrow(
+				/^Triage's reply couldn't be read/,
+			);
+		}
+	});
+
+	it("never shortens edit references, citations or replacement text to make an edit pass", () => {
+		const id = "x".repeat(100);
+		const f = { ...finding(id, []), kind: "rule-break", done: "fixed" } as const;
+		const edit = rewrite(id);
+		for (const extra of [
+			{ finding: id + "!" },
+			{ bulletId: id + "!" },
+			{ factIds: [id + "!"] },
+			{ factIds: Array(31).fill("x") },
+			{ text: "a".repeat(1001) },
+		]) {
+			expect(sortEdits([f], [{ ...edit, ...extra }], []).kept).toEqual([]);
+		}
+	});
+
 	it("asks again through the runner when the reply can't be read, without failing the run", async () => {
 		writer.next = [answer("Not JSON at all.")];
 
@@ -433,7 +486,7 @@ describe("the steps after triage", () => {
 		expect(saved.reads).toBe(0);
 	});
 
-	it("check the copy fit_triage wrote when triage changed the draft", async () => {
+	it("check the staged fit when triage changed the draft", async () => {
 		const triaged = { round: 1, changed: true, draft: build.draft, operationIds: [] };
 		const { mechanicalChecks } = await import("./mechanical");
 		const checked = await outputOf(mechanicalTriage(after(triaged)));

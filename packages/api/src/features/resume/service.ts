@@ -4,6 +4,7 @@ import type { JsonPatchOperation } from "@reactive-resume/resume/patch";
 import type { ProposalApplications } from "@reactive-resume/resume/proposals";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Locale } from "@reactive-resume/utils/locale";
+import { isDeepStrictEqual } from "node:util";
 import { ORPCError } from "@orpc/client";
 import { compare, hash } from "bcryptjs";
 import { and, arrayContains, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
@@ -607,14 +608,20 @@ export const resumeService = {
 					.exhaustive(),
 			),
 
-	getById: async (input: { id: string; userId: string }, reader: DbOrTx = db) => {
+	getById: async (input: { id: string; userId: string; liveOnly?: boolean }, reader: DbOrTx = db) => {
 		const [resume] = await reader
 			.select({ ...resumeColumns, applicationId: schema.resume.applicationId })
 			.from(schema.resume)
 			// Read-only and owner-scoped, so resumes in Trash stay readable for their thumbnails; writes reject them.
 			// Archived resumes read as not found until they are unarchived.
 			.where(
-				and(eq(schema.resume.id, input.id), eq(schema.resume.userId, input.userId), isNull(schema.resume.archivedAt)),
+				input.liveOnly
+					? activeResumeWhere(input.id, input.userId)
+					: and(
+							eq(schema.resume.id, input.id),
+							eq(schema.resume.userId, input.userId),
+							isNull(schema.resume.archivedAt),
+						),
 			);
 
 		if (!resume) throw new ORPCError("NOT_FOUND");
@@ -781,6 +788,8 @@ export const resumeService = {
 		hideContactDetails?: boolean;
 		isPrimary?: boolean;
 		expectedUpdatedAt?: Date;
+		/** For reviewed writes, compare the actual inputs under the row lock even for same-millisecond saves. */
+		expectedContent?: { data: ResumeData; aiOperationIds: string[]; applicationId: string | null };
 		skipAutoSnapshot?: boolean;
 		/** The editor visit this save belongs to; its autosaves share one version. */
 		sessionId?: string;
@@ -796,6 +805,8 @@ export const resumeService = {
 					.select({
 						name: schema.resume.name,
 						data: schema.resume.data,
+						aiOperationIds: schema.resume.aiOperationIds,
+						applicationId: schema.resume.applicationId,
 						slug: schema.resume.slug,
 						slugChosen: schema.resume.slugChosen,
 						isPublic: schema.resume.isPublic,
@@ -810,6 +821,14 @@ export const resumeService = {
 				if (!existing) throw new ORPCError("NOT_FOUND");
 				if (existing.isLocked) throw new ORPCError("RESUME_LOCKED", { status: 403 });
 				assertResumeVersion(existing.updatedAt, input.expectedUpdatedAt);
+				const expected = input.expectedContent;
+				if (
+					expected &&
+					(existing.applicationId !== expected.applicationId ||
+						!isDeepStrictEqual(existing.aiOperationIds, expected.aiOperationIds) ||
+						!isDeepStrictEqual(parseStoredResumeData(existing.data), expected.data))
+				)
+					throw resumeVersionConflict(existing.updatedAt);
 				if (input.aiOperationIds !== undefined)
 					await assertAiOperations(input.userId, input.aiOperationIds, RESUME_AI_ACTIONS, tx);
 				if (input.data !== undefined)
@@ -913,6 +932,9 @@ export const resumeService = {
 					.returning(resumeColumns);
 
 				if (!updated) throw new ORPCError("NOT_FOUND");
+				// Roll back if normalization or an embedded document changed the reviewed content.
+				if (expected && !isDeepStrictEqual(parseStoredResumeData(updated.data), input.data))
+					throw resumeVersionConflict(existing.updatedAt);
 				const sourceIds = await saveProposalApplications(tx, {
 					userId: input.userId,
 					document: { kind: "resume", id: input.id },

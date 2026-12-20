@@ -121,7 +121,7 @@ describe("the steps after the draft", () => {
 			["triage_1", ["setup", "draft", "fit_editor", "review_1"]],
 			["fit_triage", ["setup", "draft", "fit_editor", "triage_1"]],
 			["mechanical_triage", ["setup", "mechanical_editor", "triage_1", "fit_triage"]],
-			["review_2", ["setup", "draft", "review_1", "triage_1", "fit_triage"]],
+			["review_2", ["setup", "draft", "fit_editor", "review_1", "triage_1", "fit_triage"]],
 		]);
 	});
 

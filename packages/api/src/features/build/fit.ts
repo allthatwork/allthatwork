@@ -16,6 +16,7 @@ import { buildFitReplySchema } from "@reactive-resume/schema/build";
 import { escapeRegex } from "@reactive-resume/utils/string";
 import { careerService } from "../career/service";
 import { measureRenderedResume } from "../resume/measure";
+import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { addUsage, listFailure, unreadable, withinBudget } from "./draft";
@@ -26,7 +27,11 @@ import { COPY_GONE } from "./procedure";
 
 /** A fit step's saved output. */
 export type FitOutput = {
-	/** The fitted draft, as the copy holds it. */
+	/** Only triage stages its fitted document until a review round counts. */
+	candidate?: ResumeData;
+	/** Writers whose changes reached this draft, in addition to the original writer. */
+	contributors?: WrittenBy[];
+	/** The fitted draft. */
 	draft: Draft;
 	measure: ResumeMeasure;
 	/** The sha256 of the PDF measured. */
@@ -173,18 +178,21 @@ async function writeCopy(run: StepContext["run"], setup: SetupOutput, draft: Dra
 	}
 }
 
-/**
- * Writes the draft to the copy, renders the copy as it then is the way the export does, and measures it against the
- * page target. Fails the step at once, naming every failing check, when the page text leaves out a title line the
- * claim gate requires shown.
- */
-async function writeAndMeasure(
+/** Use the same write-time normalization for the staged document and for the original copy comparison. */
+export function fittedData(setup: SetupOutput, draft: Draft, metadata: ResumeData["metadata"]) {
+	return parseWritableResumeData({ ...applyDraft(setup.base, draft), metadata });
+}
+
+async function measureDraft(
 	context: StepContext,
 	setup: SetupOutput,
 	draft: Draft,
 	operationIds: readonly string[],
+	stageWith?: ResumeData["metadata"],
 ) {
-	const data = await writeCopy(context.run, setup, draft, operationIds);
+	const data = stageWith
+		? fittedData(setup, draft, stageWith)
+		: await writeCopy(context.run, setup, draft, operationIds);
 	const rendered = await measureRenderedResume({
 		data,
 		targetPages: setup.pageTarget,
@@ -199,6 +207,8 @@ async function writeAndMeasure(
 }
 
 type FitInput = {
+	stageWith?: ResumeData["metadata"];
+	contributor?: WrittenBy;
 	setup: SetupOutput;
 	draftStep: DraftOutput;
 	/** The draft to fit: the draft step's, the editor's or triage's. */
@@ -223,9 +233,11 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 	const operationIds = [...input.operationIds];
 	const moves: FitMove[] = [];
 	const writtenBy: WrittenBy[] = [];
+	const contributors = [...(input.passed?.contributors ?? [])];
+	if (input.contributor) contributors.push(input.contributor);
 	let usage: RunUsage = {};
 	let refusals: Refusal[] = [];
-	let checked = await writeAndMeasure(context, setup, draft, operationIds);
+	let checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);
 	let pending = [...problems];
 	// The bullets this attempt took off the page, by the facts they cite: one comes back only word for word, so no
 	// bullet is reworded by removing it in one try and adding it in the next, and its facts aren't offered as new.
@@ -245,6 +257,8 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 				operationIds,
 				writtenBy,
 				metadata: checked.data.metadata,
+				contributors,
+				...(input.stageWith ? { candidate: checked.data } : {}),
 			};
 			return { output, model: writtenBy.at(-1)?.model ?? null, usage };
 		}
@@ -325,8 +339,9 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 		for (const bullet of applied.removed)
 			for (const id of bullet.factIds) removed.set(id, [...(removed.get(id) ?? []), bullet.text]);
 		if (!applied.moves.length) continue;
+		contributors.push(reply.writtenBy);
 		draft = applied.draft;
-		checked = await writeAndMeasure(context, setup, draft, operationIds);
+		checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);
 	}
 }
 
@@ -357,6 +372,7 @@ export const fitEditor = (context: StepContext): Promise<StepResult> => {
 		setup: context.inputs.setup as SetupOutput,
 		draftStep: context.inputs.draft as DraftOutput,
 		latest: editor.draft,
+		...(editor.changed ? { contributor: editor.writtenBy } : {}),
 		passed: fitted,
 		problems: editor.visual === "fail" ? (editor.problems.length ? editor.problems : [EDITOR_PAGE_CHECK_FAILED]) : [],
 		operationIds: [...fitted.operationIds, ...editor.operationIds],

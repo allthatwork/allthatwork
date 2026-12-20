@@ -767,6 +767,30 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect(rows[2]?.answer).toBe("A made-up answer. Fit: about 50%.");
 	}, 120_000);
 
+	it("recovers just the missing row when the worker stopped after quorum", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		const stop = new AbortController();
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [scored(60, "maybe")]);
+		models.behave.set("made-up-c", [
+			async () => {
+				for (let i = 0; i < 100 && (await rowsOf(id)).length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+				stop.abort();
+				throw new Error("Stopped.");
+			},
+			scored(52, "no"),
+		]);
+		const using = registry();
+		const { id } = await start(using);
+		await drive(id, using, stop.signal);
+		const saved = await rowsOf(id);
+		expect(saved.map((row) => row.letter)).toEqual(["A", "B"]);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect((await rowsOf(id)).slice(0, 2)).toEqual(saved);
+		expect((await rowsOf(id)).map((row) => row.fit)).toEqual([70, 60, 52]);
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([1, 1, 2]);
+	}, 120_000);
+
 	it("never asks an answered reviewer again after the worker stopped mid-round", async () => {
 		await connect(["w", "a", "b"], ["a", "b"]);
 		const stop = new AbortController();

@@ -60,7 +60,9 @@ vi.mock("@reactive-resume/db/client", () => ({
 		update: () => ({ set: () => ({ where: async () => {} }) }),
 	},
 }));
-vi.mock("../resume/service", () => ({ resumeService: { getById: async () => ({ data: {} }) } }));
+vi.mock("../resume/service", () => ({
+	resumeService: { getById: async () => ({ data: {}, applicationId: "a", updatedAt: new Date(0) }) },
+}));
 vi.mock("../resume/measure", () => ({
 	measureRenderedResume: async () => ({ pdf: new TextEncoder().encode(m.pdf), sha256: m.pdf, pageText: [] }),
 }));

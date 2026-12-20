@@ -60,7 +60,7 @@ export const resumePackage = defineProcedure({
 		},
 		{
 			key: "review_2",
-			reads: ["setup", "draft", "review_1", "triage_1", "fit_triage"],
+			reads: ["setup", "draft", "fit_editor", "review_1", "triage_1", "fit_triage"],
 			run: async (context) => (await import("./triage")).reviewSecond(context),
 		},
 	],

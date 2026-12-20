@@ -31,7 +31,7 @@ const failure = (error: unknown) => (error instanceof Error && error.message ? e
 export function mechanicalChecks(setup: SetupOutput, fit: FitOutput) {
 	// The copy as the fit step wrote it: the draft on the base, with the copy's own metadata (its ignores and hidden
 	// terms among it).
-	const data = { ...applyDraft(setup.base, fit.draft), metadata: fit.metadata ?? setup.base.metadata };
+	const data = fit.candidate ?? { ...applyDraft(setup.base, fit.draft), metadata: fit.metadata ?? setup.base.metadata };
 	let ats: { score: number; counts: Record<string, number>; findings: unknown[]; ignored: number } | { error: string };
 	try {
 		const report = lintResumeForAts(data);

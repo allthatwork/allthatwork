@@ -13,16 +13,17 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { buildTriageReplySchema, triageEditSchema } from "@reactive-resume/schema/build";
-import { tolerant } from "../ai/tolerant";
+import { parseJsonReply } from "../ai/generate-json";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { gateFailure, unreadable } from "./draft";
 import { markedPages, pageFacts } from "./editor";
-import { fitFrom } from "./fit";
+import { fitFrom, fittedData } from "./fit";
 import { SHARED_FINDING_MODELS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
-import { callJson, callWriter } from "./model";
+import { callWriter } from "./model";
 import { applyEditorChanges, draftView } from "./moves";
+import { PDF_CHANGED, publishReviewedCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { runReviewRound } from "./reviews";
 
 /** A step after round 1 that had nothing to do, and why: the reason the reviews stopped. */
@@ -124,7 +125,7 @@ export function sortEdits(
 	const dropped: DroppedEdit[] = [];
 	const refusals: Refusal[] = [];
 	for (const entry of raw) {
-		const parsed = tolerant(triageEditSchema).safeParse(entry);
+		const parsed = triageEditSchema.safeParse(entry);
 		if (!parsed.success) {
 			refusals.push({ rule: NOT_AN_EDIT, text: JSON.stringify(entry).slice(0, UNREADABLE_REPLY_ERROR_CHARS) });
 			continue;
@@ -205,9 +206,10 @@ async function triageFrom(
 	});
 	if ("pause" in reply) return reply;
 
-	let parsed: ReturnType<typeof callJson<typeof buildTriageReplySchema>>;
+	let parsed: ReturnType<typeof buildTriageReplySchema.parse>;
 	try {
-		parsed = callJson(buildTriageReplySchema, reply.text);
+		// Truncating a list or an identifier can change which edit earns approval.
+		parsed = parseJsonReply(reply.text, buildTriageReplySchema);
 	} catch (error) {
 		// No rule broken, only a reply that can't be read: the runner asks again, up to its tries for a step.
 		const { rule, text } = unreadable(error, UNREADABLE_TRIAGE);
@@ -277,10 +279,13 @@ export const fitTriage = (context: StepContext): Promise<StepResult> => {
 	const fitted = context.inputs.fit_editor as FitOutput;
 	if (isSkipped(triaged)) return Promise.resolve({ output: triaged });
 	if (!triaged.changed) return Promise.resolve({ output: fitted });
+	if (!fitted.metadata) throw new StepFailed(PDF_CHANGED);
 	return fitFrom(context, {
 		setup: context.inputs.setup as SetupOutput,
 		draftStep: context.inputs.draft as DraftOutput,
 		latest: triaged.draft,
+		stageWith: fitted.metadata,
+		contributor: triaged.writtenBy,
 		passed: fitted,
 		problems: [],
 		operationIds: [...fitted.operationIds, ...triaged.operationIds],
@@ -292,28 +297,38 @@ export const mechanicalTriage = (context: StepContext): Promise<StepResult> => {
 	const triaged = context.inputs.triage_1 as TriageOutput | Skipped;
 	if (isSkipped(triaged)) return Promise.resolve({ output: triaged });
 	if (!triaged.changed) return Promise.resolve({ output: context.inputs.mechanical_editor as MechanicalOutput });
-	return Promise.resolve({
-		output: mechanicalChecks(context.inputs.setup as SetupOutput, context.inputs.fit_triage as FitOutput),
-	});
+	const output = mechanicalChecks(context.inputs.setup as SetupOutput, context.inputs.fit_triage as FitOutput);
+	for (const check of [output.ats, output.jobMatch])
+		if ("error" in check) throw new StepFailed("Triage mechanical check failed: " + check.error);
+	return Promise.resolve({ output });
 };
 
 /**
  * Round 2, review only, on the PDF `fit_triage` measured, when triage changed the draft; nothing triages it, so the
  * reviews stop here. Skipped, with why, when triage changed nothing or the build is a stretch.
  */
-export const reviewSecond = (context: StepContext): Promise<StepResult> => {
+export const reviewSecond = async (context: StepContext): Promise<StepResult> => {
 	const triaged = context.inputs.triage_1 as TriageOutput | Skipped;
 	const first = context.inputs.review_1 as ReviewOutput;
-	if (isSkipped(triaged)) return Promise.resolve({ output: triaged });
-	if (!triaged.changed) return Promise.resolve({ output: { skipped: unchanged(first.round) } satisfies Skipped });
+	const original = context.inputs.fit_editor as FitOutput;
 	const setup = context.inputs.setup as SetupOutput;
-	return runReviewRound({
+	if (first.sha256 !== original.sha256) throw new StepFailed(PDF_CHANGED);
+	if (isSkipped(triaged) || !triaged.changed) {
+		await verifyReviewedCopy(context, setup, fittedData(setup, original.draft, original.metadata), first.sha256);
+		return { output: isSkipped(triaged) ? triaged : ({ skipped: unchanged(first.round) } satisfies Skipped) };
+	}
+	const fit = context.inputs.fit_triage as FitOutput;
+	if (!fit.candidate) throw new StepFailed(PDF_CHANGED);
+	const result = await runReviewRound({
 		run: context.run,
 		signal: context.signal,
 		round: first.round + 1,
 		reviewOnly: true,
 		setup,
 		writtenBy: (context.inputs.draft as DraftOutput).writtenBy,
-		fit: context.inputs.fit_triage as FitOutput,
+		fit,
 	});
+	if ("pause" in result) return result;
+	await publishReviewedCopy(context, setup, original, fit, first.copyRevision);
+	return result;
 };
