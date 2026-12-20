@@ -33,8 +33,16 @@ export function cutText(text: string, max: number) {
 
 const check = (def: Def, name: string) => def.checks?.find((entry) => entry._zod.def.check === name)?._zod.def;
 
-function fit(schema: z.ZodType, value: unknown): unknown {
+/** A list of strings where one text is asked for: the lines, joined. Models split a "what and why" field into points. */
+const joined = (value: unknown) =>
+	Array.isArray(value) && value.length > 0 && value.every((line) => typeof line === "string")
+		? value.join("\n")
+		: value;
+
+/** `join` is off on a union's first pass, so a list still goes to the option that takes a list. */
+function fit(schema: z.ZodType, input: unknown, join = true): unknown {
 	const def = defOf(schema);
+	const value = join && def.type === "string" ? joined(input) : input;
 	switch (def.type) {
 		case "optional":
 		case "nullable":
@@ -43,9 +51,9 @@ function fit(schema: z.ZodType, value: unknown): unknown {
 		case "catch":
 		case "readonly":
 		case "nonoptional":
-			return value === undefined || value === null || !def.innerType ? value : fit(def.innerType, value);
+			return value === undefined || value === null || !def.innerType ? value : fit(def.innerType, value, join);
 		case "pipe":
-			return def.in ? fit(def.in, value) : value;
+			return def.in ? fit(def.in, value, join) : value;
 		case "string": {
 			const max = check(def, "max_length")?.maximum;
 			return typeof value === "string" && max !== undefined ? cutText(value, max) : value;
@@ -63,19 +71,21 @@ function fit(schema: z.ZodType, value: unknown): unknown {
 			if (!Array.isArray(value)) return value;
 			const max = check(def, "max_length")?.maximum;
 			const items = max === undefined ? value : value.slice(0, max);
-			return def.element ? items.map((item) => fit(def.element as z.ZodType, item)) : items;
+			return def.element ? items.map((item) => fit(def.element as z.ZodType, item, join)) : items;
 		}
 		case "object": {
 			if (!value || typeof value !== "object" || Array.isArray(value) || !def.shape) return value;
 			const result: Record<string, unknown> = { ...value };
-			for (const [key, field] of Object.entries(def.shape)) if (key in result) result[key] = fit(field, result[key]);
+			for (const [key, field] of Object.entries(def.shape))
+				if (key in result) result[key] = fit(field, result[key], join);
 			return result;
 		}
 		case "union": {
-			for (const option of def.options ?? []) {
-				const fitted = fit(option, value);
-				if (option.safeParse(fitted).success) return fitted;
-			}
+			for (const joining of join ? [false, true] : [false])
+				for (const option of def.options ?? []) {
+					const fitted = fit(option, value, joining);
+					if (option.safeParse(fitted).success) return fitted;
+				}
 			return value;
 		}
 		default:

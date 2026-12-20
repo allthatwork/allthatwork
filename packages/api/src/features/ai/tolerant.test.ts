@@ -71,6 +71,31 @@ describe("tolerant", () => {
 		expect(tolerant(schema).parse({ ...valid, minutes: 12.6 }).minutes).toBe(13);
 	});
 
+	it("joins a list of lines where one text is asked for, then cuts it to the cap", () => {
+		const parser = tolerant(schema);
+		expect(parser.parse({ ...valid, note: ["On the page: combat.", "Why: the posting asks for it."] }).note).toBe(
+			"On the page: combat.\nWhy: the posting asks for it.",
+		);
+		expect(parser.parse({ ...valid, title: ["Lead", "Combat", "Engineer"] }).title).toBe("Lead\nComba");
+		expect(parser.parse({ ...valid, nested: { items: [{ text: ["a", "b"] }] } }).nested).toEqual({
+			items: [{ text: "a\nb" }],
+		});
+	});
+
+	it("leaves a list a list where a union has an option that takes one", () => {
+		const either = tolerant(z.object({ value: z.union([z.string(), z.array(z.string())]) }));
+		expect(either.parse({ value: ["a", "b"] }).value).toEqual(["a", "b"]);
+		const textFirst = tolerant(z.object({ value: z.union([z.string().max(3), z.number()]) }));
+		expect(textFirst.parse({ value: ["a", "b"] }).value).toBe("a\nb");
+	});
+
+	it("doesn't join an empty list or one that holds anything but text", () => {
+		const parser = tolerant(schema);
+		expect(parser.safeParse({ ...valid, note: [] }).success).toBe(false);
+		expect(parser.safeParse({ ...valid, note: ["a", 2] }).success).toBe(false);
+		expect(parser.safeParse({ ...valid, note: [["a"]] }).success).toBe(false);
+	});
+
 	it("still fails a wrong type, a missing field or an unknown option", () => {
 		const parser = tolerant(schema);
 		expect(parser.safeParse({ ...valid, title: 12 }).success).toBe(false);

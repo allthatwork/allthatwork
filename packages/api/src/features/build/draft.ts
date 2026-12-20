@@ -3,6 +3,7 @@ import type { setup } from "./setup";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { RunUsage } from "@reactive-resume/schema/runs";
+import z from "zod";
 import { buildDraftSystemPrompt } from "@reactive-resume/ai/prompts";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
@@ -162,8 +163,16 @@ const UNREADABLE_DRAFT = "The reply must be one JSON object with targeting and d
 /** What the writer read wrong when its reply can't be read: counted as a refusal, so it uses up a try. */
 export const unreadable = (error: unknown, rule = UNREADABLE_DRAFT): Refusal => ({
 	rule,
-	text: (error instanceof Error ? error.message : String(error)).slice(0, UNREADABLE_REPLY_ERROR_CHARS),
+	text: whyUnreadable(error).slice(0, UNREADABLE_REPLY_ERROR_CHARS),
 });
+
+/** One line per field the reply got wrong, so more of them fit in what the writer reads back. */
+const whyUnreadable = (error: unknown) =>
+	error instanceof z.ZodError
+		? error.issues.map((issue) => `${issue.path.join(".") || "reply"}: ${issue.message}`).join("\n")
+		: error instanceof Error
+			? error.message
+			: String(error);
 
 async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput) {
 	const limits = await careerService.aiLimits(run.userId);

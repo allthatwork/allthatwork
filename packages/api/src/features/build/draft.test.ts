@@ -310,6 +310,31 @@ describe("the draft step", () => {
 		expect(writer.prompts).toHaveLength(2);
 	});
 
+	it("reads onPage and leftOff written as lists of points, without asking again", async () => {
+		const listed = {
+			...JSON.parse(reply()),
+			targeting: { ...targeting, onPage: ["Combat.", "Tools."], leftOff: ["Nothing."] },
+		};
+		writer.next = [answer(JSON.stringify(listed))];
+		const result = await draft(context());
+		expect(result).toMatchObject({
+			output: { gateReruns: 0, targeting: { onPage: "Combat.\nTools.", leftOff: "Nothing." } },
+		});
+		expect(writer.prompts).toHaveLength(1);
+	});
+
+	it("tells the writer each field a reply got wrong, one line each", async () => {
+		const wrong = { ...JSON.parse(reply()), targeting: { ...targeting, onPage: 7, recruiterQuestion: 9 } };
+		writer.next = [answer(JSON.stringify(wrong)), answer(reply())];
+		await draft(context());
+		expect(asked()[1]?.refusal).toEqual([
+			{
+				rule: "The reply must be one JSON object with targeting and draft, in the shape asked for.",
+				text: "targeting.recruiterQuestion: Invalid input: expected string, received number\ntargeting.onPage: Invalid input: expected string, received number",
+			},
+		]);
+	});
+
 	it("counts an unreadable reply as a refusal and asks again with why", async () => {
 		writer.next = [answer("Here is your draft, but not as JSON."), answer(reply())];
 		const result = await draft(context());
