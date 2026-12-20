@@ -812,6 +812,47 @@ it.each<[string | null, string]>([
 });
 
 const resumeEvent = "build:run:2:resume";
+it("finishes a streamed resume without sending the confirmation back as a question answer", async () => {
+	const confirmation = "I resumed the build from step 1.";
+	mocks.send.mockResolvedValueOnce(
+		(async function* () {
+			yield frame({ type: "start", messageId: "a-1" });
+			yield frame({ type: "start-step" });
+			yield frame({ type: "tool-input-available", toolCallId: "resume", toolName: "resume_run", input: {} });
+			yield frame({
+				type: "tool-output-available",
+				toolCallId: "resume",
+				output: { resumed: true, runId: "run", reportId: resumeEvent },
+			});
+			yield frame({ type: "text-start", id: "confirmation" });
+			yield frame({ type: "text-delta", id: "confirmation", delta: confirmation });
+			yield frame({ type: "text-end", id: "confirmation" });
+			yield frame({ type: "finish-step" });
+			yield frame({ type: "finish", finishReason: "tool-calls" });
+		})(),
+	);
+	const queryClient = new QueryClient();
+	const { result } = renderHook(
+		() =>
+			useAssistantChat({
+				threadId: "paused-build",
+				initialMessages: [],
+				resume: false,
+				context: { document: false, posting: false, memory: true },
+				onFinish: () => {},
+			}),
+		{ wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> },
+	);
+	await act(async () => {
+		await result.current.sendMessage({ text: "Here is the posting." });
+	});
+	expect(mocks.send).toHaveBeenCalledTimes(1);
+	expect(result.current.status).toBe("ready");
+	expect(result.current.messages.at(-1)?.parts).toContainEqual(
+		expect.objectContaining({ type: "text", text: confirmation }),
+	);
+});
+
 function resumeAnswer() {
 	const response = textMessage("Continuing from the paused step.");
 	response.parts.unshift({

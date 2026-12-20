@@ -144,9 +144,15 @@ export function useAssistantChat({
 			transport,
 			throttle: 50,
 			messageMetadataSchema: agentMessageMetadataSchema,
-			sendAutomaticallyWhen: (input) =>
-				lastAssistantMessageIsCompleteWithToolCalls(input) ||
-				lastAssistantMessageIsCompleteWithApprovalResponses(input),
+			sendAutomaticallyWhen: (input) => {
+				if (lastAssistantMessageIsCompleteWithApprovalResponses(input)) return true;
+				if (!lastAssistantMessageIsCompleteWithToolCalls(input)) return false;
+				// Only question answers come from the browser. A server tool like resume_run can finish
+				// the last step with its own confirmation, which the SDK would otherwise send back.
+				const parts = input.messages.at(-1)?.parts ?? [];
+				const step = parts.slice(parts.findLastIndex((part) => part.type === "step-start") + 1);
+				return step.some((part) => part.type === "tool-ask_user_question" && part.state === "output-available");
+			},
 			onFinish: () => {
 				refreshWebAccess();
 				onFinish();
