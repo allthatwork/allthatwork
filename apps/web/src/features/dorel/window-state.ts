@@ -18,6 +18,38 @@ export const windowLetterKey = (user: string, id: string) => `${windowKey(user)}
 export const windowLock = (user: string, token: string) => `${windowKey(user)}:writer:${token}`;
 export const ownerKey = (user: string) => `${windowKey(user)}:owner`;
 
+export const openerLock = (user: string, token: string) => `${windowKey(user)}:opener:${token}`;
+
+/** Keep a window's claim even if the browser suspends its timers. */
+export function holdWindowLock(name: string) {
+	let release!: () => void;
+	const lifetime = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	void navigator.locks?.request(name, () => lifetime).catch(() => {});
+	return release;
+}
+
+/** A missed heartbeat only starts a check. Give the original tab first
+ * chance to take the panel back. A fresh tab may retire an orphaned lease
+ * only when both the writer and its opener have gone. */
+export function checkWindowGone(user: string, lease: Lease, owner: boolean, retire: () => void) {
+	const fallback = () => {
+		// Without Web Locks, a timeout alone cannot distinguish a frozen popup from a crash.
+		if (lease.departed) retire();
+	};
+	if (!navigator.locks) return fallback();
+	void navigator.locks
+		.request(windowLock(user, lease.token), { ifAvailable: true }, (writer) => {
+			if (!writer) return;
+			if (owner) return retire();
+			return navigator.locks.request(openerLock(user, lease.token), { ifAvailable: true }, (opener) => {
+				if (opener) retire();
+			});
+		})
+		.catch(fallback);
+}
+
 export function read<T>(storage: Storage, key: string): T | null {
 	try {
 		return JSON.parse(storage.getItem(key) ?? "null") as T | null;
@@ -73,7 +105,8 @@ export function focusWindow() {
 	const user = getAccountId();
 	if (!user || isPopup()) return false;
 	const lease = leaseFor(user);
-	if (!lease || (!alive(lease, Date.now()) && !useWindowStatus.getState().away)) return false;
+	// Only WindowHost can retire an expired lease, after checking the window lock.
+	if (!lease) return false;
 	// An unrelated tab cannot always target a named window. Never leave a blank copy behind.
 	try {
 		const target = window.open("", windowName);

@@ -21,7 +21,7 @@ import {
 	useResumeStore,
 	useResumeUpdateSubscription,
 } from "./draft";
-import { windowKey } from "@/features/dorel/window-state";
+import { ownerKey, windowKey } from "@/features/dorel/window-state";
 import { setAccountScope, invalidateAccountScope } from "@/libs/auth/account-scope";
 
 const orpcMocks = vi.hoisted(() => ({
@@ -906,6 +906,47 @@ describe("builder resume autosave", () => {
 		});
 		expect(orpcMocks.patchResume).not.toHaveBeenCalled();
 	});
+
+	it.each(["debounced", "online"])(
+		"fences a replaced popup before %s writes and leaves its edit recoverable",
+		async (mode) => {
+			const initial = makeResume("replaced");
+			const store = useResumeStore.getState;
+			setAccountScope("user");
+			sessionStorage.setItem(ownerKey("user"), "first");
+			const lease = (token: string) =>
+				localStorage.setItem(windowKey("user"), JSON.stringify({ token, at: Date.now() }));
+			try {
+				lease("first");
+				store().initialize(initial, { windowSession: "first" });
+				store().updateResumeData((data) => {
+					data.basics.name = "Kept";
+				});
+				if (mode === "online") {
+					orpcMocks.updateResume.mockRejectedValueOnce(new Error("offline"));
+					await vi.advanceTimersByTimeAsync(500);
+					expect(store().saveStatus).toBe("error");
+					orpcMocks.updateResume.mockClear();
+				}
+				lease("second");
+				if (mode === "online") window.dispatchEvent(new Event("online"));
+				await vi.advanceTimersByTimeAsync(500);
+				expect(orpcMocks.updateResume).not.toHaveBeenCalled();
+				const key = "reactive-resume:unsaved:replaced:window:first";
+				expect(localStorage.getItem(key)).not.toBeNull();
+				clearResumeDrafts();
+				orpcMocks.updateResume.mockResolvedValueOnce(withBasicsName(initial, "Kept"));
+				store().initialize(initial);
+				await flushMicrotasks();
+				expect(store().resume?.data.basics.name).toBe("Kept");
+				expect(orpcMocks.updateResume).toHaveBeenCalledOnce();
+				expect(localStorage.getItem(key)).toBeNull();
+			} finally {
+				sessionStorage.removeItem(ownerKey("user"));
+				invalidateAccountScope();
+			}
+		},
+	);
 
 	it("does not adopt a live popup draft on an ordinary editor reload even with a delayed heartbeat", async () => {
 		const initial = makeResume("popup-reload");

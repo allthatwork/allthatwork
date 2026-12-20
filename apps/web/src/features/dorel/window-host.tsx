@@ -19,11 +19,13 @@ import {
 	useWindowStatus,
 	windowKey,
 	windowLetterKey,
-	windowLock,
+	checkWindowGone,
+	holdWindowLock,
+	openerLock,
 	read,
 } from "./window-state";
 import { recoverWindowLetter } from "@/features/letters/store";
-import { hasWindowResumeDraft, recoverWindowResume } from "@/features/resume/builder/draft";
+import { recoverWindowResume } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
@@ -47,6 +49,12 @@ export function WindowHost({ user }: WindowHostProps) {
 	useLayoutEffect(() => {
 		useWindowStatus.setState({ subject });
 	}, [subject]);
+	useLayoutEffect(() => {
+		if (!away) return;
+		const lease = leaseFor(user);
+		if (lease && sessionStorage.getItem(ownerKey(user)) === lease.token)
+			return holdWindowLock(openerLock(user, lease.token));
+	}, [away, user]);
 	const restore = useEffectEvent((closedSession: string | undefined) => {
 		const saved = snapshot(user);
 		if (!saved) return;
@@ -107,11 +115,13 @@ export function WindowHost({ user }: WindowHostProps) {
 		} catch {
 			return;
 		}
+		const main = JSON.parse(context) as Subject;
 		const channel = new BroadcastChannel(channelName(user));
 		const generation = getAccountGeneration();
 		let disposed = false;
-		const check = (dock = false, verified?: boolean) => {
-			if (disposed || user !== getAccountId() || generation !== getAccountGeneration()) return;
+		const current = () => !disposed && user === getAccountId() && generation === getAccountGeneration();
+		const check = (dock = false) => {
+			if (!current()) return;
 			const lease = leaseFor(user);
 			if (!lease) {
 				useWindowStatus.setState({ away: false });
@@ -131,43 +141,36 @@ export function WindowHost({ user }: WindowHostProps) {
 					/* A cross-origin opener did not copy this session. */
 				}
 			}
-			const closed = popupClosed();
-			const active = alive(lease, Date.now());
-			if (owner && (dock || closed || !active)) {
-				// After a reload the handle is gone. A missed beat alone does not
-				// release a pending edit. Recheck the lease inside the lock.
-				const doc = snapshot(user)?.subject.document;
+			const closed = owner && (dock || popupClosed());
+			const retire = () => {
+				const latest = leaseFor(user);
 				if (
-					!dock &&
-					!closed &&
-					verified === undefined &&
-					doc?.kind === "resume" &&
-					hasWindowResumeDraft(doc.id, lease.token) &&
-					navigator.locks
-				) {
-					useWindowStatus.setState({ away: true });
-					void navigator.locks
-						.request(windowLock(user, lease.token), { ifAvailable: true }, (lock) => {
-							if (lock && leaseFor(user)?.token === lease.token) check(false, true);
-						})
-						.catch(() => {
-							if (leaseFor(user)?.token === lease.token) check(false, false);
-						});
+					!current() ||
+					latest?.token !== lease.token ||
+					owner !== (sessionStorage.getItem(ownerKey(user)) === lease.token) ||
+					(!closed && alive(latest, Date.now()))
+				)
 					return;
-				}
 				localStorage.removeItem(windowKey(user));
-				sessionStorage.removeItem(ownerKey(user));
-				releasePopup();
 				useWindowStatus.setState({ away: false });
-				restore(!dock && (closed || verified || lease.departed) ? lease.token : undefined);
-				return;
-			}
-			useWindowStatus.setState({ away: active });
-			if (active && owner)
+				if (owner) {
+					sessionStorage.removeItem(ownerKey(user));
+					releasePopup();
+					restore(dock ? undefined : lease.token);
+				} else if (main.document?.kind === "resume") {
+					// Initialization may already have skipped the protected draft.
+					// Only take back this document, never another tab's panel.
+					recoverWindowResume(main.document.id, lease.token);
+				}
+			};
+			if (closed) return retire();
+			useWindowStatus.setState({ away: true });
+			if (!alive(lease, Date.now())) return checkWindowGone(user, lease, owner, retire);
+			if (owner)
 				channel.postMessage({
 					type: "context",
 					token: lease.token,
-					subject: JSON.parse(context),
+					subject: main,
 				} satisfies WindowMessage);
 		};
 		const update = () => check();

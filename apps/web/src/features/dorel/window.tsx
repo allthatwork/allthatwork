@@ -30,6 +30,7 @@ import {
 	snapshotKey,
 	windowKey,
 	windowLock,
+	holdWindowLock,
 } from "./window-state";
 import { takeAssistantHandoff } from "@/features/assistant/handoff";
 import { liveConversationOfDocument } from "@/features/assistant/subject";
@@ -203,13 +204,7 @@ export function AssistantWindow({ user }: WindowProps) {
 			} else receive(data);
 		};
 		const unsubscribe = subscribeAccountChange(() => window.close());
-		// Unlike a heartbeat, a Web Lock survives background timer throttling and
-		// is released by the browser when the popup dies, even after an opener reload.
-		let release!: () => void;
-		const lifetime = new Promise<void>((resolve) => {
-			release = resolve;
-		});
-		void navigator.locks?.request(windowLock(user, token), () => lifetime).catch(() => {});
+		const release = holdWindowLock(windowLock(user, token));
 		const goodbye = () => {
 			// Without locks, only a real page departure can confirm a missing writer.
 			// Give a reload a full heartbeat timeout to reclaim this lease.

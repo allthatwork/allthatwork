@@ -24,8 +24,8 @@ import { parseResumeData, withSavedMetadata } from "@reactive-resume/schema/resu
 import { syncResumeDates } from "@reactive-resume/schema/resume/dates";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { generateId } from "@reactive-resume/utils/string";
-import { leaseFor } from "@/features/dorel/window-state";
-import { getAccountId } from "@/libs/auth/account-scope";
+import { leaseFor, ownerKey } from "@/features/dorel/window-state";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { orpc, streamClient } from "@/libs/orpc/client";
 
 export type Resume = {
@@ -147,7 +147,7 @@ type Runtime = {
 	/** This visit's saves share one autosave version in History. */
 	sessionId: string;
 	/** A popup reload must find only this window's recovery entry. */
-	windowSession?: string;
+	windowSession?: { token: string; generation: number };
 	/**
 	 * Set while the draft is this app's own: it applies assistant edits only through checked decisions. Changes
 	 * restored from an older app's recovery lack it and are sent without proposalSafety until the server takes them or
@@ -200,7 +200,7 @@ const windowRecoveryKey = (id: string, session: string) => `${UNSAVED_STORAGE_PR
 function recoveryKey(resume: Resume) {
 	const runtime = getRuntime(resume.id);
 	return runtime.windowSession
-		? windowRecoveryKey(resume.id, runtime.windowSession)
+		? windowRecoveryKey(resume.id, runtime.windowSession.token)
 		: `${UNSAVED_STORAGE_PREFIX}${resume.id}:${runtime.sessionId}`;
 }
 
@@ -290,7 +290,8 @@ function isSameResumeData(a: ResumeData, b: ResumeData) {
 function readUnsavedResume(id: string, windowSession?: string): UnsavedResume | undefined {
 	try {
 		const prefix = `${UNSAVED_STORAGE_PREFIX}${id}`;
-		// An editor reloading during a popup save must not become its second writer.
+		// WindowHost keeps this entry reserved until it confirms the popup is gone.
+		// If the editor mounts before that probe finishes, the host retries recovery.
 		const user = getAccountId();
 		const leased = windowSession === undefined && user && leaseFor(user)?.token;
 		let newest: UnsavedResume | undefined;
@@ -442,6 +443,22 @@ async function flushResumeSave(id: string) {
 	)
 		return;
 
+	// All writes, including debounce, reconnect and unload, converge here.
+	// A displaced popup leaves its own recovery entry for the next editor.
+	if (runtime.windowSession) {
+		const user = getAccountId();
+		const { token, generation } = runtime.windowSession;
+		if (
+			!user ||
+			generation !== getAccountGeneration() ||
+			leaseFor(user)?.token !== token ||
+			sessionStorage.getItem(ownerKey(user)) !== token
+		) {
+			if (useResumeStore.getState().resume?.id === id) useResumeStore.getState().setSaveStatus("error");
+			return;
+		}
+	}
+
 	const submitted = runtime.pendingResume;
 	const submittedData = structuredClone(submitted.data);
 	const submittedApplications = runtime.pendingProposalApplications;
@@ -571,7 +588,7 @@ function createRuntime(): Runtime {
 	// Changes made offline are sent as soon as the connection comes back.
 	runtime.onlineHandler = () => {
 		const current = useResumeStore.getState().resume;
-		if (!runtime.hasPendingLocalChanges || !current) return;
+		if (!runtime.hasPendingLocalChanges || !current || runtimes.get(current.id) !== runtime) return;
 		queueResumeSave(current);
 	};
 	window.addEventListener("online", runtime.onlineHandler);
@@ -654,7 +671,8 @@ export const useResumeStore = create<ResumeStore>()(
 				setRuntimeBaseline(resume);
 				const runtime = getRuntime(resume.id);
 				delete runtime.restoredDraft;
-				if (options && !options.returning) runtime.windowSession = options.windowSession;
+				if (options && !options.returning)
+					runtime.windowSession = { token: options.windowSession, generation: getAccountGeneration() };
 				else delete runtime.windowSession;
 			}
 			resetHistoryRuntime();
@@ -930,11 +948,6 @@ export const useResumeStore = create<ResumeStore>()(
 		},
 	})),
 );
-
-export function hasWindowResumeDraft(id: string, token: string) {
-	const entry = readUnsavedResume(id, token);
-	return !!entry && !entry.clean;
-}
 
 /** Never replace a busy editor or restart a save that belongs to another visit. */
 export function recoverWindowResume(id: string, windowSession: string) {
