@@ -9,6 +9,7 @@ import { i18n } from "@lingui/core";
 import { ph, plural, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
 import { lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 import { memo, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -77,6 +78,7 @@ type ToolPart = Part & {
 };
 
 type Refresh = { messages: UIMessage[]; files: ChatAttachment[] };
+export type ChangeDraft = (text: string, pasted?: { text: string; threadId: string }) => void;
 type ConversationProps = {
 	refreshed?: Refresh | null;
 	onStreaming?: (busy: boolean) => void;
@@ -106,7 +108,7 @@ type ConversationProps = {
 	draft?: string | null;
 	/** The draft went out with a message. */
 	onDraftUsed?: () => void;
-	onTextChange?: ((text: string) => void) | undefined;
+	onTextChange?: ChangeDraft | undefined;
 };
 
 /** One conversation: the thread (role="log"), change sets and questions in it, and the composer. */
@@ -121,8 +123,22 @@ export function Conversation(props: ConversationProps) {
 		[props.document, savedPosting],
 	);
 	const queryClient = useQueryClient();
-	const [context, setContext] = useState<MessageContext>(props.initialContext);
-	if (savedPosting && props.document.posting?.id === savedPosting.id) setSavedPosting(null);
+	// Save as a job bridges the gap until the list catches up with its route.
+	const { applicationId } = useSearch({ strict: false });
+	if (savedPosting && (applicationId !== savedPosting.id || props.document.posting?.id === savedPosting.id))
+		setSavedPosting(null);
+	// Keep chip choices across handoffs, never the previous route's application ID.
+	const [chips, setContext] = useState(() => {
+		const { applicationId: _initial, ...choices } = props.initialContext;
+		return choices;
+	});
+	const [hadPosting, setHadPosting] = useState(!!document.posting);
+	if (document.posting && !hadPosting) setHadPosting(true);
+	const context =
+		chips.posting && document.posting
+			? { ...chips, applicationId: document.posting.id }
+			: // Without an ID the service infers a job. Don't fall back after losing a selection.
+				{ ...chips, posting: chips.posting && !hadPosting && !applicationId };
 	const [rejections, setStatuses] = useState<ReadonlyMap<string, EditStatus>>(new Map());
 	const writes = useRef(0);
 	const owners = useRef(new Map<string, { write: number; previous: EditStatus | undefined }>());
@@ -475,10 +491,7 @@ export function Conversation(props: ConversationProps) {
 											onAnswer={answer}
 											onRecord={record}
 											onSaveWording={saveWording}
-											onPostingSaved={(posting) => {
-												setSavedPosting(posting);
-												setContext((previous) => ({ ...previous, posting: true, applicationId: posting.id }));
-											}}
+											onPostingSaved={setSavedPosting}
 										/>
 										<ToolApprovals
 											message={message}
@@ -508,7 +521,7 @@ export function Conversation(props: ConversationProps) {
 				refreshed={refreshed}
 				onFileActivity={props.onFileActivity}
 				document={document}
-				context={context}
+				context={chips}
 				onContextChange={setContext}
 				streaming={busy}
 				disabled={readOnly || !!props.notice}
@@ -1111,7 +1124,7 @@ type ComposerProps = {
 	onStop: () => void;
 	/** Text the box starts with (a link's `?ask=`); the user still presses Send. */
 	initialText?: string | undefined;
-	onTextChange?: ((text: string) => void) | undefined;
+	onTextChange?: ChangeDraft | undefined;
 	initialAttachments?: ChatAttachment[];
 	/** Above the box: what needs a decision before the next message. */
 	notice?: ReactNode;
@@ -1189,7 +1202,7 @@ export function Composer(props: ComposerProps) {
 			);
 			if (!currentUpload()) return false;
 			setAttachments((current) => [...current, ...uploaded]);
-			return true;
+			return threadId;
 		} catch (error) {
 			if (!currentUpload()) return false;
 			toastError(error, t`Couldn't attach the file. Try again.`, { byCode: attachmentErrorMessages() });
@@ -1202,8 +1215,11 @@ export function Composer(props: ComposerProps) {
 	const attachPaste = async () => {
 		if (disabled || streaming || uploading || removal.isPending) return;
 		const pasted = text;
-		if (await upload([new File([pasted], "message.txt", { type: "text/plain" })])) {
-			setText((current) => (current === pasted ? t`Read the attachment` : current));
+		const threadId = await upload([new File([pasted], "message.txt", { type: "text/plain" })]);
+		if (threadId) {
+			const replacement = t`Read the attachment`;
+			setText((current) => (current === pasted ? replacement : current));
+			props.onTextChange?.(replacement, { text: pasted, threadId });
 		}
 	};
 

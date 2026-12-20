@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-// @vitest-environment happy-dom
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+// @vitest-environment happy-dom
+import { Activity } from "react";
 
 const mocks = vi.hoisted(() => ({
 	create: vi.fn(),
@@ -266,3 +267,33 @@ it.each(["account", "generation", "document", "locked"])(
 		expect(mocks.saved).not.toHaveBeenCalled();
 	},
 );
+
+it("resumes a job save interrupted by panel close without creating the job twice", async () => {
+	let complete = () => {};
+	mocks.create.mockReturnValueOnce(
+		new Promise<string>((resolve) => {
+			complete = () => resolve("new-job");
+		}),
+	);
+	const panel = (mode: "visible" | "hidden") => (
+		<I18nProvider i18n={i18n}>
+			<Activity mode={mode}>
+				<SavePosting posting={posting} resumeId="resume" disabled={false} onSaved={mocks.saved} />
+			</Activity>
+		</I18nProvider>
+	);
+	const view = render(panel("visible"));
+	fireEvent.click(screen.getByRole("button", { name: "Save as a job…" }));
+	fill();
+	submit();
+	await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
+	view.rerender(panel("hidden"));
+	await act(async () => complete());
+	expect(mocks.link).not.toHaveBeenCalled();
+	view.rerender(panel("visible"));
+	await waitFor(() => expect(screen.getByRole("button", { name: "Save and link this resume" })).toBeEnabled());
+	submit();
+	await waitFor(() => expect(mocks.saved).toHaveBeenCalledOnce());
+	expect(mocks.create).toHaveBeenCalledOnce();
+	expect(mocks.link).toHaveBeenCalledOnce();
+});

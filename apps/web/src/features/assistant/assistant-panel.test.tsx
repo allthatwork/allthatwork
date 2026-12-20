@@ -34,6 +34,7 @@ type Row = {
 const api = vi.hoisted(() => ({
 	threads: [] as Row[],
 	realChat: false,
+	selected: "application-2" as string | undefined,
 	stream: vi.fn(),
 	files: new Map<string, { id: string; filename: string; mediaType: string; messageId: string | null }[]>(),
 	listOffline: false,
@@ -46,6 +47,7 @@ const api = vi.hoisted(() => ({
 	sent: [] as { threadId: string; text: string }[],
 	starts: vi.fn(),
 	attach: vi.fn(),
+	remove: vi.fn(),
 	navigate: vi.fn(),
 	usable: true,
 	/** The chat's status: "streaming" while a reply is still coming. */
@@ -149,14 +151,14 @@ vi.mock("@/libs/orpc/client", () => {
 						return row;
 					},
 				},
-				attachments: { create: api.attach },
+				attachments: { create: api.attach, delete: api.remove },
 			},
 		},
 	};
 });
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => api.navigate,
-	useSearch: () => ({ applicationId: "application-2" }),
+	useSearch: () => ({ applicationId: api.selected }),
 	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "America/Los_Angeles" } } }),
 	useParams: () => ({}),
 	Link: ({ children }: { children?: ReactNode }) => <a href="#link">{children}</a>,
@@ -220,6 +222,7 @@ vi.mock("@/features/resume/editor/proposals/page-fit", () => ({ ProposalPageFit:
 const { EditorFrame } = await import("@/features/resume/editor/chrome/shell");
 const { Tabs } = await import("@reactive-resume/ui/components/tabs");
 const { openAssistantFrom, closeAssistant, toggleAssistant } = await import("./open");
+const postingActions = await import("./save-posting");
 const copyActions = await import("./accept-on-copy");
 const { AssistantPanel } = await import("./assistant-panel");
 const { useEditorStore } = await import("@/features/resume/editor/store");
@@ -283,6 +286,7 @@ beforeEach(() => {
 	setAccountScope("account-1");
 	api.threads = [];
 	api.realChat = false;
+	api.selected = "application-2";
 	api.files.clear();
 	api.stream.mockReset();
 	api.listOffline = false;
@@ -296,6 +300,9 @@ beforeEach(() => {
 	api.hold = null;
 	api.starts.mockClear();
 	api.navigate.mockClear();
+	api.remove.mockReset().mockImplementation(async () => {
+		api.files.clear();
+	});
 	api.attach.mockReset();
 	api.attach.mockImplementation(async ({ threadId }: { threadId: string }) => {
 		const file = { id: "file-1", filename: "posting.txt", mediaType: "text/plain", messageId: null };
@@ -1696,5 +1703,223 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		await screen.findByText(/Changed is off or was removed/);
 		expect(replyBox()).toHaveValue("Keep my provider");
 		expect(api.stream).not.toHaveBeenCalled();
+	});
+	const removeFile = () => screen.getByRole("button", { name: "Remove posting.txt" });
+	const submit = () => screen.getByRole("button", { name: "Send" });
+	it.each(["before", "after"].flatMap((when) => [true, false].map((success) => ({ when, success }))))(
+		"settles a pending deletion when reopening $when completion (success $success)",
+		async ({ when, success }) => {
+			const pending = deferred();
+			api.threads = [row("live")];
+			api.files.set("live", [file]);
+			api.remove.mockImplementationOnce(async () => {
+				await pending.promise;
+				if (!success) throw new Error("Offline");
+				api.files.clear();
+			});
+			const editor = render(frame("dock"));
+			await screen.findByText(file.filename);
+			type("Keep my draft");
+			fireEvent.click(removeFile());
+			expect(submit()).toBeDisabled();
+			toggle();
+			if (when === "before") {
+				toggle();
+				expect(removeFile()).toBeDisabled();
+				expect(submit()).toBeDisabled();
+			}
+			await act(async () => pending.resolve());
+			if (when === "after") toggle();
+			editor.rerender(frame("replace"));
+			await waitFor(() => expect(submit()).toBeEnabled());
+			expect(api.remove).toHaveBeenCalledOnce();
+			if (!success) {
+				expect(removeFile()).toBeEnabled();
+				fireEvent.click(removeFile());
+				await waitFor(() => expect(api.remove).toHaveBeenCalledTimes(2));
+			}
+			await waitFor(() => expect(screen.queryByText(file.filename)).toBeNull());
+			expect(replyBox()).toHaveValue("Keep my draft");
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0]).toMatchObject({ attachmentIds: [] });
+		},
+	);
+	it.each(["job-b", "none", "disabled"])("sends the handoff with the current posting context (%s)", async (next) => {
+		const a = { id: "job-a", company: "First", role: "Engineer" };
+		const b = { id: "job-b", company: "Second", role: "Designer" };
+		api.threads = [row("live")];
+		api.selected = a.id;
+		const editor = render(frame("dock", { ...document, posting: a, madeFor: a.id }));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		if (next === "disabled") fireEvent.click(screen.getByRole("button", { name: "Don't send Posting" }));
+		await userEvent.click(tab("Conversations"));
+		const posting = next === "none" ? null : b;
+		api.selected = undefined;
+		editor.rerender(frame("dock", { ...document, posting, madeFor: posting?.id ?? null }));
+		hand("Use this answer");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Use this answer");
+		if (posting) expect(screen.getByText(/copy made for Second/)).toBeDefined();
+		else expect(screen.queryByText("Posting")).toBeNull();
+		fireEvent.click(submit());
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		const sent = api.stream.mock.calls[0]?.[0].context;
+		expect(sent.applicationId).toBe(next === "job-b" ? b.id : undefined);
+		expect(sent.posting).toBe(next === "job-b");
+	});
+	it.each(["unchanged", "edited", "cleared", "failed"])(
+		"retains the converted paste across a provisional thread return (%s)",
+		async (mode) => {
+			const upload = deferred();
+			api.attach.mockImplementationOnce(async ({ threadId }: { threadId: string }) => {
+				await upload.promise;
+				if (mode === "failed") throw new Error("Offline");
+				const attachment = { ...file, filename: "message.txt" };
+				api.files.set(threadId, [attachment]);
+				return attachment;
+			});
+			render(frame("dock"));
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			const pasted = "Text".repeat(1000);
+			type(pasted);
+			fireEvent.click(screen.getByRole("button", { name: "Attach a file instead" }));
+			await waitFor(() => expect(api.attach).toHaveBeenCalledOnce());
+			if (mode === "edited") type("Keep editing");
+			if (mode === "cleared") type("");
+			await act(async () => upload.resolve());
+			const expected =
+				mode === "edited"
+					? "Keep editing"
+					: mode === "cleared"
+						? ""
+						: mode === "failed"
+							? pasted
+							: "Read the attachment";
+			await waitFor(() => expect(replyBox()).toHaveValue(expected));
+			await userEvent.click(tab("Conversations"));
+			await userEvent.click(tab("This resume"));
+			await waitFor(() => expect(api.onDetail).toHaveBeenCalled());
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			expect(replyBox()).toHaveValue(expected);
+			expect(api.stream).not.toHaveBeenCalled();
+			if (mode === "failed") return;
+			expect(screen.getAllByText("message.txt")).toHaveLength(1);
+			if (!expected) type("Retry");
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0]).toMatchObject({ attachmentIds: [file.id] });
+			expect(JSON.stringify(api.stream.mock.calls)).not.toContain(pasted);
+			expect(replyBox()).toHaveValue("");
+		},
+	);
+	it.each(["before", "after"].flatMap((when) => [true, false].map((success) => ({ when, success }))))(
+		"resumes file activity when reopening $when upload completion (success $success)",
+		async ({ when, success }) => {
+			const pending = deferred();
+			api.threads = [row("live")];
+			api.attach.mockImplementationOnce(async () => {
+				await pending.promise;
+				if (!success) throw new Error("Offline");
+				api.files.set("live", [file]);
+				return file;
+			});
+			const editor = render(frame("dock"));
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			type("Finish this later");
+			attach(editor.container);
+			await waitFor(() => expect(api.attach).toHaveBeenCalledOnce());
+			toggle();
+			if (when === "before") {
+				toggle();
+				expect(submit()).toBeDisabled();
+			}
+			await act(async () => pending.resolve());
+			if (when === "after") toggle();
+			await waitFor(() => expect(submit()).toBeEnabled());
+			expect(replyBox()).toHaveValue("Finish this later");
+			if (!success) {
+				expect(screen.queryByText(file.filename)).toBeNull();
+				attach(editor.container);
+			}
+			await screen.findByText(file.filename);
+			expect(screen.getAllByText(file.filename)).toHaveLength(1);
+			expect(api.stream).not.toHaveBeenCalled();
+		},
+	);
+	it.each(["use", "omit", "replace"])("scopes a newly saved posting to its own route (%s)", async (action) => {
+		const saved = { id: "saved", company: "Fictional", role: "Designer" };
+		const posting = { id: "another", company: "Other", role: "Writer" };
+		api.threads = [row("live")];
+		api.messages.set("live", [
+			{
+				id: "source",
+				role: "assistant",
+				parts: [
+					{
+						type: "tool-read_page",
+						toolCallId: "read",
+						state: "output-available",
+						input: {},
+						output: {
+							requestedUrl: "https://jobs.example/engineer",
+							content: "Fictional opening",
+							format: "text",
+							retrievedAt: "2026-11-03T00:00:00Z",
+							method: "builtin",
+							truncated: false,
+							completeness: "unknown",
+						},
+					},
+				],
+			},
+		]);
+		vi.spyOn(postingActions, "SavePosting").mockImplementation(({ onSaved }) => (
+			<button
+				type="button"
+				onClick={() => {
+					api.selected = saved.id;
+					onSaved(saved);
+				}}
+			>
+				Link job
+			</button>
+		));
+		const editor = render(frame("dock", { ...document, posting }));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		if (action === "omit") fireEvent.click(screen.getByRole("button", { name: "Don't send Posting" }));
+		fireEvent.click(await screen.findByRole("button", { name: "Link job" }));
+		editor.rerender(frame("dock"));
+		if (action === "replace") {
+			api.selected = posting.id;
+			editor.rerender(frame("dock", { ...document, posting }));
+		}
+		expect(
+			screen.getByRole("button", { name: action === "omit" ? "Send Posting again" : "Don't send Posting" }),
+		).toBeVisible();
+		send("Follow up");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		const context = api.stream.mock.calls[0]?.[0].context;
+		expect(context.posting).toBe(action !== "omit");
+		expect(context.applicationId).toBe(action === "omit" ? undefined : action === "use" ? saved.id : posting.id);
+	});
+	it("leaves a delayed first message for review if the posting changes before dispatch", async () => {
+		const start = deferred();
+		api.hold = start.promise;
+		const first = { id: "job-a", company: "First", role: "Designer" };
+		const next = { id: "job-b", company: "Second", role: "Writer" };
+		const editor = render(frame("dock", { ...document, posting: first }));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("For the first job");
+		toggle();
+		editor.rerender(frame("dock", { ...document, posting: next }));
+		await act(async () => start.resolve());
+		toggle();
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("For the first job");
+		expect(api.stream).not.toHaveBeenCalled();
+		send("For the second job");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		expect(api.stream.mock.calls[0]?.[0].context.applicationId).toBe(next.id);
 	});
 });

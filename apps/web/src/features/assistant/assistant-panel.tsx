@@ -1,4 +1,5 @@
 import type { ChatAttachment, MessageContext } from "./chat";
+import type { ChangeDraft } from "./conversation";
 import type { AssistantDocument } from "./document";
 import type { DocumentConversations } from "@/features/dorel/panel";
 import type { AssistantDraft, AssistantTab } from "@/features/resume/editor/store";
@@ -218,11 +219,13 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [context, setContext] = useState<MessageContext>({ document: true, posting: true });
 	// A delayed first send belongs to this document. It must not write a prompt into the next editor.
 	const [generation] = useState(getAccountGeneration);
+	const postingId = context.posting ? document.posting?.id : null;
 	const [firstMessage, setFirstMessage] = useState<{
 		id: string;
 		text: string;
 		attachments: ChatAttachment[];
 		providerId: string | undefined;
+		postingId: string | null | undefined;
 	} | null>(null);
 	/** The conversation the first message went to, until the list shows it. */
 	const [started, setStarted] = useState<ThreadSummary | null>(null);
@@ -289,7 +292,18 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const blocked =
 		awaitingHandoff || listCheck.checking || (!threads.isFetchedAfterMount && threads.isFetching) || listFailed;
 	const draft = awaitingHandoff ? handoff.text : staleDraft ? null : (edit?.text ?? null);
-	const editText = (text: string) => setEdit({ handoff: handoff ?? edit?.handoff ?? null, text, owner: current });
+	const editText: ChangeDraft = (text, pasted) => {
+		if (pasted) {
+			// An upload may complete after a new draft, a clear or a thread change.
+			setEdit((previous) =>
+				previous?.text === pasted.text &&
+				previous.handoff === edit?.handoff &&
+				(previous === edit || previous.owner === pasted.threadId)
+					? { ...previous, text }
+					: previous,
+			);
+		} else setEdit({ handoff: handoff ?? edit?.handoff ?? null, text, owner: current });
+	};
 	useEffect(() => {
 		// Consume only the request the composer took. A late completion must leave a newer handoff alone.
 		if (handoff && edit?.handoff === handoff && useEditorStore.getState().assistantDraft === handoff)
@@ -367,7 +381,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 			const id = await ensureThread();
 			if (generation !== getAccountGeneration()) return;
 			setEdit((previous) => (previous === edit ? null : previous));
-			setFirstMessage({ id, text, attachments, providerId: provider?.id });
+			setFirstMessage({ id, text, attachments, providerId: provider?.id, postingId });
 			setDraftId(null);
 			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 		} catch (error) {
@@ -498,6 +512,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					onTextChange={editText}
 					onMissing={forget}
 					firstProvider={pending?.providerId}
+					postingChanged={!!pending && pending.postingId !== postingId}
 					onFirstFailed={() => {
 						if (!pending) return;
 						setFirstMessage(null);
@@ -508,7 +523,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					promptAttachments={pending?.attachments ?? NO_ATTACHMENTS}
 					draft={firstMessage ? null : draft}
 					onDraftUsed={() => setEdit(null)}
-					initialContext={{ ...context, ...(document.posting ? { applicationId: document.posting.id } : {}) }}
+					initialContext={context}
 					onPromptSent={() => {
 						useEditorStore.setState({ assistantPrompt: null, assistantSuggestions: null });
 						setFirstMessage(null);
@@ -617,9 +632,10 @@ type ConversationLoaderProps = {
 	onHandoffReady?: ((request: AssistantDraft, owner: string) => void) | undefined;
 	refreshOwner?: () => void;
 	listFailed?: boolean;
-	onTextChange?: (text: string) => void;
+	onTextChange?: ChangeDraft;
 	onMissing?: (id: string) => void;
 	firstProvider?: string | undefined;
+	postingChanged?: boolean;
 	onFirstFailed?: () => void;
 	threadId: string;
 	document: AssistantDocument;
@@ -650,6 +666,7 @@ function ConversationLoader({
 	listFailed = false,
 	onMissing,
 	firstProvider,
+	postingChanged,
 	onFirstFailed,
 	...props
 }: ConversationLoaderProps) {
@@ -715,6 +732,7 @@ function ConversationLoader({
 			listFailed ||
 			destinationUnavailable ||
 			thread.data?.isReadOnly ||
+			postingChanged ||
 			summary?.aiProviderId !== firstProvider ||
 			props.promptAttachments.some(
 				(sent) => !thread.data?.attachments?.some((file) => file.id === sent.id && !file.messageId),
