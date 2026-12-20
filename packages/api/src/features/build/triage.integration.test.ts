@@ -23,6 +23,7 @@ import { encryptCredential } from "../ai/credentials";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 vi.mock("@reactive-resume/db/client", () => ({
+	getPool: () => fixture.db?.$client,
 	get db() {
 		return fixture.db;
 	},
@@ -45,6 +46,7 @@ type Step = "draft" | "fit" | "editor" | "triage";
 /** What each made-up model answers, by the writer's step or as a reviewer, and every request it got. */
 const models = vi.hoisted(() => ({
 	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage", (() => unknown)[]>>,
+	limitSecondReview: false,
 	asked: [] as { model: string; step: string }[],
 }));
 vi.mock("../ai/service", () => ({
@@ -72,7 +74,13 @@ vi.mock("../ai/service", () => ({
 									? "fit"
 									: "draft";
 					models.asked.push({ model: input.model, step });
-					if (step === "review") return reply(`A made-up review by ${input.model}.\n\nFIT: 70%\nINTERVIEW: yes`)();
+					if (step === "review") {
+						const calls = models.asked.filter((call) => call.model === input.model && call.step === "review");
+						if (models.limitSecondReview && input.model === "made-up-b" && calls.length === 2) limited();
+						return reply(
+							`The nightly build bullet could state when the build finished. Reviewed by ${input.model}.\n\nFIT: 70%\nINTERVIEW: yes`,
+						)();
+					}
 					const queue = models.writer[step] ?? [];
 					// The last answer repeats.
 					const next = queue.length > 1 ? queue.shift() : queue[0];
@@ -93,6 +101,17 @@ const reply = (value: unknown) => () =>
 		},
 		warnings: [],
 	}) as never;
+
+const limited = () => {
+	throw new APICallError({
+		message: "Status 429",
+		url: "https://provider.example.test/v1/chat",
+		requestBodyValues: {},
+		statusCode: 429,
+		responseHeaders: { "retry-after": "60" },
+		isRetryable: false,
+	});
+};
 
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
 const REWRITE =
@@ -148,6 +167,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 
 	beforeEach(async () => {
 		models.writer = {};
+		models.limitSecondReview = false;
 		models.asked.length = 0;
 		await truncateCascade(pool, ["user"]);
 		const suffix = randomUUID().slice(0, 8);
@@ -331,11 +351,14 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 
 	it("ends after round 1 when triage changes nothing, and the note says round 1's triage changed nothing", async () => {
 		await connect(["a", "b"]);
-		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [] })]);
+		if (!target) throw new Error("The fixture changed");
+		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, target.text)] })]);
 		const { id } = await start();
 
 		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
 		const steps = await outputs(id);
+		expect(steps.get("triage_1")).toMatchObject({ changed: false, edits: [], findings: [{ done: "no-edit" }] });
+		expect(await note(id)).not.toContain("Rewrote a bullet for f1.");
 		expect(steps.get("fit_triage")).toEqual(steps.get("fit_editor"));
 		expect(steps.get("mechanical_triage")).toEqual(steps.get("mechanical_editor"));
 		expect(steps.get("review_2")).toEqual({ skipped: "round 1's triage changed nothing" });
@@ -460,30 +483,60 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 
 	it("pauses at the writer's limit during triage, resumes there, and still ends with two rounds", async () => {
 		await connect(["a", "b"]);
-		write([
-			() => {
-				throw new APICallError({
-					message: "Status 429",
-					url: "https://provider.example.test/v1/chat",
-					requestBodyValues: {},
-					statusCode: 429,
-					responseHeaders: { "retry-after": "60" },
-					isRetryable: false,
-				});
-			},
-			reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] }),
-		]);
+		write([limited, reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] })]);
 		const { id } = await start();
 		const paused = await drive(id);
 		expect(paused.status).toBe("paused");
 		expect(paused.pauseReason).toMatchObject({ kind: "provider-limit", step: "triage_1" });
 
-		// The limit passes.
+		await elapse(id);
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		expect([asks("triage"), asks("review")]).toEqual([2, 4]);
+		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+	}, 120_000);
+
+	it("resumes a limited second round without repeating triage or an answered review", async () => {
+		await connect(["a", "b"]);
+		models.limitSecondReview = true;
+		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] })]);
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({
+			status: "paused",
+			pauseReason: { kind: "provider-limit", step: "review_2" },
+		});
+		const saved = (await outputs(id)).get("triage_1");
+		expect(saved).toMatchObject({ changed: true });
+		await elapse(id);
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		const steps = await outputs(id);
+		expect(steps.get("triage_1")).toEqual(saved);
+		expect(steps.get("review_2")).toMatchObject({
+			round: 2,
+			reviewOnly: true,
+			sha256: (steps.get("fit_triage") as { sha256: string }).sha256,
+		});
+		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+		expect(asks("triage")).toBe(1);
+		expect(
+			models.asked
+				.filter((ask) => ask.step === "review")
+				.map((ask) => ask.model)
+				.sort(),
+		).toEqual(["made-up-a", "made-up-a", "made-up-b", "made-up-b", "made-up-b"]);
+		expect(await copyText(id)).toContain(REWRITE);
+	}, 120_000);
+
+	async function elapse(id: string) {
 		const by = sql`make_interval(secs => 120)`;
 		await db()
 			.update(tables.careerRun)
 			.set({ runAfter: sql`${tables.careerRun.runAfter} - ${by}` })
 			.where(eq(tables.careerRun.id, id));
+		const review = tables.careerBuildReview;
+		await db()
+			.update(review)
+			.set({ limitedUntil: sql`${review.limitedUntil} - ${by}`, limitedSince: sql`${review.limitedSince} - ${by}` })
+			.where(eq(review.runId, id));
 		const step = tables.careerRunStep;
 		await db()
 			.update(step)
@@ -491,9 +544,5 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				pauseReason: sql`case when ${step.pauseReason} ? 'until' then jsonb_set(${step.pauseReason}, '{until}', to_jsonb(to_char(((${step.pauseReason}->>'until')::timestamptz - ${by}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) else ${step.pauseReason} end`,
 			})
 			.where(eq(step.runId, id));
-
-		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
-		expect([asks("triage"), asks("review")]).toEqual([2, 4]);
-		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
-	}, 120_000);
+	}
 });

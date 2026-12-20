@@ -5,7 +5,7 @@ import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewerResult, ReviewOutput } from "./reviews";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
-import type { TriageDone, TriageEdit, TriageFinding } from "@reactive-resume/schema/build";
+import type { DraftBullet, TriageDone, TriageEdit, TriageFinding } from "@reactive-resume/schema/build";
 import { and, eq } from "drizzle-orm";
 import { modelKey } from "@reactive-resume/ai/build-models";
 import { buildTriageSystemPrompt } from "@reactive-resume/ai/prompts";
@@ -58,6 +58,9 @@ const NOT_AN_EDIT =
 export const NO_FINDING = "it names no finding of the reply";
 export const ONE_MODEL = "raised on one model only, and not a rule break";
 export const ONE_REVIEWER = "one reviewer's model in the round, and not a rule break";
+const AMBIGUOUS = "more than one finding has this id";
+const REJECTED = "the writer did not mark the finding as fixed";
+const UNCHANGED = "the bullet was already worded this way";
 export const SAME_BULLET = "another edit already rewrites this bullet";
 export const NO_EDIT = "No edit: the reply named none for it.";
 
@@ -69,14 +72,22 @@ export const isSkipped = (output: unknown): output is Skipped =>
  * model it answered as count as one model, compared with `modelKey`, so one model on several rows counts once.
  */
 export function modelsRaising(letters: readonly string[], reviewers: readonly ReviewerResult[]) {
-	const models: string[][] = [];
+	const groups = new Set<{ keys: Set<string>; raised: boolean }>();
 	for (const reviewer of reviewers) {
-		if (reviewer.status !== "ran" || !letters.includes(reviewer.letter)) continue;
+		if (reviewer.status !== "ran") continue;
 		const keys = [modelKey(reviewer.connection)];
 		if (reviewer.answeredModel) keys.push(modelKey({ ...reviewer.connection, model: reviewer.answeredModel }));
-		if (!models.some((known) => keys.some((key) => known.includes(key)))) models.push(keys);
+		// A response can connect two previously separate aliases. Merge both regardless of row order.
+		const group = { keys: new Set(keys), raised: letters.includes(reviewer.letter) };
+		for (const known of groups) {
+			if (!keys.some((key) => known.keys.has(key))) continue;
+			for (const key of known.keys) group.keys.add(key);
+			group.raised ||= known.raised;
+			groups.delete(known);
+		}
+		groups.add(group);
 	}
-	return models.length;
+	return [...groups].filter((group) => group.raised).length;
 }
 
 /**
@@ -87,9 +98,28 @@ export function sortEdits(
 	findings: readonly TriageFinding[],
 	raw: readonly unknown[],
 	reviewers: readonly ReviewerResult[],
+	bullets?: ReadonlyMap<string, DraftBullet>,
 ) {
-	const byId = new Map(findings.map((finding) => [finding.id, finding]));
+	// A repeated id cannot identify which finding the writer meant.
+	const byId = new Map<string, TriageFinding | null>();
+	for (const finding of findings) byId.set(finding.id, byId.has(finding.id) ? null : finding);
 	const ran = reviewers.filter((reviewer) => reviewer.status === "ran").map((reviewer) => reviewer.letter);
+	const singleModel = modelsRaising(ran, reviewers) < SHARED_FINDING_MODELS;
+	const dropReason = (edit: TriageEdit) => {
+		const finding = byId.get(edit.finding);
+		if (!edit.finding || finding === undefined) return NO_FINDING;
+		if (finding === null) return AMBIGUOUS;
+		if (finding.done !== "fixed") return REJECTED;
+		if (finding.kind !== "rule-break") {
+			if (singleModel) return ONE_REVIEWER;
+			if (finding.kind !== "shared" || modelsRaising(finding.letters, reviewers) < SHARED_FINDING_MODELS)
+				return ONE_MODEL;
+		}
+		const original = bullets?.get(edit.bulletId);
+		// Citations alone do not change the page. A missing fact must still reach the rewrite check.
+		if (original?.text === edit.text && original.factIds.every((id) => edit.factIds.includes(id))) return UNCHANGED;
+		return null;
+	};
 	const kept: TriageEdit[] = [];
 	const dropped: DroppedEdit[] = [];
 	const refusals: Refusal[] = [];
@@ -99,14 +129,7 @@ export function sortEdits(
 			refusals.push({ rule: NOT_AN_EDIT, text: JSON.stringify(entry).slice(0, UNREADABLE_REPLY_ERROR_CHARS) });
 			continue;
 		}
-		const finding = byId.get(parsed.data.finding);
-		const reason = !finding
-			? NO_FINDING
-			: finding.kind === "rule-break" || modelsRaising(finding.letters, reviewers) >= SHARED_FINDING_MODELS
-				? null
-				: modelsRaising(ran, reviewers) < SHARED_FINDING_MODELS
-					? ONE_REVIEWER
-					: ONE_MODEL;
+		const reason = dropReason(parsed.data);
 		// One edit per bullet: a second one would make the whole step fail on a reply that broke no rule.
 		const twice = !reason && kept.some((edit) => edit.bulletId === parsed.data.bulletId);
 		if (reason || twice) dropped.push({ ...parsed.data, reason: reason ?? SAME_BULLET });
@@ -125,6 +148,7 @@ async function triageFrom(
 	}: { setup: SetupOutput; draftStep: DraftOutput; fit: FitOutput; review: ReviewOutput },
 ): Promise<StepResult> {
 	if (draftStep.classification === "stretch") return { output: { skipped: STRETCH } satisfies Skipped };
+	if (review.sha256 !== fit.sha256) throw new StepFailed("Triage needs reviews of the fitted PDF.");
 	const limits = await careerService.aiLimits(run.userId);
 	const posting = setup.posting.text.slice(0, limits.buildPostingChars);
 	const table = tables.careerBuildReview;
@@ -142,6 +166,10 @@ async function triageFrom(
 		);
 	const answers = new Map(rows.map((row) => [row.letter, row.answer ?? ""]));
 	const ran = review.reviewers.filter((reviewer) => reviewer.status === "ran");
+	for (const reviewer of ran) {
+		if (!answers.get(reviewer.letter)?.trim())
+			throw new StepFailed(`Triage is missing reviewer ${reviewer.letter}'s answer for round ${review.round}.`);
+	}
 	const modelOf = (reviewer: ReviewerResult) => reviewer.answeredModel ?? reviewer.model;
 	const message = {
 		round: review.round,
@@ -185,7 +213,9 @@ async function triageFrom(
 		const { rule, text } = unreadable(error, UNREADABLE_TRIAGE);
 		throw new Error(`${TRIAGE_UNREADABLE} ${rule} ${text}`);
 	}
-	const { kept, dropped, refusals } = sortEdits(parsed.findings, parsed.edits, review.reviewers);
+	const lists = [...fit.draft.experience, ...fit.draft.experience.flatMap((item) => item.roles), ...fit.draft.projects];
+	const bullets = new Map(lists.flatMap((item) => item.bullets.map((bullet) => [bullet.id, bullet] as const)));
+	const { kept, dropped, refusals } = sortEdits(parsed.findings, parsed.edits, review.reviewers, bullets);
 	const applied = applyEditorChanges(fit.draft, {
 		rewrites: kept.map(({ bulletId, text, factIds }) => ({ bulletId, text, factIds })),
 		swap: null,
@@ -205,15 +235,15 @@ async function triageFrom(
 
 	// What was done is what the build did: "fixed" only with an edit applied, and a dropped edit's reason otherwise.
 	const findings = parsed.findings.map((finding): TriagedFinding => {
-		if (kept.some((edit) => edit.finding === finding.id)) return { ...finding, done: "fixed" };
+		if (finding.done !== "fixed" || kept.some((edit) => edit.finding === finding.id)) return finding;
 		const drop = dropped.find((edit) => edit.finding === finding.id);
 		if (drop)
 			return {
 				...finding,
-				done: drop.reason === SAME_BULLET ? "no-edit" : "one-reviewer",
+				done: drop.reason === ONE_MODEL || drop.reason === ONE_REVIEWER ? "one-reviewer" : "no-edit",
 				why: `No edit: ${drop.reason}.`,
 			};
-		return finding.done === "fixed" ? { ...finding, done: "no-edit", why: NO_EDIT } : finding;
+		return { ...finding, done: "no-edit", why: NO_EDIT };
 	});
 	const output: TriageOutput = {
 		round: review.round,

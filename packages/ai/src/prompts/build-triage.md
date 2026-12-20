@@ -57,7 +57,7 @@ No edit for these, however many reviewers raise them:
 
 `{ "findings": [{ "id", "finding", "letters": [...], "kind", "done", "why" }], "edits": [...] }`
 
-- `id`: a short id of your own (`f1`, `f2`, ...), which an edit names.
+- `id`: a unique, nonempty id of your own (`f1`, `f2`, ...), which an edit names. Send an edit only for a finding marked `fixed`, and only if the bullet text changes.
 - `done`: `fixed`, `verified-wrong`, `one-reviewer`, `gap`, `padding` or `scanning-risk`. `why`: one line saying why.
 
 The build applies an edit only when its finding is a rule break, or was raised by reviewers on different models; it checks every edit against these rules, and one that breaks a rule fails the build. Reply with the JSON object and nothing else.

@@ -213,6 +213,14 @@ describe("the triage step", () => {
 		expect(message.rules).toMatchObject({ notes: ["Made-up note: drop findings about the 2001 gap."] });
 	});
 
+	it("stops before calling the writer if a review is missing or for another PDF", async () => {
+		const review = round([reviewer("A", "model-a"), reviewer("B", "model-b")]);
+		await expect(run({ ...review, sha256: "b".repeat(64) })).rejects.toThrow("reviews of the fitted PDF");
+		saved.rows.pop();
+		await expect(run(review)).rejects.toThrow("missing reviewer B's answer");
+		expect(writer.prompts).toEqual([]);
+	});
+
 	it("drops an edit for a finding one reviewer raised when the round had more models, and the finding says why", async () => {
 		writer.next = [answer({ findings: [finding("f1", ["A"], "one-reviewer")], edits: [rewrite("f1")] })];
 
@@ -294,6 +302,60 @@ describe("the triage step", () => {
 
 		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [{ ...rewrite("f1"), factIds: [] }] })];
 		await expect(run(reviewers)).rejects.toThrow(/^Triage broke a rule: A rewrite keeps every fact of the bullet/);
+	});
+
+	it("drops an ambiguous edit in either finding order and still applies unrelated fixes", async () => {
+		const typoReport = finding("f1", [], "rule-break");
+		const suggestion = { ...finding("f1", ["A"], "one-reviewer"), done: "one-reviewer" };
+		for (const pair of [
+			[typoReport, suggestion],
+			[suggestion, typoReport],
+		]) {
+			writer.next = [
+				answer({
+					findings: [...pair, finding("f2", [], "rule-break")],
+					edits: [rewrite("f1"), rewrite("f2", typo, `${typo?.text} Shipped on time.`)],
+				}),
+			];
+			const output = await run(round([reviewer("A", "model-a")]));
+			expect(output.edits.map((edit) => edit.finding)).toEqual(["f2"]);
+			expect(output.dropped[0]?.reason).toContain("more than one finding");
+			expect(output.findings.filter((entry) => entry.done === "fixed").map((entry) => entry.id)).toEqual(["f2"]);
+			expect(bulletText(output.draft, target?.id)).toBe(target?.text);
+		}
+	});
+
+	it("preserves rejected findings even if the writer also sends an edit", async () => {
+		for (const done of ["padding", "verified-wrong", "gap", "scanning-risk", "one-reviewer"]) {
+			const rejected = { ...finding("f1", ["A", "B"]), done };
+			writer.next = [answer({ findings: [rejected], edits: [rewrite("f1")] })];
+			const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+			expect(output.findings).toEqual([rejected]);
+			expect(output.changed).toBe(false);
+			expect(output.dropped).toHaveLength(1);
+		}
+	});
+
+	it("does not report unchanged text as fixed or let it block a real change to the same bullet", async () => {
+		writer.next = [
+			answer({
+				findings: [finding("f1", ["A", "B"]), finding("f2", ["A", "B"])],
+				edits: [rewrite("f1", target, target?.text), rewrite("f2")],
+			}),
+		];
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+		expect(output.edits.map((edit) => edit.finding)).toEqual(["f2"]);
+		expect(output.findings.map((entry) => entry.done)).toEqual(["no-edit", "fixed"]);
+		expect(output.changed).toBe(true);
+	});
+
+	it("ignores a citation-only change and leaves the draft untouched", async () => {
+		if (!target || !typo) throw new Error("The fixture changed");
+		const edit = { ...rewrite("f1", target, target.text), factIds: [...target.factIds, ...typo.factIds] };
+		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [edit] })];
+		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+		expect(output).toMatchObject({ changed: false, edits: [], findings: [{ done: "no-edit" }] });
+		expect(output.draft).toEqual(build.draft);
 	});
 
 	it("says a finding the reply calls fixed but sends no edit for was not edited", async () => {
@@ -402,6 +464,21 @@ describe("modelsRaising and sortEdits", () => {
 		expect(modelsRaising(["A", "D"], reviewers)).toBe(2);
 		expect(modelsRaising(["A", "E"], reviewers)).toBe(1);
 		expect(modelsRaising(["Z"], reviewers)).toBe(0);
+	});
+
+	it("counts overlapping requested and answered names once, in any order", () => {
+		const a = reviewer("A", "fictional", { answeredModel: "vendor/fictional-v1" });
+		const b = reviewer("B", "fictional-v1", { answeredModel: "FICTIONAL-20261201" });
+		const c = reviewer("C", "fictional-20261201");
+		const limited = reviewer("D", "unavailable", { status: "limited", answeredModel: null });
+		for (const rows of [
+			[a, b, c],
+			[a, c, b],
+			[c, b, a],
+		]) {
+			expect(modelsRaising(["A", "B", "C", "D"], [...rows, limited])).toBe(1);
+			expect(modelsRaising(["A", "C"], [...rows, reviewer("E", "different")])).toBe(1);
+		}
 	});
 
 	it("keep a rule break raised by no one and a finding on two models, and drop the rest with the reason", () => {

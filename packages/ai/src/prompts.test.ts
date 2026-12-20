@@ -61,6 +61,8 @@ describe("buildTriageSystemPrompt", () => {
 			"**Drop silently:** findings that come from not knowing today's date",
 			"**Undersold work:**",
 			"keeps every fact the bullet stated and cites every one of them",
+			"a unique, nonempty id",
+			"Send an edit only for a finding marked `fixed`, and only if the bullet text changes.",
 			"Reply with the JSON object and nothing else.",
 		])
 			expect(buildTriageSystemPrompt).toContain(rule);
