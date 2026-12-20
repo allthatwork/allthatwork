@@ -52,7 +52,7 @@ export async function verifyReviewedCopy(context: Context, setup: SetupOutput, e
 
 /** The staged fit is saved on the step. Only a successful review may put it on the linked copy. */
 export async function publishReviewedCopy(
-	context: Context,
+	context: Context & Pick<StepContext, "lockRun">,
 	setup: SetupOutput,
 	first: FitOutput,
 	fit: FitOutput,
@@ -73,8 +73,10 @@ export async function publishReviewedCopy(
 		)
 			throw new StepFailed(PDF_CHANGED);
 		context.signal.throwIfAborted();
+		if (!context.lockRun) throw new Error("Publishing requires a claimed run.");
 		await resumeService
 			.update({
+				lockRun: context.lockRun,
 				id: setup.copyId,
 				userId: context.run.userId,
 				data: candidate,

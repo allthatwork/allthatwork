@@ -235,23 +235,23 @@ export const triageDoneSchema = z.enum(["fixed", "verified-wrong", "one-reviewer
 export type TriageDone = z.infer<typeof triageDoneSchema>;
 
 export const triageFindingSchema = z.object({
-	id: text(100),
-	finding: text(1000),
+	id: text(100).min(1),
+	finding: text(1000).min(1),
 	/** The letters of the reviewers that raised it; empty for a rule break no reviewer raised. */
-	letters: z.array(text(10)).max(BUILD_MODELS_LIST_MAX),
+	letters: z.array(text(10).min(1)).max(BUILD_MODELS_LIST_MAX),
 	kind: triageKindSchema,
 	done: triageDoneSchema,
-	why: text(1000).default(""),
+	why: text(1000).min(1),
 });
 export type TriageFinding = z.infer<typeof triageFindingSchema>;
 
 /** One bullet written again, whole, by its id, for the finding it names, with one line saying what changed. */
 export const triageEditSchema = z.strictObject({
-	finding: text(100),
-	bulletId: text(100),
-	text: text(1000),
+	finding: text(100).min(1),
+	bulletId: text(100).min(1),
+	text: text(1000).min(1),
 	factIds,
-	change: text(500),
+	change: text(500).min(1),
 });
 export type TriageEdit = z.infer<typeof triageEditSchema>;
 

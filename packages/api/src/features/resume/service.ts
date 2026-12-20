@@ -788,6 +788,8 @@ export const resumeService = {
 		hideContactDetails?: boolean;
 		isPrimary?: boolean;
 		expectedUpdatedAt?: Date;
+		/** A build acquires the owner and run locks here, then rechecks its lease after the document lock. */
+		lockRun?: (tx: DbOrTx, userId: string) => Promise<() => Promise<void>>;
 		/** For reviewed writes, compare the actual inputs under the row lock even for same-millisecond saves. */
 		expectedContent?: { data: ResumeData; aiOperationIds: string[]; applicationId: string | null };
 		skipAutoSnapshot?: boolean;
@@ -800,7 +802,8 @@ export const resumeService = {
 			throw new ORPCError("BAD_REQUEST", { message: "Save AI request sources with the reviewed resume content." });
 		const resume = await db
 			.transaction(async (tx) => {
-				if (input.aiOperationIds?.length) await lockUser(tx, input.userId);
+				const checkRun = await input.lockRun?.(tx, input.userId);
+				if (!checkRun && input.aiOperationIds?.length) await lockUser(tx, input.userId);
 				const [existing] = await tx
 					.select({
 						name: schema.resume.name,
@@ -818,6 +821,7 @@ export const resumeService = {
 					.where(activeResumeWhere(input.id, input.userId))
 					.for("update");
 
+				await checkRun?.();
 				if (!existing) throw new ORPCError("NOT_FOUND");
 				if (existing.isLocked) throw new ORPCError("RESUME_LOCKED", { status: 403 });
 				assertResumeVersion(existing.updatedAt, input.expectedUpdatedAt);
@@ -942,6 +946,7 @@ export const resumeService = {
 					conflict: () => resumeVersionConflict(existing.updatedAt),
 				});
 				if (sourceIds !== undefined) updated.aiOperationIds = sourceIds;
+				await checkRun?.();
 				return updated;
 			})
 			.catch(async (error: unknown) => {

@@ -1,7 +1,10 @@
+import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunPause, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
 
 /** What a step function gets: the outputs of the steps it reads, and the input given when its pause was resumed. */
 export type StepContext = {
+	/** Internal worker capability. Locks owner then run in the caller's transaction and returns a check for after lock waits. */
+	lockRun?: (tx: DbOrTx, userId: string) => Promise<() => Promise<void>>;
 	run: { id: string; userId: string; applicationId: string | null };
 	/** The saved output of each step named in `reads`, by key. */
 	inputs: Record<string, unknown>;

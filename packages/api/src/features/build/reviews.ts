@@ -4,6 +4,7 @@ import type { FitOutput } from "./fit";
 import type { WrittenBy } from "./model";
 import type { ReviewVerdict } from "./scores";
 import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
+import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { PgInsertValue } from "drizzle-orm/pg-core";
 import { ORPCError } from "@orpc/client";
@@ -74,26 +75,29 @@ const errorText = (error: unknown) =>
 const keyOf = (model: string) => modelKey({ id: "", label: "", model });
 
 /**
- * What each reviewer shares a model with, in letter order: #187's judgment on the connections, else the model it
+ * What each reviewer shares a model with, in letter order: the retained connection and the model it
  * answered as, compared with the writer's (the connection and the model it answered as) and each earlier reviewer's.
  */
 function sameModels(
 	reviewers: readonly BuildReviewer[],
-	answeredModel: (letter: string) => string | null | undefined,
+	identity: (letter: string) => Pick<ReviewRow, "model" | "answeredModel"> | undefined,
 	writers: readonly WrittenBy[],
 ) {
 	const writer = new Set(writers.flatMap(({ connection, model }) => [modelKey(connection), keyOf(model)]));
 	const earlier: { letter: string; keys: string[] }[] = [];
 	const result = new Map<string, SameModelAs | null>();
 	for (const reviewer of reviewers) {
-		const answered = answeredModel(reviewer.letter);
-		const keys = [modelKey(reviewer.connection), ...(answered ? [keyOf(answered)] : [])];
+		const row = identity(reviewer.letter);
+		const answered = row?.answeredModel;
+		const keys = [keyOf(row?.model ?? reviewer.connection.model), ...(answered ? [keyOf(answered)] : [])];
 		const twin = earlier.find((entry) => keys.some((key) => entry.keys.includes(key)));
 		result.set(
 			reviewer.letter,
 			keys.some((key) => writer.has(key))
 				? { role: "writer" }
-				: (reviewer.sameModelAs ?? (twin ? { role: "reviewer", letter: twin.letter } : null)),
+				: twin
+					? { role: "reviewer", letter: twin.letter }
+					: null,
 		);
 		earlier.push({ letter: reviewer.letter, keys });
 	}
@@ -115,6 +119,7 @@ async function readCopy(input: ReviewRoundInput) {
 
 export type ReviewRoundInput = {
 	run: StepContext["run"];
+	lockRun: StepContext["lockRun"];
 	signal: AbortSignal;
 	round: number;
 	/** A round with no triage after it. */
@@ -173,18 +178,38 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	const rows = new Map(saved.filter((row) => row.pdfSha256 === sha256).map((row) => [row.letter, row]));
 	let usage: RunUsage = {};
 
+	// Each response lands in its own short transaction. A wait for a review row can outlast the lease.
+	const write = <T>(save: (tx: DbOrTx) => Promise<T>) =>
+		db.transaction(async (tx) => {
+			if (!input.lockRun) throw new Error("Saving a review requires a claimed run.");
+			const check = await input.lockRun(tx, run.userId);
+			const result = await save(tx);
+			await check();
+			return result;
+		});
+
 	const upsert = async (values: PgInsertValue<typeof table>) => {
-		const [row] = await db
-			.insert(table)
-			.values(values)
-			.onConflictDoUpdate({ target: [table.runId, table.round, table.letter], set: values })
-			.returning();
-		if (row) rows.set(row.letter, row);
+		const [row] = await write((tx) =>
+			tx
+				.insert(table)
+				.values(values)
+				.onConflictDoUpdate({
+					target: [table.runId, table.round, table.letter],
+					set: values,
+					setWhere: sql`${table.status} <> 'ran' or ${table.pdfSha256} <> ${sha256}`,
+				})
+				.returning(),
+		);
+		if (!row) throw new Error("This review was already saved.");
+		rows.set(row.letter, row);
 	};
 
 	type Landed = Pick<ReviewRow, "status"> &
 		Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict" | "limitedUntil">>;
-	const save = async (reviewer: BuildReviewer, landed: Landed & Pick<ReviewRow, "answeredModel" | "usage">) => {
+	const save = async (
+		reviewer: BuildReviewer,
+		landed: Landed & Pick<ReviewRow, "model" | "answeredModel" | "usage">,
+	) => {
 		const before = rows.get(reviewer.letter);
 		await upsert({
 			userId: run.userId,
@@ -195,7 +220,6 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			connectionId: sql<
 				string | null
 			>`(select ${tables.aiProvider.id} from ${tables.aiProvider} where ${tables.aiProvider.id} = ${reviewer.connection.id})`,
-			model: reviewer.connection.model,
 			pdfSha256: sha256,
 			reason: null,
 			answer: null,
@@ -206,7 +230,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			// Marked against what is known as it lands; the finished round marks every row again.
 			independent: !sameModels(
 				review.reviewers,
-				(letter) => (letter === reviewer.letter ? landed.answeredModel : rows.get(letter)?.answeredModel),
+				(letter) => (letter === reviewer.letter ? landed : rows.get(letter)),
 				writers,
 			).get(reviewer.letter),
 			// This life's counts: the first limit stays through a failure in between, and only an answer clears it.
@@ -232,8 +256,9 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	/** Asks one reviewer, once more when its answer lacks the format lines, and saves its row. */
 	const ask = async (reviewer: BuildReviewer) => {
 		let own: RunUsage = {};
-		let kept: { text: string; model: string; score: ReturnType<typeof readReviewScore> } | null = null;
-		let last: { text: string; model: string } | null = null;
+		type Answer = { text: string; model: string; answeredModel: string };
+		let kept: (Answer & { score: ReturnType<typeof readReviewScore> }) | null = null;
+		let last: Answer | null = null;
 		let failure: unknown = null;
 		for (let retry = 0; retry <= REVIEW_FORMAT_RETRIES; retry++) {
 			try {
@@ -245,7 +270,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				});
 				own = addUsage(own, reply.usage);
 				usage = addUsage(usage, reply.usage);
-				last = { text: reply.text, model: reply.answeredModel };
+				last = { text: reply.text, model: reply.connection.model, answeredModel: reply.answeredModel };
 				const score = readReviewScore(reply.text);
 				// The latest answer with a fit and a verdict counts; the format lines end the asking.
 				if (score.fit !== null && score.verdict) kept = { ...last, score };
@@ -260,7 +285,8 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			return save(reviewer, {
 				status: "ran",
 				answer: kept.text,
-				answeredModel: kept.model,
+				model: kept.model,
+				answeredModel: kept.answeredModel,
 				fit: kept.score.fit,
 				verdict: kept.score.verdict,
 				usage: own,
@@ -270,7 +296,8 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				status: "limited",
 				reason: `At its provider limit until ${failure.until.toISOString()}.`,
 				limitedUntil: failure.until,
-				answeredModel: last?.model ?? null,
+				model: last?.model ?? reviewer.connection.model,
+				answeredModel: last?.answeredModel ?? null,
 				usage: own,
 			});
 		const gone = failure instanceof ORPCError && failure.code === "NOT_FOUND";
@@ -278,9 +305,17 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			status: "failed",
 			reason: gone ? CONNECTION_GONE : failure ? errorText(failure) : NO_SCORE,
 			answer: last?.text ?? null,
-			answeredModel: last?.model ?? null,
+			model: last?.model ?? reviewer.connection.model,
+			answeredModel: last?.answeredModel ?? null,
 			usage: own,
 		});
+	};
+
+	// Never release a failed attempt while another request can still write a row.
+	const askAll = async (reviewers: BuildReviewer[]) => {
+		const settled = await Promise.allSettled(reviewers.map(ask));
+		const failed = settled.find((result) => result.status === "rejected");
+		if (failed) throw failed.reason;
 	};
 
 	const rowOf = (reviewer: BuildReviewer) => rows.get(reviewer.letter);
@@ -306,7 +341,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		// A worker may die after quorum but before every reviewer has a row. Fill only missing rows.
 		// A saved failure or limit is already a result and its clocks no longer matter at quorum.
 		if (ran().length >= review.quorum) {
-			await Promise.all(review.reviewers.filter((reviewer) => !rowOf(reviewer)).map(ask));
+			await askAll(review.reviewers.filter((reviewer) => !rowOf(reviewer)));
 			break;
 		}
 		const now = Date.now();
@@ -315,7 +350,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			(reviewer) => fresh(reviewer) || (rowOf(reviewer)?.status === "limited" && ends(reviewer) <= now),
 		);
 		if (due.length) {
-			await Promise.all(due.map(ask));
+			await askAll(due);
 			continue;
 		}
 		// 24 hours of waiting in this life: a reviewer still limited, or whose limit hasn't ended, stops the round.
@@ -350,7 +385,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			);
 		});
 		if (rerun.length) {
-			await Promise.all(rerun.map(ask));
+			await askAll(rerun);
 			continue;
 		}
 		return fail(
@@ -364,28 +399,27 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	}
 
 	// Every row marked again, now that each reviewer's answered model is known.
-	const same = sameModels(review.reviewers, (letter) => rows.get(letter)?.answeredModel, writers);
-	const reviewers = await Promise.all(
-		review.reviewers.map(async (reviewer): Promise<ReviewerResult> => {
-			const row = rows.get(reviewer.letter);
-			if (!row) throw new Error(`Reviewer ${reviewer.letter} has no row.`);
-			const sameModelAs = same.get(reviewer.letter) ?? null;
-			if (row.independent !== !sameModelAs)
-				await db.update(table).set({ independent: !sameModelAs }).where(eq(table.id, row.id));
-			return {
-				letter: reviewer.letter,
-				connection: reviewer.connection,
-				model: reviewer.connection.model,
-				answeredModel: row.answeredModel,
-				independent: !sameModelAs,
-				sameModelAs,
-				status: row.status,
-				fit: row.fit,
-				verdict: row.verdict,
-				reason: row.reason,
-			};
-		}),
-	);
+	const same = sameModels(review.reviewers, (letter) => rows.get(letter), writers);
+	const reviewers: ReviewerResult[] = [];
+	for (const reviewer of review.reviewers) {
+		const row = rows.get(reviewer.letter);
+		if (!row) throw new Error(`Reviewer ${reviewer.letter} has no row.`);
+		const sameModelAs = same.get(reviewer.letter) ?? null;
+		if (row.independent !== !sameModelAs)
+			await write((tx) => tx.update(table).set({ independent: !sameModelAs }).where(eq(table.id, row.id)));
+		reviewers.push({
+			letter: reviewer.letter,
+			connection: { ...reviewer.connection, model: row.model },
+			model: row.model,
+			answeredModel: row.answeredModel,
+			independent: !sameModelAs,
+			sameModelAs,
+			status: row.status,
+			fit: row.fit,
+			verdict: row.verdict,
+			reason: row.reason,
+		});
+	}
 	const output: ReviewOutput = {
 		round,
 		reviewOnly: input.reviewOnly,
@@ -403,6 +437,7 @@ export const reviewFirst = (context: StepContext): Promise<StepResult> => {
 	const setup = context.inputs.setup as SetupOutput;
 	return runReviewRound({
 		run: context.run,
+		lockRun: context.lockRun,
 		signal: context.signal,
 		round: setup.firstReviewRound,
 		// A stretch gets this one round and no triage after it.

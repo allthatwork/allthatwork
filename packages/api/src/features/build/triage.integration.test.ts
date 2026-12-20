@@ -31,7 +31,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 vi.mock("../runs/limits", () => ({
 	RUN_STEP_ATTEMPTS: 3,
 	RUN_LEASE_MS: 30_000,
-	RUN_HEARTBEAT_MS: 1_000,
+	RUN_HEARTBEAT_MS: 10_000,
 	RUN_WORKER_IDLE_MS: 20,
 	RUN_RETRY_DELAY_MS: 0,
 	RUN_CLAIM_CANDIDATES: 20,
@@ -47,6 +47,7 @@ type Step = "draft" | "fit" | "editor" | "triage";
 const models = vi.hoisted(() => ({
 	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage", (() => unknown)[]>>,
 	limitSecondReview: false,
+	aliases: false,
 	onReview: undefined as undefined | ((model: string, round: number) => Promise<void>),
 	asked: [] as { model: string; step: string }[],
 }));
@@ -81,6 +82,7 @@ vi.mock("../ai/service", () => ({
 						if (models.limitSecondReview && input.model === "made-up-b" && calls.length === 2) limited();
 						return reply(
 							`The nightly build bullet could state when the build finished. Reviewed by ${input.model}.\n\nFIT: 70%\nINTERVIEW: yes`,
+							models.aliases ? `alias-${providerId}` : undefined,
 						)();
 					}
 					const queue = models.writer[step] ?? [];
@@ -171,6 +173,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	beforeEach(async () => {
 		models.writer = {};
 		models.limitSecondReview = false;
+		models.aliases = false;
 		models.onReview = undefined;
 		models.asked.length = 0;
 		await truncateCascade(pool, ["user"]);
@@ -364,6 +367,23 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		120_000,
 	);
 
+	it("compares a changed reviewer with the fallback writer despite different response aliases", async () => {
+		await connect(["a", "b"], ["a"]);
+		write([limited, change("fallback-alias")]);
+		const { id } = await start();
+		await through(id, "mechanical_triage");
+		models.aliases = true;
+		await db().update(tables.aiProvider).set({ model: "made-up-a" }).where(eq(tables.aiProvider.id, "b"));
+		expect((await drive(id)).status).toBe("completed");
+		expect((await outputs(id)).get("review_2")).toMatchObject({
+			quorum: 2,
+			reviewers: [
+				{ letter: "A", sameModelAs: { role: "writer" } },
+				{ letter: "B", model: "made-up-a", answeredModel: "alias-b", sameModelAs: { role: "writer" } },
+			],
+		});
+	}, 120_000);
+
 	it("labels a fallback reviewing its own rewrite in the row and result without changing seats", async () => {
 		await connect(["a", "b"], ["a"]);
 		write([limited, change()]);
@@ -436,6 +456,102 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		for (let i = 0; i < 15 && !(await outputs(id)).get(key); i++) await worker.workNextRun(procedures);
 		expect((await outputs(id)).get(key)).toBeTruthy();
 	}
+
+	it.each(["cancel during review", "cancel before write", "takeover", "expire under lock"])(
+		"withholds the candidate on %s before the heartbeat",
+		async (mode) => {
+			await connect(["a", "b"]);
+			write([change()]);
+			const { id } = await start();
+			await through(id, "mechanical_triage");
+			const original = await linked(id);
+			const { resumeService } = await import("../resume/service");
+			const update = resumeService.update;
+			const writes = vi.spyOn(resumeService, "update").mockImplementationOnce(async (input) => {
+				if (mode === "cancel before write") await runs.cancelRun("alice", id);
+				if (mode === "expire under lock") {
+					const blocker = await pool.connect();
+					try {
+						await blocker.query("begin");
+						await blocker.query("select id from resume where id=$1 for update", [original.id]);
+						await pool.query(
+							"update career_run set lease_until=clock_timestamp()+interval '200 milliseconds' where id=$1",
+							[id],
+						);
+						const pending = update(input);
+						try {
+							await vi.waitFor(async () => {
+								const { rows } = await blocker.query(
+									"select lease_until <= clock_timestamp() as expired from career_run where id=$1",
+									[id],
+								);
+								expect(rows[0].expired).toBe(true);
+							});
+						} finally {
+							await blocker.query("rollback");
+						}
+						return await pending;
+					} finally {
+						blocker.release(true);
+					}
+				}
+				return update(input);
+			});
+			let claimed: Awaited<ReturnType<typeof worker.claimRun>> = null;
+			models.onReview = async (model, round) => {
+				if (model !== "made-up-b" || round !== 2) return;
+				if (mode === "cancel during review") await runs.cancelRun("alice", id);
+				if (mode === "takeover") {
+					// A must release the owner lock before the replacement can claim.
+					await vi.waitFor(async () => expect(await rounds(id)).toEqual([1, 1, 2]), { timeout: 5000 });
+					await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+					claimed = await worker.claimRun();
+				}
+			};
+			try {
+				await worker.workNextRun(procedures);
+				expect(await linked(id)).toEqual(original);
+				if (mode.startsWith("cancel")) {
+					expect((await runOf(id)).status).toBe("canceled");
+					return;
+				}
+				models.onReview = undefined;
+				if (mode === "takeover") {
+					if (!claimed) throw new Error("No replacement claim");
+					await worker.workRun(claimed, procedures);
+				}
+				expect((await drive(id)).status).toBe("completed");
+				expect(await copyText(id)).toContain(REWRITE);
+				expect(asks("triage")).toBe(1);
+				if (mode === "expire under lock") expect(asks("review")).toBe(4);
+			} finally {
+				writes.mockRestore();
+			}
+		},
+		120_000,
+	);
+
+	it("counts one configured model behind different aliases after setup", async () => {
+		await connect(["a", "b"]);
+		write([change()]);
+		models.aliases = true;
+		const { id } = await start();
+		await through(id, "mechanical_editor");
+		await db().update(tables.aiProvider).set({ model: "made-up-a" }).where(eq(tables.aiProvider.id, "b"));
+		expect((await drive(id)).status).toBe("completed");
+		const steps = await outputs(id);
+		expect(steps.get("triage_1")).toMatchObject({ edits: [] });
+		expect(steps.get("review_1")).toMatchObject({
+			quorum: 2,
+			independent: false,
+			reviewers: [
+				{ letter: "A", model: "made-up-a", answeredModel: "alias-a" },
+				{ letter: "B", model: "made-up-a", answeredModel: "alias-b", sameModelAs: { role: "reviewer", letter: "A" } },
+			],
+		});
+		expect(await note(id)).toContain("one reviewer's model");
+		expect(await copyText(id)).not.toContain(REWRITE);
+	}, 120_000);
 
 	it("withholds the candidate when the mechanical checks could not run", async () => {
 		await connect(["a", "b"]);
@@ -637,6 +753,8 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect(bullet.text).not.toBe(first.text);
 		expect(copy).toContain(first.text);
 		expect(copy).not.toContain(REWRITE);
+		expect(await note(id)).toContain("Made-up reason.");
+		expect(await note(id)).toContain("Rewrote a bullet for f2.");
 		// The typo fix changed the draft, so round 2 read it.
 		expect(await rounds(id)).toEqual([1, 2]);
 		expect(await note(id)).toContain(

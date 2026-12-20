@@ -76,7 +76,7 @@ export function modelsRaising(letters: readonly string[], reviewers: readonly Re
 	const groups = new Set<{ keys: Set<string>; raised: boolean }>();
 	for (const reviewer of reviewers) {
 		if (reviewer.status !== "ran") continue;
-		const keys = [modelKey(reviewer.connection)];
+		const keys = [modelKey({ ...reviewer.connection, model: reviewer.model })];
 		if (reviewer.answeredModel) keys.push(modelKey({ ...reviewer.connection, model: reviewer.answeredModel }));
 		// A response can connect two previously separate aliases. Merge both regardless of row order.
 		const group = { keys: new Set(keys), raised: letters.includes(reviewer.letter) };
@@ -155,7 +155,7 @@ async function triageFrom(
 	const table = tables.careerBuildReview;
 	// The answers of this round on the PDF the round read: the rows hold them, the round's output only the scores.
 	const rows = await db
-		.select({ letter: table.letter, answer: table.answer })
+		.select({ letter: table.letter, answer: table.answer, model: table.model, answeredModel: table.answeredModel })
 		.from(table)
 		.where(
 			and(
@@ -165,10 +165,15 @@ async function triageFrom(
 				eq(table.status, "ran"),
 			),
 		);
-	const answers = new Map(rows.map((row) => [row.letter, row.answer ?? ""]));
-	const ran = review.reviewers.filter((reviewer) => reviewer.status === "ran");
+	const answers = new Map(rows.map((row) => [row.letter, row]));
+	// Use the identities saved with the answers even when replaying an older step output.
+	const reviewers = review.reviewers.map((reviewer) => {
+		const row = answers.get(reviewer.letter);
+		return row ? { ...reviewer, model: row.model, answeredModel: row.answeredModel } : reviewer;
+	});
+	const ran = reviewers.filter((reviewer) => reviewer.status === "ran");
 	for (const reviewer of ran) {
-		if (!answers.get(reviewer.letter)?.trim())
+		if (!answers.get(reviewer.letter)?.answer?.trim())
 			throw new StepFailed(`Triage is missing reviewer ${reviewer.letter}'s answer for round ${review.round}.`);
 	}
 	const modelOf = (reviewer: ReviewerResult) => reviewer.answeredModel ?? reviewer.model;
@@ -177,9 +182,9 @@ async function triageFrom(
 		reviews: ran.map((reviewer) => ({
 			letter: reviewer.letter,
 			model: modelOf(reviewer),
-			answer: `<<<REVIEW_START>>>\n${answers.get(reviewer.letter) ?? ""}\n<<<REVIEW_END>>>`,
+			answer: `<<<REVIEW_START>>>\n${answers.get(reviewer.letter)?.answer ?? ""}\n<<<REVIEW_END>>>`,
 		})),
-		scores: review.reviewers.map((reviewer) =>
+		scores: reviewers.map((reviewer) =>
 			reviewer.status === "ran"
 				? { letter: reviewer.letter, model: modelOf(reviewer), fit: reviewer.fit, interview: reviewer.verdict }
 				: { letter: reviewer.letter, model: reviewer.model, noReview: reviewer.status, why: reviewer.reason },
@@ -217,7 +222,7 @@ async function triageFrom(
 	}
 	const lists = [...fit.draft.experience, ...fit.draft.experience.flatMap((item) => item.roles), ...fit.draft.projects];
 	const bullets = new Map(lists.flatMap((item) => item.bullets.map((bullet) => [bullet.id, bullet] as const)));
-	const { kept, dropped, refusals } = sortEdits(parsed.findings, parsed.edits, review.reviewers, bullets);
+	const { kept, dropped, refusals } = sortEdits(parsed.findings, parsed.edits, reviewers, bullets);
 	const applied = applyEditorChanges(fit.draft, {
 		rewrites: kept.map(({ bulletId, text, factIds }) => ({ bulletId, text, factIds })),
 		swap: null,
@@ -320,6 +325,7 @@ export const reviewSecond = async (context: StepContext): Promise<StepResult> =>
 	const fit = context.inputs.fit_triage as FitOutput;
 	if (!fit.candidate) throw new StepFailed(PDF_CHANGED);
 	const result = await runReviewRound({
+		lockRun: context.lockRun,
 		run: context.run,
 		signal: context.signal,
 		round: first.round + 1,

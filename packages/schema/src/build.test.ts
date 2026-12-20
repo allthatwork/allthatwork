@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { buildTriageReplySchema, draftSchema } from "./build";
+import { buildTriageReplySchema, draftSchema, triageEditSchema } from "./build";
 
 const bullet = { id: "b1", text: "Built a made-up thing.", factIds: ["f1"] };
 const draft = (values: Record<string, unknown>) =>
@@ -55,4 +55,26 @@ it("requires both triage lists even when there is nothing to change", () => {
 		expect(buildTriageReplySchema.safeParse(value).success).toBe(false);
 	}
 	expect(buildTriageReplySchema.parse({ findings: [], edits: [] })).toEqual({ findings: [], edits: [] });
+});
+
+describe("triage evidence", () => {
+	const finding = { id: "f", finding: "Typo", letters: [], kind: "rule-break", done: "fixed", why: "Spelling" };
+	const edit = { finding: "f", bulletId: "b", text: "Developer", change: "Corrected the typo." };
+	it.each([{ id: " " }, { finding: " " }, { why: undefined }, { why: " " }, { letters: [" "] }])(
+		"refuses incomplete findings %j",
+		(values) => {
+			expect(buildTriageReplySchema.safeParse({ findings: [{ ...finding, ...values }], edits: [edit] }).success).toBe(
+				false,
+			);
+		},
+	);
+	it.each(["finding", "bulletId", "text", "change"])("requires nonblank %s", (key) => {
+		expect(triageEditSchema.safeParse({ ...edit, [key]: " " }).success).toBe(false);
+	});
+	it("trims evidence and allows a rule break with no reviewer", () => {
+		expect(
+			buildTriageReplySchema.parse({ findings: [{ ...finding, why: " Spelling " }], edits: [edit] }).findings,
+		).toEqual([finding]);
+		expect(triageEditSchema.parse({ ...edit, change: " Corrected the typo. " }).change).toBe(edit.change);
+	});
 });

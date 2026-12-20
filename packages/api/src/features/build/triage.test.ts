@@ -13,7 +13,10 @@ import { StepFailed } from "../runs/procedure";
 
 const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as unknown[] }));
 /** The round's saved answers, as the triage step reads them from `career_build_review`. */
-const saved = vi.hoisted(() => ({ rows: [] as { letter: string; answer: string }[], reads: 0 }));
+const saved = vi.hoisted(() => ({
+	rows: [] as { letter: string; answer: string; model?: string; answeredModel?: string | null }[],
+	reads: 0,
+}));
 
 vi.mock("../ai-providers/service", () => ({
 	aiProvidersService: {
@@ -128,8 +131,16 @@ const context = (
 	input: null,
 	signal: new AbortController().signal,
 });
-const run = async (review: ReviewOutput, values?: Parameters<typeof context>[1]) =>
-	((await triage(context(review, values))) as { output: TriageOutput }).output;
+const run = async (review: ReviewOutput, values?: Parameters<typeof context>[1]) => {
+	for (const row of saved.rows) {
+		const reviewer = review.reviewers.find((entry) => entry.letter === row.letter);
+		if (reviewer && !row.model) {
+			row.model = reviewer.model;
+			row.answeredModel = reviewer.answeredModel;
+		}
+	}
+	return ((await triage(context(review, values))) as { output: TriageOutput }).output;
+};
 
 const finding = (id: string, letters: string[], kind = "shared") => ({
 	id,
@@ -413,6 +424,29 @@ describe("the triage step", () => {
 		const output = await run(round(letters.map((letter, i) => reviewer(letter, i === count - 1 ? "other" : "same"))));
 		expect(output.edits).toHaveLength(1);
 		expect(output.findings[0]?.letters).toEqual(letters);
+	});
+
+	it("uses the saved identities even when the review output has setup models", async () => {
+		saved.rows = ["A", "B"].map((letter) => ({
+			letter,
+			answer: "A review",
+			model: "same",
+			answeredModel: "alias-" + letter,
+		}));
+		writer.next = [answer({ findings: [finding("f", ["A", "B"])], edits: [rewrite("f")] })];
+		const output = await run(round([reviewer("A", "a"), reviewer("B", "b")]));
+		expect(output.edits).toEqual([]);
+		expect(asked()[0]?.message.reviews).toMatchObject([{ model: "alias-A" }, { model: "alias-B" }]);
+	});
+
+	it("refuses an empty rule break even with an otherwise valid rewrite", async () => {
+		writer.next = [
+			answer({
+				findings: [{ ...finding("f", [], "rule-break"), finding: " ", why: undefined }],
+				edits: [{ ...rewrite("f"), change: " " }],
+			}),
+		];
+		await expect(run(round([reviewer("A", "a")]))).rejects.toThrow(/^Triage's reply couldn't be read/);
 	});
 
 	it("never clips off a duplicate at position 61 or an oversized decision input", async () => {
