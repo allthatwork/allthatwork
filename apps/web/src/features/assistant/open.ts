@@ -36,6 +36,7 @@ export function closeAssistant(instant = false) {
 	const inside = panel?.contains(globalThis.document.activeElement) ?? false;
 	useEditorStore.getState().setAssistantOpen(false, instant);
 	requestAnimationFrame(() => {
+		if (useEditorStore.getState().assistantOpen) return;
 		// ⌘J from elsewhere on the page leaves focus where it was; from inside the closed panel it returns to the button.
 		const active = globalThis.document.activeElement;
 		if (!inside && active && active !== globalThis.document.body) return;

@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Activity, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
 	ContextMenu,
 	ContextMenuContent,
@@ -20,6 +21,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
 import { AssistantOverlay } from "@/features/assistant/dock";
 import { useEditorStore } from "@/features/resume/editor/store";
+import { getAccountGeneration } from "@/libs/auth/account-scope";
 
 // The editor shell resumes and letters share: the layout for the screen, the one panel slot beside the page (the
 // mode's panel, or History or, below 1280px, Dorel's panel in its place), Dorel's docked column from 1280px and the
@@ -77,7 +79,33 @@ export function EditorFrame({
 }: EditorFrameProps) {
 	const { layout, assistantPlace } = editorLayout;
 	// On a phone Dorel's panel is the whole screen: the editor under it is out of reach until it closes.
-	const covered = useEditorStore((state) => state.assistantOpen) && assistantPlace === "screen";
+	const open = useEditorStore((state) => state.assistantOpen);
+	const covered = open && assistantPlace === "screen";
+	// Only the slot moves. Keep one portal target for the editor, so changing layout never
+	// remounts the chat. Closing disconnects effects but preserves an outstanding first send.
+	const [host, setHost] = useState<HTMLDivElement | null>(null);
+	const focus = useRef<HTMLElement | null>(null);
+	const attach = useCallback(
+		(slot: HTMLDivElement | null) => {
+			if (!slot) return;
+			if (!host) {
+				const target = document.createElement("div");
+				target.className = "contents";
+				setHost(target);
+				return;
+			}
+			slot.append(host);
+			focus.current?.focus({ preventScroll: true });
+			focus.current = null;
+			return () => {
+				const active = document.activeElement;
+				if (useEditorStore.getState().assistantOpen && active instanceof HTMLElement && host.contains(active))
+					focus.current = active;
+			};
+		},
+		[host],
+	);
+	const slot = assistant && <div className="contents" ref={attach} />;
 
 	return (
 		<div className="grid h-svh grid-rows-[var(--editor-bar)_minmax(0,1fr)] overflow-hidden bg-bg">
@@ -97,8 +125,8 @@ export function EditorFrame({
 					panelLabel={panelLabel}
 					panel={panel}
 					page={page}
-					assistant={assistantPlace === "replace" ? assistant : null}
-					dock={assistantPlace === "dock" ? assistant : null}
+					assistant={assistantPlace === "replace" ? slot : null}
+					dock={assistantPlace === "dock" ? slot : null}
 					history={history}
 					narrow={layout === "tablet"}
 				/>
@@ -109,7 +137,14 @@ export function EditorFrame({
 				</div>
 			)}
 
-			{assistantPlace === "screen" && <AssistantOverlay>{assistant}</AssistantOverlay>}
+			{assistantPlace === "screen" && <AssistantOverlay>{slot}</AssistantOverlay>}
+			{host &&
+				createPortal(
+					<Activity key={getAccountGeneration()} mode={open ? "visible" : "hidden"}>
+						{assistant}
+					</Activity>,
+					host,
+				)}
 
 			{children}
 		</div>

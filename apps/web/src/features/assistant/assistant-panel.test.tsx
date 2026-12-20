@@ -217,7 +217,9 @@ vi.mock("@/features/dorel/dorel-conversation", () => ({
 }));
 vi.mock("@/features/resume/editor/proposals/page-fit", () => ({ ProposalPageFit: () => null }));
 
-const { openAssistantFrom } = await import("./open");
+const { EditorFrame } = await import("@/features/resume/editor/chrome/shell");
+const { Tabs } = await import("@reactive-resume/ui/components/tabs");
+const { openAssistantFrom, closeAssistant, toggleAssistant } = await import("./open");
 const copyActions = await import("./accept-on-copy");
 const { AssistantPanel } = await import("./assistant-panel");
 const { useEditorStore } = await import("@/features/resume/editor/store");
@@ -1455,6 +1457,244 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		render(view());
 		await waitFor(() => expect(replyBox()).toBeEnabled());
 		expect(replyBox()).toHaveValue("");
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	const frame = (place: "dock" | "replace" | "screen", doc = document) => (
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={client}>
+				<Tabs value="write">
+					<EditorFrame
+						editorLayout={{
+							layout: place === "screen" ? "mobile" : "desktop",
+							pinnable: false,
+							pinned: false,
+							assistantPlace: place,
+						}}
+						bar={
+							<button type="button" data-assistant-toggle="">
+								Open Dorel
+							</button>
+						}
+						mode="write"
+						panelLabel="Content"
+						panel={null}
+						page={null}
+						assistant={<AssistantPanel document={doc} onClose={closeAssistant} />}
+						mobile={<p>Phone editor</p>}
+					>
+						{null}
+					</EditorFrame>
+				</Tabs>
+			</QueryClientProvider>
+		</I18nProvider>
+	);
+	const toggle = () => act(() => toggleAssistant(true));
+	it.each(["before", "after"])("sends once when the editor reopens %s start resolves", async (when) => {
+		const start = deferred();
+		api.hold = start.promise;
+		const editor = render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Send from this editor");
+		expect(api.starts).toHaveBeenCalledOnce();
+		toggle();
+		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
+		if (when === "before") toggle();
+		await act(async () => start.resolve());
+		if (when === "after") toggle();
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		editor.rerender(frame("replace"));
+		toggle();
+		toggle();
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(api.stream).toHaveBeenCalledOnce();
+		expect(api.stream.mock.calls[0]?.[0]).toMatchObject({
+			threadId: "conversation-1",
+			message: { parts: [{ text: "Send from this editor" }] },
+		});
+		expect(api.starts).toHaveBeenCalledOnce();
+	});
+	it.each(["resume", "letter"] as const)(
+		"keeps a focused, unsent %s handoff across dock, panel and phone",
+		async (kind) => {
+			const doc = { ...document, kind };
+			if (kind === "letter") api.threads = [row("letter", { coverLetterId: doc.id, workingResumeId: null })];
+			openAssistantFrom({ draft: "Add this answer" });
+			const editor = render(frame("dock", doc));
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			expect(replyBox()).toHaveValue("Add this answer");
+			await waitFor(() => expect(useEditorStore.getState().assistantDraft).toBeNull());
+			replyBox().focus();
+			for (const place of ["replace", "screen", "dock"] as const) {
+				editor.rerender(frame(place, doc));
+				await waitFor(() => expect(replyBox()).toBeEnabled());
+				expect(replyBox()).toHaveValue(place === "replace" ? "Add this answer" : "My edit");
+				expect(replyBox()).toHaveFocus();
+				if (place === "replace") type("My edit");
+				if (place === "screen") expect(screen.getByText("Phone editor").closest("[inert]")).not.toBeNull();
+			}
+			expect(api.starts).not.toHaveBeenCalled();
+			expect(api.stream).not.toHaveBeenCalled();
+		},
+	);
+	it("checks the transcript and files on reopen while retaining the current edit", async () => {
+		api.threads = [row("live")];
+		api.files.set("live", [file]);
+		render(frame("dock"));
+		await screen.findByText(file.filename);
+		type("Keep editing");
+		toggle();
+		api.messages.set("live", [answer("Elsewhere while closed")]);
+		api.files.clear();
+		toggle();
+		await screen.findByText("Elsewhere while closed");
+		expect(screen.queryByText(file.filename)).toBeNull();
+		expect(replyBox()).toHaveValue("Keep editing");
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("keeps a failed first lookup as a draft and never sends it after reconnecting", async () => {
+		api.detailOffline = true;
+		render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Check before retry");
+		await screen.findByRole("button", { name: "Retry" });
+		expect(screen.getByText("Check before retry")).toBeDefined();
+		toggle();
+		api.detailOffline = false;
+		toggle();
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(api.stream).not.toHaveBeenCalled();
+		expect(replyBox()).toHaveValue("Check before retry");
+		send("Explicit retry");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+	});
+	it("holds a first upload through delayed detail, close and a resize without replay", async () => {
+		const detail = deferred();
+		api.onDetail.mockImplementation(() => detail.promise);
+		const editor = render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		attach(editor.container);
+		await screen.findByText(file.filename);
+		send("Check my file");
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalled());
+		toggle();
+		editor.rerender(frame("replace"));
+		toggle();
+		editor.rerender(frame("screen"));
+		expect(api.stream).not.toHaveBeenCalled();
+		await act(async () => detail.resolve());
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		expect(api.stream.mock.calls[0]?.[0]).toMatchObject({ threadId: "conversation-1", attachmentIds: [file.id] });
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(screen.queryByRole("button", { name: "Remove posting.txt" })).toBeNull();
+		expect(api.starts).toHaveBeenCalledOnce();
+	});
+	it("keeps an unsent message separate when a conversation moved while closed", async () => {
+		const start = deferred();
+		api.hold = start.promise;
+		render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("For the first conversation only");
+		toggle();
+		await act(async () => start.resolve());
+		api.threads = [row("conversation-1", { workingResumeId: "copy" }), row("next")];
+		api.messages.set("next", [answer("New conversation")]);
+		toggle();
+		await screen.findByText("New conversation");
+		expect(replyBox()).toHaveValue("");
+		expect(screen.getByText("For the first conversation only")).toBeDefined();
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it.each(["session", "document"])("discards pending editor input when the %s changes while closed", async (change) => {
+		const start = deferred();
+		api.hold = start.promise;
+		const editor = render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Private message");
+		toggle();
+		await act(async () => start.resolve());
+		if (change === "session") {
+			invalidateAccountScope();
+			setAccountScope("account-1");
+			api.threads = [];
+			client.clear();
+		}
+		editor.rerender(frame("replace", change === "session" ? document : { ...document, id: "another" }));
+		toggle();
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("");
+		expect(screen.queryByText("Private message")).toBeNull();
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("keeps Send disabled when reopening finds the conversation before start returns", async () => {
+		const start = deferred();
+		api.hold = start.promise;
+		render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("One time only");
+		toggle();
+		api.threads = [row("created")];
+		toggle();
+		await waitFor(() => expect(client.getQueryData(["threads", "list", ""])).toEqual(api.threads));
+		await waitFor(() => expect(client.isFetching()).toBe(0));
+		expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+		await act(async () => start.resolve());
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("");
+	});
+	it("restores the draft when start fails while closed, including after a fast reopen", async () => {
+		const start = deferred();
+		api.hold = start.promise.then(() => {
+			throw new Error("Offline");
+		});
+		render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Keep on failure");
+		toggle();
+		await act(async () => start.resolve());
+		toggle();
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Keep on failure");
+		expect(api.stream).not.toHaveBeenCalled();
+		api.hold = null;
+		send("Retry once");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+	});
+	it("requires review if a file was used elsewhere while the first detail was delayed", async () => {
+		const detail = deferred();
+		api.onDetail.mockImplementation(() => detail.promise);
+		const editor = render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		attach(editor.container);
+		await screen.findByText(file.filename);
+		send("Review my attachment");
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalled());
+		toggle();
+		api.files.set("conversation-1", [{ ...file, messageId: "other" }]);
+		await act(async () => detail.resolve());
+		toggle();
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Review my attachment");
+		expect(screen.queryByText(file.filename)).toBeNull();
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("does not auto-send to a connection switched while closed after a delayed detail", async () => {
+		const first = deferred();
+		const fresh = deferred();
+		api.onDetail.mockImplementationOnce(() => first.promise).mockImplementation(() => fresh.promise);
+		render(frame("dock"));
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Keep my provider");
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalledOnce());
+		toggle();
+		await act(async () => first.resolve());
+		api.threads = [row("conversation-1", { aiProviderId: "other", providerLabel: "Changed" })];
+		toggle();
+		await waitFor(() => expect(api.onDetail.mock.calls.length).toBeGreaterThan(1));
+		expect(api.stream).not.toHaveBeenCalled();
+		await act(async () => fresh.resolve());
+		await screen.findByText(/Changed is off or was removed/);
+		expect(replyBox()).toHaveValue("Keep my provider");
 		expect(api.stream).not.toHaveBeenCalled();
 	});
 });
