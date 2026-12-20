@@ -180,6 +180,7 @@ type ChatHistory = { earlier: number; withheld: number; attached: number };
 export type Prompt = { text: string; attachments: ChatAttachment[]; used: Used };
 
 type CoachThreadProps = {
+	unreadAt?: number | undefined;
 	/** No thread yet: the empty state; the first message (or attachment) creates one. */
 	threadId: string | null;
 	createThread: () => Promise<string>;
@@ -344,6 +345,7 @@ function ThreadSession(props: SessionProps) {
 				<ChatView
 					{...props}
 					initialMessages={thread.data.messages}
+					initialAt={thread.data.thread.lastMessageAt?.getTime()}
 					initialFiles={(thread.data.attachments ?? []).filter(
 						(file) => !file.messageId && file.threadId === props.threadId,
 					)}

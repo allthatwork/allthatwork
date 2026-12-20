@@ -33,9 +33,10 @@ import { GuestBanner } from "@/features/auth/components/guest-banner";
 import { useNeedsYouCount } from "@/features/career/needs-you";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
 import { DocumentLibraryProvider } from "@/features/documents/library-session";
+import { ReportAttention, useAttention } from "@/features/dorel/attention";
 import { DorelDock, useDorelHost } from "@/features/dorel/dock";
 import { WindowTag } from "@/features/dorel/window-controls";
-import { focusWindow } from "@/features/dorel/window-state";
+import { focusWindow, useWindowStatus } from "@/features/dorel/window-state";
 import { shortcutOverlayOpen } from "@/features/keyboard-shortcuts/blocking";
 import { LEAD_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
@@ -68,6 +69,7 @@ type NavItem = {
 /** The six places (the fork adds Dorel and Directory), then Archive and Trash. Counts show once loaded; a zero shows nothing. */
 function useNavItems() {
 	const needsYou = useNeedsYouCount();
+	const waiting = useAttention()?.total;
 	const { data: counts } = useQuery(orpc.documents.counts.queryOptions());
 	const { data: applicationStats } = useQuery(orpc.applications.stats.queryOptions({}));
 	const { data: trashedApplications } = useQuery(trashedApplicationsQueryOptions());
@@ -80,6 +82,7 @@ function useNavItems() {
 			to: "/dashboard/dorel",
 			icon: "sparkle",
 			label: ASSISTANT_NAME,
+			...(waiting ? { badge: waiting } : {}),
 			onClick: (event) => {
 				if (focusWindow()) event.preventDefault();
 			},
@@ -197,6 +200,13 @@ export function shellNavigation(breakpoint: ReturnType<typeof useBreakpoint>, to
 type AppShellProps = { children: ReactNode };
 
 export function AppShell({ children }: AppShellProps) {
+	return (
+		<ReportAttention>
+			<Shell>{children}</Shell>
+		</ReportAttention>
+	);
+}
+function Shell({ children }: AppShellProps) {
 	const { t } = useLingui();
 	const breakpoint = useBreakpoint();
 	const openNew = useNewAction();
@@ -577,6 +587,7 @@ function AccountMark({ name, guest }: { name: string; guest: boolean }) {
 }
 
 function NavLink({ item, current }: { item: NavItem; current: boolean }) {
+	const away = useWindowStatus((s) => s.away) && item.to === "/dashboard/dorel";
 	return (
 		<Link
 			to={item.to}
@@ -585,10 +596,15 @@ function NavLink({ item, current }: { item: NavItem; current: boolean }) {
 			aria-current={current ? "page" : undefined}
 			className={cn(row, current ? "bg-accent-soft text-accent-text" : idle)}
 		>
-			<Icon name={item.icon} filled={current} />
+			<span className="relative">
+				<Icon name={item.icon} filled={current} />
+				{away && item.badge ? (
+					<span className={cn(badge, "absolute -end-2 -top-2")}>{i18n.number(item.badge)}</span>
+				) : null}
+			</span>
 			{item.label}
 			{item.to === "/dashboard/dorel" && <WindowTag />}
-			{item.badge ? (
+			{!away && item.badge ? (
 				// The pill's padding hangs into the row's own padding, so its digit ends on the same edge as the counts.
 				<span className={cn(badge, "ms-auto -me-[5px]")}>{i18n.number(item.badge)}</span>
 			) : item.count ? (

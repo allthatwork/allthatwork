@@ -9,6 +9,7 @@ import { APP_NAME } from "@reactive-resume/utils/brand";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
+	read: vi.fn(async () => ({})),
 	getRun: vi.fn(),
 	documents: [] as unknown[],
 	send: vi.fn(),
@@ -36,7 +37,7 @@ vi.mock("@/libs/orpc/client", () => ({
 			attachments: { create: vi.fn() },
 			messages: { stop: mocks.stop },
 			// The saved copy after Stop is the browser suites' job; here the read fails and the local transcript stays.
-			threads: { get: async () => Promise.reject(new Error("Offline")) },
+			threads: { update: mocks.read, get: async () => Promise.reject(new Error("Offline")) },
 		},
 		career: { saveFact: mocks.saveFact, updateFact: mocks.updateFact, forgetFact: vi.fn() },
 	},
@@ -53,6 +54,7 @@ vi.mock("@/libs/orpc/client", () => ({
 		agent: {
 			threads: {
 				list: { key: () => ["threads"] },
+				attention: { key: () => ["attention"] },
 				get: {
 					queryOptions: ({ input }: { input: { id: string } }) => ({
 						queryKey: ["thread", input.id],
@@ -144,11 +146,16 @@ function mount(
 	applicationId: string | null = null,
 	activeRun = false,
 	knowledgeState: typeof knowledge = knowledge,
+	unreadAt?: number,
+	initialAt?: number,
 ) {
-	return render(
-		<QueryClientProvider client={new QueryClient()}>
+	const cache = new QueryClient();
+	const view = (unreadAt?: number) => (
+		<QueryClientProvider client={cache}>
 			<I18nProvider i18n={i18n}>
 				<ChatView
+					unreadAt={unreadAt}
+					initialAt={initialAt}
 					threadId="thread-1"
 					knowledge={knowledgeState}
 					context={{ document: false, posting: false, memory: true }}
@@ -169,8 +176,10 @@ function mount(
 					readOnly={false}
 				/>
 			</I18nProvider>
-		</QueryClientProvider>,
+		</QueryClientProvider>
 	);
+	const result = render(view(unreadAt));
+	return { ...result, reportArrived: (at: number) => result.rerender(view(at)) };
 }
 
 beforeEach(() => {
@@ -654,4 +663,85 @@ it("opens the saved data-run part in place", async () => {
 	fireEvent.click(await screen.findByRole("button", { name: "Steps" }));
 	expect(screen.getByRole("list", { name: "Build steps" })).toBeVisible();
 	expect(screen.getByRole("button", { name: "Hide steps" })).toBeVisible();
+});
+
+it("adds an arriving report to the mounted transcript and reads it only when visible", async () => {
+	const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+	try {
+		const at = new Date();
+		const detail = {
+			thread: { lastMessageAt: at },
+			history: { cutoffAt: null, withheld: [] },
+			interrupted: [],
+			messages: [
+				{
+					id: "report",
+					role: "assistant",
+					parts: [
+						{ type: "text", text: "The package is ready." },
+						{ type: "data-run", data: { runId: "run" } },
+					],
+				},
+			],
+		};
+		mocks.thread.mockResolvedValueOnce(detail);
+		mount([], null, false, knowledge, at.getTime());
+		expect(await screen.findByText("The package is ready.")).toBeVisible();
+		expect(mocks.read).not.toHaveBeenCalled();
+		visibility.mockReturnValue("visible");
+		document.dispatchEvent(new Event("visibilitychange"));
+		await waitFor(() =>
+			expect(mocks.read).toHaveBeenCalledWith(
+				{ id: "thread-1", read: true },
+				{ context: { accountId: "coach-account" } },
+			),
+		);
+		document.dispatchEvent(new Event("visibilitychange"));
+		expect(mocks.read).toHaveBeenCalledTimes(1);
+	} finally {
+		visibility.mockRestore();
+	}
+});
+
+it.each([true, false])("marks a briefly opened report only when its transcript is current (current: %s)", (current) => {
+	mocks.thread.mockImplementationOnce(() => new Promise(() => {}));
+	const view = mount(
+		[{ id: "saved", role: "assistant", parts: [{ type: "text", text: "The package is ready." }] }],
+		null,
+		false,
+		knowledge,
+		200,
+		current ? 200 : 100,
+	);
+	expect(screen.getByText("The package is ready.")).toBeVisible();
+	view.unmount();
+	expect(mocks.read).toHaveBeenCalledTimes(current ? 1 : 0);
+});
+
+it("shows a delayed report in the open conversation and marks it read after it arrives", async () => {
+	const before = textMessage("I started your package.");
+	const view = mount([before], "application");
+	expect(await screen.findByText("I started your package.")).toBeVisible();
+	expect(mocks.read).not.toHaveBeenCalled();
+	const report = {
+		thread: { lastMessageAt: new Date(300) },
+		history: { cutoffAt: null, withheld: [] },
+		interrupted: [],
+		messages: [
+			before,
+			{
+				id: "late",
+				role: "assistant",
+				parts: [
+					{ type: "text", text: "I need the posting." },
+					{ type: "data-run", data: { runId: "run" } },
+				],
+			},
+		],
+	};
+	mocks.thread.mockResolvedValueOnce(report);
+	view.reportArrived(300);
+	expect(await screen.findByText("I need the posting.")).toBeVisible();
+	expect(screen.getByText("I started your package.")).toBeVisible();
+	await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(1));
 });

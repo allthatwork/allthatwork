@@ -9,7 +9,9 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { RUN_POLL_MS } from "../runs/limits";
 import { useConversationActions } from "./actions";
+import { WaitingLine } from "./attention";
 import { ConversationList } from "./conversation-list";
 import {
 	isLive,
@@ -44,7 +46,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	const userId = session.user.id;
 	const breakpoint = useBreakpoint();
 	const wide = breakpoint === "desktop" || breakpoint === "wide";
-	const threads = useQuery(orpc.agent.threads.list.queryOptions());
+	const threads = useQuery({ ...orpc.agent.threads.list.queryOptions(), refetchInterval: RUN_POLL_MS });
 	const [earlier, setEarlier] = useState(false);
 
 	const isNew = conversationId === NEW_CHAT || (conversationId === undefined && offerIds.length > 0);
@@ -136,6 +138,8 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	);
 	const list = (
 		<ConversationList
+			loading={threads.isPending}
+			failed={threads.isError}
 			threads={threads.data ?? []}
 			// On a phone the list marks the conversation you were last in.
 			currentId={shownId ?? (wide ? null : opening)}
@@ -156,6 +160,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 				isError: threads.isError,
 				error: threads.error,
 				hasData: threads.data !== undefined,
+				empty: threads.data?.length === 0,
 				refetch: () => void threads.refetch(),
 			}}
 			offerIds={offerIds}
@@ -169,6 +174,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	if (!wide && shownId !== undefined)
 		return (
 			<FullHeight>
+				<WaitingLine />
 				{conversation(
 					<div className="flex min-h-12 shrink-0 items-center justify-between gap-2 ps-1.5 pe-4">
 						<Button
@@ -198,14 +204,22 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 						listLabel={t`Conversations`}
 						detailLabel={t`Conversation with ${ASSISTANT_NAME}`}
 						list={list}
-						detail={conversation()}
+						detail={
+							<div className="flex h-full min-h-0 flex-col">
+								<WaitingLine />
+								<div className="min-h-0 flex-1">{conversation()}</div>
+							</div>
+						}
 						detailOpen
 						detailKey={shownId ?? NEW_CHAT}
 						scrollIds={{ list: "dorel-list", detail: "dorel-conversation" }}
 						className="mt-4"
 					/>
 				) : (
-					<div className="mt-3">{list}</div>
+					<div className="mt-3">
+						<WaitingLine />
+						{list}
+					</div>
 				)}
 			</PageBody>
 		</Page>
@@ -226,9 +240,7 @@ function DorelHeader(page: HeaderProps) {
 				<PhoneHeaderActions />
 			</div>
 			<p className="max-w-[880px] text-sm text-ink-2">
-				<Trans>
-					Answers questions about your search and your documents. It never sends a message or submits an application.
-				</Trans>{" "}
+				<Trans>Builds on its own, then reports here. It never sends a message or submits an application.</Trans>{" "}
 				<Link to="/dashboard/career/schedules" className="font-medium text-accent-text hover:underline">
 					<Trans>Schedules</Trans>
 				</Link>
@@ -240,12 +252,12 @@ function DorelHeader(page: HeaderProps) {
 						One memory in every conversation: your{" "}
 						<Link to="/dashboard/career/knowledge/facts" className="text-accent-text hover:underline">
 							Knowledge
-						</Link>{" "}
-						and your{" "}
+						</Link>
+						, your{" "}
 						<Link to="/dashboard/career/knowledge/preferences" className="text-accent-text hover:underline">
 							Preferences
-						</Link>
-						.
+						</Link>{" "}
+						and the history of {ASSISTANT_NAME}’s runs.
 					</Trans>
 				</span>
 			</p>

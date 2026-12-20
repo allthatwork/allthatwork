@@ -543,6 +543,11 @@ msgstr "{0, plural, one {Rândul # nu are companie sau rol și va fi omis.} othe
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# rând} few {# rânduri} other {# de rânduri}}"
 
+#. placeholder {0}: attention.total
+#: src/features/dorel/attention.tsx
+msgid "{0, plural, one {# run is waiting for you} other {# runs are waiting for you}}"
+msgstr ""
+
 #. placeholder {0}: fact.usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
@@ -1540,6 +1545,14 @@ msgstr ""
 msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
 msgstr ""
 
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, {label}"
+msgstr ""
+
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, in its own window"
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "{ASSISTANT_NAME}'s replies"
 msgstr ""
@@ -1786,6 +1799,10 @@ msgstr "{count, plural, one {Elimină secțiunea și # intrare. Anulare o readuc
 #: src/features/career/knowledge/facts.tsx
 msgid "{count} · all from your {resumeName} resume"
 msgstr "{count} · toate din CV-ul {resumeName}"
+
+#: src/features/dorel/button.tsx
+msgid "{count} new"
+msgstr ""
 
 # machine-translated
 #: src/features/applications/components/views/manage-views-sheet.tsx
@@ -2550,6 +2567,10 @@ msgstr "{visible} secțiuni afișate"
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "{visible} secțiuni afișate, {hidden} ascunse"
 
+#: src/features/dorel/button.tsx
+msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "{when} · Current"
 msgstr ""
@@ -2836,6 +2857,10 @@ msgstr "O ciornă necesită AI."
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "A draft to review"
 msgstr "O ciornă de revizuit"
+
+#: src/features/dorel/starters.tsx
+msgid "A draft, checks and three reviews. You send it yourself"
+msgstr ""
 
 # machine-translated
 #: src/features/career/workspace/knowledge.tsx
@@ -3942,6 +3967,7 @@ msgstr "toate"
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/career/workspace/saved.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 #: src/features/trash/trash-page.tsx
@@ -4145,6 +4171,10 @@ msgstr "Rândul de sus al unei intrări"
 msgid "an hour"
 msgstr "pe oră"
 
+#: src/features/dorel/attention.tsx
+msgid "and"
+msgstr ""
+
 #. Hero headline, line 3 of 4: A free, open-source / resume builder / and / career manager.
 #: src/features/homepage/hero.tsx
 msgctxt "hero headline"
@@ -4158,6 +4188,7 @@ msgstr "și {0} mai mult"
 
 # machine-translated
 #: src/features/directory/boards.tsx
+#: src/features/dorel/attention.tsx
 msgid "and {more} more"
 msgstr "și încă {more}"
 
@@ -4321,6 +4352,7 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/attention.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -4766,6 +4798,10 @@ msgstr "Întreabă mai întâi"
 msgid "Ask for something else…"
 msgstr "Cere altceva..."
 
+#: src/features/dorel/starters.tsx
+msgid "Ask me anything, the way you would in any chat. I bring your Knowledge, your Preferences and what my runs did into every conversation."
+msgstr ""
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Ask the person who runs this server"
 msgstr "Întrebați persoana care administrează acest server"
@@ -4828,6 +4864,11 @@ msgstr "La Northwind Labs am condus cercetarea pentru reproiectarea onboardingul
 #: src/features/homepage/remember.tsx
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "La Northwind Labs, majoritatea echipelor noi se blocau înainte de a termina configurarea."
+
+#. placeholder {0}: stoppedAt + 1
+#: src/features/dorel/attention.tsx
+msgid "at step {0}, {step}"
+msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "at step {number} of {total}"
@@ -5399,6 +5440,10 @@ msgstr "Generați"
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "Creați un CV profesional, descărcați-l ca PDF sau Microsoft Word și gestionați-vă căutarea unui loc de muncă într-un singur loc. Șabloane gratuite, fără reclame, fără paywall."
 
+#: src/features/dorel/starters.tsx
+msgid "Build a resume package for a saved job"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Build failed"
 msgstr ""
@@ -5432,9 +5477,18 @@ msgstr "Construiește-ți CV-ul"
 msgid "Building"
 msgstr "În curs de generare"
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Builds"
+msgstr ""
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Builds on its own, then reports here. It never sends a message or submits an application."
+msgstr ""
+
 # machine-translated
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr "Generat"
@@ -5848,6 +5902,10 @@ msgstr "Graficele apar aici după ce ați trimis 3 candidaturi."
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "Chat"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Chats"
+msgstr ""
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7535,6 +7593,10 @@ msgstr "Arhiva nu a putut fi încărcată"
 msgid "Couldn't load connected applications. Refresh the page to try again."
 msgstr "Nu s-au putut încărca aplicațiile conectate. Reîmprospătează pagina pentru a încerca din nou."
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Couldn't load conversations. Try again."
+msgstr ""
+
 #: src/features/documents/library-error.tsx
 msgid "Couldn't load documents"
 msgstr "Nu s-au putut încărca documentele"
@@ -7686,6 +7748,10 @@ msgstr "Documentul nu a putut fi mutat în Coșul de gunoi. Încearcă din nou."
 #: src/features/assistant/accept-on-copy.ts
 msgid "Couldn't move this conversation to a copy."
 msgstr "Conversația nu a putut fi mutată într-o copie."
+
+#: src/features/dorel/attention.tsx
+msgid "Couldn't open the conversation. Try again."
+msgstr ""
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Couldn't prepare the packet. Reload and review again."
@@ -10540,6 +10606,7 @@ msgstr "Fapte, povești și preferințe activate în Cunoștințe"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
@@ -10550,6 +10617,15 @@ msgstr "A eșuat"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "Eșuat · {0} · deschideți pentru a verifica"
+
+#. placeholder {0}: run.step
+#: src/features/dorel/attention.tsx
+msgid "failed at {0}."
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "failed."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "fallback {position}"
@@ -12023,6 +12099,10 @@ msgstr "Am revizuit acest răspuns, dovezile sale și contextul candidaturii."
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "m-am retras"
+
+#: src/features/dorel/starters.tsx
+msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
+msgstr ""
 
 #: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/resume/editor/design/entries-group.tsx
@@ -15195,8 +15275,16 @@ msgstr "Necesită atenție"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "Necesită revizuirea dovezilor sau a domeniului · nu poate fi inclus"
 
+#: src/features/dorel/attention.tsx
+msgid "needs input"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs input"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "needs input."
 msgstr ""
 
 #: src/features/settings/profile.tsx
@@ -15211,14 +15299,25 @@ msgstr "Necesită sponsorizare"
 msgid "Needs sponsorship in {name}"
 msgstr "Necesită sponsorizare în {name}"
 
+#: src/features/dorel/attention.tsx
+msgid "needs the posting"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs the posting"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "needs the posting."
 msgstr ""
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/dorel/button.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Needs you"
 msgstr "Necesită atenția dvs."
 
@@ -15414,6 +15513,10 @@ msgstr "Programare nouă"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "New section"
 msgstr "Secțiune nouă"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "New since you read it"
+msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "New stage color"
@@ -15645,6 +15748,14 @@ msgstr "Nu a fost găsit niciun titlu de secțiune convențional."
 
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match this filter."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
 #: src/features/dorel/conversation-list.tsx
@@ -16904,6 +17015,10 @@ msgid "One line per skill"
 msgstr "Un rând pe abilitate"
 
 #: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
+msgstr ""
+
+#: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
@@ -17826,6 +17941,7 @@ msgstr "Lipirea completează automat câmpurile."
 msgid "Pause the list of languages"
 msgstr "Întrerupeți lista de limbi"
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Paused"
 msgstr ""
@@ -17834,6 +17950,10 @@ msgstr ""
 #: src/features/career/today.tsx
 msgid "Paused · {line}"
 msgstr "În pauză · {line}"
+
+#: src/features/dorel/attention.tsx
+msgid "Paused until {until}"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/offer-entry.tsx
@@ -22291,6 +22411,7 @@ msgstr "Ar trebui să accept oferta de la {company}?"
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/check/check-panel.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -26613,6 +26734,14 @@ msgstr "Folosește vocea browserului"
 #: src/features/career/career-page.tsx
 msgid "Uses your facts and preferences"
 msgstr "Folosește faptele și preferințele dvs."
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your Knowledge"
+msgstr ""
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your open applications"
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your preferences and the roles found"

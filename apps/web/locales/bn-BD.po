@@ -520,6 +520,11 @@ msgstr "{0, plural, one {# সারির কোন কোম্পানি �
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {#টি সারি} other {#টি সারি}}"
 
+#. placeholder {0}: attention.total
+#: src/features/dorel/attention.tsx
+msgid "{0, plural, one {# run is waiting for you} other {# runs are waiting for you}}"
+msgstr ""
+
 #. placeholder {0}: fact.usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
@@ -1493,6 +1498,14 @@ msgstr ""
 msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
 msgstr ""
 
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, {label}"
+msgstr ""
+
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, in its own window"
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "{ASSISTANT_NAME}'s replies"
 msgstr ""
@@ -1735,6 +1748,10 @@ msgstr "{count, plural, one {বিভাগটি এবং এর #টি এ�
 #: src/features/career/knowledge/facts.tsx
 msgid "{count} · all from your {resumeName} resume"
 msgstr "{count} · সবগুলো আপনার {resumeName} জীবনবৃত্তান্ত থেকে"
+
+#: src/features/dorel/button.tsx
+msgid "{count} new"
+msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
@@ -2480,6 +2497,10 @@ msgstr "{visible}টি বিভাগ দেখানো হচ্ছে"
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "{visible}টি বিভাগ দেখানো হচ্ছে, {hidden}টি লুকানো"
 
+#: src/features/dorel/button.tsx
+msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "{when} · Current"
 msgstr ""
@@ -2756,6 +2777,10 @@ msgstr "খসড়ার জন্য AI প্রয়োজন।"
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "A draft to review"
 msgstr "পর্যালোচনার জন্য একটি খসড়া"
+
+#: src/features/dorel/starters.tsx
+msgid "A draft, checks and three reviews. You send it yourself"
+msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
 msgid "A fact"
@@ -3835,6 +3860,7 @@ msgstr "সব"
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/career/workspace/saved.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 #: src/features/trash/trash-page.tsx
@@ -4028,6 +4054,10 @@ msgstr "একটি এন্ট্রির উপরের সারি"
 msgid "an hour"
 msgstr "এক ঘণ্টা"
 
+#: src/features/dorel/attention.tsx
+msgid "and"
+msgstr ""
+
 #. Hero headline, line 3 of 4: A free, open-source / resume builder / and / career manager.
 #: src/features/homepage/hero.tsx
 msgctxt "hero headline"
@@ -4040,6 +4070,7 @@ msgid "and {0} more"
 msgstr "এবং {0} আরও"
 
 #: src/features/directory/boards.tsx
+#: src/features/dorel/attention.tsx
 msgid "and {more} more"
 msgstr ""
 
@@ -4197,6 +4228,7 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/attention.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -4630,6 +4662,10 @@ msgstr "আগে জিজ্ঞাসা করবে"
 msgid "Ask for something else…"
 msgstr "অন্য কিছু জিজ্ঞাসা করুন..."
 
+#: src/features/dorel/starters.tsx
+msgid "Ask me anything, the way you would in any chat. I bring your Knowledge, your Preferences and what my runs did into every conversation."
+msgstr ""
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Ask the person who runs this server"
 msgstr "যিনি এই সার্ভার চালান তাঁকে জিজ্ঞাসা করুন"
@@ -4692,6 +4728,11 @@ msgstr "Northwind Labs-এ আমি আমাদের অনবোর্ডি
 #: src/features/homepage/remember.tsx
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "Northwind Labs-এ বেশিরভাগ নতুন টিম সেটআপ শেষ করার আগেই আটকে যেত।"
+
+#. placeholder {0}: stoppedAt + 1
+#: src/features/dorel/attention.tsx
+msgid "at step {0}, {step}"
+msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "at step {number} of {total}"
@@ -5252,6 +5293,10 @@ msgstr ""
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "একটি পেশাদার সিভি তৈরি করুন, এটি PDF বা Microsoft Word হিসাবে ডাউনলোড করুন এবং এক জায়গায় আপনার কাজের সন্ধান পরিচালনা করুন। বিনামূল্যে টেমপ্লেট, কোন বিজ্ঞাপন, কোন paywall."
 
+#: src/features/dorel/starters.tsx
+msgid "Build a resume package for a saved job"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Build failed"
 msgstr ""
@@ -5282,8 +5327,17 @@ msgstr "আপনার জীবনবৃত্তান্ত তৈরি ক
 msgid "Building"
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Builds"
+msgstr ""
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Builds on its own, then reports here. It never sends a message or submits an application."
+msgstr ""
+
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr ""
@@ -5690,6 +5744,10 @@ msgstr "৩টি আবেদন পাঠানোর পর এখানে �
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "চ্যাট"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Chats"
+msgstr ""
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7333,6 +7391,10 @@ msgstr "আর্কাইভ লোড করা যায়নি"
 msgid "Couldn't load connected applications. Refresh the page to try again."
 msgstr "সংযুক্ত অ্যাপ্লিকেশনগুলো লোড করা যায়নি। আবার চেষ্টা করতে পৃষ্ঠাটি রিফ্রেশ করুন।"
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Couldn't load conversations. Try again."
+msgstr ""
+
 #: src/features/documents/library-error.tsx
 msgid "Couldn't load documents"
 msgstr "নথি লোড করা যায়নি"
@@ -7480,6 +7542,10 @@ msgstr "নথিটি ট্র্যাশে সরানো যায়ন
 #: src/features/assistant/accept-on-copy.ts
 msgid "Couldn't move this conversation to a copy."
 msgstr "এই কথোপকথনটি একটি কপিতে সরানো যায়নি।"
+
+#: src/features/dorel/attention.tsx
+msgid "Couldn't open the conversation. Try again."
+msgstr ""
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Couldn't prepare the packet. Reload and review again."
@@ -10263,6 +10329,7 @@ msgstr "জ্ঞানভান্ডারে চালু থাকা তথ
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
@@ -10273,6 +10340,15 @@ msgstr "ব্যর্থ হয়েছে"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "ব্যর্থ · {0} · খুলে দেখুন"
+
+#. placeholder {0}: run.step
+#: src/features/dorel/attention.tsx
+msgid "failed at {0}."
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "failed."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "fallback {position}"
@@ -11703,6 +11779,10 @@ msgstr "আমি এই উত্তর, এর প্রমাণ ও আব�
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "আমি প্রত্যাহার করে নিলাম"
+
+#: src/features/dorel/starters.tsx
+msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
+msgstr ""
 
 #: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/resume/editor/design/entries-group.tsx
@@ -14770,8 +14850,16 @@ msgstr "মনোযোগ প্রয়োজন"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "প্রমাণ বা পরিধি পর্যালোচনা প্রয়োজন · অন্তর্ভুক্ত করা যাবে না"
 
+#: src/features/dorel/attention.tsx
+msgid "needs input"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs input"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "needs input."
 msgstr ""
 
 #: src/features/settings/profile.tsx
@@ -14786,14 +14874,25 @@ msgstr "স্পনসরশিপ প্রয়োজন"
 msgid "Needs sponsorship in {name}"
 msgstr "{name}-এ স্পনসরশিপ প্রয়োজন"
 
+#: src/features/dorel/attention.tsx
+msgid "needs the posting"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs the posting"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "needs the posting."
 msgstr ""
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/dorel/button.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Needs you"
 msgstr "আপনার মনোযোগ প্রয়োজন"
 
@@ -14976,6 +15075,10 @@ msgstr "নতুন সময়সূচি"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "New section"
 msgstr "নতুন বিভাগ"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "New since you read it"
+msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "New stage color"
@@ -15197,6 +15300,14 @@ msgstr "কোনো প্রচলিত সেকশন শিরোনাম
 
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match this filter."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
 #: src/features/dorel/conversation-list.tsx
@@ -16418,6 +16529,10 @@ msgid "One line per skill"
 msgstr "প্রতি দক্ষতায় এক লাইন"
 
 #: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
+msgstr ""
+
+#: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
@@ -17321,6 +17436,7 @@ msgstr "পেস্ট করলে ঘরগুলো স্বয়ংক্
 msgid "Pause the list of languages"
 msgstr "ভাষার তালিকা থামান"
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Paused"
 msgstr ""
@@ -17329,6 +17445,10 @@ msgstr ""
 #: src/features/career/today.tsx
 msgid "Paused · {line}"
 msgstr "বিরতিতে · {line}"
+
+#: src/features/dorel/attention.tsx
+msgid "Paused until {until}"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/offer-entry.tsx
@@ -21668,6 +21788,7 @@ msgstr "আমার কি {company}-এর অফারটি নেওয়�
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/check/check-panel.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -25888,6 +26009,14 @@ msgstr "আপনার ব্রাউজারের কণ্ঠ ব্যব
 #: src/features/career/career-page.tsx
 msgid "Uses your facts and preferences"
 msgstr "আপনার তথ্য ও পছন্দ ব্যবহার করে"
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your Knowledge"
+msgstr ""
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your open applications"
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your preferences and the roles found"

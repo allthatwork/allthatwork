@@ -7,8 +7,11 @@ import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLayoutEffect, useState } from "react";
+import { ReportAttention } from "./attention";
 
 type Row = {
+	run?: import("./conversations").Conversation["run"];
+	unread?: boolean;
 	id: string;
 	title: string;
 	scope: "career" | "application" | "document";
@@ -28,6 +31,7 @@ type Row = {
 const api = vi.hoisted(() => ({
 	breakpoint: "wide" as "mobile" | "tablet" | "desktop" | "wide",
 	threads: [] as Row[],
+	attention: { runs: [] as unknown[], total: 0, unread: 0 },
 	navigations: [] as { to: string; params?: Record<string, string | undefined> }[],
 	go: (_to: string, _params?: Record<string, string | undefined>) => {},
 	update: vi.fn(),
@@ -76,6 +80,10 @@ vi.mock("@/libs/orpc/client", () => {
 		orpc: {
 			agent: {
 				threads: {
+					attention: {
+						key: () => ["attention"],
+						queryOptions: () => ({ queryKey: ["attention"], queryFn: async () => api.attention }),
+					},
 					key: () => ["threads"],
 					list: {
 						key: () => ["threads", "list"],
@@ -204,12 +212,17 @@ function Harness({ start, offers }: HarnessProps) {
 	return <DorelPage conversationId={conversationId} offerIds={offers} />;
 }
 
-function show(start?: string, offers: string[] = []) {
-	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function show(
+	start?: string,
+	offers: string[] = [],
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
 	return render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
-				<Harness start={start} offers={offers} />
+				<ReportAttention>
+					<Harness start={start} offers={offers} />
+				</ReportAttention>
 			</QueryClientProvider>
 		</I18nProvider>,
 	);
@@ -244,6 +257,7 @@ beforeEach(() => {
 	api.update.mockClear();
 	api.later = null;
 	api.reads = 0;
+	api.attention = { runs: [], total: 0, unread: 0 };
 	localStorage.clear();
 	api.threads = [
 		row("call", "Should I take the recruiter call?", "2026-12-17T19:28:00Z", { text: "the rotation has five people" }),
@@ -394,7 +408,9 @@ describe("Dorel's list of conversations", () => {
 	it("says what will appear when a new account has none, and opens on New chat", async () => {
 		api.threads = [];
 		show();
-		expect(await screen.findByText("No conversations yet. What you ask appears here.")).toBeTruthy();
+		expect(
+			await screen.findByText("No conversations yet. What Dorel builds, and what you ask, appear here."),
+		).toBeTruthy();
 		expect(await screen.findByText("Ask anything. It gets its title from your first message.")).not.toHaveClass(
 			"truncate",
 		);
@@ -507,4 +523,136 @@ describe("on a phone", () => {
 		await waitFor(() => expect(marked()).toEqual(["What interview answers should I practice?"]));
 		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
 	});
+});
+
+it("filters builds, chats and waiting conversations, with a link for each waiting company", async () => {
+	const paused = {
+		id: "p",
+		status: "paused",
+		step: "Save the posting",
+		stoppedAt: 0,
+		pause: { kind: "needs-input", posting: true, explanation: "Paste it" },
+		summary: "Needs the posting",
+	} as const;
+	const failed = {
+		id: "f",
+		status: "failed",
+		step: "Editor",
+		stoppedAt: 4,
+		pause: null,
+		summary: "At step 5, Editor",
+	} as const;
+	const at = "2026-12-17T18:00:00Z";
+	api.threads = [
+		row("p", "Fennel Labs", at, { scope: "application", run: paused, unread: true }),
+		row("f", "Orrin Systems", at, { scope: "application", run: failed }),
+		row("b", "Halden Robotics", at, {
+			scope: "application",
+			run: { ...failed, id: "b", status: "completed", summary: "Reviewers 88%, 91%" },
+		}),
+		row("gone", "No run", at, { scope: "application", run: null }),
+		row("chat", "A chat", at),
+	];
+	api.attention = {
+		unread: 1,
+		total: 2,
+		runs: [
+			{ threadId: "p", company: "Fennel Labs", run: paused },
+			{ threadId: "f", company: "Orrin Systems", run: failed },
+		],
+	};
+	const cache = new QueryClient();
+	show("new", [], cache);
+	const waiting = await screen.findByText("2 runs are waiting for you.");
+	expect(waiting.parentElement?.textContent).toBe(
+		"2 runs are waiting for you. Fennel Labs needs the posting. Orrin Systems failed at Editor.",
+	);
+	expect(within(screen.getByRole("status")).getByRole("link", { name: "Orrin Systems" }).getAttribute("href")).toBe(
+		"/dashboard/dorel/f",
+	);
+	expect(within(list()).getByRole("img", { name: "New since you read it" })).toBeTruthy();
+	expect(list().textContent).toContain("Failed · at step 5, Editor");
+	expect(list().textContent).toContain("Paused · needs the posting");
+	expect(list().textContent).toContain("Built · Reviewers 88%, 91%");
+	expect(within(list()).getAllByText("Needs you")).toHaveLength(3);
+	fireEvent.click(screen.getByRole("button", { name: "Needs you 2" }));
+	expect(rowTitles()).toEqual(["Fennel Labs", "Orrin Systems"]);
+	fireEvent.click(screen.getByRole("button", { name: "Chats" }));
+	expect(rowTitles()).toEqual(["A chat"]);
+	fireEvent.click(screen.getByRole("button", { name: "Builds" }));
+	expect(rowTitles()).toEqual(["Fennel Labs", "Orrin Systems", "Halden Robotics"]);
+	fireEvent.click(screen.getByRole("button", { name: "All" }));
+	expect(rowTitles()).toContain("No run");
+	api.threads = api.threads.map((t) =>
+		t.id === "p" ? { ...t, run: { ...paused, status: "queued", pause: null, summary: "Queued" } } : t,
+	);
+	api.attention = { unread: 1, total: 1, runs: api.attention.runs.slice(1) };
+	const { refreshReports } = await import("../runs/build-updates");
+	await act(() => refreshReports(cache));
+	await screen.findByRole("button", { name: "Needs you 1" });
+	expect(list().textContent).not.toContain("Paused");
+	expect(within(list()).getAllByText("Needs you")).toHaveLength(2);
+	expect(screen.getByText("1 run is waiting for you.")).toBeTruthy();
+});
+
+it("shows a provider wait in the account time zone, with a dot but no waiting tag or count", async () => {
+	api.threads = [
+		row("limit", "Tessel Grid", "2026-12-17T19:00:00Z", {
+			scope: "application",
+			unread: true,
+			run: {
+				id: "limit",
+				status: "paused",
+				step: null,
+				stoppedAt: null,
+				pause: { kind: "provider-limit", provider: "Work key", until: new Date("2026-12-18T00:00:00Z") },
+				summary: "Work key hit its limit",
+			},
+		}),
+	];
+	show("new");
+	expect(await screen.findByText(/Paused until 04:00 PM/)).toBeTruthy();
+	expect(screen.getByRole("img", { name: "New since you read it" })).toBeTruthy();
+	expect(screen.queryByText(/waiting for you/)).toBeNull();
+	expect(within(list()).getAllByText("Needs you")).toHaveLength(1);
+	fireEvent.click(screen.getByRole("button", { name: "Needs you 0" }));
+	expect(rowTitles()).toEqual([]);
+});
+
+it("shows the failed build immediately and adds its unread dot only when the report arrives", async () => {
+	const { refreshReports } = await import("../runs/build-updates");
+	const failed = {
+		id: "run",
+		status: "failed",
+		step: "Editor",
+		stoppedAt: 4,
+		pause: null,
+		summary: "At step 5, Editor",
+	} as const;
+	const thread = row("f", "Orrin Systems", "2026-12-17T18:00:00Z", {
+		scope: "application",
+		unread: false,
+		run: { ...failed, status: "running", summary: "Building the package", step: null, stoppedAt: null },
+	});
+	api.threads = [thread];
+	const cache = new QueryClient();
+	show("f", [], cache);
+	await screen.findByText("Building the package");
+	api.threads = [{ ...thread, run: failed }];
+	api.attention = {
+		unread: 0,
+		total: 1,
+		runs: [{ applicationId: "app-1", threadId: "f", company: "Orrin Systems", run: failed }],
+	};
+	await act(() => refreshReports(cache));
+	await screen.findByText("1 run is waiting for you.");
+	expect(list().textContent).toContain("Failed · at step 5, Editor");
+	expect(within(list()).queryByRole("img", { name: "New since you read it" })).toBeNull();
+
+	api.threads = [{ ...thread, run: failed, unread: true, lastMessageAt: new Date("2026-12-17T18:01:00Z") }];
+	api.attention = { ...api.attention, unread: 1 };
+	await act(() => refreshReports(cache));
+	await within(list()).findByRole("img", { name: "New since you read it" });
+	expect(screen.getByText("1 run is waiting for you.")).toBeTruthy();
+	expect(list().textContent).toContain("Failed · at step 5, Editor");
 });

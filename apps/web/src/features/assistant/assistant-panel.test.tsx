@@ -92,6 +92,9 @@ vi.mock("@/libs/orpc/client", () => {
 			webAccess: { status: { key: () => ["web-access"] } },
 			agent: {
 				threads: {
+					attention: {
+						queryOptions: () => ({ queryKey: ["attention"], queryFn: async () => ({ unread: 0, runs: [] }) }),
+					},
 					key: () => ["threads"],
 					list,
 					get: {

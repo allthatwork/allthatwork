@@ -36,6 +36,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { TraceIcon, TraceLine, TraceTitle } from "@reactive-resume/ui/components/trace";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
+import { useRead } from "../dorel/use-read";
 import { Composer, contentClass, copyToClipboard, usedFor, usedSchema } from "./coach-thread";
 import { StoryEditor } from "./knowledge/stories";
 import { MemoryProposal, useCareerTime, Working, workingSteps } from "./shared";
@@ -83,6 +84,7 @@ const outputsOf = (message: UIMessage, tool: string) =>
 
 type ChatViewProps = SessionProps & {
 	initialFiles?: Upload[];
+	initialAt?: number | undefined;
 	initialMessages: UIMessage[];
 	activeRun: boolean;
 	readOnly: boolean;
@@ -129,14 +131,33 @@ export function ChatView(props: ChatViewProps) {
 	const historyOptions = orpc.agent.threads.get.queryOptions({ input: { id: threadId } });
 	const history = useQuery({
 		...historyOptions,
-		queryKey: [...historyOptions.queryKey, "history", knowledge.updatedAt],
+		queryKey: [...historyOptions.queryKey, "history", knowledge.updatedAt, props.unreadAt],
 		select: (data) => ({
+			saved: data.messages,
+			at: data.thread?.lastMessageAt?.getTime(),
 			cutoffAt: data.history?.cutoffAt ?? null,
 			withheld: new Set(data.history?.withheld ?? []),
 			interrupted: data.interrupted ?? [],
 		}),
 		placeholderData: (previous) => previous,
 	});
+	// The SDK owns the transcript after mount. Append reports without remounting the composer or replacing a live reply.
+	const saved =
+		props.unreadAt === undefined
+			? undefined
+			: props.initialAt === props.unreadAt
+				? props.initialMessages
+				: history.data?.at === props.unreadAt
+					? history.data.saved
+					: undefined;
+	const latest = saved?.at(-1);
+	useEffect(() => {
+		if (!saved || busy || !latest || latest.id === last?.id) return;
+		const known = new Set(messages.map((m) => m.id));
+		const reports = saved.filter((m) => !known.has(m.id) && m.parts.some((part) => part.type === "data-run"));
+		if (reports.length) setMessages([...messages, ...reports] as AgentUIMessage[]);
+	}, [saved, busy, latest, last, messages, setMessages]);
+	useRead(threadId, !busy && latest?.id === last?.id ? last?.id : undefined);
 	const withheld = history.data?.withheld ?? new Set<string>();
 	const lastWithheld = messages.findLast((message) => withheld.has(message.id));
 	const earlier = messages.filter((message) => !withheld.has(message.id)).length;

@@ -36,7 +36,14 @@ vi.mock("@/libs/orpc/client", () => ({
 		coverLetters: {
 			getById: { queryOptions: () => ({ queryKey: ["letter"], queryFn: async () => ({ name: "Main letter" }) }) },
 		},
-		agent: { threads: { list: { queryOptions: () => ({ queryKey: ["threads"], queryFn: async () => [] }) } } },
+		agent: {
+			threads: {
+				attention: {
+					queryOptions: () => ({ queryKey: ["attention"], queryFn: async () => ({ runs: [], total: 0, unread: 0 }) }),
+				},
+				list: { queryOptions: () => ({ queryKey: ["threads"], queryFn: async () => [] }) },
+			},
+		},
 	},
 }));
 vi.mock("@tanstack/react-router", () => ({ useBlocker: () => {}, useNavigate: () => api.navigate }));
