@@ -720,6 +720,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					queuedSend={queuedSend}
 					onContextChange={setContext}
 					onQueueFailed={holdQueued}
+					unread={summary?.unread}
 					expectedProviderId={summary?.aiProviderId ?? undefined}
 					onDestinationConflict={(text) => {
 						// The server declined before saving. Re-read the transcript and unlinked files,
@@ -838,6 +839,7 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 			<ConversationLoader
 				threadId={thread.id}
 				document={document}
+				unread={thread.unread}
 				expectedProviderId={thread.aiProviderId ?? undefined}
 				providerLabel={saved?.label ?? thread.providerLabel ?? t`your provider`}
 				initialContext={context}
@@ -861,6 +863,7 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 const NO_ATTACHMENTS: ChatAttachment[] = [];
 
 type ConversationLoaderProps = {
+	unread?: boolean | undefined;
 	liveOnly?: boolean;
 	checkingList?: boolean;
 	handoff?: AssistantDraft | null;

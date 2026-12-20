@@ -243,7 +243,8 @@ export const messageRecord = z.object({
 	threadId: id,
 	role: z.string().min(1).max(40),
 	status: z.string().max(40).catch("completed").default("completed"),
-	sequence: z.number().int().min(0),
+	// Reserve room for new replies in the signed PostgreSQL integer.
+	sequence: z.number().int().min(0).max(1_000_000_000),
 	uiMessage: z.record(z.string(), z.unknown()),
 	error: nullableText(10_000),
 	createdAt: stamp,

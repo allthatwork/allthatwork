@@ -520,6 +520,11 @@ msgstr "{0, plural, one {# row has no company or role and will be skipped.} othe
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# row} other {# rows}}"
 
+#. placeholder {0}: attention.total
+#: src/features/dorel/attention.tsx
+msgid "{0, plural, one {# run is waiting for you} other {# runs are waiting for you}}"
+msgstr "{0, plural, one {# run is waiting for you} other {# runs are waiting for you}}"
+
 #. placeholder {0}: fact.usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
@@ -1493,6 +1498,14 @@ msgstr "{ASSISTANT_NAME} saves facts you state, and tells you. You can undo."
 msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
 msgstr "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
 
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, {label}"
+msgstr "{ASSISTANT_NAME}, {label}"
+
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, in its own window"
+msgstr "{ASSISTANT_NAME}, in its own window"
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "{ASSISTANT_NAME}'s replies"
 msgstr "{ASSISTANT_NAME}'s replies"
@@ -1735,6 +1748,10 @@ msgstr "{count, plural, one {Removes the section and its # entry. Undo brings it
 #: src/features/career/knowledge/facts.tsx
 msgid "{count} · all from your {resumeName} resume"
 msgstr "{count} · all from your {resumeName} CV"
+
+#: src/features/dorel/button.tsx
+msgid "{count} new"
+msgstr "{count} new"
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
@@ -2480,6 +2497,10 @@ msgstr "{visible} sections shown"
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "{visible} sections shown, {hidden} hidden"
 
+#: src/features/dorel/button.tsx
+msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr "{waiting, plural, one {# needs you} other {# need you}}"
+
 #: src/features/career/knowledge/facts.tsx
 msgid "{when} · Current"
 msgstr "{when} · Current"
@@ -2756,6 +2777,10 @@ msgstr "A draft needs AI."
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "A draft to review"
 msgstr "A draft to review"
+
+#: src/features/dorel/starters.tsx
+msgid "A draft, checks and three reviews. You send it yourself"
+msgstr "A draft, checks and three reviews. You send it yourself"
 
 #: src/features/career/workspace/knowledge.tsx
 msgid "A fact"
@@ -3835,6 +3860,7 @@ msgstr "all"
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/career/workspace/saved.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 #: src/features/trash/trash-page.tsx
@@ -4028,6 +4054,10 @@ msgstr "An entry's top row"
 msgid "an hour"
 msgstr "an hour"
 
+#: src/features/dorel/attention.tsx
+msgid "and"
+msgstr "and"
+
 #. Hero headline, line 3 of 4: A free, open-source / resume builder / and / career manager.
 #: src/features/homepage/hero.tsx
 msgctxt "hero headline"
@@ -4040,6 +4070,7 @@ msgid "and {0} more"
 msgstr "and {0} more"
 
 #: src/features/directory/boards.tsx
+#: src/features/dorel/attention.tsx
 msgid "and {more} more"
 msgstr "and {more} more"
 
@@ -4197,6 +4228,7 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/attention.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -4630,6 +4662,10 @@ msgstr "Ask first"
 msgid "Ask for something else…"
 msgstr "Ask for something else…"
 
+#: src/features/dorel/starters.tsx
+msgid "Ask me anything, the way you would in any chat. I bring your Knowledge, your Preferences and what my runs did into every conversation."
+msgstr "Ask me anything, the way you would in any chat. I bring your Knowledge, your Preferences and what my runs did into every conversation."
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Ask the person who runs this server"
 msgstr "Ask the person who runs this server"
@@ -4692,6 +4728,11 @@ msgstr "At Northwind Labs I led research for our onboarding redesign. I intervie
 #: src/features/homepage/remember.tsx
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "At Northwind Labs, most new teams stalled before they finished setup."
+
+#. placeholder {0}: stoppedAt + 1
+#: src/features/dorel/attention.tsx
+msgid "at step {0}, {step}"
+msgstr "at step {0}, {step}"
 
 #: src/features/runs/build-steps.tsx
 msgid "at step {number} of {total}"
@@ -5252,6 +5293,10 @@ msgstr "Build"
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 
+#: src/features/dorel/starters.tsx
+msgid "Build a resume package for a saved job"
+msgstr "Build a resume package for a saved job"
+
 #: src/features/runs/build-actions.tsx
 msgid "Build failed"
 msgstr "Build failed"
@@ -5282,8 +5327,17 @@ msgstr "Build your resume"
 msgid "Building"
 msgstr "Building"
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Builds"
+msgstr "Builds"
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Builds on its own, then reports here. It never sends a message or submits an application."
+msgstr "Builds on its own, then reports here. It never sends a message or submits an application."
+
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr "Built"
@@ -5690,6 +5744,10 @@ msgstr "Charts appear here once you've sent 3 applications."
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "Chat"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Chats"
+msgstr "Chats"
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7333,6 +7391,10 @@ msgstr "Couldn’t load Archive"
 msgid "Couldn't load connected applications. Refresh the page to try again."
 msgstr "Couldn't load connected applications. Refresh the page to try again."
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Couldn't load conversations. Try again."
+msgstr "Couldn't load conversations. Try again."
+
 #: src/features/documents/library-error.tsx
 msgid "Couldn't load documents"
 msgstr "Couldn't load documents"
@@ -7480,6 +7542,10 @@ msgstr "Couldn't move the document to Trash. Try again."
 #: src/features/assistant/accept-on-copy.ts
 msgid "Couldn't move this conversation to a copy."
 msgstr "Couldn't move this conversation to a copy."
+
+#: src/features/dorel/attention.tsx
+msgid "Couldn't open the conversation. Try again."
+msgstr "Couldn't open the conversation. Try again."
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Couldn't prepare the packet. Reload and review again."
@@ -10263,6 +10329,7 @@ msgstr "Facts, stories and preferences that are switched on in Knowledge"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
@@ -10273,6 +10340,15 @@ msgstr "Failed"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "Failed · {0} · open to check it"
+
+#. placeholder {0}: run.step
+#: src/features/dorel/attention.tsx
+msgid "failed at {0}."
+msgstr "failed at {0}."
+
+#: src/features/dorel/attention.tsx
+msgid "failed."
+msgstr "failed."
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "fallback {position}"
@@ -11703,6 +11779,10 @@ msgstr "I reviewed this answer, its evidence and the application context."
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "I withdrew"
+
+#: src/features/dorel/starters.tsx
+msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
+msgstr "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
 
 #: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/resume/editor/design/entries-group.tsx
@@ -14770,9 +14850,17 @@ msgstr "Needs attention"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "Needs evidence or scope review · can't be included"
 
+#: src/features/dorel/attention.tsx
+msgid "needs input"
+msgstr "needs input"
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs input"
 msgstr "Needs input"
+
+#: src/features/dorel/attention.tsx
+msgid "needs input."
+msgstr "needs input."
 
 #: src/features/settings/profile.tsx
 msgid "needs sponsorship"
@@ -14786,14 +14874,25 @@ msgstr "Needs sponsorship"
 msgid "Needs sponsorship in {name}"
 msgstr "Needs sponsorship in {name}"
 
+#: src/features/dorel/attention.tsx
+msgid "needs the posting"
+msgstr "needs the posting"
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs the posting"
 msgstr "Needs the posting"
+
+#: src/features/dorel/attention.tsx
+msgid "needs the posting."
+msgstr "needs the posting."
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/dorel/button.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Needs you"
 msgstr "Needs you"
 
@@ -14976,6 +15075,10 @@ msgstr "New schedule"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "New section"
 msgstr "New section"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "New since you read it"
+msgstr "New since you read it"
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "New stage color"
@@ -15198,6 +15301,14 @@ msgstr "No conventional section headings were found."
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
 msgstr "No conversations match “{query}”."
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match this filter."
+msgstr "No conversations match this filter."
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
+msgstr "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations yet. What you ask appears here."
@@ -16418,6 +16529,10 @@ msgid "One line per skill"
 msgstr "One line per skill"
 
 #: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
+msgstr "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
+
+#: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 
@@ -17321,6 +17436,7 @@ msgstr "Pasting fills the fields automatically."
 msgid "Pause the list of languages"
 msgstr "Pause the list of languages"
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Paused"
 msgstr "Paused"
@@ -17329,6 +17445,10 @@ msgstr "Paused"
 #: src/features/career/today.tsx
 msgid "Paused · {line}"
 msgstr "Paused · {line}"
+
+#: src/features/dorel/attention.tsx
+msgid "Paused until {until}"
+msgstr "Paused until {until}"
 
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/offer-entry.tsx
@@ -21668,6 +21788,7 @@ msgstr "Should I take the {company} offer?"
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/check/check-panel.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -25888,6 +26009,14 @@ msgstr "Uses your browser’s voice"
 #: src/features/career/career-page.tsx
 msgid "Uses your facts and preferences"
 msgstr "Uses your facts and preferences"
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your Knowledge"
+msgstr "Uses your Knowledge"
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your open applications"
+msgstr "Uses your open applications"
 
 #: src/features/career/career-page.tsx
 msgid "Uses your preferences and the roles found"

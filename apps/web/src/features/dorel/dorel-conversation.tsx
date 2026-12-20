@@ -118,7 +118,14 @@ type DorelConversationProps = {
 	threadId: string | null;
 	/** Its row in the list, once loaded. */
 	summary: Conversation | undefined;
-	threads: { isPending: boolean; isError: boolean; error: unknown; hasData: boolean; refetch: () => void };
+	threads: {
+		isPending: boolean;
+		isError: boolean;
+		error: unknown;
+		hasData: boolean;
+		empty?: boolean;
+		refetch: () => void;
+	};
 	/** Saved offers to plan for (Offers → Plan what to ask). */
 	offerIds: string[];
 	actions: ConversationActions;
@@ -519,6 +526,8 @@ function ConversationSession({
 				</div>
 			)}
 			<CoachThread
+				listAt={summary?.lastMessageAt.getTime()}
+				unread={summary?.unread}
 				draftKey={`career-coach:${threadId ?? "new"}`}
 				onAttached={(id, text) => {
 					const account = getAccountId();
@@ -536,7 +545,14 @@ function ConversationSession({
 				connection={connection}
 				onChangeConnection={() => setModelMenuOpen(true)}
 				header={head}
-				empty={(send) => <DorelWelcome disabled={blocked} offers={context.offerIds?.length ?? 0} onPick={send} />}
+				empty={(send) => (
+					<DorelWelcome
+						fresh={!!threads.empty}
+						disabled={blocked}
+						offers={context.offerIds?.length ?? 0}
+						onPick={send}
+					/>
+				)}
 				chips={contextChips}
 				notice={
 					stranded ? (

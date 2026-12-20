@@ -14611,7 +14611,7 @@
 			"get": {
 				"operationId": "listAgentThreads",
 				"summary": "List agent threads",
-				"description": "Every conversation, archived ones included, newest first. `query` keeps only those whose title or any message contains it, ignoring case.",
+				"description": "Up to 5000 conversations, archived ones included, newest first. The query matches titles and message text, ignoring case.",
 				"tags": [
 					"Agent"
 				],
@@ -14623,7 +14623,7 @@
 							"type": "integer",
 							"minimum": 1,
 							"maximum": 100,
-							"description": "Maximum results (1–100). Omit both pagination fields for the legacy complete list."
+							"description": "Maximum results (1–100). With no pagination fields, returns the first conversation page."
 						},
 						"allowEmptyValue": true,
 						"allowReserved": true
@@ -14797,6 +14797,18 @@
 												"format": "date-time",
 												"x-native-type": "date"
 											},
+											"lastReadAt": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"x-native-type": "date"
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
 											"archivedAt": {
 												"anyOf": [
 													{
@@ -14830,6 +14842,137 @@
 												"type": "string",
 												"format": "date-time",
 												"x-native-type": "date"
+											},
+											"unread": {
+												"type": "boolean"
+											},
+											"run": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"status": {
+																"enum": [
+																	"queued",
+																	"running",
+																	"paused",
+																	"completed",
+																	"failed",
+																	"canceled"
+																],
+																"type": "string",
+																"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+															},
+															"pause": {
+																"anyOf": [
+																	{
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"kind": {
+																						"const": "needs-input"
+																					},
+																					"posting": {
+																						"type": "boolean"
+																					},
+																					"explanation": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"kind",
+																					"posting",
+																					"explanation"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"kind": {
+																						"const": "provider-limit"
+																					},
+																					"provider": {
+																						"anyOf": [
+																							{
+																								"type": "string"
+																							},
+																							{
+																								"type": "null"
+																							}
+																						]
+																					},
+																					"until": {
+																						"anyOf": [
+																							{
+																								"type": "string",
+																								"format": "date-time",
+																								"x-native-type": "date"
+																							},
+																							{
+																								"type": "null"
+																							}
+																						]
+																					}
+																				},
+																				"required": [
+																					"kind",
+																					"provider",
+																					"until"
+																				]
+																			}
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"stoppedAt": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Zero-based position of the paused or failed step, when known."
+															},
+															"step": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Display name of the stopped step, when known."
+															},
+															"summary": {
+																"type": "string",
+																"description": "A one-line description of the latest package build."
+															}
+														},
+														"required": [
+															"id",
+															"status",
+															"pause",
+															"stoppedAt",
+															"step",
+															"summary"
+														]
+													},
+													{
+														"type": "null"
+													}
+												]
 											}
 										},
 										"required": [
@@ -14852,7 +14995,9 @@
 											"archivedAt",
 											"deletedAt",
 											"createdAt",
-											"updatedAt"
+											"updatedAt",
+											"unread",
+											"run"
 										]
 									}
 								}
@@ -15115,6 +15260,18 @@
 											"format": "date-time",
 											"x-native-type": "date"
 										},
+										"lastReadAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"archivedAt": {
 											"anyOf": [
 												{
@@ -15148,6 +15305,137 @@
 											"type": "string",
 											"format": "date-time",
 											"x-native-type": "date"
+										},
+										"unread": {
+											"type": "boolean"
+										},
+										"run": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"status": {
+															"enum": [
+																"queued",
+																"running",
+																"paused",
+																"completed",
+																"failed",
+																"canceled"
+															],
+															"type": "string",
+															"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+														},
+														"pause": {
+															"anyOf": [
+																{
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"const": "needs-input"
+																				},
+																				"posting": {
+																					"type": "boolean"
+																				},
+																				"explanation": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"posting",
+																				"explanation"
+																			]
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"const": "provider-limit"
+																				},
+																				"provider": {
+																					"anyOf": [
+																						{
+																							"type": "string"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				},
+																				"until": {
+																					"anyOf": [
+																						{
+																							"type": "string",
+																							"format": "date-time",
+																							"x-native-type": "date"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"provider",
+																				"until"
+																			]
+																		}
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"stoppedAt": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Zero-based position of the paused or failed step, when known."
+														},
+														"step": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Display name of the stopped step, when known."
+														},
+														"summary": {
+															"type": "string",
+															"description": "A one-line description of the latest package build."
+														}
+													},
+													"required": [
+														"id",
+														"status",
+														"pause",
+														"stoppedAt",
+														"step",
+														"summary"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
 										}
 									},
 									"required": [
@@ -15170,7 +15458,9 @@
 										"archivedAt",
 										"deletedAt",
 										"createdAt",
-										"updatedAt"
+										"updatedAt",
+										"unread",
+										"run"
 									]
 								}
 							}
@@ -15224,6 +15514,264 @@
 						"lang": "bash",
 						"label": "cURL",
 						"source": "curl --request POST \"https://allthat.work/api/openapi/agent/threads\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{}'"
+					}
+				]
+			}
+		},
+		"/agent/threads/attention": {
+			"get": {
+				"operationId": "agentThreadAttention",
+				"summary": "Count unread conversations and list builds waiting for input or a retry",
+				"description": "Returns the count of conversations with unread replies other than provider waits, total builds needing the user and up to 500 builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.",
+				"tags": [
+					"Agent"
+				],
+				"parameters": [
+					{
+						"name": "offset",
+						"in": "query",
+						"schema": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991,
+							"description": "Zero-based offset into the waiting builds. Defaults to 0."
+						},
+						"allowEmptyValue": true,
+						"allowReserved": true
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"unread": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"total": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "Number of builds needing the user across all pages."
+										},
+										"runs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"applicationId": {
+														"type": "string"
+													},
+													"threadId": {
+														"anyOf": [
+															{
+																"type": "string"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"company": {
+														"type": "string"
+													},
+													"role": {
+														"type": "string"
+													},
+													"run": {
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"status": {
+																"enum": [
+																	"queued",
+																	"running",
+																	"paused",
+																	"completed",
+																	"failed",
+																	"canceled"
+																],
+																"type": "string",
+																"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+															},
+															"pause": {
+																"anyOf": [
+																	{
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"kind": {
+																						"const": "needs-input"
+																					},
+																					"posting": {
+																						"type": "boolean"
+																					},
+																					"explanation": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"kind",
+																					"posting",
+																					"explanation"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"kind": {
+																						"const": "provider-limit"
+																					},
+																					"provider": {
+																						"anyOf": [
+																							{
+																								"type": "string"
+																							},
+																							{
+																								"type": "null"
+																							}
+																						]
+																					},
+																					"until": {
+																						"anyOf": [
+																							{
+																								"type": "string",
+																								"format": "date-time",
+																								"x-native-type": "date"
+																							},
+																							{
+																								"type": "null"
+																							}
+																						]
+																					}
+																				},
+																				"required": [
+																					"kind",
+																					"provider",
+																					"until"
+																				]
+																			}
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"stoppedAt": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": -9007199254740991,
+																		"maximum": 9007199254740991
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Zero-based position of the paused or failed step, when known."
+															},
+															"step": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Display name of the stopped step, when known."
+															},
+															"summary": {
+																"type": "string",
+																"description": "A one-line description of the latest package build."
+															}
+														},
+														"required": [
+															"id",
+															"status",
+															"pause",
+															"stoppedAt",
+															"step",
+															"summary"
+														]
+													}
+												},
+												"required": [
+													"applicationId",
+													"threadId",
+													"company",
+													"role",
+													"run"
+												]
+											}
+										}
+									},
+									"required": [
+										"unread",
+										"total",
+										"runs"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl \"https://allthat.work/api/openapi/agent/threads/attention\" --header \"x-api-key: <api-key>\""
 					}
 				]
 			}
@@ -15389,6 +15937,18 @@
 													"type": "string",
 													"format": "date-time",
 													"x-native-type": "date"
+												},
+												"lastReadAt": {
+													"anyOf": [
+														{
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														},
+														{
+															"type": "null"
+														}
+													]
 												},
 												"archivedAt": {
 													"anyOf": [
@@ -15710,6 +16270,15 @@
 									},
 									"archived": {
 										"type": "boolean"
+									},
+									"read": {
+										"const": true,
+										"description": "Mark the displayed reply read if it is still the latest message. Requires readMessageId."
+									},
+									"readMessageId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "ID of the last message shown, from the conversation transcript."
 									}
 								}
 							}
@@ -15857,6 +16426,18 @@
 											"type": "string",
 											"format": "date-time",
 											"x-native-type": "date"
+										},
+										"lastReadAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"archivedAt": {
 											"anyOf": [
@@ -54855,6 +55436,18 @@
 															"format": "date-time",
 															"x-native-type": "date"
 														},
+														"lastReadAt": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"format": "date-time",
+																	"x-native-type": "date"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
 														"archivedAt": {
 															"anyOf": [
 																{
@@ -55446,6 +56039,18 @@
 															"type": "string",
 															"format": "date-time",
 															"x-native-type": "date"
+														},
+														"lastReadAt": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"format": "date-time",
+																	"x-native-type": "date"
+																},
+																{
+																	"type": "null"
+																}
+															]
 														},
 														"archivedAt": {
 															"anyOf": [
@@ -69996,6 +70601,18 @@
 																	}
 																]
 															},
+															"lastReadAt": {
+																"anyOf": [
+																	{
+																		"type": "string",
+																		"format": "date-time",
+																		"x-native-type": "date"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
 															"lastMessageAt": {
 																"type": "string",
 																"format": "date-time",
@@ -70054,6 +70671,7 @@
 															"activeRunId",
 															"activeStreamId",
 															"activeRunStartedAt",
+															"lastReadAt",
 															"lastMessageAt",
 															"archivedAt",
 															"deletedAt",
@@ -202574,6 +203192,18 @@
 															"type": "string",
 															"format": "date-time",
 															"x-native-type": "date"
+														},
+														"lastReadAt": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"format": "date-time",
+																	"x-native-type": "date"
+																},
+																{
+																	"type": "null"
+																}
+															]
 														},
 														"archivedAt": {
 															"anyOf": [

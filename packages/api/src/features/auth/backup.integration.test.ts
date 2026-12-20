@@ -148,8 +148,11 @@ it.skipIf(!databaseUrl)(
 					data: { ...letterData, content: "NEIGHBOR-LETTER-HISTORY" },
 					kind: "named",
 				});
+				await db
+					.insert(tables.careerRun)
+					.values({ userId: ownerId, procedure: "resume-package", error: "NEVER-EXPORT-RUN" });
 				await db.insert(tables.agentThread).values([
-					{ id: liveThread, userId: ownerId, title: "Live", scope: "career" },
+					{ id: liveThread, userId: ownerId, title: "Live", lastReadAt: new Date(123456789), scope: "career" },
 					{
 						id: deletedThread,
 						userId: ownerId,
@@ -231,6 +234,9 @@ it.skipIf(!databaseUrl)(
 					]),
 				);
 				expect(exported.career.threads.map((thread) => thread.id)).toEqual([liveThread]);
+				expect(exported.career.threads[0]?.lastReadAt).toEqual(new Date(123456789));
+				expect(exported.career).not.toHaveProperty("runs");
+				expect(JSON.stringify(exported)).not.toContain("NEVER-EXPORT-RUN");
 				expect(JSON.stringify(exported)).not.toContain("never-export-password");
 				expect(JSON.stringify(exported)).not.toContain("NEIGHBOR-DOCUMENT");
 				expect(JSON.stringify(exported)).not.toContain("NEIGHBOR-HISTORY");

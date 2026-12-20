@@ -4,6 +4,7 @@ import { createContext } from "react";
 
 type WindowFrame = {
 	actions: ReactNode;
+	choose: (id: string) => void;
 	banner: ReactNode;
 	list: ReactNode;
 	/** A selected conversation is open beside a different main-window subject. */

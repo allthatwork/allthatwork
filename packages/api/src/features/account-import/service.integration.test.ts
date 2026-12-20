@@ -150,6 +150,8 @@ const archive = {
 	},
 	thread: {
 		id: "old-thread",
+		lastMessageAt: "2026-04-01T00:00:00Z",
+		lastReadAt: null,
 		scope: "application",
 		applicationId: "old-application",
 		workingResumeId: "old-resume",
@@ -344,6 +346,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 		expect(coach.added).toEqual({ threads: 1, messages: 1 });
 		const [thread] = await getDb().select().from(tables.agentThread).where(eq(tables.agentThread.userId, userId));
+		expect(thread?.lastReadAt).toEqual(new Date("2026-04-01T00:00:00Z"));
 		expect(thread).toMatchObject({ applicationId, workingResumeId: resumeId, aiProviderId: null });
 		const [message] = await getDb().select().from(tables.agentMessage).where(eq(tables.agentMessage.userId, userId));
 		expect(message).toMatchObject({ threadId: thread?.id, status: "completed" });

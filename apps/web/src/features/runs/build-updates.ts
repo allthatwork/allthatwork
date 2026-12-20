@@ -28,9 +28,17 @@ export function refreshApplication(cache: QueryClient, { accountId, generation }
 	);
 }
 
+export function refreshReports(cache: QueryClient) {
+	return Promise.all([
+		cache.invalidateQueries({ queryKey: orpc.agent.threads.list.key() }),
+		cache.invalidateQueries({ queryKey: orpc.agent.threads.attention.key() }),
+	]);
+}
+
 export function refreshBuild(cache: QueryClient, owner: Owner, change: Change) {
 	return Promise.all([
 		refreshApplication(cache, owner, change.applicationId),
+		refreshReports(cache),
 		cache.invalidateQueries({ queryKey: detailKey(owner.generation, change.runId) }),
 	]);
 }
@@ -48,7 +56,7 @@ function openChannel(accountId: string) {
 	}
 }
 
-export function announceBuild(cache: QueryClient, owner: Owner, change: Change) {
+export function announceBuild(cache: QueryClient, owner: Owner, change: Change | "read") {
 	if (getAccountId() !== owner.accountId || getAccountGeneration() !== owner.generation) return;
 	const shared = subscriptions.get(cache);
 	if (shared && shared.generation !== owner.generation) return;
@@ -74,10 +82,19 @@ export function useBuildUpdates({ accountId, generation }: Owner) {
 			const pending = new WeakMap<Promise<Build>, Set<string>>();
 			channel.onmessage = async ({ data }) => {
 				if (getAccountId() !== accountId || getAccountGeneration() !== generation) return;
+				if (data === "read") {
+					void refreshReports(cache);
+					return;
+				}
 				if (typeof data?.runId !== "string" || typeof data.applicationId !== "string" || Object.keys(data).length !== 2)
 					return;
 				const detail = cache.getQueryCache().find<Build>({ queryKey: detailKey(generation, data.runId) });
-				if (!detail?.isActive()) return;
+				if (!detail?.isActive()) {
+					// The shell can show a waiting count without an active run card.
+					if (cache.getQueryCache().findAll({ queryKey: orpc.agent.threads.attention.key(), type: "active" }).length)
+						void refreshReports(cache);
+					return;
+				}
 				const first = detail.promise;
 				if (!detail.state.data && first && detail.state.fetchStatus === "fetching") {
 					const jobs = pending.get(first) ?? new Set<string>();
@@ -88,8 +105,13 @@ export function useBuildUpdates({ accountId, generation }: Owner) {
 					if (getAccountId() !== accountId || getAccountGeneration() !== generation || !detail.isActive()) return;
 				}
 				const run = detail.state.data;
-				if (run?.id !== data.runId || run?.applicationId !== data.applicationId || run?.procedure !== "resume-package")
+				if (
+					run?.id !== data.runId ||
+					run?.applicationId !== data.applicationId ||
+					run?.procedure !== "resume-package"
+				) {
 					return;
+				}
 				void refreshBuild(cache, { accountId, generation }, data);
 			};
 			subscription = { channel, generation, readers: 0 };

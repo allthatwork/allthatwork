@@ -1,0 +1,540 @@
+import { randomUUID } from "node:crypto";
+import { readdir, readFile } from "node:fs/promises";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { eq, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as t from "@reactive-resume/db/schema";
+import { needsInput, providerLimit, StepFailed } from "../runs/procedure";
+
+const fixture = vi.hoisted(() => ({
+	db: undefined as ReturnType<typeof drizzle> | undefined,
+	email: vi.fn(async () => true),
+}));
+vi.mock("@reactive-resume/db/client", () => ({
+	get db() {
+		return fixture.db;
+	},
+}));
+vi.mock("../storage/service", () => ({ getStorageService: () => ({ delete: async () => true }) }));
+vi.mock("@reactive-resume/email/transport", () => ({ sendCareerNotification: fixture.email }));
+const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
+describe.skipIf(!databaseUrl)("build reports", () => {
+	const schema = "reports_" + randomUUID().replaceAll("-", "");
+	const userId = "alice";
+	const applicationId = "job";
+	const procedure = "resume-package";
+	let pool: Pool;
+	let admin: Pool;
+	let db: ReturnType<typeof drizzle>;
+	let threads: typeof import("../agent/service").agentService.threads;
+	let runs: typeof import("../runs/service").runsService;
+	let work: typeof import("../runs/worker").workNextRun;
+	beforeAll(async () => {
+		admin = new Pool({ connectionString: databaseUrl });
+		await admin.query("create schema " + schema);
+		pool = new Pool({
+			connectionString: databaseUrl,
+			options: "-c search_path=" + schema + " -c statement_timeout=10000",
+		});
+		db = fixture.db = drizzle({ client: pool });
+		const root = new URL("../../../../../migrations/", import.meta.url);
+		for (const dir of (await readdir(root)).filter((d) => /^\d+_/.test(d)).sort()) {
+			const sql = (await readFile(new URL(dir + "/migration.sql", root), "utf8")).replaceAll('"public".', "");
+			if (dir.endsWith("_thread_read")) {
+				await pool.query(`insert into "user"(id,name,email,username,display_username) values ('legacy','legacy','legacy@example.test','legacy','legacy');
+ insert into agent_threads(id,user_id,title,last_message_at) values('legacy','legacy','Old','2025-01-01 00:00Z')`);
+			}
+			await pool.query(sql);
+		}
+		threads = (await import("../agent/service")).agentService.threads;
+		runs = (await import("../runs/service")).runsService;
+		work = (await import("../runs/worker")).workNextRun;
+	}, 60000);
+	afterAll(async () => {
+		await pool?.end();
+		await admin?.query("drop schema if exists " + schema + " cascade");
+		await admin?.end();
+	});
+
+	beforeEach(async () => {
+		fixture.email.mockClear();
+		await db.delete(t.user).where(eq(t.user.id, userId));
+		await db.insert(t.user).values({
+			id: userId,
+			name: userId,
+			email: "alice@example.test",
+			emailVerified: true,
+			username: randomUUID(),
+			displayUsername: userId,
+			timezone: "America/Los_Angeles",
+		});
+		await db.insert(t.application).values({ id: applicationId, userId, company: "Fictional", role: "Editor" });
+	});
+	const list = () => threads.list({ userId });
+	const messages = async () =>
+		(
+			await db.select().from(t.agentMessage).where(eq(t.agentMessage.userId, userId)).orderBy(t.agentMessage.sequence)
+		).map((r) => r.uiMessage);
+	const start = { userId, applicationId, procedure };
+	it("marks old conversations read during migration", async () => {
+		const [row] = await db.select().from(t.agentThread).where(eq(t.agentThread.id, "legacy"));
+		expect(row?.lastReadAt).toEqual(new Date("2025-01-01T00:00:00Z"));
+	});
+
+	it("reports pause, resume, failure, retry and finish once each, and emails only when needed", async () => {
+		await db
+			.insert(t.careerSchedule)
+			.values({ userId, kind: "discovery", enabled: true, email: true, nextRunAt: new Date() });
+		let n = 0;
+		const registry = {
+			[procedure]: {
+				name: procedure,
+				steps: [
+					{
+						key: "setup",
+						run: async () => {
+							if (++n === 1) return needsInput("PRIVATE");
+							if (n === 2) throw new StepFailed("PRIVATE");
+							return { output: "PRIVATE" };
+						},
+					},
+				],
+			},
+		};
+		const { id } = await runs.startRun(start, registry);
+		await work(registry);
+		const [thread] = await list();
+		if (!thread) throw new Error("Missing report");
+		expect(thread).toMatchObject({
+			title: "Fictional · Editor",
+			unread: true,
+			run: { id, status: "paused", pause: { kind: "needs-input", posting: true } },
+		});
+		const attention = () => threads.attention({ userId });
+		expect(await attention()).toMatchObject({
+			unread: 1,
+			runs: [{ threadId: thread.id, company: "Fictional", role: "Editor", run: { id, status: "paused" } }],
+		});
+		const readMessageId = (await threads.get({ userId, id: thread.id })).messages.at(-1)?.id;
+		await expect(threads.update({ userId: "legacy", id: thread.id, read: true, readMessageId })).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+		expect(await threads.attention({ userId: "legacy" })).toEqual({ unread: 0, total: 0, runs: [] });
+		await threads.update({ userId, id: thread.id, read: true, readMessageId });
+		expect(await attention()).toMatchObject({ unread: 0, runs: [{ threadId: thread.id }] });
+		await runs.resumeRun(userId, id, "PRIVATE full job posting");
+		expect((await attention()).runs).toEqual([]);
+		await work(registry);
+		expect((await attention()).runs).toMatchObject([
+			{ run: { status: "failed", stoppedAt: 0, step: "Save the posting" } },
+		]);
+		// A hidden tab comes back with the earlier pause still displayed.
+		await threads.update({ userId, id: thread.id, read: true, readMessageId });
+		expect((await attention()).unread).toBe(1);
+		expect((await list())[0]?.unread).toBe(true);
+		await runs.retryRun(userId, id, registry);
+		expect((await attention()).runs).toEqual([]);
+		await work(registry);
+		expect(await list()).toMatchObject([{ id: thread.id, unread: true, run: { status: "completed" } }]);
+		const rows = await messages();
+		expect(rows).toHaveLength(5);
+		expect(JSON.stringify(rows)).not.toMatch(/PRIVATE|setup/);
+		for (const [i, text] of ["couldn't", "Resume", "failed", "Retry", "is built"].entries()) {
+			expect(rows[i]?.parts).toEqual([
+				{ type: "text", text: expect.stringContaining(text) },
+				{ type: "data-run", data: { runId: id } },
+			]);
+		}
+		expect(fixture.email).toHaveBeenCalledTimes(2);
+		expect(JSON.stringify(fixture.email.mock.calls)).not.toContain("PRIVATE");
+		expect(await db.select().from(t.careerNotification)).toEqual([]);
+		await db.insert(t.agentMessage).values({ userId, threadId: thread.id, sequence: 5, role: "user", uiMessage: {} });
+		expect((await list())[0]?.unread).toBe(false);
+		expect((await attention()).unread).toBe(0);
+	});
+
+	it.each(["none", "read", "unread"] as const)(
+		"leaves the provider dot out of counts and preserves other replies (earlier reply: %s)",
+		async (earlier) => {
+			if (earlier !== "none") {
+				await db
+					.insert(t.agentThread)
+					.values({ userId, applicationId, id: "earlier", title: "Application", scope: "application" });
+				await db.insert(t.agentMessage).values({
+					userId,
+					threadId: "earlier",
+					sequence: 0,
+					role: "assistant",
+					uiMessage: { id: "earlier-reply", role: "assistant", parts: [{ type: "text", text: "An answer" }] },
+				});
+				if (earlier === "read") {
+					await threads.update({ userId, id: "earlier", read: true, readMessageId: "earlier-reply" });
+					expect((await list())[0]?.unread).toBe(false);
+				}
+			}
+			await db
+				.insert(t.careerSchedule)
+				.values({ userId, kind: "discovery", enabled: true, email: true, nextRunAt: new Date() });
+			const until = new Date("2099-01-01T23:00:00Z");
+			const registry = {
+				[procedure]: { name: procedure, steps: [{ key: "editor", run: async () => providerLimit(until) }] },
+			};
+			await runs.startRun(start, registry);
+			await work(registry);
+			expect(await list()).toMatchObject([
+				{ unread: true, run: { status: "paused", step: "Editor", pause: { kind: "provider-limit", until } } },
+			]);
+			expect(await threads.attention({ userId })).toEqual({ unread: earlier === "unread" ? 1 : 0, total: 0, runs: [] });
+			await db.insert(t.agentThread).values({ userId, id: "chat", scope: "career", title: "Another chat" });
+			await db.insert(t.agentMessage).values({
+				userId,
+				threadId: "chat",
+				sequence: 0,
+				role: "assistant",
+				uiMessage: { id: "other", role: "assistant", parts: [{ type: "text", text: "An unrelated reply" }] },
+			});
+			expect((await threads.attention({ userId })).unread).toBe(earlier === "unread" ? 2 : 1);
+			expect(JSON.stringify(await messages())).toContain("3:00 PM PST");
+
+			expect(fixture.email).not.toHaveBeenCalled();
+		},
+	);
+
+	it("serializes competing events and deduplicates retries even after commit", async () => {
+		const { reportRun } = await import("./reports");
+		await db.insert(t.careerRun).values(["a", "b"].map((id) => ({ ...start, id, status: "failed" as const })));
+		const { db: client } = await import("@reactive-resume/db/client");
+		await db
+			.insert(t.careerSchedule)
+			.values({ userId, kind: "discovery", enabled: true, email: true, nextRunAt: new Date() });
+		const report = (id: string) => client.transaction((tx) => reportRun(tx, userId, id)).then((deliver) => deliver?.());
+		await Promise.all(["a", "a", "b", "b"].map(report));
+		await report("a");
+		await expect(client.transaction((tx) => reportRun(tx, "legacy", "a"))).rejects.toMatchObject({ code: "NOT_FOUND" });
+		expect(await list()).toHaveLength(1);
+		expect(await messages()).toHaveLength(2);
+		expect(fixture.email).toHaveBeenCalledTimes(2);
+	});
+
+	it("queues a report behind a reply row and does not mark it new again when the reply finishes", async () => {
+		const { db: client } = await import("@reactive-resume/db/client");
+		const { reportRun } = await import("./reports");
+		const { lockMessageSequence, insertDraftAssistantMessage, upsertAssistantUiMessage } =
+			await import("../agent/messages-persistence");
+		const input = { userId, threadId: "live" };
+		await db
+			.insert(t.agentThread)
+			.values({ userId, applicationId, id: input.threadId, title: "Keep this", scope: "application" });
+		await db.insert(t.careerRun).values({ ...start, id: "failed", status: "failed" });
+		const locked = Promise.withResolvers<number>();
+		const release = Promise.withResolvers<void>();
+		const reply = client.transaction(async (tx) => {
+			await lockMessageSequence(tx, input);
+			const result = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
+			locked.resolve(Number(result.rows[0]?.pid));
+			await release.promise;
+			return insertDraftAssistantMessage({ ...input, uiMessageId: "reply" }, tx);
+		});
+		const pid = await locked.promise;
+		const report = client.transaction((tx) => reportRun(tx, userId, "failed")).then((deliver) => deliver?.());
+		try {
+			await vi.waitFor(async () => {
+				const { rows } = await pool.query("select pid from pg_stat_activity where $1 = any(pg_blocking_pids(pid))", [
+					pid,
+				]);
+				expect(rows).toHaveLength(1);
+			});
+		} finally {
+			release.resolve();
+		}
+		const [draft] = await Promise.all([reply, report]);
+		expect(await list()).toMatchObject([{ title: "Keep this", unread: true }]);
+		await threads.update({
+			userId,
+			id: "live",
+			read: true,
+			readMessageId: (await threads.get({ userId, id: "live" })).messages.at(-1)?.id,
+		});
+		await upsertAssistantUiMessage({
+			...input,
+			rowId: draft.rowId,
+			status: "completed",
+			message: { role: "assistant", id: "reply", parts: [{ type: "text", text: "Answer" }] },
+		});
+		expect(await messages()).toMatchObject([
+			{ id: "reply" },
+			{ parts: [{ type: "text" }, { type: "data-run", data: { runId: "failed" } }] },
+		]);
+		expect((await list())[0]?.unread).toBe(false);
+	});
+
+	it("lists only safe scores of the latest build and drops superseded failures", async () => {
+		await db.insert(t.agentThread).values({ userId, applicationId, scope: "application", title: "Live" });
+		await db.insert(t.careerRun).values([
+			{ ...start, id: "failed", status: "failed", createdAt: new Date(0) },
+			{ ...start, id: "built", status: "completed" },
+		]);
+		await db.insert(t.careerRunStep).values({
+			runId: "built",
+			position: 3,
+			key: "review_1",
+			status: "done",
+			output: {
+				reviewers: [
+					{ letter: "A", status: "ran", fit: 89, reason: "PRIVATE" },
+					{ letter: "B", status: "failed", fit: 20 },
+				],
+			},
+		});
+		expect(await list()).toMatchObject([{ run: { id: "built", summary: "Reviewers 89%" } }]);
+		expect((await threads.attention({ userId })).runs).toEqual([]);
+	});
+
+	it("keeps email off for accounts without an enabled email schedule", async () => {
+		const registry = {
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("PRIVATE") }] },
+		};
+		await runs.startRun(start, registry);
+		await work(registry);
+		expect(await list()).toHaveLength(1);
+		expect(fixture.email).not.toHaveBeenCalled();
+	});
+	it("commits a pause, resume, failure and retry despite an unavailable message store, then drains once in order", async () => {
+		let n = 0;
+		const registry = {
+			[procedure]: {
+				name: procedure,
+				steps: [
+					{
+						key: "setup",
+						run: async () => {
+							if (++n === 1) return needsInput("PRIVATE");
+							if (n === 2) throw new StepFailed("PRIVATE");
+							return { output: "done" };
+						},
+					},
+				],
+			},
+		};
+		const { id } = await runs.startRun(start, registry);
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		await pool.query("alter table agent_messages add constraint refuse_reports check(false)");
+		try {
+			await work(registry);
+			expect((await runs.getRun(userId, id)).status).toBe("paused");
+			await runs.resumeRun(userId, id, "PRIVATE job posting");
+			await work(registry);
+			expect((await runs.getRun(userId, id)).status).toBe("failed");
+			await runs.retryRun(userId, id, registry);
+			await work(registry);
+			expect((await runs.getRun(userId, id)).status).toBe("completed");
+			expect(log).toHaveBeenCalled();
+			expect(JSON.stringify(log.mock.calls)).not.toContain("PRIVATE");
+		} finally {
+			log.mockRestore();
+			await pool.query("alter table agent_messages drop constraint refuse_reports");
+		}
+		expect(await messages()).toEqual([]);
+		const { retryReports } = await import("./reports");
+		await pool.query("update career_run_report set retry_at=now()");
+		await Promise.all([retryReports(), retryReports()]);
+		expect(await work(registry)).toBe(false);
+		expect(n).toBe(3);
+		expect((await messages()).map((m) => JSON.stringify(m.parts))).toEqual(
+			["couldn't", "Resume", "failed", "Retry", "built"].map((text) => expect.stringContaining(text)),
+		);
+	});
+	it("shows jobs needing help before a conversation exists and after it is archived or deleted", async () => {
+		const registry = {
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("PRIVATE") }] },
+		};
+		const { id } = await runs.startRun(start, registry);
+		await work(registry);
+		const [thread] = await list();
+		if (!thread) throw new Error("No thread");
+		const waiting = () => threads.attention({ userId });
+		await threads.update({ userId, id: thread.id, archived: true });
+		expect((await waiting()).runs).toMatchObject([{ threadId: null, applicationId }]);
+		await threads.delete({ userId, id: thread.id });
+		expect((await waiting()).runs).toMatchObject([{ threadId: null, applicationId }]);
+		await runs.resumeRun(userId, id, "new posting here");
+		const [fresh] = await list();
+		expect(fresh?.id).not.toBe(thread.id);
+		await work(registry);
+		expect((await waiting()).runs).toMatchObject([{ threadId: fresh?.id, applicationId }]);
+		await runs.cancelRun(userId, id);
+		expect((await waiting()).runs).toEqual([]);
+	});
+	it("reports the full waiting count beyond the first page", async () => {
+		await pool.query(`insert into application(id,user_id,company,role) select 'job'||i,'alice','Company','Role' from generate_series(1,501) i;
+ insert into career_run(id,user_id,application_id,procedure,status) select 'run'||i,'alice','job'||i,'resume-package','failed' from generate_series(1,501) i`);
+		const result = await threads.attention({ userId });
+		expect(result.total).toBe(501);
+		expect(result.runs).toHaveLength(500);
+		const last = await threads.attention({ userId, offset: 500 });
+		expect(last.runs).toHaveLength(1);
+		expect(new Set([...result.runs, ...last.runs].map((row) => row.applicationId)).size).toBe(501);
+	});
+	it("paginates through every unread conversation", async () => {
+		await pool.query(`insert into agent_threads(id,user_id,scope,title,last_message_at) select 'thread'||i,'alice','career','Chat',now()+i*interval '1 second' from generate_series(1,5001) i;
+ insert into agent_messages (id,user_id,thread_id,role,sequence,ui_message) select 'message'||i,'alice','thread'||i,'assistant',0,'{"parts":[{"type":"text","text":"hello"}]}' from generate_series(1,5001) i`);
+		const headers = new Headers();
+		expect((await threads.attention({ userId })).unread).toBe(5001);
+		const last = await threads.list({ userId, offset: 5000, limit: 1 }, headers);
+		expect(last.map((row) => row.id)).toEqual(["thread1"]);
+		expect(headers.get("X-Total-Count")).toBe("5001");
+	});
+	it.each(["resume", "retry"] as const)(
+		"commits %s while delivery is blocked and the next worker takes over",
+		async (action) => {
+			const { claimRun, workRun } = await import("../runs/worker");
+			const registry = {
+				[procedure]: {
+					name: procedure,
+					steps: [
+						{
+							key: "setup",
+							run: vi.fn(async () => {
+								return { output: "ok" } as import("../runs/procedure").StepResult;
+							}),
+						},
+					],
+				},
+			};
+			const next = registry[procedure].steps[0]?.run;
+			if (!next) throw new Error("No setup");
+			if (action === "resume") next.mockResolvedValueOnce(needsInput("posting"));
+			else next.mockRejectedValueOnce(new StepFailed("failure"));
+			const { id } = await runs.startRun(start, registry);
+			await db.insert(t.agentThread).values({ id: "busy", userId, applicationId, title: "Open", scope: "application" });
+			const holder = await pool.connect();
+			await holder.query("begin");
+			const {
+				rows: [{ pid }],
+			} = await holder.query("select pg_backend_pid() as pid from agent_threads where id='busy' for update");
+			const first = work(registry);
+			try {
+				await vi.waitFor(async () => {
+					const { rows } = await pool.query("select pid from pg_stat_activity where $1 = any(pg_blocking_pids(pid))", [
+						pid,
+					]);
+					expect(rows).toHaveLength(1);
+				});
+				expect((await runs.getRun(userId, id)).status).toBe(action === "resume" ? "paused" : "failed");
+				if (action === "resume") await runs.resumeRun(userId, id, "Full fictional posting");
+				else await runs.retryRun(userId, id, registry);
+				const lost = await claimRun();
+				if (!lost) throw new Error("No next claim");
+				await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+				const takeover = await claimRun();
+				if (!takeover) throw new Error("No takeover");
+				await workRun(lost, registry);
+				await workRun(takeover, registry);
+				expect((await runs.getRun(userId, id)).status).toBe("completed");
+				expect(await messages()).toHaveLength(0);
+			} finally {
+				await holder.query("rollback");
+				holder.release();
+				await first;
+			}
+			expect(next).toHaveBeenCalledTimes(2);
+			expect((await messages()).map((m) => JSON.stringify(m.parts))).toEqual(
+				[action === "resume" ? "couldn't" : "failed", action === "resume" ? "Resume" : "Retry", "built"].map((t) =>
+					expect.stringContaining(t),
+				),
+			);
+		},
+	);
+	it("preserves a pending approval and recovers after a crash between enqueue and delivery", async () => {
+		const { db: client } = await import("@reactive-resume/db/client");
+		const { reportRun, retryReports } = await import("./reports");
+		await db
+			.insert(t.agentThread)
+			.values({ id: "approval", userId, applicationId, title: "Keep this", scope: "application" });
+		await db.insert(t.agentMessage).values({
+			userId,
+			threadId: "approval",
+			sequence: 0,
+			role: "assistant",
+			uiMessage: {
+				id: "q",
+				parts: [{ type: "tool-search_web", state: "approval-requested", approval: { id: "approval" } }],
+			},
+		});
+		await db.insert(t.careerRun).values({ ...start, id: "waiting", status: "failed" });
+		await client.transaction((tx) => reportRun(tx, userId, "waiting"));
+		expect(await messages()).toHaveLength(1);
+		await retryReports();
+		expect(await messages()).toHaveLength(1);
+		expect((await threads.attention({ userId })).runs).toMatchObject([{ threadId: "approval", applicationId }]);
+		expect((await list())[0]?.run?.status).toBe("failed");
+		await threads.update({ userId, id: "approval", archived: true });
+		await retryReports({ userId, applicationId });
+		expect((await list()).filter((t) => !t.archivedAt)).toHaveLength(1);
+		expect(await messages()).toHaveLength(2);
+	});
+	it("recovers a failed enqueue after commit and never replays a delivered report after deletion", async () => {
+		const registry = {
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("posting") }] },
+		};
+		const { id } = await runs.startRun(start, registry);
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		await pool.query(`
+			create sequence enqueue_attempt;
+			create function reject_first_enqueue() returns trigger language plpgsql as $$
+			begin
+				if nextval('enqueue_attempt')=1 then raise exception 'Unavailable'; end if;
+				return new;
+			end $$;
+			create trigger fail_once before insert on career_run_report for each row execute function reject_first_enqueue();
+		`);
+		try {
+			await work(registry);
+			expect(log).toHaveBeenCalledWith(expect.stringContaining("Retrying after commit"));
+			expect((await runs.getRun(userId, id)).status).toBe("paused");
+			expect(await messages()).toHaveLength(1);
+		} finally {
+			log.mockRestore();
+			await pool.query(
+				"drop trigger fail_once on career_run_report; drop function reject_first_enqueue(); drop sequence enqueue_attempt",
+			);
+		}
+		const [thread] = await list();
+		if (!thread) throw new Error("No thread");
+		await threads.delete({ userId, id: thread.id });
+		const { reportRun } = await import("./reports");
+		const { db: client } = await import("@reactive-resume/db/client");
+		const deliver = await client.transaction((tx) => reportRun(tx, userId, id));
+		await deliver?.();
+		expect(await list()).toHaveLength(0);
+		expect((await threads.attention({ userId })).runs).toMatchObject([{ applicationId, threadId: null }]);
+	});
+
+	it("parks a persistently failing event and keeps its text for recovery", async () => {
+		const { retryReports } = await import("./reports");
+		const { REPORT_FAILURE_LIMIT } = await import("./limits");
+		const registry = {
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("posting") }] },
+		};
+		const { id } = await runs.startRun(start, registry);
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		await pool.query("alter table agent_messages add constraint permanent check(false)");
+		try {
+			await work(registry);
+			for (let i = 1; i < REPORT_FAILURE_LIMIT; i++) await retryReports({ userId, applicationId });
+			expect(log).toHaveBeenCalledWith(expect.stringContaining("retained"));
+			expect(await db.select().from(t.careerRunReport)).toMatchObject([
+				{ runId: id, failures: REPORT_FAILURE_LIMIT, retryAt: null, text: expect.stringContaining("posting") },
+			]);
+			expect((await runs.getRun(userId, id)).status).toBe("paused");
+			expect(await work(registry)).toBe(false);
+		} finally {
+			log.mockRestore();
+			await pool.query("alter table agent_messages drop constraint permanent");
+		}
+		await pool.query("update career_run_report set retry_at=now(), failures=0");
+		await retryReports();
+		expect(await messages()).toHaveLength(1);
+	});
+});

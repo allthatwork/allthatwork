@@ -101,6 +101,7 @@ export const agentThread = pg.pgTable(
 		activeRunId: pg.text("active_run_id"),
 		activeStreamId: pg.text("active_stream_id"),
 		activeRunStartedAt: pg.timestamp("active_run_started_at", { withTimezone: true }),
+		lastReadAt: pg.timestamp("last_read_at", { withTimezone: true }),
 		lastMessageAt: pg.timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
 		archivedAt: pg.timestamp("archived_at", { withTimezone: true }),
 		deletedAt: pg.timestamp("deleted_at", { withTimezone: true }),

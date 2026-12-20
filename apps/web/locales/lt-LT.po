@@ -520,6 +520,11 @@ msgstr "{0, plural, one {# eilutė neturi įmonės ar vaidmens ir bus praleista.
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# eilutė} few {# eilutės} many {# eilutės} other {# eilučių}}"
 
+#. placeholder {0}: attention.total
+#: src/features/dorel/attention.tsx
+msgid "{0, plural, one {# run is waiting for you} other {# runs are waiting for you}}"
+msgstr ""
+
 #. placeholder {0}: fact.usedBy.savedItems
 #: src/features/career/knowledge/facts.tsx
 msgid "{0, plural, one {# saved item} other {# saved items}}"
@@ -1493,6 +1498,14 @@ msgstr ""
 msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
 msgstr ""
 
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, {label}"
+msgstr ""
+
+#: src/features/dorel/button.tsx
+msgid "{ASSISTANT_NAME}, in its own window"
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "{ASSISTANT_NAME}'s replies"
 msgstr ""
@@ -1735,6 +1748,10 @@ msgstr "{count, plural, one {Pašalina skyrių ir jo # įrašą. Anuliavę jį s
 #: src/features/career/knowledge/facts.tsx
 msgid "{count} · all from your {resumeName} resume"
 msgstr "{count} · visi iš jūsų gyvenimo aprašymo „{resumeName}“"
+
+#: src/features/dorel/button.tsx
+msgid "{count} new"
+msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
@@ -2480,6 +2497,10 @@ msgstr "Rodoma skyrių: {visible}"
 msgid "{visible} sections shown, {hidden} hidden"
 msgstr "Rodoma skyrių: {visible}, paslėpta: {hidden}"
 
+#: src/features/dorel/button.tsx
+msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "{when} · Current"
 msgstr ""
@@ -2756,6 +2777,10 @@ msgstr "Juodraščiui reikia DI."
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "A draft to review"
 msgstr "Juodraštis peržiūrai"
+
+#: src/features/dorel/starters.tsx
+msgid "A draft, checks and three reviews. You send it yourself"
+msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
 msgid "A fact"
@@ -3835,6 +3860,7 @@ msgstr "visi"
 #: src/features/career/knowledge/import-contacts.tsx
 #: src/features/career/workspace/saved.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 #: src/features/trash/trash-page.tsx
@@ -4028,6 +4054,10 @@ msgstr "Viršutinė įrašo eilutė"
 msgid "an hour"
 msgstr "per valandą"
 
+#: src/features/dorel/attention.tsx
+msgid "and"
+msgstr ""
+
 #. Hero headline, line 3 of 4: A free, open-source / resume builder / and / career manager.
 #: src/features/homepage/hero.tsx
 msgctxt "hero headline"
@@ -4040,6 +4070,7 @@ msgid "and {0} more"
 msgstr "ir {0} daugiau"
 
 #: src/features/directory/boards.tsx
+#: src/features/dorel/attention.tsx
 msgid "and {more} more"
 msgstr ""
 
@@ -4197,6 +4228,7 @@ msgstr "Apple"
 #: src/features/command-palette/pages/resumes.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/attention.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -4630,6 +4662,10 @@ msgstr "Pirma paklausti"
 msgid "Ask for something else…"
 msgstr "Paprašykite dar kažko…"
 
+#: src/features/dorel/starters.tsx
+msgid "Ask me anything, the way you would in any chat. I bring your Knowledge, your Preferences and what my runs did into every conversation."
+msgstr ""
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Ask the person who runs this server"
 msgstr "Kreipkitės į šio serverio administratorių"
@@ -4692,6 +4728,11 @@ msgstr "Northwind Labs įmonėje vadovavau naudotojų įvedimo pertvarkos tyrimu
 #: src/features/homepage/remember.tsx
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "Northwind Labs įmonėje dauguma naujų komandų įstrigdavo dar nebaigusios sąrankos."
+
+#. placeholder {0}: stoppedAt + 1
+#: src/features/dorel/attention.tsx
+msgid "at step {0}, {step}"
+msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "at step {number} of {total}"
@@ -5252,6 +5293,10 @@ msgstr ""
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "Sukurkite profesionalų CV, atsisiųskite jį PDF arba Microsoft Word formatu ir tvarkykite darbo paiešką vienoje vietoje. Nemokami šablonai, nėra skelbimų, nėra mokamos sienos."
 
+#: src/features/dorel/starters.tsx
+msgid "Build a resume package for a saved job"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Build failed"
 msgstr ""
@@ -5282,8 +5327,17 @@ msgstr "Sukurkite savo gyvenimo aprašymą"
 msgid "Building"
 msgstr ""
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Builds"
+msgstr ""
+
+#: src/features/dorel/dorel-page.tsx
+msgid "Builds on its own, then reports here. It never sends a message or submits an application."
+msgstr ""
+
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr ""
@@ -5690,6 +5744,10 @@ msgstr "Diagramos atsiras, kai išsiųsite 3 paraiškas."
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Chat"
 msgstr "Pokalbis"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Chats"
+msgstr ""
 
 #. Homepage scene title, one word followed by a full stop
 #. The resume builder mode that reviews the resume for problems. Not the Screening application stage.
@@ -7333,6 +7391,10 @@ msgstr "Nepavyko įkelti archyvo"
 msgid "Couldn't load connected applications. Refresh the page to try again."
 msgstr "Nepavyko įkelti prijungtų programų. Atnaujinkite puslapį ir bandykite dar kartą."
 
+#: src/features/dorel/conversation-list.tsx
+msgid "Couldn't load conversations. Try again."
+msgstr ""
+
 #: src/features/documents/library-error.tsx
 msgid "Couldn't load documents"
 msgstr "Nepavyko įkelti dokumentų"
@@ -7480,6 +7542,10 @@ msgstr "Nepavyko perkelti dokumento į šiukšliadėžę. Bandykite dar kartą."
 #: src/features/assistant/accept-on-copy.ts
 msgid "Couldn't move this conversation to a copy."
 msgstr "Nepavyko perkelti šio pokalbio į kopiją."
+
+#: src/features/dorel/attention.tsx
+msgid "Couldn't open the conversation. Try again."
+msgstr ""
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Couldn't prepare the packet. Reload and review again."
@@ -10263,6 +10329,7 @@ msgstr "Faktai, istorijos ir pageidavimai, įjungti Žiniose"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
@@ -10273,6 +10340,15 @@ msgstr "Nepavyko"
 #: src/features/career/today.tsx
 msgid "Failed · {0} · open to check it"
 msgstr "Nepavyko · {0} · atidarykite ir patikrinkite"
+
+#. placeholder {0}: run.step
+#: src/features/dorel/attention.tsx
+msgid "failed at {0}."
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "failed."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "fallback {position}"
@@ -11703,6 +11779,10 @@ msgstr "Peržiūrėjau šį atsakymą, jo įrodymus ir paraiškos kontekstą."
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "pasitraukiau"
+
+#: src/features/dorel/starters.tsx
+msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
+msgstr ""
 
 #: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/resume/editor/design/entries-group.tsx
@@ -14770,8 +14850,16 @@ msgstr "Reikia dėmesio"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "Reikia peržiūrėti įrodymus ar apimtį · negalima įtraukti"
 
+#: src/features/dorel/attention.tsx
+msgid "needs input"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs input"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "needs input."
 msgstr ""
 
 #: src/features/settings/profile.tsx
@@ -14786,14 +14874,25 @@ msgstr "Reikia darbo vizos rėmimo"
 msgid "Needs sponsorship in {name}"
 msgstr "Reikia darbo vizos rėmimo: {name}"
 
+#: src/features/dorel/attention.tsx
+msgid "needs the posting"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Needs the posting"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "needs the posting."
 msgstr ""
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
 #: src/features/career/today.tsx
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/dorel/button.tsx
+#: src/features/dorel/conversation-list.tsx
 msgid "Needs you"
 msgstr "Reikia jūsų dėmesio"
 
@@ -14976,6 +15075,10 @@ msgstr "Naujas tvarkaraštis"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "New section"
 msgstr "Nauja skiltis"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "New since you read it"
+msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "New stage color"
@@ -15197,6 +15300,14 @@ msgstr "Įprastų skyrių antraščių nerasta."
 
 #: src/features/dorel/conversation-list.tsx
 msgid "No conversations match “{query}”."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations match this filter."
+msgstr ""
+
+#: src/features/dorel/conversation-list.tsx
+msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
 #: src/features/dorel/conversation-list.tsx
@@ -16418,6 +16529,10 @@ msgid "One line per skill"
 msgstr "Viena eilutė kiekvienam įgūdžiui"
 
 #: src/features/dorel/dorel-page.tsx
+msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
+msgstr ""
+
+#: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
@@ -17321,6 +17436,7 @@ msgstr "Įklijavus laukai užpildomi automatiškai."
 msgid "Pause the list of languages"
 msgstr "Pristabdykite kalbų sąrašą"
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Paused"
 msgstr ""
@@ -17329,6 +17445,10 @@ msgstr ""
 #: src/features/career/today.tsx
 msgid "Paused · {line}"
 msgstr "Pristabdyta · {line}"
+
+#: src/features/dorel/attention.tsx
+msgid "Paused until {until}"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/offer-entry.tsx
@@ -21668,6 +21788,7 @@ msgstr "Ar priimti {company} pasiūlymą?"
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/documents-page.tsx
+#: src/features/dorel/conversation-list.tsx
 #: src/features/resume/editor/check/check-panel.tsx
 #: src/features/trash/trash-page.tsx
 #: src/routes/dashboard/applications/index.tsx
@@ -25888,6 +26009,14 @@ msgstr "Naudoja jūsų naršyklės balsą"
 #: src/features/career/career-page.tsx
 msgid "Uses your facts and preferences"
 msgstr "Naudoja jūsų faktus ir pageidavimus"
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your Knowledge"
+msgstr ""
+
+#: src/features/dorel/starters.tsx
+msgid "Uses your open applications"
+msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Uses your preferences and the roles found"

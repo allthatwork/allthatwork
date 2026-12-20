@@ -9,6 +9,7 @@ import { isUniqueViolation } from "../../db-errors";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { lockUser } from "../documents/ownership";
+import { reportRun } from "../dorel/reports";
 import { presentRun } from "./display";
 import { RUNS_FOR_APPLICATION_MAX } from "./limits";
 import { currentOutputs, nextWork, toJson } from "./procedure";
@@ -100,6 +101,7 @@ export async function retryRunIn(tx: DbOrTx, userId: string, runId: string, regi
 	const run = await ownedRun(tx, userId, runId);
 	if (run.status !== "failed") throw new ORPCError("CONFLICT", { message: "Only a failed run can be retried." });
 	const procedure = procedureNamed(registry, run.procedure);
+	const deliver = await reportRun(tx, userId, runId, "retry");
 	const steps = await stepsOf(tx, run.id);
 	// A paused sibling left behind in a group that went on doesn't hide the steps the run failed at.
 	const paused = new Set(steps.filter((step) => step.pauseReason).map((step) => step.key));
@@ -114,6 +116,7 @@ export async function retryRunIn(tx: DbOrTx, userId: string, runId: string, regi
 		.set({ status: "queued", error: null, runAfter: null })
 		.where(eq(tables.careerRun.id, run.id));
 	await cardFollowsRun(tx, run, "queued");
+	return deliver;
 }
 
 /** `cancelRun` inside a transaction the caller holds. */
@@ -208,39 +211,43 @@ export const runsService = {
 	 * provider-limit pause goes on by itself once its time has passed; resuming it early tries that step again now.
 	 */
 	resumeRun: (userId: string, runId: string, input?: unknown) =>
-		db.transaction(async (tx) => {
-			await lockUser(tx, userId);
-			const run = await ownedRun(tx, userId, runId);
-			if (run.status !== "paused" || !run.pauseReason)
-				throw new ORPCError("CONFLICT", { message: "Only a paused run can be resumed." });
-			const pause = run.pauseReason;
-			let reply = input;
-			if (run.procedure === RESUME_PACKAGE) {
-				if (pause.kind === "needs-input" && pause.step === "setup") {
-					const { postingForSetup } = await import("../build/posting-reply");
-					reply = await postingForSetup(tx, userId, run.applicationId, input);
-				} else if (input !== undefined) {
-					throw new ORPCError("BAD_REQUEST", { message: "This step does not take input." });
+		db
+			.transaction(async (tx) => {
+				await lockUser(tx, userId);
+				const run = await ownedRun(tx, userId, runId);
+				if (run.status !== "paused" || !run.pauseReason)
+					throw new ORPCError("CONFLICT", { message: "Only a paused run can be resumed." });
+				const pause = run.pauseReason;
+				let reply = input;
+				if (run.procedure === RESUME_PACKAGE) {
+					if (pause.kind === "needs-input" && pause.step === "setup") {
+						const { postingForSetup } = await import("../build/posting-reply");
+						reply = await postingForSetup(tx, userId, run.applicationId, input);
+					} else if (input !== undefined) {
+						throw new ORPCError("BAD_REQUEST", { message: "This step does not take input." });
+					}
 				}
-			}
-			// Only the step the run shows as paused goes on. A missing or changed step must not queue the run.
-			const step = tables.careerRunStep;
-			const [waiting] = await tx
-				.select({ id: step.id, pause: step.pauseReason })
-				.from(step)
-				.where(and(eq(step.runId, run.id), eq(step.key, pause.step), eq(step.status, "pending")));
-			if (!waiting || waiting.pause?.kind !== pause.kind || waiting.pause.step !== pause.step)
-				throw new ORPCError("CONFLICT", { message: "The paused step has changed." });
-			await tx
-				.update(step)
-				.set(reply === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(reply) })
-				.where(eq(step.id, waiting.id));
-			await tx
-				.update(tables.careerRun)
-				.set({ status: "queued", pauseReason: null, runAfter: null })
-				.where(eq(tables.careerRun.id, run.id));
-			await cardFollowsRun(tx, run, "queued");
-		}),
+				// Only the step the run shows as paused goes on. A missing or changed step must not queue the run.
+				const step = tables.careerRunStep;
+				const [waiting] = await tx
+					.select({ id: step.id, pause: step.pauseReason })
+					.from(step)
+					.where(and(eq(step.runId, run.id), eq(step.key, pause.step), eq(step.status, "pending")));
+				if (!waiting || waiting.pause?.kind !== pause.kind || waiting.pause.step !== pause.step)
+					throw new ORPCError("CONFLICT", { message: "The paused step has changed." });
+				const deliver = await reportRun(tx, userId, runId, "resume");
+				await tx
+					.update(step)
+					.set(reply === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(reply) })
+					.where(eq(step.id, waiting.id));
+				await tx
+					.update(tables.careerRun)
+					.set({ status: "queued", pauseReason: null, runAfter: null })
+					.where(eq(tables.careerRun.id, run.id));
+				await cardFollowsRun(tx, run, "queued");
+				return deliver;
+			})
+			.then((deliver) => deliver?.()),
 
 	/**
 	 * Continues a failed run at the step (or the group's steps) it failed at; finished steps stay as they are. A job's
@@ -251,9 +258,9 @@ export const runsService = {
 			db.transaction(async (tx) => {
 				await lockUser(tx, userId);
 				await assertCardStillFailed(tx, await ownedRun(tx, userId, runId));
-				await retryRunIn(tx, userId, runId, registry);
+				return retryRunIn(tx, userId, runId, registry);
 			}),
-		),
+		).then((deliver) => deliver?.()),
 
 	/** Stops an active run. A worker still on one of its steps loses the run and saves nothing more. */
 	cancelRun: (userId: string, runId: string) => db.transaction((tx) => cancelRunIn(tx, userId, runId)),

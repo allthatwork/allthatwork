@@ -6,9 +6,13 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { domAnimation, LazyMotion } from "motion/react";
+import { ReportAttention } from "./attention";
+import { useRead } from "./use-read";
 import { useWindowStatus } from "./window-state";
+import { setAccountScope } from "@/libs/auth/account-scope";
 
 type Row = {
+	unread?: boolean;
 	id: string;
 	title: string;
 	scope: "career" | "application" | "document";
@@ -30,6 +34,7 @@ const api = vi.hoisted(() => ({
 	workspace: false as { applicationId: string; tab?: string } | false,
 	onDorelPage: false,
 	threads: [] as Row[],
+	attention: { runs: [] as unknown[], unread: 0, total: 0 },
 	starts: 0,
 	navigations: [] as { to: string; params?: Record<string, string | undefined> }[],
 	hotkeys: new Map<string, { callback: () => void; enabled: boolean; name: string | undefined }>(),
@@ -67,7 +72,18 @@ vi.mock("@/libs/orpc/client", () => {
 		}),
 	};
 	return {
-		orpc: { agent: { threads: { key: () => ["threads"], list } } },
+		orpc: {
+			agent: {
+				threads: {
+					attention: {
+						key: () => ["attention"],
+						queryOptions: () => ({ queryKey: ["attention"], queryFn: async () => api.attention }),
+					},
+					key: () => ["threads"],
+					list,
+				},
+			},
+		},
 		client: {
 			agent: {
 				threads: {
@@ -96,7 +112,14 @@ vi.mock("@/libs/orpc/client", () => {
 						api.threads.push(row);
 						return { ...row };
 					},
-					update: async () => ({}),
+					update: async ({ id, read }: { id: string; read?: boolean }) => {
+						const thread = api.threads.find((row) => row.id === id);
+						if (read && thread?.unread) {
+							thread.unread = false;
+							api.attention = { ...api.attention, unread: api.attention.unread - 1 };
+						}
+						return {};
+					},
 				},
 			},
 		},
@@ -117,24 +140,28 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 	...(await original<typeof import("@/features/career/coach-thread")>()),
 	CoachThread: (props: {
 		threadId: string | null;
+		unread?: boolean;
 		draftKey?: string;
 		createThread: () => Promise<string>;
 		onThreadCreated: (id: string, text: string) => void;
 		header: (messages: []) => ReactNode;
 		placeholder: string;
 		closed?: ReactNode;
-	}) => (
-		<div data-testid="chat" data-thread={props.threadId ?? "none"} data-draft={props.draftKey ?? ""}>
-			{props.header([])}
-			{props.closed ?? <textarea aria-label={props.placeholder} />}
-			<button
-				type="button"
-				onClick={async () => props.onThreadCreated(props.threadId ?? (await props.createThread()), "Hello")}
-			>
-				Send
-			</button>
-		</div>
-	),
+	}) => {
+		useRead(props.threadId ?? "", props.unread ? "shown" : undefined);
+		return (
+			<div data-testid="chat" data-thread={props.threadId ?? "none"} data-draft={props.draftKey ?? ""}>
+				{props.header([])}
+				{props.closed ?? <textarea aria-label={props.placeholder} />}
+				<button
+					type="button"
+					onClick={async () => props.onThreadCreated(props.threadId ?? (await props.createThread()), "Hello")}
+				>
+					Send
+				</button>
+			</div>
+		);
+	},
 	useCoachKnowledge: () => ({ kept: 3, isPending: false, isError: false, retry: () => {} }),
 	useWebSearch: () => ({ status: {}, canSearch: false }),
 	WebResearchChip: () => null,
@@ -184,7 +211,9 @@ let client: QueryClient;
 const tree = () => (
 	<I18nProvider i18n={i18n}>
 		<QueryClientProvider client={client}>
-			<Shell />
+			<ReportAttention>
+				<Shell />
+			</ReportAttention>
 		</QueryClientProvider>
 	</I18nProvider>
 );
@@ -227,6 +256,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
 	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	api.attention = { runs: [], unread: 0, total: 0 };
 	api.breakpoint = "wide";
 	api.apple = true;
 	api.workspace = false;
@@ -249,7 +279,9 @@ describe("the button", () => {
 		useWindowStatus.setState({ away: true });
 		try {
 			show();
-			expect(within(button()).getByText("In its own window")).toBeInTheDocument();
+			expect(
+				within(screen.getByRole("button", { name: "Dorel, in its own window" })).getByText("In its own window"),
+			).toBeInTheDocument();
 			expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
 		} finally {
 			act(() => useWindowStatus.setState({ away: false }));
@@ -536,4 +568,75 @@ describe("Conversations", () => {
 		show();
 		expect(await within(await panel()).findByRole("navigation", { name: "Conversations" })).toBeInTheDocument();
 	});
+});
+
+it("gives waiting runs priority over new conversations and links both companies from the short line", async () => {
+	api.attention = { unread: 3, total: 0, runs: [] };
+	show();
+	const toggle = await screen.findByRole("button", { name: "Dorel, 3 new" });
+	expect(toggle).toHaveTextContent("3 new");
+	api.attention = {
+		unread: 3,
+		total: 2,
+		runs: [
+			{ threadId: "p", company: "Fennel Labs", run: { id: "p" } },
+			{ threadId: "f", company: "Orrin Systems", run: { id: "f" } },
+		],
+	};
+	api.threads = [row("p", "Fennel"), row("f", "Orrin")];
+	await act(() => client.invalidateQueries({ queryKey: ["attention"] }));
+	await waitFor(() => expect(toggle).toHaveAccessibleName("Dorel, 2 need you"));
+	expect(toggle).toHaveTextContent("Needs you");
+	fireEvent.click(toggle);
+	const line = await screen.findByText("2 runs are waiting for you:");
+	expect(line.parentElement?.textContent).toBe("2 runs are waiting for you: Fennel Labs and Orrin Systems.");
+	fireEvent.click(screen.getByRole("button", { name: "Orrin Systems" }));
+	await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "f"));
+});
+
+it("leaves a listed report unread until opened, then clears its dot and lowers the header count", async () => {
+	setAccountScope("account-1");
+	api.attention.unread = 2;
+	api.threads = [row("report", "The new package", { unread: true }), row("second", "Another report", { unread: true })];
+	useDorelPanel.setState({ open: true, tab: "conversations", conversation: "list" });
+	show();
+	expect(await screen.findByRole("button", { name: "Dorel, 2 new" })).toBeVisible();
+	expect(screen.getAllByRole("img", { name: "New since you read it" })).toHaveLength(2);
+	fireEvent.click(screen.getByRole("button", { name: "The new package" }));
+	await screen.findByRole("button", { name: "Dorel, 1 new" });
+	fireEvent.click(screen.getByRole("button", { name: "Back to Conversations" }));
+	expect(screen.getAllByRole("img", { name: "New since you read it" })).toHaveLength(1);
+	expect(api.threads.map((t) => t.unread)).toEqual([false, true]);
+});
+
+it("opens a waiting application even if it has no conversation, and counts runs beyond the preview", async () => {
+	setAccountScope("account-1");
+	api.attention = {
+		unread: 0,
+		total: 4,
+		runs: [{ applicationId: "app-1", company: "Halden Robotics", threadId: null, run: { id: "r" } }],
+	};
+	show();
+	fireEvent.click(await screen.findByRole("button", { name: "Dorel, 4 need you" }));
+	expect(await screen.findByRole("status")).toHaveTextContent(
+		"4 runs are waiting for you: Halden Robotics and 3 more.",
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Halden Robotics" }));
+	await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "conversation-1"));
+	expect(api.starts).toBe(1);
+});
+
+it("refreshes a stale panel list before opening a waiting link to a new conversation", async () => {
+	api.threads = [row("old", "An older chat")];
+	api.attention = {
+		unread: 0,
+		total: 1,
+		runs: [{ threadId: "late", applicationId: "job", company: "Fennel Labs", run: { id: "run" } }],
+	};
+	useDorelPanel.setState({ open: true, tab: "conversations", conversation: "list" });
+	show();
+	await screen.findByRole("button", { name: "An older chat" });
+	api.threads.push(row("late", "New build", { scope: "application", applicationId: "job" }));
+	fireEvent.click(screen.getByRole("button", { name: "Fennel Labs" }));
+	await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "late"));
 });

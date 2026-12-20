@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
 	path: "/dashboard",
 	breakpoint: "desktop" as "mobile" | "tablet" | "desktop" | "wide",
 	showShortcuts: vi.fn(),
+	waiting: 0,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -38,6 +39,16 @@ vi.mock("@/libs/orpc/client", () => {
 	});
 	return {
 		orpc: {
+			agent: {
+				threads: {
+					attention: {
+						queryOptions: () => ({
+							queryKey: ["attention"],
+							queryFn: async () => ({ unread: 3, total: api.waiting, runs: [] }),
+						}),
+					},
+				},
+			},
 			documents: { counts: endpoint("counts", { resume: 3, letter: 2, trash: 1, archive: 4 }) },
 			applications: { stats: endpoint("stats", { byStage: [{ status: "applied", count: 7 }] }) },
 		},
@@ -60,8 +71,7 @@ vi.mock("@/features/dorel/panel", () => ({ DorelPanel: () => <section aria-label
 const { AppShell, shellNavigation } = await import("./app-shell");
 const { useDorelPanel } = await import("@/features/dorel/store");
 
-function show() {
-	const client = new QueryClient();
+function show(client = new QueryClient()) {
 	return render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={client}>
@@ -79,6 +89,7 @@ beforeAll(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 });
 beforeEach(() => {
+	api.waiting = 0;
 	api.path = "/dashboard";
 	api.breakpoint = "desktop";
 	api.showShortcuts.mockClear();
@@ -198,4 +209,25 @@ describe("Dorel's panel in the shell", () => {
 		expect(document.querySelector("main")).toHaveAttribute("inert");
 		expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
 	});
+});
+
+it.each(["mobile", "tablet", "wide"] as const)("counts only waiting runs in %s navigation", async (breakpoint) => {
+	api.path = "/dashboard/documents";
+	api.breakpoint = breakpoint;
+	api.waiting = 2;
+	show();
+	await waitFor(() => expect(screen.getByRole("link", { name: /Dorel/ }).textContent).toContain("2"));
+});
+
+it("lowers the sidebar count after a paused build resumes, even when unread reports remain", async () => {
+	const cache = new QueryClient();
+	api.path = "/dashboard/documents";
+	api.waiting = 2;
+	api.breakpoint = "wide";
+	show(cache);
+	const item = screen.getByRole("link", { name: /Dorel/ });
+	await waitFor(() => expect(item.textContent).toContain("2"));
+	api.waiting = 1;
+	await act(() => cache.invalidateQueries({ queryKey: ["attention"] }));
+	await waitFor(() => expect(item.textContent).toContain("1"));
 });

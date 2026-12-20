@@ -42,6 +42,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@reactive-resume/ui/components/trace";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
+import { useRead } from "../dorel/use-read";
 import { attachmentErrorMessages, attachmentPart, documentContext, fileToBase64, transcriptOf } from "./chat";
 import { ChatComposer } from "./chat-chrome";
 import { AssistantMarkdown } from "./markdown";
@@ -80,6 +81,7 @@ type ToolPart = Part & {
 type Refresh = { messages: UIMessage[]; files: ChatAttachment[] };
 export type ChangeDraft = (text: string, pasted?: { text: string; threadId: string }) => void;
 type ConversationProps = {
+	unread?: boolean | undefined;
 	refreshed?: Refresh | null;
 	onStreaming?: (busy: boolean) => void;
 	onFileActivity?: (busy: boolean) => void;
@@ -178,6 +180,7 @@ export function Conversation(props: ConversationProps) {
 	const streaming = status === "submitted" || status === "streaming";
 	// A pending resume keeps the SDK at "ready"; lock the conversation until the replayed run starts or ends.
 	const busy = streaming || resuming;
+	useRead(threadId, props.unread && props.publishProposals && !busy ? messages.at(-1)?.id : undefined);
 	const { refreshed, onStreaming } = props;
 	useLayoutEffect(() => onStreaming?.(busy), [busy, onStreaming]);
 	// SDK messages are only seeded on mount. Apply an explicit return once, never a routine invalidation.

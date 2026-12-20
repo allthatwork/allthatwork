@@ -780,9 +780,12 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 			}
 			const id = generateId();
 			report.map("thread", oldId, id);
+			const now = new Date();
 			return [
 				defined({
 					...thread,
+					lastMessageAt: thread.lastMessageAt ?? now,
+					lastReadAt: thread.lastMessageAt ?? now,
 					id,
 					userId,
 					applicationId: mapped,

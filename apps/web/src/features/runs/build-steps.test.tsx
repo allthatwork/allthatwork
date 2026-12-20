@@ -59,7 +59,12 @@ vi.mock("@/libs/orpc/client", () => {
 			aiProviders: { list: api.providers },
 		},
 		orpc: {
-			agent: { threads: { list: endpoint("threads", api.threads) } },
+			agent: {
+				threads: {
+					list: { ...endpoint("threads", api.threads), key: () => ["threads"] },
+					attention: { key: () => ["attention"] },
+				},
+			},
 			applications: {
 				getById: endpoint("job", api.job),
 				listSummary: endpoint("summary", api.job),
@@ -423,7 +428,14 @@ it.each([
 		await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
 		expect(sent).toHaveBeenCalledWith({ applicationId: "job", runId: "run" });
 		await waitFor(() => expect(peer.getQueryData<Build>(["builds", owner, "detail", "run"])?.status).toBe(next));
-		for (const queryKey of [["builds", owner, "detail", "run"], ["builds", owner, "latest", "job"], ["job"], banner])
+		for (const queryKey of [
+			["builds", owner, "detail", "run"],
+			["builds", owner, "latest", "job"],
+			["job"],
+			banner,
+			["threads"],
+			["attention"],
+		])
 			expect(observed).toHaveBeenCalledWith({ queryKey });
 		expect(peer.getQueryState(["unrelated"])?.isInvalidated).toBe(false);
 		expect(api[write]).toHaveBeenCalledTimes(1);
@@ -771,7 +783,9 @@ it("suspends overdue pickup checks while hidden and stops after unmount", async 
 it.each([false, true])("keeps a draft through a failed reconnect in This application (popup %s)", async (followed) => {
 	const cache = getQueryClient();
 	cache.setDefaultOptions({ queries: { ...cache.getDefaultOptions().queries, retry: false, staleTime: 0 } });
-	api.threads.mockResolvedValue([{ id: "thread", scope: "application", applicationId: "job", archivedAt: null }]);
+	api.threads.mockResolvedValue([
+		{ id: "thread", scope: "application", applicationId: "job", archivedAt: null, lastMessageAt: new Date() },
+	]);
 	mount(
 		build("paused"),
 		<ApplicationConversation

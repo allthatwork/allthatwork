@@ -43,7 +43,7 @@ const runSchema = z.object({
 });
 
 // The display projection is safe for the run view and reports. Keep the original fields for API clients.
-const runDisplay = z.object({
+export const runDisplay = z.object({
 	subject: z.object({ company: z.string(), role: z.string() }).nullable(),
 	startedAt: z.date().nullable().describe("Earliest recorded step start. A retry replaces that step's timestamps."),
 	finishedAt: z.date().nullable().describe("When the run last entered a terminal state."),

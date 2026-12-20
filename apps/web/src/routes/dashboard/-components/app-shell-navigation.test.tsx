@@ -28,6 +28,7 @@ vi.mock("@tanstack/react-router", () => ({
 const pending = (name: string) => ({ queryKey: [name], queryFn: () => new Promise(() => {}) });
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
+		agent: { threads: { attention: { queryOptions: () => pending("attention") } } },
 		documents: { counts: { queryOptions: () => pending("counts") } },
 		applications: { stats: { queryOptions: () => pending("stats") } },
 	},

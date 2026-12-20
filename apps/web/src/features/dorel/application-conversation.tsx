@@ -12,6 +12,7 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { RUN_POLL_MS } from "../runs/limits";
 import { liveConversationOf } from "./conversations";
 import { useWindowDraft } from "./window-draft";
 import { useWindowReview } from "./window-review";
@@ -46,6 +47,7 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 	const providers = useHasUsableAiProvider();
 	const threads = useQuery({
 		...orpc.agent.threads.list.queryOptions(),
+		refetchInterval: RUN_POLL_MS,
 		...(followed && { refetchOnMount: "always" as const }),
 	});
 	const [switching, setSwitching] = useState(false);
@@ -209,6 +211,8 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 			<WebAccessAttention />
 			{providers.error && <AiProviderLoadState state={providers} />}
 			<CoachThread
+				listAt={summary?.lastMessageAt.getTime()}
+				unread={summary?.unread}
 				// Another application is another conversation, with its own draft.
 				key={application.id}
 				threadId={threadId}

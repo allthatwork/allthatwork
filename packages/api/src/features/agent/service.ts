@@ -71,6 +71,8 @@ import {
 	resolveDocumentEdits,
 	withUsableTailoring,
 } from "./document";
+import { THREAD_LIST_MAX, THREAD_PAGE_DEFAULT } from "./limits";
+import { findOrCreateThread, liveSubject } from "./live";
 import { mergeClientToolResponses } from "./messages-merge";
 import {
 	applyStepToUiMessage,
@@ -78,10 +80,10 @@ import {
 	findUserMessageRow,
 	insertDraftAssistantMessage,
 	nextMessageSequence,
+	lockMessageSequence,
 	lockThreadMessages,
 	withEditWording,
 	proposedEditsOf,
-	touchThread,
 	upsertAssistantUiMessage,
 	withAccumulatedUsageMetadata,
 	withEditStatuses,
@@ -233,6 +235,7 @@ function toThreadSummary(row: ThreadSummaryRow) {
 		editsAccepted: row.editsAccepted,
 		activeRunId: row.activeRunId,
 		lastMessageAt: row.lastMessageAt,
+		lastReadAt: row.lastReadAt,
 		archivedAt: row.archivedAt,
 		deletedAt: row.deletedAt,
 		createdAt: row.createdAt,
@@ -563,29 +566,31 @@ async function getThread(input: { id: string; userId: string }) {
 	return thread;
 }
 
-async function persistMessage(input: {
-	userId: string;
-	threadId: string;
-	message: UIMessage;
-	status?: string;
-	sequence?: number;
-}) {
-	const sequence = input.sequence ?? (await nextMessageSequence(input.threadId, db));
-	const [message] = await db
-		.insert(schema.agentMessage)
-		.values({
-			userId: input.userId,
-			threadId: input.threadId,
-			role: input.message.role,
-			status: input.status ?? "completed",
-			sequence,
-			uiMessage: input.message as unknown as Record<string, unknown>,
-		})
-		.returning();
-
-	await touchThread({ threadId: input.threadId, userId: input.userId }, db);
-
-	return message;
+function persistTurn(
+	input: { userId: string; threadId: string; message: UIMessage; responseMessageId: string },
+	retried: { id: string } | null,
+) {
+	return db.transaction(async (tx) => {
+		await lockMessageSequence(tx, input);
+		const { userId, threadId } = input;
+		const message =
+			retried ??
+			(
+				await tx
+					.insert(schema.agentMessage)
+					.values({
+						userId,
+						threadId,
+						role: "user",
+						sequence: await nextMessageSequence(threadId, tx),
+						uiMessage: input.message as unknown as Record<string, unknown>,
+					})
+					.returning()
+			)[0];
+		if (!message) throw new Error("AGENT_MESSAGE_CREATE_FAILED");
+		const draft = await insertDraftAssistantMessage({ userId, threadId, uiMessageId: input.responseMessageId }, tx);
+		return { message, draft };
+	});
 }
 
 function updateAssistantToolResultMessage(input: {
@@ -667,7 +672,7 @@ function updateAssistantToolResultMessage(input: {
 
 		await tx
 			.update(schema.agentThread)
-			.set({ lastMessageAt: new Date() })
+			.set({ lastReadAt: sql`clock_timestamp()`, lastMessageAt: sql`statement_timestamp()` })
 			.where(
 				and(
 					eq(schema.agentThread.id, input.threadId),
@@ -1184,8 +1189,43 @@ const storedMessageText = (message: SQL) => sql`regexp_replace(coalesce((
 		and jsonb_typeof(part.value -> 'text') = 'string'
 ), ''), '[[:space:]]+', ' ', 'g')`;
 
+const visibleReply = sql<boolean>`${schema.agentMessage.role} = 'assistant' and ${schema.agentMessage.status} = 'completed'
+	and exists (
+		select 1 from jsonb_array_elements(case
+			when jsonb_typeof(${schema.agentMessage.uiMessage}->'parts') = 'array'
+			then ${schema.agentMessage.uiMessage}->'parts' else '[]'::jsonb end) part
+		where part->>'type' not in ('step-start', 'reasoning')
+			and (part->>'type' <> 'text' or part->>'text' ~ '[^[:space:]]')
+	)`;
+
+const inThread = sql`${schema.agentMessage.threadId} = ${schema.agentThread.id}
+	and ${schema.agentMessage.userId} = ${schema.agentThread.userId}`;
+
+const unread = sql<boolean>`coalesce(
+	(${schema.agentThread.lastReadAt} is null or ${schema.agentThread.lastMessageAt} > ${schema.agentThread.lastReadAt})
+	and (select ${visibleReply} from ${schema.agentMessage} where ${inThread}
+		order by ${schema.agentMessage.sequence} desc limit 1), false)`;
+
+// A provider wait gets a dot. It neither adds to the count nor hides earlier unread replies in this thread.
+const countedReply = sql<boolean>`exists (
+	select 1 from ${schema.agentMessage} where ${inThread}
+		and ${schema.agentMessage.id} not like 'build:%:provider-limit'
+		and (${schema.agentThread.lastReadAt} is null
+			or greatest(${schema.agentMessage.createdAt}, ${schema.agentMessage.updatedAt}) > ${schema.agentThread.lastReadAt}
+			or ${schema.agentMessage.sequence} = (select max(sequence) from agent_messages where thread_id = ${schema.agentThread.id}))
+		and ${visibleReply}
+)`;
+
+const visibleThreads = (userId: string) =>
+	and(
+		eq(schema.agentThread.userId, userId),
+		availableApplicationContext(userId, schema.agentThread.applicationId),
+		isNull(schema.agentThread.deletedAt),
+	);
+
 const threadSummarySelection = {
 	...getColumns(schema.agentThread),
+	unread,
 	// One extra character preserves truncation detection; full messages stay in PostgreSQL.
 	firstMessage: sql<string | null>`(
 		select left(btrim(${storedMessageText(sql`opening.message`)}), 161)
@@ -1276,7 +1316,7 @@ async function describeDocument(userId: string, document: AssistantDocument | nu
 }
 
 /** Conversation rows with their document, connection and outcome, newest first. */
-async function threadSummaries(where: SQL | undefined) {
+async function threadSummaries(userId: string, where: SQL | undefined, limit = THREAD_LIST_MAX, offset = 0) {
 	const rows = await db
 		.select(threadSummarySelection)
 		.from(schema.agentThread)
@@ -1284,8 +1324,19 @@ async function threadSummaries(where: SQL | undefined) {
 		.leftJoin(schema.coverLetter, eq(schema.agentThread.coverLetterId, schema.coverLetter.id))
 		.leftJoin(schema.aiProvider, eq(schema.agentThread.aiProviderId, schema.aiProvider.id))
 		.where(where)
-		.orderBy(desc(schema.agentThread.lastMessageAt));
-	return rows.map(toThreadSummary);
+		.orderBy(desc(schema.agentThread.lastMessageAt), desc(schema.agentThread.id))
+		.limit(limit)
+		.offset(offset);
+	const { conversationRuns } = await import("../dorel/attention");
+	const runs = await conversationRuns(
+		userId,
+		rows.flatMap((row) => (row.scope === "application" && row.applicationId ? [row.applicationId] : [])),
+	);
+	return rows.map((row) => ({
+		...toThreadSummary(row),
+		unread: row.unread,
+		run: row.scope === "application" && row.applicationId ? (runs.get(row.applicationId) ?? null) : null,
+	}));
 }
 
 /**
@@ -1332,17 +1383,37 @@ function checkSendDestination(input: SendMessageInput, thread: AgentThreadRecord
 export const agentService = {
 	threads: {
 		/** Every conversation, newest first, with its document and outcome, for past conversations. */
-		list: async (input: { userId: string; query?: string | undefined }) => {
+		list: async (
+			input: { userId: string; query?: string | undefined; limit?: number | undefined; offset?: number | undefined },
+			headers?: Headers,
+		) => {
 			assertAgentEnvironment();
-
-			return await threadSummaries(
-				and(
-					eq(schema.agentThread.userId, input.userId),
-					availableApplicationContext(input.userId, schema.agentThread.applicationId),
-					isNull(schema.agentThread.deletedAt),
-					input.query ? threadMatches(input.query) : undefined,
-				),
+			const where = and(visibleThreads(input.userId), input.query ? threadMatches(input.query) : undefined);
+			const limit = Math.min(
+				input.limit ?? (input.offset === undefined ? THREAD_LIST_MAX : THREAD_PAGE_DEFAULT),
+				THREAD_LIST_MAX,
 			);
+			const offset = input.offset ?? 0;
+			const rows = await threadSummaries(input.userId, where, limit, offset);
+			if (headers) {
+				const [total] = await db.select({ value: count() }).from(schema.agentThread).where(where);
+				headers.set("X-Total-Count", String(total?.value ?? 0));
+				headers.set("X-Limit", String(limit));
+				headers.set("X-Offset", String(offset));
+			}
+			return rows;
+		},
+		attention: async ({ userId, offset }: { userId: string; offset?: number | undefined }) => {
+			assertAgentEnvironment();
+			const { waitingRuns } = await import("../dorel/attention");
+			const [[total], runs] = await Promise.all([
+				db
+					.select({ value: count() })
+					.from(schema.agentThread)
+					.where(and(visibleThreads(userId), unread, countedReply)),
+				waitingRuns(userId, offset),
+			]);
+			return { unread: total?.value ?? 0, ...runs };
 		},
 
 		/**
@@ -1385,20 +1456,7 @@ export const agentService = {
 							? and(isNull(schema.agentThread.coverLetterId), eq(schema.agentThread.workingResumeId, document.id))
 							: undefined;
 			const live = async () =>
-				subject
-					? (
-							await threadSummaries(
-								and(
-									eq(schema.agentThread.userId, input.userId),
-									eq(schema.agentThread.scope, scope),
-									subject,
-									isNull(schema.agentThread.archivedAt),
-									isNull(schema.agentThread.deletedAt),
-									sql`${schema.agentThread.review} is not true`,
-								),
-							)
-						)[0]
-					: undefined;
+				subject ? (await threadSummaries(input.userId, liveSubject(input.userId, scope, subject)))[0] : undefined;
 			// The connection this start gives, the one passed or the default: resolved once, and only when it's needed.
 			let resolved: ReturnType<typeof aiProvidersService.getDefaultRunnable> | undefined;
 			const given = () =>
@@ -1410,63 +1468,69 @@ export const agentService = {
 			 * connection was deleted, or an import or an unarchive brought it back without one) takes the given one, so a
 			 * subject's one conversation is never stuck read-only. With no usable connection at all it's returned to read.
 			 */
-			const connected = async (thread: ReturnType<typeof toThreadSummary>) => {
+			const connected = async (thread: Awaited<ReturnType<typeof threadSummaries>>[number]) => {
 				if (thread.aiProviderId) return thread;
 				const provider = await given();
 				if (!provider) return thread;
 				await db
 					.update(schema.agentThread)
 					.set({ aiProviderId: provider.id })
-					.where(and(eq(schema.agentThread.id, thread.id), isNull(schema.agentThread.aiProviderId)));
+					.where(
+						and(
+							eq(schema.agentThread.id, thread.id),
+							eq(schema.agentThread.userId, input.userId),
+							isNull(schema.agentThread.aiProviderId),
+						),
+					);
 				const [current] = await threadSummaries(
+					input.userId,
 					and(eq(schema.agentThread.id, thread.id), eq(schema.agentThread.userId, input.userId)),
 				);
 				return current ?? thread;
 			};
 
-			const existing = await live();
-			if (existing) return connected(existing);
-
-			const provider = await given();
-			if (!provider)
-				throw new ORPCError("BAD_REQUEST", {
-					message: "Test and turn on an AI provider in Settings → AI & developer first.",
-				});
-
-			const [thread] = await db
-				.insert(schema.agentThread)
-				.values({
-					userId: input.userId,
-					aiProviderId: provider.id,
-					scope,
-					applicationId: input.applicationId ?? null,
-					...(!document
-						? {}
-						: document.kind === "resume"
-							? { sourceResumeId: document.id, workingResumeId: document.id }
-							: { coverLetterId: document.id }),
-					title: "New conversation",
-					...(input.review ? { review: true } : {}),
-				})
-				// Two starts at once: the live-conversation index lets one insert, and the other reads that row.
-				.onConflictDoNothing()
-				.returning();
-			if (!thread) {
-				// Another start, an import or an unarchive wrote the subject's live conversation first.
-				const raced = await live();
-				if (raced) return connected(raced);
-				throw new Error("AGENT_THREAD_CREATE_FAILED");
-			}
-
 			return connected(
-				toThreadSummary({
-					...thread,
-					...(!described || !document
-						? {}
-						: document.kind === "resume"
-							? { resumeName: described.name }
-							: { coverLetterName: described.name }),
-					providerLabel: provider.label,
+				await findOrCreateThread(live, async () => {
+					const provider = await given();
+					if (!provider)
+						throw new ORPCError("BAD_REQUEST", {
+							message: "Test and turn on an AI provider in Settings → AI & developer first.",
+						});
+
+					const [thread] = await db
+						.insert(schema.agentThread)
+						.values({
+							userId: input.userId,
+							aiProviderId: provider.id,
+							scope,
+							applicationId: input.applicationId ?? null,
+							...(!document
+								? {}
+								: document.kind === "resume"
+									? { sourceResumeId: document.id, workingResumeId: document.id }
+									: { coverLetterId: document.id }),
+							title: "New conversation",
+							...(input.review ? { review: true } : {}),
+						})
+						// Two starts at once: the live-conversation index lets one insert, and the other reads that row.
+						.onConflictDoNothing()
+						.returning();
+					if (!thread) return undefined;
+					// A previous conversation may have been archived or deleted after a build.
+					if (scope === "application") return live();
+					return {
+						...toThreadSummary({
+							...thread,
+							...(!described || !document
+								? {}
+								: document.kind === "resume"
+									? { resumeName: described.name }
+									: { coverLetterName: described.name }),
+							providerLabel: provider.label,
+						}),
+						unread: false,
+						run: null,
+					};
 				}),
 			);
 		},
@@ -1543,6 +1607,8 @@ export const agentService = {
 			title?: string | undefined;
 			workingResumeId?: string | undefined;
 			archived?: boolean | undefined;
+			read?: true | undefined;
+			readMessageId?: string | undefined;
 		}) => {
 			assertAgentEnvironment();
 
@@ -1553,6 +1619,11 @@ export const agentService = {
 				: null;
 
 			const update = async (writer: DbOrTx) => {
+				// Lock before checking the latest message so a concurrent append cannot slip between the check and the read.
+				if (input.read) {
+					if (!input.readMessageId) throw new ORPCError("BAD_REQUEST");
+					await lockMessageSequence(writer, { userId: input.userId, threadId: input.id });
+				}
 				const move = input.workingResumeId
 					? await repointableTo(writer, thread.sourceResumeId, input.workingResumeId, input.userId)
 					: undefined;
@@ -1561,6 +1632,16 @@ export const agentService = {
 					.set({
 						...(provider ? { aiProviderId: provider.id } : {}),
 						...(input.title ? { title: input.title } : {}),
+						...(input.read
+							? {
+									lastReadAt: sql`case when (
+							select ui_message->>'id' = ${input.readMessageId} and role = 'assistant' and status = 'completed'
+							from agent_messages where thread_id = ${input.id} and user_id = ${input.userId}
+							order by sequence desc limit 1
+						) then clock_timestamp()
+						else ${schema.agentThread.lastReadAt} end`,
+								}
+							: {}),
 						...(input.workingResumeId ? { workingResumeId: input.workingResumeId } : {}),
 						...(input.archived === undefined
 							? {}
@@ -1579,13 +1660,15 @@ export const agentService = {
 					)
 					.returning();
 			};
-			const [updated] = await (input.workingResumeId ? db.transaction(update) : update(db)).catch((error: unknown) => {
-				// Unarchiving, or a re-point racing a new conversation, meets the subject's live conversation.
-				if (!isUniqueViolation(error)) throw error;
-				throw new ORPCError("CONFLICT", {
-					message: input.workingResumeId ? REPOINT_REFUSED : subjectTaken(thread),
-				});
-			});
+			const [updated] = await (input.workingResumeId || input.read ? db.transaction(update) : update(db)).catch(
+				(error: unknown) => {
+					// Unarchiving, or a re-point racing a new conversation, meets the subject's live conversation.
+					if (!isUniqueViolation(error)) throw error;
+					throw new ORPCError("CONFLICT", {
+						message: input.workingResumeId ? REPOINT_REFUSED : subjectTaken(thread),
+					});
+				},
+			);
 			if (!updated)
 				throw input.workingResumeId
 					? new ORPCError("CONFLICT", { message: REPOINT_REFUSED })
@@ -1834,15 +1917,12 @@ export const agentService = {
 						threadId: input.threadId,
 						uiMessageId: input.message.id,
 					});
-					const persistedUserMessage =
-						retried ??
-						(await persistMessage({
-							userId: input.userId,
-							threadId: input.threadId,
-							message: userMessage,
-							sequence: await nextMessageSequence(input.threadId, db),
-						}));
-					if (!persistedUserMessage) throw new Error("AGENT_MESSAGE_CREATE_FAILED");
+					const { message: persistedUserMessage, draft } = await persistTurn(
+						{ userId: input.userId, threadId: input.threadId, message: userMessage, responseMessageId },
+						retried,
+					);
+					draftRowId = draft.rowId;
+					insertedDraft = true;
 					// "Try again" after a reply stopped before it said anything: the empty attempt is replaced, not kept
 					// above the new one. A stopped reply with content stays; it is continued, not retried.
 					if (retried) {
@@ -1875,7 +1955,13 @@ export const agentService = {
 					const [messageCount] = await db
 						.select({ total: count() })
 						.from(schema.agentMessage)
-						.where(eq(schema.agentMessage.threadId, input.threadId));
+						.where(
+							and(
+								eq(schema.agentMessage.threadId, input.threadId),
+								eq(schema.agentMessage.userId, input.userId),
+								sql`${schema.agentMessage.id} <> ${draft.rowId}`,
+							),
+						);
 
 					if ((messageCount?.total ?? 0) === 1) {
 						await db
@@ -1902,11 +1988,11 @@ export const agentService = {
 				const careerContext = isCareer
 					? await careerService.context({ userId: input.userId, applicationId: thread.applicationId })
 					: null;
+				const history = await listThreadMessages({ threadId: input.threadId, userId: input.userId });
+				// Replay through the answered tool row, or up to a new empty draft. Later reports belong to neither turn.
+				const draftIndex = history.findIndex((row) => row.id === draftRowId);
 				const messageRows = await repairLegacyAskUserQuestionAnswers(
-					await listThreadMessages({
-						threadId: input.threadId,
-						userId: input.userId,
-					}),
+					draftIndex < 0 ? history : history.slice(0, insertedDraft ? draftIndex : draftIndex + 1),
 					{ threadId: input.threadId, userId: input.userId },
 				);
 				const messages = messageRows.map(toMessage);
@@ -1966,18 +2052,6 @@ export const agentService = {
 					await readAttachmentModelInputs(attachmentsForModel),
 					limits.attachmentTextChars,
 				);
-
-				// Draft row inserted after the replay snapshot (so it is not replayed) and before the
-				// stream starts, so a crash mid-run leaves a resumable record instead of nothing.
-				if (input.message.role === "user") {
-					const draft = await insertDraftAssistantMessage({
-						userId: input.userId,
-						threadId: input.threadId,
-						uiMessageId: responseMessageId,
-					});
-					draftRowId = draft.rowId;
-					insertedDraft = true;
-				}
 
 				if (careerContext && careerContext.memoryVersion !== (await careerService.memoryVersion(input.userId)))
 					throw new ORPCError("CONFLICT", { message: "Career memory changed. Try again." });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { resumeRecord } from "./records";
+import { messageRecord, resumeRecord } from "./records";
 
 const record = {
 	id: "resume",
@@ -23,4 +23,10 @@ describe("resumeRecord resumePages", () => {
 		expect(resumeRecord.parse({ ...record, resumePages: 1.5 }).resumePages).toBeNull();
 		expect(resumeRecord.parse({ ...record, resumePages: "3" }).resumePages).toBeNull();
 	});
+});
+
+it("leaves space to append after imported messages", () => {
+	const message = { threadId: "thread", role: "user", uiMessage: {} };
+	expect(messageRecord.safeParse({ ...message, sequence: 123 }).success).toBe(true);
+	expect(messageRecord.safeParse({ ...message, sequence: 2147483647 }).success).toBe(false);
 });

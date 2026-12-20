@@ -25,6 +25,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@reactive-resume/u
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
+import { RUN_POLL_MS } from "../runs/limits";
+import { needsYou, RunStatus } from "./attention";
 import { groupByDay, isLive, yesterdayKey } from "./conversations";
 import { List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
@@ -38,6 +40,8 @@ const SEARCH_PAUSE = 300;
 type ConversationListProps = {
 	/** Every conversation, archived ones included, as `threads.list` returns them. */
 	threads: readonly Conversation[];
+	loading?: boolean;
+	failed?: boolean;
 	/** The conversation shown beside the list (or, on a phone, the one you were last in): its row is marked. */
 	currentId: string | null;
 	/** Earlier conversations: the archived ones, with a way back to the list. */
@@ -67,6 +71,8 @@ export function ConversationList({
 	actions,
 	notice,
 	compact = false,
+	loading,
+	failed,
 }: ConversationListProps) {
 	const [search, setSearch] = useState("");
 	const [query] = useDebounceValue(search.trim(), SEARCH_PAUSE);
@@ -74,14 +80,32 @@ export function ConversationList({
 	const found = useQuery({
 		...orpc.agent.threads.list.queryOptions({ input: { query } }),
 		enabled: searching,
+		refetchInterval: RUN_POLL_MS,
 		placeholderData: (previous) => previous,
 	});
 	const source = searching ? (found.data ?? []) : threads;
-	const shown = source.filter((thread) => isLive(thread) !== earlier && !actions.hidden.has(thread.id));
+	const [filter, setFilter] = useState<"all" | "needs" | "chats" | "builds">("all");
+	const available = source.filter((thread) => isLive(thread) !== earlier && !actions.hidden.has(thread.id));
+	const shown = available.filter(
+		(thread) =>
+			earlier ||
+			filter === "all" ||
+			(filter === "chats"
+				? thread.scope === "career"
+				: filter === "builds"
+					? thread.scope === "application" && !!thread.run
+					: needsYou(thread.run)),
+	);
 	const days = useDayHeadings(shown);
 	const [renaming, setRenaming] = useState<string | null>(null);
 
-	const empty = searching ? (
+	const empty = (searching ? found.isError : failed) ? (
+		<Trans>Couldn't load conversations. Try again.</Trans>
+	) : !searching && loading ? (
+		<Spinner className="mx-auto my-6" />
+	) : !earlier && available.length ? (
+		<Trans>No conversations match this filter.</Trans>
+	) : searching ? (
 		found.isPending ? (
 			<Spinner className="mx-auto my-6" />
 		) : (
@@ -90,7 +114,7 @@ export function ConversationList({
 	) : earlier ? (
 		<Trans>No earlier conversations.</Trans>
 	) : (
-		<Trans>No conversations yet. What you ask appears here.</Trans>
+		<Trans>No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here.</Trans>
 	);
 
 	return (
@@ -114,6 +138,31 @@ export function ConversationList({
 					<Trans>New chat</Trans>
 				</Button>
 			</div>
+			{!earlier && threads.some(isLive) && (
+				<div role="group" aria-label={t`Show`} className="flex flex-wrap gap-1.5 pt-3 lg:px-3">
+					{(
+						[
+							["all", t`All`],
+							["needs", t`Needs you`],
+							["chats", t`Chats`],
+							["builds", t`Builds`],
+						] as const
+					).map(([key, label]) => (
+						<button
+							key={key}
+							type="button"
+							aria-pressed={filter === key}
+							onClick={() => setFilter(key)}
+							className="h-9 rounded-md border border-line-2 bg-surface px-[9px] text-[13px] font-medium text-ink-2 hover:bg-hover aria-pressed:border-transparent aria-pressed:bg-accent-soft aria-pressed:text-accent-text lg:h-7"
+						>
+							{label}{" "}
+							{key === "needs" && (
+								<span className="ms-1 text-warn-text">{available.filter((thread) => needsYou(thread.run)).length}</span>
+							)}
+						</button>
+					))}
+				</div>
+			)}
 			{notice}
 			{earlier && (
 				<div className="flex items-center gap-1 pt-3 lg:px-2">
@@ -233,6 +282,7 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 	const cancelled = useRef(false);
 	const title = titleFor(thread);
 	const archived = !isLive(thread);
+	const divider = thread.run ? title.indexOf(" · ") : -1;
 
 	const items = (Item: typeof DropdownMenuItem | typeof ContextMenuItem) => (
 		<>
@@ -318,7 +368,7 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 					className="border-b-0 before:rounded-xl lg:min-h-14 lg:py-2"
 					leading={
 						<Icon
-							name={KIND_ICON[thread.scope]}
+							name={thread.run ? "package" : KIND_ICON[thread.scope]}
 							size={20}
 							className={cn("self-start pt-0.5", current ? "text-accent-text" : "text-ink-3")}
 						/>
@@ -340,18 +390,35 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 									className: cn(
 										rowLinkClassName,
 										// A row opened in the panel is a button, which centres its text unless told otherwise.
-										"min-w-0 flex-1 truncate text-start font-semibold",
+										"min-w-0 flex-1 text-start font-semibold",
+										thread.run ? "[overflow-wrap:anywhere] whitespace-normal" : "truncate",
 										current && "text-accent-text",
 									),
-									children: title,
+									children:
+										divider < 0 ? (
+											title
+										) : (
+											<>
+												{title.slice(0, divider)}
+												<span className="font-normal text-ink-2">{title.slice(divider)}</span>
+											</>
+										),
 								},
 							)}
 							<time dateTime={thread.lastMessageAt.toISOString()} className="shrink-0 text-xs text-ink-3 tabular-nums">
+								{thread.unread && (
+									<span
+										role="img"
+										aria-label={t`New since you read it`}
+										title={t`New since you read it`}
+										className="me-1.5 inline-block size-2 rounded-full bg-accent"
+									/>
+								)}
 								{time(thread.lastMessageAt)}
 							</time>
 						</span>
 					}
-					subtitle={note(thread)}
+					subtitle={thread.run ? <RunStatus run={thread.run} /> : note(thread)}
 					{...(current ? { trailing: menu } : { actions: menu })}
 				/>
 			</ContextMenuTrigger>

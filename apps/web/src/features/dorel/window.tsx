@@ -10,6 +10,7 @@ import { useMediaQuery } from "usehooks-ts";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
+import { RUN_POLL_MS } from "../runs/limits";
 import { useConversationActions } from "./actions";
 import { ConversationList } from "./conversation-list";
 import { liveConversationOf, NEW_CHAT } from "./conversations";
@@ -78,7 +79,7 @@ export function AssistantWindow({ user }: WindowProps) {
 	const navigate = useNavigate();
 	const wide = useMediaQuery("(min-width: 900px)");
 	const [earlier, setEarlier] = useState(false);
-	const { data: threads = [] } = useQuery(orpc.agent.threads.list.queryOptions());
+	const { data: threads = [] } = useQuery({ ...orpc.agent.threads.list.queryOptions(), refetchInterval: RUN_POLL_MS });
 	const actions = useConversationActions({
 		onDeleted: (thread) => {
 			if (thread.id === conversation) choose(LIST);
@@ -406,6 +407,7 @@ export function AssistantWindow({ user }: WindowProps) {
 					back: activeTab === "document" ? () => choose(LIST) : null,
 				}
 			: undefined,
+		choose,
 		openDocument,
 	};
 	return (

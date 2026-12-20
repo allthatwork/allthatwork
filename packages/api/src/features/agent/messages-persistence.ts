@@ -274,6 +274,22 @@ export function withAccumulatedUsageMetadata(previous: UIMessage, next: UIMessag
 	} as UIMessage;
 }
 
+/** Reserve a user turn and its reply together. A report takes the same row lock before allocating a sequence. */
+export async function lockMessageSequence(database: DbOrTx, input: { userId: string; threadId: string }) {
+	const [thread] = await database
+		.select({ id: schema.agentThread.id })
+		.from(schema.agentThread)
+		.where(
+			and(
+				eq(schema.agentThread.id, input.threadId),
+				eq(schema.agentThread.userId, input.userId),
+				sql`${schema.agentThread.deletedAt} is null`,
+			),
+		)
+		.for("update");
+	if (!thread) throw new Error("AGENT_THREAD_NOT_FOUND");
+}
+
 export async function nextMessageSequence(threadId: string, database: AgentMessagesDb) {
 	const [row] = await database
 		.select({ maxSequence: max(schema.agentMessage.sequence) })
@@ -283,11 +299,25 @@ export async function nextMessageSequence(threadId: string, database: AgentMessa
 	return (row?.maxSequence ?? -1) + 1;
 }
 
-export async function touchThread(input: { threadId: string; userId: string }, database: AgentMessagesDb) {
+export async function touchThread(
+	input: { threadId: string; userId: string },
+	database: AgentMessagesDb,
+	latestId?: string,
+	read = false,
+) {
 	await database
 		.update(schema.agentThread)
-		.set({ lastMessageAt: new Date() })
-		.where(and(eq(schema.agentThread.id, input.threadId), eq(schema.agentThread.userId, input.userId)));
+		.set({ lastMessageAt: sql`statement_timestamp()`, ...(read ? { lastReadAt: sql`clock_timestamp()` } : {}) })
+		.where(
+			and(
+				eq(schema.agentThread.id, input.threadId),
+				eq(schema.agentThread.userId, input.userId),
+				// An older streaming reply can finish after a report was appended and read.
+				latestId
+					? sql`${latestId} = (select id from agent_messages where thread_id=${input.threadId} and user_id=${input.userId} order by sequence desc limit 1)`
+					: undefined,
+			),
+		);
 }
 
 export async function insertDraftAssistantMessage(
@@ -309,7 +339,7 @@ export async function insertDraftAssistantMessage(
 
 	if (!row) throw new Error("AGENT_DRAFT_MESSAGE_CREATE_FAILED");
 
-	await touchThread(input, database);
+	await touchThread(input, database, undefined, true);
 
 	return { rowId: row.id, sequence };
 }
@@ -368,7 +398,7 @@ export function upsertAssistantUiMessage(
 				.returning({ id: schema.agentMessage.id });
 
 			if (updated.length === 1) {
-				if (isFinal) await touchThread(input, database);
+				if (isFinal) await touchThread(input, database, input.rowId);
 				// oxlint-disable-next-line typescript/no-non-null-assertion -- length checked above
 				return { rowId: updated[0]!.id };
 			}
@@ -388,7 +418,7 @@ export function upsertAssistantUiMessage(
 			.returning({ id: schema.agentMessage.id });
 
 		if (updatedById.length >= 1) {
-			if (isFinal) await touchThread(input, database);
+			if (isFinal) await touchThread(input, database, updatedById[0]?.id);
 			// oxlint-disable-next-line typescript/no-non-null-assertion -- length checked above
 			return { rowId: updatedById[0]!.id };
 		}
