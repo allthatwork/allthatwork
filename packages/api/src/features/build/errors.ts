@@ -2,6 +2,11 @@ import { APICallError, RetryError } from "ai";
 import { StepFailed } from "../runs/procedure";
 import { HTTP_ERROR_STATUS } from "./limits";
 
+export const LANES_CHANGED =
+	"The lanes changed during the build. Check the application's lanes and your preferences before retrying.";
+export const TRIAGE_BROKE_RULE = "Triage broke a rule:";
+export const REVIEW_TIMEOUT = "still at the provider limit after 24 hours of waiting";
+
 /** Like StepFailed, carries a reason written for the user, but allows automatic retries. */
 export class RetryBuildError extends Error {}
 

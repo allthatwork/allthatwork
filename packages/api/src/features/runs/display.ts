@@ -1,4 +1,5 @@
 import type { runMemberSchema } from "../../dto/runs";
+import type { NoteOutputs } from "../build/note";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunPause } from "@reactive-resume/schema/runs";
 import { and, eq } from "drizzle-orm";
@@ -7,6 +8,7 @@ import { application, careerBuildReview, type careerRun, type careerRunStep, res
 import { targetingReviewSchema } from "@reactive-resume/schema/applications/data";
 import { buildClassificationSchema } from "@reactive-resume/schema/build";
 import { activeApplications } from "../applications/access";
+import { LANES_CHANGED, REVIEW_TIMEOUT, TRIAGE_BROKE_RULE } from "../build/errors";
 import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "../build/procedure";
 import { isLive } from "../documents/live";
 
@@ -47,20 +49,23 @@ const reviewer = z.object({
 	fit: targetingReviewSchema.shape.fit.catch(null),
 	verdict: z.enum(["yes", "no", "maybe"]).nullish().catch(null),
 	independent: z.boolean().optional(),
+	limitedUntil: z.date().nullish(),
 });
-function membersOf(rows: unknown[]): Member[] {
+function memberNote(result: z.infer<typeof reviewer>, waiting: boolean) {
+	if (result.status === "limited") {
+		return waiting && result.limitedUntil && result.limitedUntil.getTime() > Date.now()
+			? "Waiting for the provider limit to reset."
+			: "The provider limit prevented a review.";
+	}
+	if (result.status === "failed") return "No review was recorded.";
+	return result.independent === false ? "Shares a model with another contributor." : null;
+}
+
+function membersOf(rows: unknown[], waiting = false): Member[] {
 	return rows.flatMap((row) => {
 		const result = reviewer.safeParse(row).data;
 		if (!result) return [];
 		const ran = result.status === "ran";
-		const note =
-			result.status === "limited"
-				? "Waiting for the provider limit to reset."
-				: !ran
-					? "No review was recorded."
-					: result.independent === false
-						? "Shares a model with another contributor."
-						: null;
 		return [
 			{
 				letter: result.letter,
@@ -68,7 +73,7 @@ function membersOf(rows: unknown[]): Member[] {
 				score: ran ? (result.fit ?? null) : null,
 				verdict: ran ? (result.verdict ?? null) : null,
 				model: result.answeredModel ?? result.model ?? null,
-				note,
+				note: memberNote(result, waiting),
 			},
 		];
 	});
@@ -97,6 +102,7 @@ async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: Readonly
 			model: r.model,
 			answeredModel: r.answeredModel,
 			independent: r.independent,
+			limitedUntil: r.limitedUntil,
 		})
 		.from(r)
 		.where(
@@ -108,7 +114,13 @@ async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: Readonly
 			),
 		)
 		.orderBy(r.letter);
-	return membersOf(rows);
+	const waiting =
+		run.status === "paused" &&
+		run.pauseReason?.kind === "provider-limit" &&
+		run.pauseReason.step === step.key &&
+		step.pauseReason?.kind === "provider-limit" &&
+		Date.parse(run.pauseReason.until) > Date.now();
+	return membersOf(rows, waiting);
 }
 
 const fitResult = z.object({
@@ -184,6 +196,7 @@ function pauseInfo(pause: RunPause, build: boolean) {
 }
 
 const safeErrors = new Set([
+	LANES_CHANGED,
 	COPY_GONE,
 	COPY_PUBLIC,
 	"The posting is closed.",
@@ -199,6 +212,10 @@ const safeErrors = new Set([
 ]);
 function failure(error: string | null) {
 	if (error && (safeErrors.has(error) || /^Status [45]\d\d$/.test(error))) return error;
+	if (error?.startsWith(TRIAGE_BROKE_RULE))
+		return "A triage edit failed the claim check. Check your facts and resume rules before retrying.";
+	if (error?.startsWith("reviewer ") && error.includes(REVIEW_TIMEOUT))
+		return "Too few reviews came in after 24 hours. Check your provider limits before retrying.";
 	if (error?.startsWith("The editor broke a rule:")) return "The editor made a change that failed the claim check.";
 	if (error?.startsWith("The claim gate refused")) return "The draft failed the claim check.";
 	if (error?.startsWith("The layout still fails")) return "The resume did not fit after layout adjustments.";
@@ -220,6 +237,39 @@ function elapsed(start: Date | null, end: Date | null) {
 	return start && end && end >= start ? end.getTime() - start.getTime() : null;
 }
 
+// A rebuild may overwrite the private copy before it finishes. A live ID alone is not evidence of delivery.
+const reviewedRound = z
+	.object({ sha256: z.hash("sha256"), reviewers: z.array(reviewer), quorum: z.int().positive() })
+	.refine((round) => round.reviewers.filter((row) => row.status === "ran").length >= round.quorum);
+
+async function deliveredResume(tx: DbOrTx, run: Run, current: ReadonlyMap<string, unknown>) {
+	const setup = z.object({ copyId: z.string().min(1) }).safeParse(current.get("setup")).data;
+	if (!run.applicationId || !setup || !reviewedRound.safeParse(current.get("review_1")).success) return null;
+	const triage = current.get("triage_1");
+	const second = current.get("review_2");
+	if (!changes.safeParse(triage).success && !skipped.safeParse(triage).success) return null;
+	if (!skipped.safeParse(second).success && !reviewedRound.safeParse(second).success) return null;
+	const [live] = await tx
+		.select({ id: resume.id, data: resume.data })
+		.from(resume)
+		.where(
+			and(
+				eq(resume.id, setup.copyId),
+				eq(resume.applicationId, run.applicationId),
+				eq(resume.userId, run.userId),
+				isLive(resume),
+			),
+		);
+	if (!live) return null;
+	const { matchesReviewedData } = await import("../build/reviewed-data");
+	try {
+		return matchesReviewedData(live.data, Object.fromEntries(current) as NoteOutputs) ? live.id : null;
+	} catch {
+		// A legacy or malformed result cannot establish the link. The rest of the run stays readable.
+		return null;
+	}
+}
+
 export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: ReadonlyMap<string, unknown>) {
 	const build = run.procedure === RESUME_PACKAGE;
 	const [job] = run.applicationId
@@ -229,21 +279,6 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 				.where(and(eq(application.id, run.applicationId), activeApplications(run.userId)))
 		: [];
 	const done = job && build && run.status === "completed" && current.has("finish");
-	const copy = done ? z.object({ copyId: z.string().min(1) }).safeParse(current.get("setup")).data : null;
-	const [live] =
-		copy && run.applicationId
-			? await tx
-					.select({ id: resume.id })
-					.from(resume)
-					.where(
-						and(
-							eq(resume.id, copy.copyId),
-							eq(resume.applicationId, run.applicationId),
-							eq(resume.userId, run.userId),
-							isLive(resume),
-						),
-					)
-			: [];
 	const notes = done ? note.safeParse(current.get("finish")).data?.targetingNotes : undefined;
 	const pause = run.status === "paused" ? run.pauseReason : null;
 	const failed = run.status === "failed";
@@ -268,7 +303,10 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 		kept: steps.filter((s) => s.status === "done").map((s) => s.position),
 		failure: failed ? failure(run.error) : null,
 		pause: pause ? pauseInfo(pause, build) : null,
-		delivered: { resumeId: live?.id ?? null, targetingNote: hasNote(job?.notes, notes) },
+		delivered: {
+			resumeId: notes ? await deliveredResume(tx, run, current) : null,
+			targetingNote: hasNote(job?.notes, notes),
+		},
 	};
 	const projected = await Promise.all(
 		steps.map(async (step) => {

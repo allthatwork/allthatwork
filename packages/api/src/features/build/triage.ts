@@ -17,14 +17,15 @@ import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { gateFailure } from "./draft";
 import { markedPages, pageFacts } from "./editor";
-import { RetryBuildError } from "./errors";
-import { fitFrom, fittedData } from "./fit";
+import { RetryBuildError, TRIAGE_BROKE_RULE } from "./errors";
+import { fitFrom } from "./fit";
 import { SHARED_FINDING_MODELS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
 import { callWriter } from "./model";
 import { applyEditorChanges, draftView } from "./moves";
 import { reviewModels } from "./review-models";
 import { PDF_CHANGED, publishReviewedCopy, verifyReviewedCopy } from "./reviewed-copy";
+import { fittedData, isSkipped } from "./reviewed-data";
 import { runReviewRound } from "./reviews";
 import { reviewBullets, UNSEEN } from "./visible-bullets";
 
@@ -51,7 +52,6 @@ export type TriageOutput = {
 
 export const STRETCH = "stretch: one review round";
 export const unchanged = (round: number) => `round ${round}'s triage changed nothing`;
-export const TRIAGE_BROKE_RULE = "Triage broke a rule:";
 export const TRIAGE_UNREADABLE = "Triage's reply couldn't be read.";
 
 const UNREADABLE_TRIAGE =
@@ -67,9 +67,6 @@ const wording = (text: string) => text.trim().replace(/\s+/gu, " ");
 const UNCHANGED = "the bullet was already worded this way";
 export const SAME_BULLET = "another edit already rewrites this bullet";
 export const NO_EDIT = "No edit: the reply named none for it.";
-
-export const isSkipped = (output: unknown): output is Skipped =>
-	typeof output === "object" && output !== null && "skipped" in output;
 
 /**
  * How many different models raised a finding, among the reviewers that ran: a reviewer's connection model and the

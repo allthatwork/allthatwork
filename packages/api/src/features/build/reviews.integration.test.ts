@@ -421,6 +421,19 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		]);
 	}, 120_000);
 
+	it("stops showing a provider wait when a paused review is canceled", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [failing(429, { "retry-after": "600" })]);
+		const using = registry();
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("paused");
+		const member = async () => (await runs.getRun("alice", id)).steps.at(-1)?.display.members[1];
+		expect(await member()).toMatchObject({ status: "limited", note: "Waiting for the provider limit to reset." });
+		await runs.cancelRun("alice", id);
+		expect(await member()).toMatchObject({ status: "limited", note: "The provider limit prevented a review." });
+	}, 120_000);
+
 	it("waits no longer than 24 hours from the first limit, then stops before asking again, whatever the Retry-After says", async () => {
 		await connect(["w", "a", "b"], ["a", "b"]);
 		models.behave.set("made-up-a", [scored(70, "yes")]);
@@ -439,6 +452,15 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect(run.error).toMatch(
 			/^reviewer B \(Made-up b\) still at the provider limit after 24 hours of waiting, since /,
 		);
+		const detail = await runs.getRun("alice", id);
+		expect(detail.display.failure).toBe(
+			"Too few reviews came in after 24 hours. Check your provider limits before retrying.",
+		);
+		expect(detail.steps.at(-1)?.display.members[1]).toMatchObject({
+			letter: "B",
+			status: "limited",
+			note: "The provider limit prevented a review.",
+		});
 		expect(asks("made-up-b")).toBe(1);
 	}, 120_000);
 
@@ -462,6 +484,13 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		// B's limit hadn't passed, so it wasn't asked again.
 		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([2, 1, 1]);
 		const output = (await reviewStep(id)).output as ReviewOutput;
+		const detail = await runs.getRun("alice", id);
+		expect(detail.display.pause).toBeNull();
+		expect(detail.steps.at(-1)?.display.members[1]).toMatchObject({
+			letter: "B",
+			status: "limited",
+			note: "The provider limit prevented a review.",
+		});
 		expect(output.reviewers.map(({ status }) => status)).toEqual(["ran", "limited", "ran"]);
 	}, 120_000);
 

@@ -1,6 +1,6 @@
 import type { LockRun, StepContext } from "../runs/procedure";
 import { ORPCError } from "@orpc/client";
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { buildLineup } from "@reactive-resume/ai/build-models";
 import { db } from "@reactive-resume/db/client";
@@ -80,7 +80,10 @@ async function readPosting(
 					application.sourceUrl === null
 						? isNull(tables.application.sourceUrl)
 						: eq(tables.application.sourceUrl, application.sourceUrl),
-					or(isNull(tables.application.jobDescription), sql`btrim(${tables.application.jobDescription}) = ''`),
+					// JS already checked that this exact value is blank, including tabs and line breaks.
+					application.jobDescription === null
+						? isNull(tables.application.jobDescription)
+						: eq(tables.application.jobDescription, application.jobDescription),
 				),
 			)
 			.returning({ id: tables.application.id });

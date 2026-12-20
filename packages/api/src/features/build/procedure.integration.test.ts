@@ -530,6 +530,24 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(page.read).not.toHaveBeenCalled();
 	});
 
+	it.each(["\t", "\r\n", " \n\t\u00a0"])("resumes from a blank saved posting (%j)", async (blank) => {
+		await resume("selected", 10);
+		await application("blank", { jobDescription: blank, resumeId: "selected" });
+		const { id } = await start("blank");
+		expect((await drive(id)).status).toBe("paused");
+		const client = await runClient();
+		await client.resume({ id, input: POSTING });
+		const [step] = await getDb().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
+		expect(step).toMatchObject({
+			input: { value: POSTING },
+			output: { kind: "resume-selection", selectedResumeId: "selected" },
+		});
+		expect((await drive(id)).status).toBe("completed");
+		expect(await setupOf(id)).toMatchObject({ posting: { text: POSTING }, baseId: "selected" });
+		expect((await card("blank")).jobDescription).toBe(POSTING);
+		expect(page.read).not.toHaveBeenCalled();
+	});
+
 	it.each(["success", "unreadable", "edited", "relinked", "canceled"])(
 		"uses the safe posting reader and respects concurrent changes (%s)",
 		async (mode) => {
