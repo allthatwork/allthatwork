@@ -72,6 +72,8 @@ export async function publishReviewedCopy(
 			!sameOutput(copy.data, fittedData(setup, first.draft, first.metadata))
 		)
 			throw new StepFailed(PDF_CHANGED);
+		// A picture or font may have changed while the reviewers were answering. Render outside the write transaction.
+		if ((await renderCopy(context, setup, candidate)).sha256 !== fit.sha256) throw new StepFailed(PDF_CHANGED);
 		context.signal.throwIfAborted();
 		if (!context.lockRun) throw new Error("Publishing requires a claimed run.");
 		await resumeService

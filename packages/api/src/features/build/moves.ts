@@ -17,7 +17,7 @@ type ListPlace = { kind: "experience" | "project"; itemId: string; roleId: strin
 type BulletList = ListPlace & { bullets: DraftBullet[] };
 
 /** Every bullet list of a draft, in page order, as live references into it. */
-function bulletLists(draft: Draft): BulletList[] {
+export function bulletLists(draft: Draft): BulletList[] {
 	return [
 		...draft.experience.flatMap((item) => [
 			{ kind: "experience" as const, itemId: item.id, roleId: null, bullets: item.bullets },

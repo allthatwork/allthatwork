@@ -112,7 +112,7 @@ const typo = build.original[0];
 const fit = {
 	metadata: build.base.metadata,
 	draft: build.draft,
-	pageText: ["Made-up page one.", "Made-up page two."],
+	pageText: [build.draft.experience.flatMap((item) => item.bullets.map((b) => b.text)).join("\n"), "Made-up page two."],
 	operationIds: ["op-draft"],
 	sha256: "a".repeat(64),
 } as unknown as FitOutput;
@@ -219,7 +219,7 @@ describe("the triage step", () => {
 			{ letter: "B", model: "model-b", fit: 55, interview: "maybe" },
 			{ letter: "C", model: "model-c", noReview: "failed", why: "no fit or verdict" },
 		]);
-		expect(message.pages).toBe("=== Page 1 of 2 ===\nMade-up page one.\n\n=== Page 2 of 2 ===\nMade-up page two.");
+		expect(message.pages).toBe(`=== Page 1 of 2 ===\n${fit.pageText[0]}\n\n=== Page 2 of 2 ===\nMade-up page two.`);
 		expect(message.images).toBe(false);
 		expect(message.posting).toMatchObject({ title: "Gameplay Engineer", company: "Fictional Arcade" });
 		expect(JSON.stringify(message.draft)).toContain(target?.text ?? "missing");
@@ -234,6 +234,42 @@ describe("the triage step", () => {
 		await expect(run(review)).rejects.toThrow("missing reviewer B's answer");
 		expect(writer.prompts).toEqual([]);
 	});
+
+	it.each(["section", "sidebar", "role", "page"])(
+		"drops an invisible experience edit hidden by the %s",
+		async (mode) => {
+			if (!target) throw new Error("Missing fixture bullet");
+			const test = context(round([reviewer("A", "model-a")]));
+			saved.rows = [{ letter: "A", model: "model-a", answer: "Scored." }];
+			const setup = structuredClone(build.setup);
+			const draft = structuredClone(build.draft);
+			const item = draft.experience[0];
+			const base = setup.base.sections.experience.items[0];
+			if (!base || !item) throw new Error("Missing job");
+			if (mode === "section") setup.base.sections.experience.hidden = true;
+			if (mode === "sidebar")
+				setup.base.metadata.layout.pages = [{ fullWidth: true, main: ["summary"], sidebar: ["experience"] }];
+			if (mode === "role") {
+				item.bullets = item.bullets.filter((b) => b.id !== target.id);
+				item.roles = [{ id: "empty-role", bullets: [target] }];
+				base.roles = [{ id: "empty-role", position: "", period: "", description: "" }];
+			}
+			test.inputs = {
+				...test.inputs,
+				setup,
+				fit_editor: {
+					...fit,
+					draft,
+					metadata: setup.base.metadata,
+					pageText: [mode === "page" ? "No bullet" : target.text],
+				},
+			};
+			writer.next = [answer({ findings: [finding("f1", [], "rule-break")], edits: [rewrite("f1")] })];
+			expect(await triage(test)).toMatchObject({
+				output: { changed: false, findings: [{ done: "no-edit" }], edits: [] },
+			});
+		},
+	);
 
 	it("drops an edit for a finding one reviewer raised when the round had more models, and the finding says why", async () => {
 		writer.next = [answer({ findings: [finding("f1", ["A"], "one-reviewer")], edits: [rewrite("f1")] })];
@@ -277,7 +313,9 @@ describe("the triage step", () => {
 			}),
 		];
 
-		const output = await run(round([reviewer("A", "model-a")]), { fit: { ...fit, draft: typoed } });
+		const output = await run(round([reviewer("A", "model-a")]), {
+			fit: { ...fit, draft: typoed, pageText: [onPage.text] },
+		});
 
 		expect(onPage.text).not.toBe(fixed);
 		expect(output.changed).toBe(true);
@@ -361,6 +399,16 @@ describe("the triage step", () => {
 		expect(output.edits.map((edit) => edit.finding)).toEqual(["f2"]);
 		expect(output.findings.map((entry) => entry.done)).toEqual(["no-edit", "fixed"]);
 		expect(output.changed).toBe(true);
+	});
+
+	it("drops redundant whitespace and keeps a real change to word spacing", async () => {
+		const edits = [
+			rewrite("extra", target, target?.text.replace("asset pipeline", "asset  pipeline")),
+			rewrite("split", typo, typo?.text.replace("gameplay", "game play")),
+		];
+		writer.next = [answer({ findings: edits.map((edit) => finding(edit.finding, [], "rule-break")), edits })];
+		const output = await run(round([reviewer("A", "one")]));
+		expect(output.edits.map((edit) => edit.finding)).toEqual(["split"]);
 	});
 
 	it("ignores a citation-only change and leaves the draft untouched", async () => {
@@ -566,6 +614,21 @@ describe("modelsRaising and sortEdits", () => {
 			expect(modelsRaising(["A", "B", "C", "D"], [...rows, limited])).toBe(1);
 			expect(modelsRaising(["A", "C"], [...rows, reviewer("E", "different")])).toBe(1);
 		}
+	});
+
+	it("links reviewer aliases through a contributing writer but never through a nonanswer", () => {
+		const pair = [
+			reviewer("A", "alpha", { answeredModel: "alias-a" }),
+			reviewer("B", "beta", { answeredModel: "alias-b" }),
+		];
+		const bridge = reviewer("C", "alias-a", { answeredModel: "beta" });
+		for (const status of ["failed", "limited"] as const) {
+			expect(modelsRaising(["A", "B"], [{ ...bridge, status }, ...pair])).toBe(2);
+		}
+		expect(modelsRaising(["A", "B"], [...pair, bridge])).toBe(1);
+		expect(modelsRaising(["A", "B"], pair, [{ connection: bridge.connection, model: "beta", fellBackFrom: [] }])).toBe(
+			1,
+		);
 	});
 
 	it("keep a rule break raised by no one and a finding on two models, and drop the rest with the reason", () => {

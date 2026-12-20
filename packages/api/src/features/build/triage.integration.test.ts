@@ -454,8 +454,252 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 
 	async function through(id: string, key: string) {
 		for (let i = 0; i < 15 && !(await outputs(id)).get(key); i++) await worker.workNextRun(procedures);
-		expect((await outputs(id)).get(key)).toBeTruthy();
+		expect((await outputs(id)).get(key), (await runOf(id)).error ?? key).toBeTruthy();
 	}
+
+	// Fill the space left by hiding Projects, or force the first fit to repair an overflow.
+	function longerDraft() {
+		const draft = structuredClone(made.draft);
+		for (const bullet of draft.experience[0]?.bullets.slice(-made.long.length) ?? []) bullet.text += " " + bullet.text;
+		return draft;
+	}
+
+	it.each(["hidden", "mixed", "omitted"])(
+		"drops an unseen project rewrite with %s sections",
+		async (mode) => {
+			await connect(["a", "b"]);
+			const base = structuredClone(made.base);
+			if (mode === "omitted") {
+				for (const page of base.metadata.layout.pages)
+					page.main = page.main.filter((section) => section !== "projects");
+			} else base.sections.projects.hidden = true;
+			await db().update(tables.resume).set({ data: base }).where(eq(tables.resume.id, "base"));
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.5 }));
+			const draft = longerDraft();
+			const mixed = mode === "mixed";
+			const words =
+				draft.experience[0]?.bullets.find((b) => b.id === target?.id)?.text.replaceAll(" 0:", " zero:") ?? "";
+			// The same words really do appear in the mixed PDF. They belong to another item.
+			const project = made.draft.projects[0]?.bullets[0];
+			if (!project) throw new Error("Missing project");
+			write(
+				[
+					reply({
+						findings: [finding("project", [], "rule-break"), ...(mixed ? [finding("work", [], "rule-break")] : [])],
+						edits: [edit("project", project, words), ...(mixed ? [edit("work", target, words)] : [])],
+					}),
+				],
+				{ draft },
+			);
+			const { id } = await start();
+			expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+			const steps = await outputs(id);
+			expect(steps.get("triage_1")).toMatchObject({
+				changed: mixed,
+				findings: [{ done: "no-edit" }, ...(mixed ? [{ done: "fixed" }] : [])],
+				edits: mixed ? [{ finding: "work" }] : [],
+				dropped: [{ finding: "project" }],
+			});
+			expect((await linked(id)).data.sections.projects.items[0]?.description).not.toContain(words);
+			expect((await copyText(id)).includes(words)).toBe(mixed);
+			expect(await rounds(id)).toEqual(mixed ? [1, 1, 2, 2] : [1, 1]);
+		},
+		120_000,
+	);
+
+	it.each(["add", "remove", "visible"])(
+		"checks a staged move while fixing layout (%s)",
+		async (mode) => {
+			await connect(["a", "b"]);
+			const base = structuredClone(made.base);
+			base.sections.projects.hidden = true;
+			await db().update(tables.resume).set({ data: base }).where(eq(tables.resume.id, "base"));
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.5 }));
+			const draft = longerDraft();
+			const edits = made.long
+				.slice(0, 2)
+				.map((bullet) => edit("long", bullet, [bullet.text, bullet.text, bullet.text].join(" ")));
+			edits.push(edit("long", first, Array.from({ length: 7 }, () => first?.text).join(" ")));
+			write([reply({ findings: [finding("long", [], "rule-break")], edits })], { draft });
+			const project = made.draft.projects[0];
+			const moves: unknown[] = [{ remove: made.long[2]?.id }];
+			if (mode === "remove") moves.push({ remove: project?.bullets[0]?.id });
+			if (mode === "add")
+				moves.push({
+					add: { itemId: project?.id, roleId: null, after: null, text: "Mentored developers.", factIds: ["f-spare"] },
+				});
+			models.writer.fit = [reply({ moves })];
+			const { id } = await start();
+			await through(id, "triage_1");
+			const original = await linked(id);
+			const run = await drive(id);
+			expect(asks("fit"), run.error ?? run.status).toBe(1);
+			if (mode === "visible") {
+				expect(run).toMatchObject({ status: "completed" });
+				expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+				expect(await copyText(id)).toContain(edits[0]?.text);
+				return;
+			}
+			expect(run).toMatchObject({ status: "failed", error: expect.stringContaining("bullet") });
+			expect(await linked(id)).toEqual(original);
+		},
+		120_000,
+	);
+
+	it.each([true, false])(
+		"rejects a lost rewrite in reviewer text, duplicate elsewhere %s",
+		async (duplicate) => {
+			await connect(["a", "b"]);
+			const words = duplicate ? made.original[4]?.text : REWRITE;
+			if (!words) throw new Error("Missing bullet");
+			write([reply({ findings: [finding("edit", [], "rule-break")], edits: [edit("edit", target, words)] })]);
+			const { id } = await start();
+			await through(id, "mechanical_triage");
+			const original = await linked(id);
+			const pdf = await import("../resume/pdf-analysis");
+			const extract = pdf.extractPdf;
+			const spy = vi.spyOn(pdf, "extractPdf").mockImplementation(async (...args) => {
+				const raw = await extract(...args);
+				let seen = 0;
+				return {
+					...raw,
+					pages: raw.pages.map((page) => ({
+						...page,
+						items: page.items.filter(
+							(item) => !item.str.includes(duplicate ? "Collaborated" : "rebuilt") || ++seen !== (duplicate ? 2 : 1),
+						),
+					})),
+				};
+			});
+			try {
+				expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("bullet") });
+				expect(await linked(id)).toEqual(original);
+				expect(await rounds(id)).toEqual([1, 1]);
+			} finally {
+				spy.mockRestore();
+			}
+		},
+		120_000,
+	);
+
+	it("preserves the entire original when the picture disappears during review", async () => {
+		await connect(["a", "b"]);
+		const { configureOwnPictureReader } = await import("@reactive-resume/pdf/server");
+		const base = structuredClone(made.base);
+		base.picture.hidden = false;
+		base.picture.size = 80;
+		base.picture.url = "/uploads/alice/pictures/sample.png";
+		await db().update(tables.resume).set({ data: base }).where(eq(tables.resume.id, "base"));
+		let removed = false;
+		let reads = 0;
+		configureOwnPictureReader(async () => {
+			if (removed) throw new Error("Picture removed");
+			reads++;
+			return Buffer.from(
+				"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk1sAAAAASUVORK5CYII=",
+				"base64",
+			);
+		});
+		await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.5 }));
+		const draft = structuredClone(made.draft);
+		draft.experience[0]?.bullets.pop();
+		write([change()], { draft });
+		const { id } = await start();
+		await through(id, "mechanical_triage");
+		const original = await linked(id);
+		expect(reads).toBeGreaterThan(0);
+		models.onReview = async (_model, round) => {
+			if (round === 2) removed = true;
+		};
+		expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("resume copy") });
+		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+		expect(await linked(id)).toEqual(original);
+	}, 120_000);
+
+	it.each(["draft", "editor"])(
+		"fences a stale %s repair after a user save",
+		async (stage) => {
+			await connect(["a", "b"]);
+			const draft = stage === "draft" ? longerDraft() : made.draft;
+			write([change()], { draft });
+			if (stage === "editor")
+				models.writer.editor = [
+					reply({
+						visual: "fail",
+						seen: "text",
+						problems: ["Fix the break."],
+						findings: [],
+						rewrites: [],
+						swap: null,
+						changed: false,
+					}),
+				];
+			const { id } = await start();
+			await through(id, stage === "draft" ? "draft" : "editor");
+			let saved: Awaited<ReturnType<typeof linked>> | undefined;
+			models.writer.fit = [
+				async () => {
+					if (saved) return reply({ moves: [] })();
+					if (stage === "draft") {
+						await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+						if (!(await worker.claimRun())) throw new Error("No takeover");
+					} else await runs.cancelRun("alice", id);
+					await editCopy(id);
+					saved = await linked(id);
+					return reply({ moves: [{ remove: first?.id }] })();
+				},
+			];
+			await worker.workNextRun(procedures);
+			expect(saved).toBeDefined();
+			expect(await linked(id)).toEqual(saved);
+		},
+		120_000,
+	);
+
+	async function expireBehindCopy<T>(id: string, copyId: string, write: () => Promise<T>) {
+		const blocker = await pool.connect();
+		try {
+			await blocker.query("begin");
+			await blocker.query("select id from resume where id=$1 for update", [copyId]);
+			await pool.query("update career_run set lease_until=clock_timestamp()+interval '200 milliseconds' where id=$1", [
+				id,
+			]);
+			const pending = write();
+			try {
+				await vi.waitFor(async () => {
+					const { rows } = await blocker.query(
+						"select lease_until <= clock_timestamp() as expired from career_run where id=$1",
+						[id],
+					);
+					expect(rows[0].expired).toBe(true);
+				});
+			} finally {
+				await blocker.query("rollback");
+			}
+			return await pending;
+		} finally {
+			blocker.release(true);
+		}
+	}
+	it("refuses the first fit write if the claim expires waiting for the copy", async () => {
+		await connect(["a", "b"]);
+		write([change()]);
+		const { id } = await start();
+		await through(id, "draft");
+		const original = await linked(id);
+		const { resumeService } = await import("../resume/service");
+		const update = resumeService.update;
+		const writes = vi
+			.spyOn(resumeService, "update")
+			.mockImplementationOnce((input) => expireBehindCopy(id, original.id, () => update(input)));
+		try {
+			await worker.workNextRun(procedures);
+			expect(writes).toHaveBeenCalledOnce();
+			expect(await linked(id)).toEqual(original);
+		} finally {
+			writes.mockRestore();
+		}
+	}, 120_000);
 
 	it.each(["cancel during review", "cancel before write", "takeover", "expire under lock"])(
 		"withholds the candidate on %s before the heartbeat",
@@ -469,32 +713,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			const update = resumeService.update;
 			const writes = vi.spyOn(resumeService, "update").mockImplementationOnce(async (input) => {
 				if (mode === "cancel before write") await runs.cancelRun("alice", id);
-				if (mode === "expire under lock") {
-					const blocker = await pool.connect();
-					try {
-						await blocker.query("begin");
-						await blocker.query("select id from resume where id=$1 for update", [original.id]);
-						await pool.query(
-							"update career_run set lease_until=clock_timestamp()+interval '200 milliseconds' where id=$1",
-							[id],
-						);
-						const pending = update(input);
-						try {
-							await vi.waitFor(async () => {
-								const { rows } = await blocker.query(
-									"select lease_until <= clock_timestamp() as expired from career_run where id=$1",
-									[id],
-								);
-								expect(rows[0].expired).toBe(true);
-							});
-						} finally {
-							await blocker.query("rollback");
-						}
-						return await pending;
-					} finally {
-						blocker.release(true);
-					}
-				}
+				if (mode === "expire under lock") return expireBehindCopy(id, original.id, () => update(input));
 				return update(input);
 			});
 			let claimed: Awaited<ReturnType<typeof worker.claimRun>> = null;

@@ -5,11 +5,12 @@ import type { WrittenBy } from "./model";
 import type { ReviewVerdict } from "./scores";
 import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
 import type { DbOrTx } from "@reactive-resume/db/client";
+import type { TriageEdit } from "@reactive-resume/schema/build";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { PgInsertValue } from "drizzle-orm/pg-core";
 import { ORPCError } from "@orpc/client";
 import { and, eq, sql } from "drizzle-orm";
-import { modelKey, runReviewers } from "@reactive-resume/ai/build-models";
+import { runReviewers } from "@reactive-resume/ai/build-models";
 import { buildReviewerPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
@@ -27,8 +28,10 @@ import {
 	UNREADABLE_REPLY_ERROR_CHARS,
 } from "./limits";
 import { callModel, ProviderLimited } from "./model";
+import { reviewModels, type ReviewIdentity } from "./review-models";
 import { PDF_CHANGED, readLinkedCopy, renderCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { readReviewScore } from "./scores";
+import { checkReviewedBullets } from "./visible-bullets";
 
 type ReviewRow = typeof tables.careerBuildReview.$inferSelect;
 
@@ -71,37 +74,19 @@ export const CONNECTION_GONE = "Its connection was removed.";
 const name = (reviewer: BuildReviewer) => `reviewer ${reviewer.letter} (${reviewer.connection.label})`;
 const errorText = (error: unknown) =>
 	(error instanceof Error && error.message ? error.message : "The call failed.").slice(0, UNREADABLE_REPLY_ERROR_CHARS);
-/** A model name compared as #187 compares them: vendor prefix and case don't count. */
-const keyOf = (model: string) => modelKey({ id: "", label: "", model });
 
-/**
- * What each reviewer shares a model with, in letter order: the retained connection and the model it
- * answered as, compared with the writer's (the connection and the model it answered as) and each earlier reviewer's.
- */
 function sameModels(
 	reviewers: readonly BuildReviewer[],
-	identity: (letter: string) => Pick<ReviewRow, "model" | "answeredModel"> | undefined,
+	identity: (letter: string) => ReviewIdentity | undefined,
 	writers: readonly WrittenBy[],
 ) {
-	const writer = new Set(writers.flatMap(({ connection, model }) => [modelKey(connection), keyOf(model)]));
-	const earlier: { letter: string; keys: string[] }[] = [];
-	const result = new Map<string, SameModelAs | null>();
-	for (const reviewer of reviewers) {
-		const row = identity(reviewer.letter);
-		const answered = row?.answeredModel;
-		const keys = [keyOf(row?.model ?? reviewer.connection.model), ...(answered ? [keyOf(answered)] : [])];
-		const twin = earlier.find((entry) => keys.some((key) => entry.keys.includes(key)));
-		result.set(
-			reviewer.letter,
-			keys.some((key) => writer.has(key))
-				? { role: "writer" }
-				: twin
-					? { role: "reviewer", letter: twin.letter }
-					: null,
-		);
-		earlier.push({ letter: reviewer.letter, keys });
-	}
-	return result;
+	return reviewModels(
+		reviewers.flatMap(({ letter }) => {
+			const row = identity(letter);
+			return row ? [{ ...row, letter }] : [];
+		}),
+		writers,
+	);
 }
 
 /** Blind reviews read only the PDF, whether the source is linked or staged. */
@@ -111,6 +96,18 @@ async function readCopy(input: ReviewRoundInput) {
 	const file = new File([rendered.pdf as Uint8Array<ArrayBuffer>], "resume.pdf", { type: "application/pdf" });
 	// No operator pass: the reviewers read the text, not the drawing.
 	const document = buildExtractedDocument(await extractPdf(file, input.signal, 0));
+	if (input.staged) {
+		// The prompt can interleave a sidebar with wrapped bullets. Put only spans included in the prompt
+		// back in PDF stream order to check the wording across lines and pages.
+		const pages = document.pages.map((page) =>
+			page.lines
+				.flatMap((line) => line.spans.filter((span) => line.text.includes(span.text)))
+				.sort((a, b) => a.streamIndex - b.streamIndex)
+				.map((span) => span.text)
+				.join(""),
+		);
+		checkReviewedBullets(input.staged.first, input.fit, input.staged.edits, pages);
+	}
 	const text = document.pages
 		.map((page) => `--- PAGE ${page.pageNumber} ---\n${page.lines.map((line) => line.text).join("\n")}`)
 		.join("\n\n");
@@ -129,6 +126,7 @@ export type ReviewRoundInput = {
 	writtenBy: WrittenBy;
 	/** The last fit step's output: the PDF every reviewer must read is the one it measured. */
 	fit: FitOutput;
+	staged?: { first: FitOutput; edits: readonly TriageEdit[] };
 };
 
 /**
@@ -232,7 +230,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				review.reviewers,
 				(letter) => (letter === reviewer.letter ? landed : rows.get(letter)),
 				writers,
-			).get(reviewer.letter),
+			).sameModelAs(reviewer.letter),
 			// This life's counts: the first limit stays through a failure in between, and only an answer clears it.
 			limitedSince:
 				landed.status === "ran" ? null : (before?.limitedSince ?? (landed.status === "limited" ? new Date() : null)),
@@ -399,12 +397,12 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	}
 
 	// Every row marked again, now that each reviewer's answered model is known.
-	const same = sameModels(review.reviewers, (letter) => rows.get(letter), writers);
+	const groups = sameModels(review.reviewers, (letter) => rows.get(letter), writers);
 	const reviewers: ReviewerResult[] = [];
 	for (const reviewer of review.reviewers) {
 		const row = rows.get(reviewer.letter);
 		if (!row) throw new Error(`Reviewer ${reviewer.letter} has no row.`);
-		const sameModelAs = same.get(reviewer.letter) ?? null;
+		const sameModelAs = groups.sameModelAs(reviewer.letter);
 		if (row.independent !== !sameModelAs)
 			await write((tx) => tx.update(table).set({ independent: !sameModelAs }).where(eq(table.id, row.id)));
 		reviewers.push({

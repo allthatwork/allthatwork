@@ -880,6 +880,55 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		120_000,
 	);
 
+	it.each(["bridge", "writer", "failed"])(
+		"groups retained aliases across a late %s row and replay",
+		async (mode) => {
+			await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+			const using = registry({
+				before: async () => {
+					for (const [id, model] of [
+						["a", "alpha"],
+						["b", "beta"],
+						["c", "alias-a"],
+					] as const)
+						await db().update(tables.aiProvider).set({ model }).where(eq(tables.aiProvider.id, id));
+				},
+				writtenBy: (setup) => ({
+					connection: setup.lineup.writer,
+					model: mode === "writer" ? "alias-b" : "made-up-w",
+					fellBackFrom: [],
+				}),
+			});
+			const { id } = await start(using);
+			const scoredText = "FIT: 72%\nINTERVIEW: yes";
+			models.behave.set("alpha", [answer(scoredText, "vendor/ALIAS-A")]);
+			models.behave.set("beta", [answer(scoredText, "alias-b")]);
+			const stop = new AbortController();
+			models.behave.set("alias-a", [
+				async () => {
+					await vi.waitFor(async () => expect(await rowsOf(id)).toHaveLength(2), { timeout: 5000 });
+					stop.abort();
+					throw new Error("Stopped");
+				},
+				answer(mode === "failed" ? "No score" : scoredText, "beta"),
+			]);
+			await drive(id, using, stop.signal);
+			await db().update(tables.aiProvider).set({ model: "new" }).where(eq(tables.aiProvider.id, "a"));
+			expect(await drive(id, using)).toMatchObject({ status: "completed" });
+			const output = (await reviewStep(id)).output as ReviewOutput;
+			expect(output.quorum).toBe(2);
+			expect(output.reviewers.map((r) => r.letter)).toEqual(["A", "B", "C"]);
+			const writer = { role: "writer" };
+			const first = { role: "reviewer", letter: "A" };
+			const expected =
+				mode === "failed" ? [null, null, null] : mode === "writer" ? [writer, writer, writer] : [null, first, first];
+			expect(output.reviewers.map((r) => r.sameModelAs)).toEqual(expected);
+			expect((await rowsOf(id)).map((r) => r.independent)).toEqual(expected.map((value) => !value));
+			expect([asks("alpha"), asks("beta"), asks("new")]).toEqual([1, 1, 0]);
+		},
+		120_000,
+	);
+
 	it("recovers just the missing row when the worker stopped after quorum", async () => {
 		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
 		const stop = new AbortController();

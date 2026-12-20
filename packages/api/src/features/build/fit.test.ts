@@ -58,7 +58,12 @@ vi.mock("../resume/service", () => ({
 	resumeService: {
 		getById: vi.fn(async () => {
 			if (copy.refuse) throw copy.refuse;
-			return { aiOperationIds: ["op-base"], data: copy.writes.at(-1)?.data ?? copy.current };
+			return {
+				applicationId: "app-1",
+				updatedAt: new Date(),
+				aiOperationIds: ["op-base"],
+				data: copy.writes.at(-1)?.data ?? copy.current,
+			};
 		}),
 		update: vi.fn(async (input: { data: unknown; aiOperationIds?: string[] }) => {
 			if (copy.refuse) throw copy.refuse;
@@ -96,6 +101,7 @@ const asked = () =>
 	});
 
 const context = (inputs: Record<string, unknown>): StepContext => ({
+	lockRun: async () => async () => {},
 	run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
 	inputs,
 	input: null,

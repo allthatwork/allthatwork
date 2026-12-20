@@ -44,7 +44,12 @@ vi.mock("../ai/service", () => ({
 }));
 vi.mock("../resume/service", () => ({
 	resumeService: {
-		getById: vi.fn(async () => ({ aiOperationIds: [], data: copy.writes.at(-1) ?? fixtureBase() })),
+		getById: vi.fn(async () => ({
+			applicationId: "app-1",
+			updatedAt: new Date(),
+			aiOperationIds: [],
+			data: copy.writes.at(-1) ?? fixtureBase(),
+		})),
 		update: vi.fn(async (input: { data: unknown }) => {
 			copy.writes.push(input.data);
 		}),
@@ -77,6 +82,7 @@ async function runAfterDraft(outputs: Map<string, unknown>) {
 	const review = resumePackage.steps.findIndex((entry) => entry.key === "review_1");
 	for (const step of resumePackage.steps.slice(0, review).filter((entry) => !outputs.has(entry.key))) {
 		const result: StepResult = await step.run({
+			lockRun: async () => async () => {},
 			run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
 			inputs: inputsFrom(step, outputs),
 			input: null,

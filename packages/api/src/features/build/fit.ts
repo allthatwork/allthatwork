@@ -157,11 +157,22 @@ export function failingChecks({ measure, missing, data }: Checked): string[] {
  * build the metadata is the base's anyway; on a rebuild what the user changed about the copy's look stays. Returns the
  * data written.
  */
-async function writeCopy(run: StepContext["run"], setup: SetupOutput, draft: Draft, operationIds: readonly string[]) {
+async function writeCopy(
+	{ run, lockRun, signal }: StepContext,
+	setup: SetupOutput,
+	draft: Draft,
+	operationIds: readonly string[],
+) {
 	try {
-		const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId });
+		if (!lockRun) throw new Error("Fitting a linked copy requires a claimed run.");
+		const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId, liveOnly: true });
+		if (copy.applicationId !== run.applicationId) throw new StepFailed(COPY_GONE);
 		const data: ResumeData = { ...applyDraft(setup.base, draft), metadata: copy.data.metadata };
+		signal.throwIfAborted();
 		await resumeService.update({
+			lockRun,
+			expectedUpdatedAt: copy.updatedAt,
+			expectedContent: { data: copy.data, aiOperationIds: copy.aiOperationIds, applicationId: copy.applicationId },
 			id: setup.copyId,
 			userId: run.userId,
 			data,
@@ -172,6 +183,8 @@ async function writeCopy(run: StepContext["run"], setup: SetupOutput, draft: Dra
 		});
 		return data;
 	} catch (error) {
+		if (error instanceof ORPCError && error.code === "RESUME_VERSION_CONFLICT")
+			throw new StepFailed("The resume copy changed during fitting. Start a new build.");
 		if (error instanceof ORPCError && error.code === "NOT_FOUND") throw new StepFailed(COPY_GONE);
 		if (error instanceof ORPCError && error.code === "RESUME_LOCKED") throw new StepFailed(COPY_LOCKED);
 		throw error;
@@ -190,9 +203,7 @@ async function measureDraft(
 	operationIds: readonly string[],
 	stageWith?: ResumeData["metadata"],
 ) {
-	const data = stageWith
-		? fittedData(setup, draft, stageWith)
-		: await writeCopy(context.run, setup, draft, operationIds);
+	const data = stageWith ? fittedData(setup, draft, stageWith) : await writeCopy(context, setup, draft, operationIds);
 	const rendered = await measureRenderedResume({
 		data,
 		targetPages: setup.pageTarget,
