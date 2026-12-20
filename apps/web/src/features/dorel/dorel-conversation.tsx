@@ -377,7 +377,7 @@ export function DorelConversation({
 						{title}
 					</h2>
 				)}
-				<p className="truncate text-xs text-ink-3">{line}</p>
+				<p className={cn("text-xs text-ink-3", (summary || modelSlot !== undefined) && "truncate")}>{line}</p>
 			</div>
 			{showModel && modelSlot === undefined && (
 				// The trigger caps itself at half its container, which here is only as wide as the trigger. On a phone it

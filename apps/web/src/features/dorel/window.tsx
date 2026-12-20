@@ -12,23 +12,23 @@ import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { useConversationActions } from "./actions";
 import { ConversationList } from "./conversation-list";
 import { liveConversationOf, NEW_CHAT } from "./conversations";
-import { HEARTBEAT_MS } from "./limits";
+import { HEARTBEAT_MS, FOLLOW_READ_MS } from "./limits";
 import { DorelPanel, LIST } from "./panel";
 import { useDorelPanel } from "./store";
 import { channelName, follow, sameSubject } from "./window-channel";
 import { WindowLetter, WindowResume } from "./window-document";
 import { WindowFrameContext } from "./window-frame";
 import { leaveRequest } from "./window-requests";
+import { useWindowSave } from "./window-save";
 import { useWindowStatus, leaseFor, mirror, ownerKey, snapshot, snapshotKey, windowKey } from "./window-state";
-import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { takeAssistantHandoff } from "@/features/assistant/handoff";
 import { liveConversationOfDocument } from "@/features/assistant/subject";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
 import { useLetterEditorStore } from "@/features/letters/store";
 import { WindowResumeId, useResumeStore } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
-import { getAccountId, subscribeAccountChange } from "@/libs/auth/account-scope";
-import { orpc } from "@/libs/orpc/client";
+import { getAccountGeneration, getAccountId, subscribeAccountChange } from "@/libs/auth/account-scope";
+import { client, orpc } from "@/libs/orpc/client";
 
 type WindowProps = { user: string };
 function select(state: WindowState) {
@@ -61,8 +61,38 @@ export function AssistantWindow({ user }: WindowProps) {
 	});
 	const subject = state?.subject;
 	const doc = subject?.document;
-	const applications = useQuery({ ...applicationsListQueryOptions(), enabled: !!subject?.applicationId });
-	const company = applications.data?.find((item) => item.id === subject?.applicationId)?.company;
+	// The opener may have just created this application. Its list cache isn't
+	// shared. Read the selected id once for both the banner and the composer.
+	const [generation] = useState(getAccountGeneration);
+	const id = subject?.applicationId;
+	const currentAccount = user === getAccountId() && generation === getAccountGeneration();
+	const application = useQuery({
+		queryKey: ["window-application", user, generation, id],
+		enabled: !!id && currentAccount,
+		queryFn: ({ signal }) => {
+			if (!id || user !== getAccountId() || generation !== getAccountGeneration()) throw Error();
+			return client.applications.getById(
+				{ id },
+				{
+					context: { accountId: user },
+					signal: AbortSignal.any([signal, AbortSignal.timeout(FOLLOW_READ_MS)]),
+				},
+			);
+		},
+		staleTime: 0,
+		retry: false,
+		networkMode: "always",
+		refetchOnWindowFocus: false,
+	});
+	const followed = {
+		application:
+			currentAccount && application.isFetchedAfterMount && application.isSuccess && application.data?.id === id
+				? application.data
+				: undefined,
+		loading: application.isFetching,
+		retry: () => void application.refetch(),
+	};
+	const company = followed.application?.company;
 	const resume = useResumeStore((s) => (s.resume?.id === doc?.id ? s.resume?.name : null));
 	const letter = useLetterEditorStore((s) => (s.letter?.id === doc?.id ? s.letter?.name : null));
 	const label = doc ? (doc.kind === "letter" ? letter : resume) : company ? t`${company} application` : null;
@@ -81,7 +111,9 @@ export function AssistantWindow({ user }: WindowProps) {
 		select(next);
 		setState(next);
 	};
-	const dock = () => {
+	const { save, busy, notice } = useWindowSave(user, token, subject);
+	const dock = () => void save(close);
+	const close = () => {
 		if (!token) return;
 		if (!window.opener || window.opener.closed) {
 			localStorage.removeItem(windowKey(user));
@@ -211,15 +243,17 @@ export function AssistantWindow({ user }: WindowProps) {
 	if (!ready || !state || !subject) return null;
 	function recover() {
 		if (!state) return;
-		mirror(snapshotKey(user), {
-			...state,
-			subject: { document: null, applicationId: null, onDorelPage: false },
-			tab: "conversations",
-			conversation: LIST,
-			offers: [],
-			unavailable: true,
+		void save(() => {
+			mirror(snapshotKey(user), {
+				...state,
+				subject: { document: null, applicationId: null, onDorelPage: false },
+				tab: "conversations",
+				conversation: LIST,
+				offers: [],
+				unavailable: true,
+			});
+			close();
 		});
-		dock();
 	}
 	function choose(id: string) {
 		if (!state) return;
@@ -250,39 +284,42 @@ export function AssistantWindow({ user }: WindowProps) {
 						onClick={() => useCommandPaletteStore.getState().setOpen(true)}
 					/>
 				)}
-				<Button variant="secondary" size="sm" onClick={dock}>
+				<Button variant="secondary" size="sm" disabled={busy} onClick={dock}>
 					<Icon name="arrow-square-in" />
 					<Trans>Dock back</Trans>
 				</Button>
 			</>
 		),
 		banner: (
-			<div className="mt-2 flex shrink-0 items-center gap-2 border-y border-line bg-bg px-4 py-2 text-[13px] text-ink-2 sm:px-6">
-				<Icon className="shrink-0" name={state.following ? "eye" : "eye-slash"} />
-				<span className="min-w-0 flex-1 wrap-anywhere">
-					{state.following ? (
-						<>
-							<b>
-								<Trans>Following:</Trans>
-							</b>{" "}
-							{label ?? t`the main window`}
-						</>
-					) : (
-						<Trans>
-							<b>Not following the main window.</b> It stays on the conversation you pick.
-						</Trans>
-					)}
-				</span>
-				<button
-					type="button"
-					className="font-medium text-accent-text hover:underline"
-					onClick={() =>
-						state.following ? setState({ ...state, following: false }) : change(follow(state, state.main, true))
-					}
-				>
-					{state.following ? <Trans>Stop following</Trans> : <Trans>Follow</Trans>}
-				</button>
-			</div>
+			<>
+				{notice}
+				<div className="mt-2 flex shrink-0 items-center gap-2 border-y border-line bg-bg px-4 py-2 text-[13px] text-ink-2 sm:px-6">
+					<Icon className="shrink-0" name={state.following ? "eye" : "eye-slash"} />
+					<span className="min-w-0 flex-1 wrap-anywhere">
+						{state.following ? (
+							<>
+								<b>
+									<Trans>Following:</Trans>
+								</b>{" "}
+								{label ?? t`the main window`}
+							</>
+						) : (
+							<Trans>
+								<b>Not following the main window.</b> It stays on the conversation you pick.
+							</Trans>
+						)}
+					</span>
+					<button
+						type="button"
+						className="font-medium text-accent-text hover:underline"
+						onClick={() =>
+							state.following ? setState({ ...state, following: false }) : change(follow(state, state.main, true))
+						}
+					>
+						{state.following ? <Trans>Stop following</Trans> : <Trans>Follow</Trans>}
+					</button>
+				</div>
+			</>
 		),
 		list: wide ? (
 			<div className="p-3">
@@ -314,7 +351,7 @@ export function AssistantWindow({ user }: WindowProps) {
 				) : doc ? (
 					<WindowLetter key={doc.id} id={doc.id} dock={dock} recover={recover} />
 				) : (
-					<DorelPanel context={subject} />
+					<DorelPanel context={subject} followed={followed} />
 				)}
 			</WindowFrameContext>
 		</main>

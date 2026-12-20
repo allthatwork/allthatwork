@@ -4,11 +4,13 @@ import { useContext, useEffect } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { WindowFrameContext } from "./window-frame";
+import { mirror, read, windowLetterKey } from "./window-state";
 import { AssistantPanel } from "@/features/assistant/assistant-panel";
 import { useLetterAssistantDocument, useResumeAssistantDocument } from "@/features/assistant/document";
 import { useSavedRevision } from "@/features/letters/saved-revision";
 import { adoptSavedLetter, useLetterEditorStore } from "@/features/letters/store";
 import { useBuilderResumeUpdateSubscription, useResumeCleanup, useResumeStore } from "@/features/resume/builder/draft";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
 
 type DocumentProps = { id: string; dock: () => void; recover: () => void };
@@ -62,7 +64,7 @@ export function WindowResume(props: DocumentProps) {
 	return ready && !isError ? (
 		<ResumePanel {...props} />
 	) : (
-		<DocumentRecovery failed={isError} retry={() => void refetch()} recover={props.recover} />
+		<DocumentRecovery failed={isError} retry={() => void refetch()} recover={isError ? props.recover : props.dock} />
 	);
 }
 export function WindowLetter({ id, dock, recover }: DocumentProps) {
@@ -74,21 +76,33 @@ export function WindowLetter({ id, dock, recover }: DocumentProps) {
 		refetchOnWindowFocus: "always",
 	});
 	const document = useLetterAssistantDocument();
+	const user = getAccountId();
+	const key = user && windowLetterKey(user, id);
+	useEffect(() => {
+		const generation = getAccountGeneration();
+		const sync = () => {
+			const state = useLetterEditorStore.getState();
+			if (key && generation === getAccountGeneration() && state.letter?.id === id)
+				mirror(key, state.status === "saved" ? null : state.sessionId);
+		};
+		const unsubscribe = useLetterEditorStore.subscribe(sync);
+		return () => {
+			unsubscribe();
+			const state = useLetterEditorStore.getState();
+			if (generation === getAccountGeneration() && state.letter?.id === id) void state.flush();
+		};
+	}, [id, key]);
 	useEffect(() => {
 		const store = useLetterEditorStore.getState();
 		if (!data) return;
-		if (store.letter?.id !== id) store.load(data, { remote: true });
-		else adoptSavedLetter(data);
-	}, [id, data]);
-	useEffect(
-		() => () => {
-			void useLetterEditorStore.getState().flush();
-		},
-		[],
-	);
+		if (store.letter?.id !== id) {
+			const recoverySession = key && read<string>(sessionStorage, key);
+			store.load(data, { remote: true, ...(recoverySession && { recoverySession }) });
+		} else adoptSavedLetter(data);
+	}, [id, data, key]);
 	return document?.id === id && !isError ? (
 		<AssistantPanel document={document} onClose={dock} />
 	) : (
-		<DocumentRecovery failed={isError} retry={() => void refetch()} recover={recover} />
+		<DocumentRecovery failed={isError} retry={() => void refetch()} recover={isError ? recover : dock} />
 	);
 }

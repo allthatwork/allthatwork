@@ -6784,6 +6784,7 @@ msgid "Conversation name"
 msgstr "సంభాషణ పేరు"
 
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 msgid "Conversation with {ASSISTANT_NAME}"
 msgstr ""
 
@@ -7706,6 +7707,7 @@ msgstr "ఈ షెడ్యూల్‌ను సేవ్ చేయడం స�
 msgid "Couldn't save your AI limits."
 msgstr ""
 
+#: src/features/dorel/window-save.tsx
 #: src/features/letters/store.ts
 #: src/features/resume/builder/draft.ts
 #: src/features/resume/share/history-tab.tsx
@@ -8872,6 +8874,7 @@ msgstr "మీ {providerName} ఖాతాను డిస్‌కనెక్�
 msgid "Dismiss"
 msgstr "కొట్టివేయండి"
 
+#: src/features/dorel/window-document.tsx
 #: src/features/dorel/window-state.ts
 #: src/features/dorel/window.tsx
 msgid "Dock back"
@@ -12465,6 +12468,7 @@ msgstr "{0} ఉంచండి"
 msgid "Keep {0} private"
 msgstr ""
 
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Keep a copy and reload"
@@ -19670,6 +19674,10 @@ msgstr ""
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/dorel/application-conversation.tsx
+#: src/features/dorel/panel.tsx
+#: src/features/dorel/window-document.tsx
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -19800,6 +19808,7 @@ msgstr "సిద్ధతను సమీక్షించి, మీ సమ�
 msgid "Review reads your switched-on facts in batches and looks for contradictions."
 msgstr ""
 
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
@@ -20533,6 +20542,7 @@ msgstr "సేవ్ చేయడం, రాయడం, కాపీ చేయడ
 
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/offer-entry.tsx
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -23582,6 +23592,10 @@ msgstr "అసలుది వాస్తవం చరిత్రలో ఉం
 msgid "The original stays unchanged. Hidden content stays untranslated."
 msgstr "అసలుది మారదు. దాచిన కంటెంట్ అనువదించబడదు."
 
+#: src/features/dorel/window-host.tsx
+msgid "The other window closed with unsaved letter edits. Finish your changes here, then reopen the letter to recover those edits."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "పేజీ యొక్క PDF చదవడం సాధ్యపడలేదు. దాన్ని మళ్లీ రెండర్ చేయడానికి ఏదైనా సవరించండి."
@@ -23988,6 +24002,9 @@ msgstr "ఈ పరిచయం వేరే చోట మారింది. ర
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/application-conversation.tsx
+#: src/features/dorel/panel.tsx
+#: src/features/dorel/window-document.tsx
 msgid "This conversation couldn't be opened."
 msgstr "ఈ సంభాషణ తెరవడం సాధ్యపడలేదు."
 

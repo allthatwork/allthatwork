@@ -131,7 +131,7 @@ type LetterEditorStore = {
 	/** One editing visit: its saves share one History version. */
 	sessionId: string;
 	draft: LetterDraft;
-	load: (letter: CoverLetter, options?: { recover?: boolean; remote?: boolean }) => void;
+	load: (letter: CoverLetter, options?: { recover?: boolean; remote?: boolean; recoverySession?: string }) => void;
 	edit: (
 		edits: LetterEdits,
 		options?: {
@@ -252,6 +252,13 @@ function clearStoredLetterDraft(id: string) {
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
+function scheduleSave() {
+	const generation = getAccountGeneration();
+	clearTimeout(timer);
+	timer = setTimeout(() => {
+		if (generation === getAccountGeneration()) void useLetterEditorStore.getState().flush();
+	}, SAVE_DELAY_MS);
+}
 let inflight: Promise<void> | null = null;
 let drafting: AbortController | null = null;
 
@@ -295,11 +302,12 @@ let restoredRecovery: { key: string; raw: string } | undefined;
 let savingEdits: { sessionId: string; pending: LetterEdits } | null = null;
 let recoveryCopy: { sessionId: string; letter: CoverLetter; copy: CoverLetter } | undefined;
 
-function readRecovery(id: string): LetterRecovery | undefined {
+function readRecovery(id: string, sessionId?: string): LetterRecovery | undefined {
 	try {
 		let latest: LetterRecovery | undefined;
 		for (const key of Object.keys(window.localStorage)) {
 			if (!key.startsWith(`${RECOVERY_PREFIX}${id}:`)) continue;
+			if (sessionId && key !== `${RECOVERY_PREFIX}${id}:${sessionId}`) continue;
 			try {
 				const raw = window.localStorage.getItem(key) ?? "null";
 				const value = JSON.parse(raw) as LetterRecovery;
@@ -438,7 +446,10 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 				/* Reload still opens the server document when browser storage is unavailable. */
 			}
 		} else persistRecovery();
-		let recovery = options.recover === false || options.remote ? undefined : readRecovery(letter.id);
+		let recovery =
+			options.recover === false || (options.remote && !options.recoverySession)
+				? undefined
+				: readRecovery(letter.id, options.recoverySession);
 		if (
 			recovery &&
 			Object.keys(recovery.pendingProposalApplications).length === 0 &&
@@ -482,8 +493,8 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 			undoStack: [],
 			redoStack: [],
 		});
-		if (restore || Object.keys(get().pendingProposalApplications).length > 0)
-			timer = setTimeout(() => void get().flush(), SAVE_DELAY_MS);
+		if (restore && options.recoverySession) persistRecovery();
+		if (restore || Object.keys(get().pendingProposalApplications).length > 0) scheduleSave();
 	},
 
 	edit: (input, options = {}) => {
@@ -530,16 +541,18 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 			),
 		});
 		persistRecovery();
-		clearTimeout(timer);
-		timer = setTimeout(() => void get().flush(), SAVE_DELAY_MS);
+		scheduleSave();
 	},
 
 	flush: async () => {
 		const { sessionId } = get();
+		const generation = getAccountGeneration();
+		const joining = !!inflight;
 		clearTimeout(timer);
 		// A save that finishes can start a follow-up for what was typed meanwhile; wait for that one too.
 		while (inflight) await inflight;
-		if (get().sessionId !== sessionId) return false;
+		if (get().sessionId !== sessionId || generation !== getAccountGeneration()) return false;
+		if (joining && get().status !== "saving") return get().status === "saved";
 
 		const { letter, pending, status, pendingProposalApplications, proposalSafety } = get();
 		if (
@@ -553,14 +566,14 @@ export const useLetterEditorStore = create<LetterEditorStore>()((set, get) => ({
 			set({ status: persistRecovery() ? "offline" : "error" });
 			return false;
 		}
-		const current = (state: LetterEditorStore) => state.letter?.id === letter.id && state.sessionId === sessionId;
+		const current = (state: LetterEditorStore) =>
+			generation === getAccountGeneration() && state.letter?.id === letter.id && state.sessionId === sessionId;
 
 		savingEdits = { sessionId, pending };
 		persistRecovery();
 		set({ pending: {}, status: "saving" });
 		inflight = (async () => {
 			try {
-				const generation = getAccountGeneration();
 				const saved = await client.coverLetters.update({
 					id: letter.id,
 					expectedRevision: letter.revision,
@@ -836,20 +849,30 @@ export function discardLetterDraft() {
 	useLetterEditorStore.setState({ draft: idleDraft });
 }
 
+function clean(state: LetterEditorStore) {
+	return (
+		state.status === "saved" &&
+		!state.changing &&
+		state.draft.phase === "idle" &&
+		!hasEdits(state.pending) &&
+		!Object.keys(state.pendingProposalApplications).length &&
+		!inflight
+	);
+}
+
 // An older read or another window's autosave may never take over a live edit.
-// Do not import another tab's local recovery entry when observing the server.
 export function adoptSavedLetter(letter: CoverLetter) {
 	const state = useLetterEditorStore.getState();
-	if (
-		state.letter?.id !== letter.id ||
-		state.letter.revision >= letter.revision ||
-		state.status !== "saved" ||
-		state.changing ||
-		state.draft.phase !== "idle" ||
-		hasEdits(state.pending) ||
-		Object.keys(state.pendingProposalApplications).length ||
-		inflight
-	)
-		return;
+	if (state.letter?.id !== letter.id || state.letter.revision >= letter.revision || !clean(state)) return;
 	state.load(letter, { remote: true });
+}
+
+// The popup closed before autosave. Only take its own recovery entry into a
+// clean editor. A different base revision goes through normal conflict handling.
+export function recoverWindowLetter(id: string, sessionId: string) {
+	const state = useLetterEditorStore.getState();
+	if (state.letter?.id !== id || !readRecovery(id, sessionId)) return;
+	if (!clean(state)) return false;
+	state.load(state.letter, { remote: true, recoverySession: sessionId });
+	return true;
 }

@@ -9,6 +9,7 @@ import { openAssistantFrom } from "./open";
 import { assistantTarget, CONVERSATIONS, liveConversationOfDocument, THIS_DOCUMENT } from "./subject";
 import { useDorelPanel } from "@/features/dorel/store";
 import { useEditorStore } from "@/features/resume/editor/store";
+import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
 
 type AssistantSearch = { assistant?: string | undefined; ask?: string | undefined };
@@ -90,11 +91,15 @@ export function useAssistantInUrl(
 			return done(current);
 		}
 		let active = true;
-		void queryClient
-			.fetchQuery({ ...orpc.agent.threads.list.queryOptions(), staleTime: 0 })
+		const generation = getAccountGeneration();
+		const currentLink = () => active && reading.current === key && generation === getAccountGeneration();
+		const read = () => queryClient.fetchQuery({ ...orpc.agent.threads.list.queryOptions(), staleTime: 0 });
+		// The first request can join a list read begun before Prepare created the review.
+		void read()
+			.then((list) => (currentLink() && !list.some((thread) => thread.id === assistant) ? read() : list))
 			.catch(() => null)
 			.then((list) => {
-				if (!active || reading.current !== key) return;
+				if (!currentLink()) return;
 				if (!list) {
 					// Leave the named address intact so a refresh can retry the same conversation.
 					reading.current = null;

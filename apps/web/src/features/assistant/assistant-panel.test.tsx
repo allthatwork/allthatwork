@@ -705,6 +705,49 @@ describe("Conversations", () => {
 		expect(tab("Conversations")).toHaveAttribute("aria-selected", "true");
 	});
 
+	it("restores only the selected Prepare reply, its sharing and unsent files after a stale list", async () => {
+		api.threads = [row("review", { review: true }), row("other", { review: true })];
+		api.files.set("review", [{ id: "file", filename: "review.txt", mediaType: "text/plain", messageId: null }]);
+		const mount = (conversation: string) => {
+			useEditorStore.setState({ assistantTab: "conversations" });
+			useDorelPanel.setState({ conversation });
+			return render(view({ ...document, posting: { id: "application-2", company: "Demo", role: "Engineer" } }));
+		};
+		const first = mount("review");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		fireEvent.change(replyBox(), { target: { value: "My unsent review" } });
+		for (const name of ["Knowledge", "Don't send Posting", "Don't send This resume"])
+			fireEvent.click(screen.getByRole("button", { name }));
+		first.unmount();
+		const other = mount("other");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("");
+		expect(screen.queryByText("review.txt")).toBeNull();
+		other.unmount();
+		client.setQueryDefaults(["threads"], { staleTime: Infinity });
+		client.setQueryData(["threads", "list", ""], []);
+		const restored = mount("review");
+		await waitFor(() => expect(replyBox()).toHaveValue("My unsent review"));
+		expect(screen.getByRole("button", { name: "Knowledge" })).toHaveAttribute("aria-pressed", "true");
+		for (const name of ["Send Posting again", "Send This resume again", "Remove review.txt"])
+			expect(screen.getByRole("button", { name })).toBeVisible();
+		expect(api.sent).toEqual([]);
+		restored.unmount();
+		api.remote = true;
+		api.threads = [row("review", { review: true, aiProviderId: "provider-2" })];
+		client.clear();
+		const switched = mount("review");
+		await waitFor(() => expect(replyBox()).toBeDisabled());
+		fireEvent.click(await screen.findByRole("button", { name: "Keep draft here" }));
+		fireEvent.click(screen.getByRole("button", { name: "Send" }));
+		switched.unmount();
+		api.files.clear();
+		mount("review");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("");
+		expect(api.sent).toEqual([{ threadId: "review", text: "My unsent review" }]);
+	});
+
 	it("opens an archived conversation of this resume here, read-only, and back on This resume once unarchived", async () => {
 		api.threads = [row("earlier", { archivedAt: new Date("2026-12-16T18:00:00Z") })];
 		api.messages.set("earlier", proposalReply(null));

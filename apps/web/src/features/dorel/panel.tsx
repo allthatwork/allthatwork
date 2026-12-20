@@ -7,6 +7,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
 import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
@@ -30,16 +31,28 @@ import { orpc } from "@/libs/orpc/client";
 /** In the store: the Conversations tab shows the list. */
 export const LIST = "list";
 
-type DorelPanelProps = { context: DorelContext };
+type DorelPanelProps = {
+	context: DorelContext;
+	followed?: {
+		application: React.ComponentProps<typeof ApplicationConversation>["application"] | undefined;
+		loading: boolean;
+		retry: () => void;
+	};
+};
 
 /**
  * Dorel beside any dashboard page: the name, the open conversation's connection and Close, then This application (only
  * on a page about one) and Conversations. Esc with focus inside closes it, as the button and ⌘J do.
  */
-export function DorelPanel({ context }: DorelPanelProps) {
+export function DorelPanel({ context, followed }: DorelPanelProps) {
 	const storedTab = useDorelPanel((state) => state.tab);
-	const applications = useQuery({ ...applicationsListQueryOptions(), enabled: context.applicationId !== null });
-	const application = applications.data?.find((item) => item.id === context.applicationId);
+	const applications = useQuery({
+		...applicationsListQueryOptions(),
+		enabled: !followed && context.applicationId !== null,
+	});
+	const application = followed
+		? followed.application
+		: applications.data?.find((item) => item.id === context.applicationId);
 	const tab: DorelTab = context.applicationId ? storedTab : "conversations";
 
 	return (
@@ -63,12 +76,22 @@ export function DorelPanel({ context }: DorelPanelProps) {
 						<ApplicationConversation
 							key={application.id}
 							application={application}
+							followed={!!followed}
 							tab={context.tab}
 							modelSlot={modelSlot}
 						/>
 					) : (
 						<div className="grid flex-1 place-items-center">
-							<Spinner />
+							{(followed ? followed.loading : applications.isFetching) ? (
+								<Spinner />
+							) : (
+								<div role="alert" className="grid justify-items-center gap-2 text-sm">
+									<Trans>This conversation couldn't be opened.</Trans>
+									<Button onClick={followed ? followed.retry : () => void applications.refetch()}>
+										<Trans>Retry</Trans>
+									</Button>
+								</div>
+							)}
 						</div>
 					)
 				) : (
@@ -235,7 +258,21 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 	// A resume or letter conversation shows here only in its own document's editor; its live one only on This resume.
 	const own = summary && !opensHere(summary) && document?.owns(summary) ? summary : undefined;
 	const live = own !== undefined && document?.isLive(own) === true;
+	// A cached list (or a read begun before Prepare finished) can omit a
+	// newly selected review. Confirm a miss once before dropping its id.
+	const missing = document && shownId && !summary ? shownId : null;
+	const [confirmed, setConfirmed] = useState<string | null>(null);
+	const { refetch } = threads;
+	if (confirmed && confirmed !== missing) setConfirmed(null);
+	useEffect(() => {
+		if (!missing || threads.isFetching || threads.isError || confirmed === missing) return;
+		void refetch().then((result) => {
+			if (result.isSuccess && !result.isFetching && useDorelPanel.getState().conversation === missing)
+				setConfirmed(missing);
+		});
+	}, [missing, confirmed, threads.isFetching, threads.isError, refetch]);
 	const gone =
+		(!missing || confirmed === missing) &&
 		threads.isSuccess &&
 		!threads.isFetching &&
 		typeof shownId === "string" &&
@@ -259,7 +296,13 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 		else void navigate({ to: "/agent/$threadId", params: { threadId: thread.id } });
 	};
 
-	if (threads.isPending && conversation !== NEW_CHAT)
+	if (missing && threads.isError)
+		return (
+			<Button onClick={() => void refetch()}>
+				<Trans>Retry</Trans>
+			</Button>
+		);
+	if (missing || (threads.isPending && conversation !== NEW_CHAT))
 		return (
 			<div className="grid flex-1 place-items-center">
 				<Spinner />

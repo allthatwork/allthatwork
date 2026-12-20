@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
@@ -27,6 +28,7 @@ import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
 type ApplicationConversationProps = {
+	followed?: boolean;
 	application: Pick<ApplicationSummary, "id" | "company" | "role" | "status">;
 	/** The workspace tab the page is on, which answers take into account. */
 	tab: WorkspaceTab | undefined;
@@ -38,11 +40,14 @@ type ApplicationConversationProps = {
  * This application: the application's own conversation, started by the first message. Answers read the posting, the
  * notes and what was sent, and know the workspace tab; the unsent draft stays with its application.
  */
-export function ApplicationConversation({ application, tab, modelSlot }: ApplicationConversationProps) {
+export function ApplicationConversation({ application, tab, modelSlot, followed }: ApplicationConversationProps) {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const providers = useHasUsableAiProvider();
-	const threads = useQuery(orpc.agent.threads.list.queryOptions());
+	const threads = useQuery({
+		...orpc.agent.threads.list.queryOptions(),
+		...(followed && { refetchOnMount: "always" as const }),
+	});
 	const [modelMenuOpen, setModelMenuOpen] = useState(false);
 	const [input, save] = useWindowDraft<{
 		owner: string | null;
@@ -62,8 +67,9 @@ export function ApplicationConversation({ application, tab, modelSlot }: Applica
 	const provider = summary ? saved : providerId ? usable.find((item) => item.id === providerId) : usable[0];
 	const review = useWindowReview(input, threadId, provider?.id);
 	useLayoutEffect(() => {
-		if (!review && provider && threads.data) save({ owner: threadId, providerId: provider.id, chips });
-	}, [chips, provider, threads.data, threadId, save, review]);
+		if (!review && provider && threads.data && (!followed || (threads.isFetchedAfterMount && threads.isSuccess)))
+			save({ owner: threadId, providerId: provider.id, chips });
+	}, [chips, provider, threads.data, threadId, save, review, followed, threads.isFetchedAfterMount, threads.isSuccess]);
 	const label = provider?.label ?? summary?.providerLabel ?? t`Your AI`;
 	const web = useWebSearch(provider);
 	const starters = coachStarters(application.status);
@@ -137,6 +143,15 @@ export function ApplicationConversation({ application, tab, modelSlot }: Applica
 			modelSlot,
 		);
 
+	if (followed && threads.isError)
+		return (
+			<div role="alert" className="grid justify-items-center gap-2 p-4 text-sm">
+				<Trans>This conversation couldn't be opened.</Trans>
+				<Button onClick={() => void threads.refetch()}>
+					<Trans>Retry</Trans>
+				</Button>
+			</div>
+		);
 	if (providers.error && !threadId)
 		return (
 			<AiProviderLoadState
@@ -149,7 +164,11 @@ export function ApplicationConversation({ application, tab, modelSlot }: Applica
 				}}
 			/>
 		);
-	if ((providers.isLoading && !threadId) || threads.isPending)
+	if (
+		(providers.isLoading && !threadId) ||
+		threads.isPending ||
+		(followed && !threads.isFetchedAfterMount && threads.isFetching)
+	)
 		return (
 			<div className="grid flex-1 place-items-center">
 				<Spinner />

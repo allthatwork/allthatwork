@@ -38,6 +38,7 @@ import { isLive } from "@/features/dorel/conversations";
 import { DorelPanelFrame, PanelConversations } from "@/features/dorel/panel";
 import { useWindowDraft } from "@/features/dorel/window-draft";
 import { useWindowRequests } from "@/features/dorel/window-requests";
+import { useWindowReview } from "@/features/dorel/window-review";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
@@ -116,7 +117,12 @@ function useDocumentConversations(document: AssistantDocument): DocumentConversa
 		isLive: (thread) => thread.id === liveId,
 		onOpenLive,
 		render: (thread, headStart) => (
-			<EarlierConversation key={thread.id} thread={thread} document={document} headStart={headStart} />
+			<EarlierConversation
+				key={JSON.stringify([getAccountGeneration(), document.kind, document.id, thread.id, thread.aiProviderId])}
+				thread={thread}
+				document={document}
+				headStart={headStart}
+			/>
 		),
 	};
 }
@@ -797,6 +803,20 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 	const actions = useConversationActions();
 	const archived = !isLive(thread);
 	const saved = providers.usableProviders.find((item) => item.id === thread.aiProviderId);
+	// Prepare reviews have a reply box of their own. The fresh thread detail owns
+	// its unsent uploads. Never hand a queued send or a file to another thread.
+	const [input, save] = useWindowDraft<{
+		owner: string;
+		providerId: string;
+		context: MessageContext;
+		text: string;
+	}>(JSON.stringify(["review", document.kind, document.id, thread.id]), true);
+	const [text, setText] = useState(input?.text ?? "");
+	const [context, setContext] = useState(input?.context ?? DEFAULT_CONTEXT);
+	const review = useWindowReview(input, thread.id, saved?.id);
+	useLayoutEffect(() => {
+		if (thread.review && !archived && saved && !review) save({ owner: thread.id, providerId: saved.id, context, text });
+	}, [thread, archived, saved, review, save, context, text]);
 	return (
 		<>
 			<header className="flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line py-1.5 ps-1.5 pe-2.5">
@@ -820,10 +840,19 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 				document={document}
 				expectedProviderId={thread.aiProviderId ?? undefined}
 				providerLabel={saved?.label ?? thread.providerLabel ?? t`your provider`}
-				initialContext={{ document: true, posting: true }}
+				initialContext={context}
+				onContextChange={setContext}
+				onTextChange={(value, pasted) =>
+					setText((previous) =>
+						!pasted || (pasted.threadId === thread.id && pasted.text === previous) ? value : previous,
+					)
+				}
+				draft={text}
+				onDraftUsed={() => setText("")}
+				notice={review}
 				onPromptSent={() => undefined}
 				onSwitchModel={() => undefined}
-				destinationUnavailable={archived || !saved}
+				destinationUnavailable={archived || !saved || !!review}
 			/>
 		</>
 	);
@@ -921,7 +950,7 @@ function ConversationLoader({
 	}, [check, checking, fileActivity]);
 	const summary = thread.data?.thread;
 	const mismatch =
-		liveOnly &&
+		(liveOnly || summary?.review === true) &&
 		!!summary &&
 		thread.isFetchedAfterMount &&
 		(summary.aiProviderId ?? undefined) !== props.expectedProviderId;
@@ -936,9 +965,10 @@ function ConversationLoader({
 		}
 		if (reconciling.current || thread.isFetching) return;
 		reconciling.current = true;
-		refreshOwner?.();
+		if (refreshOwner) refreshOwner();
+		else void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 		check();
-	}, [mismatch, thread.isFetching, refreshOwner, check]);
+	}, [mismatch, thread.isFetching, refreshOwner, check, queryClient]);
 	const missing = thread.isFetchedAfterMount && thread.error instanceof ORPCError && thread.error.code === "NOT_FOUND";
 	useEffect(() => {
 		if (missing && !handoff) onMissing?.(threadId);
@@ -1032,7 +1062,10 @@ function ConversationLoader({
 
 	// List and detail can fail in one batched request. Offer one retry for both.
 	const retry = () => {
-		if (handoff || listFailed || mismatch) refreshOwner?.();
+		if (handoff || listFailed || mismatch) {
+			if (refreshOwner) refreshOwner();
+			else void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		}
 		check();
 	};
 	// A moved thread cannot supply this editor's proposals. Keep a failed first

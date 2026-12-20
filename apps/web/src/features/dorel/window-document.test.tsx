@@ -39,3 +39,20 @@ it.each([WindowLetter, WindowResume])("offers retry and a safe dock for a missin
 	fireEvent.click(screen.getByRole("button", { name: "Dock back" }));
 	expect(recover).toHaveBeenCalledOnce();
 });
+
+it.each([WindowLetter, WindowResume])("docks the original selection while %s is loading", (Panel) => {
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
+	const dock = vi.fn();
+	const recover = vi.fn();
+	api.load.mockReturnValue(new Promise(() => {}));
+	render(
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={new QueryClient()}>
+				<Panel id="loading" dock={dock} recover={recover} />
+			</QueryClientProvider>
+		</I18nProvider>,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Dock back" }));
+	expect(dock).toHaveBeenCalledOnce();
+	expect(recover).not.toHaveBeenCalled();
+});

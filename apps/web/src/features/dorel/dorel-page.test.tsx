@@ -395,7 +395,9 @@ describe("Dorel's list of conversations", () => {
 		api.threads = [];
 		show();
 		expect(await screen.findByText("No conversations yet. What you ask appears here.")).toBeTruthy();
-		expect(await screen.findByText("Ask anything. It gets its title from your first message.")).toBeTruthy();
+		expect(await screen.findByText("Ask anything. It gets its title from your first message.")).not.toHaveClass(
+			"truncate",
+		);
 		expect(screen.getByText("What should we work on?")).toBeTruthy();
 	});
 });

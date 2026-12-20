@@ -1,7 +1,9 @@
 import type { Subject, WindowMessage } from "./window-channel";
+import { t } from "@lingui/core/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffectEvent, useLayoutEffect } from "react";
+import { toast } from "@reactive-resume/ui/components/toast";
 import { HEARTBEAT_MS } from "./limits";
 import { useDorelPanel } from "./store";
 import { alive, channelName, dockTarget } from "./window-channel";
@@ -16,7 +18,10 @@ import {
 	snapshot,
 	useWindowStatus,
 	windowKey,
+	windowLetterKey,
+	read,
 } from "./window-state";
+import { recoverWindowLetter } from "@/features/letters/store";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
@@ -45,6 +50,18 @@ export function WindowHost({ user }: WindowHostProps) {
 		if (!saved) return;
 		const { tab, conversation, subject: origin, offers } = saved;
 		const target = dockTarget(saved, subject);
+		if (origin.document?.kind === "letter") {
+			const id = origin.document.id;
+			const key = windowLetterKey(user, id);
+			const sessionId = read<string>(sessionStorage, key);
+			sessionStorage.removeItem(key);
+			if (sessionId && recoverWindowLetter(id, sessionId) === false)
+				toast.add({
+					type: "warning",
+					description: t`The other window closed with unsaved letter edits. Finish your changes here, then reopen the letter to recover those edits.`,
+				});
+			void client.invalidateQueries({ queryKey: orpc.coverLetters.getById.queryKey({ input: { id } }) });
+		}
 		void client.invalidateQueries({ queryKey: orpc.agent.threads.key() });
 		useDorelPanel.setState({
 			conversation,

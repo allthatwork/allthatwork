@@ -3,7 +3,7 @@ import { isPopup, mirror, pendingInputs, read, windowKey } from "./window-state"
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 
 /** Save only composer inputs. A queued prompt, in-flight send or approval never crosses windows. */
-export function useWindowDraft<T>(scope: string) {
+export function useWindowDraft<T>(scope: string, persist = false) {
 	const user = getAccountId();
 	const key = user ? `${windowKey(user)}:input:${scope}` : null;
 	const [generation] = useState(getAccountGeneration);
@@ -27,7 +27,7 @@ export function useWindowDraft<T>(scope: string) {
 		pendingInputs.set(key, { value, generation });
 		try {
 			// Once a draft has crossed windows, keep its recovery copy current through reload.
-			if (sessionStorage.getItem(key) !== null) sessionStorage.setItem(key, JSON.stringify(value));
+			if (persist || sessionStorage.getItem(key) !== null) sessionStorage.setItem(key, JSON.stringify(value));
 		} catch {
 			/* The input stays in memory. */
 		}
