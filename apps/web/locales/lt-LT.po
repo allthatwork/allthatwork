@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Skaičiuojama kiekviena paraiška, pasiekusi kiekv
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Naršykite nemokamus CV šablonus, palyginkite vieno stulpelio ir dviej�
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Šis gyvenimo aprašymas, jo versijų istorija ir atsiliepimų nuorodos 
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Šio gyvenimo aprašymo bendrinimo nustatymai pakeisti kitur."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Šis išsaugotas aprašas nukirptas arba neužbaigtas. Peržiūrėkite prieš rengdami dokumentus."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Naudoti LinkedIn eksportą"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Naudota"
 

@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Tel elke aansoek wat elke fase bereik het, insluit
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Blaai deur gratis CV-sjablone, vergelyk een-kolom en twee-kolom uitlegte
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Hierdie CV, sy weergawegeskiedenis en sy terugvoerskakels word vir altyd
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Hierdie CV se deelinstellings het elders verander."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Hierdie gestoorde beskrywing is geknip of onvolledig. Hersien voordat u dokumente voorberei."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Gebruik jou LinkedIn-uitvoer"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Gebruik"
 

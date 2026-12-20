@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Compta totes les candidatures que han arribat a ca
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Navegueu per plantilles de CV gratuïtes, compareu dissenys d'una i dues
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Aquest currículum, el seu historial de versions i els seus enllaços de
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "La configuració de compartició d'aquest currículum ha canviat en altres llocs."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Aquesta descripció desada està retallada o està incompleta. Revisar abans de preparar els documents."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Fes servir la teva exportació de LinkedIn"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Utilitzat"
 

@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, other {រាប់គ្រប់ពាក្យសុ
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "រកមើលគំរូ CV ដោយឥតគិតថ្លៃ ប�
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "ប្រវត្តិរូបសង្ខេបនេះ ប្រ�
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "ការកំណត់​ការចែករំលែក​របស់​ប្រវត្តិរូបសង្ខេប​នេះ​ត្រូវ​បាន​ផ្លាស់ប្តូរ​នៅកន្លែង​ផ្សេង។"
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "ការពិពណ៌នាដែលបានរក្សាទុកនេះត្រូវបានខ្ទាស់ ឬមិនពេញលេញ។ ពិនិត្យមុនពេលរៀបចំឯកសារ។"
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "ប្រើការនាំចេញ LinkedIn របស់អ្នក"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "បានប្រើ"
 

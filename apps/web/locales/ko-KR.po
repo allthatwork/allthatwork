@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, other {각 단계에 도달한 모든 지원을 집계�
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "무료 CV 템플릿을 찾아보고, 1열과 2열 레이아웃을 비교
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "이 이력서와 버전 기록, 피드백 링크가 영구 삭제됩니�
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "이력서의 공유 설정이 다른 곳에서 변경되었습니다."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "저장된 설명이 잘렸거나 불완전합니다. 서류를 준비하기 전에 검토하세요."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "LinkedIn 내보내기 파일 사용"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "사용됨"
 

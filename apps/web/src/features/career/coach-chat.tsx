@@ -149,6 +149,33 @@ export function ChatView(props: ChatViewProps) {
 	// A pending resume keeps the SDK at "ready"; lock the conversation until the replayed run starts or ends.
 	const busy = streaming || resuming;
 	const last = messages.at(-1);
+	// A resume report has its own sequence after the streamed answer. Append it only while that answer is still last.
+	useEffect(() => {
+		if (
+			busy ||
+			!last ||
+			!outputsOf(last, "resume_run").some(
+				({ output }) => z.object({ resumed: z.literal(true) }).safeParse(output).success,
+			)
+		)
+			return;
+		let current = true;
+		void client.agent.threads
+			.get({ id: threadId })
+			.then(({ messages: saved }) => {
+				if (!current) return;
+				const index = saved.findIndex((message) => message.id === last.id);
+				const report = index < 0 ? undefined : saved[index + 1];
+				if (report?.parts.some((part) => part.type === "data-run"))
+					setMessages((messages) =>
+						messages.at(-1)?.id === last.id ? [...messages, report as AgentUIMessage] : messages,
+					);
+			})
+			.catch(() => undefined);
+		return () => {
+			current = false;
+		};
+	}, [busy, last, setMessages, threadId]);
 	// What the server no longer sends (Knowledge changed) and which replies ended early, read again whenever Knowledge
 	// changes; the transcript itself is the chat's own.
 	const historyOptions = orpc.agent.threads.get.queryOptions({ input: { id: threadId } });
@@ -518,7 +545,9 @@ const MessageView = memo(function MessageView({
 	}
 
 	const parsedUsed = usedSchema.safeParse(question?.metadata);
-	const used = parsedUsed.success ? parsedUsed.data.context : null;
+	const reply = usedSchema.safeParse(message.metadata);
+	const runs = reply.data?.context.runs ?? [];
+	const used = parsedUsed.success ? { ...parsedUsed.data.context, runs } : reply.data?.context;
 	const sources = agentWebSources(message);
 	const failedWeb = message.parts.findLast((part) => agentWebFailure(part));
 	const webFailure = failedWeb && agentWebFailure(failedWeb);
@@ -626,8 +655,14 @@ const MessageView = memo(function MessageView({
 					)}
 					{/* An answer that never came was sent nothing; a stopped one still shows what it was given. Repeats of
 					    the answer before stay one click away, so a long thread doesn't list the same row under every answer. */}
-					{used && (!sentRepeats || applications.length > 0 || showSent) && (
-						<UsedChips used={used} applications={scoped ? [] : applications} knowledge={knowledge} short={scoped} />
+					{used && (!sentRepeats || runs.length > 0 || applications.length > 0 || showSent) && (
+						<UsedChips
+							applicationId={applicationId}
+							used={used}
+							applications={scoped ? [] : applications}
+							knowledge={knowledge}
+							short={scoped}
+						/>
 					)}
 					{text && (
 						<div className="ms-auto flex gap-1">
@@ -650,7 +685,7 @@ const MessageView = memo(function MessageView({
 									<Trans>Copy</Trans>
 								</Button>
 							)}
-							{sentRepeats && used && applications.length === 0 && (
+							{sentRepeats && used && runs.length === 0 && applications.length === 0 && (
 								<Button
 									size="sm"
 									variant="ghost"
@@ -676,6 +711,7 @@ const MessageView = memo(function MessageView({
 // ---- "Sent": what went with the question for this answer, each group opening the exact items ----
 
 type UsedChipsProps = {
+	applicationId: string | null;
 	used: Used["context"];
 	applications: z.infer<typeof opportunitiesSchema>;
 	knowledge: Knowledge;
@@ -693,10 +729,30 @@ const sourceHost = (url: string) => {
 	}
 };
 
-function UsedChips({ used, applications, knowledge, short }: UsedChipsProps) {
+function UsedChips({ applicationId, used, applications, knowledge, short }: UsedChipsProps) {
 	const chips: ReactNode[] = [];
 	const linkClass = "text-[13px] leading-[19px] text-ink hover:underline underline-offset-2";
 
+	for (const { id, company, applicationId: job } of used.runs ?? []) {
+		const label = job && job === applicationId ? t`This run` : company ? t`${company} build` : t`Build`;
+		chips.push(
+			<UsedChip key={id} label={label} title={t`Build`}>
+				<li>
+					{job ? (
+						<Link
+							to="/dashboard/applications/$applicationId/{-$tab}"
+							params={{ applicationId: job }}
+							className={linkClass}
+						>
+							{company ?? label}
+						</Link>
+					) : (
+						label
+					)}
+				</li>
+			</UsedChip>,
+		);
+	}
 	if (used.facts.length > 0)
 		chips.push(
 			<UsedChip key="facts" label={plural(used.facts.length, { one: "# fact", other: "# facts" })} title={t`Facts`}>
@@ -798,7 +854,9 @@ function UsedChips({ used, applications, knowledge, short }: UsedChipsProps) {
 	return (
 		<div className="flex flex-wrap items-center gap-1.5">
 			<span className={cn("me-0.5 text-xs text-ink-3", short && "font-medium")}>
-				{short ? (
+				{used.runs?.length ? (
+					<Trans>Used</Trans>
+				) : short ? (
 					<Trans context="What went to the AI provider with a message">Sent</Trans>
 				) : (
 					<Trans context="What went to the AI provider with a message">Sent with your message</Trans>

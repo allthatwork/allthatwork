@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Μετρά κάθε αίτηση που έφτασ
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Περιηγηθείτε σε δωρεάν πρότυπα βιογραφ
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Αυτό το βιογραφικό, το ιστορικό εκδόσεώ
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Οι ρυθμίσεις κοινής χρήσης αυτού του βιογραφικού έχουν αλλάξει αλλού."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Αυτή η αποθηκευμένη περιγραφή είναι κομμένη ή ελλιπής. Ελέγξτε πριν ετοιμάσετε έγγραφα."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Χρήση της εξαγωγής LinkedIn"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Χρησιμοποιήθηκαν"
 

@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Hər mərhələyə çatmış bütün müraciətlə
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Pulsuz CV şablonlarını nəzərdən keçirin, bir sütunlu və iki sü
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Bu CV, onun versiya tarixçəsi və rəy keçidləri həmişəlik silini
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Bu CV-nin paylaşma parametrləri başqa yerdə dəyişdirilib."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Bu saxlanmış təsvir kəsilib və ya natamamdır. Sənədləri hazırlamazdan əvvəl nəzərdən keçirin."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "LinkedIn ixracınızdan istifadə edin"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "İstifadə olunub"
 

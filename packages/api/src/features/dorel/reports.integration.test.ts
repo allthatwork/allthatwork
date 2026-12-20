@@ -154,6 +154,26 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect((await attention()).unread).toBe(0);
 	});
 
+	it("rolls back a chat resume if the conversation or latest build changed", async () => {
+		const registry = {
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("posting") }] },
+		};
+		const { id } = await runs.startRun(start, registry);
+		await work(registry);
+		const [thread] = await list();
+		if (!thread) throw new Error("Missing report");
+		const resume = (threadId: string, job = applicationId) =>
+			runs.resumeRun(userId, id, "Staff engineer. Develop the platform.", { applicationId: job, threadId });
+		await expect(resume("unrelated")).rejects.toMatchObject({ code: "CONFLICT" });
+		await expect(resume(thread.id, "another")).rejects.toMatchObject({ code: "CONFLICT" });
+		await db
+			.insert(t.careerRun)
+			.values({ ...start, id: "newer", status: "completed", createdAt: new Date("2100-01-01") });
+		await expect(resume(thread.id)).rejects.toMatchObject({ code: "CONFLICT" });
+		expect(await messages()).toHaveLength(1);
+		expect((await runs.getRun(userId, id)).status).toBe("paused");
+	});
+
 	it.each(["none", "read", "unread"] as const)(
 		"leaves the provider dot out of counts and preserves other replies (earlier reply: %s)",
 		async (earlier) => {

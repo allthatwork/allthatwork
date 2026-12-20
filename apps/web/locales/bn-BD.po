@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {প্রতিটি পর্যায়ে প
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "ফ্রি সিভি টেমপ্লেট ব্রাউজ �
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "এই জীবনবৃত্তান্ত, এর সংস্ক�
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "এই জীবনবৃত্তান্তের শেয়ার করার সেটিংস অন্য কোথাও পরিবর্তিত হয়েছে।"
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "এই সংরক্ষিত বিবরণ ক্লিপ বা অসম্পূর্ণ. নথি প্রস্তুত করার আগে পর্যালোচনা করুন।"
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "আপনার LinkedIn এক্সপোর্ট ব্যবহার করুন"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "ব্যবহৃত"
 

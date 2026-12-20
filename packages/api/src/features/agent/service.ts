@@ -1,4 +1,5 @@
 import type { getModel } from "../ai/service";
+import type { LatestBuild, UsedRun } from "../career/run-tools";
 import type { WebAccessConnection, WebAccessContext } from "../web-access/contracts";
 import type { AssistantDocument } from "./document";
 import type { EditUpdate } from "./messages-persistence";
@@ -935,6 +936,10 @@ function createAgent(input: {
 		context: Awaited<ReturnType<typeof careerService.context>>;
 		shareApplication: boolean;
 		shareMemory: boolean;
+		latestBuild: LatestBuild;
+		threadId: string;
+		userText: string | undefined;
+		recordRun: (run: UsedRun) => void;
 		web: boolean;
 		tab: WorkspaceTab | undefined;
 		offers: Awaited<ReturnType<typeof careerService.savedItems>>;
@@ -1988,6 +1993,12 @@ export const agentService = {
 				const careerContext = isCareer
 					? await careerService.context({ userId: input.userId, applicationId: thread.applicationId })
 					: null;
+				const latestBuild =
+					thread.scope === "application" && careerContext?.application && input.context?.memory !== false
+						? await (await import("../runs/service")).latestBuild(db, input.userId, careerContext.application.id)
+						: undefined;
+				const usedRuns = new Map<string, UsedRun>();
+				const runMetadata = () => (usedRuns.size ? { context: { runs: [...usedRuns.values()] } } : {});
 				const history = await listThreadMessages({ threadId: input.threadId, userId: input.userId });
 				// Replay through the answered tool row, or up to a new empty draft. Later reports belong to neither turn.
 				const draftIndex = history.findIndex((row) => row.id === draftRowId);
@@ -1995,6 +2006,14 @@ export const agentService = {
 					draftIndex < 0 ? history : history.slice(0, insertedDraft ? draftIndex : draftIndex + 1),
 					{ threadId: input.threadId, userId: input.userId },
 				);
+				// A retry can reuse a saved id. Only the latest persisted user turn can supply a posting.
+				const latestUser = messageRows.findLast((row) => row.role === "user");
+				const userText =
+					latestUser &&
+					latestUser.id === sourceMessageId &&
+					messageText(toMessage(latestUser)) === messageText(input.message)
+						? messageText(input.message)
+						: undefined;
 				const messages = messageRows.map(toMessage);
 				const withheld = new Set(
 					(await withheldMessageRows(thread, messageRows, input.userId)).rows.map((row) => row.id),
@@ -2018,13 +2037,15 @@ export const agentService = {
 				// and proposals may repeat those facts. A paused reply in that range can only continue under the same conditions.
 				const knowledgeCutoff =
 					!isCareer && messages.some(readsKnowledge) ? await careerService.memoryCutoff(input.userId) : null;
-				const withdrawals = isCareer
-					? new Set<string>()
-					: knowledgeWithdrawals(
-							messageRows.map((row) => ({ message: toMessage(row), createdAt: row.createdAt })),
-							knowledgeCutoff,
-							knowledge,
-						);
+				// A run lookup can repeat private information in later answers too. Do not replay it with Knowledge off.
+				const withdrawals =
+					isCareer && input.context?.memory !== false
+						? new Set<string>()
+						: knowledgeWithdrawals(
+								messageRows.map((row) => ({ message: toMessage(row), createdAt: row.createdAt })),
+								knowledgeCutoff,
+								knowledge,
+							);
 				const withdrawn = (message: UIMessage) => withdrawals.has(message.id);
 				if (input.message.role === "assistant" && withdrawn(draftUiMessage))
 					throw new ORPCError("BAD_REQUEST", {
@@ -2074,6 +2095,7 @@ export const agentService = {
 							)
 						: [];
 					return buildCareerInstructions({
+						latestBuild,
 						context: careerContext,
 						shareApplication,
 						shareMemory: input.context?.memory !== false,
@@ -2207,6 +2229,10 @@ export const agentService = {
 											: [],
 										items,
 										answers,
+										latestBuild,
+										threadId: input.threadId,
+										userText,
+										recordRun: (run: UsedRun) => usedRuns.set(run.id, run),
 										sourceMessageId,
 										query: messageText(input.message),
 									},
@@ -2288,6 +2314,7 @@ export const agentService = {
 								...draftUiMessage,
 								metadata: {
 									...(draftUiMessage.metadata as Record<string, unknown> | undefined),
+									...runMetadata(),
 									provider: runnableProvider.provider,
 									model: capableModel,
 									aiOperationIds: operationIds,
@@ -2328,6 +2355,7 @@ export const agentService = {
 										: part.type === "finish"
 											? {
 													usage: part.totalUsage,
+													...runMetadata(),
 													...(input.knowledgeReview
 														? { selectedKnowledge: true, selectedKnowledgeFact: input.knowledgeReview }
 														: {}),

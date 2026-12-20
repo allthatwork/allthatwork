@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, other {計算每筆曾到達各階段的應徵，包含
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "瀏覽免費的履歷範本，比較一欄和兩欄版面，並下載範
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "此履歷、其版本歷史記錄和回饋連結會永久刪除。選擇
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "此簡歷的共享設定已在其他地方更改。"
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "此保存的描述被剪裁或不完整。準備文件之前先進行審查。"
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "使用你的 LinkedIn 匯出檔"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "已使用"
 

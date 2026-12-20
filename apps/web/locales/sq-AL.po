@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Numëron çdo aplikim që arriti në secilën faz�
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Shfletoni shabllonet falas të CV-së, krahasoni paraqitjet me një kolo
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Kjo CV, historiku i versioneve dhe lidhjet e komenteve fshihen përgjith
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Cilësimet e ndarjes së këtij CV-je kanë ndryshuar diku tjetër."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Ky përshkrim i ruajtur është i prerë ose i paplotë. Rishikoni para përgatitjes së dokumenteve."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Përdor eksportin nga LinkedIn"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Përdorur"
 

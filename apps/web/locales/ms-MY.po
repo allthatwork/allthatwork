@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, other {Mengira setiap permohonan yang sampai ke setiap 
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Semak imbas templat CV percuma, bandingkan reka letak satu lajur dan dua
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Resume ini, sejarah versinya dan pautan maklum balasnya dipadam selama-l
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Tetapan perkongsian resume ini telah berubah di tempat lain."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Perihalan yang disimpan ini dipotong atau tidak lengkap. Semak sebelum menyediakan dokumen."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Gunakan eksport LinkedIn anda"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Digunakan"
 

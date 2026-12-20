@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Laskee jokaisen hakemuksen, joka saavutti kunkin v
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Selaa ilmaisia ​​CV-malleja, vertaa yhden sarakkeen ja kahden sarakk
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Tämä ansioluettelo, sen versiohistoria ja palautelinkit poistetaan lop
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Tämän ansioluettelon jakamisasetukset ovat muuttuneet muualla."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Tämä tallennettu kuvaus on leikattu tai epätäydellinen. Tarkista ennen asiakirjojen laatimista."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Käytä LinkedIn-vientiäsi"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Käytetty"
 

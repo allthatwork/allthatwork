@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 	stop: vi.fn(),
 	saveFact: vi.fn(),
 	updateFact: vi.fn(),
+	get: vi.fn(async (): Promise<{ messages: UIMessage[] }> => Promise.reject(new Error("Offline"))),
 	thread: vi.fn(async () => ({
 		history: { cutoffAt: null as Date | null, withheld: [] as string[] },
 		interrupted: [] as string[],
@@ -37,7 +38,7 @@ vi.mock("@/libs/orpc/client", () => ({
 			attachments: { create: vi.fn() },
 			messages: { stop: mocks.stop },
 			// The saved copy after Stop is the browser suites' job; here the read fails and the local transcript stays.
-			threads: { update: mocks.read, get: async () => Promise.reject(new Error("Offline")) },
+			threads: { update: mocks.read, get: mocks.get },
 		},
 		career: { saveFact: mocks.saveFact, updateFact: mocks.updateFact, forgetFact: vi.fn() },
 	},
@@ -794,4 +795,35 @@ it("inserts all delayed reports in saved order around local turns, preserving th
 	expect(screen.getAllByText("First report")).toHaveLength(1);
 	expect(input).toHaveValue("Unsent draft");
 	expect(mocks.read).not.toHaveBeenCalled();
+});
+
+it.each<[string | null, string]>([
+	["job", "This run"],
+	[null, "Tessel Grid build"],
+	["another", "Tessel Grid build"],
+])("shows a run read by the answer in conversation %s", (applicationId, label) => {
+	const message = {
+		...textMessage("No reason was recorded."),
+		metadata: { context: { runs: [{ id: "run", applicationId: "job", company: "Tessel Grid" }] } },
+	};
+	mount([{ ...userMessage("What did reviewer C flag?"), metadata: { context: {} } }, message], applicationId);
+	expect(screen.getByText("Used")).toBeDefined();
+	expect(screen.getByText(label)).toBeDefined();
+});
+
+it("shows the separate resumed report after the reply without a reload", async () => {
+	const response = textMessage("Continuing from the paused step.");
+	response.parts.unshift({
+		type: "tool-resume_run",
+		toolCallId: "resume",
+		state: "output-available",
+		input: {},
+		output: { resumed: true },
+	});
+	const report = textMessage("You sent the posting. I went on from step 1.", "report");
+	report.parts.push({ type: "data-run", data: { runId: "run" } });
+	mocks.get.mockResolvedValueOnce({ messages: [response, report] });
+	mount([response], "job");
+	expect(await screen.findByText("You sent the posting. I went on from step 1.")).toBeDefined();
+	expect(screen.getAllByText("Continuing from the paused step.")).toHaveLength(1);
 });

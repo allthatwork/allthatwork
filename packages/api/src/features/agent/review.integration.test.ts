@@ -28,6 +28,7 @@ const fixture = vi.hoisted(() => {
 		pool: undefined as Pool | undefined,
 		plan: [] as Array<{ tool?: string; input?: unknown; text?: string }>,
 		prompts: [] as string[],
+		offered: [] as string[][],
 	};
 });
 vi.mock("@reactive-resume/db/client", () => ({
@@ -46,6 +47,7 @@ vi.mock("../ai/service", async (importOriginal) => {
 			new MockLanguageModelV4({
 				doStream: async (options) => {
 					fixture.prompts.push(JSON.stringify(options.prompt));
+					fixture.offered.push(options.tools?.map((tool) => tool.name) ?? []);
 					const step = fixture.plan.shift();
 					const parts = step?.tool
 						? [{ type: "tool-call", toolCallId: randomUUID(), toolName: step.tool, input: JSON.stringify(step.input) }]
@@ -1667,5 +1669,156 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		);
 		// Hidden content the model never saw survives the write.
 		expect(saved.data.sections.projects.items[0]).toMatchObject({ name: "HIDDEN_PROJECT_MARKER", hidden: true });
+	});
+
+	const askBuild = async (applicationId: string, text: string, memory = true) => {
+		const { id } = await agent.threads.start({ userId, scope: "application", applicationId });
+		return send(id, { applicationId, memory }, { id: randomUUID(), role: "user", parts: [{ type: "text", text }] });
+	};
+	it("answers about reviewer C from the safe run display and saves the run with the reply", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+		const applicationId = "review-job";
+		await db.insert(tables.application).values({ id: applicationId, userId, company: "Fennel", role: "Engineer" });
+		const runId = "reviewed-build";
+		await db
+			.insert(tables.careerRun)
+			.values({ id: runId, userId, applicationId, procedure: "resume-package", status: "completed" });
+		await db.insert(tables.careerRunStep).values({
+			runId,
+			key: "review_1",
+			position: 7,
+			status: "done",
+			output: {
+				reviewers: [
+					{
+						letter: "C",
+						status: "ran",
+						model: "Fixture",
+						fit: 61,
+						verdict: "no",
+						independent: false,
+						answer: "PRIVATE",
+					},
+				],
+			},
+		});
+		fixture.plan.push(
+			{ tool: "read_runs", input: { runId } },
+			{ text: "C shared a model. No other reason was recorded." },
+		);
+		const result = await askBuild(applicationId, "What did reviewer C flag?");
+		expect(fixture.prompts.at(-2)).toContain(runId);
+		expect(fixture.prompts.at(-1)).toContain("Shares a model");
+		expect(fixture.prompts.at(-1)).not.toContain("PRIVATE");
+		await askBuild(applicationId, "What about the others?", false);
+		expect(fixture.prompts.at(-1)).not.toContain(runId);
+		expect(fixture.prompts.at(-1)).not.toContain("Shares a model");
+		expect(result.messages.at(-1)).toMatchObject({
+			metadata: { context: { runs: [{ id: runId, applicationId, company: "Fennel" }] } },
+			parts: expect.arrayContaining([expect.objectContaining({ type: "tool-read_runs", state: "output-available" })]),
+		});
+	});
+	it("resumes setup with this reply and appends one report after the streamed answer", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+		const applicationId = "posting-job";
+		await db.insert(tables.application).values({ id: applicationId, userId, company: "Fennel", role: "Engineer" });
+		const { runsService } = await import("../runs/service");
+		const { workNextRun } = await import("../runs/worker");
+		const { needsInput } = await import("../runs/procedure");
+		const procedure = "resume-package";
+		const inputs: unknown[] = [];
+		const registry = {
+			[procedure]: {
+				name: procedure,
+				steps: [
+					{
+						key: "setup",
+						run: async ({ input }: import("../runs/procedure").StepContext) => {
+							inputs.push(input);
+							return input ? { output: "saved" } : needsInput("posting");
+						},
+					},
+				],
+			},
+		};
+		const { id } = await runsService.startRun({ userId, applicationId, procedure }, registry);
+		await workNextRun(registry);
+		await askBuild(applicationId, "What do you need?", false);
+		expect(fixture.offered.at(-1)).not.toContain("resume_run");
+		expect(fixture.offered.at(-1)).not.toContain("read_runs");
+		const question = "Can you tell me why you paused?";
+		fixture.plan.push({ tool: "resume_run", input: { text: question } }, { text: "Please send the posting." });
+		await askBuild(applicationId, question);
+		expect((await runsService.getRun(userId, id)).status).toBe("paused");
+		const text = "Staff engineer. Build accessible tools and mentor designers.";
+		fixture.plan.push({ tool: "resume_run", input: { text } }, { text: "Continuing from the paused step." });
+		const result = await askBuild(applicationId, text);
+		expect(fixture.offered.at(-2)).toContain("resume_run");
+		expect(result.messages.slice(-3)).toMatchObject([
+			{ role: "user", parts: [{ type: "text", text }] },
+			{
+				role: "assistant",
+				parts: expect.arrayContaining([
+					expect.objectContaining({ type: "tool-resume_run", output: expect.objectContaining({ resumed: true }) }),
+				]),
+			},
+			{
+				role: "assistant",
+				parts: [
+					{ type: "text", text: "You sent the posting. I went on from step 1." },
+					{ type: "data-run", data: { runId: id } },
+				],
+			},
+		]);
+		expect(JSON.stringify(result.messages).split("You sent the posting.")).toHaveLength(2);
+		expect((await runsService.getRun(userId, id)).status).toBe("queued");
+		await workNextRun(registry);
+		expect(inputs).toEqual([null, { value: text, sourceUrl: null }]);
+	});
+
+	it("bounds recent runs, showing only the owner's jobs and refusing another account's id", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+		const { RUN_HISTORY_MAX } = await import("../career/limits");
+		const { runTools } = await import("../career/run-tools");
+		const stranger = "stranger-run-owner";
+		await db.insert(tables.user).values({
+			id: stranger,
+			name: stranger,
+			email: "stranger@example.test",
+			username: randomUUID(),
+			displayUsername: randomUUID(),
+		});
+		const base = { procedure: "resume-package", status: "completed" as const };
+		await db.insert(tables.careerRun).values(
+			Array.from({ length: RUN_HISTORY_MAX + 1 }, (_, i) => ({
+				...base,
+				userId,
+				applicationId: "job-a",
+				id: "list-" + i,
+				createdAt: new Date(2100, 0, i + 1),
+			})),
+		);
+		await db
+			.insert(tables.careerRun)
+			.values({ ...base, id: "PRIVATE", userId: stranger, createdAt: new Date(2101, 0) });
+		const execute = runTools({ userId, applicationId: null }).read_runs.execute;
+		if (!execute) throw new Error("Missing run reader");
+		const options = { context: {}, toolCallId: "list", messages: [] };
+		const result = (await execute({}, options)) as { runs: unknown[] };
+		expect(result.runs).toHaveLength(RUN_HISTORY_MAX);
+		expect(result.runs[0]).not.toHaveProperty("applicationId");
+		expect(result.runs[0]).toMatchObject({
+			id: "list-" + RUN_HISTORY_MAX,
+			company: "Northwind Fiction",
+			role: "Designer",
+			startedAt: null,
+			status: "completed",
+			finishedAt: expect.any(Date),
+		});
+		expect(JSON.stringify(result)).not.toContain("PRIVATE");
+		await expect(execute({ runId: "PRIVATE" }, options)).rejects.toMatchObject({ code: "NOT_FOUND" });
 	});
 });

@@ -42,6 +42,10 @@ const ChatView = lazy(() => loadChatView().then((module) => ({ default: module.C
 
 export const usedSchema = z.object({
 	context: z.object({
+		runs: z
+			.array(z.object({ id: z.string(), applicationId: z.string().nullable(), company: z.string().nullable() }))
+			.optional()
+			.catch([]),
 		facts: z.array(z.string()).catch([]),
 		stories: z.array(z.string()).catch([]),
 		preferences: z.boolean().catch(false),

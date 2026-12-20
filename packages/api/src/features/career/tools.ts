@@ -8,6 +8,7 @@ import { application, applicationLane, careerArtifact } from "@reactive-resume/d
 import { careerStoryInputSchema, factCategorySchema, preferencesForAi } from "@reactive-resume/schema/career";
 import { coachQuery, rankByRelevance, relevanceScores, storyText, terms } from "@reactive-resume/utils/relevance";
 import { activeApplications } from "../applications/access";
+import { runTools, type LatestBuild, type UsedRun } from "./run-tools";
 import { careerService, modelFact } from "./service";
 
 type CareerToolsInput = {
@@ -15,6 +16,10 @@ type CareerToolsInput = {
 	context: Awaited<ReturnType<typeof careerService.context>>;
 	shareApplication: boolean;
 	shareMemory: boolean;
+	latestBuild?: LatestBuild | undefined;
+	threadId?: string;
+	userText?: string | undefined;
+	recordRun?: (run: UsedRun) => void;
 	tab: WorkspaceTab | undefined;
 	sourceMessageId: string | undefined;
 	query?: string | undefined;
@@ -69,7 +74,7 @@ function boundedItems<T>(items: T[], budget: number) {
 export function buildCareerInstructions(
 	input: Pick<
 		CareerToolsInput,
-		"context" | "shareApplication" | "shareMemory" | "tab" | "query" | "items" | "answers"
+		"latestBuild" | "context" | "shareApplication" | "shareMemory" | "tab" | "query" | "items" | "answers"
 	> & {
 		offers?: Array<{ application: { company: string; role: string } | null; data: unknown }>;
 	},
@@ -112,6 +117,9 @@ export function buildCareerInstructions(
 			: {}),
 		...(input.shareMemory
 			? {
+					...(input.latestBuild && input.latestBuild.applicationId === context.application?.id
+						? { latestBuildId: input.latestBuild.id }
+						: {}),
 					preferences: preferencesForAi(context.profile),
 					facts: rankByRelevance(context.facts, (fact) => fact.text, query).slice(0, context.limits.coachFacts),
 					stories: rankByRelevance(context.stories, (story) => storyText(story.data), query).slice(
@@ -161,6 +169,7 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 			},
 		});
 	if (input.shareMemory) {
+		Object.assign(tools, runTools({ ...input, ...scope }));
 		tools.search_career_knowledge = tool({
 			description:
 				"Find switched-on facts and STARR stories by keyword, best match first; any word in the query can match. Facts private to another application never appear.",

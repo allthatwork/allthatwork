@@ -1610,6 +1610,10 @@ msgstr "{closed, plural, one {Numără fiecare candidatură care a ajuns în fie
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5432,6 +5436,7 @@ msgstr "Răsfoiți șabloane gratuite de CV, comparați machetele cu o coloană 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr "Generați"
@@ -25371,6 +25376,10 @@ msgstr "Acest CV, istoricul versiunilor și linkurile de feedback sunt șterse d
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Setările de partajare ale acestui CV s-au modificat în altă parte."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Această descriere salvată este tăiată sau incompletă. Verificați înainte de a pregăti documentele."
@@ -26645,6 +26654,7 @@ msgid "Use your LinkedIn export"
 msgstr "Folosiți exportul LinkedIn"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Folosit"
 

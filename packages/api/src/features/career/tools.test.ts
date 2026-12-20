@@ -125,3 +125,45 @@ it("shares the user's preferences with the coach without the models that build r
 	expect(instructions).toContain("Calm teams");
 	expect(instructions).not.toMatch(/buildModels|connection-1/);
 });
+
+it("requires Knowledge for run tools and only offers resume for the current application's posting pause", () => {
+	const context = { application: { id: "job" }, profile: { memoryMode: "off" } } as unknown as Parameters<
+		typeof buildCareerTools
+	>[0]["context"];
+	const latestBuild = {
+		id: "run",
+		applicationId: "job",
+		status: "paused",
+		pause: { kind: "needs-input", step: "setup", needs: "posting" },
+	} as const;
+	const input = {
+		userId: "alice",
+		threadId: "thread",
+		userText: "A job posting",
+		sourceMessageId: "message",
+		context,
+		shareMemory: true,
+		shareApplication: true,
+		tab: undefined,
+		latestBuild,
+	};
+	expect(buildCareerTools(input)).toHaveProperty("resume_run");
+	const hidden = buildCareerTools({ ...input, shareMemory: false });
+	expect(hidden).not.toHaveProperty("resume_run");
+	expect(hidden).not.toHaveProperty("read_runs");
+	const provider = {
+		...latestBuild,
+		pause: { kind: "provider-limit", until: "2026-12-20T00:00:00Z", step: "setup" },
+	} as const;
+	for (const build of [
+		undefined,
+		provider,
+		{ ...latestBuild, status: "completed" as const },
+		{ ...latestBuild, applicationId: "other" },
+		{ ...latestBuild, pause: { ...latestBuild.pause, step: "other" } },
+	]) {
+		const tools = buildCareerTools({ ...input, latestBuild: build });
+		expect(tools).toHaveProperty("read_runs");
+		expect(tools).not.toHaveProperty("resume_run");
+	}
+});

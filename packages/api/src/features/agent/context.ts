@@ -335,7 +335,9 @@ export function pruneAgentModelContext(
 /** A reply that looked up Knowledge: anything it said after the lookup may repeat those facts. */
 export const readsKnowledge = (message: UIMessage) =>
 	(message.metadata as { selectedKnowledge?: unknown } | undefined)?.selectedKnowledge === true ||
-	message.parts.some((part) => ["tool-read_knowledge", "tool-search_career_knowledge"].includes(part.type));
+	message.parts.some((part) =>
+		["tool-read_knowledge", "tool-search_career_knowledge", "tool-read_runs"].includes(part.type),
+	);
 
 /**
  * The replies to withdraw. Once a reply looks up Knowledge, any later reply may repeat those facts from history,
