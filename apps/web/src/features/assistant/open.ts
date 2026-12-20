@@ -1,3 +1,4 @@
+import { focusWindow } from "@/features/dorel/window-state";
 import { useEditorStore } from "@/features/resume/editor/store";
 
 type OpenAssistant = {
@@ -25,6 +26,7 @@ export function openAssistantFrom(search: OpenAssistant) {
 
 /** The bar's Dorel button and ⌘J: open on This resume (This letter), or close. */
 export function toggleAssistant(instant = false) {
+	if (focusWindow()) return;
 	if (useEditorStore.getState().assistantOpen) return closeAssistant(instant);
 	useEditorStore.getState().setAssistantOpen(true, instant);
 	useEditorStore.setState({ assistantFocus: true });

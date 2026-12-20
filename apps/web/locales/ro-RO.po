@@ -1485,6 +1485,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} in documents"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+msgid "{ASSISTANT_NAME} is in its own window"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
@@ -1588,6 +1592,10 @@ msgstr "{characters} din {shownLimit} caractere"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {Numără fiecare candidatură care a ajuns în fiecare etapă, inclusiv cea # închisă acum.} few {Numără fiecare candidatură care a ajuns în fiecare etapă, inclusiv cele # închise acum.} other {Numără fiecare candidatură care a ajuns în fiecare etapă, inclusiv cele # închise acum.}}"
+
+#: src/features/dorel/window.tsx
+msgid "{company} application"
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -2591,6 +2599,10 @@ msgstr "<0>{oldAddress}</0> devine <1>{newAddress}</1>."
 #: src/components/input/chip-input.tsx
 msgid "<0>{RETURN_KEY}</0> or a comma adds one. Drag to reorder."
 msgstr "<0>{RETURN_KEY}</0> sau o virgulă adaugă unul. Trageți pentru a reordona."
+
+#: src/features/dorel/window.tsx
+msgid "<0>Not following the main window.</0> It stays on the conversation you pick."
+msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "<0>Nothing to fix.</0> Every check passes."
@@ -3984,6 +3996,10 @@ msgstr "Permiteți comentarii"
 #: src/features/auth/pages/error.tsx
 msgid "Allow email access when the provider asks, or use another sign-in method."
 msgstr "Permiteți accesul la e-mail când furnizorul cere sau folosiți altă metodă de autentificare."
+
+#: src/features/dorel/window-state.ts
+msgid "Allow pop-ups and site data to open {ASSISTANT_NAME} in its own window."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Almost none of your bullets carry a number."
@@ -9101,6 +9117,11 @@ msgstr "Se deconectează contul {providerName}…"
 msgid "Dismiss"
 msgstr "Închide"
 
+#: src/features/dorel/window-state.ts
+#: src/features/dorel/window.tsx
+msgid "Dock back"
+msgstr ""
+
 #: src/features/settings/project-links.ts
 msgid "Docs"
 msgstr "Documentație"
@@ -9317,6 +9338,7 @@ msgstr "Descărcări"
 msgid "draft"
 msgstr "ciornă"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/documents/document-status.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -10781,6 +10803,10 @@ msgstr "Mod concentrare"
 msgid "Focus, experience, why this role"
 msgstr "Focus, experiență, de ce acest post"
 
+#: src/features/dorel/window.tsx
+msgid "Follow"
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Follow each job from saved to offer"
 msgstr "Urmăriți fiecare job, de la salvare la ofertă"
@@ -10854,6 +10880,10 @@ msgstr "Recontactare setată pentru {0}"
 #: src/features/applications/use-application-actions.ts
 msgid "Followed up"
 msgstr "Revenire efectuată"
+
+#: src/features/dorel/window.tsx
+msgid "Following:"
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Follows the resume"
@@ -12261,6 +12291,10 @@ msgstr "În companie bună"
 msgid "In Interview prep"
 msgstr "În pregătirea pentru interviu"
 
+#: src/features/dorel/window-controls.tsx
+msgid "In its own window"
+msgstr ""
+
 # machine-translated
 #: src/features/career/workspace/questions.tsx
 msgid "in Knowledge"
@@ -12844,6 +12878,10 @@ msgstr "Păstrați contactul"
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Keep domain"
 msgstr "Păstrați domeniul"
+
+#: src/features/dorel/window-review.tsx
+msgid "Keep draft here"
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -16986,6 +17024,10 @@ msgstr "Deschideți în {0}"
 msgid "Open in editor"
 msgstr "Deschide în editor"
 
+#: src/features/dorel/window-controls.tsx
+msgid "Open in its own window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "Deschideți în Oferte"
@@ -20195,6 +20237,7 @@ msgstr "Reîncercări când modelul eșuează"
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/shared.tsx
@@ -21331,6 +21374,7 @@ msgstr "Căutați sau salt la"
 
 #: src/components/layout/phone-header-actions.tsx
 #: src/features/command-palette/content.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Search or jump to…"
 msgstr "Căutați sau salt la…"
@@ -23032,6 +23076,10 @@ msgstr "Oprește"
 msgid "Stop audio"
 msgstr "Opriți sunetul"
 
+#: src/features/dorel/window.tsx
+msgid "Stop following"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Stop recording"
 msgstr "Opriți înregistrarea"
@@ -23959,6 +24007,10 @@ msgstr "Linkul către pagina de cariere a companiei"
 msgid "The connection works. Turn it on to use it."
 msgstr "Conexiunea funcționează. Activați-o pentru a o folosi."
 
+#: src/features/dorel/window-review.tsx
+msgid "The conversation or connection changed. Check it before sending your draft."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "The copy gets the job's posting and keeps this resume as it is for other jobs."
 msgstr "Copia primește anunțul locului de muncă, iar acest CV rămâne neschimbat pentru alte locuri de muncă."
@@ -24113,6 +24165,10 @@ msgstr "Textul mai lung conține aproape tot ce spune cel mai scurt · {percent}
 #: src/features/resume/editor/write/outline.tsx
 msgid "the main column"
 msgstr "coloana principală"
+
+#: src/features/dorel/window.tsx
+msgid "the main window"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -24618,12 +24674,14 @@ msgstr "Această cerere de conectare este invalidă sau a expirat. Reia conectar
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "Acest contact s-a modificat în altă parte. Anulați și editați-l din nou."
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 msgid "This conversation couldn't be opened."
 msgstr "Această conversație nu a putut fi deschisă."
 
 #: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/use-assistant-url.ts
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "Această conversație nu a putut fi deschisă. Reîmprospătează pagina pentru a încerca din nou."

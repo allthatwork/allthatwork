@@ -16,6 +16,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { loadAssistantPanel } from "@/features/assistant/dock";
 import { toggleAssistant } from "@/features/assistant/open";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
+import { WindowTag } from "@/features/dorel/window-controls";
 import { showKeyboardShortcuts, useShortcutHelp } from "@/features/keyboard-shortcuts/store";
 import { useLetterEditorStore } from "@/features/letters/store";
 import { useResumeData, useResumeStore } from "@/features/resume/builder/draft";
@@ -189,6 +190,7 @@ function AssistantToggle({ kind }: Pick<EditorBarFrameProps, "kind">) {
 		>
 			<Icon name="sparkle" className="text-accent-text" />
 			{labelled && ASSISTANT_NAME}
+			<WindowTag />
 			{labelled && proposed > 0 && (
 				// The count alone below 1440px, where the bar has no room for the words beside Download.
 				<span data-assistant-pending className="rounded-xs bg-accent-soft px-1.5 t-caption text-accent-text">

@@ -6,7 +6,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
@@ -19,6 +19,8 @@ import { ConversationList } from "./conversation-list";
 import { NEW_CHAT, openingConversation, opensHere, readLastConversation, writeLastConversation } from "./conversations";
 import { DorelConversation } from "./dorel-conversation";
 import { closeDorelPanel, useDorelPanel } from "./store";
+import { OpenWindow } from "./window-controls";
+import { WindowFrameContext } from "./window-frame";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { orpc } from "@/libs/orpc/client";
@@ -56,7 +58,12 @@ export function DorelPanel({ context }: DorelPanelProps) {
 			{(modelSlot) =>
 				tab === "application" ? (
 					application ? (
-						<ApplicationConversation application={application} tab={context.tab} modelSlot={modelSlot} />
+						<ApplicationConversation
+							key={application.id}
+							application={application}
+							tab={context.tab}
+							modelSlot={modelSlot}
+						/>
 					) : (
 						<div className="grid flex-1 place-items-center">
 							<Spinner />
@@ -95,6 +102,7 @@ export function DorelPanelFrame({
 	className,
 	children,
 }: DorelPanelFrameProps) {
+	const frame = use(WindowFrameContext);
 	const [modelSlot, setModelSlot] = useState<HTMLElement | null>(null);
 	const ref = useRef<HTMLElement>(null);
 
@@ -124,19 +132,32 @@ export function DorelPanelFrame({
 			<header className="flex shrink-0 items-center gap-2 ps-4 pe-2.5 pt-3 sm:ps-6">
 				<Icon name="sparkle" size={24} className="shrink-0 text-accent-text" />
 				<h2 className="font-display text-[28px]/[34px]">{ASSISTANT_NAME}</h2>
-				<div ref={setModelSlot} className="flex min-w-0 flex-1" />
-				<IconButton icon="x" label={t`Close`} iconSize={20} className="text-ink-2" onClick={onClose} />
+				<div ref={setModelSlot} className="flex min-w-0 flex-1 [&_button]:max-w-full" />
+				{frame ? (
+					frame.actions
+				) : (
+					<>
+						<OpenWindow />
+						<IconButton icon="x" label={t`Close`} iconSize={20} className="text-ink-2" onClick={onClose} />
+					</>
+				)}
 			</header>
-			<Tabs value={tab} onValueChange={(value: string) => onTabChange(value)}>
-				<TabsList variant="line" className="w-full justify-start px-4 sm:px-6">
-					{tabs.map((item) => (
-						<TabsTrigger key={item.value} value={item.value}>
-							{item.label}
-						</TabsTrigger>
-					))}
-				</TabsList>
-			</Tabs>
-			<div className="flex min-h-0 flex-1 flex-col">{children(modelSlot)}</div>
+			{frame?.banner}
+			{!frame?.list && (
+				<Tabs value={tab} onValueChange={(value: string) => onTabChange(value)}>
+					<TabsList variant="line" className="w-full justify-start px-4 sm:px-6">
+						{tabs.map((item) => (
+							<TabsTrigger key={item.value} value={item.value}>
+								{item.label}
+							</TabsTrigger>
+						))}
+					</TabsList>
+				</Tabs>
+			)}
+			<div className="flex min-h-0 flex-1">
+				{frame?.list}
+				<div className="flex min-h-0 min-w-0 flex-1 flex-col">{children(modelSlot)}</div>
+			</div>
 		</section>
 	);
 }
@@ -165,12 +186,14 @@ type PanelConversationsProps = {
  * open here, or on This resume).
  */
 export function PanelConversations({ modelSlot, document }: PanelConversationsProps) {
+	const frame = use(WindowFrameContext);
+	const offers = useDorelPanel((s) => s.offers);
 	const navigate = useNavigate();
 	// Beside a dashboard page and in the editor alike: both have a signed-in session.
 	const { session } = useRouteContext({ strict: false });
 	const userId = session?.user.id ?? "";
 	const conversation = useDorelPanel((state) => state.conversation);
-	const setConversation = (next: string | null) => useDorelPanel.setState({ conversation: next });
+	const setConversation = (next: string | null) => useDorelPanel.setState({ conversation: next, offers: [] });
 	const threads = useQuery(orpc.agent.threads.list.queryOptions());
 	const [earlier, setEarlier] = useState(false);
 	const actions = useConversationActions({
@@ -185,6 +208,9 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 	const summary = shownId ? all.find((thread) => thread.id === shownId) : undefined;
 
 	// Opened here (Dorel's page opens on it next time too); one gone since shows the list.
+	useEffect(() => {
+		if (frame && conversation === null && threads.data) useDorelPanel.setState({ conversation: opening ?? NEW_CHAT });
+	}, [frame, conversation, threads.data, opening]);
 	const openedHere = summary && opensHere(summary) ? summary.id : null;
 	useEffect(() => {
 		if (openedHere) writeLastConversation(userId, openedHere);
@@ -212,7 +238,8 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 		else if (document?.owns(thread)) {
 			if (document.isLive(thread)) document.onOpenLive();
 			else setConversation(thread.id);
-		} else void navigate({ to: "/agent/$threadId", params: { threadId: thread.id } });
+		} else if (frame) frame.openDocument(thread);
+		else void navigate({ to: "/agent/$threadId", params: { threadId: thread.id } });
 	};
 
 	if (threads.isPending && conversation !== NEW_CHAT)
@@ -222,6 +249,7 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 			</div>
 		);
 
+	if (shownId === undefined && frame?.list) return null;
 	if (shownId === undefined)
 		return (
 			<div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 sm:px-6 lg:px-3 lg:pt-0">
@@ -246,7 +274,7 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 			</div>
 		);
 
-	const back = (
+	const back = frame?.list ? null : (
 		<IconButton
 			icon="caret-left"
 			label={t`Back to Conversations`}
@@ -275,7 +303,7 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 					hasData: threads.data !== undefined,
 					refetch: () => void threads.refetch(),
 				}}
-				offerIds={[]}
+				offerIds={offers ?? []}
 				actions={actions}
 				onCreated={setConversation}
 				modelSlot={modelSlot}

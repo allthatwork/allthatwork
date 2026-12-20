@@ -1438,6 +1438,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} in documents"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+msgid "{ASSISTANT_NAME} is in its own window"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
@@ -1541,6 +1545,10 @@ msgstr "ಅಕ್ಷರಗಳು: {characters} / {shownLimit}"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {ಈಗ ಮುಚ್ಚಿರುವ # ಸೇರಿದಂತೆ, ಪ್ರತಿ ಹಂತ ತಲುಪಿದ ಪ್ರತಿಯೊಂದು ಅರ್ಜಿಯನ್ನು ಎಣಿಸುತ್ತದೆ.} other {ಈಗ ಮುಚ್ಚಿರುವ # ಸೇರಿದಂತೆ, ಪ್ರತಿ ಹಂತ ತಲುಪಿದ ಪ್ರತಿಯೊಂದು ಅರ್ಜಿಯನ್ನು ಎಣಿಸುತ್ತದೆ.}}"
+
+#: src/features/dorel/window.tsx
+msgid "{company} application"
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -2518,6 +2526,10 @@ msgstr "<0>{oldAddress}</0> <1>{newAddress}</1> ಆಗುತ್ತದೆ."
 #: src/components/input/chip-input.tsx
 msgid "<0>{RETURN_KEY}</0> or a comma adds one. Drag to reorder."
 msgstr "<0>{RETURN_KEY}</0> ಅಥವಾ ಅಲ್ಪವಿರಾಮ ಒಂದನ್ನು ಸೇರಿಸುತ್ತದೆ. ಕ್ರಮ ಬದಲಿಸಲು ಎಳೆಯಿರಿ."
+
+#: src/features/dorel/window.tsx
+msgid "<0>Not following the main window.</0> It stays on the conversation you pick."
+msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "<0>Nothing to fix.</0> Every check passes."
@@ -3871,6 +3883,10 @@ msgstr "ಕಾಮೆಂಟ್‌ಗಳನ್ನು ಅನುಮತಿಸಿ"
 #: src/features/auth/pages/error.tsx
 msgid "Allow email access when the provider asks, or use another sign-in method."
 msgstr "ಪೂರೈಕೆದಾರರು ಕೇಳಿದಾಗ ಇಮೇಲ್ ಪ್ರವೇಶ ಅನುಮತಿಸಿ, ಅಥವಾ ಬೇರೆ ಸೈನ್-ಇನ್ ವಿಧಾನ ಬಳಸಿ."
+
+#: src/features/dorel/window-state.ts
+msgid "Allow pop-ups and site data to open {ASSISTANT_NAME} in its own window."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Almost none of your bullets carry a number."
@@ -8856,6 +8872,11 @@ msgstr "ನಿಮ್ಮ {providerName} ಖಾತೆಯ ಸಂಪರ್ಕ ಕಡ
 msgid "Dismiss"
 msgstr "ವಜಾಗೊಳಿಸಿ"
 
+#: src/features/dorel/window-state.ts
+#: src/features/dorel/window.tsx
+msgid "Dock back"
+msgstr ""
+
 #: src/features/settings/project-links.ts
 msgid "Docs"
 msgstr "ದಾಖಲೆಗಳು"
@@ -9071,6 +9092,7 @@ msgstr "ಡೌನ್‌ಲೋಡ್‌ಗಳು"
 msgid "draft"
 msgstr "ಡ್ರಾಫ್ಟ್"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/documents/document-status.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -10496,6 +10518,10 @@ msgstr "ಫೋಕಸ್ ಮೋಡ್"
 msgid "Focus, experience, why this role"
 msgstr "ಗಮನ, ಅನುಭವ, ಈ ಹುದ್ದೆ ಏಕೆ"
 
+#: src/features/dorel/window.tsx
+msgid "Follow"
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Follow each job from saved to offer"
 msgstr "ಉಳಿಸಿದಲ್ಲಿಂದ ಆಫರ್‌ವರೆಗೆ ಪ್ರತಿ ಉದ್ಯೋಗವನ್ನು ಅನುಸರಿಸಿ"
@@ -10567,6 +10593,10 @@ msgstr "ಮರುಸಂಪರ್ಕ {0} ಕ್ಕೆ ಹೊಂದಿಸಲಾಗ
 #: src/features/applications/use-application-actions.ts
 msgid "Followed up"
 msgstr "ಮತ್ತೊಮ್ಮೆ ಸಂಪರ್ಕಿಸಲಾಗಿದೆ"
+
+#: src/features/dorel/window.tsx
+msgid "Following:"
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Follows the resume"
@@ -11920,6 +11950,10 @@ msgstr "ಒಳ್ಳೆಯ ಕಂಪನಿಯಲ್ಲಿ"
 msgid "In Interview prep"
 msgstr "ಸಂದರ್ಶನ ಸಿದ್ಧತೆಯಲ್ಲಿ"
 
+#: src/features/dorel/window-controls.tsx
+msgid "In its own window"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "in Knowledge"
 msgstr ""
@@ -12480,6 +12514,10 @@ msgstr ""
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Keep domain"
 msgstr "ಡೊಮೇನ್ ಉಳಿಸಿ"
+
+#: src/features/dorel/window-review.tsx
+msgid "Keep draft here"
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -16493,6 +16531,10 @@ msgstr "{0} ನಲ್ಲಿ ತೆರೆಯಿರಿ"
 msgid "Open in editor"
 msgstr "ಇನ್ ಎಡಿಟರ್ ತೆರೆಯಿರಿ"
 
+#: src/features/dorel/window-controls.tsx
+msgid "Open in its own window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "“ಆಫರ್‌ಗಳು” ನಲ್ಲಿ ತೆರೆಯಿರಿ"
@@ -19621,6 +19663,7 @@ msgstr ""
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/shared.tsx
@@ -20725,6 +20768,7 @@ msgstr "ಹುಡುಕಿ ಅಥವಾ ಇಲ್ಲಿಗೆ ಹೋಗಿ"
 
 #: src/components/layout/phone-header-actions.tsx
 #: src/features/command-palette/content.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Search or jump to…"
 msgstr "ಹುಡುಕಿ ಅಥವಾ ಇಲ್ಲಿಗೆ ಹೋಗಿ…"
@@ -22392,6 +22436,10 @@ msgstr "ನಿಲ್ಲಿಸು"
 msgid "Stop audio"
 msgstr "ಆಡಿಯೊ ನಿಲ್ಲಿಸಿ"
 
+#: src/features/dorel/window.tsx
+msgid "Stop following"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Stop recording"
 msgstr "ರೆಕಾರ್ಡಿಂಗ್ ನಿಲ್ಲಿಸಿ"
@@ -23289,6 +23337,10 @@ msgstr ""
 msgid "The connection works. Turn it on to use it."
 msgstr "ಸಂಪರ್ಕ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಬಳಸಲು ಅದನ್ನು ಆನ್ ಮಾಡಿ."
 
+#: src/features/dorel/window-review.tsx
+msgid "The conversation or connection changed. Check it before sending your draft."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "The copy gets the job's posting and keeps this resume as it is for other jobs."
 msgstr "ನಕಲಿಗೆ ಹುದ್ದೆಯ ಪೋಸ್ಟಿಂಗ್ ಸಿಗುತ್ತದೆ ಮತ್ತು ಈ ರೆಸ್ಯೂಮ್ ಬೇರೆ ಹುದ್ದೆಗಳಿಗೆ ಹಾಗೆಯೇ ಇರುತ್ತದೆ."
@@ -23437,6 +23489,10 @@ msgstr ""
 #: src/features/resume/editor/write/outline.tsx
 msgid "the main column"
 msgstr "ಮುಖ್ಯ ಕಾಲಮ್"
+
+#: src/features/dorel/window.tsx
+msgid "the main window"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23930,12 +23986,14 @@ msgstr "ಈ ಸಂಪರ್ಕ ವಿನಂತಿ ಅಮಾನ್ಯವಾಗಿ
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "ಈ ಸಂಪರ್ಕವು ಬೇರೆಡೆ ಬದಲಾಗಿದೆ. ರದ್ದುಮಾಡಿ ಮತ್ತೆ ಸಂಪಾದಿಸಿ."
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 msgid "This conversation couldn't be opened."
 msgstr "ಈ ಸಂವಾದವನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ."
 
 #: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/use-assistant-url.ts
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "ಈ ಸಂಭಾಷಣೆಯನ್ನು ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ."

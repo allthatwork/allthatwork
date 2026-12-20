@@ -1438,6 +1438,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} in documents"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+msgid "{ASSISTANT_NAME} is in its own window"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
@@ -1541,6 +1545,10 @@ msgstr "{characters} / {shownLimit} எழுத்துகள்"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {ஒவ்வொரு நிலையையும் அடைந்த ஒவ்வொரு விண்ணப்பத்தையும் கணக்கிடுகிறது, இப்போது மூடப்பட்ட # உட்பட.} other {ஒவ்வொரு நிலையையும் அடைந்த ஒவ்வொரு விண்ணப்பத்தையும் கணக்கிடுகிறது, இப்போது மூடப்பட்ட # உட்பட.}}"
+
+#: src/features/dorel/window.tsx
+msgid "{company} application"
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -2518,6 +2526,10 @@ msgstr "<0>{oldAddress}</0> இனி <1>{newAddress}</1> ஆகும்."
 #: src/components/input/chip-input.tsx
 msgid "<0>{RETURN_KEY}</0> or a comma adds one. Drag to reorder."
 msgstr "<0>{RETURN_KEY}</0> அல்லது காற்புள்ளி ஒன்றைச் சேர்க்கும். வரிசையை மாற்ற இழுக்கவும்."
+
+#: src/features/dorel/window.tsx
+msgid "<0>Not following the main window.</0> It stays on the conversation you pick."
+msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "<0>Nothing to fix.</0> Every check passes."
@@ -3871,6 +3883,10 @@ msgstr "கருத்துகளை அனுமதி"
 #: src/features/auth/pages/error.tsx
 msgid "Allow email access when the provider asks, or use another sign-in method."
 msgstr "வழங்குநர் கேட்கும்போது மின்னஞ்சல் அணுகலை அனுமதிக்கவும், அல்லது வேறு உள்நுழைவு முறையைப் பயன்படுத்தவும்."
+
+#: src/features/dorel/window-state.ts
+msgid "Allow pop-ups and site data to open {ASSISTANT_NAME} in its own window."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Almost none of your bullets carry a number."
@@ -8856,6 +8872,11 @@ msgstr "உங்கள் {providerName} கணக்கின் இணைப�
 msgid "Dismiss"
 msgstr "நிராகரி"
 
+#: src/features/dorel/window-state.ts
+#: src/features/dorel/window.tsx
+msgid "Dock back"
+msgstr ""
+
 #: src/features/settings/project-links.ts
 msgid "Docs"
 msgstr "ஆவணங்கள்"
@@ -9071,6 +9092,7 @@ msgstr "பதிவிறக்கங்கள்"
 msgid "draft"
 msgstr "வரைவு"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/documents/document-status.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -10496,6 +10518,10 @@ msgstr "கவன முறை"
 msgid "Focus, experience, why this role"
 msgstr "கவனம், அனுபவம், ஏன் இந்தப் பதவி"
 
+#: src/features/dorel/window.tsx
+msgid "Follow"
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Follow each job from saved to offer"
 msgstr "சேமித்ததிலிருந்து சலுகை வரை ஒவ்வொரு வேலையையும் பின்தொடருங்கள்"
@@ -10567,6 +10593,10 @@ msgstr "மீண்டும் தொடர்புகொள்ளுதல�
 #: src/features/applications/use-application-actions.ts
 msgid "Followed up"
 msgstr "மீண்டும் தொடர்பு கொள்ளப்பட்டது"
+
+#: src/features/dorel/window.tsx
+msgid "Following:"
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Follows the resume"
@@ -11920,6 +11950,10 @@ msgstr "நல்ல நிறுவனத்தில்"
 msgid "In Interview prep"
 msgstr "நேர்காணல் தயாரிப்பில்"
 
+#: src/features/dorel/window-controls.tsx
+msgid "In its own window"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "in Knowledge"
 msgstr ""
@@ -12480,6 +12514,10 @@ msgstr ""
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Keep domain"
 msgstr "டொமைனை வைத்திரு"
+
+#: src/features/dorel/window-review.tsx
+msgid "Keep draft here"
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -16493,6 +16531,10 @@ msgstr "{0}-இல் திற"
 msgid "Open in editor"
 msgstr "இன் எடிட்டரைத் திறக்கவும்"
 
+#: src/features/dorel/window-controls.tsx
+msgid "Open in its own window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "சலுகைகளில் திற"
@@ -19621,6 +19663,7 @@ msgstr ""
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/shared.tsx
@@ -20725,6 +20768,7 @@ msgstr "தேடு அல்லது இங்கே செல்"
 
 #: src/components/layout/phone-header-actions.tsx
 #: src/features/command-palette/content.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Search or jump to…"
 msgstr "தேடு அல்லது இங்கே செல்…"
@@ -22392,6 +22436,10 @@ msgstr "நிறுத்து"
 msgid "Stop audio"
 msgstr "ஒலியை நிறுத்து"
 
+#: src/features/dorel/window.tsx
+msgid "Stop following"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Stop recording"
 msgstr "பதிவை நிறுத்து"
@@ -23289,6 +23337,10 @@ msgstr ""
 msgid "The connection works. Turn it on to use it."
 msgstr "இணைப்பு வேலை செய்கிறது. பயன்படுத்த அதை இயக்கவும்."
 
+#: src/features/dorel/window-review.tsx
+msgid "The conversation or connection changed. Check it before sending your draft."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "The copy gets the job's posting and keeps this resume as it is for other jobs."
 msgstr "நகலுக்கு அந்த வேலையின் அறிவிப்பு வரும்; இந்த ரெஸ்யூம் மற்ற வேலைகளுக்கு இப்படியே இருக்கும்."
@@ -23437,6 +23489,10 @@ msgstr ""
 #: src/features/resume/editor/write/outline.tsx
 msgid "the main column"
 msgstr "முதன்மை நெடுவரிசை"
+
+#: src/features/dorel/window.tsx
+msgid "the main window"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23930,12 +23986,14 @@ msgstr "இந்த இணைப்புக் கோரிக்கை செ
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "இந்தத் தொடர்பு வேறு இடத்தில் மாறியுள்ளது. ரத்து செய்து மீண்டும் திருத்தவும்."
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 msgid "This conversation couldn't be opened."
 msgstr "இந்த உரையாடலைத் திறக்க முடியவில்லை."
 
 #: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/use-assistant-url.ts
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "இந்த உரையாடலைத் திறக்க முடியவில்லை. மீண்டும் முயற்சிக்கப் பக்கத்தைப் புதுப்பிக்கவும்."

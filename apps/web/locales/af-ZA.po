@@ -1438,6 +1438,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} in documents"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+msgid "{ASSISTANT_NAME} is in its own window"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
@@ -1541,6 +1545,10 @@ msgstr "{characters} van {shownLimit} karakters"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {Tel elke aansoek wat elke fase bereik het, insluitend die # wat nou gesluit is.} other {Tel elke aansoek wat elke fase bereik het, insluitend die # wat nou gesluit is.}}"
+
+#: src/features/dorel/window.tsx
+msgid "{company} application"
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -2518,6 +2526,10 @@ msgstr "<0>{oldAddress}</0> word <1>{newAddress}</1>."
 #: src/components/input/chip-input.tsx
 msgid "<0>{RETURN_KEY}</0> or a comma adds one. Drag to reorder."
 msgstr "<0>{RETURN_KEY}</0> of ’n komma voeg een by. Sleep om te herrangskik."
+
+#: src/features/dorel/window.tsx
+msgid "<0>Not following the main window.</0> It stays on the conversation you pick."
+msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "<0>Nothing to fix.</0> Every check passes."
@@ -3871,6 +3883,10 @@ msgstr "Laat opmerkings toe"
 #: src/features/auth/pages/error.tsx
 msgid "Allow email access when the provider asks, or use another sign-in method."
 msgstr "Laat e-postoegang toe wanneer die verskaffer vra, of gebruik ’n ander aanmeldmetode."
+
+#: src/features/dorel/window-state.ts
+msgid "Allow pop-ups and site data to open {ASSISTANT_NAME} in its own window."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Almost none of your bullets carry a number."
@@ -8856,6 +8872,11 @@ msgstr "Ontkoppel tans jou {providerName}-rekening…"
 msgid "Dismiss"
 msgstr "Maak toe"
 
+#: src/features/dorel/window-state.ts
+#: src/features/dorel/window.tsx
+msgid "Dock back"
+msgstr ""
+
 #: src/features/settings/project-links.ts
 msgid "Docs"
 msgstr "Dokumentasie"
@@ -9071,6 +9092,7 @@ msgstr "Aflaaie"
 msgid "draft"
 msgstr "konsep"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/documents/document-status.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -10496,6 +10518,10 @@ msgstr "Fokusmodus"
 msgid "Focus, experience, why this role"
 msgstr "Fokus, ervaring, waarom hierdie pos"
 
+#: src/features/dorel/window.tsx
+msgid "Follow"
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Follow each job from saved to offer"
 msgstr "Volg elke werk van bewaar tot aanbod"
@@ -10567,6 +10593,10 @@ msgstr "Opvolg gestel vir {0}"
 #: src/features/applications/use-application-actions.ts
 msgid "Followed up"
 msgstr "Opgevolg"
+
+#: src/features/dorel/window.tsx
+msgid "Following:"
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Follows the resume"
@@ -11920,6 +11950,10 @@ msgstr "In goeie geselskap"
 msgid "In Interview prep"
 msgstr "In Onderhoudvoorbereiding"
 
+#: src/features/dorel/window-controls.tsx
+msgid "In its own window"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "in Knowledge"
 msgstr ""
@@ -12480,6 +12514,10 @@ msgstr ""
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Keep domain"
 msgstr "Behou domein"
+
+#: src/features/dorel/window-review.tsx
+msgid "Keep draft here"
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -16493,6 +16531,10 @@ msgstr "Maak oop in {0}"
 msgid "Open in editor"
 msgstr "Maak die in-redigeerder oop"
 
+#: src/features/dorel/window-controls.tsx
+msgid "Open in its own window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "Maak oop in Aanbiedinge"
@@ -19621,6 +19663,7 @@ msgstr ""
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/shared.tsx
@@ -20725,6 +20768,7 @@ msgstr "Soek of spring na"
 
 #: src/components/layout/phone-header-actions.tsx
 #: src/features/command-palette/content.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Search or jump to…"
 msgstr "Soek of spring na…"
@@ -22392,6 +22436,10 @@ msgstr "Stop"
 msgid "Stop audio"
 msgstr "Stop klank"
 
+#: src/features/dorel/window.tsx
+msgid "Stop following"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Stop recording"
 msgstr "Stop opname"
@@ -23289,6 +23337,10 @@ msgstr ""
 msgid "The connection works. Turn it on to use it."
 msgstr "Die verbinding werk. Skakel dit aan om dit te gebruik."
 
+#: src/features/dorel/window-review.tsx
+msgid "The conversation or connection changed. Check it before sending your draft."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "The copy gets the job's posting and keeps this resume as it is for other jobs."
 msgstr "Die kopie kry die werk se posplasing en hou hierdie CV soos dit is vir ander werke."
@@ -23437,6 +23489,10 @@ msgstr ""
 #: src/features/resume/editor/write/outline.tsx
 msgid "the main column"
 msgstr "die hoofkolom"
+
+#: src/features/dorel/window.tsx
+msgid "the main window"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23930,12 +23986,14 @@ msgstr "Hierdie koppelingsversoek is ongeldig of het verval. Begin die koppeling
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "Hierdie kontak het êrens anders verander. Kanselleer en wysig dit weer."
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 msgid "This conversation couldn't be opened."
 msgstr "Hierdie gesprek kon nie oopgemaak word nie."
 
 #: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/use-assistant-url.ts
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "Hierdie gesprek kon nie oopgemaak word nie. Verfris die bladsy om weer te probeer."

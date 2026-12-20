@@ -1438,6 +1438,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} in documents"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+msgid "{ASSISTANT_NAME} is in its own window"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
@@ -1540,6 +1544,10 @@ msgstr ""
 
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
+msgstr ""
+
+#: src/features/dorel/window.tsx
+msgid "{company} application"
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -2517,6 +2525,10 @@ msgstr ""
 
 #: src/components/input/chip-input.tsx
 msgid "<0>{RETURN_KEY}</0> or a comma adds one. Drag to reorder."
+msgstr ""
+
+#: src/features/dorel/window.tsx
+msgid "<0>Not following the main window.</0> It stays on the conversation you pick."
 msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
@@ -3868,6 +3880,10 @@ msgstr ""
 
 #: src/features/auth/pages/error.tsx
 msgid "Allow email access when the provider asks, or use another sign-in method."
+msgstr ""
+
+#: src/features/dorel/window-state.ts
+msgid "Allow pop-ups and site data to open {ASSISTANT_NAME} in its own window."
 msgstr ""
 
 #: src/features/ats-checker/messages.ts
@@ -8854,6 +8870,11 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+#: src/features/dorel/window.tsx
+msgid "Dock back"
+msgstr ""
+
 #: src/features/settings/project-links.ts
 msgid "Docs"
 msgstr ""
@@ -9069,6 +9090,7 @@ msgstr ""
 msgid "draft"
 msgstr ""
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/documents/document-status.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -10494,6 +10516,10 @@ msgstr ""
 msgid "Focus, experience, why this role"
 msgstr ""
 
+#: src/features/dorel/window.tsx
+msgid "Follow"
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Follow each job from saved to offer"
 msgstr ""
@@ -10565,6 +10591,10 @@ msgstr ""
 #: src/features/applications/use-application-actions.ts
 msgid "Followed up"
 msgstr "Followed up"
+
+#: src/features/dorel/window.tsx
+msgid "Following:"
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Follows the resume"
@@ -11917,6 +11947,10 @@ msgstr ""
 msgid "In Interview prep"
 msgstr ""
 
+#: src/features/dorel/window-controls.tsx
+msgid "In its own window"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "in Knowledge"
 msgstr ""
@@ -12476,6 +12510,10 @@ msgstr ""
 
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Keep domain"
+msgstr ""
+
+#: src/features/dorel/window-review.tsx
+msgid "Keep draft here"
 msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
@@ -16490,6 +16528,10 @@ msgstr ""
 msgid "Open in editor"
 msgstr ""
 
+#: src/features/dorel/window-controls.tsx
+msgid "Open in its own window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr ""
@@ -19618,6 +19660,7 @@ msgstr ""
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/shared.tsx
@@ -20722,6 +20765,7 @@ msgstr ""
 
 #: src/components/layout/phone-header-actions.tsx
 #: src/features/command-palette/content.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Search or jump to…"
 msgstr ""
@@ -22389,6 +22433,10 @@ msgstr ""
 msgid "Stop audio"
 msgstr ""
 
+#: src/features/dorel/window.tsx
+msgid "Stop following"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Stop recording"
 msgstr ""
@@ -23286,6 +23334,10 @@ msgstr ""
 msgid "The connection works. Turn it on to use it."
 msgstr ""
 
+#: src/features/dorel/window-review.tsx
+msgid "The conversation or connection changed. Check it before sending your draft."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "The copy gets the job's posting and keeps this resume as it is for other jobs."
 msgstr ""
@@ -23433,6 +23485,10 @@ msgstr ""
 
 #: src/features/resume/editor/write/outline.tsx
 msgid "the main column"
+msgstr ""
+
+#: src/features/dorel/window.tsx
+msgid "the main window"
 msgstr ""
 
 #: src/features/career/workspace/saved.tsx
@@ -23927,12 +23983,14 @@ msgstr ""
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr ""
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 msgid "This conversation couldn't be opened."
 msgstr ""
 
 #: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/use-assistant-url.ts
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr ""

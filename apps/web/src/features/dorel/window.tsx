@@ -1,0 +1,286 @@
+import type { Conversation } from "./conversations";
+import type { WindowMessage, WindowState } from "./window-channel";
+import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
+import { useBlocker, useNavigate } from "@tanstack/react-router";
+import { useEffectEvent, useLayoutEffect, useState } from "react";
+import { useMediaQuery } from "usehooks-ts";
+import { Button } from "@reactive-resume/ui/components/button";
+import { Icon } from "@reactive-resume/ui/components/icon";
+import { IconButton } from "@reactive-resume/ui/components/icon-button";
+import { useConversationActions } from "./actions";
+import { ConversationList } from "./conversation-list";
+import { liveConversationOf, NEW_CHAT } from "./conversations";
+import { HEARTBEAT_MS } from "./limits";
+import { DorelPanel, LIST } from "./panel";
+import { useDorelPanel } from "./store";
+import { channelName, follow, sameSubject } from "./window-channel";
+import { WindowLetter, WindowResume } from "./window-document";
+import { WindowFrameContext } from "./window-frame";
+import { useWindowStatus, leaseFor, mirror, ownerKey, snapshot, snapshotKey, windowKey } from "./window-state";
+import { applicationsListQueryOptions } from "@/features/applications/queries";
+import { liveConversationOfDocument } from "@/features/assistant/subject";
+import { useCommandPaletteStore } from "@/features/command-palette/store";
+import { useLetterEditorStore } from "@/features/letters/store";
+import { WindowResumeId, useResumeStore } from "@/features/resume/builder/draft";
+import { useEditorStore } from "@/features/resume/editor/store";
+import { getAccountId, subscribeAccountChange } from "@/libs/auth/account-scope";
+import { orpc } from "@/libs/orpc/client";
+
+type WindowProps = { user: string };
+function select(state: WindowState) {
+	useDorelPanel.setState({
+		tab: state.tab === "application" ? "application" : "conversations",
+		conversation: state.conversation,
+		offers: state.offers,
+	});
+	useEditorStore.setState({
+		assistantOpen: true,
+		assistantTab: state.tab === "document" ? "document" : "conversations",
+		assistantPrompt: null,
+		assistantDraft: null,
+	});
+}
+
+export function AssistantWindow({ user }: WindowProps) {
+	const [token] = useState(() => sessionStorage.getItem(ownerKey(user)));
+	const [initial] = useState(() => snapshot(user));
+	const [state, setState] = useState(initial);
+	const ready = useWindowStatus((s) => s.initialized);
+	const navigate = useNavigate();
+	const wide = useMediaQuery("(min-width: 900px)");
+	const [earlier, setEarlier] = useState(false);
+	const { data: threads = [] } = useQuery(orpc.agent.threads.list.queryOptions());
+	const actions = useConversationActions({
+		onDeleted: (thread) => {
+			if (thread.id === conversation) choose(LIST);
+		},
+	});
+	const subject = state?.subject;
+	const doc = subject?.document;
+	const applications = useQuery({ ...applicationsListQueryOptions(), enabled: !!subject?.applicationId });
+	const company = applications.data?.find((item) => item.id === subject?.applicationId)?.company;
+	const resume = useResumeStore((s) => (s.resume?.id === doc?.id ? s.resume?.name : null));
+	const letter = useLetterEditorStore((s) => (s.letter?.id === doc?.id ? s.letter?.name : null));
+	const label = doc ? (doc.kind === "letter" ? letter : resume) : company ? t`${company} application` : null;
+	const tab = useDorelPanel((s) => s.tab);
+	const editorTab = useEditorStore((s) => s.assistantTab);
+	const conversation = useDorelPanel((s) => s.conversation);
+	const activeTab = doc ? editorTab : tab;
+	const current =
+		activeTab === "document" && doc
+			? liveConversationOfDocument(threads, doc)?.id
+			: activeTab === "application" && subject?.applicationId
+				? liveConversationOf(threads, subject.applicationId)?.id
+				: conversation;
+
+	const change = (next: WindowState) => {
+		select(next);
+		setState(next);
+	};
+	const dock = () => {
+		if (!token) return;
+		if (!window.opener || window.opener.closed) {
+			localStorage.removeItem(windowKey(user));
+			window.name = "";
+			void navigate({
+				to: "/dashboard/dorel/{-$conversationId}",
+				params: { conversationId: conversation === LIST ? undefined : (conversation ?? undefined) },
+			});
+			return;
+		}
+		const channel = new BroadcastChannel(channelName(user));
+		channel.postMessage({ type: "dock", token } satisfies WindowMessage);
+		channel.close();
+		window.close();
+	};
+	const receive = useEffectEvent((data: WindowMessage) => {
+		if (!state || data.token !== token) return;
+		if (data.type === "return") dock();
+		if (data.type === "context") {
+			const next = follow(state, data.subject);
+			if (!sameSubject(next.subject, state.subject)) change(next);
+			else if (JSON.stringify(next) !== JSON.stringify(state)) setState(next);
+		}
+	});
+	useLayoutEffect(() => {
+		if (!initial || !token || token !== leaseFor(user)?.token) {
+			window.close();
+			return;
+		}
+		select(initial);
+		useWindowStatus.setState({ initialized: true });
+		const channel = new BroadcastChannel(channelName(user));
+		const beat = () => {
+			if (user !== getAccountId() || leaseFor(user)?.token !== token) {
+				window.close();
+				return;
+			}
+			localStorage.setItem(windowKey(user), JSON.stringify({ token, at: Date.now() }));
+			channel.postMessage({
+				token,
+				type: "heartbeat",
+				visible: document.visibilityState === "visible",
+			} satisfies WindowMessage);
+		};
+		channel.onmessage = ({ data }: MessageEvent<WindowMessage>) => {
+			if (data.token !== token) return;
+			if (data.type === "focus") {
+				window.focus();
+				beat();
+			} else receive(data);
+		};
+		const unsubscribe = subscribeAccountChange(() => window.close());
+		const goodbye = () => channel.postMessage({ token, type: "goodbye" } satisfies WindowMessage);
+		window.addEventListener("pagehide", goodbye);
+		window.addEventListener("pageshow", beat);
+		const timer = setInterval(beat, HEARTBEAT_MS);
+		beat();
+		return () => {
+			unsubscribe();
+			clearInterval(timer);
+			window.removeEventListener("pagehide", goodbye);
+			window.removeEventListener("pageshow", beat);
+			goodbye();
+			channel.close();
+		};
+	}, [initial, token, user]);
+	useLayoutEffect(() => {
+		if (!ready || !state) return;
+		mirror(snapshotKey(user), { ...state, tab: activeTab, conversation });
+	}, [activeTab, conversation, ready, state, user]);
+	useLayoutEffect(() => {
+		if (!ready || !state) return;
+		if (state.subject.posting !== new URLSearchParams(location.search).get("applicationId")?.toString())
+			void navigate({
+				to: "/dorel/{-$conversationId}",
+				params: { conversationId: undefined },
+				search: { applicationId: state.subject.posting },
+				replace: true,
+			});
+	}, [navigate, ready, state]);
+
+	// The command palette and links in answers use the app router. Keep chats here,
+	// and show other destinations in the main tab without replacing the popup.
+	useBlocker({
+		enableBeforeUnload: false,
+		shouldBlockFn: ({ next }) => {
+			if (!window.opener || window.opener.closed || next.pathname.startsWith("/dorel")) return false;
+			if (next.pathname.startsWith("/dashboard/dorel") || next.pathname.startsWith("/agent/")) {
+				const id = next.pathname.split("/").at(-1);
+				const thread = threads.find((item) => item.id === id);
+				if (thread?.scope === "document") openDocument(thread);
+				else choose(thread?.id ?? (id === NEW_CHAT ? NEW_CHAT : LIST));
+				return true;
+			}
+			if (next.pathname.startsWith("/dashboard") || next.pathname.startsWith("/builder")) {
+				const url = new URL(next.pathname, window.location.origin);
+				for (const [name, value] of Object.entries(next.search))
+					if (typeof value === "string") url.searchParams.set(name, value);
+				window.opener.location.assign(url.href);
+				return true;
+			}
+			return false;
+		},
+	});
+	if (!ready || !state || !subject) return null;
+	function choose(id: string) {
+		if (!state) return;
+		change({ ...state, tab: "conversations", conversation: id, offers: [] });
+	}
+	function openDocument(thread: Conversation) {
+		if (!state) return;
+		const id = thread.coverLetterId ?? thread.workingResumeId;
+		if (!id) return;
+		const document = { kind: thread.coverLetterId ? ("letter" as const) : ("resume" as const), id };
+		const live = liveConversationOfDocument(threads, document)?.id === thread.id;
+		change({
+			...state,
+			subject: { applicationId: null, tab: undefined, onDorelPage: false, document },
+			following: false,
+			tab: live ? "document" : "conversations",
+			conversation: live ? LIST : thread.id,
+			offers: [],
+		});
+	}
+	const frame = {
+		actions: (
+			<>
+				{wide && (
+					<IconButton
+						icon="magnifying-glass"
+						label={t`Search or jump to…`}
+						onClick={() => useCommandPaletteStore.getState().setOpen(true)}
+					/>
+				)}
+				<Button variant="secondary" size="sm" onClick={dock}>
+					<Icon name="arrow-square-in" />
+					<Trans>Dock back</Trans>
+				</Button>
+			</>
+		),
+		banner: (
+			<div className="mt-2 flex shrink-0 items-center gap-2 border-y border-line bg-bg px-4 py-2 text-[13px] text-ink-2 sm:px-6">
+				<Icon className="shrink-0" name={state.following ? "eye" : "eye-slash"} />
+				<span className="min-w-0 flex-1 wrap-anywhere">
+					{state.following ? (
+						<>
+							<b>
+								<Trans>Following:</Trans>
+							</b>{" "}
+							{label ?? t`the main window`}
+						</>
+					) : (
+						<Trans>
+							<b>Not following the main window.</b> It stays on the conversation you pick.
+						</Trans>
+					)}
+				</span>
+				<button
+					type="button"
+					className="font-medium text-accent-text hover:underline"
+					onClick={() =>
+						state.following ? setState({ ...state, following: false }) : change(follow(state, state.main, true))
+					}
+				>
+					{state.following ? <Trans>Stop following</Trans> : <Trans>Follow</Trans>}
+				</button>
+			</div>
+		),
+		list: wide ? (
+			<div className="w-1/3 shrink-0 overflow-auto border-e border-line p-3">
+				<ConversationList
+					threads={threads}
+					currentId={current ?? null}
+					earlier={earlier}
+					onEarlierChange={setEarlier}
+					actions={actions}
+					onNew={() => choose(NEW_CHAT)}
+					rowLink={(thread) => (
+						<button
+							type="button"
+							onClick={() => (thread.scope === "document" ? openDocument(thread) : choose(thread.id))}
+						/>
+					)}
+				/>
+			</div>
+		) : null,
+		openDocument,
+	};
+	return (
+		<main className="h-dvh bg-surface">
+			<WindowFrameContext value={frame}>
+				{doc?.kind === "resume" ? (
+					<WindowResumeId value={doc.id}>
+						<WindowResume key={doc.id} id={doc.id} dock={dock} />
+					</WindowResumeId>
+				) : doc ? (
+					<WindowLetter key={doc.id} id={doc.id} dock={dock} />
+				) : (
+					<DorelPanel context={subject} />
+				)}
+			</WindowFrameContext>
+		</main>
+	);
+}

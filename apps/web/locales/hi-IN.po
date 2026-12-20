@@ -1438,6 +1438,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} in documents"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+msgid "{ASSISTANT_NAME} is in its own window"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
@@ -1541,6 +1545,10 @@ msgstr "{shownLimit} अक्षरों में से {characters}"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {हर उस आवेदन को गिनता है जो हर चरण तक पहुँचा, अब बंद # आवेदन सहित।} other {हर उस आवेदन को गिनता है जो हर चरण तक पहुँचा, अब बंद # आवेदनों सहित।}}"
+
+#: src/features/dorel/window.tsx
+msgid "{company} application"
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -2518,6 +2526,10 @@ msgstr "<0>{oldAddress}</0> बदलकर <1>{newAddress}</1> हो जात
 #: src/components/input/chip-input.tsx
 msgid "<0>{RETURN_KEY}</0> or a comma adds one. Drag to reorder."
 msgstr "<0>{RETURN_KEY}</0> या कॉमा से एक जुड़ता है। क्रम बदलने के लिए खींचें।"
+
+#: src/features/dorel/window.tsx
+msgid "<0>Not following the main window.</0> It stays on the conversation you pick."
+msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "<0>Nothing to fix.</0> Every check passes."
@@ -3871,6 +3883,10 @@ msgstr "टिप्पणियों की अनुमति दें"
 #: src/features/auth/pages/error.tsx
 msgid "Allow email access when the provider asks, or use another sign-in method."
 msgstr "प्रोवाइडर के पूछने पर ईमेल की अनुमति दें, या साइन इन का कोई दूसरा तरीका अपनाएँ।"
+
+#: src/features/dorel/window-state.ts
+msgid "Allow pop-ups and site data to open {ASSISTANT_NAME} in its own window."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Almost none of your bullets carry a number."
@@ -8856,6 +8872,11 @@ msgstr "आपका {providerName} खाता डिस्कनेक्ट 
 msgid "Dismiss"
 msgstr "नकार देना"
 
+#: src/features/dorel/window-state.ts
+#: src/features/dorel/window.tsx
+msgid "Dock back"
+msgstr ""
+
 #: src/features/settings/project-links.ts
 msgid "Docs"
 msgstr "दस्तावेज़"
@@ -9071,6 +9092,7 @@ msgstr "डाउनलोड"
 msgid "draft"
 msgstr "मसौदा"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/documents/document-status.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -10496,6 +10518,10 @@ msgstr "फ़ोकस मोड"
 msgid "Focus, experience, why this role"
 msgstr "फ़ोकस, अनुभव, यह पद क्यों"
 
+#: src/features/dorel/window.tsx
+msgid "Follow"
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Follow each job from saved to offer"
 msgstr "हर नौकरी को सहेजने से ऑफ़र तक ट्रैक करें"
@@ -10567,6 +10593,10 @@ msgstr "{0} के लिए फ़ॉलो-अप सेट किया ग�
 #: src/features/applications/use-application-actions.ts
 msgid "Followed up"
 msgstr "दोबारा संपर्क किया"
+
+#: src/features/dorel/window.tsx
+msgid "Following:"
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Follows the resume"
@@ -11920,6 +11950,10 @@ msgstr "अच्छी सोहबत में"
 msgid "In Interview prep"
 msgstr "साक्षात्कार की तैयारी में"
 
+#: src/features/dorel/window-controls.tsx
+msgid "In its own window"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "in Knowledge"
 msgstr ""
@@ -12480,6 +12514,10 @@ msgstr ""
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Keep domain"
 msgstr "डोमेन रखें"
+
+#: src/features/dorel/window-review.tsx
+msgid "Keep draft here"
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -16493,6 +16531,10 @@ msgstr "{0} में खोलें"
 msgid "Open in editor"
 msgstr "इन संपादक खोलें"
 
+#: src/features/dorel/window-controls.tsx
+msgid "Open in its own window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "\"ऑफ़र\" में खोलें"
@@ -19621,6 +19663,7 @@ msgstr ""
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/shared.tsx
@@ -20725,6 +20768,7 @@ msgstr "खोजें या यहाँ जाएँ"
 
 #: src/components/layout/phone-header-actions.tsx
 #: src/features/command-palette/content.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Search or jump to…"
 msgstr "खोजें या यहाँ जाएँ…"
@@ -22392,6 +22436,10 @@ msgstr "रुकना"
 msgid "Stop audio"
 msgstr "ऑडियो रोकें"
 
+#: src/features/dorel/window.tsx
+msgid "Stop following"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Stop recording"
 msgstr "रिकॉर्डिंग रोकें"
@@ -23289,6 +23337,10 @@ msgstr ""
 msgid "The connection works. Turn it on to use it."
 msgstr "कनेक्शन काम करता है। उपयोग करने के लिए इसे चालू करें।"
 
+#: src/features/dorel/window-review.tsx
+msgid "The conversation or connection changed. Check it before sending your draft."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "The copy gets the job's posting and keeps this resume as it is for other jobs."
 msgstr "प्रतिलिपि को नौकरी का विज्ञापन मिलता है और यह रेज़्यूमे अन्य नौकरियों के लिए वैसा ही रहता है।"
@@ -23437,6 +23489,10 @@ msgstr ""
 #: src/features/resume/editor/write/outline.tsx
 msgid "the main column"
 msgstr "मुख्य कॉलम"
+
+#: src/features/dorel/window.tsx
+msgid "the main window"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
@@ -23930,12 +23986,14 @@ msgstr "यह कनेक्शन अनुरोध अमान्य ह�
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "यह संपर्क कहीं और बदल गया है। रद्द करके दोबारा संपादित करें।"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 msgid "This conversation couldn't be opened."
 msgstr "यह बातचीत खोली नहीं जा सकी."
 
 #: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/use-assistant-url.ts
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "यह बातचीत खोली नहीं जा सकी। पुनः प्रयास करने के लिए पेज रीफ़्रेश करें।"

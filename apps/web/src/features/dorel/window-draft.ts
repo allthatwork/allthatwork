@@ -1,0 +1,40 @@
+import { useLayoutEffect, useState } from "react";
+import { isPopup, mirror, pendingInputs, read, windowKey } from "./window-state";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
+
+/** Save only composer inputs. A queued prompt, in-flight send or approval never crosses windows. */
+export function useWindowDraft<T>(scope: string) {
+	const user = getAccountId();
+	const key = user ? `${windowKey(user)}:input:${scope}` : null;
+	const [generation] = useState(getAccountGeneration);
+	const load = () => {
+		try {
+			return key ? read<T>(sessionStorage, key) : null;
+		} catch {
+			return null;
+		}
+	};
+	const [stored, setStored] = useState(() => ({ key, value: load() }));
+	if (stored.key !== key) setStored({ key, value: load() });
+	const save = (value: T) => {
+		if (!key || generation !== getAccountGeneration()) return;
+		if (isPopup()) {
+			mirror(key, value);
+			return;
+		}
+		pendingInputs.set(key, { value, generation });
+		try {
+			sessionStorage.removeItem(key);
+		} catch {
+			/* The input stays in memory. */
+		}
+	};
+	return [stored.key === key ? stored.value : null, save] as const;
+}
+
+export function useMirrorText(key: string | undefined, text: string) {
+	useLayoutEffect(() => {
+		const user = getAccountId();
+		if (user && key && isPopup()) mirror(`career-draft:${user}:coach:${key}`, text);
+	}, [key, text]);
+}

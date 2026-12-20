@@ -8,7 +8,7 @@ import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import z from "zod";
 import { AGENT_ATTACHMENT_TYPES } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { canRetryWebSearch } from "@reactive-resume/ai/types";
@@ -29,6 +29,7 @@ import { ContextChip, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { attachmentErrorMessages, fileToBase64 } from "@/features/assistant/chat";
 import { ChatComposer } from "@/features/assistant/chat-chrome";
 import { useAttachmentRemoval } from "@/features/assistant/use-attachment-removal";
+import { useMirrorText } from "@/features/dorel/window-draft";
 import { toastError } from "@/libs/error-message";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 
@@ -202,6 +203,7 @@ type CoachThreadProps = {
 	placeholder: string;
 	/** Keeps the unsent draft when the thread closes (the sheet). */
 	draftKey?: string;
+	onAttached?: (threadId: string, text: string) => void;
 	disabled?: boolean;
 	variant: "page" | "sheet";
 	/** Questions that stay above the composer once a conversation has started (W12); one click sends it. */
@@ -342,6 +344,9 @@ function ThreadSession(props: SessionProps) {
 				<ChatView
 					{...props}
 					initialMessages={thread.data.messages}
+					initialFiles={(thread.data.attachments ?? []).filter(
+						(file) => !file.messageId && file.threadId === props.threadId,
+					)}
 					activeRun={Boolean(thread.data.thread.activeRunId)}
 					readOnly={thread.data.isReadOnly}
 				/>
@@ -352,26 +357,29 @@ function ThreadSession(props: SessionProps) {
 
 // ---- Composer ----
 
-type Upload = ChatAttachment & { size: number };
+export type Upload = ChatAttachment & { size: number };
 
-type ComposerProps = Pick<CoachThreadProps, "placeholder" | "chips" | "notice" | "draftKey" | "variant" | "closed"> & {
-	/** Beside Send: Career's composer names its AI connection there. */
-	actions?: ReactNode;
-	/** Career's page composer has no thread to attach files to until the first message: it leaves the button out. */
-	attach?: boolean;
-	/** Send in the accent: on Career it is the page's one action (C1, C4); the workspace sheet keeps it ink (W12). */
-	accentSend?: boolean;
-	/** C1 starts the box two lines tall. */
-	tall?: boolean | undefined;
-	/** The privacy line, given how many files are attached. */
-	privacy: (attached: number) => ReactNode;
-	streaming: boolean;
-	disabled: boolean;
-	ensureThread: () => Promise<string>;
-	/** True once the message is on its way; false keeps it in the box. */
-	onSend: (text: string, attachments: ChatAttachment[]) => boolean | Promise<boolean>;
-	onStop: () => void;
-};
+type ComposerProps = { initialFiles?: Upload[]; onAttached?: (threadId: string, text: string) => void } & Pick<
+	CoachThreadProps,
+	"placeholder" | "chips" | "notice" | "draftKey" | "variant" | "closed"
+> & {
+		/** Beside Send: Career's composer names its AI connection there. */
+		actions?: ReactNode;
+		/** Career's page composer has no thread to attach files to until the first message: it leaves the button out. */
+		attach?: boolean;
+		/** Send in the accent: on Career it is the page's one action (C1, C4); the workspace sheet keeps it ink (W12). */
+		accentSend?: boolean;
+		/** C1 starts the box two lines tall. */
+		tall?: boolean | undefined;
+		/** The privacy line, given how many files are attached. */
+		privacy: (attached: number) => ReactNode;
+		streaming: boolean;
+		disabled: boolean;
+		ensureThread: () => Promise<string>;
+		/** True once the message is on its way; false keeps it in the box. */
+		onSend: (text: string, attachments: ChatAttachment[]) => boolean | Promise<boolean>;
+		onStop: () => void;
+	};
 
 /** A two-row box that grows to eight, with the context chips, attach and send (stop while writing). */
 export function Composer(props: ComposerProps) {
@@ -380,8 +388,9 @@ export function Composer(props: ComposerProps) {
 		typeof value === "string" ? value : undefined,
 	);
 	const text = draft.value;
+	useMirrorText(props.draftKey, text);
 	const setText = draft.setValue;
-	const [attachments, setAttachments] = useState<Upload[]>([]);
+	const [attachments, setAttachments] = useState<Upload[]>(props.initialFiles ?? []);
 	const removal = useAttachmentRemoval(props.draftKey ?? "draft", (id) =>
 		setAttachments((current) => current.filter((item) => item.id !== id)),
 	);
@@ -401,6 +410,15 @@ export function Composer(props: ComposerProps) {
 		setAttachments([]);
 	};
 
+	// Navigation or a session change while the upload is in flight must not replace a newer chat.
+	const { onAttached } = props;
+	const attached = useRef<((threadId: string) => void) | null>(null);
+	useLayoutEffect(() => {
+		attached.current = (threadId) => onAttached?.(threadId, text);
+		return () => {
+			attached.current = null;
+		};
+	}, [onAttached, text]);
 	const upload = async (files: FileList | null) => {
 		if (!files?.length) return;
 		setUploading(true);
@@ -418,6 +436,7 @@ export function Composer(props: ComposerProps) {
 				}),
 			);
 			setAttachments((current) => [...current, ...uploaded]);
+			attached.current?.(threadId);
 		} catch (error) {
 			toastError(error, t`Couldn't attach the file. Try again.`, { byCode: attachmentErrorMessages() });
 		} finally {

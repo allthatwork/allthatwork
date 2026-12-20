@@ -36,6 +36,7 @@ import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useConversationActions } from "@/features/dorel/actions";
 import { isLive } from "@/features/dorel/conversations";
 import { DorelPanelFrame, PanelConversations } from "@/features/dorel/panel";
+import { useWindowDraft } from "@/features/dorel/window-draft";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
@@ -237,6 +238,13 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		refetchOnWindowFocus: false,
 	});
 
+	const [input, save] = useWindowDraft<{
+		owner: string | null;
+		providerId: string;
+		context: MessageContext;
+		text: string;
+		posting: string | null;
+	}>(`${document.kind}:${document.id}`);
 	const question = useEditorStore((state) => state.assistantPrompt);
 	const [questionOwner, setQuestionOwner] = useState<(QueuedSend & { id: string | null }) | string | null>(null);
 	const displayed = useRef<(Pick<QueuedSend, "providerId" | "context"> & { id: string | null }) | null>(null);
@@ -244,13 +252,15 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const handoff = useEditorStore((state) => state.assistantDraft);
 	// A live conversation may appear while the empty composer is hidden. Carry only its text
 	// across that mount. Files always belong to the thread that received the upload.
-	const [edit, setEdit] = useState<{ handoff: AssistantDraft | null; text: string; owner: string | null } | null>(null);
+	const [edit, setEdit] = useState<{ handoff: AssistantDraft | null; text: string; owner: string | null } | null>(() =>
+		input?.text ? { text: input.text, handoff: null, owner: input.owner } : null,
+	);
 	const setUp = useSetUpAi();
 
 	const [translating, setTranslating] = useState(false);
-	const [providerId, setProviderId] = useState<string | null>(null);
+	const [providerId, setProviderId] = useState<string | null>(input?.providerId ?? null);
 	const [modelMenuOpen, setModelMenuOpen] = useState(false);
-	const [context, setContext] = useState(DEFAULT_CONTEXT);
+	const [context, setContext] = useState(input?.context ?? DEFAULT_CONTEXT);
 	const { applicationId } = useSearch({ strict: false });
 	const [generation] = useState(getAccountGeneration);
 	// Retries can have identical text and find the same thread. Only the active request can queue a send.
@@ -313,7 +323,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	// another before the next message goes anywhere. A new conversation starts on the account default (listed first).
 	const saved = threadId ? usable.find((item) => item.id === summary?.aiProviderId) : undefined;
 	const stranded = threadId !== null && summary != null && saved === undefined && !providers.isLoading;
-	const provider = threadId ? saved : (usable.find((item) => item.id === providerId) ?? usable[0]);
+	const provider = threadId ? saved : providerId ? usable.find((item) => item.id === providerId) : usable[0];
 	// Job match can reopen a hidden editor whose query cache already changed. Bind
 	// the question to the last displayed choices before accepting any newer ones.
 	const connection = provider?.id ?? summary?.aiProviderId;
@@ -356,11 +366,17 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	}, []);
 	if (awaitingHandoff && checkedList && !current && !starting) acceptDraft(handoff, null);
 	if (edit && current && !starting && !edit.owner && !awaitingHandoff) setEdit({ ...edit, owner: current });
-	const staleDraft = !!edit?.owner && edit.owner !== current;
+	const restored = !!input && !!edit && edit.text === input.text && !handoff;
+	const changedDestination =
+		restored &&
+		!threads.isFetching &&
+		!providers.isLoading &&
+		(input.providerId !== connection || (input.posting && postingId && input.posting !== postingId));
+	const staleDraft = !!edit && !threads.isPending && ((!!edit.owner && edit.owner !== current) || !!changedDestination);
 	// Several requests can lose their owner in one refresh. Keep each distinct text
 	// together with its origin in this editor only, outside the new composer.
 	let displaced = previousDrafts;
-	if (staleDraft && edit.owner) displaced = keepDraft(displaced, edit.owner, edit.text);
+	if (staleDraft) displaced = keepDraft(displaced, edit.owner ?? document.id, edit.text);
 	if (staleQuestion && request) displaced = keepDraft(displaced, request.id ?? document.id, request.text);
 	if (firstMessage && !pending) displaced = keepDraft(displaced, firstMessage.id, firstMessage.text);
 	if (rejected) {
@@ -377,6 +393,10 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		(!threads.isFetchedAfterMount && threads.isFetching) ||
 		listFailed;
 	const draft = awaitingHandoff ? handoff.text : staleDraft ? null : (edit?.text ?? null);
+	useLayoutEffect(() => {
+		if (provider && !blocked && !starting && !staleDraft && threads.data)
+			save({ owner: current, providerId: provider.id, context, text: draft ?? "", posting: postingId ?? null });
+	}, [blocked, context, current, draft, postingId, provider, save, staleDraft, starting, threads.data]);
 	const editText: ChangeDraft = (text, pasted) => {
 		if (pasted) {
 			// An upload may complete after a new draft, a clear or a thread change.
@@ -699,7 +719,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 							setContext(next);
 						}}
 						streaming={starting}
-						disabled={blocked}
+						disabled={blocked || !provider}
 						threadId={null}
 						key={composerKey}
 						ensureThread={ensureThread}

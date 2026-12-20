@@ -3,6 +3,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { toggleDorelPanel, useDorelPanel } from "./store";
+import { WindowTag } from "./window-controls";
 
 type DorelButtonProps = {
 	className?: string;
@@ -33,6 +34,7 @@ export function DorelButton({ className, compact = false }: DorelButtonProps) {
 		>
 			<Icon name="sparkle" className="text-accent-text" />
 			<span className={compact ? "max-lg:hidden" : "max-sm:hidden"}>{ASSISTANT_NAME}</span>
+			<WindowTag />
 		</Button>
 	);
 }

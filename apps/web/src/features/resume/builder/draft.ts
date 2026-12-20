@@ -8,7 +8,7 @@ import { consumeEventIterator, ORPCError } from "@orpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useParams } from "@tanstack/react-router";
 import { debounce, isEqual } from "es-toolkit";
-import { useCallback, useEffect, useState } from "react";
+import { createContext, use, useCallback, useEffect, useState } from "react";
 import { immer } from "zustand/middleware/immer";
 import { create } from "zustand/react";
 import {
@@ -1121,9 +1121,14 @@ export function usePatchResume() {
 	return useResumeStore((state) => state.patchResume);
 }
 
-export function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
+/** The separate assistant window has a verified document selection instead of a builder route parameter. */
+export const WindowResumeId = createContext<string | undefined>(undefined);
+function useBuilderResumeId() {
 	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	return params.resumeId ?? use(WindowResumeId);
+}
+export function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
+	const resumeId = useBuilderResumeId();
 
 	return useResumeStore((state) => {
 		if (!resumeId || !state.resume || state.resume.id !== resumeId) return undefined;
@@ -1157,8 +1162,7 @@ export function useIsResumeLocked(): boolean {
 
 export function useUpdateResumeData() {
 	const queryClient = useQueryClient();
-	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	const resumeId = useBuilderResumeId();
 	const updateResumeData = useResumeStore((state) => state.updateResumeData);
 
 	return useCallback(
@@ -1247,8 +1251,7 @@ async function isOwnServerWrite(resumeId: string, updatedAt: Date | string) {
 export function useBuilderResumeUpdateSubscription() {
 	const queryClient = useQueryClient();
 	const replaceResumeFromServer = useResumeStore((state) => state.replaceResumeFromServer);
-	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	const resumeId = useBuilderResumeId();
 
 	const onUpdate = useCallback(
 		async (event: ResumeUpdateEvent) => {
@@ -1361,8 +1364,7 @@ export function savePendingChanges(id: string): boolean | Promise<boolean> {
 }
 
 export function useResumeCleanup() {
-	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	const resumeId = useBuilderResumeId();
 	const reset = useResumeStore((state) => state.reset);
 
 	const blocker = useBlocker({

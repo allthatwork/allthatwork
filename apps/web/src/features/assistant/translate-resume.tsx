@@ -31,7 +31,7 @@ type TranslateResumeProps = { resumeId: string; onClose: () => void };
 /** Creating a language copy never sends data to a provider; the copied assistant opens with an unsent draft. */
 export function TranslateResume({ resumeId, onClose }: TranslateResumeProps) {
 	const { i18n } = useLingui();
-	const { session } = useRouteContext({ from: "/builder/$resumeId" });
+	const { session } = useRouteContext({ strict: false });
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const languageId = useId();
@@ -46,7 +46,7 @@ export function TranslateResume({ resumeId, onClose }: TranslateResumeProps) {
 	const [busy, setBusy] = useState(false);
 	const active = useRef(false);
 	const create = async () => {
-		if (active.current || !sourceLocale || locale === sourceLocale) return;
+		if (!session || active.current || !sourceLocale || locale === sourceLocale) return;
 		active.current = true;
 		setBusy(true);
 		try {

@@ -28,6 +28,7 @@ import { DialogManager } from "@/dialogs/manager";
 import { SessionRecovery } from "@/features/auth/components/session-recovery";
 import { CommandPalette } from "@/features/command-palette";
 import { useDocumentWebMcpTools } from "@/features/documents/webmcp";
+import { WindowHost } from "@/features/dorel/window-host";
 import { KeyboardShortcuts } from "@/features/keyboard-shortcuts";
 import { ThemeProvider } from "@/features/theme/provider";
 import { ConfirmDialogProvider } from "@/hooks/use-confirm";
@@ -97,6 +98,9 @@ function RootComponent() {
 											<TooltipProvider>
 												<ConfirmDialogProvider>
 													<NavigationFocus />
+													{session && !location.pathname.startsWith("/dorel") && (
+														<WindowHost key={session.user.id} user={session.user.id} />
+													)}
 													<Outlet />
 													<SessionRecovery />
 

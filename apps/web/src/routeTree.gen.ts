@@ -37,6 +37,7 @@ import { Route as DashboardCoverLettersRouteImport } from "./routes/dashboard/co
 import { Route as DashboardDocumentsRouteImport } from "./routes/dashboard/documents";
 import { Route as DashboardSettingsRouteRouteImport } from "./routes/dashboard/settings/route";
 import { Route as DashboardTrashRouteImport } from "./routes/dashboard/trash";
+import { Route as DorelChar123ConversationIdChar125RouteImport } from "./routes/dorel.{-$conversationId}";
 import { Route as FeedbackTokenRouteImport } from "./routes/feedback/$token";
 import { Route as BuilderResumeIdIndexRouteImport } from "./routes/builder/$resumeId/index";
 import { Route as BuilderLetterCoverLetterIdRouteImport } from "./routes/builder/letter/$coverLetterId";
@@ -207,6 +208,12 @@ const DashboardTrashRoute = DashboardTrashRouteImport.update({
   path: "/trash",
   getParentRoute: () => DashboardRouteRoute,
 } as any);
+const DorelChar123ConversationIdChar125Route =
+  DorelChar123ConversationIdChar125RouteImport.update({
+    id: "/dorel/{-$conversationId}",
+    path: "/dorel/{-$conversationId}",
+    getParentRoute: () => rootRouteImport,
+  } as any);
 const FeedbackTokenRoute = FeedbackTokenRouteImport.update({
   id: "/feedback/$token",
   path: "/feedback/$token",
@@ -405,6 +412,7 @@ export interface FileRoutesByFullPath {
   "/dashboard/cover-letters": typeof DashboardCoverLettersRoute;
   "/dashboard/documents": typeof DashboardDocumentsRoute;
   "/dashboard/trash": typeof DashboardTrashRoute;
+  "/dorel/{-$conversationId}": typeof DorelChar123ConversationIdChar125Route;
   "/feedback/$token": typeof FeedbackTokenRoute;
   "/agent/": typeof AgentIndexRoute;
   "/auth/": typeof AuthIndexRoute;
@@ -457,6 +465,7 @@ export interface FileRoutesByTo {
   "/dashboard/cover-letters": typeof DashboardCoverLettersRoute;
   "/dashboard/documents": typeof DashboardDocumentsRoute;
   "/dashboard/trash": typeof DashboardTrashRoute;
+  "/dorel/{-$conversationId}": typeof DorelChar123ConversationIdChar125Route;
   "/feedback/$token": typeof FeedbackTokenRoute;
   "/": typeof HomeIndexRoute;
   "/agent": typeof AgentIndexRoute;
@@ -518,6 +527,7 @@ export interface FileRoutesById {
   "/dashboard/cover-letters": typeof DashboardCoverLettersRoute;
   "/dashboard/documents": typeof DashboardDocumentsRoute;
   "/dashboard/trash": typeof DashboardTrashRoute;
+  "/dorel/{-$conversationId}": typeof DorelChar123ConversationIdChar125Route;
   "/feedback/$token": typeof FeedbackTokenRoute;
   "/_home/": typeof HomeIndexRoute;
   "/agent/": typeof AgentIndexRoute;
@@ -580,6 +590,7 @@ export interface FileRouteTypes {
     | "/dashboard/cover-letters"
     | "/dashboard/documents"
     | "/dashboard/trash"
+    | "/dorel/{-$conversationId}"
     | "/feedback/$token"
     | "/agent/"
     | "/auth/"
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | "/dashboard/cover-letters"
     | "/dashboard/documents"
     | "/dashboard/trash"
+    | "/dorel/{-$conversationId}"
     | "/feedback/$token"
     | "/"
     | "/agent"
@@ -692,6 +704,7 @@ export interface FileRouteTypes {
     | "/dashboard/cover-letters"
     | "/dashboard/documents"
     | "/dashboard/trash"
+    | "/dorel/{-$conversationId}"
     | "/feedback/$token"
     | "/_home/"
     | "/agent/"
@@ -735,6 +748,7 @@ export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren;
   BuilderResumeIdRouteRoute: typeof BuilderResumeIdRouteRouteWithChildren;
   BuilderKitRoute: typeof BuilderKitRoute;
+  DorelChar123ConversationIdChar125Route: typeof DorelChar123ConversationIdChar125Route;
   FeedbackTokenRoute: typeof FeedbackTokenRoute;
   BuilderLetterCoverLetterIdRoute: typeof BuilderLetterCoverLetterIdRoute;
 }
@@ -936,6 +950,13 @@ declare module "@tanstack/react-router" {
       fullPath: "/dashboard/trash";
       preLoaderRoute: typeof DashboardTrashRouteImport;
       parentRoute: typeof DashboardRouteRoute;
+    };
+    "/dorel/{-$conversationId}": {
+      id: "/dorel/{-$conversationId}";
+      path: "/dorel/{-$conversationId}";
+      fullPath: "/dorel/{-$conversationId}";
+      preLoaderRoute: typeof DorelChar123ConversationIdChar125RouteImport;
+      parentRoute: typeof rootRouteImport;
     };
     "/feedback/$token": {
       id: "/feedback/$token";
@@ -1347,6 +1368,8 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   BuilderResumeIdRouteRoute: BuilderResumeIdRouteRouteWithChildren,
   BuilderKitRoute: BuilderKitRoute,
+  DorelChar123ConversationIdChar125Route:
+    DorelChar123ConversationIdChar125Route,
   FeedbackTokenRoute: FeedbackTokenRoute,
   BuilderLetterCoverLetterIdRoute: BuilderLetterCoverLetterIdRoute,
 };

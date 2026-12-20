@@ -34,6 +34,8 @@ import { useNeedsYouCount } from "@/features/career/needs-you";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
 import { DocumentLibraryProvider } from "@/features/documents/library-session";
 import { DorelDock, useDorelHost } from "@/features/dorel/dock";
+import { WindowTag } from "@/features/dorel/window-controls";
+import { focusWindow } from "@/features/dorel/window-state";
 import { shortcutOverlayOpen } from "@/features/keyboard-shortcuts/blocking";
 import { LEAD_GROUP } from "@/features/keyboard-shortcuts/groups";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
@@ -74,7 +76,14 @@ function useNavItems() {
 
 	const items: NavItem[] = [
 		{ to: "/dashboard", icon: "house-simple", label: t`Today`, ...(needsYou ? { badge: needsYou } : {}) },
-		{ to: "/dashboard/dorel", icon: "sparkle", label: ASSISTANT_NAME },
+		{
+			to: "/dashboard/dorel",
+			icon: "sparkle",
+			label: ASSISTANT_NAME,
+			onClick: (event) => {
+				if (focusWindow()) event.preventDefault();
+			},
+		},
 		{
 			to: "/dashboard/documents",
 			icon: "files",
@@ -578,6 +587,7 @@ function NavLink({ item, current }: { item: NavItem; current: boolean }) {
 		>
 			<Icon name={item.icon} filled={current} />
 			{item.label}
+			{item.to === "/dashboard/dorel" && <WindowTag />}
 			{item.badge ? (
 				// The pill's padding hangs into the row's own padding, so its digit ends on the same edge as the counts.
 				<span className={cn(badge, "ms-auto -me-[5px]")}>{i18n.number(item.badge)}</span>
