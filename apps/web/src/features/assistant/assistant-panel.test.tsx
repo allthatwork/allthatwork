@@ -235,6 +235,8 @@ vi.mock("@/features/dorel/dorel-conversation", () => ({
 }));
 vi.mock("@/features/resume/editor/proposals/page-fit", () => ({ ProposalPageFit: () => null }));
 
+const { useWindowStatus } = await import("@/features/dorel/window-state");
+const { leaveRequest } = await import("@/features/dorel/window-requests");
 const { EditorFrame } = await import("@/features/resume/editor/chrome/shell");
 const { Tabs } = await import("@reactive-resume/ui/components/tabs");
 const { openAssistantFrom, closeAssistant, toggleAssistant } = await import("./open");
@@ -701,6 +703,49 @@ describe("Conversations", () => {
 		fireEvent.click(await screen.findByRole("button", { name: /^Conversation other/ }));
 		expect(api.navigate).toHaveBeenCalledWith({ to: "/agent/$threadId", params: { threadId: "other" } });
 		expect(tab("Conversations")).toHaveAttribute("aria-selected", "true");
+	});
+
+	it("restores only the selected Prepare reply, its sharing and unsent files after a stale list", async () => {
+		api.threads = [row("review", { review: true }), row("other", { review: true })];
+		api.files.set("review", [{ id: "file", filename: "review.txt", mediaType: "text/plain", messageId: null }]);
+		const mount = (conversation: string) => {
+			useEditorStore.setState({ assistantTab: "conversations" });
+			useDorelPanel.setState({ conversation });
+			return render(view({ ...document, posting: { id: "application-2", company: "Demo", role: "Engineer" } }));
+		};
+		const first = mount("review");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		fireEvent.change(replyBox(), { target: { value: "My unsent review" } });
+		for (const name of ["Knowledge", "Don't send Posting", "Don't send This resume"])
+			fireEvent.click(screen.getByRole("button", { name }));
+		first.unmount();
+		const other = mount("other");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("");
+		expect(screen.queryByText("review.txt")).toBeNull();
+		other.unmount();
+		client.setQueryDefaults(["threads"], { staleTime: Infinity });
+		client.setQueryData(["threads", "list", ""], []);
+		const restored = mount("review");
+		await waitFor(() => expect(replyBox()).toHaveValue("My unsent review"));
+		expect(screen.getByRole("button", { name: "Knowledge" })).toHaveAttribute("aria-pressed", "true");
+		for (const name of ["Send Posting again", "Send This resume again", "Remove review.txt"])
+			expect(screen.getByRole("button", { name })).toBeVisible();
+		expect(api.sent).toEqual([]);
+		restored.unmount();
+		api.remote = true;
+		api.threads = [row("review", { review: true, aiProviderId: "provider-2" })];
+		client.clear();
+		const switched = mount("review");
+		await waitFor(() => expect(replyBox()).toBeDisabled());
+		fireEvent.click(await screen.findByRole("button", { name: "Keep draft here" }));
+		fireEvent.click(screen.getByRole("button", { name: "Send" }));
+		switched.unmount();
+		api.files.clear();
+		mount("review");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("");
+		expect(api.sent).toEqual([{ threadId: "review", text: "My unsent review" }]);
 	});
 
 	it("opens an archived conversation of this resume here, read-only, and back on This resume once unarchived", async () => {
@@ -2502,5 +2547,111 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		send("For the second job");
 		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
 		expect(api.stream.mock.calls[0]?.[0].context.applicationId).toBe(next.id);
+	});
+});
+
+describe("document drafts across windows", () => {
+	const subject = { document, applicationId: null, tab: undefined, onDorelPage: false };
+	it("keeps an editor draft when another tab opens the window, but prefers newer mirrored text", async () => {
+		const panel = render(view());
+		fireEvent.change(await screen.findByRole("textbox", { name: "Message Dorel" }), { target: { value: "This tab" } });
+		panel.unmount();
+		const restored = render(view());
+		await screen.findByDisplayValue("This tab");
+		restored.unmount();
+		sessionStorage.setItem(
+			"career-window:account-1:input:resume:resume-1",
+			JSON.stringify({
+				owner: null,
+				providerId: "provider-1",
+				context: { document: true },
+				text: "Newer",
+				posting: null,
+			}),
+		);
+		render(view());
+		await screen.findByDisplayValue("Newer");
+		expect(api.sent).toEqual([]);
+	});
+	it("waits for the popup attachment's thread despite a cached empty list", async () => {
+		client.setQueryData(["threads", "list", ""], []);
+		let release!: () => void;
+		api.onList.mockReturnValue(
+			new Promise<void>((resolve) => {
+				release = resolve;
+			}),
+		);
+		api.threads = [row("attached")];
+		sessionStorage.setItem(
+			"career-window:account-1:input:resume:resume-1",
+			JSON.stringify({
+				owner: "attached",
+				providerId: "provider-1",
+				context: { document: true },
+				text: "With file",
+				posting: null,
+			}),
+		);
+		const panel = render(view());
+		await waitFor(() => expect(api.onList).toHaveBeenCalled());
+		expect(screen.queryByText("Draft")).toBeNull();
+		release();
+		await screen.findByDisplayValue("With file");
+		panel.unmount();
+		render(view());
+		await screen.findByDisplayValue("With file");
+		expect(api.sent).toEqual([]);
+	});
+	it("cannot queue Job match for automatic delivery on dock or replace an earlier edit", async () => {
+		const panel = render(view());
+		fireEvent.change(await screen.findByRole("textbox", { name: "Message Dorel" }), { target: { value: "Keep mine" } });
+		panel.unmount();
+		useWindowStatus.setState({ away: true, subject });
+		useEditorStore.getState().setAssistantOpen(false);
+		try {
+			openAssistantFrom({ ask: "Work in Rust" });
+			expect(useEditorStore.getState().assistantPrompt).toBeNull();
+			expect(useEditorStore.getState().assistantOpen).toBe(false);
+		} finally {
+			useWindowStatus.setState({ away: false, subject: null });
+		}
+		useEditorStore.getState().setAssistantOpen(true);
+		const docked = render(view());
+		await screen.findByText("Work in Rust");
+		expect(replyBox()).toHaveValue("Keep mine");
+		docked.unmount();
+		render(view());
+		await screen.findByText("Work in Rust");
+		await screen.findByDisplayValue("Keep mine");
+		expect(api.starts).not.toHaveBeenCalled();
+		expect(api.sent).toEqual([]);
+	});
+	it("delivers a window handoff to its resume once, unsent", async () => {
+		leaveRequest("account-1", document, "Translate this");
+		const other = render(view({ ...document, id: "other" }));
+		await screen.findByRole("textbox", { name: "Message Dorel" });
+		expect(replyBox()).toHaveValue("");
+		other.unmount();
+		const panel = render(view());
+		await screen.findByDisplayValue("Translate this");
+		fireEvent.change(replyBox(), { target: { value: "" } });
+		panel.unmount();
+		render(view());
+		await screen.findByRole("textbox", { name: "Message Dorel" });
+		expect(replyBox()).toHaveValue("");
+		expect(api.sent).toEqual([]);
+	});
+
+	it("holds a Job match request outside a replacement conversation even after a newer mirror", async () => {
+		const key = "career-window:account-1:input:resume:resume-1";
+		const input = { owner: "old", providerId: "provider-1", context: { document: true }, text: "", posting: null };
+		sessionStorage.setItem(key, JSON.stringify(input));
+		leaveRequest("account-1", document, "Original question", true);
+		sessionStorage.setItem(key, JSON.stringify({ ...input, owner: "replacement" }));
+		api.threads = [row("replacement")];
+		render(view());
+		await screen.findByText("Original question");
+		expect(await screen.findByRole("textbox", { name: "Message Dorel" })).toHaveValue("");
+		expect(api.sent).toEqual([]);
 	});
 });

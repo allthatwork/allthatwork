@@ -20,6 +20,7 @@ import {
 	writeLastConversation,
 } from "./conversations";
 import { DorelConversation } from "./dorel-conversation";
+import { OpenWindow } from "./window-controls";
 import { Page, PageBody } from "@/components/calm/page";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
@@ -189,7 +190,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	return (
 		<Page className="min-h-0">
 			<PageBody className="flex min-h-0 max-w-none flex-1 flex-col pb-0 max-lg:pb-6">
-				<DorelHeader />
+				<DorelHeader conversation={shownId ?? NEW_CHAT} offers={offerIds} />
 				{wide ? (
 					<SplitFrame
 						wide
@@ -212,7 +213,8 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 }
 
 /** The title, what Dorel does and doesn't do, and the one memory every conversation shares. */
-function DorelHeader() {
+type HeaderProps = { conversation: string; offers: string[] };
+function DorelHeader(page: HeaderProps) {
 	return (
 		<header className="grid gap-1">
 			<div className="flex min-h-11 items-center justify-between gap-4">
@@ -220,6 +222,7 @@ function DorelHeader() {
 					<Icon name="sparkle" size={24} className="text-accent-text" />
 					{ASSISTANT_NAME}
 				</h1>
+				<OpenWindow page={page} />
 				<PhoneHeaderActions />
 			</div>
 			<p className="max-w-[880px] text-sm text-ink-2">

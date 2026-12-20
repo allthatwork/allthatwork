@@ -8,7 +8,7 @@ import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
@@ -24,8 +24,11 @@ import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { buildConversationTitle } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
-import { isLive, yesterdayKey } from "./conversations";
+import { isLive, NEW_CHAT, yesterdayKey } from "./conversations";
 import { DorelWelcome } from "./starters";
+import { useWindowDraft } from "./window-draft";
+import { useWindowReview } from "./window-review";
+import { mirror } from "./window-state";
 import { SetUpAi as SetUpAiFor } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { transcriptOf } from "@/features/assistant/chat";
@@ -47,6 +50,7 @@ import { ContextChip, PrivacyLine, useCareerTime, useNow } from "@/features/care
 import { WebAccessAttention } from "@/features/settings/ai/web-access";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
@@ -132,8 +136,32 @@ type DorelConversationProps = {
  * The right side of Dorel's page: the open conversation's head, its messages and its own reply box. Chats and
  * application conversations answer with Coach's context chips; an archived one is read-only until it is unarchived.
  */
-export function DorelConversation({
-	threadId: shownId,
+export function DorelConversation(props: DorelConversationProps) {
+	const shownId = props.threadId;
+	// The conversation shown: the page's, or the one just created here while the URL catches up. Arriving at the thread
+	// that was just created keeps the chat mounted, so its first answer keeps streaming.
+	const [session, setSession] = useState({ key: 0, created: null as string | null, shown: shownId });
+	if (session.shown !== shownId) {
+		const same = shownId !== null && shownId === session.created;
+		setSession({ key: same ? session.key : session.key + 1, created: same ? session.created : null, shown: shownId });
+	}
+	const threadId = shownId ?? session.created;
+	// Reset sharing, connection, attachment targets and review approvals together on a switch.
+	return (
+		<ConversationSession
+			key={JSON.stringify([getAccountGeneration(), session.key])}
+			{...props}
+			threadId={threadId}
+			onCreated={(id) => {
+				setSession((current) => ({ ...current, created: id }));
+				props.onCreated(id);
+			}}
+		/>
+	);
+}
+
+function ConversationSession({
+	threadId,
 	summary,
 	threads,
 	offerIds: routeOfferIds,
@@ -148,18 +176,13 @@ export function DorelConversation({
 	const providers = useHasUsableAiProvider();
 	const startedAt = useStartedAt();
 	const [modelMenuOpen, setModelMenuOpen] = useState(false);
-	const [providerId, setProviderId] = useState<string | null>(null);
 	const [renaming, setRenaming] = useState(false);
 	const created = useRef<Conversation | null>(null);
 
-	// The conversation shown: the page's, or the one just created here while the URL catches up. Arriving at the thread
-	// that was just created keeps the chat mounted, so its first answer keeps streaming.
-	const [session, setSession] = useState({ key: 0, created: null as string | null, shown: shownId });
-	if (session.shown !== shownId) {
-		const same = shownId !== null && shownId === session.created;
-		setSession({ key: same ? session.key : session.key + 1, created: same ? session.created : null, shown: shownId });
-	}
-	const threadId = shownId ?? session.created;
+	const [input, save] = useWindowDraft<{ owner: string | null; providerId: string; chips: Chips }>(
+		`conversation:${threadId ?? NEW_CHAT}`,
+	);
+	const [providerId, setProviderId] = useState<string | null>(input?.providerId ?? null);
 	const applicationId = summary?.scope === "application" ? summary.applicationId : null;
 	const knowledge = useCoachKnowledge(applicationId);
 	const applications = useQuery({ ...applicationsListQueryOptions(), enabled: applicationId !== null });
@@ -169,15 +192,9 @@ export function DorelConversation({
 		if (threadId && routeOfferIds.length > 0) writeOfferIds(threadId, routeOfferIds);
 	}, [threadId, routeOfferIds]);
 
-	const [stored, setStored] = useState(() => ({ id: threadId, chips: readChips(threadId) }));
-	if (stored.id !== threadId) {
-		// The conversation just created here keeps the chips it was started with; storage may be blocked or full.
-		const justCreated = stored.id === null && threadId !== null && threadId === session.created;
-		setStored({ id: threadId, chips: justCreated ? stored.chips : readChips(threadId) });
-	}
-	const chips = stored.chips;
+	const [chips, setSharing] = useState(() => input?.chips ?? readChips(threadId));
 	const setChips = (next: Chips) => {
-		setStored({ id: threadId, chips: next });
+		setSharing(next);
 		if (threadId) writeChips(threadId, next);
 	};
 
@@ -189,7 +206,11 @@ export function DorelConversation({
 	// another before the next message goes anywhere. A new conversation starts on the default (listed first).
 	const saved = summary ? usable.find((item) => item.id === summary.aiProviderId) : undefined;
 	const stranded = summary !== undefined && saved === undefined && !providers.isLoading && !archived;
-	const provider = summary ? saved : (usable.find((item) => item.id === providerId) ?? usable[0]);
+	const provider = summary ? saved : providerId ? usable.find((item) => item.id === providerId) : usable[0];
+	const review = useWindowReview(input, threadId, provider?.id);
+	useLayoutEffect(() => {
+		if (!review && provider && (!threadId || summary)) save({ owner: threadId, providerId: provider.id, chips });
+	}, [threadId, provider, summary, chips, save, review]);
 	const label = provider?.label ?? summary?.providerLabel ?? t`Your AI`;
 	const connection = connectionName(label);
 	const web = useWebSearch(provider);
@@ -226,7 +247,6 @@ export function DorelConversation({
 		created.current = null;
 		writeChips(id, chips);
 		writeOfferIds(id, offerIds);
-		setSession((current) => ({ ...current, created: id }));
 		onCreated(id);
 	};
 
@@ -249,7 +269,7 @@ export function DorelConversation({
 		void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 	};
 
-	const blocked = !provider || archived || (chips.memory && (knowledge.isPending || knowledge.isError));
+	const blocked = !!review || !provider || archived || (chips.memory && (knowledge.isPending || knowledge.isError));
 
 	// Only states that block or delay sending get a line; what each message shares shows in the chips.
 	const privacy = () => {
@@ -363,7 +383,7 @@ export function DorelConversation({
 						{title}
 					</h2>
 				)}
-				<p className="truncate text-xs text-ink-3">{line}</p>
+				<p className={cn("text-xs text-ink-3", (summary || modelSlot !== undefined) && "truncate")}>{line}</p>
 			</div>
 			{showModel && modelSlot === undefined && (
 				// The trigger caps itself at half its container, which here is only as wide as the trigger. On a phone it
@@ -486,6 +506,7 @@ export function DorelConversation({
 
 	return frame(
 		<>
+			{review}
 			{showModel && modelSlot && createPortal(modelMenu("chip"), modelSlot)}
 			<WebAccessAttention />
 			{!provider && !archived && (
@@ -498,8 +519,14 @@ export function DorelConversation({
 				</div>
 			)}
 			<CoachThread
-				key={session.key}
 				draftKey={`career-coach:${threadId ?? "new"}`}
+				onAttached={(id, text) => {
+					const account = getAccountId();
+					if (!account || created.current?.id !== id) return;
+					mirror(`career-draft:${account}:coach:career-coach:${id}`, text);
+					mirror(`career-draft:${account}:coach:career-coach:new`, "");
+					onThreadCreated(id, "");
+				}}
 				threadId={threadId}
 				createThread={createThread}
 				onThreadCreated={onThreadCreated}

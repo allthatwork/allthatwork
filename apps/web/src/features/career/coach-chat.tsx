@@ -1,4 +1,4 @@
-import type { Knowledge, Prompt, SessionProps, Used } from "./coach-thread";
+import type { Knowledge, Prompt, SessionProps, Upload, Used } from "./coach-thread";
 import type { ChatAttachment } from "@/features/assistant/chat";
 import type { FactCategory } from "@reactive-resume/schema/career";
 import type { UIMessage } from "ai";
@@ -80,7 +80,12 @@ const textOf = (message: UIMessage) =>
 const outputsOf = (message: UIMessage, tool: string) =>
 	partsOf(message).filter((part) => part.type === `tool-${tool}` && part.state === "output-available");
 
-type ChatViewProps = SessionProps & { initialMessages: UIMessage[]; activeRun: boolean; readOnly: boolean };
+type ChatViewProps = SessionProps & {
+	initialFiles?: Upload[];
+	initialMessages: UIMessage[];
+	activeRun: boolean;
+	readOnly: boolean;
+};
 
 export function ChatView(props: ChatViewProps) {
 	const { threadId, knowledge, variant, connection } = props;

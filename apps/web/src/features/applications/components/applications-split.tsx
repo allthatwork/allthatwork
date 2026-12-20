@@ -342,7 +342,14 @@ export function ApplicationsSplit({
 				detailLabel={selected ? `${selected.company} · ${selected.role}` : t`Select an application`}
 				detailOpen={detailOpen && Boolean(selected)}
 				detailKey={selectedId}
-				onWideChange={setWide}
+				onWideChange={(next) => {
+					// Docking beside a wide split can narrow it to one pane. Keep the
+					// application already on screen, without reopening it after Back.
+					const panel = useDorelPanel.getState();
+					if (wide && !next && panel.open && panel.tab === "application" && selected && panel.selected === selected.id)
+						setDetailOpen(true);
+					setWide(next);
+				}}
 				listRef={listRef}
 				list={
 					ordered.length > 0 ? (

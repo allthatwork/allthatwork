@@ -1438,6 +1438,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} in documents"
 msgstr ""
 
+#: src/features/dorel/window-state.ts
+msgid "{ASSISTANT_NAME} is in its own window"
+msgstr ""
+
 #: src/features/assistant/assistant-panel.tsx
 msgid "{ASSISTANT_NAME} isn't set up on this server. Whoever runs it needs to set ENCRYPTION_SECRET. Everything else works without it."
 msgstr ""
@@ -1541,6 +1545,10 @@ msgstr "{characters} од {shownLimit} знакова"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {Броји сваку пријаву која је достигла сваку фазу, укључујући # сада затворену.} few {Броји сваку пријаву која је достигла сваку фазу, укључујући # сада затворене.} other {Броји сваку пријаву која је достигла сваку фазу, укључујући # сада затворених.}}"
+
+#: src/features/dorel/window.tsx
+msgid "{company} application"
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
@@ -2518,6 +2526,10 @@ msgstr "<0>{oldAddress}</0> постаје <1>{newAddress}</1>."
 #: src/components/input/chip-input.tsx
 msgid "<0>{RETURN_KEY}</0> or a comma adds one. Drag to reorder."
 msgstr "<0>{RETURN_KEY}</0> или зарез додаје ставку. Превуците да промените редослед."
+
+#: src/features/dorel/window.tsx
+msgid "<0>Not following the main window.</0> It stays on the conversation you pick."
+msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "<0>Nothing to fix.</0> Every check passes."
@@ -3871,6 +3883,10 @@ msgstr "Дозволи коментаре"
 #: src/features/auth/pages/error.tsx
 msgid "Allow email access when the provider asks, or use another sign-in method."
 msgstr "Дозволите приступ е-пошти када провајдер затражи или користите други начин пријаве."
+
+#: src/features/dorel/window-state.ts
+msgid "Allow pop-ups and site data to open {ASSISTANT_NAME} in its own window."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Almost none of your bullets carry a number."
@@ -6768,6 +6784,7 @@ msgid "Conversation name"
 msgstr "Назив разговора"
 
 #: src/features/dorel/dorel-page.tsx
+#: src/features/dorel/panel.tsx
 msgid "Conversation with {ASSISTANT_NAME}"
 msgstr ""
 
@@ -7690,6 +7707,7 @@ msgstr "Није могуће сачувати овај распоред. Пок
 msgid "Couldn't save your AI limits."
 msgstr ""
 
+#: src/features/dorel/window-save.tsx
 #: src/features/letters/store.ts
 #: src/features/resume/builder/draft.ts
 #: src/features/resume/share/history-tab.tsx
@@ -8856,6 +8874,12 @@ msgstr "Прекидање везе са вашим {providerName} налого�
 msgid "Dismiss"
 msgstr "Одбаци"
 
+#: src/features/dorel/window-document.tsx
+#: src/features/dorel/window-state.ts
+#: src/features/dorel/window.tsx
+msgid "Dock back"
+msgstr ""
+
 #: src/features/settings/project-links.ts
 msgid "Docs"
 msgstr "Документација"
@@ -9071,6 +9095,7 @@ msgstr "Преузимања"
 msgid "draft"
 msgstr "нацрт"
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/documents/document-status.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -10496,6 +10521,10 @@ msgstr "Режим фокуса"
 msgid "Focus, experience, why this role"
 msgstr "Фокус, искуство, зашто ова улога"
 
+#: src/features/dorel/window.tsx
+msgid "Follow"
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Follow each job from saved to offer"
 msgstr "Пратите сваки посао од чувања до понуде"
@@ -10567,6 +10596,10 @@ msgstr "Подсетник за јављање постављен за {0}"
 #: src/features/applications/use-application-actions.ts
 msgid "Followed up"
 msgstr "Поновни контакт остварен"
+
+#: src/features/dorel/window.tsx
+msgid "Following:"
+msgstr ""
 
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Follows the resume"
@@ -11920,6 +11953,10 @@ msgstr "У добром друштву"
 msgid "In Interview prep"
 msgstr "У припреми за интервју"
 
+#: src/features/dorel/window-controls.tsx
+msgid "In its own window"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "in Knowledge"
 msgstr ""
@@ -12431,6 +12468,7 @@ msgstr "Задржи {0}"
 msgid "Keep {0} private"
 msgstr ""
 
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Keep a copy and reload"
@@ -12480,6 +12518,10 @@ msgstr ""
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Keep domain"
 msgstr "Задржи домен"
+
+#: src/features/dorel/window-review.tsx
+msgid "Keep draft here"
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -16493,6 +16535,10 @@ msgstr "Отвори у картици {0}"
 msgid "Open in editor"
 msgstr "Отворите уређивач"
 
+#: src/features/dorel/window-controls.tsx
+msgid "Open in its own window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Open in Offers"
 msgstr "Отвори у Понудама"
@@ -19621,12 +19667,17 @@ msgstr ""
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/shared.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/dorel/application-conversation.tsx
+#: src/features/dorel/panel.tsx
+#: src/features/dorel/window-document.tsx
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -19757,6 +19808,7 @@ msgstr "Прегледајте спремност и забележите под
 msgid "Review reads your switched-on facts in batches and looks for contradictions."
 msgstr ""
 
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
@@ -20490,6 +20542,7 @@ msgstr "Чување, писање, копирање и бележење рад�
 
 #: src/features/career/knowledge/preferences.tsx
 #: src/features/career/offer-entry.tsx
+#: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -20725,6 +20778,7 @@ msgstr "Претражи или скочи на"
 
 #: src/components/layout/phone-header-actions.tsx
 #: src/features/command-palette/content.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Search or jump to…"
 msgstr "Претражи или скочи на…"
@@ -22392,6 +22446,10 @@ msgstr "Стани"
 msgid "Stop audio"
 msgstr "Заустави звук"
 
+#: src/features/dorel/window.tsx
+msgid "Stop following"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Stop recording"
 msgstr "Заустави снимање"
@@ -23289,6 +23347,10 @@ msgstr ""
 msgid "The connection works. Turn it on to use it."
 msgstr "Веза ради. Укључите је да бисте је користили."
 
+#: src/features/dorel/window-review.tsx
+msgid "The conversation or connection changed. Check it before sending your draft."
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "The copy gets the job's posting and keeps this resume as it is for other jobs."
 msgstr "Копија добија оглас за посао, а овај резиме остаје исти за друге послове."
@@ -23438,6 +23500,10 @@ msgstr ""
 msgid "the main column"
 msgstr "главна колона"
 
+#: src/features/dorel/window.tsx
+msgid "the main window"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "the message"
 msgstr "порука"
@@ -23525,6 +23591,10 @@ msgstr "Оригинал остаје у историји чињенице. Пр
 #: src/features/assistant/translate-resume.tsx
 msgid "The original stays unchanged. Hidden content stays untranslated."
 msgstr "Оригинал остаје непромењен. Скривени садржај остаје непреведен."
+
+#: src/features/dorel/window-host.tsx
+msgid "The other window closed with unsaved letter edits. Finish your changes here, then reopen the letter to recover those edits."
+msgstr ""
 
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
@@ -23879,6 +23949,7 @@ msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "Ова пријава"
 
@@ -23930,12 +24001,17 @@ msgstr "Овај захтев за повезивање је неважећи и
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "Овај контакт је промењен на другом месту. Откажите и измените га поново."
 
+#: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/application-conversation.tsx
+#: src/features/dorel/panel.tsx
+#: src/features/dorel/window-document.tsx
 msgid "This conversation couldn't be opened."
 msgstr "Овај разговор није могао да се отвори."
 
 #: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/assistant/use-assistant-url.ts
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
 msgstr "Овај разговор није могуће отворити. Освежите страницу да бисте покушали поново."
@@ -24084,6 +24160,7 @@ msgstr "Овај JSON није Reactive Resume нити JSON Resume датоте
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr ""
 
@@ -24226,6 +24303,7 @@ msgstr "Ова веза за ресетовање је истекла или ј�
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Овај резиме"

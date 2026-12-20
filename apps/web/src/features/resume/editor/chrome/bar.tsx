@@ -3,6 +3,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
+import { useId } from "react";
 import { getStateIn } from "@reactive-resume/resume/proposals";
 import { Button } from "@reactive-resume/ui/components/button";
 import { ButtonGroup } from "@reactive-resume/ui/components/button-group";
@@ -16,6 +17,8 @@ import { cn } from "@reactive-resume/utils/style";
 import { loadAssistantPanel } from "@/features/assistant/dock";
 import { toggleAssistant } from "@/features/assistant/open";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
+import { WindowTag } from "@/features/dorel/window-controls";
+import { useWindowStatus } from "@/features/dorel/window-state";
 import { showKeyboardShortcuts, useShortcutHelp } from "@/features/keyboard-shortcuts/store";
 import { useLetterEditorStore } from "@/features/letters/store";
 import { useResumeData, useResumeStore } from "@/features/resume/builder/draft";
@@ -63,7 +66,7 @@ export function EditorBarFrame({
 			className={cn(
 				"grid h-(--editor-bar) items-center gap-2 border-b border-line bg-bg px-3",
 				layout === "desktop"
-					? "grid-cols-[minmax(0,1fr)_auto_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+					? "grid-cols-[minmax(0,1fr)_auto_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)]"
 					: layout === "tablet"
 						? "grid-cols-[minmax(0,1fr)_auto_auto] max-md:gap-1 max-md:px-2"
 						: "grid-cols-[minmax(0,1fr)_auto] gap-0 px-1",
@@ -119,8 +122,8 @@ function HistoryButton({ inPanel }: { inPanel: boolean }) {
 
 /**
  * The Dorel button: it opens Dorel's panel on This resume (This letter), and closes it (⌘J). The sparkle and the name
- * from 1280 up, the icon alone below; accent-soft while open; the edits waiting on the page are counted, and named
- * for screen readers ("Dorel · 2 proposed"). Closing the panel returns focus here (`data-assistant-toggle`).
+ * from 1280 up or with the window tag, the icon alone below. Pending edits are counted and named for screen readers
+ * ("Dorel · 2 proposed"). Closing the panel returns focus here (`data-assistant-toggle`).
  */
 function AssistantToggle({ kind }: Pick<EditorBarFrameProps, "kind">) {
 	const shortcutEnabled = useAssistantShortcutEnabled();
@@ -158,7 +161,10 @@ function AssistantToggle({ kind }: Pick<EditorBarFrameProps, "kind">) {
 		{ enabled: shortcutEnabled, requireReset: true, meta: { name: ASSISTANT_NAME } },
 	);
 	const open = useEditorStore((state) => state.assistantOpen);
-	const labelled = useBreakpoint() === "wide";
+	const breakpoint = useBreakpoint();
+	const tagId = useId();
+	const away = useWindowStatus((state) => state.away);
+	const labelled = breakpoint === "wide" || (away && breakpoint === "desktop");
 	const data = useResumeData();
 	const assistantProposals = useEditorStore((state) => state.assistantProposals);
 	const applications = useResumeStore((state) => state.proposalApplications);
@@ -180,6 +186,7 @@ function AssistantToggle({ kind }: Pick<EditorBarFrameProps, "kind">) {
 			variant="secondary"
 			size={labelled ? "default" : "icon"}
 			aria-label={proposed ? t`${ASSISTANT_NAME} · ${proposed} proposed` : ASSISTANT_NAME}
+			aria-describedby={away && labelled ? tagId : undefined}
 			aria-pressed={open}
 			data-assistant-toggle=""
 			onPointerEnter={preload}
@@ -189,6 +196,7 @@ function AssistantToggle({ kind }: Pick<EditorBarFrameProps, "kind">) {
 		>
 			<Icon name="sparkle" className="text-accent-text" />
 			{labelled && ASSISTANT_NAME}
+			<WindowTag id={tagId} />
 			{labelled && proposed > 0 && (
 				// The count alone below 1440px, where the bar has no room for the words beside Download.
 				<span data-assistant-pending className="rounded-xs bg-accent-soft px-1.5 t-caption text-accent-text">

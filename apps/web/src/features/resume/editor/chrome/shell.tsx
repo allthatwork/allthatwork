@@ -20,6 +20,7 @@ import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { MobileTabIndicator } from "@/components/layout/mobile-tab-indicator";
 import { AssistantOverlay } from "@/features/assistant/dock";
+import { useWindowStatus } from "@/features/dorel/window-state";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 
@@ -80,6 +81,7 @@ export function EditorFrame({
 	const { layout, assistantPlace } = editorLayout;
 	// On a phone Dorel's panel is the whole screen: the editor under it is out of reach until it closes.
 	const open = useEditorStore((state) => state.assistantOpen);
+	const away = useWindowStatus((s) => s.away);
 	const covered = open && assistantPlace === "screen";
 	// Only the slot moves. Keep one portal target for the editor, so changing layout never
 	// remounts the chat. Closing disconnects effects but preserves an outstanding first send.
@@ -141,7 +143,7 @@ export function EditorFrame({
 			{host &&
 				createPortal(
 					<Activity key={getAccountGeneration()} mode={open ? "visible" : "hidden"}>
-						{assistant}
+						{!away && assistant}
 					</Activity>,
 					host,
 				)}

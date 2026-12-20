@@ -6,6 +6,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { domAnimation, LazyMotion } from "motion/react";
+import { useWindowStatus } from "./window-state";
 
 type Row = {
 	id: string;
@@ -244,6 +245,16 @@ afterEach(() => {
 });
 
 describe("the button", () => {
+	it("shows the own-window tag with no second panel", () => {
+		useWindowStatus.setState({ away: true });
+		try {
+			show();
+			expect(within(button()).getByText("In its own window")).toBeInTheDocument();
+			expect(screen.queryByRole("region", { name: "Dorel" })).toBeNull();
+		} finally {
+			act(() => useWindowStatus.setState({ away: false }));
+		}
+	});
 	it("opens the panel on Conversations where the page has no application, and closes it again", async () => {
 		show();
 		expect(button()).toHaveAttribute("aria-expanded", "false");

@@ -211,6 +211,15 @@ describe("named links with a fresh-looking cache", () => {
 		expect(address.assistant).toBe("old");
 		expect(api.navigate).toHaveBeenCalledTimes(1);
 	});
+	it("confirms a missing Prepare review once before falling back to This resume", async () => {
+		api.read
+			.mockResolvedValueOnce(undefined)
+			.mockImplementationOnce(() => api.threads.push(row("review", { review: true })));
+		mount({ assistant: "review" });
+		await waitFor(() => expect(address.assistant).toBe("conversations"));
+		expect(useDorelPanel.getState().conversation).toBe("review");
+		expect(api.read).toHaveBeenCalledTimes(2);
+	});
 	it("opens the archived thread instead of the replacement", async () => {
 		api.threads = [row("old", { archivedAt: new Date() }), row("next")];
 		mount({ assistant: "old" });

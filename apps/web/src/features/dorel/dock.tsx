@@ -10,6 +10,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useDorelContext } from "./context";
 import { toggleDorelPanel, useDorelPanel } from "./store";
+import { useWindowStatus } from "./window-state";
 import { assistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { D3, EASE, EXIT } from "@/libs/motion";
 
@@ -129,15 +130,16 @@ export function DorelDock({ context, shown }: DorelDockProps) {
  */
 export function useDorelHost() {
 	const context = useDorelContext();
+	const away = useWindowStatus((s) => s.away);
 	const open = useDorelPanel((state) => state.open);
 	useEffect(() => {
 		if (context.onDorelPage && open) useDorelPanel.setState({ open: false });
 	}, [context.onDorelPage, open]);
 	useHotkey("Mod+J", () => toggleDorelPanel(true), {
-		enabled: !context.onDorelPage && assistantShortcutEnabled(open),
+		enabled: (away || !context.onDorelPage) && assistantShortcutEnabled(open),
 		meta: { name: ASSISTANT_NAME },
 	});
-	return { context, shown: open && !context.onDorelPage };
+	return { context, shown: !away && open && !context.onDorelPage };
 }
 
 /**

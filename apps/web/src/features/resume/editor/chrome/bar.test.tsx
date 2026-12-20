@@ -35,6 +35,7 @@ vi.mock("@/features/keyboard-shortcuts/store", () => ({
 	useShortcutHelp: { getState: () => ({ close: api.closeHelp }) },
 }));
 
+const { useWindowStatus } = await import("@/features/dorel/window-state");
 const { EditorBarFrame } = await import("./bar");
 const { useEditorStore } = await import("@/features/resume/editor/store");
 const { closeAssistant, toggleAssistant } = await import("@/features/assistant/open");
@@ -57,6 +58,7 @@ beforeAll(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 });
 beforeEach(() => {
+	useWindowStatus.setState({ away: false });
 	api.breakpoint = "wide";
 	api.pending = 0;
 	useEditorStore.getState().reset();
@@ -244,4 +246,16 @@ it("closes the read-only exported PDF findings with the editor shortcut", async 
 	await screen.findByRole("dialog", { name: "The exported PDF" });
 	fireEvent.keyDown(document, { key: "j", code: "KeyJ", ctrlKey: true });
 	expect(useEditorStore.getState()).toMatchObject({ exportReportOpen: false, assistantOpen: true });
+});
+
+it.each(["resume", "letter"] as const)("sizes and describes the %s window tag at desktop width", (kind) => {
+	api.breakpoint = "desktop";
+	useWindowStatus.setState({ away: true });
+	bar("desktop", kind);
+	expect(dorel()).toHaveAccessibleDescription("In its own window");
+	expect(dorel()).toHaveTextContent("In its own window");
+	expect(dorel()).not.toHaveClass("size-9");
+	act(() => useWindowStatus.setState({ away: false }));
+	expect(dorel()).toHaveClass("size-9");
+	expect(dorel()).not.toHaveAccessibleDescription();
 });

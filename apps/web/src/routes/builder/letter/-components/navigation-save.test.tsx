@@ -26,6 +26,7 @@ vi.mock("@tanstack/react-query", () => ({
 	useSuspenseQuery: () => ({ data: state.letter }),
 }));
 vi.mock("@/features/letters/store", () => ({
+	adoptSavedLetter: vi.fn(),
 	useLetterEditorStore: Object.assign((selector: (value: typeof state) => unknown) => selector(state), {
 		getState: () => state,
 	}),

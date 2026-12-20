@@ -18,3 +18,10 @@ it("tells an editor already open on the resume, which takes the text once, for t
 	expect(takeAssistantHandoff("account-1", "resume-1")).toBeNull();
 	expect(takeAssistantHandoff("account-2", "resume-1")).toBe("Later");
 });
+
+it("fences a delayed handoff after an account change", async () => {
+	const { invalidateAccountScope } = await import("@/libs/auth/account-scope");
+	handToAssistant("account", "resume", "Old session");
+	invalidateAccountScope();
+	expect(takeAssistantHandoff("account", "resume")).toBeNull();
+});

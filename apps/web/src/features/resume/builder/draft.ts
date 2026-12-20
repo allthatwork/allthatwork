@@ -8,7 +8,7 @@ import { consumeEventIterator, ORPCError } from "@orpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useParams } from "@tanstack/react-router";
 import { debounce, isEqual } from "es-toolkit";
-import { useCallback, useEffect, useState } from "react";
+import { createContext, use, useCallback, useEffect, useState } from "react";
 import { immer } from "zustand/middleware/immer";
 import { create } from "zustand/react";
 import {
@@ -24,6 +24,8 @@ import { parseResumeData, withSavedMetadata } from "@reactive-resume/schema/resu
 import { syncResumeDates } from "@reactive-resume/schema/resume/dates";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { generateId } from "@reactive-resume/utils/string";
+import { leaseFor, ownerKey } from "@/features/dorel/window-state";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { orpc, streamClient } from "@/libs/orpc/client";
 
 export type Resume = {
@@ -97,7 +99,7 @@ type ResumeStoreState = {
 };
 
 type ResumeStoreActions = {
-	initialize: (resume: Resume | null) => void;
+	initialize: (resume: Resume | null, options?: { windowSession: string; returning?: boolean }) => void;
 	reset: () => void;
 	replaceResumeFromServer: (resume: Resume) => void;
 	updateResumeData: (fn: (draft: WritableDraft<ResumeData>) => void, options?: UpdateResumeDataOptions) => void;
@@ -144,6 +146,8 @@ type Runtime = {
 	deferredFocusHandler?: (() => void) | undefined;
 	/** This visit's saves share one autosave version in History. */
 	sessionId: string;
+	/** A popup reload must find only this window's recovery entry. */
+	windowSession?: { token: string; generation: number };
 	/**
 	 * Set while the draft is this app's own: it applies assistant edits only through checked decisions. Changes
 	 * restored from an older app's recovery lack it and are sent without proposalSafety until the server takes them or
@@ -160,6 +164,7 @@ type ResumeUpdateSubscriptionOptions = {
 
 const SAVE_DEBOUNCE_MS = 500;
 const SAVE_WAIT_MS = 10_000;
+const RECOVERY_TIMEOUT_MS = 30_000;
 // Edits without a field key coalesce within this window (e.g. dragging); keyed edits to the same field
 // coalesce within FIELD_COALESCE_MS (typing a sentence).
 const HISTORY_COALESCE_MS = 500;
@@ -191,25 +196,38 @@ function shouldCoalesceEdit(
 }
 
 // Each visit owns its recovery entry: another tab's successful save must not clear our unsaved typing.
+const windowRecoveryKey = (id: string, session: string) => `${UNSAVED_STORAGE_PREFIX}${id}:window:${session}`;
+
 function recoveryKey(resume: Resume) {
-	return `${UNSAVED_STORAGE_PREFIX}${resume.id}:${getRuntime(resume.id).sessionId}`;
+	const runtime = getRuntime(resume.id);
+	return runtime.windowSession
+		? windowRecoveryKey(resume.id, runtime.windowSession.token)
+		: `${UNSAVED_STORAGE_PREFIX}${resume.id}:${runtime.sessionId}`;
 }
 
 function storeUnsavedResume(resume: Resume) {
 	try {
-		window.localStorage.setItem(
-			recoveryKey(resume),
-			JSON.stringify({
-				data: resume.data,
-				aiOperationIds: resume.aiOperationIds,
-				baseUpdatedAt: getRuntime(resume.id).baseUpdatedAt,
-				storedAt: Date.now(),
-				proposalApplications: getRuntime(resume.id).proposalApplications,
-				pendingProposalApplications: getRuntime(resume.id).pendingProposalApplications,
-				proposalSafety: getRuntime(resume.id).proposalSafety,
-				fileNameSaved: true,
-			}),
-		);
+		const runtime = getRuntime(resume.id);
+		const restored = runtime.restoredDraft;
+		// Adopt a popup entry in place until acknowledgement. A second failed save
+		// must leave one copy of the proposal decision, not a chain of older drafts.
+		const popup =
+			!runtime.windowSession && restored?.key.startsWith(windowRecoveryKey(resume.id, "")) ? restored : undefined;
+		const raw = JSON.stringify({
+			data: resume.data,
+			aiOperationIds: resume.aiOperationIds,
+			baseUpdatedAt: runtime.baseUpdatedAt,
+			storedAt: Date.now(),
+			proposalApplications: runtime.proposalApplications,
+			pendingProposalApplications: runtime.pendingProposalApplications,
+			proposalSafety: runtime.proposalSafety,
+			fileNameSaved: true,
+			recovering: popup && !navigator.locks && !runtime.saveFailed && !runtime.conflict ? Date.now() : undefined,
+		});
+		if (popup && window.localStorage.getItem(popup.key) === popup.raw) {
+			window.localStorage.setItem(popup.key, raw);
+			popup.raw = raw;
+		} else window.localStorage.setItem(recoveryKey(resume), raw);
 	} catch {
 		// Storage can be full or blocked; the in-memory copy still retries.
 	}
@@ -234,9 +252,10 @@ function clearUnsavedResume(resume: Resume) {
 				}),
 			);
 		} else window.localStorage.removeItem(recoveryKey(resume));
-		const restored = getRuntime(resume.id).restoredDraft;
+		const restored = runtime.restoredDraft;
 		if (restored && restored.key !== recoveryKey(resume) && window.localStorage.getItem(restored.key) === restored.raw)
 			window.localStorage.removeItem(restored.key);
+		delete runtime.restoredDraft;
 	} catch {
 		// Nothing to clear.
 	}
@@ -247,6 +266,7 @@ type UnsavedResume = {
 	aiOperationIds?: string[];
 	baseUpdatedAt?: string;
 	storedAt: number;
+	recovering?: number;
 	key: string;
 	raw: string;
 	clean?: boolean;
@@ -278,11 +298,18 @@ function isSameResumeData(a: ResumeData, b: ResumeData) {
 	return isEqual(withSavedMetadata(a), withSavedMetadata(b));
 }
 
-function readUnsavedResume(id: string): UnsavedResume | undefined {
+function readUnsavedResume(id: string, windowSession?: string): UnsavedResume | undefined {
 	try {
 		const prefix = `${UNSAVED_STORAGE_PREFIX}${id}`;
+		// WindowHost keeps this entry reserved until it confirms the popup is gone.
+		// If the editor mounts before that probe finishes, the host retries recovery.
+		const user = getAccountId();
+		const leased = windowSession === undefined && user && leaseFor(user)?.token;
 		let newest: UnsavedResume | undefined;
-		for (const key of Object.keys(window.localStorage)) {
+		for (const key of windowSession !== undefined
+			? [windowRecoveryKey(id, windowSession)]
+			: Object.keys(window.localStorage)) {
+			if (leased && key === windowRecoveryKey(id, leased)) continue;
 			if (key !== prefix && !key.startsWith(`${prefix}:`)) continue;
 			const raw = window.localStorage.getItem(key);
 			if (!raw) continue;
@@ -427,6 +454,22 @@ async function flushResumeSave(id: string) {
 	)
 		return;
 
+	// All writes, including debounce, reconnect and unload, converge here.
+	// A displaced popup leaves its own recovery entry for the next editor.
+	if (runtime.windowSession) {
+		const user = getAccountId();
+		const { token, generation } = runtime.windowSession;
+		if (
+			!user ||
+			generation !== getAccountGeneration() ||
+			leaseFor(user)?.token !== token ||
+			sessionStorage.getItem(ownerKey(user)) !== token
+		) {
+			if (useResumeStore.getState().resume?.id === id) useResumeStore.getState().setSaveStatus("error");
+			return;
+		}
+	}
+
 	const submitted = runtime.pendingResume;
 	const submittedData = structuredClone(submitted.data);
 	const submittedApplications = runtime.pendingProposalApplications;
@@ -556,7 +599,7 @@ function createRuntime(): Runtime {
 	// Changes made offline are sent as soon as the connection comes back.
 	runtime.onlineHandler = () => {
 		const current = useResumeStore.getState().resume;
-		if (!runtime.hasPendingLocalChanges || !current) return;
+		if (!runtime.hasPendingLocalChanges || !current || runtimes.get(current.id) !== runtime) return;
 		queueResumeSave(current);
 	};
 	window.addEventListener("online", runtime.onlineHandler);
@@ -630,12 +673,31 @@ export const useResumeStore = create<ResumeStore>()(
 		undoStack: [],
 		redoStack: [],
 
-		initialize: (resume) => {
-			if (resume) setRuntimeBaseline(resume);
+		initialize: (resume, options) => {
+			// A popup reads only its own entry. A clean opener can take that same entry back on close,
+			// keeping its own session for subsequent edits. An ordinary editor reload recovers as before.
+			let unsaved = resume ? readUnsavedResume(resume.id, options?.windowSession) : undefined;
+			// Ordinary reopen and a mounted editor taking the popup back compete
+			// for the same entry. Start from the saved version while claiming it.
+			let abandoned: string | undefined;
+			if (!options && resume && unsaved && !unsaved.clean) {
+				const prefix = windowRecoveryKey(resume.id, "");
+				if (unsaved.key.startsWith(prefix)) {
+					abandoned = unsaved.key.slice(prefix.length);
+					unsaved = undefined;
+				}
+			}
+			if (options?.returning && (!unsaved || unsaved.clean)) return;
+			if (resume) {
+				setRuntimeBaseline(resume);
+				const runtime = getRuntime(resume.id);
+				delete runtime.restoredDraft;
+				if (options && !options.returning)
+					runtime.windowSession = { token: options.windowSession, generation: getAccountGeneration() };
+				else delete runtime.windowSession;
+			}
 			resetHistoryRuntime();
 
-			// Changes that couldn't be saved last time (offline, closed tab) come back and are sent again.
-			const unsaved = resume ? readUnsavedResume(resume.id) : undefined;
 			const pending = readProposalApplications(unsaved?.pendingProposalApplications);
 			const hasPendingDecisions = Object.keys(pending).length > 0;
 			const sameRevision = unsaved?.baseUpdatedAt === resume?.updatedAt.toISOString();
@@ -680,6 +742,7 @@ export const useResumeStore = create<ResumeStore>()(
 				clearHistory(state);
 			});
 
+			if (resume && abandoned) return recoverWindowResume(resume.id, abandoned);
 			if (resume && !restored && Object.keys(getRuntime(resume.id).pendingProposalApplications).length > 0)
 				queueResumeSave(resume);
 			if (restored) {
@@ -908,6 +971,56 @@ export const useResumeStore = create<ResumeStore>()(
 	})),
 );
 
+/** Never replace a busy editor or restart a save that belongs to another visit. */
+export function recoverWindowResume(id: string, windowSession: string) {
+	const visit = runtimes.get(id);
+	const generation = getAccountGeneration();
+	const entry = readUnsavedResume(id, windowSession);
+	if (!visit || !entry || entry.clean) return;
+	const adopt = () => {
+		if (generation !== getAccountGeneration() || localStorage.getItem(entry.key) !== entry.raw) return;
+		const state = useResumeStore.getState();
+
+		if (
+			state.resume?.id !== id ||
+			state.resume.isLocked ||
+			state.saveStatus !== "saved" ||
+			runtimes.get(id) !== visit ||
+			visit.hasPendingLocalChanges ||
+			visit.metadataWriting ||
+			visit.isSaving ||
+			visit.reloading ||
+			visit.deferredRemoteResume ||
+			visit.windowSession
+		)
+			return;
+		state.initialize(state.resume, { windowSession, returning: true });
+		return visit.saveSettled;
+	};
+	if (!navigator.locks) {
+		// An insecure context has no Web Locks. Reserve the entry synchronously,
+		// but let a crashed visit's reservation expire.
+		if (entry.recovering && Date.now() - entry.recovering < RECOVERY_TIMEOUT_MS) return;
+		const saving = adopt();
+		if (saving) {
+			const refresh = window.setInterval(() => {
+				const current = useResumeStore.getState().resume;
+				if (
+					current?.id === id &&
+					runtimes.get(id) === visit &&
+					visit.isSaving &&
+					visit.restoredDraft?.key === entry.key &&
+					localStorage.getItem(entry.key) === visit.restoredDraft.raw
+				)
+					storeUnsavedResume(current);
+			}, RECOVERY_TIMEOUT_MS / 2);
+			void saving.finally(() => window.clearInterval(refresh));
+		}
+		return;
+	}
+	void navigator.locks.request(entry.key, { ifAvailable: true }, (lock) => (lock ? adopt() : undefined));
+}
+
 // Unlocking sends what couldn't be saved while the resume was locked, without waiting for Retry.
 useResumeStore.subscribe((state, previous) => {
 	const resume = state.resume;
@@ -1121,9 +1234,14 @@ export function usePatchResume() {
 	return useResumeStore((state) => state.patchResume);
 }
 
-export function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
+/** The separate assistant window has a verified document selection instead of a builder route parameter. */
+export const WindowResumeId = createContext<string | undefined>(undefined);
+function useBuilderResumeId() {
 	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	return params.resumeId ?? use(WindowResumeId);
+}
+export function useBuilderResumeSelector<T>(selector: (resume: Resume) => T): T | undefined {
+	const resumeId = useBuilderResumeId();
 
 	return useResumeStore((state) => {
 		if (!resumeId || !state.resume || state.resume.id !== resumeId) return undefined;
@@ -1157,8 +1275,7 @@ export function useIsResumeLocked(): boolean {
 
 export function useUpdateResumeData() {
 	const queryClient = useQueryClient();
-	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	const resumeId = useBuilderResumeId();
 	const updateResumeData = useResumeStore((state) => state.updateResumeData);
 
 	return useCallback(
@@ -1247,8 +1364,7 @@ async function isOwnServerWrite(resumeId: string, updatedAt: Date | string) {
 export function useBuilderResumeUpdateSubscription() {
 	const queryClient = useQueryClient();
 	const replaceResumeFromServer = useResumeStore((state) => state.replaceResumeFromServer);
-	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	const resumeId = useBuilderResumeId();
 
 	const onUpdate = useCallback(
 		async (event: ResumeUpdateEvent) => {
@@ -1361,8 +1477,7 @@ export function savePendingChanges(id: string): boolean | Promise<boolean> {
 }
 
 export function useResumeCleanup() {
-	const params = useParams({ strict: false }) as { resumeId?: string };
-	const resumeId = params.resumeId;
+	const resumeId = useBuilderResumeId();
 	const reset = useResumeStore((state) => state.reset);
 
 	const blocker = useBlocker({

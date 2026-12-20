@@ -253,7 +253,8 @@ export default defineConfig({
 					),
 			},
 		},
-		devtools(),
+		// A console stream per tab can exhaust HTTP/1.1 connections alongside the resume subscriptions.
+		devtools({ consolePiping: { enabled: process.env.VITE_DEVTOOLS_CONSOLE === "true" } }),
 		tailwindcss(),
 		tanstackRouter({
 			target: "react",

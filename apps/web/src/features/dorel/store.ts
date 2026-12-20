@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { create } from "zustand/react";
 import { liveConversationOf } from "./conversations";
+import { focusWindow } from "./window-state";
 import { orpc } from "@/libs/orpc/client";
 
 export type DorelTab = "application" | "conversations";
@@ -10,6 +11,7 @@ export type DorelTab = "application" | "conversations";
 export type PanelConversation = string | null;
 
 type DorelPanelState = {
+	offers?: string[];
 	open: boolean;
 	tab: DorelTab;
 	conversation: PanelConversation;
@@ -52,7 +54,7 @@ export const useDorelPanel = create<DorelPanelState>()(
  * with Conversations on the conversation you were last in.
  */
 export const openDorelPanel = (instant = false) =>
-	useDorelPanel.setState({ open: true, tab: "application", conversation: null, instant, focus: true });
+	useDorelPanel.setState({ open: true, tab: "application", conversation: null, offers: [], instant, focus: true });
 
 /** Closes the panel and hands focus back to the Dorel button the page shows. */
 export function closeDorelPanel(instant = false) {
@@ -66,7 +68,7 @@ export function closeDorelPanel(instant = false) {
 
 /** The button and ⌘J: open on where you are, or close. */
 export const toggleDorelPanel = (instant = false) =>
-	useDorelPanel.getState().open ? closeDorelPanel(instant) : openDorelPanel(instant);
+	focusWindow() ? undefined : useDorelPanel.getState().open ? closeDorelPanel(instant) : openDorelPanel(instant);
 
 /**
  * An old link to an application's coach (`?coach=`, and `/agent/<id>` for an application's conversation): the panel

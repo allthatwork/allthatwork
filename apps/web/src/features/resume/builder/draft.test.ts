@@ -13,6 +13,7 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import {
 	clearResumeDrafts,
 	readUnsavedResumeData,
+	recoverWindowResume,
 	savePendingChanges,
 	saveResumeMetadata,
 	useBuilderResumeUpdateSubscription,
@@ -20,6 +21,8 @@ import {
 	useResumeStore,
 	useResumeUpdateSubscription,
 } from "./draft";
+import { ownerKey, windowKey } from "@/features/dorel/window-state";
+import { setAccountScope, invalidateAccountScope } from "@/libs/auth/account-scope";
 
 const orpcMocks = vi.hoisted(() => ({
 	getResumeById: vi.fn(),
@@ -903,6 +906,99 @@ describe("builder resume autosave", () => {
 		});
 		expect(orpcMocks.patchResume).not.toHaveBeenCalled();
 	});
+
+	it.each(["debounced", "online"])(
+		"fences a replaced popup before %s writes and leaves its edit recoverable",
+		async (mode) => {
+			const initial = makeResume("replaced");
+			const store = useResumeStore.getState;
+			setAccountScope("user");
+			sessionStorage.setItem(ownerKey("user"), "first");
+			const lease = (token: string) =>
+				localStorage.setItem(windowKey("user"), JSON.stringify({ token, at: Date.now() }));
+			try {
+				lease("first");
+				store().initialize(initial, { windowSession: "first" });
+				store().updateResumeData((data) => {
+					data.basics.name = "Kept";
+				});
+				if (mode === "online") {
+					orpcMocks.updateResume.mockRejectedValueOnce(new Error("offline"));
+					await vi.advanceTimersByTimeAsync(500);
+					expect(store().saveStatus).toBe("error");
+					orpcMocks.updateResume.mockClear();
+				}
+				lease("second");
+				if (mode === "online") window.dispatchEvent(new Event("online"));
+				await vi.advanceTimersByTimeAsync(500);
+				expect(orpcMocks.updateResume).not.toHaveBeenCalled();
+				const key = "reactive-resume:unsaved:replaced:window:first";
+				expect(localStorage.getItem(key)).not.toBeNull();
+				clearResumeDrafts();
+				orpcMocks.updateResume.mockResolvedValueOnce(withBasicsName(initial, "Kept"));
+				store().initialize(initial);
+				await flushMicrotasks();
+				expect(store().resume?.data.basics.name).toBe("Kept");
+				expect(orpcMocks.updateResume).toHaveBeenCalledOnce();
+				expect(localStorage.getItem(key)).toBeNull();
+			} finally {
+				sessionStorage.removeItem(ownerKey("user"));
+				invalidateAccountScope();
+			}
+		},
+	);
+
+	it("does not adopt a live popup draft on an ordinary editor reload even with a delayed heartbeat", async () => {
+		const initial = makeResume("popup-reload");
+		const key = "reactive-resume:unsaved:popup-reload:window:active";
+		const raw = JSON.stringify({
+			data: withBasicsName(initial, "Popup").data,
+			storedAt: Date.now(),
+			baseUpdatedAt: initial.updatedAt,
+		});
+		localStorage.setItem(key, raw);
+		localStorage.setItem(windowKey("user"), JSON.stringify({ token: "active", at: 0 }));
+		setAccountScope("user");
+		try {
+			useResumeStore.getState().initialize(initial);
+			await vi.advanceTimersByTimeAsync(500);
+			expect(useResumeStore.getState().resume?.data.basics.name).toBe(initial.data.basics.name);
+			expect(orpcMocks.updateResume).not.toHaveBeenCalled();
+			expect(localStorage.getItem(key)).toBe(raw);
+		} finally {
+			invalidateAccountScope();
+		}
+	});
+
+	it.each(["clean", "busy", "different session", "locked"])(
+		"only returns a closed popup's draft to a clean opener (%s)",
+		async (mode) => {
+			const initial = { ...makeResume("popup-close"), isLocked: mode === "locked" };
+			const store = useResumeStore.getState;
+			store().initialize(initial);
+			const key = "reactive-resume:unsaved:popup-close:window:mine";
+			const raw = JSON.stringify({
+				data: withBasicsName(initial, "Popup").data,
+				storedAt: Date.now(),
+				baseUpdatedAt: initial.updatedAt,
+			});
+			localStorage.setItem(key, raw);
+			if (mode === "busy")
+				store().updateResumeData((data) => {
+					data.basics.name = "Editor";
+				});
+			orpcMocks.updateResume.mockImplementation(({ data }: { data: ResumeData }) =>
+				Promise.resolve({ ...initial, data }),
+			);
+			recoverWindowResume(initial.id, mode === "different session" ? "other" : "mine");
+			await vi.advanceTimersByTimeAsync(500);
+			expect(store().resume?.data.basics.name).toBe(
+				mode === "clean" ? "Popup" : mode === "busy" ? "Editor" : initial.data.basics.name,
+			);
+			expect(orpcMocks.updateResume).toHaveBeenCalledTimes(mode === "different session" || mode === "locked" ? 0 : 1);
+			expect(localStorage.getItem(key)).toBe(mode === "clean" ? null : raw);
+		},
+	);
 
 	it("reports offline, keeps the draft on this device and sends it when the connection returns", async () => {
 		const initial = makeResume("resume-offline");

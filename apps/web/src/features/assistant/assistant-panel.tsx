@@ -36,6 +36,9 @@ import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useConversationActions } from "@/features/dorel/actions";
 import { isLive } from "@/features/dorel/conversations";
 import { DorelPanelFrame, PanelConversations } from "@/features/dorel/panel";
+import { useWindowDraft } from "@/features/dorel/window-draft";
+import { useWindowRequests } from "@/features/dorel/window-requests";
+import { useWindowReview } from "@/features/dorel/window-review";
 import { useResumeStore } from "@/features/resume/builder/draft";
 import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
@@ -114,7 +117,12 @@ function useDocumentConversations(document: AssistantDocument): DocumentConversa
 		isLive: (thread) => thread.id === liveId,
 		onOpenLive,
 		render: (thread, headStart) => (
-			<EarlierConversation key={thread.id} thread={thread} document={document} headStart={headStart} />
+			<EarlierConversation
+				key={JSON.stringify([getAccountGeneration(), document.kind, document.id, thread.id, thread.aiProviderId])}
+				thread={thread}
+				document={document}
+				headStart={headStart}
+			/>
 		),
 	};
 }
@@ -237,6 +245,15 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		refetchOnWindowFocus: false,
 	});
 
+	const { requests, consume } = useWindowRequests(document);
+	const [input, save] = useWindowDraft<{
+		previousDrafts?: DisplacedDraft[];
+		owner: string | null;
+		providerId: string;
+		context: MessageContext;
+		text: string;
+		posting: string | null;
+	}>(`${document.kind}:${document.id}`);
 	const question = useEditorStore((state) => state.assistantPrompt);
 	const [questionOwner, setQuestionOwner] = useState<(QueuedSend & { id: string | null }) | string | null>(null);
 	const displayed = useRef<(Pick<QueuedSend, "providerId" | "context"> & { id: string | null }) | null>(null);
@@ -244,13 +261,15 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const handoff = useEditorStore((state) => state.assistantDraft);
 	// A live conversation may appear while the empty composer is hidden. Carry only its text
 	// across that mount. Files always belong to the thread that received the upload.
-	const [edit, setEdit] = useState<{ handoff: AssistantDraft | null; text: string; owner: string | null } | null>(null);
+	const [edit, setEdit] = useState<{ handoff: AssistantDraft | null; text: string; owner: string | null } | null>(() =>
+		input?.text ? { text: input.text, handoff: null, owner: input.owner } : null,
+	);
 	const setUp = useSetUpAi();
 
 	const [translating, setTranslating] = useState(false);
-	const [providerId, setProviderId] = useState<string | null>(null);
+	const [providerId, setProviderId] = useState<string | null>(input?.providerId ?? null);
 	const [modelMenuOpen, setModelMenuOpen] = useState(false);
-	const [context, setContext] = useState(DEFAULT_CONTEXT);
+	const [context, setContext] = useState(input?.context ?? DEFAULT_CONTEXT);
 	const { applicationId } = useSearch({ strict: false });
 	const [generation] = useState(getAccountGeneration);
 	// Retries can have identical text and find the same thread. Only the active request can queue a send.
@@ -261,7 +280,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [started, setStarted] = useState<ThreadSummary | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
 	const [draftId, setDraftId] = useState<string | null>(null);
-	const [previousDrafts, setPreviousDrafts] = useState<DisplacedDraft[]>([]);
+	const [previousDrafts, setPreviousDrafts] = useState<DisplacedDraft[]>(input?.previousDrafts ?? []);
 	const [rejected, setRejected] = useState<DisplacedDraft | null>(null);
 	const [switching, setSwitching] = useState(false);
 	const [composerKey, setComposerKey] = useState(0);
@@ -290,8 +309,12 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const current = live?.id ?? (listedStart || missingStart ? null : (started?.id ?? null));
 	// Keep the empty composer's choices for its first thread only. An archive, move
 	// or replacement must never carry a Knowledge opt-in into the next conversation.
-	const [contextOwner, setContextOwner] = useState(current);
-	if (contextOwner !== current) {
+	// A cached list can predate a thread created by an attachment in the other window.
+	const checkingRestore =
+		(!!input && !threads.isFetchedAfterMount && threads.isFetching) ||
+		(!!edit?.owner && edit.owner !== current && (threads.isFetching || threads.isError));
+	const [contextOwner, setContextOwner] = useState(input?.owner ?? current);
+	if (!checkingRestore && contextOwner !== current) {
 		if (contextOwner) setContext(DEFAULT_CONTEXT);
 		setContextOwner(current);
 	}
@@ -313,7 +336,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	// another before the next message goes anywhere. A new conversation starts on the account default (listed first).
 	const saved = threadId ? usable.find((item) => item.id === summary?.aiProviderId) : undefined;
 	const stranded = threadId !== null && summary != null && saved === undefined && !providers.isLoading;
-	const provider = threadId ? saved : (usable.find((item) => item.id === providerId) ?? usable[0]);
+	const provider = threadId ? saved : providerId ? usable.find((item) => item.id === providerId) : usable[0];
 	// Job match can reopen a hidden editor whose query cache already changed. Bind
 	// the question to the last displayed choices before accepting any newer ones.
 	const connection = provider?.id ?? summary?.aiProviderId;
@@ -355,12 +378,25 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		setEdit({ handoff: request, text: request.text, owner });
 	}, []);
 	if (awaitingHandoff && checkedList && !current && !starting) acceptDraft(handoff, null);
-	if (edit && current && !starting && !edit.owner && !awaitingHandoff) setEdit({ ...edit, owner: current });
-	const staleDraft = !!edit?.owner && edit.owner !== current;
+	if (!checkingRestore && edit && current && !starting && !edit.owner && !awaitingHandoff)
+		setEdit({ ...edit, owner: current });
+	const restored = !!input && !!edit && edit.text === input.text && !handoff;
+	const changedDestination =
+		restored &&
+		!threads.isFetching &&
+		!providers.isLoading &&
+		(input.providerId !== connection || (input.posting && postingId && input.posting !== postingId));
+	const staleDraft =
+		!!edit &&
+		!checkingRestore &&
+		!threads.isPending &&
+		!threads.isError &&
+		!threads.isFetching &&
+		((!!edit.owner && edit.owner !== current) || !!changedDestination);
 	// Several requests can lose their owner in one refresh. Keep each distinct text
 	// together with its origin in this editor only, outside the new composer.
 	let displaced = previousDrafts;
-	if (staleDraft && edit.owner) displaced = keepDraft(displaced, edit.owner, edit.text);
+	if (staleDraft) displaced = keepDraft(displaced, edit.owner ?? document.id, edit.text);
 	if (staleQuestion && request) displaced = keepDraft(displaced, request.id ?? document.id, request.text);
 	if (firstMessage && !pending) displaced = keepDraft(displaced, firstMessage.id, firstMessage.text);
 	if (rejected) {
@@ -371,12 +407,54 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	if (displaced !== previousDrafts) setPreviousDrafts(displaced);
 	const listFailed = threads.isError && (awaitingHandoff || !(started && pending));
 	const blocked =
+		checkingRestore ||
 		switching ||
 		awaitingHandoff ||
 		listCheck.checking ||
 		(!threads.isFetchedAfterMount && threads.isFetching) ||
 		listFailed;
-	const draft = awaitingHandoff ? handoff.text : staleDraft ? null : (edit?.text ?? null);
+	const draft = awaitingHandoff ? handoff.text : staleDraft || checkingRestore ? null : (edit?.text ?? null);
+	const [accepted, setAccepted] = useState<typeof requests | null>(null);
+	const canSave =
+		provider &&
+		!blocked &&
+		!starting &&
+		!staleDraft &&
+		threads.data &&
+		!providers.isLoading &&
+		!(threads.isFetching && edit?.owner && edit.owner !== current);
+	if (canSave && provider && requests.length && requests !== accepted && !threads.isFetching) {
+		let held = previousDrafts;
+		let text = draft ?? "";
+		for (const request of requests) {
+			// A Job match question was intended for the previous destination. If it
+			// cannot be confirmed, keep it separately for review, never as a send.
+			const { destination } = request;
+			const changed =
+				request.question &&
+				(!destination ||
+					destination.owner !== current ||
+					destination.providerId !== provider.id ||
+					destination.posting !== (postingId ?? null));
+			if (text || changed) held = keepDraft(held, destination?.owner ?? document.id, request.text);
+			else text = request.text;
+		}
+		if (held !== previousDrafts) setPreviousDrafts(held);
+		if (text !== (draft ?? "")) setEdit({ owner: current, text, handoff: null });
+		setAccepted(requests);
+	}
+	useLayoutEffect(() => {
+		if (!canSave || !provider) return;
+		save({
+			owner: current,
+			providerId: provider.id,
+			context,
+			text: draft ?? "",
+			posting: postingId ?? null,
+			previousDrafts,
+		});
+		if (requests.length && requests === accepted) consume();
+	}, [canSave, provider, current, context, draft, postingId, previousDrafts, requests, accepted, save, consume]);
 	const editText: ChangeDraft = (text, pasted) => {
 		if (pasted) {
 			// An upload may complete after a new draft, a clear or a thread change.
@@ -699,7 +777,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 							setContext(next);
 						}}
 						streaming={starting}
-						disabled={blocked}
+						disabled={blocked || !provider}
 						threadId={null}
 						key={composerKey}
 						ensureThread={ensureThread}
@@ -725,6 +803,20 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 	const actions = useConversationActions();
 	const archived = !isLive(thread);
 	const saved = providers.usableProviders.find((item) => item.id === thread.aiProviderId);
+	// Prepare reviews have a reply box of their own. The fresh thread detail owns
+	// its unsent uploads. Never hand a queued send or a file to another thread.
+	const [input, save] = useWindowDraft<{
+		owner: string;
+		providerId: string;
+		context: MessageContext;
+		text: string;
+	}>(JSON.stringify(["review", document.kind, document.id, thread.id]), true);
+	const [text, setText] = useState(input?.text ?? "");
+	const [context, setContext] = useState(input?.context ?? DEFAULT_CONTEXT);
+	const review = useWindowReview(input, thread.id, saved?.id);
+	useLayoutEffect(() => {
+		if (thread.review && !archived && saved && !review) save({ owner: thread.id, providerId: saved.id, context, text });
+	}, [thread, archived, saved, review, save, context, text]);
 	return (
 		<>
 			<header className="flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line py-1.5 ps-1.5 pe-2.5">
@@ -748,10 +840,19 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 				document={document}
 				expectedProviderId={thread.aiProviderId ?? undefined}
 				providerLabel={saved?.label ?? thread.providerLabel ?? t`your provider`}
-				initialContext={{ document: true, posting: true }}
+				initialContext={context}
+				onContextChange={setContext}
+				onTextChange={(value, pasted) =>
+					setText((previous) =>
+						!pasted || (pasted.threadId === thread.id && pasted.text === previous) ? value : previous,
+					)
+				}
+				draft={text}
+				onDraftUsed={() => setText("")}
+				notice={review}
 				onPromptSent={() => undefined}
 				onSwitchModel={() => undefined}
-				destinationUnavailable={archived || !saved}
+				destinationUnavailable={archived || !saved || !!review}
 			/>
 		</>
 	);
@@ -849,7 +950,7 @@ function ConversationLoader({
 	}, [check, checking, fileActivity]);
 	const summary = thread.data?.thread;
 	const mismatch =
-		liveOnly &&
+		(liveOnly || summary?.review === true) &&
 		!!summary &&
 		thread.isFetchedAfterMount &&
 		(summary.aiProviderId ?? undefined) !== props.expectedProviderId;
@@ -864,9 +965,10 @@ function ConversationLoader({
 		}
 		if (reconciling.current || thread.isFetching) return;
 		reconciling.current = true;
-		refreshOwner?.();
+		if (refreshOwner) refreshOwner();
+		else void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 		check();
-	}, [mismatch, thread.isFetching, refreshOwner, check]);
+	}, [mismatch, thread.isFetching, refreshOwner, check, queryClient]);
 	const missing = thread.isFetchedAfterMount && thread.error instanceof ORPCError && thread.error.code === "NOT_FOUND";
 	useEffect(() => {
 		if (missing && !handoff) onMissing?.(threadId);
@@ -960,7 +1062,10 @@ function ConversationLoader({
 
 	// List and detail can fail in one batched request. Offer one retry for both.
 	const retry = () => {
-		if (handoff || listFailed || mismatch) refreshOwner?.();
+		if (handoff || listFailed || mismatch) {
+			if (refreshOwner) refreshOwner();
+			else void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		}
 		check();
 	};
 	// A moved thread cannot supply this editor's proposals. Keep a failed first
