@@ -291,9 +291,8 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 	// A resume or letter conversation shows here only in its own document's editor; its live one only on This resume.
 	const own = summary && !opensHere(summary) && document?.owns(summary) ? summary : undefined;
 	const live = own !== undefined && document?.isLive(own) === true;
-	// A cached list (or a read begun before Prepare finished) can omit a
-	// newly selected review. Confirm a miss once before dropping its id.
-	const missing = document && shownId && !summary ? shownId : null;
+	// A waiting link or a new review can arrive ahead of the cached list. Confirm a miss once before dropping its id.
+	const missing = shownId && !summary ? shownId : null;
 	const [confirmed, setConfirmed] = useState<string | null>(null);
 	const { refetch } = threads;
 	if (confirmed && confirmed !== missing) setConfirmed(null);

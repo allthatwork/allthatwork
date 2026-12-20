@@ -116,11 +116,12 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			unread: 1,
 			runs: [{ threadId: thread.id, company: "Fictional", role: "Editor", run: { id, status: "paused" } }],
 		});
-		await expect(threads.update({ userId: "legacy", id: thread.id, read: true })).rejects.toMatchObject({
+		const readMessageId = (await threads.get({ userId, id: thread.id })).messages.at(-1)?.id;
+		await expect(threads.update({ userId: "legacy", id: thread.id, read: true, readMessageId })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
 		expect(await threads.attention({ userId: "legacy" })).toEqual({ unread: 0, total: 0, runs: [] });
-		await threads.update({ userId, id: thread.id, read: true });
+		await threads.update({ userId, id: thread.id, read: true, readMessageId });
 		expect(await attention()).toMatchObject({ unread: 0, runs: [{ threadId: thread.id }] });
 		await runs.resumeRun(userId, id, "PRIVATE full job posting");
 		expect((await attention()).runs).toEqual([]);
@@ -128,6 +129,10 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect((await attention()).runs).toMatchObject([
 			{ run: { status: "failed", stoppedAt: 0, step: "Save the posting" } },
 		]);
+		// A hidden tab comes back with the earlier pause still displayed.
+		await threads.update({ userId, id: thread.id, read: true, readMessageId });
+		expect((await attention()).unread).toBe(1);
+		expect((await list())[0]?.unread).toBe(true);
 		await runs.retryRun(userId, id, registry);
 		expect((await attention()).runs).toEqual([]);
 		await work(registry);
@@ -149,24 +154,52 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect((await attention()).unread).toBe(0);
 	});
 
-	it("shows reset time without asking for help or emailing", async () => {
-		await db
-			.insert(t.careerSchedule)
-			.values({ userId, kind: "discovery", enabled: true, email: true, nextRunAt: new Date() });
-		const until = new Date("2099-01-01T23:00:00Z");
-		const registry = {
-			[procedure]: { name: procedure, steps: [{ key: "editor", run: async () => providerLimit(until) }] },
-		};
-		await runs.startRun(start, registry);
-		await work(registry);
-		expect(await list()).toMatchObject([
-			{ run: { status: "paused", step: "Editor", pause: { kind: "provider-limit", until } } },
-		]);
-		expect(await threads.attention({ userId })).toEqual({ unread: 1, total: 0, runs: [] });
-		expect(JSON.stringify(await messages())).toContain("3:00 PM PST");
+	it.each(["none", "read", "unread"] as const)(
+		"leaves the provider dot out of counts and preserves other replies (earlier reply: %s)",
+		async (earlier) => {
+			if (earlier !== "none") {
+				await db
+					.insert(t.agentThread)
+					.values({ userId, applicationId, id: "earlier", title: "Application", scope: "application" });
+				await db.insert(t.agentMessage).values({
+					userId,
+					threadId: "earlier",
+					sequence: 0,
+					role: "assistant",
+					uiMessage: { id: "earlier-reply", role: "assistant", parts: [{ type: "text", text: "An answer" }] },
+				});
+				if (earlier === "read") {
+					await threads.update({ userId, id: "earlier", read: true, readMessageId: "earlier-reply" });
+					expect((await list())[0]?.unread).toBe(false);
+				}
+			}
+			await db
+				.insert(t.careerSchedule)
+				.values({ userId, kind: "discovery", enabled: true, email: true, nextRunAt: new Date() });
+			const until = new Date("2099-01-01T23:00:00Z");
+			const registry = {
+				[procedure]: { name: procedure, steps: [{ key: "editor", run: async () => providerLimit(until) }] },
+			};
+			await runs.startRun(start, registry);
+			await work(registry);
+			expect(await list()).toMatchObject([
+				{ unread: true, run: { status: "paused", step: "Editor", pause: { kind: "provider-limit", until } } },
+			]);
+			expect(await threads.attention({ userId })).toEqual({ unread: earlier === "unread" ? 1 : 0, total: 0, runs: [] });
+			await db.insert(t.agentThread).values({ userId, id: "chat", scope: "career", title: "Another chat" });
+			await db.insert(t.agentMessage).values({
+				userId,
+				threadId: "chat",
+				sequence: 0,
+				role: "assistant",
+				uiMessage: { id: "other", role: "assistant", parts: [{ type: "text", text: "An unrelated reply" }] },
+			});
+			expect((await threads.attention({ userId })).unread).toBe(earlier === "unread" ? 2 : 1);
+			expect(JSON.stringify(await messages())).toContain("3:00 PM PST");
 
-		expect(fixture.email).not.toHaveBeenCalled();
-	});
+			expect(fixture.email).not.toHaveBeenCalled();
+		},
+	);
 
 	it("serializes competing events and deduplicates retries even after commit", async () => {
 		const { reportRun } = await import("./reports");
@@ -217,7 +250,12 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		}
 		const [draft] = await Promise.all([reply, report]);
 		expect(await list()).toMatchObject([{ title: "Keep this", unread: true }]);
-		await threads.update({ userId, id: "live", read: true });
+		await threads.update({
+			userId,
+			id: "live",
+			read: true,
+			readMessageId: (await threads.get({ userId, id: "live" })).messages.at(-1)?.id,
+		});
 		await upsertAssistantUiMessage({
 			...input,
 			rowId: draft.rowId,

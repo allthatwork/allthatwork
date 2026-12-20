@@ -17,7 +17,7 @@ export function useRead(threadId: string, messageId: string | undefined) {
 			if (document.visibilityState !== "visible" || sent.current === messageId || !current()) return;
 			sent.current = messageId;
 			void client.agent.threads
-				.update({ id: threadId, read: true }, { context: { accountId } })
+				.update({ id: threadId, read: true, readMessageId: messageId }, { context: { accountId } })
 				.then(() => {
 					if (!current()) return;
 					announceBuild(cache, { accountId, generation }, "read");

@@ -200,7 +200,9 @@ export async function reportRun(
 	if (run.procedure !== RESUME_PACKAGE || !run.applicationId || !["paused", "completed", "failed"].includes(run.status))
 		return;
 	const applicationId = run.applicationId;
-	const id = `build:${run.id}:${run.attempts}:${action ?? run.status}`;
+	// Keep the kind on the receipt even if the run moves on before delivery.
+	const kind = run.status === "paused" && run.pauseReason?.kind === "provider-limit" ? "provider-limit" : run.status;
+	const id = `build:${run.id}:${run.attempts}:${action ?? kind}`;
 	const text = await tx
 		.transaction((inner) => describeEvent(inner, run, action))
 		.catch(() => {

@@ -50,7 +50,7 @@ export const threadsRouter = {
 			path: "/agent/threads/attention",
 			tags: ["Agent"],
 			operationId: "agentThreadAttention",
-			description: `Returns the unread count, total builds needing the user and up to ${ATTENTION_RUNS_MAX} builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.`,
+			description: `Returns the count of conversations with unread replies other than provider waits, total builds needing the user and up to ${ATTENTION_RUNS_MAX} builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.`,
 			summary: "Count unread conversations and list builds waiting for input or a retry",
 		})
 		.input(
@@ -132,7 +132,15 @@ export const threadsRouter = {
 					read: z
 						.literal(true)
 						.optional()
-						.describe("Mark the conversation read now. Fetching it leaves the read time unchanged."),
+						.describe("Mark the displayed reply read if it is still the latest message. Requires readMessageId."),
+					readMessageId: z
+						.string()
+						.min(1)
+						.optional()
+						.describe("ID of the last message shown, from the conversation transcript."),
+				})
+				.refine((input) => Boolean(input.read) === Boolean(input.readMessageId), {
+					message: "Supply read and readMessageId together.",
 				})
 				.refine(
 					(input) =>

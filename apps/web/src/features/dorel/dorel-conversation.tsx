@@ -526,7 +526,8 @@ function ConversationSession({
 				</div>
 			)}
 			<CoachThread
-				unreadAt={summary?.unread ? summary.lastMessageAt.getTime() : undefined}
+				listAt={summary?.lastMessageAt.getTime()}
+				unread={summary?.unread}
 				draftKey={`career-coach:${threadId ?? "new"}`}
 				onAttached={(id, text) => {
 					const account = getAccountId();

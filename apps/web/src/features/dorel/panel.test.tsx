@@ -140,7 +140,7 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 	...(await original<typeof import("@/features/career/coach-thread")>()),
 	CoachThread: (props: {
 		threadId: string | null;
-		unreadAt?: number;
+		unread?: boolean;
 		draftKey?: string;
 		createThread: () => Promise<string>;
 		onThreadCreated: (id: string, text: string) => void;
@@ -148,7 +148,7 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 		placeholder: string;
 		closed?: ReactNode;
 	}) => {
-		useRead(props.threadId ?? "", props.unreadAt ? String(props.unreadAt) : undefined);
+		useRead(props.threadId ?? "", props.unread ? "shown" : undefined);
 		return (
 			<div data-testid="chat" data-thread={props.threadId ?? "none"} data-draft={props.draftKey ?? ""}>
 				{props.header([])}
@@ -624,4 +624,19 @@ it("opens a waiting application even if it has no conversation, and counts runs 
 	fireEvent.click(screen.getByRole("button", { name: "Halden Robotics" }));
 	await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "conversation-1"));
 	expect(api.starts).toBe(1);
+});
+
+it("refreshes a stale panel list before opening a waiting link to a new conversation", async () => {
+	api.threads = [row("old", "An older chat")];
+	api.attention = {
+		unread: 0,
+		total: 1,
+		runs: [{ threadId: "late", applicationId: "job", company: "Fennel Labs", run: { id: "run" } }],
+	};
+	useDorelPanel.setState({ open: true, tab: "conversations", conversation: "list" });
+	show();
+	await screen.findByRole("button", { name: "An older chat" });
+	api.threads.push(row("late", "New build", { scope: "application", applicationId: "job" }));
+	fireEvent.click(screen.getByRole("button", { name: "Fennel Labs" }));
+	await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "late"));
 });

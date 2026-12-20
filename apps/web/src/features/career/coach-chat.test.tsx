@@ -146,15 +146,17 @@ function mount(
 	applicationId: string | null = null,
 	activeRun = false,
 	knowledgeState: typeof knowledge = knowledge,
-	unreadAt?: number,
+	listAt?: number,
 	initialAt?: number,
+	unread = true,
 ) {
 	const cache = new QueryClient();
-	const view = (unreadAt?: number) => (
+	const view = (at?: number) => (
 		<QueryClientProvider client={cache}>
 			<I18nProvider i18n={i18n}>
 				<ChatView
-					unreadAt={unreadAt}
+					listAt={at}
+					unread={unread}
 					initialAt={initialAt}
 					threadId="thread-1"
 					knowledge={knowledgeState}
@@ -178,7 +180,7 @@ function mount(
 			</I18nProvider>
 		</QueryClientProvider>
 	);
-	const result = render(view(unreadAt));
+	const result = render(view(listAt));
 	return { ...result, reportArrived: (at: number) => result.rerender(view(at)) };
 }
 
@@ -692,7 +694,7 @@ it("adds an arriving report to the mounted transcript and reads it only when vis
 		document.dispatchEvent(new Event("visibilitychange"));
 		await waitFor(() =>
 			expect(mocks.read).toHaveBeenCalledWith(
-				{ id: "thread-1", read: true },
+				{ id: "thread-1", read: true, readMessageId: "report" },
 				{ context: { accountId: "coach-account" } },
 			),
 		);
@@ -744,4 +746,52 @@ it("shows a delayed report in the open conversation and marks it read after it a
 	expect(await screen.findByText("I need the posting.")).toBeVisible();
 	expect(screen.getByText("I started your package.")).toBeVisible();
 	await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(1));
+});
+
+it.each([true, false])("reads a fresh transcript ahead of its list on quick close (list unread: %s)", (unread) => {
+	mocks.thread.mockImplementationOnce(() => new Promise(() => {}));
+	const view = mount([textMessage("Fresh reply", "fresh")], "application", false, knowledge, 100, 200, unread);
+	expect(screen.getByText("Fresh reply")).toBeVisible();
+	view.unmount();
+	expect(mocks.read).toHaveBeenCalledWith({ id: "thread-1", read: true, readMessageId: "fresh" }, expect.anything());
+});
+
+it("inserts all delayed reports in saved order around local turns, preserving the composer and latest reply", async () => {
+	const start = textMessage("Started", "start");
+	const local = userMessage("Local question", "question");
+	const newest = textMessage("Latest reply", "last");
+	const report = (id: string) => ({
+		id,
+		role: "assistant",
+		parts: [
+			{ type: "text", text: id },
+			{ type: "data-run", data: { runId: "run" } },
+		],
+	});
+	const view = mount([start, local, newest], "application", false, knowledge, 100, 100, false);
+	const input = screen.getByRole("textbox", { name: "Message Dorel" });
+	fireEvent.change(input, { target: { value: "Unsent draft" } });
+	const detail = {
+		thread: { lastMessageAt: new Date(300), lastReadAt: new Date(300) },
+		history: { cutoffAt: null, withheld: [] },
+		interrupted: [],
+		messages: [
+			start,
+			report("First report"),
+			report("Second report"),
+			userMessage("Saved question", "question"),
+			report("Third report"),
+			newest,
+		],
+	};
+	mocks.thread.mockResolvedValueOnce(detail);
+	view.reportArrived(300);
+	await screen.findByText("Third report");
+	expect(view.container.textContent).toMatch(
+		/Started.*First report.*Second report.*Local question.*Third report.*Latest reply/s,
+	);
+	expect(screen.queryByText("Saved question")).toBeNull();
+	expect(screen.getAllByText("First report")).toHaveLength(1);
+	expect(input).toHaveValue("Unsent draft");
+	expect(mocks.read).not.toHaveBeenCalled();
 });

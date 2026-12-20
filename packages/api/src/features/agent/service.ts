@@ -1189,22 +1189,32 @@ const storedMessageText = (message: SQL) => sql`regexp_replace(coalesce((
 		and jsonb_typeof(part.value -> 'text') = 'string'
 ), ''), '[[:space:]]+', ' ', 'g')`;
 
+const visibleReply = sql<boolean>`${schema.agentMessage.role} = 'assistant' and ${schema.agentMessage.status} = 'completed'
+	and exists (
+		select 1 from jsonb_array_elements(case
+			when jsonb_typeof(${schema.agentMessage.uiMessage}->'parts') = 'array'
+			then ${schema.agentMessage.uiMessage}->'parts' else '[]'::jsonb end) part
+		where part->>'type' not in ('step-start', 'reasoning')
+			and (part->>'type' <> 'text' or part->>'text' ~ '[^[:space:]]')
+	)`;
+
+const inThread = sql`${schema.agentMessage.threadId} = ${schema.agentThread.id}
+	and ${schema.agentMessage.userId} = ${schema.agentThread.userId}`;
+
 const unread = sql<boolean>`coalesce(
 	(${schema.agentThread.lastReadAt} is null or ${schema.agentThread.lastMessageAt} > ${schema.agentThread.lastReadAt})
-	and (
-		select ${schema.agentMessage.role} = 'assistant' and ${schema.agentMessage.status} = 'completed'
-			and exists (
-				select 1 from jsonb_array_elements(case
-					when jsonb_typeof(${schema.agentMessage.uiMessage}->'parts') = 'array'
-					then ${schema.agentMessage.uiMessage}->'parts' else '[]'::jsonb end) part
-				where part->>'type' not in ('step-start', 'reasoning')
-					and (part->>'type' <> 'text' or part->>'text' ~ '[^[:space:]]')
-			)
-		from ${schema.agentMessage}
-		where ${schema.agentMessage.threadId} = ${schema.agentThread.id}
-			and ${schema.agentMessage.userId} = ${schema.agentThread.userId}
-		order by ${schema.agentMessage.sequence} desc limit 1
-	), false)`;
+	and (select ${visibleReply} from ${schema.agentMessage} where ${inThread}
+		order by ${schema.agentMessage.sequence} desc limit 1), false)`;
+
+// A provider wait gets a dot. It neither adds to the count nor hides earlier unread replies in this thread.
+const countedReply = sql<boolean>`exists (
+	select 1 from ${schema.agentMessage} where ${inThread}
+		and ${schema.agentMessage.id} not like 'build:%:provider-limit'
+		and (${schema.agentThread.lastReadAt} is null
+			or greatest(${schema.agentMessage.createdAt}, ${schema.agentMessage.updatedAt}) > ${schema.agentThread.lastReadAt}
+			or ${schema.agentMessage.sequence} = (select max(sequence) from agent_messages where thread_id = ${schema.agentThread.id}))
+		and ${visibleReply}
+)`;
 
 const visibleThreads = (userId: string) =>
 	and(
@@ -1400,7 +1410,7 @@ export const agentService = {
 				db
 					.select({ value: count() })
 					.from(schema.agentThread)
-					.where(and(visibleThreads(userId), unread)),
+					.where(and(visibleThreads(userId), unread, countedReply)),
 				waitingRuns(userId, offset),
 			]);
 			return { unread: total?.value ?? 0, ...runs };
@@ -1598,6 +1608,7 @@ export const agentService = {
 			workingResumeId?: string | undefined;
 			archived?: boolean | undefined;
 			read?: true | undefined;
+			readMessageId?: string | undefined;
 		}) => {
 			assertAgentEnvironment();
 
@@ -1608,6 +1619,11 @@ export const agentService = {
 				: null;
 
 			const update = async (writer: DbOrTx) => {
+				// Lock before checking the latest message so a concurrent append cannot slip between the check and the read.
+				if (input.read) {
+					if (!input.readMessageId) throw new ORPCError("BAD_REQUEST");
+					await lockMessageSequence(writer, { userId: input.userId, threadId: input.id });
+				}
 				const move = input.workingResumeId
 					? await repointableTo(writer, thread.sourceResumeId, input.workingResumeId, input.userId)
 					: undefined;
@@ -1616,7 +1632,16 @@ export const agentService = {
 					.set({
 						...(provider ? { aiProviderId: provider.id } : {}),
 						...(input.title ? { title: input.title } : {}),
-						...(input.read ? { lastReadAt: sql`clock_timestamp()` } : {}),
+						...(input.read
+							? {
+									lastReadAt: sql`case when (
+							select ui_message->>'id' = ${input.readMessageId} and role = 'assistant' and status = 'completed'
+							from agent_messages where thread_id = ${input.id} and user_id = ${input.userId}
+							order by sequence desc limit 1
+						) then clock_timestamp()
+						else ${schema.agentThread.lastReadAt} end`,
+								}
+							: {}),
 						...(input.workingResumeId ? { workingResumeId: input.workingResumeId } : {}),
 						...(input.archived === undefined
 							? {}
@@ -1635,13 +1660,15 @@ export const agentService = {
 					)
 					.returning();
 			};
-			const [updated] = await (input.workingResumeId ? db.transaction(update) : update(db)).catch((error: unknown) => {
-				// Unarchiving, or a re-point racing a new conversation, meets the subject's live conversation.
-				if (!isUniqueViolation(error)) throw error;
-				throw new ORPCError("CONFLICT", {
-					message: input.workingResumeId ? REPOINT_REFUSED : subjectTaken(thread),
-				});
-			});
+			const [updated] = await (input.workingResumeId || input.read ? db.transaction(update) : update(db)).catch(
+				(error: unknown) => {
+					// Unarchiving, or a re-point racing a new conversation, meets the subject's live conversation.
+					if (!isUniqueViolation(error)) throw error;
+					throw new ORPCError("CONFLICT", {
+						message: input.workingResumeId ? REPOINT_REFUSED : subjectTaken(thread),
+					});
+				},
+			);
 			if (!updated)
 				throw input.workingResumeId
 					? new ORPCError("CONFLICT", { message: REPOINT_REFUSED })

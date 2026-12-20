@@ -8,7 +8,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { lastAssistantMessageIsCompleteWithApprovalResponses, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
-import { memo, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import z from "zod";
 import { agentWebFailure, agentWebSources, type AgentUIMessage } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { careerSourceSchema, factCategorySchema } from "@reactive-resume/schema/career";
@@ -82,9 +82,32 @@ const textOf = (message: UIMessage) =>
 const outputsOf = (message: UIMessage, tool: string) =>
 	partsOf(message).filter((part) => part.type === `tool-${tool}` && part.state === "output-available");
 
+const isReport = (message: UIMessage) =>
+	message.role === "assistant" && message.parts.some((part) => part.type === "data-run");
+
+// Place each missing report before the next message shared with the SDK. Keep local turns and tool state intact.
+function mergeReports(local: AgentUIMessage[], saved: UIMessage[]) {
+	const positions = new Map(local.map((message, index) => [message.id, index]));
+	const merged: AgentUIMessage[] = [];
+	let cursor = 0;
+	for (const message of saved) {
+		const position = positions.get(message.id);
+		if (position !== undefined) {
+			while (cursor <= position) {
+				const turn = local[cursor++];
+				if (turn) merged.push(turn);
+			}
+		} else if (isReport(message)) {
+			merged.push(message as AgentUIMessage);
+		}
+	}
+	return merged.concat(local.slice(cursor));
+}
+
 type ChatViewProps = SessionProps & {
 	initialFiles?: Upload[];
 	initialAt?: number | undefined;
+	initialReadAt?: number | undefined;
 	initialMessages: UIMessage[];
 	activeRun: boolean;
 	readOnly: boolean;
@@ -131,33 +154,37 @@ export function ChatView(props: ChatViewProps) {
 	const historyOptions = orpc.agent.threads.get.queryOptions({ input: { id: threadId } });
 	const history = useQuery({
 		...historyOptions,
-		queryKey: [...historyOptions.queryKey, "history", knowledge.updatedAt, props.unreadAt],
+		queryKey: [...historyOptions.queryKey, "history", knowledge.updatedAt, props.listAt],
 		select: (data) => ({
 			saved: data.messages,
 			at: data.thread?.lastMessageAt?.getTime(),
+			readAt: data.thread?.lastReadAt?.getTime(),
 			cutoffAt: data.history?.cutoffAt ?? null,
 			withheld: new Set(data.history?.withheld ?? []),
 			interrupted: data.interrupted ?? [],
 		}),
 		placeholderData: (previous) => previous,
 	});
-	// The SDK owns the transcript after mount. Append reports without remounting the composer or replacing a live reply.
-	const saved =
-		props.unreadAt === undefined
-			? undefined
-			: props.initialAt === props.unreadAt
-				? props.initialMessages
-				: history.data?.at === props.unreadAt
-					? history.data.saved
-					: undefined;
-	const latest = saved?.at(-1);
+	// The fresh transcript can lead the list. A stale transcript must wait for its matching fetch.
+	const fresh = history.data?.at !== undefined && history.data.at >= (props.initialAt ?? 0) ? history.data : undefined;
+	const saved = fresh?.saved ?? props.initialMessages;
+	const at = fresh?.at ?? props.initialAt;
+	const readAt = fresh?.readAt ?? props.initialReadAt;
+	const latest = saved.at(-1);
+	const missing = useMemo(() => {
+		if (busy) return false;
+		const known = new Set(messages.map((message) => message.id));
+		return saved.some((message) => !known.has(message.id) && isReport(message));
+	}, [busy, messages, saved]);
 	useEffect(() => {
-		if (!saved || busy || !latest || latest.id === last?.id) return;
-		const known = new Set(messages.map((m) => m.id));
-		const reports = saved.filter((m) => !known.has(m.id) && m.parts.some((part) => part.type === "data-run"));
-		if (reports.length) setMessages([...messages, ...reports] as AgentUIMessage[]);
-	}, [saved, busy, latest, last, messages, setMessages]);
-	useRead(threadId, !busy && latest?.id === last?.id ? last?.id : undefined);
+		if (missing) setMessages((local) => mergeReports(local, saved));
+	}, [missing, saved, setMessages]);
+	const unread =
+		at !== undefined && (at > (props.listAt ?? 0) ? at > (readAt ?? 0) : at === props.listAt && props.unread);
+	useRead(
+		threadId,
+		unread && !busy && !missing && latest?.role === "assistant" && latest.id === last?.id ? latest.id : undefined,
+	);
 	const withheld = history.data?.withheld ?? new Set<string>();
 	const lastWithheld = messages.findLast((message) => withheld.has(message.id));
 	const earlier = messages.filter((message) => !withheld.has(message.id)).length;

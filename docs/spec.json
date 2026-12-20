@@ -15522,7 +15522,7 @@
 			"get": {
 				"operationId": "agentThreadAttention",
 				"summary": "Count unread conversations and list builds waiting for input or a retry",
-				"description": "Returns the unread count, total builds needing the user and up to 500 builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.",
+				"description": "Returns the count of conversations with unread replies other than provider waits, total builds needing the user and up to 500 builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.",
 				"tags": [
 					"Agent"
 				],
@@ -16273,7 +16273,12 @@
 									},
 									"read": {
 										"const": true,
-										"description": "Mark the conversation read now. Fetching it leaves the read time unchanged."
+										"description": "Mark the displayed reply read if it is still the latest message. Requires readMessageId."
+									},
+									"readMessageId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "ID of the last message shown, from the conversation transcript."
 									}
 								}
 							}

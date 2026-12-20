@@ -211,7 +211,8 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 			<WebAccessAttention />
 			{providers.error && <AiProviderLoadState state={providers} />}
 			<CoachThread
-				unreadAt={summary?.unread ? summary.lastMessageAt.getTime() : undefined}
+				listAt={summary?.lastMessageAt.getTime()}
+				unread={summary?.unread}
 				// Another application is another conversation, with its own draft.
 				key={application.id}
 				threadId={threadId}
