@@ -15110,6 +15110,10 @@ msgstr "ಯಾವುದೇ ಸಂಪಾದನೆಗಳಿಲ್ಲ"
 msgid "No edits proposed."
 msgstr "ಯಾವುದೇ ತಿದ್ದುಪಡಿಗಳನ್ನು ಸೂಚಿಸಿಲ್ಲ."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "ಯಾವುದೇ ಶಿಕ್ಷಣ ವಿಭಾಗ ಕಂಡುಬಂದಿಲ್ಲ."
@@ -16464,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "ಬ್ರೀಫಿಂಗ್ ತೆರೆಯಿರಿ"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16514,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "ಮೂಲ ತೆರೆಯಿರಿ"
@@ -19752,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "ಉಳಿಸಿದ ಆವೃತ್ತಿಯನ್ನು ಪರಿಶೀಲಿಸಿ"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "ನಕಲಿಗೆ ಹುದ್ದೆಯ ಪೋಸ್ಟಿಂಗ್ ಸಿಗುತ್ತದೆ ಮತ್ತು ಈ ರೆಸ್ಯೂಮ್ ಬೇರೆ ಹುದ್ದೆಗಳಿಗೆ ಹಾಗೆಯೇ ಇರುತ್ತದೆ."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "ನಕಲು ಮಾಡಲಾಗಿದೆ. ಅಲ್ಲಿ ಬದಲಾವಣೆಗಳನ್ನು ಸ್ವೀಕರಿಸಲು ಅದನ್ನು ತೆರೆಯಿರಿ."
 
@@ -23913,6 +23934,7 @@ msgstr "ಈ ಸಂಪರ್ಕವು ಬೇರೆಡೆ ಬದಲಾಗಿದೆ
 msgid "This conversation couldn't be opened."
 msgstr "ಈ ಸಂವಾದವನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

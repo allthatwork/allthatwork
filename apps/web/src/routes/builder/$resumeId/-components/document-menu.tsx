@@ -134,7 +134,7 @@ export function DocumentMenu() {
 			</Dialog>
 
 			<Dialog open={dialog === "details"} onOpenChange={(open) => !open && setDialog(null)}>
-				<DialogContent closeLabel={t`Close`}>
+				<DialogContent data-editor-dismissable="" closeLabel={t`Close`}>
 					<DocumentDetails />
 				</DialogContent>
 			</Dialog>

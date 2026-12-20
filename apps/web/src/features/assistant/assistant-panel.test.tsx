@@ -660,3 +660,95 @@ describe("the panel", () => {
 		expect(screen.getByRole("button", { name: "Close" })).toBeDefined();
 	});
 });
+
+it("refreshes a cached live selection contradicted by archived detail and opens the replacement", async () => {
+	client.setDefaultOptions({ queries: { staleTime: 60_000 } });
+	client.setQueryData(["threads", "list", ""], [row("old")]);
+	api.threads = [row("old", { archivedAt: new Date() }), row("replacement")];
+	api.messages.set("old", [{ id: "old", role: "assistant", parts: [{ type: "text", text: "Archived words" }] }]);
+	api.messages.set("replacement", [{ id: "new", role: "assistant", parts: [{ type: "text", text: "Latest words" }] }]);
+	render(view());
+	await screen.findByText("Latest words");
+	expect(screen.queryByText("Archived words")).toBeNull();
+	expect(replyBox()).toBeEnabled();
+});
+
+it.each([false, true])("keeps an edited handoff and attachment across tab changes (existing %s)", async (existing) => {
+	if (existing) api.threads = [row("live")];
+	useEditorStore.setState({ assistantDraft: "Original words" });
+	const { container } = render(view());
+	await screen.findByDisplayValue("Original words");
+	fireEvent.change(replyBox(), { target: { value: "Revised words" } });
+	const picker = container.querySelector("input[type=file]");
+	if (!picker) throw new Error("Missing picker");
+	fireEvent.change(picker, { target: { files: [new File(["foo"], "posting.txt", { type: "text/plain" })] } });
+	await screen.findByText("posting.txt");
+	await userEvent.click(tab("Conversations"));
+	await userEvent.click(tab("This resume"));
+	await waitFor(() => expect(replyBox()).toHaveValue("Revised words"));
+	expect(screen.getByText("posting.txt")).toBeVisible();
+	expect(api.sent).toEqual([]);
+});
+
+it("delivers a delayed first send once even when the user switches tabs during start", async () => {
+	let release = () => {};
+	api.hold = new Promise((resolve) => {
+		release = resolve;
+	});
+	render(view());
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	send("Keep this");
+	await userEvent.click(tab("Conversations"));
+	await act(async () => {
+		release();
+		await api.hold;
+	});
+	await userEvent.click(tab("This resume"));
+	await waitFor(() => expect(api.sent).toEqual([{ threadId: "conversation-1", text: "Keep this" }]));
+	expect(api.starts).toHaveBeenCalledOnce();
+});
+
+it("does not redirect a delayed send to a replacement conversation", async () => {
+	let release = () => {};
+	api.hold = new Promise((resolve) => {
+		release = resolve;
+	});
+	render(view());
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	send("For first only");
+	await act(async () => {
+		release();
+		await api.hold;
+		await Promise.resolve();
+		const first = api.threads[0];
+		if (!first) throw new Error("First conversation missing");
+		first.archivedAt = new Date();
+		api.threads.push(row("replacement"));
+	});
+	await waitFor(() => expect(replyBox()).toBeEnabled());
+	expect(api.sent).toEqual([]);
+});
+
+it("checks for an archive and replacement while the document tab was hidden", async () => {
+	client.setDefaultOptions({ queries: { staleTime: 60_000 } });
+	api.threads = [row("first")];
+	render(view());
+	await waitFor(() => expect(replyBox()).toBeEnabled());
+	await userEvent.click(tab("Conversations"));
+	api.threads = [row("first", { archivedAt: new Date() }), row("next")];
+	api.messages.set("next", [
+		{ id: "next", role: "assistant", parts: [{ type: "text", text: "Replacement after switching" }] },
+	]);
+	await userEvent.click(tab("This resume"));
+	await screen.findByText("Replacement after switching");
+});
+
+it("keeps the edited draft if starting the first send fails", async () => {
+	useEditorStore.setState({ assistantDraft: "Draft" });
+	render(view());
+	await screen.findByDisplayValue("Draft");
+	api.hold = Promise.reject(new Error("offline"));
+	send("Edited before sending");
+	await waitFor(() => expect(replyBox()).toHaveValue("Edited before sending"));
+	expect(api.sent).toEqual([]);
+});

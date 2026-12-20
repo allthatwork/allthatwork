@@ -15110,6 +15110,10 @@ msgstr "không chỉnh sửa"
 msgid "No edits proposed."
 msgstr "Không có chỉnh sửa được đề xuất."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "Không tìm thấy mục Giáo dục."
@@ -16464,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "Mở bản tóm tắt"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16514,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "Mở bản gốc"
@@ -19752,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "Xem phiên bản đã lưu"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "Bản sao nhận tin tuyển dụng của công việc và giữ nguyên sơ yếu lý lịch này cho các công việc khác."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "Đã tạo bản sao. Hãy mở nó để chấp nhận các chỉnh sửa ở đó."
 
@@ -23913,6 +23934,7 @@ msgstr "Người liên hệ này đã được thay đổi ở nơi khác. Hãy 
 msgid "This conversation couldn't be opened."
 msgstr "Không thể mở cuộc trò chuyện này."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

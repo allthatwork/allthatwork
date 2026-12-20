@@ -15110,6 +15110,10 @@ msgstr "編集はありません"
 msgid "No edits proposed."
 msgstr "編集の提案はありません。"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "学歴セクションが見つかりませんでした。"
@@ -16464,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "ブリーフィングを開く"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16514,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "元の書類を開く"
@@ -19752,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "保存済みのバージョンを確認"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "コピーにはその求人の求人情報が付き、このレジュメはほかの求人のためにそのまま残ります。"
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "コピーを作成しました。開いてそこで編集を承認してください。"
 
@@ -23913,6 +23934,7 @@ msgstr "この連絡先はほかの場所で変更されました。キャンセ
 msgid "This conversation couldn't be opened."
 msgstr "この会話を開くことができませんでした。"
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

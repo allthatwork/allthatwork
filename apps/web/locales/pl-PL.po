@@ -15110,6 +15110,10 @@ msgstr "żadnych zmian"
 msgid "No edits proposed."
 msgstr "Nie zaproponowano zmian."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "Nie znaleziono sekcji dotyczącej wykształcenia."
@@ -16464,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "Otwórz briefing"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16514,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "Otwórz oryginał"
@@ -19752,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "Przejrzyj zapisaną wersję"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "Kopia otrzymuje ogłoszenie oferty, a to CV pozostaje bez zmian dla innych ofert."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "Kopia została utworzona. Otwórz ją, aby tam zaakceptować zmiany."
 
@@ -23913,6 +23934,7 @@ msgstr "Ten kontakt został zmieniony w innym miejscu. Anuluj i edytuj go ponown
 msgid "This conversation couldn't be opened."
 msgstr "Nie można otworzyć tej rozmowy."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

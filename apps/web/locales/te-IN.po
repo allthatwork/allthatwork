@@ -15110,6 +15110,10 @@ msgstr "సవరణలు లేవు"
 msgid "No edits proposed."
 msgstr "మార్పులు ప్రతిపాదించబడలేదు."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "ఎడ్యుకేషన్ విభాగం కనుగొనబడలేదు."
@@ -16464,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "బ్రీఫింగ్‌ను తెరువు"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16514,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "అసలుది తెరవండి"
@@ -19752,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "సేవ్ చేసిన వెర్షన్‌ను సమీక్షించు"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "కాపీకి ఆ ఉద్యోగం పోస్టింగ్ వస్తుంది; ఈ రెజ్యూమ్ ఇతర ఉద్యోగాల కోసం అలాగే ఉంటుంది."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "కాపీ తయారైంది. అక్కడ మార్పులను అంగీకరించడానికి దాన్ని తెరవండి."
 
@@ -23913,6 +23934,7 @@ msgstr "ఈ పరిచయం వేరే చోట మారింది. ర
 msgid "This conversation couldn't be opened."
 msgstr "ఈ సంభాషణ తెరవడం సాధ్యపడలేదు."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

@@ -15110,6 +15110,10 @@ msgstr "no edits"
 msgid "No edits proposed."
 msgstr "No edits proposed."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr "No edits were applied to the copy."
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "No education section was found."
@@ -16464,6 +16468,10 @@ msgstr "Open Applications with this view"
 msgid "Open briefing"
 msgstr "Open briefing"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr "Open copy"
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr "Open editor"
@@ -16514,6 +16522,7 @@ msgstr "Open LinkedIn profile"
 msgid "Open on {0}"
 msgstr "Open on {0}"
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "Open original"
@@ -19752,6 +19761,14 @@ msgstr "Review reads your switched-on facts in batches and looks for contradicti
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "Review saved version"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr "Review the edits on the copy."
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr "Review the edits on the original and try again."
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "The copy gets the job's posting and keeps this resume as it is for other jobs."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr "The copy is locked. Unlock it before accepting edits."
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "The copy was made. Open it to accept the edits there."
 
@@ -23913,6 +23934,7 @@ msgstr "This contact changed somewhere else. Cancel and edit it again."
 msgid "This conversation couldn't be opened."
 msgstr "This conversation couldn't be opened."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

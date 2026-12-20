@@ -16,6 +16,10 @@ vi.mock("@reactive-resume/ui/components/kbd", async (original) => ({
 	isApple: () => true,
 }));
 vi.mock("@/features/resume/editor/chrome", () => ({ BackLink: () => null, DrawerControls: () => null }));
+vi.mock("@/features/letters/store", () => ({
+	useLetterEditorStore: (select: (state: unknown) => unknown) =>
+		select({ letter: { content: "<p>Intro</p>" }, proposalApplications: {} }),
+}));
 vi.mock("@/features/resume/builder/draft", () => ({
 	useResumeData: () => ({}),
 	useResumeStore: (select: (state: { proposalApplications: object }) => unknown) =>
@@ -34,13 +38,13 @@ const { EditorBarFrame } = await import("./bar");
 const { useEditorStore } = await import("@/features/resume/editor/store");
 const { closeAssistant, toggleAssistant } = await import("@/features/assistant/open");
 
-const bar = (layout: "desktop" | "tablet" | "mobile" = "desktop") =>
+const bar = (layout: "desktop" | "tablet" | "mobile" = "desktop", kind: "resume" | "letter" = "resume") =>
 	render(
 		<I18nProvider i18n={i18n}>
-			<EditorBarFrame layout={layout} pinnable={false} menu={null} modes={null}>
+			<EditorBarFrame kind={kind} layout={layout} pinnable={false} menu={null} modes={null}>
 				{null}
 			</EditorBarFrame>
-			<section data-dorel-panel="" aria-label="Panel">
+			<section tabIndex={-1} data-dorel-panel="" aria-label="Panel">
 				<button type="button">Inside the panel</button>
 			</section>
 		</I18nProvider>,
@@ -121,4 +125,90 @@ describe("the editor's Dorel button", () => {
 		expect(elsewhere).toHaveFocus();
 		elsewhere.remove();
 	});
+});
+
+it("uses the normal close control for editor details before opening the panel", () => {
+	bar();
+	const close = vi.fn();
+	render(
+		<div role="dialog" data-editor-dismissable="">
+			<button type="button" data-slot="dialog-close" onClick={close}>
+				Close
+			</button>
+		</div>,
+	);
+	fireEvent.keyDown(document, { key: "j", code: "KeyJ", ctrlKey: true });
+	expect(close).toHaveBeenCalledOnce();
+	expect(useEditorStore.getState().assistantOpen).toBe(true);
+});
+it.each(["dialog", "alertdialog"])("leaves a protected %s in charge of unsaved changes", (role) => {
+	bar();
+	const close = vi.fn();
+	render(
+		<div role={role}>
+			<input defaultValue="Draft" />
+			<button type="button" data-slot="dialog-close" onClick={close}>
+				Close
+			</button>
+		</div>,
+	);
+	fireEvent.keyDown(document, { key: "j", code: "KeyJ", ctrlKey: true });
+	expect(close).not.toHaveBeenCalled();
+	expect(useEditorStore.getState().assistantOpen).toBe(false);
+});
+it("counts only pending edits in letter content without a resume", () => {
+	const edit = {
+		id: "edit",
+		before: "<p>Intro</p>",
+		after: "<p>Stronger</p>",
+		target: { sectionId: "letter", field: "content" },
+		location: "Letter",
+		why: "Clear",
+		status: "pending",
+		source: "assistant",
+	} as const;
+	useEditorStore.setState({ assistantProposals: [edit, { ...edit, id: "rejected", status: "rejected" }] });
+	bar("desktop", "letter");
+	expect(dorel()).toHaveAccessibleName("Dorel · 1 proposed");
+	expect(dorel()).toHaveTextContent("1 proposed");
+});
+
+it("allows the editor shortcut in a nonmodal download popover", () => {
+	bar();
+	const close = vi.fn();
+	render(
+		<button type="button" aria-expanded="true" data-editor-download="" onClick={close}>
+			More
+		</button>,
+	);
+	render(
+		<div role="dialog" data-slot="popover-content">
+			<input defaultValue="Saved name" />
+		</div>,
+	);
+	fireEvent.keyDown(document, { key: "j", code: "KeyJ", ctrlKey: true });
+	expect(close).toHaveBeenCalledOnce();
+	expect(useEditorStore.getState().assistantOpen).toBe(true);
+});
+
+it("ignores a notification beside a modal and puts focus in the panel", async () => {
+	bar();
+	const close = vi.fn();
+	render(
+		<>
+			<div role="dialog" data-slot="toast" aria-modal="false">
+				Saved
+			</div>
+			<div role="dialog" data-editor-dismissable="">
+				<button type="button" data-slot="dialog-close" onClick={close}>
+					Close
+				</button>
+			</div>
+		</>,
+	);
+	fireEvent.keyDown(document, { key: "j", code: "KeyJ", ctrlKey: true });
+	await act(frame);
+	expect(close).toHaveBeenCalledOnce();
+	expect(useEditorStore.getState().assistantOpen).toBe(true);
+	expect(screen.getByRole("region", { name: "Panel" })).toHaveFocus();
 });

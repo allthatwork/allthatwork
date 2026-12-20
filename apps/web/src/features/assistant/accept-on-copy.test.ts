@@ -38,6 +38,7 @@ vi.mock("@/libs/orpc/client", () => ({
 
 import { acceptOnCopy } from "./accept-on-copy";
 import { useResumeStore } from "@/features/resume/builder/draft";
+import { setAccountScope, invalidateAccountScope } from "@/libs/auth/account-scope";
 
 const BEFORE = "<p>Built accessible interfaces.</p>";
 const AFTER = "<p>Built accessible interfaces for six product teams.</p>";
@@ -62,6 +63,7 @@ const summary = () => useResumeStore.getState().resume?.data.summary.content;
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	setAccountScope("private-user");
 	localStorage.clear();
 	sessionStorage.clear();
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
@@ -71,7 +73,10 @@ beforeEach(() => {
 		updatedAt: new Date(),
 	}));
 });
-afterEach(() => useResumeStore.getState().initialize(null));
+afterEach(() => {
+	invalidateAccountScope();
+	useResumeStore.getState().initialize(null);
+});
 
 it("makes the copy and moves the conversation before applying the first accepted edit to the copy, not the base", async () => {
 	mocks.copyForJob.mockResolvedValue("copy");
@@ -118,8 +123,9 @@ it("applies nothing and keeps the edit pending when the copy can't be made", asy
 it("still accepts the edit on the copy when the copy already has its own conversation, and opens that one", async () => {
 	mocks.copyForJob.mockResolvedValue("copy");
 	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT", { message: "This conversation can move only once…" }));
-	mocks.getThread.mockResolvedValue({ thread: { workingResumeId: "base" } });
+	mocks.getThread.mockResolvedValue({ thread: source() });
 	mocks.listThreads.mockResolvedValue([
+		source(),
 		{ id: "copy-own", scope: "document", workingResumeId: "copy", coverLetterId: null, archivedAt: null },
 	]);
 	const open = vi.fn(async () => useResumeStore.getState().initialize(resume("copy")));
@@ -145,7 +151,7 @@ it("still accepts the edit on the copy when the copy already has its own convers
 it("applies nothing and keeps the edit pending when the move is refused for another reason", async () => {
 	mocks.copyForJob.mockResolvedValue("copy");
 	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT", { message: "This conversation can move only once…" }));
-	mocks.getThread.mockResolvedValue({ thread: { workingResumeId: "base" } });
+	mocks.getThread.mockResolvedValue({ thread: source() });
 	mocks.trash.mockResolvedValue({});
 	// An archived conversation of the copy's, or none, isn't the reason.
 	mocks.listThreads.mockResolvedValue([
@@ -165,14 +171,15 @@ it("applies nothing and keeps the edit pending when the move is refused for anot
 it("keeps an existing copy through a failed conflict lookup and retries the same request", async () => {
 	mocks.copyForJob.mockResolvedValue("copy");
 	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
-	mocks.getThread.mockResolvedValue({ thread: { workingResumeId: "base" } });
+	mocks.getThread.mockResolvedValue({ thread: source() });
 	mocks.listThreads
 		.mockRejectedValueOnce(new Error("offline"))
-		.mockResolvedValueOnce([
+		.mockResolvedValue([
+			source(),
 			{ id: "own", scope: "document", workingResumeId: "copy", coverLetterId: null, archivedAt: null },
 		]);
 	const open = vi.fn(async () => useResumeStore.getState().initialize(resume("copy")));
-	const input = { threadId: "retry", resumeId: "base", posting: null, proposals: [edit], queryClient, open };
+	const input = { threadId: "thread", resumeId: "base", posting: null, proposals: [edit], queryClient, open };
 	await acceptOnCopy(input);
 	expect(open).not.toHaveBeenCalled();
 	expect(summary()).toBe(BEFORE);
@@ -181,4 +188,145 @@ it("keeps an existing copy through a failed conflict lookup and retries the same
 	expect(mocks.trash).not.toHaveBeenCalled();
 	expect(open).toHaveBeenCalledWith("copy", "own");
 	expect(summary()).toBe(AFTER);
+});
+
+const source = (workingResumeId = "base") => ({
+	id: "thread",
+	workingResumeId,
+	sourceResumeId: "base",
+	scope: "document",
+	coverLetterId: null,
+	archivedAt: null,
+	review: false,
+});
+const own = { ...source("copy"), id: "own", sourceResumeId: "copy" };
+const attempt = (open: () => Promise<void>) =>
+	acceptOnCopy({ threadId: "thread", resumeId: "base", posting: null, proposals: [edit], queryClient, open });
+
+it("does not write to the original if the copy opens for only one synchronous store notification", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockResolvedValue(source("copy"));
+	await attempt(async () => {
+		setTimeout(() => {
+			useResumeStore.getState().initialize(resume("copy"));
+			useResumeStore.getState().initialize(resume("base"));
+		}, 0);
+	});
+	expect(summary()).toBe(BEFORE);
+	expect(useResumeStore.getState().proposalApplications).toEqual({});
+	expect(mocks.saveResume).not.toHaveBeenCalled();
+	expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+});
+
+it.each(["moved", "offline", "archived", "review", "wrong source", "wrong id"])(
+	"refuses an unrelated copy conversation if the source is %s",
+	async (reason) => {
+		mocks.copyForJob.mockResolvedValue("copy");
+		mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+		mocks.listThreads.mockResolvedValue([source(), own]);
+		if (reason === "offline") mocks.getThread.mockRejectedValue(new Error("offline"));
+		else
+			mocks.getThread.mockResolvedValue({
+				thread: {
+					...source(reason === "moved" ? "elsewhere" : "base"),
+					archivedAt: reason === "archived" ? new Date() : null,
+					review: reason === "review",
+					sourceResumeId: reason === "wrong source" ? "another" : "base",
+					id: reason === "wrong id" ? "another" : "thread",
+				},
+			});
+		const open = vi.fn(async () => useResumeStore.getState().initialize(resume("copy")));
+		await attempt(open);
+		expect(open).not.toHaveBeenCalled();
+		expect(summary()).toBe(BEFORE);
+		expect(mocks.trash).not.toHaveBeenCalled();
+		if (reason === "offline") {
+			mocks.getThread.mockResolvedValue({ thread: source("copy") });
+			await attempt(open);
+			expect(mocks.copyForJob.mock.calls[1]).toEqual(mocks.copyForJob.mock.calls[0]);
+			expect(open).toHaveBeenCalledWith("copy", undefined);
+			expect(summary()).toBe(AFTER);
+		}
+	},
+);
+
+it("retains only an opaque scoped retry token across reloads after an inconclusive conflict", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+	mocks.getThread.mockRejectedValue(new Error("offline"));
+	mocks.listThreads.mockResolvedValue([]);
+	await attempt(vi.fn());
+	const token = mocks.copyForJob.mock.calls[0]?.[0].newId;
+	expect(Object.values(localStorage)).toContain(token);
+	expect(JSON.stringify(localStorage)).not.toMatch(/thread|base|private-user/);
+	setAccountScope("another");
+	await attempt(vi.fn());
+	expect(mocks.copyForJob.mock.calls[1]?.[0].newId).not.toBe(token);
+});
+
+it.each([true, false])("explains a locked copy and where to retry (conflict %s)", async (conflict) => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	if (conflict) mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+	else mocks.updateThread.mockResolvedValue(source("copy"));
+	mocks.getThread.mockResolvedValue({ thread: source() });
+	mocks.listThreads.mockResolvedValue([source(), own]);
+	await attempt(async () => useResumeStore.getState().initialize({ ...resume("copy"), isLocked: true }));
+	expect(summary()).toBe(BEFORE);
+	expect(mocks.toast).toHaveBeenCalledWith(
+		expect.objectContaining({
+			type: "error",
+			description: expect.stringMatching(conflict ? /locked.*original/i : /unlock/i),
+		}),
+	);
+});
+it("explains a zero-write conflict on a changed copy", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+	mocks.getThread.mockResolvedValue({ thread: source() });
+	mocks.listThreads.mockResolvedValue([source(), own]);
+	const changed = resume("copy");
+	changed.data.summary.content = "<p>Other text</p>";
+	await attempt(async () => useResumeStore.getState().initialize(changed));
+	expect(mocks.toast).toHaveBeenCalledWith(
+		expect.objectContaining({ type: "error", description: expect.stringMatching(/original/i) }),
+	);
+});
+
+it("abandons a stale selection while resolving the conflict", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+	mocks.getThread.mockImplementationOnce(async () => {
+		useResumeStore.getState().initialize(resume("elsewhere"));
+		return { thread: source() };
+	});
+	mocks.listThreads.mockResolvedValue([source(), own]);
+	const open = vi.fn(async () => useResumeStore.getState().initialize(resume("copy")));
+	await attempt(open);
+	expect(open).not.toHaveBeenCalled();
+	expect(summary()).toBe(BEFORE);
+});
+
+it("refuses a conflicting list that shows the source moved during the lookup", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+	mocks.getThread.mockResolvedValue({ thread: source() });
+	mocks.listThreads.mockResolvedValue([source("elsewhere"), own]);
+	const open = vi.fn(async () => useResumeStore.getState().initialize(resume("copy")));
+	await attempt(open);
+	expect(open).not.toHaveBeenCalled();
+	expect(summary()).toBe(BEFORE);
+});
+
+it("stops if a second tab moves the source while the conflicting copy opens", async () => {
+	mocks.copyForJob.mockResolvedValue("copy");
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+	mocks.getThread.mockResolvedValue({ thread: source() });
+	mocks.listThreads.mockResolvedValue([source(), own]);
+	await attempt(async () => {
+		useResumeStore.getState().initialize(resume("copy"));
+		mocks.listThreads.mockResolvedValue([source("elsewhere"), own]);
+	});
+	expect(summary()).toBe(BEFORE);
+	expect(useResumeStore.getState().proposalApplications).toEqual({});
+	expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
 });

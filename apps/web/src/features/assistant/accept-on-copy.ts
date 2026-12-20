@@ -10,6 +10,7 @@ import { applicationsListQueryKey } from "@/features/applications/queries";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
 import { savePendingChanges, useResumeStore } from "@/features/resume/builder/draft";
 import { acceptResumeProposals } from "@/features/resume/editor/proposals/proposals";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { client, orpc } from "@/libs/orpc/client";
 
 /** How long the copy has to open in the builder before its edits are left for the user to accept there. */
@@ -54,10 +55,40 @@ function opened(id: string) {
 	});
 }
 
-/** The copy's own live conversation, when it already has one: the reason a move to it is refused. */
-async function conversationOfCopy(copyId: string) {
-	const threads = await client.agent.threads.list({}).catch(() => null);
-	return threads ? liveConversationOfDocument(threads, { kind: "resume", id: copyId }) : null;
+// Persist only the request fingerprint and random UUID. Storage may be blocked in private browsing.
+function copyRequest(key: string) {
+	try {
+		const id = pendingRequestId(key, localStorage);
+		return {
+			id,
+			settle: () => {
+				try {
+					settleRequestId(key, localStorage, id);
+				} catch {
+					/* A retained token is safe to retry. */
+				}
+			},
+		};
+	} catch {
+		return { id: pendingRequestId(key), settle: () => settleRequestId(key) };
+	}
+}
+
+// A 409 alone says nothing about which tab moved the conversation. Read both sides again.
+async function resolveConflict(threadId: string, resumeId: string, copyId: string) {
+	const [detail, threads] = await Promise.all([
+		client.agent.threads.get({ id: threadId }).catch(() => null),
+		client.agent.threads.list({}).catch(() => null),
+	]);
+	const source = detail?.thread;
+	if (!source || source.id !== threadId || source.sourceResumeId !== resumeId) return null;
+	if (liveConversationOfDocument([source], { kind: "resume", id: copyId })) return { conversation: undefined };
+	if (!threads || !liveConversationOfDocument([source], { kind: "resume", id: resumeId })) return null;
+	const listedSource = threads.find((thread) => thread.id === threadId);
+	if (listedSource && !liveConversationOfDocument([listedSource], { kind: "resume", id: resumeId })) return null;
+	const existing = liveConversationOfDocument(threads, { kind: "resume", id: copyId });
+	if (!existing || existing.id === threadId) return null;
+	return { conversation: existing.id };
 }
 
 /**
@@ -68,8 +99,13 @@ async function conversationOfCopy(copyId: string) {
  * is applied and the edits stay pending.
  */
 export async function acceptOnCopy({ threadId, resumeId, posting, proposals, queryClient, open }: AcceptOnCopyInput) {
-	if (inFlight.has(threadId)) return;
-	inFlight.add(threadId);
+	const account = getAccountId();
+	const generation = getAccountGeneration();
+	const key = JSON.stringify(["assistant-copy", account, resumeId, threadId, posting?.id]);
+	const current = () => getAccountGeneration() === generation;
+	const onOriginal = () => current() && useResumeStore.getState().resume?.id === resumeId;
+	if (!account || !onOriginal() || inFlight.has(key)) return;
+	inFlight.add(key);
 	try {
 		if (!(await savePendingChanges(resumeId))) {
 			toast.add({ type: "error", description: `${t`Save this resume's changes before copying it.`} ${KEPT()}` });
@@ -77,64 +113,97 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 		}
 
 		// A retry (a lost response, a second press) returns the copy already made.
-		const key = `assistant-copy:${threadId}`;
+		if (!onOriginal()) return;
+		const request = copyRequest(key);
 		let copyId: string;
 		try {
 			copyId = await client.documents.copyForJob({
 				resumeId,
 				...(posting ? { applicationId: posting.id } : {}),
-				newId: pendingRequestId(key),
+				newId: request.id,
 			});
 		} catch {
 			toast.add({ type: "error", description: `${t`Couldn't make a copy to work on.`} ${KEPT()}` });
 			return;
 		}
 
+		if (!onOriginal() || copyId === resumeId) return;
 		let copyConversation: string | undefined;
 		try {
 			await client.agent.threads.update({ id: threadId, workingResumeId: copyId });
 		} catch (error) {
-			const conflict = error instanceof ORPCError && error.code === "CONFLICT";
-			const moved =
-				conflict &&
-				(await client.agent.threads
-					.get({ id: threadId })
-					.then(({ thread }) => thread.workingResumeId === copyId)
-					.catch(() => false));
-			// Refused because the copy already has its own conversation: the edits still go to the copy, which keeps it.
-			const existing = !moved && conflict ? await conversationOfCopy(copyId) : null;
-			copyConversation = existing?.id;
-			if (!moved && !copyConversation) {
-				// An inconclusive lookup must retry the same copy. Even a confirmed mismatch may be a
-				// previously edited copy returned on retry, so never discard it here.
-				if (existing === undefined) settleRequestId(key);
-				toast.add({
-					type: "error",
-					description: `${t`Couldn't move this conversation to a copy.`} ${KEPT()}`,
-				});
+			if (!onOriginal()) return;
+			const resolution =
+				error instanceof ORPCError && error.code === "CONFLICT"
+					? await resolveConflict(threadId, resumeId, copyId)
+					: null;
+			if (!onOriginal()) return;
+			if (!resolution) {
+				void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+				toast.add({ type: "error", description: `${t`Couldn't move this conversation to a copy.`} ${KEPT()}` });
 				return;
 			}
+			copyConversation = resolution.conversation;
 		}
-		// The copy's own conversation keeps it, and this one's edits stay waiting on the original (they're recorded where
-		// they're applied): accepting them again here returns this same copy instead of making another.
-		if (!copyConversation) settleRequestId(key);
+		if (!current()) return;
+		// After a refusal the proposal still belongs to the original. A retry must find this exact copy, even after reload.
+		if (!copyConversation) request.settle();
 		useNewDocumentsStore.getState().markNew(copyId);
 		void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
 		void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });
 		await queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		if (!onOriginal()) return;
 
-		await open(copyId, copyConversation);
-		if (!(await opened(copyId))) {
-			toast.add({ description: t`The copy was made. Open it to accept the edits there.` });
-			return;
+		const recover = (reason?: string) => {
+			if (!current()) return;
+			toast.add({
+				type: "error",
+				description: copyConversation
+					? `${reason ?? KEPT()} ${t`Review the edits on the original and try again.`}`
+					: reason
+						? `${reason} ${t`Review the edits on the copy.`}`
+						: t`The copy was made. Open it to accept the edits there.`,
+				actionProps: {
+					children: copyConversation ? t`Open original` : t`Open copy`,
+					onClick: () => {
+						if (current()) void open(copyConversation ? resumeId : copyId, threadId);
+					},
+				},
+			});
+		};
+		try {
+			await open(copyId, copyConversation);
+			if (!(await opened(copyId))) return recover();
+		} catch {
+			return recover();
 		}
-		// The copy may have changed in another tab. Only report acceptance after checking the actual writes.
+		// Opening another editor can take seconds. A second tab may have moved or archived either conversation since.
+		if (copyConversation && current()) {
+			const latest = await client.agent.threads.list({}).catch(() => null);
+			if (
+				!latest ||
+				liveConversationOfDocument(latest, { kind: "resume", id: resumeId })?.id !== threadId ||
+				liveConversationOfDocument(latest, { kind: "resume", id: copyId })?.id !== copyConversation
+			) {
+				if (current())
+					toast.add({
+						type: "error",
+						description: t`This conversation couldn't be opened. Refresh the page to try again.`,
+					});
+				return;
+			}
+		}
+		// A ready notification can be followed by another navigation before the await resumes.
+		const state = useResumeStore.getState();
+		if (!current() || !state.isReady || state.resume?.id !== copyId) return recover();
+		if (state.resume.isLocked) return recover(t`The copy is locked. Unlock it before accepting edits.`);
 		const result = acceptResumeProposals(proposals);
+		if (!result.applied.length) return recover(t`No edits were applied to the copy.`);
 		if (copyConversation && result.applied.length === proposals.length)
 			toast.add({
 				description: t`This copy already has its own conversation, so ${ASSISTANT_NAME} opened that one. The edits were accepted on the copy.`,
 			});
 	} finally {
-		inFlight.delete(threadId);
+		inFlight.delete(key);
 	}
 }

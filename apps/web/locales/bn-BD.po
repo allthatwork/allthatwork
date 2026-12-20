@@ -15110,6 +15110,10 @@ msgstr "কোন সম্পাদনা"
 msgid "No edits proposed."
 msgstr "কোনো সম্পাদনা প্রস্তাব করা হয়নি।"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "কোনো শিক্ষা সেকশন পাওয়া যায়নি।"
@@ -16464,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "ব্রিফিং খুলুন"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16514,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "মূলটি খুলুন"
@@ -19752,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "সেভ করা সংস্করণটি পর্যালোচনা করুন"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "কপিটি চাকরিটির বিজ্ঞপ্তি পায় এবং এই জীবনবৃত্তান্ত অন্য চাকরির জন্য আগের মতোই থাকে।"
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "কপিটি তৈরি হয়েছে। সেখানে সম্পাদনা গ্রহণ করতে এটি খুলুন।"
 
@@ -23913,6 +23934,7 @@ msgstr "এই যোগাযোগটি অন্য কোথাও পর�
 msgid "This conversation couldn't be opened."
 msgstr "এই কথোপকথন খোলা যাবে না."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

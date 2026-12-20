@@ -40,6 +40,7 @@ import { useEffectiveResumePages } from "@/features/resume/editor/design/fit";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
+import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
@@ -57,6 +58,9 @@ type AssistantPanelProps = {
 export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 	const tab = useEditorStore((state) => state.assistantTab);
 	const conversations = useDocumentConversations(document);
+	// Keep the composer, uploads and pending first send together for the life of this editor.
+	const [visited, setVisited] = useState(tab === "document");
+	if (tab === "document" && !visited) setVisited(true);
 
 	return (
 		<DorelPanelFrame
@@ -77,13 +81,21 @@ export function AssistantPanel({ document, onClose }: AssistantPanelProps) {
 				return true;
 			}}
 		>
-			{(modelSlot) =>
-				tab === "conversations" ? (
-					<PanelConversations modelSlot={modelSlot} document={conversations} />
-				) : (
-					<DocumentTab key={document.id} document={document} onClose={onClose} modelSlot={modelSlot} />
-				)
-			}
+			{(modelSlot) => (
+				<>
+					{visited && (
+						<div hidden={tab !== "document"} className={tab === "document" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+							<DocumentTab
+								key={JSON.stringify([getAccountGeneration(), document.kind, document.id])}
+								document={document}
+								onClose={onClose}
+								modelSlot={tab === "document" ? modelSlot : null}
+							/>
+						</div>
+					)}
+					{tab === "conversations" && <PanelConversations modelSlot={modelSlot} document={conversations} />}
+				</>
+			)}
 		</DorelPanelFrame>
 	);
 }
@@ -124,7 +136,10 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [starting, setStarting] = useState(false);
 	const [context, setContext] = useState<MessageContext>({ document: true, posting: true });
 	// A delayed first send belongs to this document. It must not write a prompt into the next editor.
-	const [firstMessage, setFirstMessage] = useState<{ text: string; attachments: ChatAttachment[] } | null>(null);
+	const [generation] = useState(getAccountGeneration);
+	const [firstMessage, setFirstMessage] = useState<{ id: string; text: string; attachments: ChatAttachment[] } | null>(
+		null,
+	);
 	/** The conversation the first message went to, until the list shows it. */
 	const [started, setStarted] = useState<string | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
@@ -136,6 +151,8 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const listed = (id: string) => threads.data?.some((thread) => thread.id === id) ?? false;
 	// Only ever this document's live conversation: one archived or moved since (the list says so) isn't shown here.
 	const current = live?.id ?? (started && !listed(started) ? started : null);
+	// Never send a queued message (especially files) to a later replacement conversation.
+	const pending = firstMessage?.id === current ? firstMessage : null;
 	const threadId = current && current === draftId && current !== started ? null : current;
 	const summary = threads.data?.find((item) => item.id === threadId);
 
@@ -181,7 +198,8 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		setStarting(true);
 		try {
 			const id = await ensureThread();
-			setFirstMessage({ text, attachments });
+			if (generation !== getAccountGeneration()) return;
+			setFirstMessage({ id, text, attachments });
 			setStarted(id);
 			setDraftId(null);
 			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
@@ -284,8 +302,9 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					threadId={threadId}
 					document={document}
 					providerLabel={providerLabel}
-					prompt={firstMessage?.text ?? prompt}
-					promptAttachments={firstMessage?.attachments ?? NO_ATTACHMENTS}
+					liveOnly
+					prompt={firstMessage ? (pending?.text ?? null) : prompt}
+					promptAttachments={pending?.attachments ?? NO_ATTACHMENTS}
 					draft={firstMessage ? null : draft}
 					onDraftUsed={() => useEditorStore.setState({ assistantDraft: null })}
 					initialContext={{ ...context, ...(document.posting ? { applicationId: document.posting.id } : {}) }}
@@ -388,6 +407,7 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 const NO_ATTACHMENTS: ChatAttachment[] = [];
 
 type ConversationLoaderProps = {
+	liveOnly?: boolean;
 	threadId: string;
 	document: AssistantDocument;
 	providerLabel: string;
@@ -405,8 +425,15 @@ type ConversationLoaderProps = {
 };
 
 /** Reads the conversation fresh each time it opens: the chat takes its messages once, when it mounts. */
-function ConversationLoader({ threadId, document, destinationUnavailable, ...props }: ConversationLoaderProps) {
+function ConversationLoader({
+	threadId,
+	document,
+	destinationUnavailable,
+	liveOnly = false,
+	...props
+}: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
+	const tab = useEditorStore((state) => state.assistantTab);
 	const navigate = useNavigate();
 	// Carry the job into the copy only when it matches the posting used to make it.
 	const { applicationId } = useSearch({ strict: false });
@@ -415,8 +442,20 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 		refetchOnMount: "always",
 		refetchOnWindowFocus: false,
 	});
-	// The assistant never edits a resume a conversation started on: its first accepted edit makes a copy and lands there.
+	// Returning from Conversations used to mount a fresh loader. Check again without replacing the composer.
+	const previousTab = useRef(tab);
+	const { refetch } = thread;
+	useEffect(() => {
+		if (liveOnly && previousTab.current !== "document" && tab === "document") void refetch();
+		previousTab.current = tab;
+	}, [liveOnly, refetch, tab]);
 	const summary = thread.data?.thread;
+	const obsolete = liveOnly && thread.isFetchedAfterMount && summary && (!isLive(summary) || summary.review);
+	// One refresh per contradictory detail, even if the server keeps returning the same list.
+	useEffect(() => {
+		if (obsolete) void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+	}, [obsolete, queryClient]);
+	// The first accepted edit on a base resume belongs on a copy.
 	const copyFirst =
 		document.kind === "resume" &&
 		!document.madeFor &&
@@ -454,7 +493,7 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 	);
 
 	// Another tab may have moved the thread since the list was read. Never bind those edits to this editor.
-	if (thread.error || (summary && !aboutDocument(summary, document)))
+	if (thread.error || obsolete || (summary && (summary.id !== threadId || !aboutDocument(summary, document))))
 		return (
 			<Notice>
 				<Trans>This conversation couldn't be opened. Refresh the page to try again.</Trans>
@@ -470,6 +509,7 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 
 	return (
 		<Conversation
+			publishProposals={!liveOnly || tab === "document"}
 			threadId={threadId}
 			initialMessages={thread.data.messages}
 			interrupted={thread.data.interrupted ?? []}

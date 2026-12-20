@@ -77,6 +77,7 @@ type ToolPart = Part & {
 };
 
 type ConversationProps = {
+	publishProposals?: boolean;
 	threadId: string;
 	initialMessages: UIMessage[];
 	interrupted?: readonly string[];
@@ -270,14 +271,22 @@ export function Conversation(props: ConversationProps) {
 	);
 	// Published only when they change: the page canvas and every section row re-render on each publish, and a
 	// streaming reply rebuilds this list on every chunk.
+	const visible = props.publishProposals ?? true;
 	const published = useRef("[]");
 	useEffect(() => {
+		if (!visible) return;
 		const key = JSON.stringify(proposals);
 		if (key === published.current) return;
 		published.current = key;
 		useEditorStore.setState({ assistantProposals: proposals });
-	}, [proposals]);
-	useEffect(() => () => useEditorStore.setState({ assistantProposals: [] }), []);
+	}, [proposals, visible]);
+	useEffect(() => {
+		if (!visible) return;
+		return () => {
+			published.current = "[]";
+			useEditorStore.setState({ assistantProposals: [] });
+		};
+	}, [visible]);
 
 	// Rejections and their Undo are recorded here; an acceptance is recorded with the document save that applies it.
 	const record = (message: UIMessage, part: ToolPart, changed: readonly Proposal[], next: EditStatus) => {
@@ -1114,6 +1123,8 @@ export function Composer(props: ComposerProps) {
 	const submit = () => {
 		if (!hasText || streaming || disabled || uploading || removal.isPending) return;
 		props.onSend(text.trim(), attachments);
+		// The first composer unmounts on success. On a start error leave the exact draft available for retry.
+		if (!props.threadId) return;
 		setText("");
 		setAttachments([]);
 	};

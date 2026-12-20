@@ -3,6 +3,7 @@ import { i18n } from "@lingui/core";
 import { t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
+import { getStateIn } from "@reactive-resume/resume/proposals";
 import { Button } from "@reactive-resume/ui/components/button";
 import { ButtonGroup } from "@reactive-resume/ui/components/button-group";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -16,12 +17,14 @@ import { loadAssistantPanel } from "@/features/assistant/dock";
 import { toggleAssistant } from "@/features/assistant/open";
 import { useAssistantShortcutEnabled } from "@/features/assistant/shortcut";
 import { showKeyboardShortcuts, useShortcutHelp } from "@/features/keyboard-shortcuts/store";
+import { useLetterEditorStore } from "@/features/letters/store";
 import { useResumeData, useResumeStore } from "@/features/resume/builder/draft";
 import { BackLink, DrawerControls } from "@/features/resume/editor/chrome";
 import { pendingProposals } from "@/features/resume/editor/proposals/proposals";
 import { useEditorStore } from "@/features/resume/editor/store";
 
 type EditorBarFrameProps = {
+	kind?: "resume" | "letter";
 	layout: "desktop" | "tablet" | "mobile";
 	/** Tablet in landscape: the panel can be pinned beside the page. */
 	pinnable: boolean;
@@ -45,6 +48,7 @@ type EditorBarFrameProps = {
  * the assistant and Download, the one accent. Tablet actions take only their own width.
  */
 export function EditorBarFrame({
+	kind = "resume",
 	layout,
 	pinnable,
 	menu,
@@ -77,7 +81,7 @@ export function EditorBarFrame({
 				{history}
 				{layout === "desktop" && <HistoryButton inPanel={historyInPanel} />}
 				<HotkeysProvider scope="editor-dorel">
-					<AssistantToggle />
+					<AssistantToggle kind={kind} />
 				</HotkeysProvider>
 				{layout === "desktop" && (
 					<IconButton
@@ -118,15 +122,38 @@ function HistoryButton({ inPanel }: { inPanel: boolean }) {
  * from 1280 up, the icon alone below; accent-soft while open; the edits waiting on the page are counted, and named
  * for screen readers ("Dorel · 2 proposed"). Closing the panel returns focus here (`data-assistant-toggle`).
  */
-function AssistantToggle() {
+function AssistantToggle({ kind }: Pick<EditorBarFrameProps, "kind">) {
 	const shortcutEnabled = useAssistantShortcutEnabled();
 	// The same command is available from the shortcuts dialog in both editors.
 	useHotkey(
 		"Mod+J",
 		() => {
-			useShortcutHelp.getState().close();
-			if (useEditorStore.getState().sheetTab) useEditorStore.getState().setSheetTab(null);
+			// Only dismiss known editor overlays. Other forms and confirmation prompts keep their input.
+			const help = useShortcutHelp.getState();
+			const editor = useEditorStore.getState();
+			const dialogs = document.querySelectorAll<HTMLElement>(
+				'[role="dialog"]:not([data-ending-style],[data-slot="toast"]),[role="alertdialog"]:not([data-ending-style])',
+			);
+			const modal = dialogs[0];
+			if (dialogs.length > 1 || modal?.getAttribute("role") === "alertdialog") return;
+			if (modal && !help.shortcuts && !(editor.sheetTab && modal.dataset.slot === "sheet-content")) {
+				const close =
+					modal.dataset.slot === "popover-content"
+						? document.querySelector<HTMLButtonElement>('[data-editor-download][aria-expanded="true"]')
+						: modal.matches("[data-editor-dismissable]") &&
+							modal.querySelector<HTMLButtonElement>('[data-slot="dialog-close"]');
+				if (!close || close.disabled) return;
+				close.click();
+			}
+			help.close();
+			if (editor.sheetTab) editor.setSheetTab(null);
 			toggleAssistant(true);
+			// A closing overlay can return focus to its opener after the panel has taken focus.
+			if (modal)
+				requestAnimationFrame(() => {
+					const target = useEditorStore.getState().assistantOpen ? "[data-dorel-panel]" : "[data-assistant-toggle]";
+					document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+				});
 		},
 		{ enabled: shortcutEnabled, requireReset: true, meta: { name: ASSISTANT_NAME } },
 	);
@@ -135,7 +162,17 @@ function AssistantToggle() {
 	const data = useResumeData();
 	const assistantProposals = useEditorStore((state) => state.assistantProposals);
 	const applications = useResumeStore((state) => state.proposalApplications);
-	const proposed = data ? pendingProposals(data, assistantProposals, undefined, applications).length : 0;
+	const letterCount = useLetterEditorStore(({ letter, proposalApplications }) =>
+		kind === "letter" && letter
+			? assistantProposals.filter((edit) => getStateIn(letter.content, edit, proposalApplications) === "pending").length
+			: 0,
+	);
+	const proposed =
+		kind === "letter"
+			? letterCount
+			: data
+				? pendingProposals(data, assistantProposals, undefined, applications).length
+				: 0;
 	const preload = () => void loadAssistantPanel();
 
 	const button = (
@@ -225,6 +262,7 @@ export function DownloadButtons({
 			keepAccent
 			size="icon"
 			disabled={disabled || busy}
+			data-editor-download=""
 			aria-label={t`More download formats`}
 			className="group w-[34px] [--icon-size:16px]"
 			onPointerEnter={onPreload}

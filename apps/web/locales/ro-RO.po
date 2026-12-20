@@ -15559,6 +15559,10 @@ msgstr "fara editii"
 msgid "No edits proposed."
 msgstr "Nu s-au propus modificări."
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "Nu a fost găsită nicio secțiune de educație."
@@ -16957,6 +16961,10 @@ msgstr "Deschideți Candidaturi cu această vizualizare"
 msgid "Open briefing"
 msgstr "Deschideți briefingul"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -17009,6 +17017,7 @@ msgstr "Deschideți profilul LinkedIn"
 msgid "Open on {0}"
 msgstr "Deschideți pe {0}"
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "Deschideți originalul"
@@ -20330,6 +20339,14 @@ msgstr "Revizuirea parcurge în loturi faptele active și caută contradicții."
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "Revizuiți versiunea salvată"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23947,6 +23964,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "Copia primește anunțul locului de muncă, iar acest CV rămâne neschimbat pentru alte locuri de muncă."
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "Copia a fost creată. Deschideți-o pentru a accepta modificările acolo."
 
@@ -24601,6 +24622,7 @@ msgstr "Acest contact s-a modificat în altă parte. Anulați și editați-l din
 msgid "This conversation couldn't be opened."
 msgstr "Această conversație nu a putut fi deschisă."
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."

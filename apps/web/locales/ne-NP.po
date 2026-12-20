@@ -15110,6 +15110,10 @@ msgstr "कुनै सम्पादन छैन"
 msgid "No edits proposed."
 msgstr "कुनै सम्पादन प्रस्ताव गरिएको छैन।"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "No edits were applied to the copy."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No education section was found."
 msgstr "कुनै शिक्षा खण्ड फेला परेन।"
@@ -16464,6 +16468,10 @@ msgstr ""
 msgid "Open briefing"
 msgstr "ब्रिफिङ खोल्नुहोस्"
 
+#: src/features/assistant/accept-on-copy.ts
+msgid "Open copy"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -16514,6 +16522,7 @@ msgstr ""
 msgid "Open on {0}"
 msgstr ""
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 msgid "Open original"
 msgstr "मूल खोल्नुहोस्"
@@ -19752,6 +19761,14 @@ msgstr ""
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Review saved version"
 msgstr "सुरक्षित संस्करण समीक्षा गर्नुहोस्"
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the copy."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
+msgid "Review the edits on the original and try again."
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
@@ -23277,6 +23294,10 @@ msgid "The copy gets the job's posting and keeps this resume as it is for other 
 msgstr "प्रतिलिपिले कामको पोस्टिङ ओगट्छ र यो बायोडाटा अन्य कामहरूका लागि जस्ताको तस्तै राख्छ।"
 
 #: src/features/assistant/accept-on-copy.ts
+msgid "The copy is locked. Unlock it before accepting edits."
+msgstr ""
+
+#: src/features/assistant/accept-on-copy.ts
 msgid "The copy was made. Open it to accept the edits there."
 msgstr "प्रतिलिपि बनाइयो। त्यहाँ सम्पादनहरू स्वीकार गर्न यसलाई खोल्नुहोस्।"
 
@@ -23913,6 +23934,7 @@ msgstr "यो सम्पर्क अर्कै ठाउँमा पर�
 msgid "This conversation couldn't be opened."
 msgstr "यो कुराकानी खोल्न सकिएन।"
 
+#: src/features/assistant/accept-on-copy.ts
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
 msgid "This conversation couldn't be opened. Refresh the page to try again."
