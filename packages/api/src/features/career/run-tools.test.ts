@@ -95,3 +95,16 @@ it("accepts exactly the minimum length of posting without reproducing it in tool
 	expect(await resume?.execute?.({}, options)).toMatchObject({ resumed: true });
 	expect(resumeRun).toHaveBeenCalledWith("alice", "build", userText, expect.anything());
 });
+
+it("names the resume receipt for the paused attempt, including after another pause", async () => {
+	const resume = runTools({
+		...input,
+		latestBuild: { ...latestBuild, attempts: 2 },
+		userText: "https://example.org/jobs",
+	}).resume_run;
+	expect(await resume?.execute?.({}, options)).toMatchObject({
+		resumed: true,
+		runId: "build",
+		reportId: "build:build:2:resume",
+	});
+});

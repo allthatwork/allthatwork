@@ -70,7 +70,7 @@ const rememberSchema = z.object({
 type Remember = z.infer<typeof rememberSchema> & { toolCallId: string };
 
 const opportunitiesSchema = z.array(z.object({ id: z.string(), company: z.string(), role: z.string() }));
-const resumedSchema = z.object({ resumed: z.literal(true), runId: z.string() });
+const resumedSchema = z.object({ resumed: z.literal(true), runId: z.string(), reportId: z.string().min(1) });
 const reportSchema = z.object({ type: z.literal("data-run"), data: z.object({ runId: z.string() }) });
 const storySchema = z.object({ id: z.string(), data: z.object({ title: z.string() }) });
 
@@ -84,7 +84,9 @@ const textOf = (message: UIMessage) =>
 const outputsOf = (message: UIMessage, tool: string) =>
 	partsOf(message).filter((part) => part.type === `tool-${tool}` && part.state === "output-available");
 
-const hasReport = (message: UIMessage, runId: string) =>
+const hasReport = (message: UIMessage, reportId: string, runId: string) =>
+	message.id === reportId &&
+	message.role === "assistant" &&
 	message.parts.some((part) => part.type === "data-run" && reportSchema.safeParse(part).data?.data.runId === runId);
 
 // A new user turn can arrive before the report. Look back to the last successful resume, not just the last message.
@@ -93,11 +95,12 @@ function pendingResume(messages: readonly UIMessage[]) {
 		const answer = messages[index];
 		if (!answer || answer.role !== "assistant") continue;
 		for (const part of outputsOf(answer, "resume_run")) {
-			const runId = resumedSchema.safeParse(part.output).data?.runId;
-			if (runId)
-				return messages.slice(index + 1).some((message) => hasReport(message, runId))
-					? undefined
-					: { answerId: answer.id, runId };
+			const resumed = resumedSchema.safeParse(part.output).data;
+			if (!resumed) continue;
+			const { reportId, runId } = resumed;
+			return messages.slice(index + 1).some((message) => hasReport(message, reportId, runId))
+				? undefined
+				: reportId;
 		}
 	}
 	return undefined;
@@ -171,14 +174,23 @@ export function ChatView(props: ChatViewProps) {
 	const busy = streaming || resuming;
 	const last = messages.at(-1);
 	// The report commits independently after the reply. Keep the history query fresh until it arrives.
-	const { runId: waitingFor } = (!busy && props.applicationId ? pendingResume(messages) : undefined) ?? {};
+	const reportId = !busy && props.applicationId ? pendingResume(messages) : undefined;
+	// A parked or missing outbox event must not keep an open conversation polling indefinitely.
+	// Normal history refreshes can still pick up a late report after this window.
+	const [expiredReport, setExpiredReport] = useState<string>();
+	const polling = reportId && reportId !== expiredReport;
+	useEffect(() => {
+		if (!polling) return;
+		const timer = window.setTimeout(() => setExpiredReport(reportId), 30_000);
+		return () => window.clearTimeout(timer);
+	}, [polling, reportId]);
 	// What the server no longer sends (Knowledge changed) and which replies ended early, read again whenever Knowledge
 	// changes; the transcript itself is the chat's own.
 	const historyOptions = orpc.agent.threads.get.queryOptions({ input: { id: threadId } });
 	const history = useQuery({
 		...historyOptions,
 		queryKey: [...historyOptions.queryKey, "history", knowledge.updatedAt, props.listAt],
-		refetchInterval: waitingFor ? 1000 : false,
+		refetchInterval: polling ? 1000 : false,
 		select: (data) => ({
 			saved: data.messages,
 			at: data.thread?.lastMessageAt?.getTime(),

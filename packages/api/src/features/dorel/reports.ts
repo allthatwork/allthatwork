@@ -17,7 +17,6 @@ import {
 import { sendCareerNotification } from "@reactive-resume/email/transport";
 import { env } from "@reactive-resume/env/server";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { generateId } from "@reactive-resume/utils/string";
 import { findOrCreateThread, liveSubject } from "../agent/live";
 import { nextMessageSequence, touchThread } from "../agent/messages-persistence";
 import { isStaleAgentRun } from "../agent/runs";
@@ -26,6 +25,7 @@ import { RESUME_PACKAGE } from "../build/procedure";
 import { presentRun } from "../runs/display";
 import { currentOutputs } from "../runs/procedure";
 import { REPORT_STEPS_MAX, REPORT_POLL_MS, REPORT_FAILURE_LIMIT, REPORT_BATCH, REPORT_LOCK_MS } from "./limits";
+import { buildReportId } from "./report-id";
 
 type Run = typeof careerRun.$inferSelect;
 type Display = Awaited<ReturnType<typeof presentRun>>;
@@ -205,7 +205,7 @@ export async function reportRun(
 	const kind = run.status === "paused" && run.pauseReason?.kind === "provider-limit" ? "provider-limit" : run.status;
 	// The form and the conversation resume the same attempt. Only the report wording differs.
 	const key = action === "posting-reply" ? "resume" : (action ?? kind);
-	const id = `build:${run.id}:${run.attempts}:${key}`;
+	const id = buildReportId(run, key);
 	const text = await tx
 		.transaction((inner) => describeEvent(inner, run, action))
 		.catch(() => {
@@ -282,7 +282,7 @@ async function append(tx: DbOrTx, event: Event) {
 			role: "assistant",
 			sequence,
 			uiMessage: {
-				id: generateId(),
+				id,
 				role: "assistant",
 				parts: [
 					{ type: "text", text },
@@ -358,7 +358,7 @@ async function deliverOne(tx: DbOrTx, scope?: Scope) {
 					eq(careerRun.applicationId, event.applicationId),
 				),
 			);
-		if (run && event.id === `build:${run.id}:${run.attempts}:${run.status}`)
+		if (run && event.id === buildReportId(run, run.status))
 			return { more: result.delivered || !scope, email: () => emailReminder(run, threadId, event.id) };
 	}
 	return { more: result.delivered || !scope };

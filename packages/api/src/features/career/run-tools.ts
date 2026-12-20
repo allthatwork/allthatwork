@@ -8,6 +8,7 @@ import { application, careerRun as run, careerRunStep as step } from "@reactive-
 import { activeApplications } from "../applications/access";
 import { isPostingLink } from "../applications/posting";
 import { postingReply } from "../build/posting-reply";
+import { buildReportId } from "../dorel/report-id";
 import {
 	CHAT_POSTING_MIN_CHARS,
 	POSTING_LINK_LABEL_MAX,
@@ -152,7 +153,7 @@ export function runTools(input: RunContext & { userId: string; applicationId: st
 					throw error;
 				}
 				input.onResume?.();
-				return { resumed: true, runId: latest.id, step: 1 };
+				return { resumed: true, runId: latest.id, reportId: buildReportId(latest, "resume"), step: 1 };
 			},
 		});
 		return { read_runs, resume_run };

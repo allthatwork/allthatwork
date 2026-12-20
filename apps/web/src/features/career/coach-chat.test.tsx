@@ -811,17 +811,28 @@ it.each<[string | null, string]>([
 	expect(screen.getByText(label)).toBeDefined();
 });
 
-it.each([true, false])("shows the matching delayed report without a reload, with a later turn %s", async (followup) => {
+const resumeEvent = "build:run:2:resume";
+function resumeAnswer() {
 	const response = textMessage("Continuing from the paused step.");
 	response.parts.unshift({
 		type: "tool-resume_run",
 		toolCallId: "resume",
 		state: "output-available",
 		input: {},
-		output: { resumed: true, runId: "run" },
+		output: { resumed: true, runId: "run", reportId: resumeEvent },
 	});
-	const report = textMessage("You sent the posting. I went on from step 1.", "report");
-	report.parts.push({ type: "data-run", data: { runId: "run" } });
+	return response;
+}
+function runReport(id: string, text: string) {
+	const message = textMessage(text, id);
+	message.parts.push({ type: "data-run", data: { runId: "run" } });
+	return message;
+}
+const reportText = "You sent the posting. I went on from step 1.";
+
+it.each([true, false])("shows the matching delayed report without a reload, with a later turn %s", async (followup) => {
+	const response = resumeAnswer();
+	const report = runReport(resumeEvent, reportText);
 	const wrong = textMessage("An unrelated report", "another");
 	wrong.parts.push({ type: "data-run", data: { runId: "different" } });
 	const history = { history: { cutoffAt: null, withheld: [] }, interrupted: [] };
@@ -839,4 +850,48 @@ it.each([true, false])("shows the matching delayed report without a reload, with
 				.compareDocumentPosition(screen.getByText("All done.")) & Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
 	expect(screen.getAllByText("Continuing from the paused step.")).toHaveLength(1);
+});
+
+it.each([true, false])(
+	"waits for the exact resume attempt when a delayed pause arrives separately: %s",
+	async (separate) => {
+		const response = resumeAnswer();
+		const previous = runReport("build:run:1:resume", "An earlier resume");
+		const pause = runReport("build:run:2:paused", "Waiting for the posting");
+		const report = runReport(resumeEvent, reportText);
+		const earlier = [response, previous, pause];
+		const history = { history: { cutoffAt: null, withheld: [] }, interrupted: [] };
+		const stale = { ...history, messages: earlier };
+		const delivered = { ...history, messages: [...earlier, report] };
+		if (separate) mocks.thread.mockResolvedValueOnce(stale);
+		mocks.thread.mockResolvedValue(delivered);
+		mount(separate ? earlier : [response], "job");
+		expect(await screen.findByText(reportText, {}, { timeout: 4000 })).toBeDefined();
+		expect(screen.getAllByText(reportText)).toHaveLength(1);
+		expect(screen.getAllByText("Continuing from the paused step.")).toHaveLength(1);
+		if (separate) expect(screen.getAllByText("Waiting for the posting")).toHaveLength(1);
+	},
+);
+
+it.each([true, false])("stops refreshing when the resume report is present or unavailable: %s", async (present) => {
+	vi.useFakeTimers();
+	try {
+		const messages = [resumeAnswer(), ...(present ? [runReport(resumeEvent, reportText)] : [])];
+		const saved = { history: { cutoffAt: null, withheld: [] }, interrupted: [], messages };
+		mocks.thread.mockResolvedValue(saved);
+		mount(messages, "job");
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(35000);
+		});
+		const calls = mocks.thread.mock.calls.length;
+		if (present) expect(calls).toBe(1);
+		else expect(calls).toBeGreaterThan(1);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(10000);
+		});
+		expect(mocks.thread).toHaveBeenCalledTimes(calls);
+	} finally {
+		cleanup();
+		vi.useRealTimers();
+	}
 });

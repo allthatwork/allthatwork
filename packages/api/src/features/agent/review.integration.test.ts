@@ -1779,6 +1779,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 				status: "done",
 				output: { posting: { text } },
 			});
+			const eventId = `build:${id}:1:resume`;
 			const confirmation = "I resumed the build from step 1.";
 			expect(fixture.chunks.join("")).toContain(confirmation);
 			expect(result.messages.slice(-2)).toMatchObject([
@@ -1787,13 +1788,15 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 					role: "assistant",
 					parts: expect.arrayContaining([
 						expect.objectContaining({ type: "text", text: confirmation }),
-						expect.objectContaining({ type: "tool-resume_run", output: expect.objectContaining({ resumed: true }) }),
+						expect.objectContaining({
+							type: "tool-resume_run",
+							output: expect.objectContaining({ resumed: true, runId: id, reportId: eventId }),
+						}),
 					]),
 				},
 			]);
 			// The immediate delivery attempt ran while the reply was streaming. Only the reply is visible now.
 			const receipt = tables.careerRunReport;
-			const eventId = `build:${id}:1:resume`;
 			const event = async () => (await db.select().from(receipt).where(eq(receipt.id, eventId)))[0];
 			expect(await event()).toMatchObject({
 				retryAt: expect.any(Date),
@@ -1817,6 +1820,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			const delivered = await agent.threads.get({ id: threadId, userId });
 			expect(delivered.messages.slice(0, -1)).toEqual(result.messages);
 			expect(delivered.messages.at(-1)).toMatchObject({
+				id: eventId,
 				role: "assistant",
 				parts: [
 					{ type: "text", text: "You sent the posting. I went on from step 1." },
