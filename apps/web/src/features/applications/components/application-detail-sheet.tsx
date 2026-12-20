@@ -49,6 +49,7 @@ import { Chip } from "@/components/calm/filter-bar";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { StageStepper } from "@/components/calm/stage-stepper";
 import { midSentence, useCareerTime, useNow } from "@/features/career/shared";
+import { ApplicationBuild } from "@/features/runs/run-card";
 import { useClosingValue } from "@/hooks/use-closing-value";
 import { isImeComposing } from "@/libs/keyboard";
 import { orpc } from "@/libs/orpc/client";
@@ -520,6 +521,7 @@ function Detail({
 			/>
 			<SearchSection application={application} />
 			<TargetingSection application={application} targetingNotes={targetingNotes} lanes={profile?.lanes ?? []} />
+			<ApplicationBuild application={application} />
 		</>
 	);
 

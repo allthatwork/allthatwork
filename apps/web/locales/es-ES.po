@@ -1818,6 +1818,10 @@ msgstr "{done} de {count} completados"
 msgid "{done} of {total} min done"
 msgstr "{done} de {total} min hechos"
 
+#: src/features/runs/build-steps.tsx
+msgid "{done} of {total} steps"
+msgstr ""
+
 #: src/features/career/workspace/prepare.tsx
 msgid "{doneMinutes} of {total} min done"
 msgstr "{doneMinutes} de {total} min hechos"
@@ -1888,6 +1892,10 @@ msgstr "{gap} por debajo"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # vacío} other {· # vacíos}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{hours} h {rest} min"
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
@@ -2021,6 +2029,10 @@ msgstr ""
 #: src/features/career/workspace/prepare.tsx
 msgid "{minutes, plural, one {Starts in # minute} other {Starts in # minutes}}"
 msgstr "{minutes, plural, one {Empieza en # minuto} other {Empieza en # minutos}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{minutes} min"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 msgid "{missing, plural, one {# with no evidence yet} other {# with no evidence yet}}"
@@ -2216,8 +2228,17 @@ msgstr "{resumes, plural, one {Se aplica al # currículum seleccionado.} other {
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {Quita ambas reglas; Deshacer las recupera y el Historial conserva cada versión guardada. Restablecer diseño nunca toca tu CSS.} one {Quita la regla; Deshacer la recupera y el Historial conserva cada versión guardada. Restablecer diseño nunca toca tu CSS.} other {Quita las # reglas; Deshacer las recupera y el Historial conserva cada versión guardada. Restablecer diseño nunca toca tu CSS.}}"
 
+#: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
+msgid "{score}%"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "{seconds, plural, one {# second} other {# seconds}}"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "{seconds} s"
 msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
@@ -2285,6 +2306,10 @@ msgstr ""
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{start}–{end} de {total}"
+
+#: src/features/runs/build-actions.tsx
+msgid "{step} failed"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "{stories, plural, one {# story} other {# stories}}"
@@ -4668,6 +4693,10 @@ msgstr "En Northwind Labs dirigí la investigación para rediseñar la incorpora
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "En Northwind Labs, la mayoría de los equipos nuevos se atascaban antes de terminar la configuración."
 
+#: src/features/runs/build-steps.tsx
+msgid "at step {number} of {total}"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/homepage/footer.tsx
 #: src/features/homepage/marketing-layout.tsx
@@ -5215,12 +5244,17 @@ msgstr "Explore plantillas de CV gratuitas, compare diseños de una y dos column
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
 
 #: src/features/homepage/hero.tsx
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "Cree un CV profesional, descárguelo como PDF o Microsoft Word y administre su búsqueda de empleo en un solo lugar. Plantillas gratuitas, sin anuncios, sin muro de pago."
+
+#: src/features/runs/build-actions.tsx
+msgid "Build failed"
+msgstr ""
 
 #. placeholder {0}: application.role
 #. placeholder {1}: application.company
@@ -5233,6 +5267,10 @@ msgstr ""
 msgid "Build status"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Build steps"
+msgstr ""
+
 #: src/features/homepage/marketing-layout.tsx
 #: src/features/homepage/ui.tsx
 msgid "Build your resume"
@@ -5240,11 +5278,13 @@ msgstr "Construye tu currículum"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Building"
 msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr ""
 
@@ -5461,6 +5501,18 @@ msgstr "Cancelar conexión"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Cancel correction"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run?"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Canceled"
 msgstr ""
 
 #: src/features/settings/ai/provider-fields.tsx
@@ -7067,6 +7119,10 @@ msgstr "No se pudo cambiar tu contraseña. Revisa tu contraseña actual e intén
 msgid "Couldn't check for a web search service. Retry."
 msgstr "No se pudo comprobar si existe un servicio de búsqueda web. Reintenta."
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't check this application."
+msgstr ""
+
 #: src/features/resume/share/share-panel.tsx
 msgid "Couldn't check which resume opens your short link. Reload the page and try again."
 msgstr "No se pudo comprobar qué currículum abre tu enlace corto. Recarga la página y vuelve a intentarlo."
@@ -7318,6 +7374,10 @@ msgstr "No se pudo cargar la revisión guardada."
 msgid "Couldn't load this application. Try again."
 msgstr "No se pudo cargar esta candidatura. Inténtalo de nuevo."
 
+#: src/features/runs/run-card.tsx
+msgid "Couldn't load this build."
+msgstr ""
+
 #: src/features/directory/boards.tsx
 msgid "Couldn't load this company's open roles."
 msgstr ""
@@ -7508,6 +7568,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Couldn't refresh Knowledge. Try again before saving."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Couldn't refresh this conversation. Retry to check the connection before sending."
 msgstr ""
 
 #: src/features/resume/editor/save-status.tsx
@@ -7924,6 +7988,10 @@ msgstr "No se pudo actualizar la candidatura. Inténtalo de nuevo."
 #: src/features/applications/use-application-actions.ts
 msgid "Couldn't update the applications. Try again."
 msgstr "No se pudieron actualizar las solicitudes de empleo. Intentar otra vez."
+
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the build. Check the application and try again."
+msgstr ""
 
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't update the comment. Try again."
@@ -8973,6 +9041,7 @@ msgstr "completada"
 #: src/features/documents/document-actions.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -10194,6 +10263,7 @@ msgstr "Hechos, historias y preferencias activados en Conocimiento"
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
 msgstr "Fallido"
@@ -10421,6 +10491,10 @@ msgstr "Buscando lo que funciona"
 
 #: src/features/career/knowledge/import.tsx
 msgid "Finish review"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "finished {finished}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -11151,6 +11225,11 @@ msgstr "Ir a Hoy"
 msgid "Goes live at {0} when you publish."
 msgstr "Estará activo en {0} cuando publiques."
 
+#. placeholder {0}: resetTime(time, pause.until)
+#: src/features/runs/build-steps.tsx
+msgid "goes on at {0}"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "Goes to Knowledge"
 msgstr ""
@@ -11413,6 +11492,10 @@ msgstr "Ocultar foto"
 #: src/features/career/today.tsx
 msgid "Hide read"
 msgstr "Ocultar leídos"
+
+#: src/features/runs/run-card.tsx
+msgid "Hide steps"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Hide the photo"
@@ -12502,6 +12585,10 @@ msgstr "Conservar respuesta"
 msgid "Keep both"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Keep building"
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "Keep company"
 msgstr ""
@@ -12668,6 +12755,10 @@ msgstr "Guardado en tus notas"
 #: src/features/homepage/write.tsx
 msgid "Kept yours"
 msgstr "Se mantuvo la tuya"
+
+#: src/features/runs/build-actions.tsx
+msgid "Kept: {names}."
+msgstr ""
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
 #: src/features/ai/set-up-ai.tsx
@@ -13520,6 +13611,10 @@ msgstr "Cargando candidatura…"
 msgid "Loading applications…"
 msgstr "Cargando candidaturas…"
 
+#: src/features/runs/run-card.tsx
+msgid "Loading build…"
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "Loading connection request…"
 msgstr "Cargando la solicitud de conexión…"
@@ -14050,6 +14145,10 @@ msgstr ""
 msgid "May be available"
 msgstr "Puede estar disponible"
 
+#: src/features/runs/build-steps.tsx
+msgid "Maybe"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 msgid "MCP"
 msgstr "MCP"
@@ -14171,6 +14270,7 @@ msgstr "A medias"
 msgid "mixed format"
 msgstr "formato mixto"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/provider-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Model"
@@ -14670,6 +14770,10 @@ msgstr "necesita atencion"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "Necesita pruebas o revisar el alcance · no se puede incluir"
 
+#: src/features/runs/build-actions.tsx
+msgid "Needs input"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "needs sponsorship"
 msgstr "necesita patrocinio"
@@ -14681,6 +14785,10 @@ msgstr "Necesita patrocinio"
 #: src/features/settings/profile.tsx
 msgid "Needs sponsorship in {name}"
 msgstr "Necesita patrocinio en {name}"
+
+#: src/features/runs/build-actions.tsx
+msgid "Needs the posting"
+msgstr ""
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
@@ -14965,6 +15073,7 @@ msgstr ""
 msgid "Next version"
 msgstr "Versión siguiente"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "No"
@@ -15451,6 +15560,10 @@ msgstr "No se pudieron extraer términos específicos de esa descripción del pu
 msgid "no sponsorship needed"
 msgstr "no necesita patrocinio"
 
+#: src/features/runs/build-actions.tsx
+msgid "No steps were kept."
+msgstr ""
+
 #: src/features/career/knowledge/stories.tsx
 msgid "No stories yet"
 msgstr "Aún no hay historias"
@@ -15742,6 +15855,8 @@ msgstr "no se lee ni se envía a ningún sitio"
 #: src/features/applications/components/detail/activity.tsx
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
+#: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "Not recorded"
 msgstr "Sin registrar"
 
@@ -15807,6 +15922,10 @@ msgstr "Sin definir"
 #: src/features/settings/root.tsx
 msgid "Not set up"
 msgstr "No configurado"
+
+#: src/features/runs/build-steps.tsx
+msgid "Not started: {labels}"
+msgstr ""
 
 #: src/features/career/workspace/messages.tsx
 msgid "Not stated"
@@ -15905,6 +16024,14 @@ msgstr "No se solicita ni se crea nada hasta que tú lo decidas."
 #: src/features/documents/import/import-page.tsx
 msgid "Nothing is created until you have checked what was read."
 msgstr "No se crea nada hasta que hayas comprobado lo que se ha leído."
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. I go on at {until} when the limit resets."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. I go on when the limit resets."
+msgstr ""
 
 #: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -16582,6 +16709,7 @@ msgid "Open questions"
 msgstr "Preguntas abiertas"
 
 #: src/features/applications/components/detail/sent-documents.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Open resume"
 msgstr "Abrir currículum"
 
@@ -17148,6 +17276,14 @@ msgstr "Pega el correo o mensaje, sin la firma."
 msgid "Paste the full job description here…"
 msgstr "Pega aquí la descripción completa del empleo…"
 
+#: src/features/runs/build-actions.tsx
+msgid "Paste the full posting or a public HTTPS link to one open job."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Paste the posting here"
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Paste the posting text or a public link to continue. The built-in reader remains available."
 msgstr "Pega el texto de la oferta o un enlace público para continuar. El lector integrado sigue disponible."
@@ -17184,6 +17320,10 @@ msgstr "Al pegar, los campos se rellenan automáticamente."
 #: src/features/homepage/sections.tsx
 msgid "Pause the list of languages"
 msgstr "Pausar la lista de idiomas"
+
+#: src/features/runs/build-steps.tsx
+msgid "Paused"
+msgstr ""
 
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
@@ -17561,6 +17701,10 @@ msgstr "términos de publicación de empleo en su currículum"
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Posting text"
 msgstr "Texto del anuncio"
+
+#: src/features/runs/build-actions.tsx
+msgid "Posting text or link"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Postings found"
@@ -18056,6 +18200,10 @@ msgstr "Proveedor"
 msgid "Provider default"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Provider limit"
+msgstr ""
+
 #: src/features/ai/usage.tsx
 msgid "Provider test"
 msgstr "Prueba del proveedor"
@@ -18223,6 +18371,7 @@ msgid "Queue for resume build"
 msgstr ""
 
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Queued"
 msgstr ""
 
@@ -18564,6 +18713,7 @@ msgid "Reasoning"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Rebuild"
 msgstr ""
 
@@ -19319,6 +19469,10 @@ msgstr "Restablecer el diseño predeterminado"
 msgid "Reset password"
 msgstr "Restablecer contraseña"
 
+#: src/features/runs/build-steps.tsx
+msgid "Reset time not recorded"
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Reset to defaults"
 msgstr ""
@@ -19478,6 +19632,7 @@ msgstr "reanudar"
 #: src/features/documents/document-card.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/feedback/review-page.tsx
+#: src/features/runs/build-actions.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Resume"
 msgstr "Currículum"
@@ -19519,6 +19674,10 @@ msgstr "currículum + carta"
 #: src/features/homepage/tailor.tsx
 msgid "Resume attached"
 msgstr "Currículum adjunto"
+
+#: src/features/runs/run-card.tsx
+msgid "Resume build"
+msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 msgid "Resume build failed or stopped"
@@ -19580,6 +19739,10 @@ msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Resume length, reminders and the Applications layout. Off keeps yours."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Resume now"
 msgstr ""
 
 #: src/features/applications/components/detail/sent-documents.tsx
@@ -19681,6 +19844,7 @@ msgstr ""
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/resume/editor/save-status.tsx
+#: src/features/runs/build-actions.tsx
 #: src/features/settings/ai/ai-limits.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry"
@@ -19715,6 +19879,10 @@ msgstr "Reintentar respuestas guardadas"
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry saving"
 msgstr "Reintentar guardar"
+
+#: src/features/runs/build-actions.tsx
+msgid "Retry starts at {step}."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/career/coach-thread.tsx
@@ -19838,6 +20006,10 @@ msgstr "Revisa la redacción, el contexto del empleador y cada afirmación. Guar
 #: src/features/settings/ai/next-steps.tsx
 msgid "Review writing"
 msgstr "Escritura de reseñas"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reviewed"
+msgstr ""
 
 #. placeholder {0}: formatVersionTime(reviewedAt, i18n.locale)
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -20971,6 +21143,10 @@ msgstr "Ver todo"
 #: src/features/career/today.tsx
 msgid "See matching roles"
 msgstr "Ver puestos coincidentes"
+
+#: src/features/runs/run-card.tsx
+msgid "See the steps"
+msgstr ""
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22406,6 +22582,10 @@ msgstr "Estadísticas"
 msgid "Stay here"
 msgstr "quédate aquí"
 
+#: src/features/runs/build-steps.tsx
+msgid "Step"
+msgstr ""
+
 #. placeholder {0}: step === "enable" ? 1 : step === "verify" ? 2 : 3
 #: src/dialogs/auth/enable-two-factor.tsx
 msgid "Step {0} of 3"
@@ -22415,6 +22595,18 @@ msgstr "Paso {0} de 3"
 #: src/features/career/workspace/apply.tsx
 msgid "Step {0} of 6"
 msgstr "Paso {0} de 6"
+
+#: src/features/runs/run-card.tsx
+msgid "Steps"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Steps {first} to {last} haven't started."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Steps 1 to {last} are kept."
+msgstr ""
 
 #: src/features/resume/builder/draft.ts
 msgid "Still saving your latest changes. They're kept on this device if you leave now."
@@ -23321,6 +23513,14 @@ msgstr "El asistente del navegador puede rellenar campos de formulario sencillos
 
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build changed. Check the latest build before rebuilding."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build or posting changed. Check the application and use the saved posting if it is current."
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -24409,6 +24609,10 @@ msgstr "Esto cierra tu sesión en todas partes y quita tus passkeys, claves de A
 msgid "This source was already imported. Edit the fact in Knowledge to correct it."
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "This stops the build for this application."
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "This story has no facts in use here. Link a fact to it in Knowledge, or switch its facts on, to practice it."
 msgstr "Esta historia no tiene datos en uso aquí. Vincúlale un dato en Conocimiento, o activa sus datos, para practicarla."
@@ -24496,6 +24700,7 @@ msgstr "Líneas de encabezado más juntas"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 msgid "Time"
 msgstr "Hora"
 
@@ -24825,6 +25030,8 @@ msgstr "Pruebe una muestra"
 #: src/features/resume/preview/preview.browser.tsx
 #: src/features/resume/share/download-tab.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-actions.tsx
+#: src/features/runs/run-card.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx
@@ -25107,6 +25314,10 @@ msgstr "Se han desarchivado {unarchived} de {0} documentos."
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
 msgstr "Se han desarchivado {unarchived} de {0} documentos. Actualiza la página e inténtalo de nuevo con los que sigan en el archivo."
 
+#: src/features/runs/build-steps.tsx
+msgid "Under 1 s"
+msgstr ""
+
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
 msgstr "Subrayado"
@@ -25168,6 +25379,7 @@ msgid "University of Porto"
 msgstr "University of Porto"
 
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Unknown"
 msgstr "Desconocido"
@@ -25528,6 +25740,10 @@ msgstr "Usar respuesta revisada"
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Use sample"
 msgstr "Usar ejemplo"
+
+#: src/features/runs/build-actions.tsx
+msgid "Use saved posting"
+msgstr ""
 
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
@@ -25914,9 +26130,17 @@ msgstr "Voluntariado"
 msgid "Volunteering"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for {provider}"
+msgstr ""
+
 #: src/features/applications/next-step.ts
 msgid "Waiting for interview feedback"
 msgstr "Esperando la respuesta de la entrevista"
+
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for the provider"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "Waiting to hear back"
@@ -26946,6 +27170,7 @@ msgstr "Oferta por escrito"
 msgid "Year"
 msgstr "Año"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Yes"
 msgstr "Sí"

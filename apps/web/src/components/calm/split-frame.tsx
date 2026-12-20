@@ -101,7 +101,11 @@ export function SplitFrame({
 		if (!frame || !page) return;
 		const measure = () => {
 			const top = frame.getBoundingClientRect().top + window.scrollY;
-			const next = { width: frame.clientWidth, height: Math.max(420, window.innerHeight - top - BOTTOM_GAP) };
+			// The wide layout adds a border on both sides. Measure the outer width so that border cannot flip the layout back.
+			const next = {
+				width: frame.offsetWidth || frame.clientWidth,
+				height: Math.max(420, window.innerHeight - top - BOTTOM_GAP),
+			};
 			setBox((current) => (current?.width === next.width && current.height === next.height ? current : next));
 		};
 		measure();

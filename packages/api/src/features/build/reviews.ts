@@ -20,7 +20,7 @@ import { careerService } from "../career/service";
 import { extractPdf } from "../resume/pdf-analysis";
 import { StepFailed } from "../runs/procedure";
 import { addUsage, listFailure } from "./draft";
-import { buildError } from "./errors";
+import { buildError, REVIEW_TIMEOUT } from "./errors";
 import { PROVIDER_LIMIT_WAIT_MS, REVIEW_FORMAT_RETRIES, REVIEW_ROUND_RERUNS, REVIEW_WAIT_MAX_MS } from "./limits";
 import { callModel, ProviderLimited } from "./model";
 import { reviewModels, type ReviewIdentity } from "./review-models";
@@ -353,7 +353,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		// 24 hours of waiting in this life: a reviewer still limited, or whose limit hasn't ended, stops the round.
 		if (limited().length && now >= deadline())
 			return fail(
-				`${limited().map(name).join(", ")} still at the provider limit after 24 hours of waiting, since ${new Date(deadline() - REVIEW_WAIT_MAX_MS).toISOString()}, and the round can't count without ${limited().length === 1 ? "it" : "them"}.`,
+				`${limited().map(name).join(", ")} ${REVIEW_TIMEOUT}, since ${new Date(deadline() - REVIEW_WAIT_MAX_MS).toISOString()}, and the round can't count without ${limited().length === 1 ? "it" : "them"}.`,
 			);
 		// Wait while the limited reviewers can fill the round: until enough of them may be asked again, and never past
 		// the 24 hours.

@@ -27001,6 +27001,23 @@
 											"type": "string"
 										}
 									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
+									},
 									"postingFile": {
 										"type": "string",
 										"contentMediaType": "application/pdf"
@@ -27706,6 +27723,23 @@
 										"items": {
 											"type": "string"
 										}
+									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
 									},
 									"resumeFile": {
 										"type": "string",
@@ -29686,6 +29720,23 @@
 											"type": "string"
 										}
 									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
+									},
 									"postingFile": {
 										"type": "string",
 										"contentMediaType": "application/pdf"
@@ -30391,6 +30442,23 @@
 										"items": {
 											"type": "string"
 										}
+									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
 									},
 									"resumeFile": {
 										"type": "string",
@@ -171131,7 +171199,7 @@
 			"get": {
 				"operationId": "getRun",
 				"summary": "Get a run",
-				"description": "Returns one of your runs with its steps in order. A step's output shows only while the step is done.",
+				"description": "Returns one of your runs with its steps in order. Use the run and step display fields for presentation. Only finished steps show output.",
 				"tags": [
 					"Runs"
 				],
@@ -171264,11 +171332,324 @@
 											"format": "date-time",
 											"x-native-type": "date"
 										},
+										"display": {
+											"type": "object",
+											"properties": {
+												"subject": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"company": {
+																	"type": "string"
+																},
+																"role": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"company",
+																"role"
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"startedAt": {
+													"anyOf": [
+														{
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Earliest recorded step start. A retry replaces that step's timestamps."
+												},
+												"finishedAt": {
+													"anyOf": [
+														{
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "When the run last entered a terminal state."
+												},
+												"durationMs": {
+													"anyOf": [
+														{
+															"type": "number"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Elapsed wall time since the earliest recorded step start, including waits."
+												},
+												"stoppedAt": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Zero-based position of the paused or failed step, when known."
+												},
+												"kept": {
+													"type": "array",
+													"items": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"description": "Zero-based positions of steps with current results."
+												},
+												"failure": {
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"pause": {
+													"anyOf": [
+														{
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
+																			"const": "needs-input"
+																		},
+																		"posting": {
+																			"type": "boolean"
+																		},
+																		"explanation": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"posting",
+																		"explanation"
+																	]
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
+																			"const": "provider-limit"
+																		},
+																		"provider": {
+																			"anyOf": [
+																				{
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"until": {
+																			"anyOf": [
+																				{
+																					"type": "string",
+																					"format": "date-time",
+																					"x-native-type": "date"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"provider",
+																		"until"
+																	]
+																}
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"delivered": {
+													"type": "object",
+													"properties": {
+														"resumeId": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"targetingNote": {
+															"type": "boolean"
+														}
+													},
+													"required": [
+														"resumeId",
+														"targetingNote"
+													],
+													"description": "Still available on this application. The build does not generate form answers."
+												}
+											},
+											"required": [
+												"subject",
+												"startedAt",
+												"finishedAt",
+												"durationMs",
+												"stoppedAt",
+												"kept",
+												"failure",
+												"pause",
+												"delivered"
+											]
+										},
 										"steps": {
 											"type": "array",
 											"items": {
 												"type": "object",
 												"properties": {
+													"display": {
+														"type": "object",
+														"properties": {
+															"label": {
+																"type": "string"
+															},
+															"summary": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"model": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"durationMs": {
+																"anyOf": [
+																	{
+																		"type": "number"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Time of the recorded attempt, when known."
+															},
+															"members": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"letter": {
+																			"type": "string"
+																		},
+																		"status": {
+																			"enum": [
+																				"ran",
+																				"failed",
+																				"limited"
+																			],
+																			"type": "string"
+																		},
+																		"score": {
+																			"anyOf": [
+																				{
+																					"type": "number"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"verdict": {
+																			"anyOf": [
+																				{
+																					"enum": [
+																						"yes",
+																						"no",
+																						"maybe"
+																					],
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"model": {
+																			"anyOf": [
+																				{
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"note": {
+																			"anyOf": [
+																				{
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		}
+																	},
+																	"required": [
+																		"letter",
+																		"status",
+																		"score",
+																		"verdict",
+																		"model",
+																		"note"
+																	]
+																}
+															}
+														},
+														"required": [
+															"label",
+															"summary",
+															"model",
+															"durationMs",
+															"members"
+														]
+													},
 													"key": {
 														"type": "string"
 													},
@@ -171416,6 +171797,7 @@
 													}
 												},
 												"required": [
+													"display",
 													"key",
 													"position",
 													"status",
@@ -171441,6 +171823,7 @@
 										"attempts",
 										"createdAt",
 										"updatedAt",
+										"display",
 										"steps"
 									]
 								}
@@ -171712,7 +172095,7 @@
 			"post": {
 				"operationId": "resumeRun",
 				"summary": "Resume a paused run",
-				"description": "Continues a paused run at the step it waits at, giving that step `input` when it asked for something. A run waiting on a provider limit goes on by itself once the limit ends; resuming it early tries the step now.",
+				"description": "Continues a paused run at the step it waits at, giving that step `input` when it asked for something. For a missing posting, supply text or one public HTTPS link as a string, or omit input after saving it on the application. A run waiting on a provider limit goes on by itself once the limit ends; resuming it early tries the step now.",
 				"tags": [
 					"Runs"
 				],
@@ -171736,7 +172119,7 @@
 								"type": "object",
 								"properties": {
 									"input": {
-										"description": "What the paused step asked for, given to that step when it goes on."
+										"description": "For a posting pause, supply the posting text or one public HTTPS link as a string. Omit after saving the posting on the job or for a provider limit."
 									}
 								}
 							}

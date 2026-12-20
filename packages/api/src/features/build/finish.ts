@@ -11,7 +11,8 @@ import { applicationService } from "../applications/service";
 import { documentsService } from "../documents/service";
 import { sameOutput } from "../runs/procedure";
 import { composeTargetingNote } from "./note";
-import { isSkipped, unchanged } from "./triage";
+import { isSkipped } from "./reviewed-data";
+import { unchanged } from "./triage";
 
 const targetingSchema = applicationDto.getById.output.pick({
 	targetingReviews: true,

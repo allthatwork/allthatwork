@@ -8,8 +8,9 @@ import { measureRenderedResume } from "../resume/measure";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { lockCopy } from "./copy-link";
-import { COPY_LOCKED, fittedData } from "./fit";
+import { COPY_LOCKED } from "./fit";
 import { COPY_GONE, COPY_PUBLIC } from "./procedure";
+import { fittedData } from "./reviewed-data";
 
 type Context = Pick<StepContext, "run" | "signal">;
 export const PDF_CHANGED =

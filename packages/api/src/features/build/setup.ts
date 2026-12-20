@@ -1,6 +1,6 @@
 import type { LockRun, StepContext } from "../runs/procedure";
 import { ORPCError } from "@orpc/client";
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { buildLineup } from "@reactive-resume/ai/build-models";
 import { db } from "@reactive-resume/db/client";
@@ -11,7 +11,7 @@ import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { stableId } from "@reactive-resume/utils/string";
 import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
-import { fetchJobPosting, PostingFetchError, postingClosed } from "../applications/posting";
+import { fetchJobPosting, isPostingLink, PostingFetchError, postingClosed } from "../applications/posting";
 import { careerService } from "../career/service";
 import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
@@ -19,6 +19,7 @@ import { needsInput, StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
 import { lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
 import { RetryBuildError } from "./errors";
+import { postingReply } from "./posting-reply";
 import { COPY_PUBLIC, COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
 
 type Application = NonNullable<Awaited<ReturnType<typeof careerService.context>>["application"]>;
@@ -34,46 +35,69 @@ async function readContext(userId: string, applicationId: string | null) {
 	throw new StepFailed("The application is gone.");
 }
 
-/** The card's own posting; else its link read once and saved on the card as it was that day; else null. */
-async function readPosting(userId: string, application: Application, signal: AbortSignal, lockRun: LockRun) {
+/** Prefer a saved posting, then a validated reply, then the card's original link. */
+async function readPosting(
+	userId: string,
+	application: Application,
+	signal: AbortSignal,
+	lockRun: LockRun,
+	input: unknown,
+) {
 	if (application.jobDescription?.trim())
 		return { text: application.jobDescription, source: application.postingSource ?? null };
-	const link = application.sourceUrl;
-	if (!link) return null;
-	const connection = await webAccessService.resolve(userId);
-	const fetched = await fetchJobPosting(link, { userId, connection, signal }).catch((error: unknown) => {
-		if (error instanceof PostingFetchError) return null;
-		throw error;
+	const reply = postingReply.safeParse(input).data;
+	if (input != null && (!reply || reply.sourceUrl !== application.sourceUrl)) return null;
+	const value = reply?.value ?? application.sourceUrl;
+	if (!value) return null;
+	let text = value;
+	let source = postingSourceSchema.parse({
+		method: "paste",
+		format: "text",
+		truncated: false,
+		completeness: "unknown",
 	});
-	if (!fetched?.text.trim()) return null;
-	if (postingClosed(fetched.page, fetched.text)) throw new StepFailed("The posting is closed.");
-	const source = postingSourceSchema.parse(fetched.source);
-	// Saved only while the card still has no posting and still links where it was read: a posting the user saved
-	// meanwhile wins, and the one read is dropped.
+	if (!reply || isPostingLink(value)) {
+		const connection = await webAccessService.resolve(userId);
+		const fetched = await fetchJobPosting(value, { userId, connection, signal }).catch((error: unknown) => {
+			if (error instanceof PostingFetchError) return null;
+			throw error;
+		});
+		if (!fetched?.text.trim()) return null;
+		if (postingClosed(fetched.page, fetched.text)) throw new StepFailed("The posting is closed.");
+		text = fetched.text;
+		source = postingSourceSchema.parse(fetched.source);
+	}
+	// A concurrent paste wins. Keep the original job link even if the user supplied a different readable page.
 	const [saved] = await db.transaction(async (tx) => {
 		const checkRun = await lockRun(tx, userId);
 		const rows = await tx
 			.update(tables.application)
-			.set({ jobDescription: fetched.text, postingSource: source })
+			.set({ jobDescription: text, postingSource: source })
 			.where(
 				and(
 					eq(tables.application.id, application.id),
 					activeApplications(userId),
-					eq(tables.application.sourceUrl, link),
-					or(isNull(tables.application.jobDescription), sql`btrim(${tables.application.jobDescription}) = ''`),
+					application.sourceUrl === null
+						? isNull(tables.application.sourceUrl)
+						: eq(tables.application.sourceUrl, application.sourceUrl),
+					// JS already checked that this exact value is blank, including tabs and line breaks.
+					application.jobDescription === null
+						? isNull(tables.application.jobDescription)
+						: eq(tables.application.jobDescription, application.jobDescription),
 				),
 			)
 			.returning({ id: tables.application.id });
 		await checkRun();
 		return rows;
 	});
-	if (saved) return { text: fetched.text, source };
+	if (saved) return { text, source };
 	const [card] = await db
 		.select({ text: tables.application.jobDescription, source: tables.application.postingSource })
 		.from(tables.application)
 		.where(and(eq(tables.application.id, application.id), activeApplications(userId)));
 	if (!card) throw new StepFailed("The application is gone.");
 	if (card.text?.trim()) return { text: card.text, source: card.source ?? null };
+	if (reply) return null;
 	// The link changed while it was read: the next try reads the new one.
 	throw new RetryBuildError("The posting's link changed while the build read it.");
 }
@@ -267,7 +291,7 @@ async function resumeCopy(
 }
 
 /** Reads, once, everything the later steps read, so a restart or a retry never builds from different inputs. */
-export async function setup({ run, signal, lockRun }: StepContext) {
+export async function setup({ run, signal, lockRun, input }: StepContext) {
 	if (!lockRun) throw new Error("Setting up a build requires a claimed run.");
 	const context = await readContext(run.userId, run.applicationId);
 	const { application } = context;
@@ -275,7 +299,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 		readLineup(run.userId, context.profile.buildModels),
 		careerService.resumeRules(run.userId),
 	]);
-	const posting = await readPosting(run.userId, application, signal, lockRun);
+	const posting = await readPosting(run.userId, application, signal, lockRun, input);
 	const checkpoint = await selectionForSetup(run.id, run.userId, application, lockRun);
 	if (!posting) {
 		await checkpoint.rememberSelection(null);

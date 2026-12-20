@@ -42,7 +42,46 @@ const runSchema = z.object({
 	updatedAt: z.date(),
 });
 
+// The display projection is safe for the run view and reports. Keep the original fields for API clients.
+const runDisplay = z.object({
+	subject: z.object({ company: z.string(), role: z.string() }).nullable(),
+	startedAt: z.date().nullable().describe("Earliest recorded step start. A retry replaces that step's timestamps."),
+	finishedAt: z.date().nullable().describe("When the run last entered a terminal state."),
+	durationMs: z
+		.number()
+		.nullable()
+		.describe("Elapsed wall time since the earliest recorded step start, including waits."),
+	stoppedAt: z.number().int().nullable().describe("Zero-based position of the paused or failed step, when known."),
+	kept: z.array(z.number().int()).describe("Zero-based positions of steps with current results."),
+	failure: z.string().nullable(),
+	pause: z
+		.discriminatedUnion("kind", [
+			z.object({ kind: z.literal("needs-input"), posting: z.boolean(), explanation: z.string() }),
+			z.object({ kind: z.literal("provider-limit"), provider: z.string().nullable(), until: z.date().nullable() }),
+		])
+		.nullable(),
+	delivered: z
+		.object({ resumeId: z.string().nullable(), targetingNote: z.boolean() })
+		.describe("Still available on this application. The build does not generate form answers."),
+});
+
+export const runMemberSchema = z.object({
+	letter: z.string(),
+	status: z.enum(["ran", "failed", "limited"]),
+	score: z.number().nullable(),
+	verdict: z.enum(["yes", "no", "maybe"]).nullable(),
+	model: z.string().nullable(),
+	note: z.string().nullable(),
+});
+
 const runStepSchema = z.object({
+	display: z.object({
+		label: z.string(),
+		summary: z.string().nullable(),
+		model: z.string().nullable(),
+		durationMs: z.number().nullable().describe("Time of the recorded attempt, when known."),
+		members: z.array(runMemberSchema),
+	}),
 	key: z.string(),
 	position: z.number().int(),
 	status: z.enum(RUN_STEP_STATUSES),
@@ -59,7 +98,10 @@ const runStepSchema = z.object({
 export const runsDto = {
 	get: {
 		input: z.object({ id: runId }),
-		output: runSchema.extend({ steps: z.array(runStepSchema).describe("The run's steps in the procedure's order.") }),
+		output: runSchema.extend({
+			display: runDisplay,
+			steps: z.array(runStepSchema).describe("The run's steps in the procedure's order."),
+		}),
 	},
 	forApplication: {
 		input: z.object({ applicationId: z.string().min(1).describe("The job's application ID.") }),
@@ -68,7 +110,12 @@ export const runsDto = {
 	resume: {
 		input: z.object({
 			id: runId,
-			input: z.unknown().optional().describe("What the paused step asked for, given to that step when it goes on."),
+			input: z
+				.unknown()
+				.optional()
+				.describe(
+					"For a posting pause, supply the posting text or one public HTTPS link as a string. Omit after saving the posting on the job or for a provider limit.",
+				),
 		}),
 		output: z.void(),
 	},

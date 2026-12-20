@@ -1818,6 +1818,10 @@ msgstr "{count}లో {done} పూర్తయ్యాయి"
 msgid "{done} of {total} min done"
 msgstr "{total} నిమి లో {done} పూర్తయింది"
 
+#: src/features/runs/build-steps.tsx
+msgid "{done} of {total} steps"
+msgstr ""
+
 #: src/features/career/workspace/prepare.tsx
 msgid "{doneMinutes} of {total} min done"
 msgstr "{total} నిమి లో {doneMinutes} పూర్తయింది"
@@ -1888,6 +1892,10 @@ msgstr "దానికంటే {gap} తక్కువ"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # ఖాళీ} other {· # ఖాళీలు}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{hours} h {rest} min"
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
@@ -2021,6 +2029,10 @@ msgstr ""
 #: src/features/career/workspace/prepare.tsx
 msgid "{minutes, plural, one {Starts in # minute} other {Starts in # minutes}}"
 msgstr "{minutes, plural, one {# నిమిషంలో ప్రారంభమవుతుంది} other {# నిమిషాల్లో ప్రారంభమవుతుంది}}"
+
+#: src/features/runs/build-steps.tsx
+msgid "{minutes} min"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 msgid "{missing, plural, one {# with no evidence yet} other {# with no evidence yet}}"
@@ -2216,8 +2228,17 @@ msgstr "{resumes, plural, one {ఎంచుకున్న # రెజ్యూ�
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {రెండు నియమాలను తీసివేస్తుంది; రద్దు చేస్తే అవి తిరిగి వస్తాయి, చరిత్రలో ప్రతి సేవ్ చేసిన వెర్షన్ ఉంటుంది. డిజైన్ రీసెట్ మీ CSS ని ఎప్పుడూ తాకదు.} one {నియమాన్ని తీసివేస్తుంది; రద్దు చేస్తే అది తిరిగి వస్తుంది, చరిత్రలో ప్రతి సేవ్ చేసిన వెర్షన్ ఉంటుంది. డిజైన్ రీసెట్ మీ CSS ని ఎప్పుడూ తాకదు.} other {మొత్తం # నియమాలను తీసివేస్తుంది; రద్దు చేస్తే అవి తిరిగి వస్తాయి, చరిత్రలో ప్రతి సేవ్ చేసిన వెర్షన్ ఉంటుంది. డిజైన్ రీసెట్ మీ CSS ని ఎప్పుడూ తాకదు.}}"
 
+#: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
+msgid "{score}%"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "{seconds, plural, one {# second} other {# seconds}}"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "{seconds} s"
 msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
@@ -2285,6 +2306,10 @@ msgstr ""
 #: src/features/documents/page-navigation.tsx
 msgid "{start}–{end} of {total}"
 msgstr "{total}లో {start}–{end}"
+
+#: src/features/runs/build-actions.tsx
+msgid "{step} failed"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "{stories, plural, one {# story} other {# stories}}"
@@ -4668,6 +4693,10 @@ msgstr "Northwind Labsలో మా ఆన్‌బోర్డింగ్ ర�
 msgid "At Northwind Labs, most new teams stalled before they finished setup."
 msgstr "Northwind Labsలో, చాలా కొత్త బృందాలు సెటప్ పూర్తిచేయకముందే ఆగిపోయాయి."
 
+#: src/features/runs/build-steps.tsx
+msgid "at step {number} of {total}"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/homepage/footer.tsx
 #: src/features/homepage/marketing-layout.tsx
@@ -5215,12 +5244,17 @@ msgstr "ఉచిత CV టెంప్లేట్‌లను బ్రౌజ�
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
 
 #: src/features/homepage/hero.tsx
 msgid "Build a professional resume, download it as PDF or Word, and manage your job search in one place. Free templates, no ads, no paywall."
 msgstr "వృత్తిపరమైన CVని రూపొందించండి, దానిని PDF లేదా Microsoft Word వలె డౌన్‌లోడ్ చేసుకోండి మరియు మీ ఉద్యోగ శోధనను ఒకే చోట నిర్వహించండి. ఉచిత టెంప్లేట్లు, ప్రకటనలు లేవు, పేవాల్ లేదు."
+
+#: src/features/runs/build-actions.tsx
+msgid "Build failed"
+msgstr ""
 
 #. placeholder {0}: application.role
 #. placeholder {1}: application.company
@@ -5233,6 +5267,10 @@ msgstr ""
 msgid "Build status"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Build steps"
+msgstr ""
+
 #: src/features/homepage/marketing-layout.tsx
 #: src/features/homepage/ui.tsx
 msgid "Build your resume"
@@ -5240,11 +5278,13 @@ msgstr "మీ రెజ్యూమేని రూపొందించండ�
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Building"
 msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Built"
 msgstr ""
 
@@ -5461,6 +5501,18 @@ msgstr "కనెక్షన్‌ను రద్దు చేయండి"
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Cancel correction"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Cancel this run?"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Canceled"
 msgstr ""
 
 #: src/features/settings/ai/provider-fields.tsx
@@ -7067,6 +7119,10 @@ msgstr "మీ పాస్‌వర్డ్‌ను మార్చడం స
 msgid "Couldn't check for a web search service. Retry."
 msgstr "వెబ్ సెర్చ్ సర్వీస్‌ను తనిఖీ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి."
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't check this application."
+msgstr ""
+
 #: src/features/resume/share/share-panel.tsx
 msgid "Couldn't check which resume opens your short link. Reload the page and try again."
 msgstr "మీ షార్ట్ లింక్ ఏ రెజ్యూమ్‌ను తెరుస్తుందో తనిఖీ చేయలేకపోయాం. పేజీని రీలోడ్ చేసి మళ్లీ ప్రయత్నించండి."
@@ -7318,6 +7374,10 @@ msgstr "సేవ్ చేసిన రివ్యూను లోడ్ చ�
 msgid "Couldn't load this application. Try again."
 msgstr "ఈ దరఖాస్తు లోడ్ కాలేదు. మళ్లీ ప్రయత్నించండి."
 
+#: src/features/runs/run-card.tsx
+msgid "Couldn't load this build."
+msgstr ""
+
 #: src/features/directory/boards.tsx
 msgid "Couldn't load this company's open roles."
 msgstr ""
@@ -7508,6 +7568,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Couldn't refresh Knowledge. Try again before saving."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Couldn't refresh this conversation. Retry to check the connection before sending."
 msgstr ""
 
 #: src/features/resume/editor/save-status.tsx
@@ -7924,6 +7988,10 @@ msgstr "దరఖాస్తును నవీకరించడం సాధ�
 #: src/features/applications/use-application-actions.ts
 msgid "Couldn't update the applications. Try again."
 msgstr "ఉద్యోగ దరఖాస్తులను అప్‌డేట్ చేయడం సాధ్యపడలేదు. మళ్లీ ప్రయత్నించండి."
+
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the build. Check the application and try again."
+msgstr ""
 
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't update the comment. Try again."
@@ -8973,6 +9041,7 @@ msgstr "పూర్తయింది"
 #: src/features/documents/document-actions.tsx
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/account/backup-codes.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/ai/api-keys.tsx
@@ -10194,6 +10263,7 @@ msgstr "నాలెడ్జ్‌లో ఆన్ చేసిన వాస్
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/providers.tsx
 msgid "Failed"
 msgstr "విఫలమైంది"
@@ -10421,6 +10491,10 @@ msgstr "ఏది పనిచేస్తుందో కనుగొంటో�
 
 #: src/features/career/knowledge/import.tsx
 msgid "Finish review"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "finished {finished}"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -11151,6 +11225,11 @@ msgstr "ఈరోజుకు వెళ్లండి"
 msgid "Goes live at {0} when you publish."
 msgstr "మీరు పబ్లిష్ చేసినప్పుడు {0} వద్ద లైవ్ అవుతుంది."
 
+#. placeholder {0}: resetTime(time, pause.until)
+#: src/features/runs/build-steps.tsx
+msgid "goes on at {0}"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "Goes to Knowledge"
 msgstr ""
@@ -11413,6 +11492,10 @@ msgstr "ఫోటోను దాచండి"
 #: src/features/career/today.tsx
 msgid "Hide read"
 msgstr "చదివినవి దాచండి"
+
+#: src/features/runs/run-card.tsx
+msgid "Hide steps"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Hide the photo"
@@ -12502,6 +12585,10 @@ msgstr "జవాబును ఉంచు"
 msgid "Keep both"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Keep building"
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "Keep company"
 msgstr ""
@@ -12668,6 +12755,10 @@ msgstr "మీ నోట్స్‌లో ఉంచబడింది"
 #: src/features/homepage/write.tsx
 msgid "Kept yours"
 msgstr "మీది ఉంచబడింది"
+
+#: src/features/runs/build-actions.tsx
+msgid "Kept: {names}."
+msgstr ""
 
 #. placeholder {0}: keyEnding(`...${testing.key.slice(-4)}`)
 #: src/features/ai/set-up-ai.tsx
@@ -13520,6 +13611,10 @@ msgstr "దరఖాస్తు లోడ్ అవుతోంది…"
 msgid "Loading applications…"
 msgstr "దరఖాస్తులు లోడ్ అవుతున్నాయి…"
 
+#: src/features/runs/run-card.tsx
+msgid "Loading build…"
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "Loading connection request…"
 msgstr "కనెక్షన్ అభ్యర్థన లోడ్ అవుతోంది…"
@@ -14050,6 +14145,10 @@ msgstr ""
 msgid "May be available"
 msgstr "అందుబాటులో ఉండవచ్చు"
 
+#: src/features/runs/build-steps.tsx
+msgid "Maybe"
+msgstr ""
+
 #: src/features/command-palette/pages/navigation.tsx
 msgid "MCP"
 msgstr "MCP"
@@ -14171,6 +14270,7 @@ msgstr "మిశ్రమం"
 msgid "mixed format"
 msgstr "మిశ్రమ ఆకృతి"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/ai/provider-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Model"
@@ -14670,6 +14770,10 @@ msgstr "శ్రద్ధ అవసరం"
 msgid "Needs evidence or scope review · can't be included"
 msgstr "ఆధారం లేదా పరిధి సమీక్ష అవసరం · చేర్చలేరు"
 
+#: src/features/runs/build-actions.tsx
+msgid "Needs input"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "needs sponsorship"
 msgstr "స్పాన్సర్‌షిప్ అవసరం"
@@ -14681,6 +14785,10 @@ msgstr "స్పాన్సర్‌షిప్ అవసరం"
 #: src/features/settings/profile.tsx
 msgid "Needs sponsorship in {name}"
 msgstr "{name} లో స్పాన్సర్‌షిప్ అవసరం"
+
+#: src/features/runs/build-actions.tsx
+msgid "Needs the posting"
+msgstr ""
 
 #: src/features/applications/components/application-card.tsx
 #: src/features/applications/components/calendar-view.tsx
@@ -14965,6 +15073,7 @@ msgstr ""
 msgid "Next version"
 msgstr "తదుపరి వెర్షన్"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "కాదు"
@@ -15451,6 +15560,10 @@ msgstr "ఆ ఉద్యోగ వివరణ నుండి నిర్ద�
 msgid "no sponsorship needed"
 msgstr "స్పాన్సర్‌షిప్ అవసరం లేదు"
 
+#: src/features/runs/build-actions.tsx
+msgid "No steps were kept."
+msgstr ""
+
 #: src/features/career/knowledge/stories.tsx
 msgid "No stories yet"
 msgstr "ఇంకా కథలు లేవు"
@@ -15742,6 +15855,8 @@ msgstr "చదవబడలేదు, ఎక్కడికీ పంపబడల
 #: src/features/applications/components/detail/activity.tsx
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
+#: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "Not recorded"
 msgstr "నమోదు కాలేదు"
 
@@ -15807,6 +15922,10 @@ msgstr "సెట్ చేయలేదు"
 #: src/features/settings/root.tsx
 msgid "Not set up"
 msgstr "ఏర్పాటు చేయలేదు"
+
+#: src/features/runs/build-steps.tsx
+msgid "Not started: {labels}"
+msgstr ""
 
 #: src/features/career/workspace/messages.tsx
 msgid "Not stated"
@@ -15905,6 +16024,14 @@ msgstr "మీరు ఎంచుకునే వరకు దేనికీ �
 #: src/features/documents/import/import-page.tsx
 msgid "Nothing is created until you have checked what was read."
 msgstr "ఏమి చదవబడిందో మీరు తనిఖీ చేసే వరకు ఏదీ సృష్టించబడదు."
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. I go on at {until} when the limit resets."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Nothing is needed from you. I go on when the limit resets."
+msgstr ""
 
 #: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -16582,6 +16709,7 @@ msgid "Open questions"
 msgstr "ఓపెన్ ప్రశ్నలు"
 
 #: src/features/applications/components/detail/sent-documents.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Open resume"
 msgstr "రెజ్యూమ్ తెరవండి"
 
@@ -17148,6 +17276,14 @@ msgstr "సంతకం లేకుండా ఇమెయిల్ లేదా
 msgid "Paste the full job description here…"
 msgstr "పూర్తి ఉద్యోగ వివరణను ఇక్కడ అతికించండి…"
 
+#: src/features/runs/build-actions.tsx
+msgid "Paste the full posting or a public HTTPS link to one open job."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Paste the posting here"
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Paste the posting text or a public link to continue. The built-in reader remains available."
 msgstr "కొనసాగించడానికి పోస్టింగ్ టెక్స్ట్ లేదా పబ్లిక్ లింక్ పేస్ట్ చేయండి. బిల్ట్-ఇన్ రీడర్ అందుబాటులోనే ఉంటుంది."
@@ -17184,6 +17320,10 @@ msgstr "అతికిస్తే ఫీల్డ్‌లు ఆటోమే�
 #: src/features/homepage/sections.tsx
 msgid "Pause the list of languages"
 msgstr "భాషల జాబితాను పాజ్ చేయండి"
+
+#: src/features/runs/build-steps.tsx
+msgid "Paused"
+msgstr ""
 
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
@@ -17561,6 +17701,10 @@ msgstr "మీ రెజ్యూమేలో ఉద్యోగ పోస్ట
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Posting text"
 msgstr "పోస్టింగ్ టెక్స్ట్"
+
+#: src/features/runs/build-actions.tsx
+msgid "Posting text or link"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Postings found"
@@ -18056,6 +18200,10 @@ msgstr "ప్రొవైడర్"
 msgid "Provider default"
 msgstr ""
 
+#: src/features/runs/build-steps.tsx
+msgid "Provider limit"
+msgstr ""
+
 #: src/features/ai/usage.tsx
 msgid "Provider test"
 msgstr "ప్రదాత పరీక్ష"
@@ -18223,6 +18371,7 @@ msgid "Queue for resume build"
 msgstr ""
 
 #: src/features/applications/filter.ts
+#: src/features/runs/build-steps.tsx
 msgid "Queued"
 msgstr ""
 
@@ -18564,6 +18713,7 @@ msgid "Reasoning"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/build-actions.tsx
 msgid "Rebuild"
 msgstr ""
 
@@ -19319,6 +19469,10 @@ msgstr "డిజైన్‌ను డిఫాల్ట్‌లకు రీ�
 msgid "Reset password"
 msgstr "పాస్‌వర్డ్ రీసెట్ చేయండి"
 
+#: src/features/runs/build-steps.tsx
+msgid "Reset time not recorded"
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Reset to defaults"
 msgstr ""
@@ -19478,6 +19632,7 @@ msgstr "పునఃప్రారంభం"
 #: src/features/documents/document-card.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/feedback/review-page.tsx
+#: src/features/runs/build-actions.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Resume"
 msgstr "రెజ్యూమ్"
@@ -19519,6 +19674,10 @@ msgstr "రెజ్యూమ్ + లేఖ"
 #: src/features/homepage/tailor.tsx
 msgid "Resume attached"
 msgstr "రెజ్యూమ్ జతచేయబడింది"
+
+#: src/features/runs/run-card.tsx
+msgid "Resume build"
+msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 msgid "Resume build failed or stopped"
@@ -19580,6 +19739,10 @@ msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Resume length, reminders and the Applications layout. Off keeps yours."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Resume now"
 msgstr ""
 
 #: src/features/applications/components/detail/sent-documents.tsx
@@ -19681,6 +19844,7 @@ msgstr ""
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
 #: src/features/resume/editor/save-status.tsx
+#: src/features/runs/build-actions.tsx
 #: src/features/settings/ai/ai-limits.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry"
@@ -19715,6 +19879,10 @@ msgstr "సేవ్ చేసిన జవాబులను మళ్లీ �
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Retry saving"
 msgstr "సేవ్ చేయడానికి మళ్లీ ప్రయత్నించండి"
+
+#: src/features/runs/build-actions.tsx
+msgid "Retry starts at {step}."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/career/coach-thread.tsx
@@ -19838,6 +20006,10 @@ msgstr "పదాలు, యజమాని సందర్భం, ప్రత�
 #: src/features/settings/ai/next-steps.tsx
 msgid "Review writing"
 msgstr "సమీక్ష రాయడం"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reviewed"
+msgstr ""
 
 #. placeholder {0}: formatVersionTime(reviewedAt, i18n.locale)
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -20971,6 +21143,10 @@ msgstr "అన్నీ చూడండి"
 #: src/features/career/today.tsx
 msgid "See matching roles"
 msgstr "సరిపోలే ఉద్యోగాలను చూడండి"
+
+#: src/features/runs/run-card.tsx
+msgid "See the steps"
+msgstr ""
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22406,6 +22582,10 @@ msgstr "స్టాటిస్టిక్స్"
 msgid "Stay here"
 msgstr "ఇక్కడే ఉండు"
 
+#: src/features/runs/build-steps.tsx
+msgid "Step"
+msgstr ""
+
 #. placeholder {0}: step === "enable" ? 1 : step === "verify" ? 2 : 3
 #: src/dialogs/auth/enable-two-factor.tsx
 msgid "Step {0} of 3"
@@ -22415,6 +22595,18 @@ msgstr "3 లో దశ {0}"
 #: src/features/career/workspace/apply.tsx
 msgid "Step {0} of 6"
 msgstr "6 లో దశ {0}"
+
+#: src/features/runs/run-card.tsx
+msgid "Steps"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Steps {first} to {last} haven't started."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Steps 1 to {last} are kept."
+msgstr ""
 
 #: src/features/resume/builder/draft.ts
 msgid "Still saving your latest changes. They're kept on this device if you leave now."
@@ -23321,6 +23513,14 @@ msgstr "బ్రౌజర్ హెల్పర్ ప్యాకెట్ ఫ
 
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build changed. Check the latest build before rebuilding."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build or posting changed. Check the application and use the saved posting if it is current."
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -24409,6 +24609,10 @@ msgstr "ఇది మిమ్మల్ని అన్ని చోట్లా
 msgid "This source was already imported. Edit the fact in Knowledge to correct it."
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "This stops the build for this application."
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "This story has no facts in use here. Link a fact to it in Knowledge, or switch its facts on, to practice it."
 msgstr "ఈ కథలో ఇక్కడ వాడుతున్న వాస్తవాలు లేవు. ప్రాక్టీస్ చేయడానికి Knowledge‌లో దానికి వాస్తవాన్ని లింక్ చేయండి, లేదా దాని వాస్తవాలను ఆన్ చేయండి."
@@ -24496,6 +24700,7 @@ msgstr "దగ్గరి శీర్షిక లైన్‌లు"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 msgid "Time"
 msgstr "సమయం"
 
@@ -24825,6 +25030,8 @@ msgstr "నమూనా ప్రయత్నించండి"
 #: src/features/resume/preview/preview.browser.tsx
 #: src/features/resume/share/download-tab.tsx
 #: src/features/resume/share/feedback-links.tsx
+#: src/features/runs/build-actions.tsx
+#: src/features/runs/run-card.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx
@@ -25107,6 +25314,10 @@ msgstr "{0} పత్రాల్లో {unarchived} ఆర్కైవ్ న�
 msgid "Unarchived {unarchived} of {0}. Refresh and retry any that remain in Archive."
 msgstr "{0} పత్రాల్లో {unarchived} ఆర్కైవ్ నుంచి బయటకు తీయబడ్డాయి. పేజీని రిఫ్రెష్ చేసి, ఆర్కైవ్‌లో మిగిలిన పత్రాలను బయటకు తీయడానికి మళ్లీ ప్రయత్నించండి."
 
+#: src/features/runs/build-steps.tsx
+msgid "Under 1 s"
+msgstr ""
+
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Underline"
 msgstr "అండర్‌లైన్"
@@ -25168,6 +25379,7 @@ msgid "University of Porto"
 msgstr "University of Porto"
 
 #: src/features/career/offer-entry.tsx
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Unknown"
 msgstr "తెలియదు"
@@ -25528,6 +25740,10 @@ msgstr "సమీక్షించిన జవాబును వాడండ�
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Use sample"
 msgstr "నమూనాను ఉపయోగించండి"
+
+#: src/features/runs/build-actions.tsx
+msgid "Use saved posting"
+msgstr ""
 
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
@@ -25914,9 +26130,17 @@ msgstr "వాలంటియర్"
 msgid "Volunteering"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for {provider}"
+msgstr ""
+
 #: src/features/applications/next-step.ts
 msgid "Waiting for interview feedback"
 msgstr "ఇంటర్వ్యూ ఫీడ్‌బ్యాక్ కోసం వేచి ఉన్నాం"
+
+#: src/features/runs/build-actions.tsx
+msgid "Waiting for the provider"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "Waiting to hear back"
@@ -26946,6 +27170,7 @@ msgstr "లిఖిత ఆఫర్"
 msgid "Year"
 msgstr "ఏడాది"
 
+#: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Yes"
 msgstr "అవును"

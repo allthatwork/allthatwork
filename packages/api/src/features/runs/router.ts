@@ -17,7 +17,7 @@ export const runsRouter = {
 			operationId: "getRun",
 			summary: "Get a run",
 			description:
-				"Returns one of your runs with its steps in order. A step's output shows only while the step is done.",
+				"Returns one of your runs with its steps in order. Use the run and step display fields for presentation. Only finished steps show output.",
 		})
 		.input(runsDto.get.input)
 		.output(runsDto.get.output)
@@ -42,7 +42,7 @@ export const runsRouter = {
 			operationId: "resumeRun",
 			summary: "Resume a paused run",
 			description:
-				"Continues a paused run at the step it waits at, giving that step `input` when it asked for something. A run waiting on a provider limit goes on by itself once the limit ends; resuming it early tries the step now.",
+				"Continues a paused run at the step it waits at, giving that step `input` when it asked for something. For a missing posting, supply text or one public HTTPS link as a string, or omit input after saving it on the application. A run waiting on a provider limit goes on by itself once the limit ends; resuming it early tries the step now.",
 		})
 		.input(runsDto.resume.input)
 		.output(runsDto.resume.output)

@@ -9,6 +9,7 @@ import { APP_NAME } from "@reactive-resume/utils/brand";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
+	getRun: vi.fn(),
 	documents: [] as unknown[],
 	send: vi.fn(),
 	resume: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/libs/orpc/client", () => ({
 	streamClient: { agent: { messages: { send: mocks.send, resume: mocks.resume } } },
 	client: {
+		runs: { get: mocks.getRun },
 		agent: {
 			attachments: { create: vi.fn() },
 			messages: { stop: mocks.stop },
@@ -637,4 +639,19 @@ it("opens one of the job's copies from its Coach with the job, and any other res
 	fireEvent.click(await screen.findByRole("button", { name: "Add to resume" }));
 	fireEvent.click(await screen.findByRole("menuitem", { name: "Base resume" }));
 	expect(mocks.navigate).toHaveBeenCalledWith({ to: "/builder/$resumeId", params: { resumeId: "base" }, search: {} });
+});
+
+it("opens the saved data-run part in place", async () => {
+	mocks.getRun.mockResolvedValue({
+		id: "run",
+		procedure: "resume-package",
+		status: "canceled",
+		updatedAt: new Date(),
+		display: { kept: [], stoppedAt: null, subject: { company: "Halden", role: "Engineer" } },
+		steps: [],
+	});
+	mount([{ id: "report", role: "assistant", parts: [{ type: "data-run", data: { runId: "run" } }] }]);
+	fireEvent.click(await screen.findByRole("button", { name: "Steps" }));
+	expect(screen.getByRole("list", { name: "Build steps" })).toBeVisible();
+	expect(screen.getByRole("button", { name: "Hide steps" })).toBeVisible();
 });

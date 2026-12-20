@@ -1,0 +1,848 @@
+// @vitest-environment happy-dom
+import type { Build } from "./queries";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, afterEach, it, expect, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { QueryClientProvider, onlineManager } from "@tanstack/react-query";
+import { RUN_POLL_MS } from "./limits";
+import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
+import { ApplicationConversation } from "@/features/dorel/application-conversation";
+import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope";
+import { getQueryClient } from "@/libs/query/client";
+
+const api = vi.hoisted(() => ({
+	toast: vi.fn(),
+	threads: vi.fn(),
+	get: vi.fn(),
+	list: vi.fn(),
+	resume: vi.fn(),
+	retry: vi.fn(),
+	cancel: vi.fn(),
+	update: vi.fn(),
+	confirm: vi.fn(),
+	job: vi.fn(),
+	profile: vi.fn(),
+	providers: vi.fn(),
+	enabled: true,
+}));
+vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: api.toast } }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => vi.fn(),
+	useRouteContext: () => ({ flags: { builtInBuilds: api.enabled }, session: { user: { timezone: "UTC" } } }),
+	Link: ({ children, params }: { children: string; params: { resumeId: string } }) => (
+		<a href={`/builder/${params.resumeId}`}>{children}</a>
+	),
+	createLink: (component: unknown) => component,
+}));
+vi.mock("@/features/applications/components/detail/assessments", () => ({
+	TargetingNoteButton: () => <button type="button">Note</button>,
+}));
+vi.mock("@/features/settings/ai/web-access", () => ({ WebAccessAttention: () => null }));
+vi.mock("@/features/career/coach-thread", () => ({
+	CoachThread: ({ threadId }: { threadId: string }) => threadId && <RunCard data={{ runId: "run" }} />,
+	useWebSearch: () => ({ canSearch: false }),
+	connectionName: (label: string) => label,
+	WebResearchChip: () => null,
+}));
+vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => api.confirm }));
+vi.mock("@/libs/orpc/client", () => {
+	const endpoint = (name: string, read: () => unknown) => ({
+		queryOptions: () => ({ queryKey: [name], queryFn: read }),
+		queryKey: () => [name],
+	});
+	return {
+		client: {
+			runs: { get: api.get, forApplication: api.list, resume: api.resume, retry: api.retry, cancel: api.cancel },
+			applications: { getById: api.job, update: api.update },
+			career: { profile: api.profile },
+			aiProviders: { list: api.providers },
+		},
+		orpc: {
+			agent: { threads: { list: endpoint("threads", api.threads) } },
+			applications: {
+				getById: endpoint("job", api.job),
+				listSummary: endpoint("summary", api.job),
+				list: endpoint("jobs", api.job),
+			},
+			career: { workspace: endpoint("workspace", api.job), profile: endpoint("profile", api.profile) },
+			aiProviders: { list: endpoint("providers", api.providers) },
+		},
+	};
+});
+
+function build(status: Build["status"]): Build {
+	const stoppedAt = status === "paused" ? 0 : status === "failed" ? 4 : null;
+	const count = status === "completed" ? 6 : (stoppedAt ?? 0);
+	const date = new Date("2026-12-19T12:30:00Z");
+	const steps = ["Save the posting", "Draft", "Fit", "Checks", "Editor", "Review round 1"].map(
+		(label, position): Build["steps"][number] => ({
+			position,
+			key: "private-step",
+			model: "private-model",
+			output: "private-output",
+			error: "private-error",
+			usage: null,
+			startedAt: null,
+			finishedAt: null,
+			attempts: 1,
+			pauseReason: null,
+			status:
+				position < count
+					? "done"
+					: position === stoppedAt && status === "failed"
+						? "failed"
+						: position === 0 && status === "running"
+							? "running"
+							: "pending",
+			display: {
+				label,
+				summary: position === 1 ? "Saved draft" : null,
+				model: position === 1 ? "Local writer" : null,
+				durationMs: 3000,
+				members:
+					position !== 5
+						? []
+						: [
+								{ letter: "A", model: "First model", score: 88, verdict: "yes", note: "Independent", status: "ran" },
+								{
+									letter: "B",
+									model: null,
+									score: null,
+									verdict: null,
+									note: "Waiting for the provider limit to reset.",
+									status: "limited",
+								},
+							],
+			},
+		}),
+	);
+	return {
+		id: "run",
+		applicationId: "job",
+		procedure: "resume-package",
+		status,
+		steps,
+		attempts: 1,
+		error: "private-failure",
+		pauseReason: null,
+		createdAt: date,
+		updatedAt: date,
+		display: {
+			subject: { company: "Halden", role: "Engineer" },
+			stoppedAt,
+			kept: steps.slice(0, count).map((s) => s.position),
+			startedAt: date,
+			finishedAt: status === "completed" ? date : null,
+			durationMs: 660000,
+			failure: status === "failed" ? "No reply." : null,
+			pause: status === "paused" ? { kind: "needs-input", posting: true, explanation: "Paste the posting." } : null,
+			delivered: { resumeId: null, targetingNote: false },
+		},
+	};
+}
+
+const button = (name: string) => screen.findByRole("button", { name });
+const section = <ApplicationBuild application={{ id: "job", targetingBuildStatus: null }} />;
+const card = <RunCard data={{ runId: "run" }} />;
+function mount(run: Build, child = section, cache = getQueryClient()) {
+	api.get.mockResolvedValue(run);
+	api.job.mockResolvedValue({
+		id: "job",
+		targetingNotes: "Saved",
+		targetingBuildStatus: run.status === "completed" ? "built" : run.status === "failed" ? "failed" : "building",
+	});
+	return render(child, {
+		wrapper: ({ children }) => (
+			<QueryClientProvider client={cache}>
+				<I18nProvider i18n={i18n}>{children}</I18nProvider>
+			</QueryClientProvider>
+		),
+	});
+}
+
+beforeEach(() => {
+	i18n.loadAndActivate({ locale: "en", messages: {} });
+	setAccountScope("alice");
+	vi.resetAllMocks();
+	api.enabled = true;
+	api.list.mockResolvedValue([
+		{ id: "other", procedure: "search" },
+		{ id: "run", procedure: "resume-package" },
+		{ id: "past", procedure: "resume-package" },
+	]);
+	api.profile.mockResolvedValue({ builtInBuilds: true });
+	api.providers.mockResolvedValue([{ enabled: true, testStatus: "success" }]);
+});
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+	onlineManager.setOnline(true);
+});
+
+it("omits the section without a package, even when other procedures exist", async () => {
+	api.list.mockResolvedValue([{ procedure: "search" }]);
+	const view = mount(build("queued"));
+	expect(screen.getByText("Loading build…")).toBeVisible();
+	await waitFor(() => expect(view.container).toBeEmptyDOMElement());
+	expect(api.get).not.toHaveBeenCalled();
+});
+it("selects the newest package, hides private fields, shows retained steps and retries", async () => {
+	mount(build("failed"));
+	expect(await screen.findByText("Editor failed")).toBeVisible();
+	expect(document.body).toHaveTextContent("at step 5 of 6");
+	expect(document.body).toHaveTextContent("No reply. Steps 1 to 4 are kept.");
+	expect(document.body).not.toHaveTextContent("private-");
+	fireEvent.click(await button("Retry"));
+	await waitFor(() => expect(api.retry).toHaveBeenCalledWith({ id: "run" }, { context: { accountId: "alice" } }));
+});
+it.each(["A posting for a platform engineer", "https://example.com/job"])(
+	"resumes with %s and keeps rejected input for correction",
+	async (input) => {
+		api.resume.mockRejectedValueOnce({ code: "CONFLICT", message: "private-error" });
+		mount(build("paused"));
+		const field = await screen.findByRole("textbox", { name: "Posting text or link" });
+		fireEvent.change(field, { target: { value: input } });
+		fireEvent.click(await button("Resume"));
+		expect(await screen.findByRole("alert")).toHaveTextContent("saved posting");
+		expect(field).toHaveValue(input);
+		expect(api.resume.mock.calls[0]?.[0]).toEqual({ id: "run", input });
+		fireEvent.click(await button("Use saved posting"));
+		await waitFor(() => expect(api.resume.mock.calls[1]?.[0]).toEqual({ id: "run" }));
+	},
+);
+it("explains a provider wait, including the reset time, and sends no posting", async () => {
+	const run = build("paused");
+	run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };
+	mount(run);
+	expect(await screen.findByText("Waiting for Work")).toBeVisible();
+	expect(document.body).toHaveTextContent("12:30");
+	expect(screen.queryByRole("textbox")).toBeNull();
+	fireEvent.click(await button("Resume now"));
+	await waitFor(() => expect(api.resume.mock.calls[0]?.[0]).toEqual({ id: "run" }));
+});
+it("asks before canceling and never lets an old confirmation act after an account change", async () => {
+	api.confirm.mockResolvedValueOnce(false).mockImplementationOnce(() => {
+		setAccountScope("bob");
+		return true;
+	});
+	mount(build("queued"));
+	fireEvent.click(await button("Cancel this run"));
+	await waitFor(() => expect(api.confirm).toHaveBeenCalledTimes(1));
+	await waitFor(() => expect(screen.getByText("Cancel this run")).toBeEnabled());
+	fireEvent.click(await button("Cancel this run"));
+	await waitFor(() => expect(api.confirm).toHaveBeenCalledTimes(2));
+	expect(api.cancel).not.toHaveBeenCalled();
+});
+it("cancels only the confirmed run", async () => {
+	api.confirm.mockResolvedValue(true);
+	mount(build("paused"));
+	fireEvent.click(await button("Cancel this run"));
+	await waitFor(() => expect(api.cancel.mock.calls[0]?.[0]).toEqual({ id: "run" }));
+});
+it("refuses a superseded run during preflight", async () => {
+	mount(build("failed"));
+	const retry = await button("Retry");
+	api.list.mockResolvedValue([{ id: "newer", procedure: "resume-package" }]);
+	fireEvent.click(retry);
+	await waitFor(() => expect(screen.queryByRole("button", { name: "Retry" })).toBeNull());
+	expect(api.retry).not.toHaveBeenCalled();
+});
+it("shows a conversation card, expands reviews and links only delivered outputs", async () => {
+	const run = build("completed");
+	run.display.delivered = { resumeId: "copy", targetingNote: true };
+	mount(run, card);
+	fireEvent.click(await button("Steps"));
+	expect(await screen.findByText("Local writer")).toBeVisible();
+	expect(document.body).toHaveTextContent("11 min");
+	fireEvent.click(screen.getByRole("button", { name: /Review round/ }));
+	expect(screen.getByText("First model")).toBeVisible();
+	expect(document.body).toHaveTextContent("88% · Yes");
+	expect(document.body).toHaveTextContent("Provider limit");
+	expect(document.body).not.toHaveTextContent("Waiting");
+	expect(screen.queryByRole("button", { name: "Resume now" })).toBeNull();
+	expect(screen.getByRole("link")).toHaveAttribute("href", "/builder/copy");
+	expect(await button("Note")).toBeVisible();
+	expect(document.body).not.toHaveTextContent("private-");
+	fireEvent.click(await button("Rebuild"));
+	await waitFor(() =>
+		expect(api.update.mock.calls[0]?.[0]).toEqual({
+			id: "job",
+			targetingBuildStatus: "build",
+			expectedBuild: { runId: "run", status: "completed" },
+		}),
+	);
+	fireEvent.click(await button("Hide steps"));
+	expect(screen.queryByRole("list")).toBeNull();
+});
+it.each(["server", "profile", "provider"])("offers no rebuild without the %s", async (missing) => {
+	api.enabled = missing !== "server";
+	api.profile.mockResolvedValue({ builtInBuilds: missing !== "profile" });
+	if (missing === "provider") api.providers.mockResolvedValue([]);
+	mount(build("completed"));
+	await waitFor(() => expect(api.providers).toHaveBeenCalled());
+	expect(screen.queryByRole("link")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Rebuild" })).toBeNull();
+});
+it("offers a jump only beside this run and falls back if its section is hidden", async () => {
+	const view = mount(
+		build("canceled"),
+		<BesideApplication value="job">
+			{section}
+			{card}
+		</BesideApplication>,
+	);
+	const jump = await button("See the steps");
+	const target = screen.getByRole("region", { name: "Build" });
+	vi.spyOn(target, "getClientRects").mockReturnValueOnce([new DOMRect()] as unknown as DOMRectList);
+	const scroll = vi.spyOn(target, "scrollIntoView");
+	fireEvent.click(jump);
+	expect(scroll).toHaveBeenCalled();
+	view.rerender(
+		<BesideApplication value="another">
+			{section}
+			{card}
+		</BesideApplication>,
+	);
+	fireEvent.click(await button("Steps"));
+	expect(await button("Hide steps")).toBeVisible();
+});
+it("hides stale detail after a failed read and allows a fresh attempt", async () => {
+	api.get.mockRejectedValueOnce(new Error("private-error"));
+	mount(build("canceled"), card);
+	fireEvent.click(await button("Try again"));
+	expect(await screen.findByText("Canceled")).toBeVisible();
+	expect(document.body).not.toHaveTextContent("private-");
+});
+it("polls queued and running detail only, stopping on pause", async () => {
+	vi.useFakeTimers();
+	api.get.mockResolvedValueOnce(build("queued")).mockResolvedValueOnce(build("running"));
+	mount(build("paused"), card);
+	for (const elapsed of [1, RUN_POLL_MS, RUN_POLL_MS, 3 * RUN_POLL_MS])
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(elapsed);
+		});
+	expect(api.get).toHaveBeenCalledTimes(3);
+	expect(document.body).toHaveTextContent("Paused");
+});
+
+it("keeps the note but hides the old copy and rebuild after a newer run", async () => {
+	const run = build("completed");
+	run.display.delivered = { resumeId: null, targetingNote: true };
+	api.list.mockResolvedValue([{ id: "later", procedure: "resume-package" }]);
+	mount(run, card);
+	fireEvent.click(await button("Steps"));
+	expect(await button("Note")).toBeVisible();
+	expect(screen.queryByRole("link")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Rebuild" })).toBeNull();
+});
+
+it("keeps an unsent posting when the preflight read fails", async () => {
+	mount(build("paused"));
+	const field = await screen.findByRole("textbox", { name: "Posting text or link" });
+	fireEvent.change(field, { target: { value: "A posting that should survive" } });
+	api.get.mockRejectedValue(new Error("private-error"));
+	fireEvent.click(await button("Resume"));
+	expect(await screen.findByRole("alert")).not.toHaveTextContent("private-error");
+	expect(field).toBeVisible();
+	expect(field).toHaveValue("A posting that should survive");
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it("drops an old reply and open steps when a message switches runs", async () => {
+	const view = mount(build("paused"), card);
+	fireEvent.click(await button("Steps"));
+	const field = await screen.findByRole("textbox", { name: "Posting text or link" });
+	fireEvent.change(field, { target: { value: "Only for the original build" } });
+	api.get.mockResolvedValue({ ...build("paused"), id: "later" });
+	api.list.mockResolvedValue([{ id: "later", procedure: "resume-package" }]);
+	view.rerender(<RunCard data={{ runId: "later" }} />);
+	fireEvent.click(await button("Steps"));
+	expect(await screen.findByRole("textbox", { name: "Posting text or link" })).toHaveValue("");
+});
+
+it("never shows a build or its actions from the wrong application", async () => {
+	mount({ ...build("failed"), applicationId: "different" });
+	expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this build.");
+	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
+
+function channels() {
+	const clients = new Set<Channel>();
+	const sent = vi.fn();
+	class Channel {
+		onmessage?: (message: { data: unknown }) => void;
+		name: string;
+		constructor(name: string) {
+			this.name = name;
+			clients.add(this);
+		}
+		postMessage(data: unknown) {
+			sent(data);
+			for (const client of clients) if (client !== this && client.name === this.name) client.onmessage?.({ data });
+		}
+		close() {
+			clients.delete(this);
+		}
+	}
+	vi.stubGlobal("BroadcastChannel", Channel);
+	return { sent, clients };
+}
+
+it.each([
+	["paused", "Resume", "resume", "queued"],
+	["failed", "Retry", "retry", "running"],
+	["running", "Cancel this run", "cancel", "canceled"],
+	["completed", "Rebuild", "update", "completed"],
+] as const)(
+	"refreshes a second window after %s action without sending content or echoing",
+	async (status, label, write, next) => {
+		const { sent, clients } = channels();
+		const run = build(status);
+		const peer = getQueryClient();
+		const owner = getAccountGeneration();
+		const banner = ["window-application", "alice", owner, "job"];
+		peer.setQueryData(banner, {});
+		peer.setQueryData(["unrelated"], {});
+		const sender = mount(run);
+		const reader = mount(run, card, peer);
+		const scoped = within(sender.container);
+		fireEvent.click(await within(reader.container).findByRole("button", { name: "Steps" }));
+		await within(reader.container).findByRole("button", { name: label });
+		if (status === "paused")
+			fireEvent.change(await scoped.findByRole("textbox"), {
+				target: { value: "Never send this posting to another window" },
+			});
+		api.confirm.mockResolvedValue(true);
+		const observed = vi.spyOn(peer, "invalidateQueries");
+		api[write].mockImplementationOnce(() => {
+			api.get.mockResolvedValue(build(next));
+		});
+		fireEvent.click(await scoped.findByRole("button", { name: label }));
+		await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+		expect(sent).toHaveBeenCalledWith({ applicationId: "job", runId: "run" });
+		await waitFor(() => expect(peer.getQueryData<Build>(["builds", owner, "detail", "run"])?.status).toBe(next));
+		for (const queryKey of [["builds", owner, "detail", "run"], ["builds", owner, "latest", "job"], ["job"], banner])
+			expect(observed).toHaveBeenCalledWith({ queryKey });
+		expect(peer.getQueryState(["unrelated"])?.isInvalidated).toBe(false);
+		expect(api[write]).toHaveBeenCalledTimes(1);
+		expect(sent).toHaveBeenCalledTimes(1);
+		sender.unmount();
+		reader.unmount();
+		expect(clients.size).toBe(0);
+	},
+);
+
+it("ignores messages about another owner, generation, package or application", async () => {
+	channels();
+	const cache = getQueryClient();
+	mount(build("paused"), section, cache);
+	await button("Resume");
+	const refresh = vi.spyOn(cache, "invalidateQueries");
+	const change = { applicationId: "job", runId: "run" };
+	new BroadcastChannel("atw-builds:bob").postMessage(change);
+	const source = new BroadcastChannel("atw-builds:alice");
+	for (const data of [
+		null,
+		{ ...change, runId: "other" },
+		{ ...change, applicationId: "other" },
+		{ ...change, action: "resume" },
+	])
+		source.postMessage(data);
+	setAccountScope("bob");
+	setAccountScope("alice");
+	source.postMessage(change);
+	expect(refresh).not.toHaveBeenCalled();
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it.each(["preflight", "submit"])(
+	"keeps the paste offline through failed %s and failed later reads with production invalidation",
+	async (stage) => {
+		const { sent } = channels();
+		const cache = getQueryClient();
+		mount(build("paused"), section, cache);
+		const text = "Do not discard this draft";
+		const field = await screen.findByRole("textbox");
+		fireEvent.change(field, { target: { value: text } });
+		const disconnect = () => {
+			for (const read of [api.get, api.list, api.job]) read.mockRejectedValue(new Error("private-error"));
+			throw new Error("private-error");
+		};
+		(stage === "preflight" ? api.get : api.resume).mockImplementationOnce(disconnect);
+		const refresh = vi.spyOn(cache, "invalidateQueries");
+		onlineManager.setOnline(false);
+		fireEvent.click(await button("Resume"));
+		expect(await screen.findByRole("alert")).not.toHaveTextContent("private-error");
+		expect(refresh).not.toHaveBeenCalled();
+		expect(sent).not.toHaveBeenCalled();
+		expect(api.resume).toHaveBeenCalledTimes(stage === "preflight" ? 0 : 1);
+		expect(field).toHaveValue(text);
+		onlineManager.setOnline(true);
+		await act(async () => {
+			await cache.invalidateQueries();
+		});
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Resume" })).toBeNull());
+		expect(screen.getByRole("textbox")).toHaveValue(text);
+	},
+);
+
+it.each(["running", "queued"] as const)("cancels the same %s build across a lease renewal", async (status) => {
+	const run = build(status);
+	mount(run);
+	api.confirm.mockImplementationOnce(() => {
+		api.get.mockResolvedValue({ ...run, updatedAt: new Date(run.updatedAt.getTime() + 5000) });
+		return true;
+	});
+	fireEvent.click(await button("Cancel this run"));
+	await waitFor(() => expect(api.cancel).toHaveBeenCalledTimes(1));
+});
+it.each(["superseded", "ended", "wrong job"] as const)(
+	"rejects cancellation after the confirmation becomes stale (%s)",
+	async (reason) => {
+		const run = build("running");
+		mount(run);
+		api.confirm.mockImplementationOnce(() => {
+			if (reason === "superseded") api.list.mockResolvedValue([{ id: "other", procedure: "resume-package" }]);
+			else api.get.mockResolvedValue(reason === "ended" ? build("completed") : { ...run, applicationId: "other" });
+			return true;
+		});
+		fireEvent.click(await button("Cancel this run"));
+		await waitFor(() => expect(api.confirm).toHaveBeenCalled());
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel this run" })).toBeNull());
+		expect(api.cancel).not.toHaveBeenCalled();
+	},
+);
+it.each([
+	["failed", "Retry"],
+	["paused", "Use saved posting"],
+	["completed", "Rebuild"],
+] as const)("refuses a changed %s version before dispatch", async (status, label) => {
+	const run = build(status);
+	const cache = getQueryClient();
+	mount(run, section, cache);
+	const action = await button(label);
+	api.get.mockResolvedValue({ ...run, updatedAt: new Date(run.updatedAt.getTime() + 1) });
+	const refresh = vi.spyOn(cache, "invalidateQueries");
+	fireEvent.click(action);
+	await waitFor(() => expect(refresh).toHaveBeenCalled());
+	expect(api.retry).not.toHaveBeenCalled();
+	expect(api.resume).not.toHaveBeenCalled();
+	expect(api.update).not.toHaveBeenCalled();
+});
+
+const tick = async (ms: number) =>
+	act(async () => {
+		await vi.advanceTimersByTimeAsync(ms);
+	});
+function waiting(ms: number) {
+	const run = build("paused");
+	run.display.pause = { kind: "provider-limit", provider: "Writer & Co.", until: new Date(Date.now() + ms) };
+	return run;
+}
+it("waits for the reset, allows delayed pickup, then follows the worker to completion", async () => {
+	vi.useFakeTimers();
+	const run = waiting(6 * RUN_POLL_MS);
+	api.get
+		.mockResolvedValueOnce(run)
+		.mockResolvedValueOnce(run)
+		.mockResolvedValueOnce(build("queued"))
+		.mockResolvedValueOnce(build("running"));
+	mount(build("completed"), card);
+	await tick(10);
+	await tick(6 * RUN_POLL_MS - 20);
+	expect(api.get).toHaveBeenCalledTimes(1);
+	for (const state of ["Paused", "Queued", "Building", "Built"]) {
+		await tick(state === "Paused" ? 20 : RUN_POLL_MS);
+		expect(document.body).toHaveTextContent(state);
+	}
+	await tick(10 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(5);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+it.each([-1, 2000])("bounds pickup checks for an unchanged reset (%i ms)", async (offset) => {
+	vi.useFakeTimers();
+	mount(waiting(offset), card);
+	await tick(1);
+	await tick(5 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(offset < 0 ? 2 : 4);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+it("drops scheduled reads on unmount and account changes", async () => {
+	vi.useFakeTimers();
+	const first = mount(waiting(1000), card);
+	await tick(5);
+	first.unmount();
+	mount(waiting(1000), card);
+	await tick(5);
+	setAccountScope("bob");
+	await tick(10 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(2);
+});
+it("distinguishes a new posting pause after queue and pickup from a stale draft", async () => {
+	vi.useFakeTimers();
+	const run = build("paused");
+	mount(run);
+	await tick(20);
+	fireEvent.change(screen.getByRole("textbox"), { target: { value: "This was already sent" } });
+	api.resume.mockImplementationOnce(() => {
+		api.get
+			.mockResolvedValueOnce(build("queued"))
+			.mockResolvedValueOnce(build("running"))
+			.mockResolvedValue({ ...run, attempts: 2, updatedAt: new Date() });
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+	await tick(30);
+	expect(document.body).toHaveTextContent("Queued");
+	await tick(RUN_POLL_MS);
+	expect(document.body).toHaveTextContent("Building");
+	await tick(RUN_POLL_MS);
+	expect(screen.getByRole("textbox")).toHaveValue("");
+	await tick(4 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(5);
+	expect(api.resume).toHaveBeenCalledTimes(1);
+});
+
+it("returns to the visible retained Split section after A, B, A and falls back inline when hidden", async () => {
+	const retained = (selected: string, second: boolean) => (
+		<BesideApplication value={selected}>
+			<div hidden={selected !== "job"}>{section}</div>
+			{second && (
+				<div hidden={selected !== "b"}>
+					<ApplicationBuild application={{ id: "b", targetingBuildStatus: null }} />
+				</div>
+			)}
+			{card}
+		</BesideApplication>
+	);
+	api.list.mockImplementation(({ applicationId }) =>
+		Promise.resolve([{ id: applicationId === "b" ? "other" : "run", procedure: "resume-package" }]),
+	);
+	const view = mount(build("canceled"), retained("job", false));
+	await button("See the steps");
+	const a = screen.getByRole("region", { name: "Build" });
+	vi.spyOn(a, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+	const scroll = vi.spyOn(a, "scrollIntoView");
+	api.get.mockImplementation(async ({ id }) => ({
+		...build("canceled"),
+		id,
+		applicationId: id === "other" ? "b" : "job",
+	}));
+	view.rerender(retained("b", true));
+	const b = await screen.findByRole("region", { name: "Build" });
+	const other = vi.spyOn(b, "scrollIntoView");
+	expect(b).not.toBe(a);
+	expect(await button("Steps")).toBeVisible();
+	view.rerender(retained("job", true));
+	fireEvent.click(await button("See the steps"));
+	expect(a).toHaveFocus();
+	expect(scroll).toHaveBeenCalledOnce();
+	expect(other).not.toHaveBeenCalled();
+	a.hidden = true;
+	fireEvent.click(await button("See the steps"));
+	expect(await button("Hide steps")).toBeVisible();
+	expect(scroll).toHaveBeenCalledOnce();
+});
+
+it("shows every recorded reviewer, including AA", async () => {
+	const run = build("completed");
+	const review = run.steps.at(-1)?.display;
+	const member = review?.members[0];
+	if (!review || !member) throw new Error("Missing review fixture");
+	review.members = Array.from({ length: 27 }, (_, index) => ({
+		...member,
+		letter: index === 26 ? "AA" : String.fromCharCode(65 + index),
+		model: "Recorded member " + (index + 1),
+	}));
+	mount(run);
+	fireEvent.click(await screen.findByRole("button", { name: /Review round 1/ }));
+	expect(screen.getAllByText(/^Recorded member /)).toHaveLength(27);
+	expect(screen.getByText("AA")).toBeVisible();
+});
+
+function deferred<T>() {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((done) => {
+		resolve = done;
+	});
+	return { resolve, promise };
+}
+
+it("guards a rebuild even if another window cancels a newer package during the connection check", async () => {
+	const { sent } = channels();
+	mount(build("completed"), card);
+	fireEvent.click(await button("Steps"));
+	const rebuild = await button("Rebuild");
+	const pending = deferred<{ builtInBuilds: boolean }>();
+	api.profile.mockReturnValueOnce(pending.promise);
+	api.update.mockRejectedValueOnce({ code: "CONFLICT", message: "private error" });
+	fireEvent.click(rebuild);
+	await waitFor(() => expect(api.profile).toHaveBeenCalledTimes(2));
+	api.list.mockResolvedValue([{ id: "new", procedure: "resume-package" }]);
+	api.job.mockResolvedValue({ id: "job", targetingBuildStatus: null });
+	pending.resolve({ builtInBuilds: true });
+	expect(await screen.findByRole("alert")).toHaveTextContent("The build changed");
+	expect(api.update.mock.calls[0]?.[0]).toEqual({
+		id: "job",
+		targetingBuildStatus: "build",
+		expectedBuild: { runId: "run", status: "completed" },
+	});
+	expect(sent).not.toHaveBeenCalled();
+	expect(screen.queryByRole("button", { name: "Rebuild" })).toBeNull();
+});
+
+it("reports a refused application Rebuild after the section switches to the newer run", async () => {
+	mount(build("completed"));
+	api.update.mockImplementationOnce(async () => {
+		api.list.mockResolvedValue([{ id: "new", procedure: "resume-package" }]);
+		api.get.mockResolvedValue({ ...build("canceled"), id: "new" });
+		throw { code: "CONFLICT" };
+	});
+	fireEvent.click(await button("Rebuild"));
+	await screen.findByText("Canceled");
+	expect(screen.queryByRole("button", { name: "Rebuild" })).toBeNull();
+	expect(api.toast).toHaveBeenCalledWith(
+		expect.objectContaining({ type: "error", description: expect.stringContaining("The build changed") }),
+	);
+});
+
+it("shares overdue checks across staggered views until the last reader leaves", async () => {
+	vi.useFakeTimers();
+	const cache = getQueryClient();
+	const run = waiting(-1);
+	const first = mount(run, card, cache);
+	await tick(31000);
+	const second = mount(run, section, cache);
+	await tick(50);
+	const afterMount = api.get.mock.calls.length;
+	await tick(60000);
+	expect(api.get).toHaveBeenCalledTimes(afterMount + 1);
+	first.unmount();
+	await tick(120000);
+	expect(api.get).toHaveBeenCalledTimes(afterMount + 3);
+	second.unmount();
+	await tick(120000);
+	expect(api.get).toHaveBeenCalledTimes(afterMount + 3);
+});
+
+it("checks an overdue provider after a long lease and resumes normal polling", async () => {
+	vi.useFakeTimers();
+	mount(waiting(1000), card);
+	await tick(5);
+	await tick(32000);
+	expect(api.get).toHaveBeenCalledTimes(4);
+	api.get.mockResolvedValueOnce(build("running")).mockResolvedValue(build("completed"));
+	await tick(60000);
+	expect(document.body).toHaveTextContent("Building");
+	await tick(RUN_POLL_MS);
+	expect(document.body).toHaveTextContent("Built");
+	await tick(180000);
+	expect(api.get).toHaveBeenCalledTimes(6);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it("suspends overdue pickup checks while hidden and stops after unmount", async () => {
+	vi.useFakeTimers();
+	const view = mount(waiting(-1), card);
+	await tick(5);
+	await tick(31000);
+	expect(api.get).toHaveBeenCalledTimes(2);
+	const visibility = vi.spyOn(document, "visibilityState", "get");
+	try {
+		visibility.mockReturnValue("hidden");
+		document.dispatchEvent(new Event("visibilitychange"));
+		await tick(180000);
+		expect(api.get).toHaveBeenCalledTimes(2);
+		visibility.mockReturnValue("visible");
+		document.dispatchEvent(new Event("visibilitychange"));
+		await tick(50);
+		const onReturn = api.get.mock.calls.length;
+		await tick(60000);
+		expect(api.get).toHaveBeenCalledTimes(onReturn + 1);
+		view.unmount();
+		await tick(180000);
+		expect(api.get).toHaveBeenCalledTimes(onReturn + 1);
+	} finally {
+		visibility.mockRestore();
+	}
+});
+
+it.each([false, true])("keeps a draft through a failed reconnect in This application (popup %s)", async (followed) => {
+	const cache = getQueryClient();
+	cache.setDefaultOptions({ queries: { ...cache.getDefaultOptions().queries, retry: false, staleTime: 0 } });
+	api.threads.mockResolvedValue([{ id: "thread", scope: "application", applicationId: "job", archivedAt: null }]);
+	mount(
+		build("paused"),
+		<ApplicationConversation
+			followed={followed}
+			application={{ id: "job", company: "Example", role: "Developer", status: "saved" }}
+			tab={undefined}
+			modelSlot={null}
+		/>,
+		cache,
+	);
+	fireEvent.click(await button("Steps"));
+	const field = await screen.findByRole("textbox");
+	fireEvent.change(field, { target: { value: "Keep my posting here" } });
+	onlineManager.setOnline(false);
+	api.get.mockRejectedValue(new Error("offline"));
+	api.threads.mockRejectedValue(new Error("unreachable"));
+	fireEvent.click(await button("Resume"));
+	await screen.findByRole("alert");
+	onlineManager.setOnline(true);
+	await waitFor(() => expect(cache.getQueryState(["threads"])?.status).toBe("error"));
+	await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Keep my posting here"));
+	expect(screen.queryByText("This conversation couldn't be opened.")).toBeNull();
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it("rechecks a paused snapshot when a matching signal arrived during the first read", async () => {
+	channels();
+	const pending = deferred<Build>();
+	api.get.mockReturnValueOnce(pending.promise);
+	mount(build("completed"), card);
+	await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+	const peer = new BroadcastChannel("atw-builds:alice");
+	peer.postMessage({ applicationId: "job", runId: "run" });
+	peer.postMessage({ applicationId: "job", runId: "run" });
+	pending.resolve(build("paused"));
+	expect(await screen.findByText("Built")).toBeVisible();
+	expect(api.get).toHaveBeenCalledTimes(2);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it("shows the final recorded reviewer scores on the closed card without inventing a missing score", async () => {
+	const run = build("completed");
+	const first = run.steps.at(-1);
+	if (!first?.display.members[0]) throw new Error("Missing review fixture");
+	const second = structuredClone(first);
+	first.display.members[0].score = 73;
+	second.position++;
+	second.display.label = "Review round 2";
+	run.steps.push(second);
+	run.display.kept.push(second.position);
+	mount(run, card);
+	const group = await screen.findByRole("group", { name: "Review round 2" });
+	expect(document.body).not.toHaveTextContent("73%");
+	expect(group).toHaveTextContent("A 88%");
+	expect(group).toHaveTextContent("B Not recorded");
+	expect(screen.queryByRole("list")).toBeNull();
+	expect(document.body).not.toHaveTextContent("private-");
+});
+it("names the stopped step and provider reset before opening and uses first person in the panel", async () => {
+	const run = waiting(0);
+	run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };
+	mount(run, card);
+	await button("Steps");
+	const status = screen.getByRole("status");
+	await waitFor(() => expect(status).toHaveTextContent("Save the posting"));
+	expect(status.textContent).toMatch(/goes on at .*12:30/);
+	fireEvent.click(await button("Steps"));
+	expect(document.body.textContent).toMatch(/I go on at .*12:30/);
+});
+it("puts Rebuild beside the application Build heading", async () => {
+	mount(build("completed"));
+	const action = await button("Rebuild");
+	expect(action.closest("h2")).toHaveTextContent("Build");
+});

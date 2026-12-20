@@ -10,13 +10,11 @@ import type { RunUsage } from "@reactive-resume/schema/runs";
 import { ORPCError } from "@orpc/client";
 import { buildFitSystemPrompt } from "@reactive-resume/ai/prompts";
 import { env } from "@reactive-resume/env/server";
-import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { claimGate, requiredTitleLines } from "@reactive-resume/resume/claim-gate";
 import { buildFitReplySchema } from "@reactive-resume/schema/build";
 import { escapeRegex } from "@reactive-resume/utils/string";
 import { careerService } from "../career/service";
 import { measureRenderedResume } from "../resume/measure";
-import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { lockCopy } from "./copy-link";
@@ -25,6 +23,7 @@ import { FIT_MOVES_MAX, FIT_TRIES } from "./limits";
 import { callJson, callWriter } from "./model";
 import { applyMoves, citedFacts, draftView, withUniqueBulletIds } from "./moves";
 import { COPY_GONE } from "./procedure";
+import { fittedData } from "./reviewed-data";
 
 /** A fit step's saved output. */
 export type FitOutput = {
@@ -190,11 +189,6 @@ async function writeCopy(
 		if (error instanceof ORPCError && error.code === "RESUME_LOCKED") throw new StepFailed(COPY_LOCKED);
 		throw error;
 	}
-}
-
-/** Use the same write-time normalization for the staged document and for the original copy comparison. */
-export function fittedData(setup: SetupOutput, draft: Draft, metadata: ResumeData["metadata"]) {
-	return parseWritableResumeData({ ...applyDraft(setup.base, draft), metadata });
 }
 
 async function measureDraft(

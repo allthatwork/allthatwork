@@ -137,10 +137,69 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 		expect(await statusOf()).toBe("building");
 	});
 
+	it("reads and resumes the owner's posting pause through MCP without exposing the setup checkpoint", async () => {
+		const id = "own-run";
+		const input = "Fictional Robotics needs a platform engineer to build and monitor its toolchain.";
+		const pauseReason = { kind: "needs-input", needs: "Paste the posting.", step: "setup" } as const;
+		const checkpoint = { kind: "resume-selection", selectedResumeId: null, submittedId: null, workingCopyId: null };
+		await inDb(async () => {
+			await db.insert(tables.application).values({
+				id: "posting-job",
+				userId: "alice",
+				company: "Fictional Robotics",
+				role: "Platform engineer",
+				targetingBuildStatus: "building",
+			});
+			await db.insert(tables.careerRun).values({
+				id,
+				userId: "alice",
+				applicationId: "posting-job",
+				procedure: "resume-package",
+				status: "paused",
+				pauseReason,
+			});
+			await db
+				.insert(tables.careerRunStep)
+				.values({ runId: id, key: "setup", position: 0, status: "pending", pauseReason, output: checkpoint });
+		});
+		const before = await call("api_runs_get", { id });
+		expect(before.isError).toBe(false);
+		expect(before.text).not.toContain("resume-selection");
+		expect(JSON.parse(before.text)).toMatchObject({
+			id,
+			status: "paused",
+			display: { pause: { kind: "needs-input", posting: true } },
+			steps: [{ output: null, display: { label: "Save the posting" } }],
+		});
+		expect((await call("api_runs_resume", { id, input })).isError).toBe(false);
+		const after = await call("api_runs_get", { id });
+		expect(after.isError).toBe(false);
+		expect(JSON.parse(after.text)).toMatchObject({
+			id,
+			status: "queued",
+			display: { pause: null },
+			steps: [{ status: "pending", output: null }],
+		});
+		expect(after.text).not.toContain(input);
+		const [step] = await inDb(() => db.select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id)));
+		expect(step).toMatchObject({ key: "setup", pauseReason: null, input: { value: input }, output: checkpoint });
+	});
+
 	it("lists a job's runs through the runs tools and refuses another account's run", async () => {
 		const listed = await call("api_runs_for_application", { applicationId: "job" });
 		expect(listed).toMatchObject({ isError: false });
+		await inDb(async () => {
+			await db.insert(tables.user).values({
+				id: "bob",
+				name: "Bob Example",
+				email: "bob@example.test",
+				username: schemaName + "-bob",
+				displayUsername: schemaName + "-bob",
+			});
+			await db.insert(tables.careerRun).values({ id: "other-run", userId: "bob", procedure: "stub-build" });
+		});
 		const missing = await call("api_runs_get", { id: "no-such-run" });
-		expect(missing.isError).toBe(true);
+		expect(missing).toMatchObject({ isError: true, text: expect.stringMatching(/not found/i) });
+		expect(await call("api_runs_get", { id: "other-run" })).toEqual(missing);
 	});
 });

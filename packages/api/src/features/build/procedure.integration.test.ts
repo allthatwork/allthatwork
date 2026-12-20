@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createRouterClient } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -472,11 +473,117 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		});
 		expect(await copiesFor("bare")).toHaveLength(0);
 		await getDb().update(tables.application).set({ jobDescription: POSTING }).where(eq(tables.application.id, "bare"));
+		await expect(runs.resumeRun("alice", id, "Different posting text")).rejects.toMatchObject({ code: "CONFLICT" });
 		await runs.resumeRun("alice", id);
 		expect((await drive(id)).status).toBe("completed");
 		expect((await setupOf(id)).posting.text).toBe(POSTING);
 		expect(await copiesFor("bare")).toHaveLength(1);
 	});
+
+	async function runClient() {
+		const { runsRouter } = await import("../runs/router");
+		const [user] = await getDb().select().from(tables.user).where(eq(tables.user.id, "alice"));
+		if (!user) throw new Error("Missing test account");
+		return createRouterClient(runsRouter, {
+			context: {
+				locale: "en-US",
+				reqHeaders: new Headers(),
+				authentication: { user, method: "apiKey", permissions: ["read", "write", "delete"] },
+			},
+		});
+	}
+
+	it("accepts a posting through the paused run without exposing or replacing the selection", async () => {
+		const client = await runClient();
+		await resume("base", 10);
+		await application("bare");
+		const { id } = await start("bare");
+		await drive(id);
+		const before = await client.get({ id });
+		expect(before.display).toMatchObject({ stoppedAt: 0, pause: { kind: "needs-input", posting: true } });
+		expect(before.steps[0]).toMatchObject({ output: null, display: { label: "Save the posting", summary: null } });
+		expect(JSON.stringify(before)).not.toContain("resume-selection");
+		for (const input of [
+			undefined,
+			" ",
+			"ok",
+			"https://",
+			"http://jobs.example.test/job",
+			"https://127.0.0.1/jobs",
+			"https://user:password@example.test/job",
+			"ftp://example.test/foo",
+			"Job\0description",
+			"x ".repeat(20000),
+			{ posting: POSTING },
+		])
+			await expect(client.resume({ id, input })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		expect((await runOf(id)).status).toBe("paused");
+		const attempts = await Promise.allSettled([
+			client.resume({ id, input: "  " + POSTING + "  " }),
+			client.resume({ id, input: POSTING }),
+		]);
+		expect(attempts.filter((attempt) => attempt.status === "fulfilled")).toHaveLength(1);
+		expect(attempts.find((attempt) => attempt.status === "rejected")).toMatchObject({ reason: { code: "CONFLICT" } });
+		expect((await drive(id)).status).toBe("completed");
+		expect((await setupOf(id)).posting.text).toBe(POSTING);
+		expect(await card("bare")).toMatchObject({ jobDescription: POSTING, postingSource: { method: "paste" } });
+		expect(page.read).not.toHaveBeenCalled();
+	});
+
+	it.each(["\t", "\r\n", " \n\t\u00a0"])("resumes from a blank saved posting (%j)", async (blank) => {
+		await resume("selected", 10);
+		await application("blank", { jobDescription: blank, resumeId: "selected" });
+		const { id } = await start("blank");
+		expect((await drive(id)).status).toBe("paused");
+		const client = await runClient();
+		await client.resume({ id, input: POSTING });
+		const [step] = await getDb().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
+		expect(step).toMatchObject({
+			input: { value: POSTING },
+			output: { kind: "resume-selection", selectedResumeId: "selected" },
+		});
+		expect((await drive(id)).status).toBe("completed");
+		expect(await setupOf(id)).toMatchObject({ posting: { text: POSTING }, baseId: "selected" });
+		expect((await card("blank")).jobDescription).toBe(POSTING);
+		expect(page.read).not.toHaveBeenCalled();
+	});
+
+	it.each(["success", "unreadable", "edited", "relinked", "canceled"])(
+		"uses the safe posting reader and respects concurrent changes (%s)",
+		async (mode) => {
+			await resume("base", 10);
+			await application("bare");
+			const { id } = await start("bare");
+			await drive(id);
+			const client = await runClient();
+			const link = "https://jobs.example.test/fictional/12";
+			page.read.mockImplementationOnce(async () => {
+				if (mode === "unreadable") throw new PostingFetchError("unreachable");
+				if (mode === "canceled") await client.cancel({ id });
+				if (mode === "edited" || mode === "relinked")
+					await getDb()
+						.update(tables.application)
+						.set(mode === "edited" ? { jobDescription: "Updated manually" } : { sourceUrl: link + "/new" })
+						.where(eq(tables.application.id, "bare"));
+				return {
+					page: null,
+					text: POSTING,
+					source: { method: "builtin", requestedUrl: link, format: "text", truncated: false, completeness: "unknown" },
+				};
+			});
+			await client.resume({ id, input: link });
+			const result = await drive(id);
+			expect(page.read).toHaveBeenCalledWith(link, expect.objectContaining({ userId: "alice" }));
+			if (mode === "edited" || mode === "success") {
+				expect(result.status).toBe("completed");
+				expect((await setupOf(id)).posting.text).toBe(mode === "edited" ? "Updated manually" : POSTING);
+			} else {
+				expect(result.status).toBe(mode === "canceled" ? "canceled" : "paused");
+				expect((await card("bare")).jobDescription).toBeNull();
+				expect(await copiesFor("bare")).toHaveLength(0);
+			}
+		},
+	);
 
 	it.each(["select base", "unlink", "unchanged"])(
 		"protects the resume during the initial posting pause (%s)",
@@ -498,7 +605,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				submittedId: null,
 				workingCopyId: "fake",
 			};
-			await runs.resumeRun("alice", id, input);
+			await expect(runs.resumeRun("alice", id, input)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+			await runs.resumeRun("alice", id);
 			const result = await drive(id);
 			if (mode === "unchanged") {
 				expect(result.status).toBe("completed");
@@ -509,7 +617,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				expect((await card("bare")).resumeId).toBe(selected);
 				expect(await copiesFor("bare")).toEqual([]);
 			}
-			expect((await runs.getRun("alice", id)).steps[0]?.input).toEqual(input);
+			expect((await runs.getRun("alice", id)).steps[0]?.input).toBeNull();
 		},
 	);
 

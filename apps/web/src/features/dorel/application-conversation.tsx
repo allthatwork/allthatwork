@@ -48,6 +48,7 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 		...orpc.agent.threads.list.queryOptions(),
 		...(followed && { refetchOnMount: "always" as const }),
 	});
+	const [switching, setSwitching] = useState(false);
 	const [modelMenuOpen, setModelMenuOpen] = useState(false);
 	const [input, save] = useWindowDraft<{
 		owner: string | null;
@@ -67,9 +68,10 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 	const provider = summary ? saved : providerId ? usable.find((item) => item.id === providerId) : usable[0];
 	const review = useWindowReview(input, threadId, provider?.id);
 	useLayoutEffect(() => {
-		if (!review && provider && threads.data && (!followed || (threads.isFetchedAfterMount && threads.isSuccess)))
+		if (!review && provider && threads.isSuccess && (!followed || threads.isFetchedAfterMount))
 			save({ owner: threadId, providerId: provider.id, chips });
-	}, [chips, provider, threads.data, threadId, save, review, followed, threads.isFetchedAfterMount, threads.isSuccess]);
+	}, [chips, provider, threadId, save, review, followed, threads.isFetchedAfterMount, threads.isSuccess]);
+	const blocked = !provider || !!review || switching || !threads.isSuccess || threads.isPaused;
 	const label = provider?.label ?? summary?.providerLabel ?? t`Your AI`;
 	const web = useWebSearch(provider);
 	const starters = coachStarters(application.status);
@@ -86,14 +88,17 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 	};
 
 	const chooseProvider = async (id: string) => {
+		if (switching) return;
 		setProviderId(id);
 		if (!summary) return;
+		setSwitching(true);
 		try {
 			await client.agent.threads.update({ id: summary.id, aiProviderId: id });
 		} catch (error) {
 			toastError(error, t`Couldn't switch connections. Try again.`);
 		}
-		void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		await queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		setSwitching(false);
 	};
 
 	// Find-or-create: the application's live conversation when it has one, else a new one.
@@ -143,7 +148,7 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 			modelSlot,
 		);
 
-	if (followed && threads.isError)
+	if (threads.isError && !threads.data)
 		return (
 			<div role="alert" className="grid justify-items-center gap-2 p-4 text-sm">
 				<Trans>This conversation couldn't be opened.</Trans>
@@ -191,6 +196,14 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 	return (
 		<>
 			{menu}
+			{threads.isError && (
+				<div role="alert" className="flex shrink-0 items-center gap-2 bg-danger-soft p-3 text-sm text-danger-text">
+					<Trans>Couldn't refresh this conversation. Retry to check the connection before sending.</Trans>
+					<Button size="sm" variant="secondary" disabled={threads.isFetching} onClick={() => void threads.refetch()}>
+						<Trans>Retry</Trans>
+					</Button>
+				</div>
+			)}
 			{review}
 			{about}
 			<WebAccessAttention />
@@ -225,7 +238,7 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 						starters={starters.map((starter) => ({
 							icon: "chat-text",
 							label: starter,
-							disabled: !provider || !!review,
+							disabled: blocked,
 							onPick: () => send(starter),
 						}))}
 					/>
@@ -270,8 +283,8 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 				}
 				placeholder={t`Ask about this application…`}
 				draftKey={`application:${application.id}`}
-				disabled={!provider || !!review}
-				suggestions={provider && !review ? starters : []}
+				disabled={blocked}
+				suggestions={blocked ? [] : starters}
 				variant="sheet"
 			/>
 		</>

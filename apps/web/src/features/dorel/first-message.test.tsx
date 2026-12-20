@@ -9,11 +9,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useConversationActions } from "./actions";
+import { ApplicationConversation } from "./application-conversation";
 import { DorelConversation } from "./dorel-conversation";
 import { pendingInputs, windowKey } from "./window-state";
 import { setAccountScope, invalidateAccountScope } from "@/libs/auth/account-scope";
 
 const mocks = vi.hoisted(() => ({
+	list: vi.fn(),
+	update: vi.fn(),
 	start: vi.fn(async () => ({ id: "thread-1" })),
 	send: vi.fn(async function* () {
 		yield 'data: {"type":"start","messageId":"reply"}\n\n';
@@ -37,7 +40,7 @@ vi.mock("@/libs/orpc/client", () => {
 		queryFn: async () => data(),
 	});
 	return {
-		client: { agent: { threads: { start: mocks.start } } },
+		client: { agent: { threads: { start: mocks.start, update: mocks.update } } },
 		streamClient: { agent: { messages: { send: mocks.send } } },
 		orpc: {
 			agent: {
@@ -46,9 +49,13 @@ vi.mock("@/libs/orpc/client", () => {
 						key: () => ["threads"],
 						queryKey: () => ["threads"],
 						queryOptions: () =>
-							query("threads", () => [
-								{ id: "thread-1", scope: "career", aiProviderId: "provider-1", title: "New conversation" },
-							]),
+							query(
+								"threads",
+								() =>
+									mocks.list() ?? [
+										{ id: "thread-1", scope: "career", aiProviderId: "provider-1", title: "New conversation" },
+									],
+							),
 					},
 					get: { queryOptions: () => query("thread", () => ({ messages: [], thread: {}, interrupted: [] })) },
 				},
@@ -259,3 +266,48 @@ it.each(["cold", "warm"])("keeps a new draft's connection and outgoing sharing o
 		expect.anything(),
 	);
 });
+
+it.each([false, true])(
+	"keeps a chat draft but blocks sends after a failed connection refresh (popup %s)",
+	async (followed) => {
+		const thread = { id: "thread-1", scope: "application", applicationId: "job", archivedAt: null };
+		mocks.list
+			.mockReset()
+			.mockReturnValueOnce([{ ...thread, aiProviderId: "provider-1" }])
+			.mockRejectedValueOnce(new Error("offline"))
+			.mockReturnValueOnce([{ ...thread, aiProviderId: "provider-2" }]);
+		const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		render(
+			<QueryClientProvider client={cache}>
+				<I18nProvider i18n={i18n}>
+					<ApplicationConversation
+						application={{ id: "job", company: "Example", role: "Engineer", status: "saved" }}
+						followed={followed}
+						tab={undefined}
+						modelSlot={document.body}
+					/>
+				</I18nProvider>
+			</QueryClientProvider>,
+		);
+		const input = await screen.findByRole("textbox", { name: `Message ${ASSISTANT_NAME}` }, { timeout: 3000 });
+		fireEvent.change(input, { target: { value: "Draft for the right connection" } });
+		const sendButton = screen.getByRole("button", { name: "Send" });
+		expect(sendButton).toBeEnabled();
+		fireEvent.click(screen.getByRole("button", { name: /^Connection: OpenAI/ }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: /Second provider/ }));
+		await waitFor(() => expect(cache.getQueryState(["threads"])?.status).toBe("error"));
+		expect(mocks.update).toHaveBeenCalledWith({ id: "thread-1", aiProviderId: "provider-2" });
+		expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't refresh this conversation.");
+		expect(sendButton).toBeDisabled();
+		fireEvent.click(sendButton);
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(mocks.send).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+		await screen.findByRole("button", { name: /^Connection: Second provider/ });
+		expect(screen.queryByRole("alert")).toBeNull();
+		expect(input).toHaveValue("Draft for the right connection");
+		expect(sendButton).toBeEnabled();
+		fireEvent.click(sendButton);
+		await waitFor(() => expect(mocks.send).toHaveBeenCalledOnce());
+	},
+);

@@ -9,7 +9,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
@@ -352,6 +352,56 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		copy.data.basics.headline = "The user's concurrent edit";
 		await db().update(tables.resume).set({ data: copy.data }).where(eq(tables.resume.id, copy.id));
 	}
+	it("shows all 27 reviewer slots and links only to their reviewed copy", async () => {
+		await connect(Array.from({ length: 27 }, (_, i) => `seat-${i}`));
+		write([], { classification: "stretch" });
+		const { markResumeBuild } = await import("../runs/resume-build");
+		markResumeBuild(build.resumePackage, procedures);
+		try {
+			models.onReview = async (model, round) => {
+				if (round === 1 && ["made-up-seat-0", "made-up-seat-26"].includes(model)) limited();
+			};
+			const { id } = await start();
+			const detail = () => runs.getRun("alice", id);
+			const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "AA"];
+			expect((await drive(id)).status).toBe("paused");
+			const paused = (await detail()).steps.find((step) => step.key === "review_1");
+			expect(paused?.display.members.map((member) => member.letter)).toEqual(letters);
+			expect(paused?.display.members.at(-1)?.status).toBe("limited");
+			await elapse(id);
+			expect((await drive(id)).status).toBe("completed");
+			const completed = await detail();
+			const review = completed.steps.find((step) => step.key === "review_1");
+			expect(review?.display.members.map((member) => member.letter)).toEqual(letters);
+			expect(review?.display.summary).toBe("27 of 27 recorded reviewers answered.");
+			expect(completed.display.delivered.resumeId).toBe((await linked(id)).id);
+
+			const original = (await outputs(id)).get("review_1") as ReviewOutput;
+			const step = tables.careerRunStep;
+			const replace = (output: ReviewOutput) =>
+				db()
+					.update(step)
+					.set({ output })
+					.where(and(eq(step.runId, id), eq(step.key, "review_1")));
+			for (const letter of ["", "aa", "A1", "A A", "INVALID"]) {
+				await replace({
+					...original,
+					reviewers: original.reviewers.map((row) => (row.letter === "AA" ? { ...row, letter } : row)),
+				});
+				const invalid = await detail();
+				expect(invalid.steps.find((s) => s.key === "review_1")?.display.members).toHaveLength(26);
+				expect(invalid.display.delivered.resumeId).toBeNull();
+			}
+			await replace({ ...original, sha256: "0".repeat(64) });
+			expect((await detail()).display.delivered.resumeId).toBeNull();
+			await replace(original);
+			await editCopy(id);
+			expect((await detail()).display.delivered.resumeId).toBeNull();
+		} finally {
+			markResumeBuild(null);
+		}
+	}, 120_000);
+
 	it.each(["round one", "round two", "unchanged", "stretch", "before fit"])(
 		"fails closed on a concurrent edit at %s",
 		async (phase) => {
@@ -1059,6 +1109,12 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					{ notice: { type: healthy ? "build-done" : "build-failed" } },
 				]);
 				expect(card?.targetingReviews).toHaveLength(healthy ? (path === "changed" ? 4 : 2) : 0);
+				const delivered = async () => (await runs.getRun("alice", id)).display.delivered.resumeId;
+				expect(await delivered()).toBe(healthy ? copyId : null);
+				if (healthy) {
+					await editCopy(id);
+					expect(await delivered()).toBeNull();
+				}
 				expect(models.asked).toHaveLength(requests);
 				expect(await rounds(id)).toEqual(path === "changed" ? [1, 1, 2, 2] : [1, 1]);
 			} finally {
@@ -1284,6 +1340,9 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		const failed = await drive(id);
 		expect(failed.status).toBe("failed");
 		expect(failed.error).toMatch(/^Triage broke a rule: The user rejected the claim "game director"/);
+		expect((await runs.getRun("alice", id)).display.failure).toBe(
+			"A triage edit failed the claim check. Check your facts and resume rules before retrying.",
+		);
 		expect(await copyText(id)).not.toContain("game director");
 		expect(await rounds(id)).toEqual([1, 1]);
 
@@ -1363,6 +1422,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			pauseReason: { kind: "provider-limit", step: "review_2" },
 		});
 		expect(await copyText(id)).not.toContain(REWRITE);
+		const paused = await runs.getRun("alice", id);
+		expect(paused.display.pause).toMatchObject({ kind: "provider-limit", provider: "Made-up b" });
+		expect(paused.steps[11]?.display).toMatchObject({
+			label: "Review round 2",
+			members: [
+				{ letter: "A", score: 70, verdict: "yes", status: "ran" },
+				{ letter: "B", score: null, verdict: null, status: "limited" },
+			],
+		});
+		expect(JSON.stringify(paused.steps[11]?.display)).not.toContain("Reviewed by");
 		const saved = (await outputs(id)).get("triage_1");
 		expect(saved).toMatchObject({ changed: true });
 		await elapse(id);
@@ -1435,6 +1504,50 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			if (!run) throw new Error("No queued build");
 			return run.id;
 		};
+		it("withdraws the old link as soon as a rebuild overwrites the reviewed document, even if the rebuild fails", async () => {
+			const first = await queue();
+			expect((await drive(first)).status).toBe("completed");
+			const original = await linked(first);
+			const delivered = async () => (await runs.getRun("alice", first)).display.delivered;
+			expect(await delivered()).toMatchObject({ resumeId: original.id, targetingNote: true });
+			const next = await queue();
+			await through(next, "setup");
+			expect((await linked(next)).id).toBe(original.id);
+			expect((await delivered()).resumeId).toBe(original.id);
+			await through(next, "fit_draft");
+			expect((await linked(next)).data).not.toEqual(original.data);
+			expect(await delivered()).toEqual({ resumeId: null, targetingNote: true });
+			models.writer.editor = [reply("unreadable")];
+			expect((await drive(next)).status).toBe("failed");
+			expect((await linked(next)).id).toBe(original.id);
+			expect((await delivered()).resumeId).toBeNull();
+		}, 120_000);
+
+		it("keeps the run readable without a resume link if the saved review evidence is incomplete or malformed", async () => {
+			const id = await queue();
+			expect((await drive(id)).status).toBe("completed");
+			const delivery = async () => (await runs.getRun("alice", id)).display.delivered;
+			expect((await delivery()).resumeId).toBe((await linked(id)).id);
+			const saved = await outputs(id);
+			const step = tables.careerRunStep;
+			for (const [key, value] of [
+				["review_1", null],
+				["review_2", { sha256: "bad" }],
+				["fit_triage", { candidate: {} }],
+				["fit_editor", { ...(saved.get("fit_editor") as FitOutput), draft: null }],
+			] as const) {
+				const replace = async (output: unknown) =>
+					db()
+						.update(step)
+						.set({ output })
+						.where(and(eq(step.runId, id), eq(step.key, key)));
+				await replace(value);
+				expect(await delivery()).toEqual({ resumeId: null, targetingNote: true });
+				await replace(saved.get(key));
+			}
+			expect((await delivery()).resumeId).toBe((await linked(id)).id);
+		}, 120_000);
+
 		it("publishes the whole package once, keeps outside results added during the build and rebuilds in a new run", async () => {
 			const { id } = await start();
 			await through(id, "review_2");
@@ -1477,6 +1590,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				followUpNote: before?.followUpNote,
 			});
 			expect(built?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6]);
+			expect((await runs.getRun("alice", id)).display.delivered.targetingNote).toBe(true);
 			expect(built?.targetingReviews[0]).toEqual(previous);
 			expect(built?.targetingReviews[1]).toMatchObject({
 				independent: true,
@@ -1514,6 +1628,20 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect((await card())?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6, 7, 7, 8, 8]);
 			expect((await card())?.targetingNotes).toContain(built?.targetingNotes);
 			expect(await notices()).toHaveLength(2);
+			const detail = await runs.getRun("alice", next);
+			expect(detail.steps).toHaveLength(13);
+			expect(detail.display.delivered).toEqual({ resumeId: (await linked(next)).id, targetingNote: true });
+			expect(detail.steps[7]?.display).toMatchObject({
+				label: "Review round 1",
+				members: [
+					{ letter: "A", score: 70, verdict: "yes" },
+					{ letter: "B", score: 70, verdict: "yes" },
+				],
+			});
+			expect(detail.steps[12]?.display.label).toBe("Finish");
+			await db().update(tables.application).set({ targetingNotes: "Replaced" });
+			await db().update(tables.resume).set({ applicationId: null });
+			expect((await runs.getRun("alice", next)).display.delivered).toEqual({ resumeId: null, targetingNote: false });
 		}, 120_000);
 		it("fails twice on refused drafts, retaining earlier results and notifying once each time", async () => {
 			const bad = structuredClone(made.draft);
@@ -1855,14 +1983,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				};
 				const plain = mode.endsWith("before retry");
 				if (!plain) {
-					await runs.resumeRun("alice", id, { posting: "First reply", ...forged });
+					await expect(runs.resumeRun("alice", id, { posting: "First reply", ...forged })).rejects.toMatchObject({
+						code: "BAD_REQUEST",
+					});
 					await pause();
 					if (mode.endsWith("while paused")) await applicationService.update({ ...owner, resumeId: selected });
 					if (mode === "restored") await applicationService.update({ ...owner, resumeId: "selected" });
 				}
-				await applicationService.update({ ...owner, jobDescription: made.setup.posting.text });
-				const reply = plain ? undefined : { posting: "Second reply", ...forged };
-				await runs.resumeRun("alice", id, reply);
+				if (plain) await applicationService.update({ ...owner, jobDescription: made.setup.posting.text });
+				const reply = { value: made.setup.posting.text, sourceUrl: null };
+				await runs.resumeRun("alice", id, plain ? undefined : reply.value);
 				if (!plain) {
 					// A dead worker cannot clear a later claim's selection or the user's answer.
 					const stale = await worker.claimRun();
@@ -1962,6 +2092,9 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				await db().update(tables.application).set({ targetingPrimaryLane: "Tools" });
 				expect((await drive(id)).status).toBe("failed");
 				const failed = (await card())?.targetingNotes ?? "";
+				expect((await runs.getRun("alice", id)).display.failure).toBe(
+					"The lanes changed during the build. Check the application's lanes and your preferences before retrying.",
+				);
 				expect(failed.startsWith("The lanes changed")).toBe(true);
 				expect(failed.endsWith(prior)).toBe(true);
 				if (mode === "same earlier text") expect(failed).toBe(prior + "\n\n---\n\n" + prior);
