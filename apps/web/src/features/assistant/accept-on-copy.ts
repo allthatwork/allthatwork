@@ -126,6 +126,8 @@ async function workingResume(threadId: string, resumeId: string) {
 	const source = detail?.thread;
 	if (!source || source.id !== threadId || source.sourceResumeId !== resumeId || source.deletedAt || detail.isReadOnly)
 		return null;
+	// Moving a thread during a reply would change the destination of an active send.
+	if (source.workingResumeId === resumeId && source.activeRunId) return null;
 	const id = source.workingResumeId;
 	return id && liveConversationOfDocument([source], { kind: "resume", id }) ? id : null;
 }

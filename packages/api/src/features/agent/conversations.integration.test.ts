@@ -11,7 +11,11 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 // Real PostgreSQL for one conversation per application, resume and letter, archive and search; the model is scripted.
 const fixture = vi.hoisted(() => {
 	process.env.ENCRYPTION_SECRET ??= "rx72-integration-encryption-secret-0123456789";
-	return { db: undefined as ReturnType<typeof drizzle> | undefined, pool: undefined as Pool | undefined };
+	return {
+		model: vi.fn(),
+		db: undefined as ReturnType<typeof drizzle> | undefined,
+		pool: undefined as Pool | undefined,
+	};
 });
 vi.mock("@reactive-resume/db/client", () => ({
 	get db() {
@@ -29,6 +33,7 @@ vi.mock("../ai/service", async (importOriginal) => {
 				doStream: async () => ({
 					stream: new ReadableStream({
 						start(controller) {
+							fixture.model();
 							controller.enqueue({ type: "stream-start", warnings: [] });
 							controller.enqueue({ type: "text-start", id: "t" });
 							controller.enqueue({ type: "text-delta", id: "t", delta: "Here are two edits to review." });
@@ -137,6 +142,130 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		await pool?.end();
 		await admin?.query(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`);
 		await admin?.end();
+	});
+
+	it.each(["before lookup", "before claim"])(
+		"rejects a moved editor destination %s, even with sharing off",
+		async (timing) => {
+			const resumeId = await resume(randomUUID());
+			const copy = await resume(randomUUID());
+			const { id: threadId } = await agent.threads.start({ userId, resumeId });
+			const fileId = randomUUID();
+			await db().insert(tables.agentAttachment).values({
+				id: fileId,
+				userId,
+				threadId,
+				filename: "private.txt",
+				storageKey: fileId,
+				mediaType: "text/plain",
+				size: 5,
+			});
+			const move = () => agent.threads.update({ id: threadId, userId, workingResumeId: copy });
+			if (timing === "before lookup") await move();
+			const { aiProvidersService } = await import("../ai-providers/service");
+			const original = aiProvidersService.getRunnableById;
+			const lookup = vi.spyOn(aiProvidersService, "getRunnableById");
+			if (timing === "before claim")
+				lookup.mockImplementationOnce(async (...args) => {
+					const provider = await original(...args);
+					await move();
+					return provider;
+				});
+			const calls = fixture.model.mock.calls.length;
+			try {
+				await expect(
+					agent.messages.send({
+						userId,
+						threadId,
+						expectedProviderId: "provider",
+						expectedDocument: { kind: "resume", id: resumeId },
+						context: { document: false, posting: false },
+						attachmentIds: [fileId],
+						message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Private" }] },
+					}),
+				).rejects.toMatchObject({ code: "CONFLICT", data: { reason: "document-changed" } });
+				if (timing === "before lookup") expect(lookup).not.toHaveBeenCalled();
+				const saved = await agent.threads.get({ userId, id: threadId });
+				expect(saved.thread).toMatchObject({ sourceResumeId: resumeId, workingResumeId: copy, activeRunId: null });
+				expect(saved.messages).toEqual([]);
+				expect(saved.attachments).toMatchObject([{ id: fileId, messageId: null }]);
+				expect(fixture.model.mock.calls.length).toBe(calls);
+			} finally {
+				lookup.mockRestore();
+			}
+		},
+	);
+
+	it.each(["resume", "letter"] as const)(
+		"checks the editor destination kind and ID for a %s and accepts a matching send",
+		async (kind) => {
+			const id = randomUUID();
+			if (kind === "resume") await resume(id);
+			else
+				await db()
+					.insert(tables.coverLetter)
+					.values({ id, userId, name: "Letter", content: "<p>Hi</p>", style: copyCoverLetterStyle(defaultResumeData) });
+			const { id: threadId } = await agent.threads.start({
+				userId,
+				...(kind === "letter" ? { coverLetterId: id } : { resumeId: id }),
+			});
+			const send = (expectedDocument: { kind: "resume" | "letter"; id: string }) =>
+				agent.messages.send({
+					userId,
+					threadId,
+					expectedProviderId: "provider",
+					expectedDocument,
+					message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Hello" }] },
+				});
+			for (const wrong of [
+				{ kind, id: randomUUID() },
+				{ kind: kind === "letter" ? ("resume" as const) : ("letter" as const), id },
+			])
+				await expect(send(wrong)).rejects.toMatchObject({ code: "CONFLICT", data: { reason: "document-changed" } });
+			for await (const _ of await send({ kind, id })) {
+				/* drain the scripted response */
+			}
+			expect((await agent.threads.get({ id: threadId, userId })).messages.map((m) => m.role)).toEqual([
+				"user",
+				"assistant",
+			]);
+		},
+	);
+
+	it("keeps a claimed document in place until the reply finishes, then allows the edit move", async () => {
+		const resumeId = await resume(randomUUID());
+		const copy = await resume(randomUUID());
+		const { id: threadId } = await agent.threads.start({ userId, resumeId });
+		const move = () => agent.threads.update({ id: threadId, userId, workingResumeId: copy });
+		const runs = await import("./runs");
+		const original = runs.claimActiveAgentRun;
+		let refusal: unknown;
+		const claim = vi.spyOn(runs, "claimActiveAgentRun").mockImplementationOnce(async (...args) => {
+			const result = await original(...args);
+			await move().catch((error: unknown) => {
+				refusal = error;
+			});
+			return result;
+		});
+		try {
+			const stream = await agent.messages.send({
+				userId,
+				threadId,
+				expectedProviderId: "provider",
+				expectedDocument: { kind: "resume", id: resumeId },
+				message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Question" }] },
+			});
+			for await (const _ of stream) {
+				/* drain the scripted response */
+			}
+			expect(refusal).toMatchObject({ code: "CONFLICT" });
+			const saved = await agent.threads.get({ id: threadId, userId });
+			expect(saved.thread.workingResumeId).toBe(resumeId);
+			expect(saved.messages).toHaveLength(2);
+			await expect(move()).resolves.toMatchObject({ workingResumeId: copy });
+		} finally {
+			claim.mockRestore();
+		}
 	});
 
 	it.each(["before lookup", "before claim"])(

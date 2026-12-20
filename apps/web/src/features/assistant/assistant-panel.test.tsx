@@ -635,7 +635,7 @@ describe("This resume", () => {
 		const { rerender } = render(view());
 		await screen.findByRole("textbox", { name: "Message Dorel" });
 		expect(api.sent).toEqual([]);
-		expect(useEditorStore.getState().assistantPrompt).toBe("Work in Terraform");
+		expect(useEditorStore.getState().assistantPrompt).toBeNull();
 		api.status = "ready";
 		rerender(view());
 		await waitFor(() => expect(api.sent).toEqual([{ threadId: "live", text: "Work in Terraform" }]));
@@ -1523,6 +1523,137 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		});
 	const knowledge = () => fireEvent.click(button("Knowledge"));
 	const job = { id: "application-2", company: "First", role: "Designer" };
+
+	it.each(["editor", "session"])("never transfers a waiting Job match question to another %s", async (change) => {
+		api.threads = [row("live")];
+		const editor = render(frame("dock"));
+		await ready();
+		const detail = deferred();
+		api.afterDetail.mockReturnValueOnce(detail.promise);
+		toggle();
+		askFromCheck("Private question");
+		await waitFor(() => expect(api.afterDetail).toHaveBeenCalledTimes(2));
+		if (change === "session") {
+			invalidateAccountScope();
+			setAccountScope("account-1");
+			client.clear();
+		}
+		const next = change === "editor" ? { ...document, id: "another" } : document;
+		api.threads = [row("replacement", { workingResumeId: next.id, sourceResumeId: next.id })];
+		editor.rerender(frame("replace", next));
+		await act(async () => detail.resolve());
+		await ready();
+		await waitFor(() => expect(client.isFetching()).toBe(0));
+		expect(api.stream).not.toHaveBeenCalled();
+		expect(screen.queryByText("Private question")).toBeNull();
+		expect(replyBox()).toHaveValue("");
+	});
+	it.each(["delayed", "other tab", "failed", "in flight", "streaming", "sharing"])(
+		"holds a changed Job match destination for review (%s)",
+		async (scenario) => {
+			api.remote = true;
+			api.threads = [row("live")];
+			const detail = deferred();
+			const update = deferred();
+			const finish = deferred();
+			const editor = render(frame("dock"));
+			await ready();
+			knowledge();
+			if (scenario === "streaming" || scenario === "sharing") {
+				api.stream.mockImplementationOnce(async function* () {
+					yield 'data: {"type":"start","messageId":"reply"}\n\n';
+					await finish.promise;
+					yield 'data: {"type":"finish","finishReason":"stop"}\n\n';
+				});
+				send("First");
+				await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+				type("My private draft");
+				askFromCheck("Match question");
+				if (scenario === "sharing") knowledge();
+				else {
+					await userEvent.click(screen.getByRole("button", { name: /Connection: Local/ }));
+					await userEvent.click(await screen.findByRole("menuitem", { name: /Remote/ }));
+					await screen.findByRole("button", { name: /Connection: Remote/ });
+				}
+				await act(async () => finish.resolve());
+			} else {
+				type("My private draft");
+				attach(editor.container);
+				await screen.findByText(file.filename);
+				toggle();
+				if (scenario === "other tab") api.threads = [row("live", { aiProviderId: "provider-2" })];
+				else api.afterDetail.mockReturnValueOnce(detail.promise);
+				askFromCheck("Match question");
+				await waitFor(() => expect(api.afterDetail.mock.calls.length).toBeGreaterThan(1));
+				if (scenario !== "other tab") {
+					if (scenario !== "delayed")
+						api.switchProvider.mockImplementationOnce(async () => {
+							await update.promise;
+							if (scenario === "failed") throw new Error("offline");
+						});
+					await userEvent.click(screen.getByRole("button", { name: /Connection: Local/ }));
+					await userEvent.click(await screen.findByRole("menuitem", { name: /Remote/ }));
+					if (scenario === "delayed") await screen.findByRole("button", { name: /Connection: Remote/ });
+				}
+				await act(async () => detail.resolve());
+				await act(async () => update.resolve());
+			}
+			await ready();
+			toggle();
+			toggle();
+			await ready();
+			expect(api.stream.mock.calls.map(([input]) => input.message.parts[0].text)).not.toContain("Match question");
+			expect(replyBox()).toHaveValue("My private draft");
+			expect(screen.getAllByText("Match question")).toHaveLength(1);
+			expect(useEditorStore.getState().assistantPrompt).toBeNull();
+			if (scenario !== "streaming" && scenario !== "sharing") expect(button("Remove posting.txt")).toBeVisible();
+		},
+	);
+	it.each(["resume", "letter"] as const)(
+		"sends first, manual and Job match with the pinned editor %s even with sharing off",
+		async (kind) => {
+			render(frame("dock", { ...document, kind }));
+			await ready();
+			fireEvent.click(button(kind === "letter" ? "Don't send This letter" : "Don't send This resume"));
+			send("Start");
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			await ready();
+			send("Manual");
+			await waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2));
+			await ready();
+			askFromCheck("Healthy question");
+			await waitFor(() => expect(api.stream).toHaveBeenCalledTimes(3));
+			for (const [input] of api.stream.mock.calls)
+				expect(input).toMatchObject({
+					threadId: "conversation-1",
+					expectedProviderId: "provider-1",
+					expectedDocument: { kind, id: document.id },
+					context: { document: false },
+				});
+		},
+	);
+	it("recovers a moved document conflict in the original editor without retrying or carrying files", async () => {
+		api.threads = [row("live")];
+		api.stream.mockImplementationOnce(async () => {
+			api.threads = [row("live", { workingResumeId: "copy" }), row("replacement")];
+			throw new ORPCError("CONFLICT", { data: { reason: "document-changed" } });
+		});
+		const editor = render(frame("dock"));
+		await ready();
+		attach(editor.container);
+		await screen.findByText(file.filename);
+		send("Keep this private");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		await screen.findByText("Draft");
+		await ready();
+		toggle();
+		toggle();
+		await ready();
+		expect(screen.getAllByText("Keep this private")).toHaveLength(1);
+		expect(replyBox()).toHaveValue("");
+		expect(screen.queryByText(file.filename)).toBeNull();
+		expect(api.stream).toHaveBeenCalledOnce();
+	});
 
 	it.each(["resume", "letter"] as const)(
 		"requires explicit review after switching the %s connection during a delayed first detail",

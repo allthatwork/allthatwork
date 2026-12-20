@@ -13,7 +13,7 @@ import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { measureOverflow } from "@reactive-resume/pdf/page-map";
 import { lintResumeForAts } from "@reactive-resume/resume/ats";
@@ -200,12 +200,19 @@ function RetryCheck({ retry }: RetryCheckProps) {
 
 const DEFAULT_CONTEXT: MessageContext = { document: true, posting: true };
 
-type FirstSend = {
+type QueuedSend = {
+	automatic: boolean;
 	text: string;
 	attachments: ChatAttachment[];
 	providerId: string;
 	context: MessageContext;
 };
+
+function sameSharing(a: MessageContext, b: MessageContext) {
+	return (
+		a.document === b.document && a.posting === b.posting && a.memory === b.memory && a.applicationId === b.applicationId
+	);
+}
 
 type DisplacedDraft = { owner: string; text: string };
 
@@ -231,7 +238,9 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	});
 
 	const question = useEditorStore((state) => state.assistantPrompt);
-	const [questionOwner, setQuestionOwner] = useState<string | null>(null);
+	const [questionOwner, setQuestionOwner] = useState<(QueuedSend & { id: string | null }) | string | null>(null);
+	const displayed = useRef<(Pick<QueuedSend, "providerId" | "context"> & { id: string | null }) | null>(null);
+	const visible = useEditorStore((state) => state.assistantOpen && state.assistantTab === "document");
 	const handoff = useEditorStore((state) => state.assistantDraft);
 	// A live conversation may appear while the empty composer is hidden. Carry only its text
 	// across that mount. Files always belong to the thread that received the upload.
@@ -245,9 +254,9 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const { applicationId } = useSearch({ strict: false });
 	const [generation] = useState(getAccountGeneration);
 	// Retries can have identical text and find the same thread. Only the active request can queue a send.
-	const startingRequest = useRef<FirstSend | null>(null);
+	const startingRequest = useRef<QueuedSend | null>(null);
 	const [starting, setStarting] = useState(false);
-	const [firstMessage, setFirstMessage] = useState<(FirstSend & { id: string }) | null>(null);
+	const [firstMessage, setFirstMessage] = useState<(QueuedSend & { id: string }) | null>(null);
 	/** The conversation the first message went to, until the list shows it. */
 	const [started, setStarted] = useState<ThreadSummary | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
@@ -286,18 +295,53 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		if (contextOwner) setContext(DEFAULT_CONTEXT);
 		setContextOwner(current);
 	}
-	const sharing = documentContext(context, document.posting?.id, !!applicationId);
+	const postingId = document.posting?.id;
+	const [hadPosting, setHadPosting] = useState(!!postingId);
+	if (postingId && !hadPosting) setHadPosting(true);
+	const sharing = useMemo(
+		() => documentContext(context, postingId, hadPosting || !!applicationId),
+		[context, postingId, hadPosting, applicationId],
+	);
 	// Never send a queued message (especially files) to a later replacement conversation.
 	const pending = firstMessage?.id === current ? firstMessage : null;
-	// Job match can be queued behind a streaming reply. It belongs to that thread too.
-	if (!question && questionOwner) setQuestionOwner(null);
-	if (question && current && !questionOwner) setQuestionOwner(current);
-	const staleQuestion = !!question && !!questionOwner && questionOwner !== current;
-	const prompt = staleQuestion ? null : question;
 	// Reopening can list the created thread before start returns. Keep the first
 	// composer until the request settles so its sent text never seeds a second reply.
 	const threadId = starting || current === draftId ? null : current;
 	const summary = threadId ? (live ?? started) : null;
+	const usable = providers.usableProviders;
+	// A conversation runs on its own connection. One switched off or removed is never swapped silently: the user picks
+	// another before the next message goes anywhere. A new conversation starts on the account default (listed first).
+	const saved = threadId ? usable.find((item) => item.id === summary?.aiProviderId) : undefined;
+	const stranded = threadId !== null && summary != null && saved === undefined && !providers.isLoading;
+	const provider = threadId ? saved : (usable.find((item) => item.id === providerId) ?? usable[0]);
+	// Job match can reopen a hidden editor whose query cache already changed. Bind
+	// the question to the last displayed choices before accepting any newer ones.
+	const connection = provider?.id ?? summary?.aiProviderId;
+	const known = !!current || (!threads.isPending && !!provider);
+	useLayoutEffect(() => {
+		const destination = { id: current, providerId: connection ?? "", context: sharing };
+		// Consume the handoff in this keyed editor immediately, even while the initial
+		// list loads. A different document or session must never inherit a pending send.
+		const incoming = question && useEditorStore.getState().assistantPrompt === question;
+		const text = incoming ? question : typeof questionOwner === "string" ? questionOwner : null;
+		if (text) {
+			if (displayed.current || known)
+				setQuestionOwner({ ...(displayed.current ?? destination), automatic: true, text, attachments: [] });
+			else setQuestionOwner(text);
+		}
+		if (incoming) useEditorStore.setState({ assistantPrompt: null });
+		if (visible && known) displayed.current = destination;
+	}, [question, questionOwner, known, current, connection, sharing, visible]);
+	const request = typeof questionOwner === "string" ? null : questionOwner;
+	if (request && !request.id && current) setQuestionOwner({ ...request, id: current });
+	const staleQuestion =
+		!!request &&
+		((!!request.id && request.id !== current) ||
+			switching ||
+			request.providerId !== connection ||
+			!sameSharing(request.context, sharing));
+	const prompt = staleQuestion ? null : (request?.text ?? null);
+	const queuedSend = pending ?? (prompt ? request : null);
 	// A handoff belongs to the document until the new list and the matching detail agree.
 	const awaitingHandoff = !!handoff && edit?.handoff !== handoff;
 	const checkedList =
@@ -317,7 +361,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	// together with its origin in this editor only, outside the new composer.
 	let displaced = previousDrafts;
 	if (staleDraft && edit.owner) displaced = keepDraft(displaced, edit.owner, edit.text);
-	if (staleQuestion && questionOwner && question) displaced = keepDraft(displaced, questionOwner, question);
+	if (staleQuestion && request) displaced = keepDraft(displaced, request.id ?? document.id, request.text);
 	if (firstMessage && !pending) displaced = keepDraft(displaced, firstMessage.id, firstMessage.text);
 	if (rejected) {
 		setRejected(null);
@@ -350,10 +394,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		if (handoff && edit?.handoff === handoff && useEditorStore.getState().assistantDraft === handoff)
 			useEditorStore.setState({ assistantDraft: null });
 	}, [handoff, edit?.handoff]);
-	useEffect(() => {
-		if (question && staleQuestion && useEditorStore.getState().assistantPrompt === question)
-			useEditorStore.setState({ assistantPrompt: null });
-	}, [staleQuestion, question]);
+	if (staleQuestion) setQuestionOwner(null);
 	if (staleDraft) setEdit(null);
 
 	// Once the list confirms a start, its absence is authoritative too, including after Delete's Undo expires.
@@ -376,12 +417,6 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		[queryClient],
 	);
 
-	const usable = providers.usableProviders;
-	// A conversation runs on its own connection. One switched off or removed is never swapped silently: the user picks
-	// another before the next message goes anywhere. A new conversation starts on the account default (listed first).
-	const saved = threadId ? usable.find((item) => item.id === summary?.aiProviderId) : undefined;
-	const stranded = threadId !== null && summary != null && saved === undefined && !providers.isLoading;
-	const provider = threadId ? saved : (usable.find((item) => item.id === providerId) ?? usable[0]);
 	const providerLabel = provider?.label ?? summary?.providerLabel ?? t`your provider`;
 	const menuLabel = stranded ? t`Choose a connection` : providerLabel;
 	// The resume this conversation started on, once it moved to a copy (its first accepted edit).
@@ -428,7 +463,8 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 
 	const start = async (text: string, submission?: { attachments: ChatAttachment[] }) => {
 		if (startingRequest.current || firstMessage || blocked || uploading || !provider) return;
-		const request: FirstSend = {
+		const request: QueuedSend = {
+			automatic: !submission,
 			text,
 			attachments: submission?.attachments ?? [],
 			providerId: provider.id,
@@ -470,25 +506,32 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		!!provider &&
 		providers.hasUsableProvider;
 	const startQuestion = useEffectEvent((text: string) => {
-		useEditorStore.setState({ assistantPrompt: null });
+		setQuestionOwner(null);
 		void start(text);
 	});
 	useEffect(() => {
-		if (!prompt || !canStartQuestion || startingRequest.current || useEditorStore.getState().assistantPrompt !== prompt)
-			return;
+		if (!prompt || !canStartQuestion || startingRequest.current) return;
 		startQuestion(prompt);
 	}, [prompt, canStartQuestion]);
 
-	const holdFirst = () => {
+	const holdQuestion = (owner: string, text: string) =>
+		setPreviousDrafts((previous) => keepDraft(previous, owner, text));
+	const holdQueued = () => {
+		if (request) {
+			holdQuestion(request.id ?? document.id, request.text);
+			setQuestionOwner(null);
+		}
 		if (!pending) return;
 		setFirstMessage(null);
-		setRejected({ owner: pending.id, text: pending.text });
+		if (pending.automatic) holdQuestion(pending.id, pending.text);
+		else setRejected({ owner: pending.id, text: pending.text });
 	};
 	const chooseProvider = async (id: string) => {
 		if (switching || provider?.id === id) return;
 		// Selection withdraws the queued send immediately, even if the update fails.
+		if (startingRequest.current?.automatic) holdQuestion(current ?? document.id, startingRequest.current.text);
 		cancelStart();
-		holdFirst();
+		holdQueued();
 		if (!threadId) setProviderId(id);
 		const targetThreadId = threadId ?? draftId;
 		if (!targetThreadId) return;
@@ -596,25 +639,24 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					listFailed={listFailed}
 					onTextChange={editText}
 					onMissing={forget}
-					firstSend={pending}
+					queuedSend={queuedSend}
 					onContextChange={setContext}
-					onFirstFailed={holdFirst}
+					onQueueFailed={holdQueued}
 					expectedProviderId={summary?.aiProviderId ?? undefined}
-					onProviderConflict={(text) => {
+					onDestinationConflict={(text) => {
 						// The server declined before saving. Re-read the transcript and unlinked files,
 						// dropping the SDK's optimistic message and any automatic continuation.
-						setRejected({ owner: threadId, text });
+						if (queuedSend?.automatic) holdQuestion(threadId, text);
+						else setRejected({ owner: threadId, text });
 						setComposerKey((key) => key + 1);
 						listCheck.check();
 					}}
-					prompt={firstMessage ? (pending?.text ?? null) : prompt}
-					promptAttachments={pending?.attachments ?? NO_ATTACHMENTS}
+					sharing={sharing}
 					draft={draft}
 					onDraftUsed={() => setEdit(null)}
 					initialContext={context}
 					onPromptSent={() => {
-						if (!pending && useEditorStore.getState().assistantPrompt === prompt)
-							useEditorStore.setState({ assistantPrompt: null });
+						if (!pending) setQuestionOwner(null);
 						useEditorStore.setState({ assistantSuggestions: null });
 						setFirstMessage(null);
 					}}
@@ -706,8 +748,6 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 				document={document}
 				expectedProviderId={thread.aiProviderId ?? undefined}
 				providerLabel={saved?.label ?? thread.providerLabel ?? t`your provider`}
-				prompt={null}
-				promptAttachments={NO_ATTACHMENTS}
 				initialContext={{ document: true, posting: true }}
 				onPromptSent={() => undefined}
 				onSwitchModel={() => undefined}
@@ -728,16 +768,15 @@ type ConversationLoaderProps = {
 	listFailed?: boolean;
 	onTextChange?: ChangeDraft;
 	onMissing?: (id: string) => void;
-	firstSend?: FirstSend | null;
+	queuedSend?: QueuedSend | null;
 	expectedProviderId?: string | undefined;
-	onProviderConflict?: (text: string) => void;
+	onDestinationConflict?: (text: string) => void;
 	onContextChange?: (context: MessageContext) => void;
-	onFirstFailed?: () => void;
+	onQueueFailed?: () => void;
 	threadId: string;
 	document: AssistantDocument;
 	providerLabel: string;
-	prompt: string | null;
-	promptAttachments: ChatAttachment[];
+	sharing?: MessageContext;
 	initialContext: MessageContext;
 	onPromptSent: () => void;
 	onSwitchModel: () => void;
@@ -761,8 +800,9 @@ function ConversationLoader({
 	refreshOwner,
 	listFailed = false,
 	onMissing,
-	firstSend,
-	onFirstFailed,
+	queuedSend,
+	onQueueFailed,
+	sharing,
 	...props
 }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
@@ -838,31 +878,29 @@ function ConversationLoader({
 		(!isLive(summary) || summary.review || !aboutDocument(summary, document));
 	// Never treat a missing detail as proof the document has no replacement.
 	const contradiction = !!obsolete || (missing && !!handoff) || (!!summary && summary.id !== threadId);
-	// Never redirect a queued first send or replay it when a failed read recovers.
+	// Never redirect a queued send or replay it when a failed read recovers.
 	// A file that another tab removed or sent no longer belongs to this draft.
-	const sharing = documentContext(props.initialContext, document.posting?.id, !!applicationId);
+	const attachments = queuedSend?.attachments ?? NO_ATTACHMENTS;
 	const retryDraft =
-		firstSend &&
-		(firstSend.providerId !== props.expectedProviderId ||
+		queuedSend &&
+		(queuedSend.providerId !== props.expectedProviderId ||
 			(thread.isFetchedAfterMount &&
 				(thread.isError ||
 					contradiction ||
 					listFailed ||
 					destinationUnavailable ||
 					thread.data?.isReadOnly ||
-					firstSend.context.document !== sharing.document ||
-					firstSend.context.posting !== sharing.posting ||
-					firstSend.context.memory !== sharing.memory ||
-					firstSend.context.applicationId !== sharing.applicationId ||
-					summary?.aiProviderId !== firstSend.providerId ||
-					props.promptAttachments.some(
+					!sharing ||
+					!sameSharing(queuedSend.context, sharing) ||
+					summary?.aiProviderId !== queuedSend.providerId ||
+					attachments.some(
 						(sent) => !thread.data?.attachments?.some((file) => file.id === sent.id && !file.messageId),
 					))))
-			? props.prompt
+			? queuedSend.text
 			: null;
 	useEffect(() => {
-		if (retryDraft) onFirstFailed?.();
-	}, [retryDraft, onFirstFailed]);
+		if (retryDraft) onQueueFailed?.();
+	}, [retryDraft, onQueueFailed]);
 	useEffect(() => {
 		if (!contradiction) return;
 		if (refreshOwner) refreshOwner();
@@ -960,7 +998,7 @@ function ConversationLoader({
 			onStreaming={setStreaming}
 			interrupted={thread.data.interrupted ?? []}
 			initialAttachments={(thread.data.attachments ?? []).filter(
-				(file) => !file.messageId && (retryDraft || !props.promptAttachments.some((sent) => sent.id === file.id)),
+				(file) => !file.messageId && (retryDraft || !attachments.some((sent) => sent.id === file.id)),
 			)}
 			activeRun={Boolean(thread.data.thread.activeRunId)}
 			document={working}
@@ -977,9 +1015,10 @@ function ConversationLoader({
 					props.notice
 				)
 			}
-			prompt={retryDraft || (firstSend && thread.isFetching) ? null : props.prompt}
-			firstRequest={firstSend}
-			draft={props.draft ?? retryDraft ?? null}
+			prompt={retryDraft || thread.isFetching ? null : (queuedSend?.text ?? null)}
+			promptAttachments={attachments}
+			queuedRequest={queuedSend}
+			draft={props.draft ?? (queuedSend?.automatic ? null : retryDraft)}
 			// A locked document still takes questions; the banner says why edits wait, with Unlock.
 			banner={document.locked ? <LockedNotice document={document} /> : undefined}
 		/>

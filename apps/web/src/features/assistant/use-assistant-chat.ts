@@ -1,4 +1,5 @@
 import type { MessageContext } from "./chat";
+import type { DocumentRef } from "./subject";
 import type { AgentUIMessage } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import type { ChatTransport, UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
@@ -47,7 +48,8 @@ type UseAssistantChatInput = {
 	/** Read when a message is sent, so the chips always apply to the next message. */
 	context: MessageContext;
 	expectedProviderId?: string | undefined;
-	onProviderConflict?: ((text: string) => void) | undefined;
+	expectedDocument?: DocumentRef;
+	onDestinationConflict?: ((text: string) => void) | undefined;
 	onFinish: () => void;
 };
 
@@ -61,7 +63,8 @@ export function useAssistantChat({
 	resume,
 	context,
 	expectedProviderId,
-	onProviderConflict,
+	expectedDocument,
+	onDestinationConflict,
 	onFinish,
 }: UseAssistantChatInput) {
 	const queryClient = useQueryClient();
@@ -70,11 +73,11 @@ export function useAssistantChat({
 		if (generation === getAccountGeneration())
 			void queryClient.invalidateQueries({ queryKey: orpc.webAccess.status.key() });
 	};
-	const sendRef = useRef({ context, expectedProviderId, onProviderConflict });
+	const sendRef = useRef({ context, expectedProviderId, expectedDocument, onDestinationConflict });
 	const [resuming, setResuming] = useState(resume);
 	const resumeRequest = useRef(0);
 	useLayoutEffect(() => {
-		sendRef.current = { context, expectedProviderId, onProviderConflict };
+		sendRef.current = { context, expectedProviderId, expectedDocument, onDestinationConflict };
 	});
 
 	const transport = useMemo<ChatTransport<AgentUIMessage>>(
@@ -83,7 +86,7 @@ export function useAssistantChat({
 				const message = options.messages.at(-1);
 				if (!message) throw new Error("No message to send.");
 				const attachmentIds = attachmentIdsOf(options.body);
-				const { context, expectedProviderId, onProviderConflict } = sendRef.current;
+				const { context, expectedProviderId, expectedDocument, onDestinationConflict } = sendRef.current;
 				try {
 					const response = await streamClient.agent.messages.send(
 						{
@@ -91,6 +94,7 @@ export function useAssistantChat({
 							message,
 							context,
 							...(expectedProviderId ? { expectedProviderId } : {}),
+							...(expectedDocument ? { expectedDocument } : {}),
 							...(attachmentIds ? { attachmentIds } : {}),
 						},
 						options.abortSignal ? { signal: options.abortSignal } : {},
@@ -102,9 +106,9 @@ export function useAssistantChat({
 						message.role === "user" &&
 						error instanceof ORPCError &&
 						error.code === "CONFLICT" &&
-						error.data?.reason === "provider-changed"
+						(error.data?.reason === "provider-changed" || error.data?.reason === "document-changed")
 					) {
-						onProviderConflict?.(
+						onDestinationConflict?.(
 							message.parts
 								.filter((part) => part.type === "text")
 								.map((part) => part.text)

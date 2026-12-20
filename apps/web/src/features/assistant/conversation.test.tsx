@@ -921,6 +921,6 @@ it("restores the interrupted reply notice after reopening and continues only on 
 	expect(screen.getByText("Stopped. No edits were proposed.")).toBeDefined();
 	expect(mocks.send).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-	expect(mocks.send).toHaveBeenCalledWith({ text: "Continue" }, { body: { attachmentIds: [] } });
+	expect(mocks.send).toHaveBeenCalledWith({ text: "Continue", files: [] }, { body: { attachmentIds: [] } });
 	expect(screen.queryByText("Stopped. No edits were proposed.")).toBeNull();
 });

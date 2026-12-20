@@ -95,11 +95,11 @@ type ConversationProps = {
 	localEditsLocked?: boolean;
 	providerLabel: string;
 	expectedProviderId?: string | undefined;
-	onProviderConflict?: (text: string) => void;
+	onDestinationConflict?: (text: string) => void;
 	/** A message to send as soon as the conversation opens (the first message, ⌘K Ask). */
 	prompt: string | null;
 	/** The first request and a later Job match question can arrive back to back with identical text. */
-	firstRequest?: { context: MessageContext } | null | undefined;
+	queuedRequest?: { context: MessageContext } | null | undefined;
 	promptAttachments: ChatAttachment[];
 	initialContext: MessageContext;
 	onContextChange?: (context: MessageContext) => void;
@@ -168,10 +168,11 @@ export function Conversation(props: ConversationProps) {
 		threadId,
 		initialMessages: props.initialMessages,
 		expectedProviderId: props.expectedProviderId,
-		onProviderConflict: props.onProviderConflict,
+		expectedDocument: { kind: document.kind, id: document.id },
+		onDestinationConflict: props.onDestinationConflict,
 		resume: props.activeRun,
-		// The loader checked the first request against the current chips, posting and provider.
-		context: props.prompt && props.firstRequest ? props.firstRequest.context : context,
+		// The loader checked the queued request against the current chips, posting and provider.
+		context: props.prompt && props.queuedRequest ? props.queuedRequest.context : context,
 		onFinish: refresh,
 	});
 	const streaming = status === "submitted" || status === "streaming";
@@ -195,15 +196,19 @@ export function Conversation(props: ConversationProps) {
 		if (busy || readOnly) return;
 		clearError();
 		setStopped(false);
+		// Pass an array even for text alone so the SDK skips asynchronous file preparation.
 		const files = attachments.map(attachmentPart);
-		sendMessage(files.length > 0 ? { text, files } : { text }, {
-			body: { attachmentIds: attachments.map((attachment) => attachment.id) },
-		});
+		sendMessage(
+			{ text, files },
+			{
+				body: { attachmentIds: attachments.map((attachment) => attachment.id) },
+			},
+		);
 	};
 
-	// The first message (or ⌘K's question) goes out once the conversation is open.
+	// The first message or a Job match question goes out once the conversation is open.
 	const { prompt, promptAttachments, onPromptSent } = props;
-	const request = props.firstRequest ?? prompt;
+	const request = props.queuedRequest ?? prompt;
 	const sentPrompt = useRef<typeof request>(null);
 	useEffect(() => {
 		// Each question that arrives goes once: a later one (Job match again) follows into the same conversation.
@@ -216,11 +221,14 @@ export function Conversation(props: ConversationProps) {
 		sentPrompt.current = request;
 		onPromptSent();
 		const files = promptAttachments.map(attachmentPart);
-		sendMessage(files.length > 0 ? { text: prompt, files } : { text: prompt }, {
-			body: {
-				attachmentIds: promptAttachments.map((attachment) => attachment.id),
+		sendMessage(
+			{ text: prompt, files },
+			{
+				body: {
+					attachmentIds: promptAttachments.map((attachment) => attachment.id),
+				},
 			},
-		});
+		);
 	}, [request, prompt, promptAttachments, onPromptSent, sendMessage, readOnly, busy]);
 
 	// A failed continuation (after an answer) is sent again as it was; regenerating would drop the answer.

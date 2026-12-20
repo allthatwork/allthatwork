@@ -425,34 +425,42 @@ it.each([null, { id: "other-job" }])(
 	},
 );
 
-it.each(["offline", "missing", "archived", "deleted", "review", "wrong original", "wrong id", "wrong scope"])(
-	"checks the source before copying when it is %s",
-	async (reason) => {
-		if (reason === "offline") mocks.getThread.mockRejectedValue(new Error("offline"));
-		else
-			mocks.getThread.mockResolvedValue({
-				thread:
-					reason === "missing"
-						? null
-						: {
-								...source(),
-								deletedAt: reason === "deleted" ? new Date() : null,
-								archivedAt: reason === "archived" ? new Date() : null,
-								review: reason === "review",
-								id: reason === "wrong id" ? "other" : "thread",
-								sourceResumeId: reason === "wrong original" ? "other" : "base",
-								scope: reason === "wrong scope" ? "career" : "document",
-							},
-			});
-		const open = vi.fn();
-		await attempt(open);
-		expect(mocks.copyForJob).not.toHaveBeenCalled();
-		expect(mocks.updateThread).not.toHaveBeenCalled();
-		expect(open).not.toHaveBeenCalled();
-		expect(summary()).toBe(BEFORE);
-		expect(mocks.toast).toHaveBeenCalled();
-	},
-);
+it.each([
+	"offline",
+	"missing",
+	"archived",
+	"deleted",
+	"review",
+	"wrong original",
+	"wrong id",
+	"wrong scope",
+	"replying",
+])("checks the source before copying when it is %s", async (reason) => {
+	if (reason === "offline") mocks.getThread.mockRejectedValue(new Error("offline"));
+	else
+		mocks.getThread.mockResolvedValue({
+			thread:
+				reason === "missing"
+					? null
+					: {
+							...source(),
+							deletedAt: reason === "deleted" ? new Date() : null,
+							activeRunId: reason === "replying" ? "run" : null,
+							archivedAt: reason === "archived" ? new Date() : null,
+							review: reason === "review",
+							id: reason === "wrong id" ? "other" : "thread",
+							sourceResumeId: reason === "wrong original" ? "other" : "base",
+							scope: reason === "wrong scope" ? "career" : "document",
+						},
+		});
+	const open = vi.fn();
+	await attempt(open);
+	expect(mocks.copyForJob).not.toHaveBeenCalled();
+	expect(mocks.updateThread).not.toHaveBeenCalled();
+	expect(open).not.toHaveBeenCalled();
+	expect(summary()).toBe(BEFORE);
+	expect(mocks.toast).toHaveBeenCalled();
+});
 
 it.each(["stale", "overlapping"])(
 	"leaves the first tab's edited copy and job link alone during %s acceptance",
