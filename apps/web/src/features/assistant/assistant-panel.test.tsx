@@ -1496,6 +1496,247 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		</I18nProvider>
 	);
 	const toggle = () => act(() => toggleAssistant(true));
+	const button = (name: string) => screen.getByRole("button", { name });
+	const ready = () => waitFor(() => expect(replyBox()).toBeEnabled());
+	const askFromCheck = (text: string) =>
+		act(() => {
+			openAssistantFrom({ ask: text });
+		});
+	const knowledge = () => fireEvent.click(button("Knowledge"));
+	const job = { id: "application-2", company: "First", role: "Designer" };
+
+	it.each(["archive", "move", "archive while enabled"])(
+		"starts Job match without the previous thread's Knowledge after %s",
+		async (change) => {
+			render(frame("dock"));
+			await ready();
+			knowledge();
+			send("Use Knowledge");
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0].context.memory).toBe(true);
+			await ready();
+			if (change !== "archive while enabled") {
+				knowledge();
+				expect(button("Knowledge")).toHaveAttribute("aria-pressed", "false");
+			}
+			toggle();
+			api.threads = [
+				row("conversation-1", change === "move" ? { workingResumeId: "copy" } : { archivedAt: new Date() }),
+			];
+			toggle();
+			await screen.findByRole("button", { name: /Find weak bullets/ });
+			await ready();
+			toggle();
+			askFromCheck("A fresh question");
+			await waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2));
+			const request = api.stream.mock.calls[1]?.[0];
+			expect(request).toMatchObject({ threadId: "conversation-2", message: { parts: [{ text: "A fresh question" }] } });
+			expect(request.context.memory).not.toBe(true);
+			expect(button("Knowledge")).toHaveAttribute("aria-pressed", "false");
+		},
+	);
+
+	it.each(["resume", "letter"] as const)(
+		"cancels a delayed %s send with Stop or Escape and allows explicit retry",
+		async (kind) => {
+			const gate = deferred();
+			api.hold = gate.promise;
+			render(frame("dock", { ...document, kind }));
+			await ready();
+			send("Cancel this");
+			if (kind === "resume") fireEvent.click(button("Stop"));
+			else fireEvent.keyDown(replyBox(), { key: "Escape" });
+			toggle();
+			await act(async () => gate.resolve());
+			toggle();
+			await ready();
+			await waitFor(() => expect(client.isFetching()).toBe(0));
+			expect(api.stream).not.toHaveBeenCalled();
+			expect(replyBox()).toHaveValue("Cancel this");
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0].message.parts).toEqual([{ type: "text", text: "Cancel this" }]);
+			toggle();
+			toggle();
+			await ready();
+			expect(api.stream).toHaveBeenCalledOnce();
+		},
+	);
+
+	it.each(["success", "failure"])("ignores a late %s after Stop and a fast restart", async (outcome) => {
+		const gate = deferred();
+		api.hold = gate.promise.then(() => {
+			if (outcome === "failure") throw new Error("late failure");
+		});
+		render(frame("dock"));
+		await ready();
+		send("Old request");
+		fireEvent.click(button("Stop"));
+		api.hold = null;
+		send("New request");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		await ready();
+		type("Another draft");
+		await act(async () => gate.resolve());
+		toggle();
+		toggle();
+		await ready();
+		expect(replyBox()).toHaveValue("Another draft");
+		expect(api.stream).toHaveBeenCalledOnce();
+		expect(api.stream.mock.calls[0]?.[0].message.parts[0].text).toBe("New request");
+	});
+
+	it.each(["resume", "letter"] as const)(
+		"holds a %s first send for review when its sharing choices change",
+		async (kind) => {
+			const gate = deferred();
+			api.hold = gate.promise;
+			render(frame("dock", { ...document, kind, posting: job }));
+			await ready();
+			fireEvent.click(button("Don't send This " + kind));
+			knowledge();
+			send("Review my context");
+			fireEvent.click(button("Send This " + kind + " again"));
+			knowledge();
+			toggle();
+			await act(async () => gate.resolve());
+			toggle();
+			await ready();
+			expect(api.stream).not.toHaveBeenCalled();
+			expect(replyBox()).toHaveValue("Review my context");
+			fireEvent.click(button("Don't send Posting"));
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0].context).toEqual({ document: true, posting: false, memory: false });
+		},
+	);
+
+	it.each(["resume", "letter"] as const)(
+		"retains the submitted %s consent on reopen and lets the next message choose again",
+		async (kind) => {
+			const gate = deferred();
+			api.hold = gate.promise;
+			render(frame("dock", { ...document, kind, posting: job }));
+			await ready();
+			fireEvent.click(button("Don't send This " + kind));
+			fireEvent.click(button("Don't send Posting"));
+			knowledge();
+			send("Limited");
+			type("Next words");
+			toggle();
+			await act(async () => gate.resolve());
+			toggle();
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0].context).toEqual({ document: false, posting: false, memory: true });
+			await ready();
+			expect(replyBox()).toHaveValue("Next words");
+			fireEvent.click(button("Send Posting again"));
+			knowledge();
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2));
+			expect(api.stream.mock.calls[1]?.[0]).toMatchObject({
+				context: { document: false, posting: true, memory: false, applicationId: job.id },
+				message: { parts: [{ text: "Next words" }] },
+			});
+		},
+	);
+
+	it.each(["empty", "archived", "upload", "typing"])(
+		"keeps an unrelated draft separate from Job match (%s)",
+		async (scenario) => {
+			if (scenario === "archived") api.threads = [row("past", { archivedAt: new Date() })];
+			const editor = render(frame("dock"));
+			await ready();
+			type("Unsent note");
+			if (scenario === "upload") {
+				attach(editor.container);
+				await screen.findByText(file.filename);
+			}
+			const gate = deferred();
+			api.hold = gate.promise;
+			toggle();
+			askFromCheck("Job match only");
+			if (scenario !== "upload") await waitFor(() => expect(api.starts).toHaveBeenCalledOnce());
+			if (scenario === "typing") type("Updated while waiting");
+			await act(async () => gate.resolve());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0]).toMatchObject({
+				message: { parts: [{ text: "Job match only" }] },
+				attachmentIds: [],
+			});
+			await ready();
+			const text = scenario === "typing" ? "Updated while waiting" : "Unsent note";
+			expect(replyBox()).toHaveValue(text);
+			if (scenario === "upload") expect(button("Remove posting.txt")).toBeVisible();
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2));
+			expect(api.stream.mock.calls[1]?.[0]).toMatchObject({ attachmentIds: scenario === "upload" ? [file.id] : [] });
+			expect(api.stream.mock.calls[1]?.[0].message.parts).toContainEqual({ type: "text", text });
+		},
+	);
+	it("cancels an automatic start without consuming the draft or suppressing the same later question", async () => {
+		const gate = deferred();
+		api.hold = gate.promise;
+		render(frame("dock"));
+		await ready();
+		type("Not the question");
+		askFromCheck("Repeat me");
+		await screen.findByRole("button", { name: "Stop" });
+		fireEvent.keyDown(replyBox(), { key: "Escape" });
+		toggle();
+		toggle();
+		await ready();
+		expect(api.stream).not.toHaveBeenCalled();
+		expect(replyBox()).toHaveValue("Not the question");
+		api.hold = null;
+		askFromCheck("Repeat me");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		await act(async () => gate.resolve());
+		await ready();
+		expect(replyBox()).toHaveValue("Not the question");
+		expect(api.stream).toHaveBeenCalledOnce();
+		expect(api.stream.mock.calls[0]?.[0].message.parts[0].text).toBe("Repeat me");
+	});
+
+	it("keeps a later Job match question separate while a manual first send is starting", async () => {
+		const gate = deferred();
+		api.hold = gate.promise;
+		render(frame("dock"));
+		await ready();
+		send("Manual");
+		askFromCheck("Later question");
+		await act(async () => gate.resolve());
+		await waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2));
+		expect(api.stream.mock.calls.map(([input]) => input.message.parts[0].text)).toEqual(["Manual", "Later question"]);
+	});
+
+	it.each(["Knowledge", "Don't send Posting", "Don't send This resume"])(
+		"respects revocation of %s alone during start",
+		async (name) => {
+			const gate = deferred();
+			api.hold = gate.promise;
+			render(frame("dock", { ...document, posting: job }));
+			await ready();
+			knowledge();
+			send("Private");
+			fireEvent.click(button(name));
+			type("Keep my edit");
+			await act(async () => gate.resolve());
+			toggle();
+			toggle();
+			await ready();
+			expect(api.stream).not.toHaveBeenCalled();
+			expect(replyBox()).toHaveValue("Keep my edit");
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			const payload = api.stream.mock.calls[0]?.[0];
+			expect(payload.context.document).toBe(name !== "Don't send This resume");
+			expect(payload.context.memory).toBe(name !== "Knowledge");
+			expect(payload.context.posting).toBe(name !== "Don't send Posting");
+			expect(payload.context.applicationId).toBe(name === "Don't send Posting" ? undefined : job.id);
+			expect(payload.message.parts[0].text).toBe("Keep my edit");
+		},
+	);
 	it.each(["before", "after"])("sends once when the editor reopens %s start resolves", async (when) => {
 		const start = deferred();
 		api.hold = start.promise;

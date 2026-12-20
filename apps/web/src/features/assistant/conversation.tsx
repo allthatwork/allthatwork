@@ -42,7 +42,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { Trace, TraceIcon, TraceLine, TraceTitle } from "@reactive-resume/ui/components/trace";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
-import { attachmentErrorMessages, attachmentPart, fileToBase64, transcriptOf } from "./chat";
+import { attachmentErrorMessages, attachmentPart, documentContext, fileToBase64, transcriptOf } from "./chat";
 import { ChatComposer } from "./chat-chrome";
 import { AssistantMarkdown } from "./markdown";
 import { QuestionCard } from "./question-card";
@@ -96,8 +96,11 @@ type ConversationProps = {
 	providerLabel: string;
 	/** A message to send as soon as the conversation opens (the first message, ⌘K Ask). */
 	prompt: string | null;
+	/** The first request and a later Job match question can arrive back to back with identical text. */
+	firstRequest?: { context: MessageContext } | null | undefined;
 	promptAttachments: ChatAttachment[];
 	initialContext: MessageContext;
+	onContextChange?: (context: MessageContext) => void;
 	onPromptSent: () => void;
 	onSwitchModel: () => void;
 	/** The conversation's connection was switched off or removed: nothing is sent until the user picks another. */
@@ -128,17 +131,11 @@ export function Conversation(props: ConversationProps) {
 	if (savedPosting && (applicationId !== savedPosting.id || props.document.posting?.id === savedPosting.id))
 		setSavedPosting(null);
 	// Keep chip choices across handoffs, never the previous route's application ID.
-	const [chips, setContext] = useState(() => {
-		const { applicationId: _initial, ...choices } = props.initialContext;
-		return choices;
-	});
+	const [localContext, setLocalContext] = useState(props.initialContext);
+	const chips = props.onContextChange ? props.initialContext : localContext;
 	const [hadPosting, setHadPosting] = useState(!!document.posting);
 	if (document.posting && !hadPosting) setHadPosting(true);
-	const context =
-		chips.posting && document.posting
-			? { ...chips, applicationId: document.posting.id }
-			: // Without an ID the service infers a job. Don't fall back after losing a selection.
-				{ ...chips, posting: chips.posting && !hadPosting && !applicationId };
+	const context = documentContext(chips, document.posting?.id, hadPosting || !!applicationId);
 	const [rejections, setStatuses] = useState<ReadonlyMap<string, EditStatus>>(new Map());
 	const writes = useRef(0);
 	const owners = useRef(new Map<string, { write: number; previous: EditStatus | undefined }>());
@@ -169,7 +166,8 @@ export function Conversation(props: ConversationProps) {
 		threadId,
 		initialMessages: props.initialMessages,
 		resume: props.activeRun,
-		context,
+		// The loader checked the first request against the current chips, posting and provider.
+		context: props.prompt && props.firstRequest ? props.firstRequest.context : context,
 		onFinish: refresh,
 	});
 	const streaming = status === "submitted" || status === "streaming";
@@ -201,16 +199,17 @@ export function Conversation(props: ConversationProps) {
 
 	// The first message (or ⌘K's question) goes out once the conversation is open.
 	const { prompt, promptAttachments, onPromptSent } = props;
-	const sentPrompt = useRef(false);
+	const request = props.firstRequest ?? prompt;
+	const sentPrompt = useRef<typeof request>(null);
 	useEffect(() => {
 		// Each question that arrives goes once: a later one (Job match again) follows into the same conversation.
 		if (!prompt) {
-			sentPrompt.current = false;
+			sentPrompt.current = null;
 			return;
 		}
 		// One that arrives while a reply is still coming waits for it: the conversation takes one message at a time.
-		if (sentPrompt.current || readOnly || busy) return;
-		sentPrompt.current = true;
+		if (sentPrompt.current === request || readOnly || busy) return;
+		sentPrompt.current = request;
 		onPromptSent();
 		const files = promptAttachments.map(attachmentPart);
 		sendMessage(files.length > 0 ? { text: prompt, files } : { text: prompt }, {
@@ -218,7 +217,7 @@ export function Conversation(props: ConversationProps) {
 				attachmentIds: promptAttachments.map((attachment) => attachment.id),
 			},
 		});
-	}, [prompt, promptAttachments, onPromptSent, sendMessage, readOnly, busy]);
+	}, [request, prompt, promptAttachments, onPromptSent, sendMessage, readOnly, busy]);
 
 	// A failed continuation (after an answer) is sent again as it was; regenerating would drop the answer.
 	const retry = () => {
@@ -522,7 +521,7 @@ export function Conversation(props: ConversationProps) {
 				onFileActivity={props.onFileActivity}
 				document={document}
 				context={chips}
-				onContextChange={setContext}
+				onContextChange={props.onContextChange ?? setLocalContext}
 				streaming={busy}
 				disabled={readOnly || !!props.notice}
 				threadId={threadId}
@@ -1120,7 +1119,7 @@ type ComposerProps = {
 	threadId: string | null;
 	/** Creates a draft conversation lazily for the first attachment. */
 	ensureThread?: () => Promise<string>;
-	onSend: (text: string, attachments?: ChatAttachment[]) => void;
+	onSend: (text: string, attachments: ChatAttachment[]) => void;
 	onStop: () => void;
 	/** Text the box starts with (a link's `?ask=`); the user still presses Send. */
 	initialText?: string | undefined;
@@ -1323,7 +1322,7 @@ export function Composer(props: ComposerProps) {
 										icon="paperclip"
 										label={t`Attach a file`}
 										size="icon-sm"
-										disabled={disabled || uploading || removal.isPending}
+										disabled={disabled || (!props.threadId && streaming) || uploading || removal.isPending}
 										className="text-ink-2"
 										onClick={() => fileInput.current?.click()}
 									/>

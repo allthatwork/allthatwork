@@ -13,7 +13,7 @@ import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { measureOverflow } from "@reactive-resume/pdf/page-map";
 import { lintResumeForAts } from "@reactive-resume/resume/ats";
@@ -22,6 +22,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { acceptOnCopy } from "./accept-on-copy";
+import { documentContext } from "./chat";
 import { ChatWelcome, ModelMenu } from "./chat-chrome";
 import { ConnectionNotice } from "./connection-notice";
 import { Composer, Conversation } from "./conversation";
@@ -188,6 +189,15 @@ function RetryCheck({ retry }: RetryCheckProps) {
 	);
 }
 
+const DEFAULT_CONTEXT: MessageContext = { document: true, posting: true };
+
+type FirstSend = {
+	text: string;
+	attachments: ChatAttachment[];
+	providerId: string;
+	context: MessageContext;
+};
+
 type DocumentTabProps = { document: AssistantDocument; onClose: () => void; modelSlot: HTMLElement | null };
 
 /**
@@ -215,18 +225,13 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [translating, setTranslating] = useState(false);
 	const [providerId, setProviderId] = useState<string | null>(null);
 	const [modelMenuOpen, setModelMenuOpen] = useState(false);
-	const [starting, setStarting] = useState(false);
-	const [context, setContext] = useState<MessageContext>({ document: true, posting: true });
-	// A delayed first send belongs to this document. It must not write a prompt into the next editor.
+	const [context, setContext] = useState(DEFAULT_CONTEXT);
+	const { applicationId } = useSearch({ strict: false });
 	const [generation] = useState(getAccountGeneration);
-	const postingId = context.posting ? document.posting?.id : null;
-	const [firstMessage, setFirstMessage] = useState<{
-		id: string;
-		text: string;
-		attachments: ChatAttachment[];
-		providerId: string | undefined;
-		postingId: string | null | undefined;
-	} | null>(null);
+	// Retries can have identical text and find the same thread. Only the active request can queue a send.
+	const startingRequest = useRef<FirstSend | null>(null);
+	const [starting, setStarting] = useState(false);
+	const [firstMessage, setFirstMessage] = useState<(FirstSend & { id: string }) | null>(null);
 	/** The conversation the first message went to, until the list shows it. */
 	const [started, setStarted] = useState<ThreadSummary | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
@@ -253,6 +258,14 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	if (started && (listedStart || live || missingStart)) setStarted(null);
 	// Only ever this document's live conversation: one archived or moved since (the list says so) isn't shown here.
 	const current = live?.id ?? (listedStart || missingStart ? null : (started?.id ?? null));
+	// Keep the empty composer's choices for its first thread only. An archive, move
+	// or replacement must never carry a Knowledge opt-in into the next conversation.
+	const [contextOwner, setContextOwner] = useState(current);
+	if (contextOwner !== current) {
+		if (contextOwner) setContext(DEFAULT_CONTEXT);
+		setContextOwner(current);
+	}
+	const sharing = documentContext(context, document.posting?.id, !!applicationId);
 	// Never send a queued message (especially files) to a later replacement conversation.
 	const pending = firstMessage?.id === current ? firstMessage : null;
 	// Job match can be queued behind a streaming reply. It belongs to that thread too.
@@ -310,13 +323,16 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 			useEditorStore.setState({ assistantDraft: null });
 	}, [handoff, edit?.handoff]);
 	useEffect(() => {
-		if (question && (firstMessage || staleQuestion) && useEditorStore.getState().assistantPrompt === question)
+		if (question && staleQuestion && useEditorStore.getState().assistantPrompt === question)
 			useEditorStore.setState({ assistantPrompt: null });
-	}, [firstMessage, staleQuestion, question]);
+	}, [staleQuestion, question]);
 	if (staleDraft) setEdit(null);
 
 	// Once the list confirms a start, its absence is authoritative too, including after Delete's Undo expires.
-	if (firstMessage && firstMessage.id !== current) setFirstMessage(null);
+	if (firstMessage && firstMessage.id !== current) {
+		setFirstMessage(null);
+		setContext(DEFAULT_CONTEXT);
+	}
 	if (draftId && (draftId !== current || (confirmedStart && !uploading))) {
 		setDraftId(null);
 		setComposerKey(composerKey + 1);
@@ -374,44 +390,72 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		}
 	};
 
-	const start = async (text: string, attachments: ChatAttachment[] = []) => {
-		if (starting || blocked) return;
-		setStarting(true);
-		try {
-			const id = await ensureThread();
-			if (generation !== getAccountGeneration()) return;
-			setEdit((previous) => (previous === edit ? null : previous));
-			setFirstMessage({ id, text, attachments, providerId: provider?.id, postingId });
-			setDraftId(null);
-			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
-		} catch (error) {
-			if (generation !== getAccountGeneration()) return;
-			setEdit((previous) => previous ?? { text, handoff: null, owner: null });
-			if (useEditorStore.getState().assistantPrompt === text) useEditorStore.setState({ assistantPrompt: null });
-			toastError(error, t`Couldn't start the conversation. Try again.`);
-		}
+	const cancelStart = () => {
+		if (!startingRequest.current) return;
+		startingRequest.current = null;
+		// A retry must not join the cancelled promise, even if both find the same thread.
+		creatingThread.current = null;
 		setStarting(false);
 	};
 
-	// A question from Job match starts the conversation as soon as Dorel can. A link's draft never does.
-	const autoStarted = useRef<string | null>(null);
-	useEffect(() => {
-		if (
-			!prompt ||
-			blocked ||
-			threadId ||
-			threads.isPending ||
-			threads.isFetching ||
-			!providers.hasUsableProvider ||
-			autoStarted.current === prompt
-		)
-			return;
-		autoStarted.current = prompt;
-		void start(prompt);
+	const start = async (text: string, submission?: { attachments: ChatAttachment[] }) => {
+		if (startingRequest.current || firstMessage || blocked || uploading || !provider) return;
+		const request: FirstSend = {
+			text,
+			attachments: submission?.attachments ?? [],
+			providerId: provider.id,
+			context: sharing,
+		};
+		startingRequest.current = request;
+		setStarting(true);
+		try {
+			const id = await ensureThread();
+			if (generation !== getAccountGeneration() || startingRequest.current !== request) return;
+			// Only composer submissions own the draft. Job match and suggestions leave
+			// both its text and its files for the user, as does typing a newer draft.
+			if (submission) setEdit((previous) => (previous === edit ? null : previous));
+			setFirstMessage({ ...request, id });
+			setDraftId(null);
+			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		} catch (error) {
+			if (generation !== getAccountGeneration() || startingRequest.current !== request) return;
+			setEdit((previous) => previous ?? { text, handoff: null, owner: null });
+			toastError(error, t`Couldn't start the conversation. Try again.`);
+		} finally {
+			if (startingRequest.current === request) {
+				startingRequest.current = null;
+				setStarting(false);
+			}
+		}
+	};
+
+	// Claim the question at startup. A cancelled start cannot requeue it on reopen,
+	// and completing the request must not clear a later question.
+	const canStartQuestion =
+		!blocked &&
+		!threadId &&
+		!starting &&
+		!firstMessage &&
+		!uploading &&
+		!threads.isPending &&
+		!threads.isFetching &&
+		!!provider &&
+		providers.hasUsableProvider;
+	const startQuestion = useEffectEvent((text: string) => {
+		useEditorStore.setState({ assistantPrompt: null });
+		void start(text);
 	});
+	useEffect(() => {
+		if (!prompt || !canStartQuestion || startingRequest.current || useEditorStore.getState().assistantPrompt !== prompt)
+			return;
+		startQuestion(prompt);
+	}, [prompt, canStartQuestion]);
 
 	const chooseProvider = async (id: string) => {
-		if (!threadId) setProviderId(id);
+		if (!threadId) {
+			if (provider?.id !== id) cancelStart();
+			setProviderId(id);
+		}
 		const targetThreadId = threadId ?? draftId;
 		if (!targetThreadId) return;
 		try {
@@ -511,8 +555,8 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					listFailed={listFailed}
 					onTextChange={editText}
 					onMissing={forget}
-					firstProvider={pending?.providerId}
-					postingChanged={!!pending && pending.postingId !== postingId}
+					firstSend={pending}
+					onContextChange={setContext}
 					onFirstFailed={() => {
 						if (!pending) return;
 						setFirstMessage(null);
@@ -521,11 +565,13 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					}}
 					prompt={firstMessage ? (pending?.text ?? null) : prompt}
 					promptAttachments={pending?.attachments ?? NO_ATTACHMENTS}
-					draft={firstMessage ? null : draft}
+					draft={draft}
 					onDraftUsed={() => setEdit(null)}
 					initialContext={context}
 					onPromptSent={() => {
-						useEditorStore.setState({ assistantPrompt: null, assistantSuggestions: null });
+						if (!pending && useEditorStore.getState().assistantPrompt === prompt)
+							useEditorStore.setState({ assistantPrompt: null });
+						useEditorStore.setState({ assistantSuggestions: null });
 						setFirstMessage(null);
 					}}
 					onSwitchModel={() => setModelMenuOpen(true)}
@@ -550,7 +596,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					) : (
 						<EmptyState
 							document={document}
-							disabled={starting || blocked}
+							disabled={starting || blocked || uploading}
 							onPick={(text) => void start(text)}
 							onTranslate={() => setTranslating(true)}
 						/>
@@ -562,7 +608,10 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 						initialText={draft ?? undefined}
 						document={document}
 						context={context}
-						onContextChange={setContext}
+						onContextChange={(next) => {
+							cancelStart();
+							setContext(next);
+						}}
 						streaming={starting}
 						disabled={blocked}
 						threadId={null}
@@ -570,8 +619,8 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 						ensureThread={ensureThread}
 						onFileActivity={setUploading}
 						onTextChange={editText}
-						onSend={(text, attachments) => void start(text, attachments)}
-						onStop={() => undefined}
+						onSend={(text, attachments) => void start(text, { attachments })}
+						onStop={cancelStart}
 					/>
 				</>
 			)}
@@ -634,8 +683,8 @@ type ConversationLoaderProps = {
 	listFailed?: boolean;
 	onTextChange?: ChangeDraft;
 	onMissing?: (id: string) => void;
-	firstProvider?: string | undefined;
-	postingChanged?: boolean;
+	firstSend?: FirstSend | null;
+	onContextChange?: (context: MessageContext) => void;
 	onFirstFailed?: () => void;
 	threadId: string;
 	document: AssistantDocument;
@@ -665,8 +714,7 @@ function ConversationLoader({
 	refreshOwner,
 	listFailed = false,
 	onMissing,
-	firstProvider,
-	postingChanged,
+	firstSend,
 	onFirstFailed,
 	...props
 }: ConversationLoaderProps) {
@@ -724,16 +772,20 @@ function ConversationLoader({
 	const contradiction = !!obsolete || (missing && !!handoff) || (!!summary && summary.id !== threadId);
 	// Never redirect a queued first send or replay it when a failed read recovers.
 	// A file that another tab removed or sent no longer belongs to this draft.
+	const sharing = documentContext(props.initialContext, document.posting?.id, !!applicationId);
 	const retryDraft =
-		firstProvider &&
+		firstSend &&
 		thread.isFetchedAfterMount &&
 		(thread.isError ||
 			contradiction ||
 			listFailed ||
 			destinationUnavailable ||
 			thread.data?.isReadOnly ||
-			postingChanged ||
-			summary?.aiProviderId !== firstProvider ||
+			firstSend.context.document !== sharing.document ||
+			firstSend.context.posting !== sharing.posting ||
+			firstSend.context.memory !== sharing.memory ||
+			firstSend.context.applicationId !== sharing.applicationId ||
+			summary?.aiProviderId !== firstSend.providerId ||
 			props.promptAttachments.some(
 				(sent) => !thread.data?.attachments?.some((file) => file.id === sent.id && !file.messageId),
 			))
@@ -856,8 +908,9 @@ function ConversationLoader({
 					props.notice
 				)
 			}
-			prompt={retryDraft || (firstProvider && thread.isFetching) ? null : props.prompt}
-			draft={retryDraft ?? props.draft ?? null}
+			prompt={retryDraft || (firstSend && thread.isFetching) ? null : props.prompt}
+			firstRequest={firstSend}
+			draft={props.draft ?? retryDraft ?? null}
 			// A locked document still takes questions; the banner says why edits wait, with Unlock.
 			banner={document.locked ? <LockedNotice document={document} /> : undefined}
 		/>

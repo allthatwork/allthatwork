@@ -18,6 +18,18 @@ export type MessageContext = {
 	offerIds?: string[];
 };
 
+/** Without an ID the server can infer a job. Never fall back after losing a selection. */
+export function documentContext(
+	chips: MessageContext,
+	postingId: string | undefined,
+	missingSelection: boolean,
+): MessageContext {
+	const { applicationId: _previous, ...choices } = chips;
+	return choices.posting && postingId
+		? { ...choices, applicationId: postingId }
+		: { ...choices, posting: choices.posting && !missingSelection };
+}
+
 export type ChatAttachment = { id: string; filename: string; mediaType: string };
 
 /** Name the upload limit that was reached in every conversation composer. */
