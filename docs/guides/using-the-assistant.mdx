@@ -13,7 +13,7 @@ Connect an AI provider with your own API key. See [Connecting an AI provider](/g
 
 ## Open Dorel
 
-In the editor, select **Dorel** (the sparkle button) in the editor bar, beside the clock button, or press <kbd>⌘</kbd> <kbd>J</kbd> (<kbd>Ctrl</kbd> <kbd>J</kbd> on Windows and Linux). Press it again, or select **Close Dorel** (×) in the panel, to close it.
+In the editor, select **Dorel** (the sparkle button) in the editor bar, beside the clock button, or press <kbd>⌘</kbd> <kbd>J</kbd> on a Mac. Press it again, or select **Close Dorel** (×) in the panel, to close it. On Windows and Linux, <kbd>Ctrl</kbd> <kbd>J</kbd> stays the browser's Downloads shortcut while Dorel is closed, so open it with the button; <kbd>Ctrl</kbd> <kbd>J</kbd> then closes it.
 
 <Frame caption="Review a pending edit on a fictional guest sample">
   <img
@@ -31,12 +31,10 @@ You can also reach it from elsewhere:
 If no tested provider is enabled, the command bar names that requirement and opens provider setup in place. Closing or
 finishing setup keeps your question; choose Ask again to continue.
 
-For job search and interview coaching, open **Career → Dorel**, or open an application and select **Ask Dorel**. There Dorel works with your Knowledge and application context. This guide covers editing resumes and letters; [Career and Application Workspaces](/guides/career-overview) covers Dorel.
+For job search and interview coaching, open **Dorel**, or select **Dorel → This application** on a job page. There Dorel works with your Knowledge and application context. This guide covers editing resumes and letters; [Career and Application Workspaces](/guides/career-overview) covers Dorel.
 
 Both chats start with **What should we work on?** and a list of suggestions. The connection menu names the connection
-and model in use. Context controls sit inside the message box, with a disclosure underneath explaining what goes with
-your next message. Dorel's document controls and Dorel's Knowledge, application and memory controls keep
-their own purposes; check that disclosure before sending.
+and model in use. Check the context chips in the message box to see which documents, application details or Knowledge you have chosen to share.
 The keyboard button in the message box opens [shortcut help](/guides/keyboard-shortcuts).
 
 Scroll up to read earlier messages. **Latest** returns to the newest message and resumes following new text. It hides when you reach the bottom, including a small gap as scrolling settles, and stays out of the keyboard tab order while hidden.
@@ -166,7 +164,7 @@ When you tailor, the card can also show:
 - **Dorel's reading of n posting requirements:** the requirements it found in the posting (and any the application lists), marked **An edit addresses it**, **Cited as already shown · check it**, **No evidence found · left as a gap** or **Not assessed**. Tick a gap to mark what you want to discuss; untick it to clear your choice. Ticking does not supply evidence, change its assessment, or change your resume. Gaps stay open, even when no edit could be placed; Dorel doesn't fill them with experience you don't have. It can miss requirements in a posting's text, so read the posting too.
 - **Posting asks for:** the requirement an edit addresses.
 - **Dorel cites n sources · check they say this:** the passages, or Knowledge facts, Dorel pointed to. A citation is Dorel's pointer, not proof; read it before you accept. **Nothing cited for this edit** means it pointed to nothing.
-- **Nothing checked backs these. Confirm each before accepting:** what the model flagged, plus numbers and years unless one statement in the entry (or role) being edited says all of them with the same subject words (longer words, and short names such as AWS), and words that aren't anywhere in your resume. A reworded claim can be flagged too. These checks find likely problems; they can't confirm an edit is true.
+- **Nothing checked backs these. Confirm each before accepting:** what the model flagged, plus numbers and years unless one statement in the entry (or role) being edited says all of them with the same subject words (longer words, and short names such as AWS), and words that aren't anywhere in your resume (common grammar words such as "who", "that" and "with" don't count). A reworded claim can be flagged too. These checks find likely problems; they can't confirm an edit is true.
 
 Accepting changes the document only. It never saves anything to Knowledge as a confirmed fact. This reading helps you edit; it's separate from the term list in Check, and it isn't a prediction of how an employer or screening system will respond.
 
@@ -179,7 +177,7 @@ Accepting changes the document only. It never saves anything to Knowledge as a c
 
 ### Use Knowledge
 
-Turn on **Knowledge** in the message box to let Dorel look up your switched-on [Knowledge](/guides/building-career-knowledge) facts and cite them. It's off for each new conversation. When it's on, facts Dorel looks up are sent to your AI provider with that message. Once a reply looks up Knowledge, that reply and every later one in the conversation are treated as using it, because they can repeat it. They aren't sent again with a message that leaves Knowledge off. If you later correct, switch off or forget a fact, those replies are hidden from the conversation and never sent again, and a reply waiting on your answer has to start over.
+Turn on **Knowledge** in the message box to let Dorel look up your switched-on [Knowledge](/guides/building-career-knowledge) facts and saved stories, and cite the facts. It's off for each new conversation. When it's on, the facts and stories Dorel looks up are sent to your AI provider with that message. Once a reply looks up Knowledge, that reply and every later one in the conversation are treated as using it, because they can repeat it. They aren't sent again with a message that leaves Knowledge off. If you later correct, switch off or forget a fact, those replies are hidden from the conversation and never sent again, and a reply waiting on your answer has to start over.
 
 ## Undo an accepted edit
 
@@ -200,7 +198,7 @@ After answering, **Remember** opens a review of your answer for Knowledge. Edit 
   />
 </Frame>
 
-The same question cards appear in **Career → Dorel** and **Ask Dorel** inside an application workspace. Only the latest reply can take an answer. Choices stay disabled while a reply is starting or reconnecting; **Stop** cancels that wait.
+The same question cards appear in **Dorel** and **This application** in the Dorel panel. Only the latest reply can take an answer. Choices stay disabled while a reply is starting or reconnecting; **Stop** cancels that wait.
 
 If a question did not finish or could not be asked, send a new message to continue. If the provider fails after you answer, **Try again** keeps that answer and retries the reply. After reopening a conversation whose answer was already saved, send a new message instead.
 
@@ -213,13 +211,13 @@ If a question did not finish or could not be asked, send a new message to contin
 
 ## Choose what's shared with each message
 
-Above the message box, chips show what goes with your next message: the document, and the job posting when the document is linked to an application. Select the **×** on a chip to leave it out, including before your first message. A chip you left out stays as a dashed outline; select it to send that item again. Without the document, Dorel can't read or edit it for that message. The line under the box always says what will be sent and to which provider, names any attached files, and mentions earlier messages only once there are some. Nothing is sent until you press send. A long pasted message folds to its first lines in the conversation, with **Show all**. Before sending a long paste, **Attach a file instead** offers to upload those words as `message.txt`, using the existing destination approval. After a successful upload, the unchanged message box says **Read the attachment**; text you typed while it uploaded stays intact. A failed upload keeps your paste. Review the named file and disclosure, then press **Send** yourself. Removing the file releases its upload before the next message. Unsent uploads stay with their conversation. Reopening it restores their named chips, including an upload that finished while you changed accounts. Review or remove those files before sending; reopening never sends them to a provider.
+In the message box, chips show what goes with your next message: the document, and the job posting when the document is linked to an application. Select the **×** on a chip to leave it out, including before your first message. A chip you left out stays as a dashed outline; select it to send that item again. Without the document, Dorel can't read or edit it for that message. Attached files appear as named chips in the box. Dorel sends the message to your provider when you press **Send**. A long pasted message folds to its first lines in the conversation, with **Show all**. For a long paste, **Attach a file instead** uploads the text to your server as `message.txt`. After a successful upload, the unchanged message box says **Read the attachment**; text you typed while it uploaded stays intact. A failed upload keeps your paste. Review the named file, then press **Send** yourself. Removing the file releases its upload before the next message. Unsent uploads stay with their conversation. Reopening it restores their named chips, including an upload that finished while you changed accounts. Review or remove those files before sending; reopening never sends them to a provider.
 
 Removing either context chip also leaves earlier conversation history out of the next reply. Pending questions or approvals from a different context cannot resume; send a new message with your current choices.
 
-The **Knowledge** chip is off by default. Turn it on for a message to let Dorel search your shared facts and stories, plus Knowledge private to the selected application when its posting is shared, read-only, for example "Add my conference talk from Knowledge". The line under the box then says what it finds is sent too. It can't change Knowledge; facts private to another application never appear. If you later correct, switch off or forget a fact, messages written after Dorel first searched Knowledge, up to that change, aren't sent again.
+The **Knowledge** chip is off by default. Turn it on for a message to let Dorel search your shared facts and stories, plus Knowledge private to the selected application when its posting is shared, read-only, for example "Add my conference talk from Knowledge". Your provider receives what Dorel finds. It can't change Knowledge; facts private to another application never appear. If you later correct, switch off or forget a fact, messages written after Dorel first searched Knowledge, up to that change, aren't sent again.
 
-From **Career → Dorel** or a job's **Ask Dorel**, **Add to resume** under an answer opens Dorel in a resume with that answer in the message box; from a job's **Ask Dorel**, that job's copies are listed first. The answer is handed over inside the app, not in the page address. Nothing is sent until you review it and press send, and Dorel proposes edits for you to accept as usual.
+From **Dorel** or a job's **This application** conversation, **Add to resume** under an answer opens Dorel in a resume with that answer in the message box; from a job's **This application** conversation, that job's copies are listed first. The answer is handed over inside the app, not in the page address. Nothing is sent until you review it and press send, and Dorel proposes edits for you to accept as usual.
 
 Under each reply, **Used** names what it read: the document, and any facts and stories its Knowledge search found. Select a chip to see them.
 
@@ -238,7 +236,7 @@ On the web, the file stays in the box until removal is confirmed. Sending and fu
   />
 </Frame>
 
-- Plain text, Markdown, JSON and Word (`.docx`) files are read as text (up to the first 40,000 characters). A Word file's page headers and footers are read too. If a Word file is damaged or has no text, the step shows **Couldn't read the attachment**.
+- Plain text, Markdown, JSON and Word (`.docx`) files are read as text (up to the first 40,000 characters by default). A Word file's page headers and footers are read too. If a Word file is damaged or has no text, the step shows **Couldn't read the attachment**.
 - Images, PDFs and MP3 or WAV audio are passed to the model directly. Whether the model can use them depends on your provider.
 - You can attach up to 10 files per message, each up to 25 MB, 100 MB per conversation and 1 GB across all your conversations. When you reach a limit, the message names it.
 
@@ -281,9 +279,11 @@ A direct OpenAI, Anthropic or Google Gemini connection can also retry a rejected
 
 The conversation shows search/read progress, failures and retrieved **Sources**. Sources remain visible after reopening the conversation. A failed search keeps your conversation and does not silently switch paid providers.
 
+On [Dorel’s page](/guides/career-overview#dorels-page), turn on **Web research** before sending your first message to let Dorel suggest searches. Review the exact query and choose **Search the web** or **Skip** for each search.
+
 ## Switch models
 
-The model chip in Dorel's header shows the model in use. Select it to choose another connected provider and approve transferring earlier messages on your next send, or choose **Connect another…** to add one right there, over the conversation. **Back to the conversation** returns with your message as you left it.
+The model chip in Dorel's header shows the model in use. Choose another connected provider to continue with it, or choose **Connect another…** to add one. Your next message sends the included conversation history to the selected provider. Your unsent message stays in the conversation.
 
 <Frame caption="Choose a model available through your provider">
   <img
@@ -344,7 +344,7 @@ On a locked document Dorel still answers questions and writes drafts, such as a 
   </Card>
 </CardGroup>
 
-<Frame caption="Pending edits remain after an explicitly approved connection change.">
+<Frame caption="Pending edits remain after you change connections.">
   <img
     src="/images/guides/using-the-assistant/rx98-explicit-destination.png"
     alt="Fictional assistant conversation retaining its proposed rewrite, with the alternate connection named under the composer."

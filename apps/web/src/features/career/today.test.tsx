@@ -2,11 +2,12 @@
 import type { ReactNode } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { invalidateAccountScope } from "@/libs/auth/account-scope";
 
 const api = vi.hoisted(() => ({
 	applications: [] as unknown[],
@@ -15,6 +16,11 @@ const api = vi.hoisted(() => ({
 	briefings: [] as unknown[],
 	offers: [] as unknown[],
 	opportunities: [] as unknown[],
+	readRoles: vi.fn(),
+	track: vi.fn(),
+	dismiss: vi.fn(),
+	prepare: vi.fn(),
+	toast: vi.fn(),
 	profile: { lanes: [] as string[] } as Record<string, unknown>,
 	/** Holds the saved offers back until resolved, to show the brief while they load. */
 	offersGate: null as Promise<void> | null,
@@ -28,6 +34,7 @@ const api = vi.hoisted(() => ({
 	user: { id: "today-user", timezone: "UTC", interviewReminders: true, noReplyDays: 7 } as Record<string, unknown>,
 }));
 
+vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: api.toast, close: vi.fn() } }));
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string, queryFn: (input?: { kind?: string }) => Promise<unknown> = async () => []) => ({
 		key: () => [name],
@@ -47,7 +54,6 @@ vi.mock("@/libs/orpc/client", () => {
 				listSummary: endpoint("applications", () =>
 					api.loaded ? Promise.resolve(api.applications) : new Promise(() => {}),
 				),
-				delete: endpoint("deleteApplication"),
 			},
 			documents: { list: endpoint("documents", async () => api.documents) },
 			career: {
@@ -59,16 +65,15 @@ vi.mock("@/libs/orpc/client", () => {
 					if (api.offersFail) throw new Error("Saved offers failed");
 					return api.offers;
 				}),
-				opportunities: endpoint("opportunities", async () => api.opportunities),
+				opportunities: endpoint("opportunities", () => api.readRoles()),
 				profile: endpoint("profile", async () => api.profile),
 				schedules: endpoint("schedules"),
-				trackOpportunity: endpoint("track"),
 				saveSchedule: endpoint("saveSchedule"),
 				runSchedule: endpoint("runSchedule"),
 			},
 		},
-		client: { career: {} },
-		prepareRpc: vi.fn(),
+		client: { career: { trackOpportunity: api.track, dismissOpportunity: api.dismiss } },
+		prepareRpc: api.prepare,
 	};
 });
 vi.mock("@tanstack/react-router", () => ({
@@ -152,11 +157,12 @@ const resume = { id: "resume-1", type: "resume", name: "Platform resume", edited
 
 function show(children: ReactNode) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	return render(
+	const view = render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={client}>{children}</QueryClientProvider>
 		</I18nProvider>,
 	);
+	return { ...view, client };
 }
 
 /** The section headings in reading order (empty states carry their own headings, left out here). */
@@ -182,6 +188,11 @@ beforeEach(() => {
 	api.briefings = [];
 	api.offers = [];
 	api.opportunities = [];
+	api.readRoles.mockReset().mockImplementation(async () => api.opportunities);
+	api.track.mockReset();
+	api.dismiss.mockReset();
+	api.prepare.mockReset();
+	api.toast.mockReset();
 	api.profile = { lanes: [] };
 	api.offersGate = null;
 	api.offersFail = false;
@@ -474,6 +485,247 @@ describe("Today's clock times in the account's language (card 182)", () => {
 	});
 });
 
+const role = (id: string, title: string, firstSeenAt: string, matches: string[]) => ({
+	id,
+	company: `${title} Co`,
+	role: title,
+	url: `https://example.com/jobs/${id}`,
+	location: "",
+	pay: [],
+	matches,
+	unknowns: [],
+	source: "search",
+	discoverySource: null,
+	firstSeenAt: new Date(firstSeenAt),
+	lastSeenAt: new Date(firstSeenAt),
+	trackedApplicationId: null,
+	contacts: [],
+});
+
+describe("Reviewing roles from schedule results", () => {
+	const notice = (query: string) => ({
+		...notification(query, null),
+		notice: { type: "opportunities", count: 3, query },
+	});
+	const match = (id: string, query: string) => ({
+		...role(id, id, "2026-12-10T08:00:00Z", []),
+		discoverySource: { query, checkedAt: NOW },
+	});
+	const review = () => screen.findByRole("button", { name: "See matching roles" });
+	const open = () => show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+
+	it("keeps tracked roles out, clears selections between searches and keeps watched and older roles available", async () => {
+		api.notifications = [
+			notice("Design in Lisbon"),
+			notice("Design"),
+			{ ...notification("boards", null), notice: { type: "opportunities", count: 1, query: "", source: "boards" } },
+		];
+		api.opportunities = [
+			match("Designer", "Design in Lisbon"),
+			{ ...match("Saved", "Design"), trackedApplicationId: "saved" },
+			match("Developer", "Engineering"),
+			{ ...role("board", "Board role", "2026-12-10", []), source: "board" },
+			role("older", "Earlier role", "2026-12-09", []),
+		];
+		open();
+		const button = await review();
+		fireEvent.click(screen.getByRole("checkbox", { name: "Select Developer" }));
+		expect(screen.getByRole("button", { name: "Track 1" })).toBeEnabled();
+		fireEvent.click(button);
+		expect(section(/Matching roles.*Design in Lisbon/)).toHaveFocus();
+		expect(screen.queryByRole("button", { name: "Track 1" })).toBeNull();
+		await waitFor(() => expect(screen.queryByText("Developer")).toBeNull());
+		expect(screen.queryByText("Saved")).toBeNull();
+		expect(screen.queryByText("Board role")).toBeNull();
+		expect(screen.queryByText("Earlier role")).toBeNull();
+		fireEvent.click(screen.getByRole("checkbox", { name: "Select all roles" }));
+		expect(screen.getByRole("button", { name: "Track 1" })).toBeEnabled();
+		fireEvent.click(screen.getByRole("button", { name: "Review" }));
+		expect(await screen.findByText("Board role")).toBeVisible();
+		expect(screen.getByText("Earlier role")).toBeVisible();
+		expect(screen.getByRole("checkbox", { name: "Select Designer" })).not.toBeChecked();
+	});
+
+	it.each(["Track", "Not for me"])("restores the last match and its notice on Undo after %s", async (action) => {
+		const request = { send: vi.fn(), cancel: vi.fn() };
+		api.prepare.mockResolvedValue(request);
+		api.notifications = [notice("Lisbon")];
+		api.opportunities = [match("Designer", "Lisbon"), match("Developer", "Porto")];
+		open();
+		fireEvent.click(await review());
+		fireEvent.click(screen.getByRole("button", { name: "Designer" }));
+		fireEvent.click(screen.getByRole("button", { name: action }));
+		expect(await screen.findByText("No matching roles left to review.")).toBeVisible();
+		expect(screen.queryByRole("button", { name: "See matching roles" })).toBeNull();
+		expect(screen.queryByText("Developer")).toBeNull();
+		expect(api.prepare).toHaveBeenCalledWith(action === "Track" ? api.track : api.dismiss, { id: "Designer" });
+		await act(async () => api.toast.mock.calls[0]?.[0].actionProps.onClick());
+		expect(await review()).toBeEnabled();
+		expect(request.cancel).toHaveBeenCalledOnce();
+		expect(request.send).not.toHaveBeenCalled();
+		expect(screen.getByText("Designer")).toBeVisible();
+		expect(screen.queryByText("Developer")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "See all" }));
+		expect(await screen.findByText("Developer")).toBeVisible();
+	});
+
+	const actOnRole = async (name: string, action: string) => {
+		const button = await screen.findByRole("button", { name });
+		if (button.getAttribute("aria-expanded") === "false") fireEvent.click(button);
+		const index = api.toast.mock.calls.length;
+		fireEvent.click(screen.getByRole("button", { name: action }));
+		await waitFor(() => expect(api.toast.mock.calls[index]?.[0].actionProps.children).toBe("Undo"));
+		return api.toast.mock.calls[index]?.[0];
+	};
+
+	it.each([
+		["Track", "inline"],
+		["Not for me", "inline"],
+		["Track", "toast"],
+		["Not for me", "toast"],
+	])("recovers a failed %s Undo read via %s retry without releasing other Undo windows", async (action, retry) => {
+		const request = { send: vi.fn(), cancel: vi.fn() };
+		api.prepare.mockResolvedValue(request);
+		api.notifications = [notice("Lisbon")];
+		api.opportunities = [match("Designer", "Lisbon"), match("Writer", "Lisbon")];
+		open();
+		fireEvent.click(await review());
+		const first = await actOnRole("Writer", "Track");
+		await waitFor(() => expect(screen.queryByText("Writer")).toBeNull());
+		const last = await actOnRole("Designer", action);
+		expect(await screen.findByText("No matching roles left to review.")).toBeVisible();
+		api.readRoles.mockRejectedValue(new Error("offline"));
+		await act(async () => last.actionProps.onClick());
+		const inline = await screen.findByRole("button", { name: "Try again" });
+		const toast = api.toast.mock.calls.at(-1)?.[0].actionProps;
+		expect(toast.children).toBe("Retry");
+		await act(async () => fireEvent.click(inline));
+		expect(screen.queryByText("Designer")).toBeNull();
+		expect(screen.queryByRole("button", { name: "See matching roles" })).toBeNull();
+
+		api.readRoles.mockImplementation(async () => api.opportunities);
+		if (retry === "inline") fireEvent.click(inline);
+		else await act(async () => toast.onClick());
+		expect(await screen.findByText("Designer")).toBeVisible();
+		expect(await review()).toBeEnabled();
+		expect(screen.queryByText("Writer")).toBeNull();
+		expect(request.cancel).toHaveBeenCalledOnce();
+
+		const newer = await actOnRole("Designer", "Not for me");
+		expect(await screen.findByText("No matching roles left to review.")).toBeVisible();
+		await act(async () => toast.onClick());
+		expect(screen.queryByRole("button", { name: "See matching roles" })).toBeNull();
+		await act(async () => first.actionProps.onClick());
+		expect(await screen.findByText("Writer")).toBeVisible();
+		expect(screen.queryByText("Designer")).toBeNull();
+		await act(async () => newer.actionProps.onClick());
+		expect(await screen.findByText("Designer")).toBeVisible();
+		expect(request.send).not.toHaveBeenCalled();
+	});
+
+	const failUndoRead = async () => {
+		const request = { send: vi.fn(), cancel: vi.fn() };
+		api.prepare.mockResolvedValue(request);
+		api.notifications = [notice("Lisbon")];
+		api.opportunities = [match("Designer", "Lisbon")];
+		const { client, unmount } = open();
+		fireEvent.click(await review());
+		const first = await actOnRole("Designer", "Not for me");
+		api.readRoles.mockRejectedValueOnce(new Error("offline"));
+		await act(async () => first.actionProps.onClick());
+		const retry = api.toast.mock.calls.at(-1)?.[0].actionProps;
+		expect(retry.children).toBe("Retry");
+		return { client, unmount, request, retry };
+	};
+
+	it("ignores an old Retry during a newer Undo read for the same role", async () => {
+		const { client, request, retry } = await failUndoRead();
+		fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+		expect(await screen.findByText("Designer")).toBeVisible();
+
+		const second = await actOnRole("Designer", "Not for me");
+		expect(await screen.findByText("No matching roles left to review.")).toBeVisible();
+		let finish!: (rows: unknown[]) => void;
+		const read = new Promise<unknown[]>((resolve) => {
+			finish = resolve;
+		});
+		api.readRoles.mockClear().mockReturnValueOnce(read).mockRejectedValue(new Error("replacement failed"));
+		await act(async () => second.actionProps.onClick());
+		expect(api.readRoles).toHaveBeenCalledOnce();
+		const cancel = vi.spyOn(client, "cancelQueries");
+		await act(async () => retry.onClick());
+		await act(async () => finish(api.opportunities));
+		expect(cancel).not.toHaveBeenCalled();
+		expect(api.readRoles).toHaveBeenCalledOnce();
+		expect(await screen.findByText("Designer")).toBeVisible();
+		expect(await review()).toBeEnabled();
+		expect(request.cancel).toHaveBeenCalledTimes(2);
+		expect(request.send).not.toHaveBeenCalled();
+	});
+
+	it.each(["unmount", "account change"])("ignores a failed Undo's Retry after %s", async (exit) => {
+		const { client, unmount, request, retry } = await failUndoRead();
+		if (exit === "unmount") unmount();
+		else invalidateAccountScope();
+
+		const cancel = vi.spyOn(client, "cancelQueries");
+		const invalidate = vi.spyOn(client, "invalidateQueries");
+		await act(async () => retry.onClick());
+		expect(cancel).not.toHaveBeenCalled();
+		expect(invalidate).not.toHaveBeenCalled();
+		expect(request.send).not.toHaveBeenCalled();
+	});
+
+	it("keeps an in-flight Track hidden during another Undo and respects the server's tracked role after retry", async () => {
+		let finish!: () => void;
+		const write = new Promise<void>((resolve) => {
+			finish = resolve;
+		});
+		const send = vi.fn(async () => {
+			await write;
+			return { applicationId: "existing" };
+		});
+		api.prepare.mockResolvedValue({ send, cancel: vi.fn() });
+		api.notifications = [notice("Lisbon")];
+		const designer = match("Designer", "Lisbon");
+		const writer = match("Writer", "Lisbon");
+		api.opportunities = [designer, writer];
+		open();
+		fireEvent.click(await review());
+		const track = await actOnRole("Designer", "Track");
+		await waitFor(() => expect(screen.queryByText("Designer")).toBeNull());
+		act(() => track.onClose());
+		const dismiss = await actOnRole("Writer", "Not for me");
+		await act(async () => dismiss.actionProps.onClick());
+		expect(await review()).toBeEnabled();
+		expect(screen.queryByText("Designer")).toBeNull();
+
+		api.readRoles.mockRejectedValueOnce(new Error("offline"));
+		await act(async () => finish());
+		const inline = await screen.findByRole("button", { name: "Try again" });
+		api.opportunities = [{ ...designer, trackedApplicationId: "existing" }];
+		fireEvent.click(inline);
+		expect(await screen.findByText("No matching roles left to review.")).toBeVisible();
+		expect(screen.queryByRole("button", { name: "See matching roles" })).toBeNull();
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it("saves only the current matches and leaves failed rows selected for retry", async () => {
+		api.notifications = [notice("Lisbon")];
+		api.opportunities = [match("A", "Lisbon"), match("B", "Lisbon"), match("C", "Porto")];
+		api.track.mockResolvedValueOnce({ applicationId: "saved" }).mockRejectedValueOnce(new Error("offline"));
+		open();
+		fireEvent.click(await review());
+		fireEvent.click(screen.getByRole("checkbox", { name: "Select all roles" }));
+		fireEvent.click(screen.getByRole("button", { name: "Track 2" }));
+		await waitFor(() => expect(screen.getByRole("button", { name: "Track 1" })).toBeEnabled());
+		expect(api.track.mock.calls).toEqual([[{ id: "A" }], [{ id: "B" }]]);
+		expect(screen.getByRole("checkbox", { name: "Select B" })).toBeChecked();
+		expect(await review()).toBeEnabled();
+		expect(section(/Matching roles.*Lisbon/)).toBeVisible();
+	});
+});
+
 describe("Today on a quiet day", () => {
 	/** A Saved application; built resume package unless said otherwise. */
 	const savedJob = (id: string, company: string, extra: Record<string, unknown> = {}) => ({
@@ -484,22 +736,6 @@ describe("Today on a quiet day", () => {
 		updatedAt: new Date("2026-12-10T12:00:00Z"),
 		targetingBuildStatus: "built",
 		...extra,
-	});
-	const role = (id: string, title: string, firstSeenAt: string, matches: string[]) => ({
-		id,
-		company: `${title} Co`,
-		role: title,
-		url: `https://example.com/jobs/${id}`,
-		location: "",
-		pay: [],
-		matches,
-		unknowns: [],
-		source: "discovery",
-		discoverySource: null,
-		firstSeenAt: new Date(firstSeenAt),
-		lastSeenAt: new Date(firstSeenAt),
-		trackedApplicationId: null,
-		contacts: [],
 	});
 	const hrefs = (container: HTMLElement) =>
 		within(container)

@@ -830,10 +830,14 @@ function Segments({ label, value, options, onChange, hint }: SegmentsProps) {
 				aria-describedby={hint ? `${id}-hint` : undefined}
 				value={value}
 				onValueChange={(next) => onChange(String(next))}
-				className="flex w-full"
+				className={options.length === 4 ? "flex w-full max-sm:grid max-sm:grid-cols-2" : "flex w-full"}
 			>
 				{options.map((option) => (
-					<SegmentedControlItem key={option.value} value={option.value} className="flex-1">
+					<SegmentedControlItem
+						key={option.value}
+						value={option.value}
+						className="min-w-0 flex-1 text-center wrap-anywhere whitespace-normal"
+					>
 						{option.label}
 					</SegmentedControlItem>
 				))}

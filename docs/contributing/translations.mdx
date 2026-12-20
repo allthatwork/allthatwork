@@ -103,15 +103,12 @@ After you add or change user-facing strings with Lingui macros, extract the cata
 pnpm lingui:extract
 ```
 
-This updates `apps/web/locales/*.po`, then `apps/mobile/locales/*.po`, seeds empty native messages from matching web translations, and regenerates the PDF translations. Extract before you build or run a production build: production bundles drop the English source text, so a message missing from the catalogs shows its raw message ID. CI runs `pnpm lingui:check` and fails when either app's catalogs differ from what extraction would write.
+In this fork, extraction updates the web catalogs and PDF translations. It leaves the upstream mobile sources alone. Extract before building so the interface shows translated text instead of raw message IDs. Fill in missing translations and review changed wording.
 
-Fill the empty active translations in the affected target catalogs and review any changed wording. If you update web translations after native extraction, run `pnpm --filter mobile exec node scripts/seed-locales.mjs` again to copy them into matching empty native entries. It does not replace existing native translations, so review those separately when wording needs to change.
-
-Check that both catalogs contain translations before fallback:
+Check the web catalogs before fallback.
 
 ```bash
 pnpm --filter web exec lingui check missing --mode catalog
-pnpm --filter mobile exec lingui check missing --mode catalog
 ```
 
 A successful compile or an English fallback does not prove that a target catalog is complete. Follow the placeholder and plural rules above when resolving missing messages.
@@ -122,7 +119,7 @@ Before you open a pull request, compare your catalogs with the main branch:
 pnpm locales:diff
 ```
 
-It fails when a translation was emptied or when a new or changed translation drops or renames a placeholder, plural argument or numbered tag such as `<0>…</0>`. It also lists changed translations for review and counts new untranslated and removed messages. Pass `--base <ref>` to compare with a branch other than `origin/main`. CI runs the same check on pull requests that change catalogs.
+It fails when a translation was emptied or when a new or changed translation drops or renames a placeholder, plural argument or numbered tag such as `<0>…</0>`. It also lists changed translations for review and counts new untranslated and removed messages. Pass `--base <ref>` to compare with a branch other than `origin/main`.
 
 Then regenerate the PDF translations:
 
@@ -137,9 +134,9 @@ This produces two files from the web catalogs:
 
 `pnpm check` and `pnpm build` also regenerate them. Commit the generated files together with the catalog changes. Edit the `.po` files, never the JSON; a test in `tooling/locales` fails when the two drift apart.
 
-Update English source catalogs by extracting messages from code, rather than editing the extracted text by hand. Target catalogs can be edited and reviewed in the repository. Include both the web and native catalog changes where the same user-facing wording appears; do not replace unrelated translations.
+Update English source catalogs by extracting messages from code, rather than editing the extracted text by hand. Target catalogs can be edited and reviewed in the repository. Leave unrelated translations alone.
 
-To add a new locale, a maintainer adds its code to `locales` in `apps/web/lingui.config.ts`, to `localeSchema` in `packages/utils/src/locale.ts`, and to `localeMap` in `apps/web/src/libs/locale.ts`, then extracts both apps. The native configuration reads its locale list from `localeSchema`.
+To add a new locale, a maintainer adds its code to `locales` in `apps/web/lingui.config.ts`, to `localeSchema` in `packages/utils/src/locale.ts`, and to `localeMap` in `apps/web/src/libs/locale.ts`, then runs extraction.
 
 ## Related pages
 

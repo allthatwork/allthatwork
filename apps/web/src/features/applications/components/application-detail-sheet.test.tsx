@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	update: vi.fn(),
 	bulkUpdate: vi.fn(),
 	toast: vi.fn(),
+	navigate: vi.fn(),
 	current: null as unknown,
 	byId: {} as Record<string, unknown>,
 	timeZone: "UTC",
@@ -92,15 +93,22 @@ vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () =
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: api.toast, close: vi.fn() } }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({
+		to,
 		children,
 		params,
 		search,
 	}: {
+		to: string;
 		children: ReactNode;
 		params?: { tab?: string };
-		search?: { round?: string };
-	}) => <a href={`#${params?.tab ?? "test-link"}${search?.round ? `?round=${search.round}` : ""}`}>{children}</a>,
-	useNavigate: () => vi.fn(),
+		search?: { round?: string; tab?: string; company?: string };
+	}) =>
+		to === "/dashboard/directory" ? (
+			<a href={`${to}?${new URLSearchParams(search)}`}>{children}</a>
+		) : (
+			<a href={`#${params?.tab ?? "test-link"}${search?.round ? `?round=${search.round}` : ""}`}>{children}</a>
+		),
+	useNavigate: () => api.navigate,
 	useRouter: () => ({ navigate: vi.fn() }),
 	useRouteContext: () => ({ session: { user: { timezone: api.timeZone } } }),
 }));
@@ -200,8 +208,40 @@ const moveToast = async (description: string) => {
 };
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 afterEach(() => {
+	vi.useRealTimers();
 	cleanup();
 	clients.splice(0).forEach((client) => client.clear());
+});
+
+it("links the company to Directory and opens the job workspace separately", async () => {
+	mount({ ...saved, companyId: "company-1" });
+	const company = await screen.findByRole("link", { name: "Harbor" });
+	const url = new URL(company.getAttribute("href") ?? "", "https://example.test");
+	expect(url.pathname).toBe("/dashboard/directory");
+	expect(Object.fromEntries(url.searchParams)).toEqual({ tab: "companies", company: "company-1" });
+	fireEvent.click(screen.getByRole("button", { name: "Open workspace" }));
+	expect(api.navigate).toHaveBeenCalledWith({
+		to: "/dashboard/applications/$applicationId/{-$tab}",
+		params: { applicationId: saved.id },
+	});
+});
+
+it.each([
+	["America/Halifax", "Nov 29"],
+	["UTC", "Nov 30"],
+])("dates one-click Mark as applied in %s while Undo is available", async (timeZone, date) => {
+	api.timeZone = timeZone;
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-11-30T01:30:00Z"));
+	mount(saved);
+	fireEvent.click(await screen.findByRole("button", { name: "Mark as applied" }));
+	const toast = await moveToast("Moved to Applied");
+	const stages = await screen.findByRole("list", { name: "Stage history" });
+	await waitFor(() => expect(stages.textContent).toContain(`since ${date}`));
+	toast.actionProps?.onClick();
+	toast.onClose?.();
+	await screen.findByRole("button", { name: "Mark as applied" });
+	expect(api.bulkUpdate).not.toHaveBeenCalled();
 });
 
 it("marks a Saved job applied in one click, without a dialog, and saves it when the toast closes", async () => {

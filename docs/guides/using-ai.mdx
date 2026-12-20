@@ -28,7 +28,7 @@ Personal **AI** settings show a billing reminder before and after you connect a 
   <Step title="Choose the provider and fill in the fields">
     Pick your provider from the **Provider** list. Reactive Resume fills in that provider's **Base URL**. Use **Get an API key** to open that provider's key settings, then paste your key into **API key**. Switching providers clears the typed key. Pick a **Model** from the built-in list or type any model ID. The empty box shows the newest model [models.dev](https://models.dev/) knows for that provider in grey as a suggestion (nothing if the list doesn't load).
 
-    For a named provider, expand **Name and base URL** only when you want a custom **Name** or **Base URL**. An existing custom address is shown when you edit the connection. For **OpenAI-compatible**, **Base URL (required)** stays visible. Enter an `http://` or `https://` address; an invalid or missing address gets an inline explanation and cannot be saved. The server separately checks which addresses it allows.
+    For a named provider, expand **Name and base URL** only when you want a custom **Name** or **Base URL**. An existing custom address is shown when you edit the connection. For both OpenAI-compatible providers, **Base URL (required)** stays visible. Enter an `http://` or `https://` address; an invalid or missing address gets an inline explanation and cannot be saved. The server separately checks which addresses it allows.
 
     <Frame caption="Add an AI connection in one dialog">
       <img src="/images/guides/using-ai/add-provider-dialog.webp" alt="Add a connection dialog with provider, key, model, task models, name and base URL, and Save and test" />
@@ -112,7 +112,7 @@ Leave either field empty to use the model above. A connection with one model the
 - **Model default** sends nothing, so the model or its server decides. Every connection starts here. Some models and servers think at their highest effort when nothing is sent, which makes each request much slower; if requests reach their time limit, set an effort instead.
 - **Thinking** off answers straight away. It's the fastest choice, and the model doesn't reason first.
 - **Effort**, with thinking on, sets how hard it thinks: **Minimal**, **Low**, **Medium**, **High**, **Extra high** or **Max**. Higher efforts can give better answers to harder questions, and take longer.
-- **Ultra** is offered for OpenAI-compatible and OpenRouter connections only. It's sent as-is, for servers that accept it.
+- **Ultra** is offered for **OpenAI-compatible** (Chat Completions) and **OpenRouter** connections only. It's sent as-is, for servers that accept it.
 
 Reactive Resume translates the setting for each provider: an effort for OpenAI, OpenRouter and OpenAI-compatible servers, a thinking budget or level for Anthropic and Gemini, and thinking on or off for Ollama, which has no effort levels. A model may not support every setting; saving tests the connection with it, so you find out straight away. The connection's row shows the setting, for example "Thinking: High". To use different settings for different work, add the same model twice, for example a fast connection with thinking off and a careful one with **High**.
 
@@ -120,28 +120,31 @@ Reactive Resume translates the setting for each provider: an effort for OpenAI, 
 
 The suggestion applies when adding a provider; saved models stay as selected. You can enter another model available to your account.
 
-| Provider          | Model suggested          | Default base URL                                   |
-| ----------------- | ------------------------ | -------------------------------------------------- |
-| OpenAI            | newest `gpt-` model      | `https://api.openai.com/v1`                        |
-| Anthropic Claude  | newest `claude-` model   | `https://api.anthropic.com/v1`                     |
-| Google Gemini     | newest `gemini-` model   | `https://generativelanguage.googleapis.com/v1beta` |
-| Vercel AI Gateway | newest model             | `https://ai-gateway.vercel.sh/v3/ai`               |
-| OpenRouter        | newest model             | `https://openrouter.ai/api/v1`                     |
-| Mistral AI        | newest `mistral-` model  | `https://api.mistral.ai/v1`                        |
-| Cohere            | newest `command-` model  | `https://api.cohere.com/v2`                        |
-| xAI Grok          | newest `grok-` model     | `https://api.x.ai/v1`                              |
-| Groq              | newest model             | `https://api.groq.com/openai/v1`                   |
-| DeepSeek          | newest model             | `https://api.deepseek.com/v1`                      |
-| Together.ai       | newest model             | `https://api.together.xyz/v1`                      |
-| Fireworks         | newest model             | `https://api.fireworks.ai/inference/v1`            |
-| Cerebras          | newest model             | `https://api.cerebras.ai/v1`                       |
-| Perplexity        | newest `sonar-pro` model | `https://api.perplexity.ai`                        |
-| Ollama            | newest model             | `https://ollama.com/api`                           |
-| OpenAI-compatible | none, enter your own     | none, enter your own                               |
+| Provider                    | Model suggested          | Default base URL                                   |
+| --------------------------- | ------------------------ | -------------------------------------------------- |
+| OpenAI                      | newest `gpt-` model      | `https://api.openai.com/v1`                        |
+| Anthropic Claude            | newest `claude-` model   | `https://api.anthropic.com/v1`                     |
+| Google Gemini               | newest `gemini-` model   | `https://generativelanguage.googleapis.com/v1beta` |
+| Vercel AI Gateway           | newest model             | `https://ai-gateway.vercel.sh/v3/ai`               |
+| OpenRouter                  | newest model             | `https://openrouter.ai/api/v1`                     |
+| Mistral AI                  | newest `mistral-` model  | `https://api.mistral.ai/v1`                        |
+| Cohere                      | newest `command-` model  | `https://api.cohere.com/v2`                        |
+| xAI Grok                    | newest `grok-` model     | `https://api.x.ai/v1`                              |
+| Groq                        | newest model             | `https://api.groq.com/openai/v1`                   |
+| DeepSeek                    | newest model             | `https://api.deepseek.com/v1`                      |
+| Together.ai                 | newest model             | `https://api.together.xyz/v1`                      |
+| Fireworks                   | newest model             | `https://api.fireworks.ai/inference/v1`            |
+| Cerebras                    | newest model             | `https://api.cerebras.ai/v1`                       |
+| Perplexity                  | newest `sonar-pro` model | `https://api.perplexity.ai`                        |
+| Ollama                      | newest model             | `https://ollama.com/api`                           |
+| OpenAI-compatible           | none, enter your own     | none, enter your own                               |
+| OpenAI Responses-compatible | none, enter your own     | none, enter your own                               |
 
 For a local Ollama server, enter the name of a model installed on that server and change the base URL.
 
-Choose **OpenAI-compatible** for any other service that speaks the OpenAI API, such as a company gateway, LiteLLM or a local LM Studio server. It needs a model and a base URL; the API key is optional for endpoints that don't require authentication.
+Choose **OpenAI-compatible** for a gateway or local server such as LiteLLM or LM Studio that supports Chat Completions (`/chat/completions`). Choose **OpenAI Responses-compatible** when the service requires the Responses API (`/responses`). Enter the model and the base URL, such as `https://gateway.example.com/v1`. All That Work adds the endpoint path. Leave the API key blank only if your service accepts unauthenticated requests.
+
+For Responses connections, keep credentials, query parameters and fragments out of the base URL. All That Work sends `store: false` with each request. Check the gateway's own retention policy before sharing your data.
 
 The base URL must start with `https://` and point to a public address. On the hosted instance, that means a model running on your own computer (for example, a local Ollama) can't be connected. Self-hosters can allow local and `http://` addresses; see [Environment variables](/self-hosting/environment-variables).
 
@@ -157,6 +160,18 @@ Each saved provider appears as a row under **Connections**, showing its name, mo
 </Frame>
 
 Select **Test** on a row to check it again. The result appears separately: **Connected** with the round-trip time (for example, **Connected · 420 ms**), or an error explaining what to check. The button returns to **Test**, so you can run it again. A failed test makes the connection unavailable. A passed test makes it ready unless you deliberately switched it off; **Test** preserves that choice. Turn it on in **Edit** when you want to use it again.
+
+A failed test shows one of these messages:
+
+| Message                                                                                        | What to check                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The key was rejected. Check the key and test again.                                            | The provider answered with 401 or 403, or no key was entered. Paste the key again and confirm it belongs to this provider.                                                                                                                                                      |
+| The model wasn't available or couldn't complete the test. Check its name or try another model. | The provider answered with 404 or doesn't know the model. Check the model ID, or the base URL if you changed it.                                                                                                                                                                |
+| The service couldn't be reached. Check the address and connection, then try again.             | The server couldn't connect to the base URL, or the provider didn't answer within 30 seconds. On a self-hosted instance, the server needs network access to the provider; raise [`AI_TEST_TIMEOUT_MS`](/self-hosting/environment-variables#ai-and-redis) for slow local models. |
+| Enter the API base URL of your service and test again.                                         | The base URL doesn't point to the provider's API. Use the API base URL from your provider's documentation.                                                                                                                                                                      |
+| The provider limited this request. Wait and try again; check your account quota.               | The provider answered with 429. Wait, then check your quota and billing with the provider.                                                                                                                                                                                      |
+| The provider reported a server error. Try again later.                                         | The provider answered with a 5xx error. Try again later.                                                                                                                                                                                                                        |
+| It didn't answer. Check the key, the model and the base URL.                                   | The test failed for another reason. Check all three fields and test again.                                                                                                                                                                                                      |
 
 Each row's **⋯** menu has **Delete provider**, so you can remove a connection without opening it.
 
@@ -223,7 +238,7 @@ Renaming, changing or deleting a connection does not rewrite its historical labe
 
 You can save several providers, for example one per account or one per model.
 
-- One provider is your **default**, marked **Default** in **Settings → AI**. To change it, choose **Make default** on another provider that's on and tested. Every AI feature where you don't pick a provider uses the default, and the line under each AI action names it.
+- One provider is your **default**, marked **Default** in **Settings → AI**. To change it, choose **Make default** on another provider that's on and tested. AI actions without their own provider selection use the default.
 - The first working connection becomes the explicit default. Using another connection in one conversation does not change it. If the default is unavailable, other actions use the oldest working connection.
 - Conversations keep the provider they started with. When it stops working, history and pending proposals remain readable. Choose another model to continue; earlier messages are then sent there. Scheduled preparation uses only its selected connection. Deleting or switching off that connection, or changing its key, model or address, pauses associated schedules and cancels queued work. Choose a tested connection when you enable the schedule again; it never switches to the default automatically. A request already sent cannot be recalled.
 - Upgrading to recipient-bound scheduling pauses existing interview-preparation schedules once. Review and enable them again. If an administrator changes a server-managed connection's details, scheduled work refuses that changed destination until you enable the schedule again.
@@ -234,7 +249,7 @@ You can save several providers, for example one per account or one per model.
 
 The **Knowledge budget** meter in **AI limits** compares your limits with the context window of the provider in use, looked up on [models.dev](https://models.dev). For a model that list doesn't know, such as a gateway alias, set the window there by hand; it's saved with that provider and needs no new test. A conversation with Dorel also uses that saved window: with **Conversation kept in view** left blank, it keeps half the window in view. See [See how much of the budget you use](/guides/building-career-knowledge#see-how-much-of-the-budget-you-use).
 
-**AI limits** also sets what every request may spend. Under **All AI requests**, **Time limit for other AI requests** (120 seconds) covers the requests without a limit of their own: Writing review, Improve, reading PDF and Word files, the application's AI actions and drafting letters. A request that reaches it stops with a message naming the setting. **Retries when the model fails** (2) applies to every model call except voice and the connection test, and **Length of structured answers** caps answers in a fixed shape, such as a review or a Fit check; left blank, your provider's default applies. **Rewrite suggestions in one review** sets how many suggestions **Check → Writing** keeps. See [Choose how much Knowledge goes with each request](/guides/building-career-knowledge#choose-how-much-knowledge-goes-with-each-request) for every limit.
+**AI limits** also sets what every request may spend. Under **All AI requests**, **Time limit for other AI requests** (120 seconds) covers the requests without a limit of their own: Writing review, Improve, reading PDF and Word files, target role suggestions and drafting letters. For Fit and application preparation, use **Time limit for Fit, Apply and other actions**. A request that reaches it stops with a message naming the setting. **Retries when the model fails** (2) applies to every model call except voice, target role suggestions and the connection test, and **Length of structured answers** caps answers in a fixed shape, such as a review or a Fit check; left blank, your provider's default applies. **Rewrite suggestions in one review** sets how many suggestions **Check → Writing** keeps. See [Choose how much Knowledge goes with each request](/guides/building-career-knowledge#choose-how-much-knowledge-goes-with-each-request) for every limit.
 
 ## Resume rules
 
@@ -314,7 +329,7 @@ Provider and model suggestions ship with the app. The browser also reads the pub
 
 Your personal API key is encrypted on the Reactive Resume server with AES-256-GCM before it's saved, and it's never shown again. Settings only ever show the last four characters. When a feature needs the key, the server decrypts it just long enough to call your provider.
 
-Self-hosted instances encrypt keys with the `ENCRYPTION_SECRET` environment variable. Until it's set, **AI** shows "AI providers aren't available on this server until ENCRYPTION_SECRET is set." If the secret changes later, saved keys can no longer be decrypted. The error asks you to enter the key again: open **Settings → AI**, select **Edit** on the provider, paste the key, and select **Save and test**.
+Self-hosted instances encrypt keys with the `ENCRYPTION_SECRET` environment variable. Until it's set, **AI** shows "AI connections aren't available on this server until ENCRYPTION_SECRET is set." If the secret changes later, saved keys can no longer be decrypted. The error asks you to enter the key again: open **Settings → AI**, select **Edit** on the provider, paste the key, and select **Save and test**.
 
 ## What is sent to your provider
 

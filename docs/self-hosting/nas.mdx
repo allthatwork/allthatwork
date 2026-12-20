@@ -5,8 +5,10 @@ description: "Community guides for running Reactive Resume v6 on a Synology or U
 
 Lixandru Marius Bogdan ([@mariushosting](https://github.com/mariushosting)) has written step-by-step guides for running
 Reactive Resume v6 on a Synology or UGREEN NAS. Both guides deploy a Docker Compose stack through Dockhand with the
-app, PostgreSQL 18 and SeaweedFS for file storage, set up HTTPS through a reverse proxy, send email through Gmail SMTP,
+app, PostgreSQL and SeaweedFS for file storage, set up HTTPS through a reverse proxy, send email through Gmail SMTP,
 and finish by turning off new sign-ups. Thank you, Marius, for writing and maintaining them.
+
+The fork uses PostgreSQL 18 for new volumes. For an existing volume, keep the major version that created it. [Check the version and back up your database](/self-hosting/docker#build-from-the-repository) before changing the deployment.
 
 <CardGroup cols={2}>
   <Card

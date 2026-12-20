@@ -1,6 +1,13 @@
 import type { ModelSuggestions } from "./catalog";
 import { expect, it, vi } from "vite-plus/test";
-import { contextWindow, describeTest, loadModelSuggestions, providerDefaults, suggestedModel } from "./catalog";
+import {
+	contextWindow,
+	describeTest,
+	loadModelSuggestions,
+	providerDefaults,
+	providerLabel,
+	suggestedModel,
+} from "./catalog";
 
 it("formats provider latency in the interface locale", () => {
 	const labels = { connected: "Connected", failed: "Failed" };
@@ -18,6 +25,8 @@ it("prefills the base URL offline and never a model", () => {
 	const fetch = vi.spyOn(globalThis, "fetch");
 	expect(providerDefaults("vercel-ai-gateway")).toEqual({ baseURL: "https://ai-gateway.vercel.sh/v3/ai" });
 	expect(providerDefaults("openai-compatible")).toEqual({ baseURL: "" });
+	expect(providerDefaults("openai-responses-compatible")).toEqual({ baseURL: "" });
+	expect(providerLabel("openai-responses-compatible")).toBe("OpenAI Responses-compatible");
 	expect(fetch).not.toHaveBeenCalled();
 	fetch.mockRestore();
 });
@@ -41,6 +50,7 @@ it("prefills the newest model in the provider's family, the newest overall witho
 	expect(suggestedModel(catalog, "xai")).toBe("aurora-image-text");
 	expect(suggestedModel(catalog, "anthropic")).toBe("");
 	expect(suggestedModel(catalog, "openai-compatible")).toBe("");
+	expect(suggestedModel(catalog, "openai-responses-compatible")).toBe("");
 	expect(suggestedModel(undefined, "openai")).toBe("");
 });
 
@@ -59,6 +69,7 @@ it("finds a model's context window in its provider's catalog, or in any catalog 
 	expect(contextWindow(catalog, "openrouter", "anthropic/claude-example")).toBe(180_000);
 	expect(contextWindow(catalog, "openai-compatible", "claude-example")).toBe(200_000);
 	expect(contextWindow(catalog, "openai-compatible", "vendor/claude-example")).toBe(200_000);
+	expect(contextWindow(catalog, "openai-responses-compatible", "vendor/claude-example")).toBe(200_000);
 	expect(contextWindow(catalog, "openai-compatible", "auto")).toBeNull();
 	expect(contextWindow(catalog, "openai", "claude-example")).toBeNull();
 	expect(contextWindow(undefined, "anthropic", "claude-example")).toBeNull();

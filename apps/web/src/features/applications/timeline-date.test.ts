@@ -30,6 +30,9 @@ describe("recorded days", () => {
 				const next = new Date(date.getTime() + 86_400_000).toISOString().slice(0, 10);
 				// At noon UTC it is already tomorrow in Kiritimati. Only a recorded day stays put.
 				expect(timelineDay(stage(noon), KIRITIMATI)).toBe(day);
+				const note = { id: "n", type: "note", at: new Date(noon), text: "Update" } as const;
+				expect(timelineDay(note, KIRITIMATI)).toBe(day);
+				expect(timelineDay({ ...note, followedUp: { stageEntryId: null } }, KIRITIMATI)).toBe(next);
 				expect(recordedDay(noon, KIRITIMATI)).toBe(day);
 				expect(timelineDay(interview(noon), KIRITIMATI)).toBe(next);
 				expect(timelineDay(stage(day + "T11:59:59.999Z"), KIRITIMATI)).toBe(next);

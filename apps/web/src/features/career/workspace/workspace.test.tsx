@@ -40,6 +40,7 @@ const api = vi.hoisted(() => ({
 	invalidate: vi.fn(),
 	speak: vi.fn(),
 	userId: "workspace-user",
+	timeZone: "UTC",
 	stories: [] as unknown[],
 	knowledgeError: false,
 	retryKnowledge: vi.fn(),
@@ -102,7 +103,7 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => vi.fn(),
 	useRouter: () => ({ state: { location: { pathname: "/messages" } } }),
 	useSearch: () => ({}),
-	useRouteContext: () => ({ session: { user: { id: api.userId, timezone: "UTC" } } }),
+	useRouteContext: () => ({ session: { user: { id: api.userId, timezone: api.timeZone } } }),
 	Link: ({ children }: { children: ReactNode }) => <a href="#test-link">{children}</a>,
 }));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
@@ -216,6 +217,7 @@ const item = (id: string, data: SavedItem["data"]): SavedItem =>
 		data,
 		evidence: { factIds: [], storyIds: [] },
 		userId: "workspace-user",
+		timeZone: "UTC",
 		replyVersion: "review-token",
 		updatedAt: new Date("2026-10-08T12:00:00Z"),
 		jobId: null,
@@ -287,6 +289,7 @@ beforeEach(() => {
 		aiLimits: aiLimitsSchema.parse({}),
 	};
 	api.userId = "workspace-user";
+	api.timeZone = "UTC";
 	api.stories = [];
 	api.knowledgeError = false;
 	api.save.mockResolvedValue(EMPTY_WORKSPACE);
@@ -1242,7 +1245,14 @@ it("resumes autosave after a reviewed answer replaces a recovered draft", async 
 	);
 });
 
-it("saves a manual debrief to application notes without AI and keeps its draft", async () => {
+it.each([
+	{ review: "without a saved review", hasReview: false },
+	{ review: "with a saved review", hasReview: true },
+])("dates a manual debrief in the account timezone $review and keeps its draft", async ({ hasReview }) => {
+	api.timeZone = "America/Halifax";
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-11-30T01:30:00Z"));
+	if (hasReview) api.data.savedItems = [debrief()];
 	api.ai = false;
 	api.note.mockResolvedValue({});
 	mount(<DebriefTab {...props} />);
@@ -1257,12 +1267,35 @@ it("saves a manual debrief to application notes without AI and keeps its draft",
 	fireEvent.click(screen.getByRole("button", { name: "Save to notes" }));
 	await waitFor(() =>
 		expect(api.note).toHaveBeenCalledWith(
-			{ id: application.id, text: "What was your role?\n\nI built the migration plan.\n\nWent well" },
+			{
+				id: application.id,
+				text: "What was your role?\n\nI built the migration plan.\n\nWent well",
+				date: "2026-11-29",
+			},
 			expect.anything(),
 		),
 	);
 	expect(api.generate).not.toHaveBeenCalled();
 	expect(screen.getByRole("textbox", { name: "What did they ask?" })).toHaveValue("What was your role?");
+});
+
+it("keeps a practice answer as a note dated in the account timezone", async () => {
+	api.ai = false;
+	api.timeZone = "America/Halifax";
+	api.note.mockResolvedValue({});
+	vi.useFakeTimers({ toFake: ["Date"] });
+	vi.setSystemTime(new Date("2026-11-30T01:30:00Z"));
+	mount(<PractiseTab {...props} />);
+	fireEvent.change(screen.getByRole("textbox", { name: "Your answer" }), {
+		target: { value: "I built the migration plan." },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Keep this answer" }));
+	await waitFor(() =>
+		expect(api.note).toHaveBeenCalledWith(
+			{ id: application.id, text: expect.stringMatching(/\n\nI built the migration plan\.$/), date: "2026-11-29" },
+			expect.anything(),
+		),
+	);
 });
 
 it("keeps a manually written reply available without AI and logs only after copying", async () => {

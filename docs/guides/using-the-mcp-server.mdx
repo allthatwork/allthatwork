@@ -190,43 +190,43 @@ The server keeps the original 43 tool names and adds API-derived tools for the r
 
 ### Cover letters
 
-| Tool                         | What it does                                                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `list_cover_letters`         | Lists your cover letters. Filter by name (`search`), `resumeId` or `applicationId`.                                 |
-| `read_cover_letter`          | Returns one letter, including its `revision`.                                                                       |
-| `create_cover_letter`        | Creates a letter, optionally linked to a resume (for its sender details and design) or an application.              |
-| `update_cover_letter`        | Changes a letter's text, recipient, template, links, or sender details when unlinked. Needs `expectedRevision`.     |
-| `refresh_cover_letter_style` | Copies a resume's design and, if linked, its sender details. Keeps the text and template. Needs `expectedRevision`. |
-| `duplicate_cover_letter`     | Copies a letter.                                                                                                    |
-| `delete_cover_letter`        | Moves a letter to Trash for 30 days. Needs `expectedRevision`.                                                      |
-| `export_cover_letter`        | Returns a letter as versioned cover-letter JSON.                                                                    |
-| `import_cover_letter`        | Creates a letter from cover-letter JSON produced by `export_cover_letter`.                                          |
+| Tool                         | What it does                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `list_cover_letters`         | Lists your cover letters. Filter by name (`search`), `resumeId` or `applicationId`.                                  |
+| `read_cover_letter`          | Returns one letter, including its `revision`.                                                                        |
+| `create_cover_letter`        | Creates a letter, optionally linked to a resume (for its sender details and design) or an application.               |
+| `update_cover_letter`        | Changes a letter's text, recipient, template, language, links, or unlinked sender details. Needs `expectedRevision`. |
+| `refresh_cover_letter_style` | Copies a resume's design and, if linked, its sender details. Keeps the text and template. Needs `expectedRevision`.  |
+| `duplicate_cover_letter`     | Copies a letter.                                                                                                     |
+| `delete_cover_letter`        | Moves a letter to Trash for 30 days. Needs `expectedRevision`.                                                       |
+| `export_cover_letter`        | Returns a letter as versioned cover-letter JSON.                                                                     |
+| `import_cover_letter`        | Creates a letter from cover-letter JSON produced by `export_cover_letter`.                                           |
 
 ### Applications
 
-| Tool                                | What it does                                                                                                                               |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `list_applications`                 | Lists your applications with contacts, documents and timeline. Filter by stage (`status`), stage ID (`laneId`) or `tags`.                  |
-| `read_application`                  | Returns one application in full.                                                                                                           |
-| `list_application_tags`             | Lists every tag used across applications.                                                                                                  |
-| `get_application_stats`             | Counts applications by stage and source.                                                                                                   |
-| `create_application`                | Creates an application. `company` and `role` are required.                                                                                 |
-| `update_application`                | Changes fields, moves the stage, edits contacts, follow-up and tags, or links a resume and letter. Lists you send replace the old ones.    |
-| `add_application_note`              | Adds a note to the activity timeline.                                                                                                      |
-| `add_application_interview`         | Schedules an interview (`screening`, `technical`, `behavioral`, `onsite` or `other`).                                                      |
-| `update_application_interview`      | Reschedules or edits an interview.                                                                                                         |
-| `update_application_timeline_entry` | Changes the date of a stage or note entry, or a note's text.                                                                               |
-| `delete_application_timeline_entry` | Deletes a note, an interview or an older stage entry.                                                                                      |
-| `delete_application`                | Moves an application to Trash, keeping its timeline and uploaded PDFs.                                                                     |
-| `bulk_update_applications`          | Moves several applications to a stage or adds tags to them.                                                                                |
-| `bulk_delete_applications`          | Moves up to 200 applications to Trash.                                                                                                     |
-| `import_applications`               | Creates up to 500 applications from parsed rows.                                                                                           |
-| `attach_application_document`       | Attaches a PDF using bounded inline base64 or an owned storage reference (up to 10 MiB).                                                   |
-| `remove_application_document`       | Removes an attached PDF.                                                                                                                   |
-| `autofill_application_from_job`     | Reads a pasted job posting with your AI provider and suggests company, role, location and salary.                                          |
-| `score_application_match`           | Scores the linked resume against the job description with your AI provider.                                                                |
-| `tailor_resume_for_application`     | Makes a private copy of the linked resume with a summary rewritten for the job by your AI provider, and links the copy to the application. |
-| `draft_application_message`         | Drafts a cover letter (saved as a new letter) or a recruiter follow-up with your AI provider.                                              |
+| Tool                                | What it does                                                                                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_applications`                 | Lists your applications with contacts, documents and timeline. Filter by stage (`status`), stage ID (`laneId`) or `tags`.               |
+| `read_application`                  | Returns one application in full.                                                                                                        |
+| `list_application_tags`             | Lists every tag used across applications.                                                                                               |
+| `get_application_stats`             | Counts applications by stage and source.                                                                                                |
+| `create_application`                | Creates an application. `company` and `role` are required.                                                                              |
+| `update_application`                | Changes fields, moves the stage, edits contacts, follow-up and tags, or links a resume and letter. Lists you send replace the old ones. |
+| `add_application_note`              | Adds a note to the activity timeline.                                                                                                   |
+| `add_application_interview`         | Schedules an interview (`screening`, `technical`, `behavioral`, `onsite` or `other`).                                                   |
+| `update_application_interview`      | Reschedules or edits an interview.                                                                                                      |
+| `update_application_timeline_entry` | Changes the date of a stage or note entry, or a note's text.                                                                            |
+| `delete_application_timeline_entry` | Deletes a note, an interview or an older stage entry.                                                                                   |
+| `delete_application`                | Moves an application to Trash, keeping its timeline and uploaded PDFs.                                                                  |
+| `bulk_update_applications`          | Moves several applications to a stage or adds tags to them.                                                                             |
+| `bulk_delete_applications`          | Moves up to 200 applications to Trash.                                                                                                  |
+| `import_applications`               | Creates up to 500 applications from parsed rows.                                                                                        |
+| `attach_application_document`       | Attaches a PDF using bounded inline base64 or an owned storage reference (up to 10 MiB).                                                |
+| `remove_application_document`       | Removes an attached PDF.                                                                                                                |
+| `autofill_application_from_job`     | Reads a pasted job posting with your AI provider and suggests company, role, location and salary.                                       |
+| `score_application_match`           | Scores the linked resume against the job description with your AI provider.                                                             |
+| `tailor_resume_for_application`     | Makes an unchanged private copy of the linked resume and asks Dorel for tailoring proposals you review before anything is applied.      |
+| `draft_application_message`         | Drafts a cover letter for your review (its new linked letter starts empty) or a recruiter follow-up with your AI provider.              |
 
 The last four tools send data to the AI provider you set up in Reactive Resume and need a tested default provider. See [Connecting an AI provider](/guides/using-ai).
 

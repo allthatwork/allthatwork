@@ -10,6 +10,8 @@ import { getLanguageName } from "@reactive-resume/utils/locale";
 const api = vi.hoisted(() => ({
 	providers: vi.fn(),
 	importResume: vi.fn(),
+	importLetter: vi.fn(),
+	navigate: vi.fn(),
 	createResume: vi.fn(),
 	parsePdf: vi.fn(),
 	parseDocx: vi.fn(),
@@ -19,7 +21,7 @@ const api = vi.hoisted(() => ({
 	listDocuments: vi.fn(),
 	linkApplication: vi.fn(),
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => api.navigate }));
 vi.mock("@/components/calm/crumb", () => ({
 	Crumb: ({ children }: { children: React.ReactNode }) => <nav>{children}</nav>,
 	CrumbLink: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
@@ -34,6 +36,7 @@ vi.mock("@/libs/orpc/client", () => ({
 	client: {
 		documents: { list: api.listDocuments, linkApplication: api.linkApplication },
 		resume: { import: api.importResume },
+		coverLetters: { import: api.importLetter },
 		ai: { parsePdf: api.parsePdf, parseDocx: api.parseDocx },
 	},
 	orpc: {
@@ -74,12 +77,12 @@ afterEach(() => {
 	queryClient.clear();
 });
 /** The page with a file chosen in its picker, or (`handedOver`) one that arrived with the page, still unread. */
-function mount(file?: File, handedOver = false) {
+function mount(file?: File, handedOver = false, applicationId?: string) {
 	if (file && handedOver) handOverImportFile(file);
 	const mounted = render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={queryClient}>
-				<ImportPage />
+				<ImportPage applicationId={applicationId} />
 			</QueryClientProvider>
 		</I18nProvider>,
 	);
@@ -87,6 +90,39 @@ function mount(file?: File, handedOver = false) {
 		fireEvent.change(screen.getByLabelText("Choose a file to import"), { target: { files: [file] } });
 	return mounted;
 }
+
+it("returns a resume imported from a job to the job it was linked to", async () => {
+	const file = new File([JSON.stringify({ basics: { name: "Fictional import" } })], "resume.json", {
+		type: "application/json",
+	});
+	mount(file, false, "job-1");
+	fireEvent.click(await screen.findByRole("button", { name: "Open in editor" }));
+	expect(api.linkApplication.mock.calls[0]?.[0]).toEqual({
+		type: "resume",
+		id: "imported-resume",
+		applicationId: "job-1",
+	});
+	expect(api.navigate).toHaveBeenCalledWith({
+		to: "/builder/$resumeId",
+		params: { resumeId: "imported-resume" },
+		search: { imported: file.name, applicationId: "job-1" },
+	});
+});
+
+it("opens an imported letter without a job because the import does not link it", async () => {
+	api.importLetter.mockResolvedValue({ id: "imported-letter" });
+	const file = new File([JSON.stringify({ format: "reactive-resume-cover-letter" })], "letter.json", {
+		type: "application/json",
+	});
+	mount(file, false, "job-1");
+	await vi.waitFor(() =>
+		expect(api.navigate).toHaveBeenCalledWith({
+			to: "/builder/letter/$coverLetterId",
+			params: { coverLetterId: "imported-letter" },
+		}),
+	);
+	expect(api.linkApplication).not.toHaveBeenCalled();
+});
 
 it("imports a PDF through the local text reader when AI connection lookup fails", async () => {
 	const file = new File(["%PDF-test"], "resume.pdf", { type: "application/pdf" });

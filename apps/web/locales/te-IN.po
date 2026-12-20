@@ -7121,6 +7121,7 @@ msgstr "ట్రాన్స్‌క్రిప్ట్‌ను కాప�
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "రెజ్యూమ్‌ను రీలోడ్ చేయలేక�
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "దాన్ని గుర్తుంచుకోవడం సాధ్యపడలేదు. మళ్లీ ప్రయత్నించండి."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "దరఖాస్తుల నుండి దాన్ని తీసివేయడం సాధ్యపడలేదు. మళ్ళీ ప్రయత్నించండి."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "మొత్తాన్ని సంఖ్యగా నమోదు చ
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "మీ సర్వీస్ API బేస్ URL‌ను నమోదు చేసి మళ్లీ టెస్ట్ చేయండి."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "లాగిన్ వివరాలు, క్వెరీ పారామీటర్లు లేదా ఫ్రాగ్మెంట్లు లేకుండా API బేస్ URLను నమోదు చేయండి."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "సరిపోలికలు అంటే మీ ప్రాధాన
 msgid "Matches the resume ({summary})."
 msgstr "రెజ్యూమ్ ({summary})తో సరిపోలుతుంది."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "సరిపోలే ఉద్యోగాలు"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "మీ వాస్తవాలను సరిపోలుస్తోంది"
@@ -15271,6 +15276,10 @@ msgstr "ఇక ఆధారం కాదు: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "సరిపోలే ఉద్యోగ దరఖాస్తులు లేవు"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "సమీక్షించడానికి సరిపోలే ఉద్యోగాలేవీ మిగలలేదు."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "సేవ్ చేసిన ఆఫర్‌లు"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "దరఖాస్తులలో సేవ్ చేయబడింది"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "Applications‌లో సేవ్ చేసిన ఉద్యోగంగా సేవ్ చేయబడి, కాపీకి లింక్ చేయబడింది. AI అభ్యర్థన జరగదు."
@@ -20934,6 +20939,10 @@ msgstr "విభాగాలు గుర్తించే శీర్షి�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "అన్నీ చూడండి"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "సరిపోలే ఉద్యోగాలను చూడండి"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "లక్ష్య పదవులు సూచించండి"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "పరీక్ష"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "మళ్లీ పరీక్షించండి"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "{0} పరీక్షించబడింది"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "పైన మరియు కింద"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "మొత్తం"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "నిరాడంబర"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

@@ -219,7 +219,9 @@ const shortcut = () => {
 const conversationsOf = (applicationId: string) =>
 	api.threads.filter((item) => item.scope === "application" && item.applicationId === applicationId);
 
-beforeAll(() => {
+beforeAll(async () => {
+	// Keep the first interaction assertion independent of the cold transform of the lazy panel and its imports.
+	await import("./panel");
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 });
 beforeEach(() => {

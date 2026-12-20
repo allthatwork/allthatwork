@@ -7121,6 +7121,7 @@ msgstr "トランスクリプトをコピーできませんでした。もう一
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "レジュメを再読み込みできませんでした。変更内容は
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "記憶できませんでした。もう一度お試しください。"
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "応募から削除できませんでした。もう一度お試しください。"
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "金額を数値で入力してください。"
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "サービスの API ベース URL を入力して、もう一度テストしてください。"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "認証情報、クエリパラメーター、フラグメントを含まない API ベース URL を入力してください。"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "一致は希望条件と求人情報に共通する語句であり、給
 msgid "Matches the resume ({summary})."
 msgstr "履歴書 ({summary}) と一致します。"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "条件に合う求人"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "事実を照合中"
@@ -15271,6 +15276,10 @@ msgstr "裏付けがなくなりました: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "一致する応募はありません"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "条件に合う未確認の求人はありません。"
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "保存したオファー"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "応募に保存しました"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "「応募」に保存済みの求人として保存し、コピーにリンクします。AI へのリクエストは行いません。"
@@ -20934,6 +20939,10 @@ msgstr "セクションにはシステムが認識する見出しが使われ、
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "すべて表示"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "条件に合う求人を見る"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "目標の職種を提案"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "テスト"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "再テスト"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "{0} にテスト"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "上下"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "合計"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "控えめ"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

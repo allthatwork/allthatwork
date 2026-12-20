@@ -10,7 +10,7 @@ import { and, eq, isNull, desc } from "drizzle-orm";
 import { createSelectSchema } from "drizzle-zod";
 import { match } from "ts-pattern";
 import z from "zod";
-import { AI_VOICE_MODELS } from "@reactive-resume/ai/types";
+import { aiVoiceModels } from "@reactive-resume/ai/types";
 import { db } from "@reactive-resume/db/client";
 import { careerTranscript } from "@reactive-resume/db/schema";
 import { secondsToMs } from "@reactive-resume/utils/time";
@@ -24,7 +24,7 @@ import { careerService, requireCareerApplication } from "./service";
 
 const procedure = protectedProcedure.use(aiVoiceRateLimit);
 
-/** The connection for one voice job, refused unless it offers that model (see `AI_VOICE_MODELS`). */
+/** The connection for one voice job, refused unless it offers that model (see `aiVoiceModels`). */
 async function voiceConnection(
 	userId: string,
 	id: string,
@@ -33,7 +33,7 @@ async function voiceConnection(
 	check?: AiUsage["check"],
 ) {
 	const provider = await aiProvidersService.getRunnableById({ userId, id, voice: { kind, model } });
-	if (provider.id !== id || !AI_VOICE_MODELS[provider.provider]?.[kind].includes(model))
+	if (provider.id !== id || !aiVoiceModels(provider, kind).includes(model))
 		throw new ORPCError("BAD_REQUEST", {
 			message:
 				kind === "transcription"

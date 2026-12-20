@@ -7121,6 +7121,7 @@ msgstr "ट्रान्सक्रिप्ट प्रतिलिपि �
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "बायोडाटा रिलोड गर्न सकिएन।
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "त्यो सम्झन सकिएन। फेरि प्रयास गर्नुहोस्।"
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "यसलाई आवेदनहरूबाट हटाउन सकिएन। पुन: प्रयास गर्नुहोस्।"
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "रकम अङ्कमा प्रविष्ट गर्नुह
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "तपाईंको सेवाको आधार API URL प्रविष्टि गरेर फेरि परीक्षण गर्नुहोस्।"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "लगइन विवरण, क्वेरी प्यारामिटर वा फ्र्याग्मेन्ट नभएको API को आधार URL प्रविष्ट गर्नुहोस्।"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "मिलानहरू भनेका तपाईंका प्र
 msgid "Matches the resume ({summary})."
 msgstr "रिजुमे ({summary}) सँग मेल खान्छ।"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "मिल्ने पदहरू"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "तपाईंका तथ्यहरू मिलाउँदै"
@@ -15271,6 +15276,10 @@ msgstr "अब यसको आधार छैन: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "कुनै मिल्दो काम आवेदन छैन"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "समीक्षा गर्न मिल्ने कुनै पनि पद बाँकी छैन।"
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "सुरक्षित प्रस्तावहरू"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "आवेदनहरूमा सुरक्षित गरियो"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "आवेदनहरूमा सुरक्षित कामका रूपमा सुरक्षित भयो, अनि प्रतिलिपिसँग जोडियो। कुनै AI अनुरोध गरिँदैन।"
@@ -20934,6 +20939,10 @@ msgstr "खण्डहरूले हेडिङ प्रणालीहर�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "सबै हेर्नुहोस्"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "मिल्ने पदहरू हेर्नुहोस्"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "लक्षित पदहरू सुझाउनुहोस्"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "परीक्षण"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "फेरि परीक्षण गर्नुहोस्"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "{0} मा परीक्षण गरियो"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "माथि र तल"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "कुल"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "संयमित"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

@@ -7121,6 +7121,7 @@ msgstr "Přepis se nepodařilo zkopírovat. Zkuste to znovu."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "Životopis se nepodařilo znovu načíst. Vaše změny jsou stále otev�
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "Nepodařilo se zapamatovat. Zkuste to znovu."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "Nepodařilo se odebrat ze Žádostí. Zkuste to znovu."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "Zadejte částku jako číslo."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Zadejte základní URL API vaší služby a zkuste to znovu."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Zadejte základní URL API bez přihlašovacích údajů, parametrů dotazu a fragmentů."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "Shody jsou slova, která mají vaše preference společná s inzerátem,
 msgid "Matches the resume ({summary})."
 msgstr "Odpovídá resumé ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Odpovídající pozice"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Porovnávání s vašimi fakty"
@@ -15271,6 +15276,10 @@ msgstr "Už není podloženo: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "Žádné odpovídající žádosti o zaměstnání"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Ke kontrole už nezbývají žádné odpovídající pozice."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "Uložené nabídky"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "Uloženo do Žádostí"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "Do sekce Žádosti uloženo jako sledovaná práce a propojeno s kopií. Žádný požadavek na AI se neposílá."
@@ -20934,6 +20939,10 @@ msgstr "Sekce používají nadpisy, které systémy rozpoznají, a pracovní zku
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Zobrazit vše"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Zobrazit odpovídající pozice"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "Navrhnout cílové pozice"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "Test"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "Otestovat znovu"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "otestováno {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "Nahoře a dole"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "Celkový"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "Decentní"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

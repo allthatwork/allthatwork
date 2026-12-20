@@ -7121,6 +7121,7 @@ msgstr "ট্রান্সক্রিপ্টটি কপি করা য
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "জীবনবৃত্তান্ত রিলোড করা যা
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "এটি মনে রাখা যায়নি। আবার চেষ্টা করুন।"
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "আবেদন থেকে সরানো যায়নি। আবার চেষ্টা করুন।"
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "পরিমাণটি সংখ্যায় লিখুন।"
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "আপনার সার্ভিসের API বেস URL লিখে আবার পরীক্ষা করুন।"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "লগইন তথ্য, কোয়েরি প্যারামিটার বা ফ্র্যাগমেন্ট ছাড়া API বেস URL লিখুন।"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "মিল হলো আপনার পছন্দ ও চাকরি�
 msgid "Matches the resume ({summary})."
 msgstr "সারসংকলন ({summary}) এর সাথে মেলে।"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "মিলে যাওয়া পদ"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "আপনার তথ্যের সাথে মেলানো হচ্ছে"
@@ -15271,6 +15276,10 @@ msgstr "আর এর দ্বারা সমর্থিত নয়: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "কোন মিল নেই"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "আপনার খোঁজের সঙ্গে মেলে এমন আর কোনো পদ দেখা বাকি নেই।"
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "সংরক্ষিত অফার"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "আবেদনে সংরক্ষিত হয়েছে"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "আবেদনগুলোতে একটি সেভ করা চাকরি হিসেবে সেভ হয়েছে, তারপর কপিটির সঙ্গে লিঙ্ক করা হয়েছে। কোনো AI অনুরোধ করা হয় না।"
@@ -20934,6 +20939,10 @@ msgstr "সেকশনগুলো এমন শিরোনাম ব্যব
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "সব দেখুন"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "মিলে যাওয়া পদগুলো দেখুন"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "লক্ষ্য পদ প্রস্তাব করুন"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "পরীক্ষা"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "আবার পরীক্ষা করুন"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "পরীক্ষা করা হয়েছে {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "উপরে ও নিচে"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "মোট"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "সংযত"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

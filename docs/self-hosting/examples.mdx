@@ -7,6 +7,8 @@ Each section on this page solves one common self-hosting task and builds on the 
 [Self-hosting with Docker](/self-hosting/docker). Replace `resume.example.com` with your own domain, and keep the
 `.env` file from that guide unless a section says otherwise.
 
+The fork uses PostgreSQL 18 for new volumes. For an existing volume, keep the major version that created it. [Check the version and back up your database](/self-hosting/docker#build-from-the-repository) before changing the deployment.
+
 ## What every reverse proxy needs
 
 Whatever proxy you use, configure it so that:
@@ -341,7 +343,7 @@ streaming after a page reload. Add a Redis service to your compose file:
 
 ```yaml compose.yml
 redis:
-  image: redis:8
+  image: redis:latest
   restart: unless-stopped
   command: redis-server --appendonly yes
   volumes:
@@ -418,7 +420,7 @@ accepts public `https://` provider addresses, so you turn on a flag that allows 
 
     - **API key**: leave empty for a local Ollama server that doesn't require authentication.
     - **Model**: the model you pulled, for example `llama3.1`.
-    - **Base URL**: `http://ollama:11434/api`
+    - **Base URL**: expand **Name and base URL**, then enter `http://ollama:11434/api`
 
     Select **Save and test**. The app saves the provider once Ollama answers.
 

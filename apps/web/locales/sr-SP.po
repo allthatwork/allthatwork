@@ -7121,6 +7121,7 @@ msgstr "Није могуће копирати транскрипт. Покуш�
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "Поновно учитавање резимеа није успело. 
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "Није могуће запамтити то. Покушајте поново."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "Није могуће уклонити из Пријава. Покушајте поново."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "Унесите износ као број."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Унесите основни API URL ваше услуге и тестирајте поново."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Унесите основни URL API-ја без података за пријаву, параметара упита и фрагмената."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "Поклапања су речи које ваше преференци�
 msgid "Matches the resume ({summary})."
 msgstr "Одговара резимеу ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Одговарајући послови"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Поклапање ваших чињеница"
@@ -15271,6 +15276,10 @@ msgstr "Више није поткрепљено са: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "Нема одговарајућих пријава"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Нема више одговарајућих послова за преглед."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "Сачуване понуде"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "Сачувано у Пријаве"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "Сачувано у Пријаве као сачуван посао, а затим повезано са копијом. Не шаље се АИ захтев."
@@ -20934,6 +20939,10 @@ msgstr "Одељци користе наслове које системи пр�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Прикажи све"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Прикажи одговарајуће послове"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "Предложи циљна радна места"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "Тест"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "Тестирај поново"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "тестиран {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "Горе и доле"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "Укупно"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "Ненаметљиво"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

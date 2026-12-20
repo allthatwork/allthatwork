@@ -7119,6 +7119,7 @@ msgstr ""
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7511,10 +7512,6 @@ msgstr ""
 #: src/features/assistant/remember-message.tsx
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
-msgstr ""
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
 msgstr ""
 
 #: src/features/settings/account/security.tsx
@@ -9797,6 +9794,10 @@ msgstr ""
 
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
+msgstr ""
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
 msgstr ""
 
 #: src/features/resume/share/web-page-text.ts
@@ -14016,6 +14017,10 @@ msgstr ""
 msgid "Matches the resume ({summary})."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr ""
@@ -15267,6 +15272,10 @@ msgstr ""
 
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
 msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
@@ -20442,10 +20451,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr ""
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr ""
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr ""
@@ -20930,6 +20935,10 @@ msgstr ""
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
 msgid "See all"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
 msgstr ""
 
 #: src/features/resume/editor/check/page-layer.tsx
@@ -22588,7 +22597,7 @@ msgid "Suggest target roles"
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -22996,6 +23005,11 @@ msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
+msgstr ""
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -25043,7 +25057,6 @@ msgstr ""
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

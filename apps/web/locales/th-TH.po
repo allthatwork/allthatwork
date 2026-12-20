@@ -7121,6 +7121,7 @@ msgstr "คัดลอกข้อความถอดเสียงไม่
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "โหลดเรซูเม่ใหม่ไม่ได้ กา�
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "จดจำสิ่งนั้นไม่ได้ ลองอีกครั้ง"
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "นำออกจากใบสมัครไม่ได้ ลองอีกครั้ง"
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "ป้อนจำนวนเป็นตัวเลข"
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "ป้อน URL พื้นฐานของ API บริการของคุณแล้วทดสอบอีกครั้ง"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "ป้อน URL หลักของ API โดยไม่ใส่ข้อมูลเข้าสู่ระบบ พารามิเตอร์การค้นหา หรือส่วนระบุจุดในหน้า"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "ส่วนที่ตรงกันคือคำที่ควา
 msgid "Matches the resume ({summary})."
 msgstr "ตรงกับเรซูเม่ ({summary})"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "งานที่ตรงกัน"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "กำลังจับคู่ข้อเท็จจริงของคุณ"
@@ -15271,6 +15276,10 @@ msgstr "ไม่มีข้อเท็จจริงรองรับแล
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "ไม่มีใบสมัครที่ตรงกัน"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "ไม่มีงานที่ตรงกันเหลือให้ตรวจสอบแล้ว"
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "ข้อเสนอที่บันทึกไว้"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "บันทึกลงในใบสมัครแล้ว"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "บันทึกลงในหน้าใบสมัครเป็นงานที่บันทึกไว้ แล้วลิงก์กับสำเนา ไม่มีคำขอ AI เกิดขึ้น"
@@ -20934,6 +20939,10 @@ msgstr "ส่วนต่างๆ ใช้ระบบการจดจำ�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "ดูทั้งหมด"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "ดูงานที่ตรงกัน"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "แนะนำตำแหน่งงานเป้าหมาย"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "ทดสอบ"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "ทดสอบอีกครั้ง"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "ทดสอบเมื่อ {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "บนและล่าง"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "ทั้งหมด"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "เรียบหรู"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

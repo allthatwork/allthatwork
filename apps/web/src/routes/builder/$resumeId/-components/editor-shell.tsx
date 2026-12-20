@@ -9,7 +9,7 @@ import { useFloatingToolbarSpace } from "@reactive-resume/ui/hooks/use-floating-
 import { cn } from "@reactive-resume/utils/style";
 import { DownloadSheet } from "./download-sheet";
 import { EditorBar } from "./editor-bar";
-import { DesignPanel, ModePanel } from "./mode-panels";
+import { loadDesignPanel, ModePanel } from "./mode-panels";
 import { useEditorHotkeys } from "./use-editor-hotkeys";
 import { ResumeAssistant } from "@/features/assistant/dock";
 import { takeAssistantHandoff } from "@/features/assistant/handoff";
@@ -43,7 +43,7 @@ export function EditorShell() {
 	// Design and the rich text editor load once the page is idle, so opening them is instant.
 	useEffect(() => {
 		void whenIdle().then(() => {
-			void DesignPanel.preload?.();
+			void loadDesignPanel().catch((error: unknown) => console.error(error));
 			preloadRichTextEditor();
 		});
 	}, []);
@@ -214,10 +214,10 @@ function MobileBody({ mode, onModeChange }: MobileBodyProps) {
 	return (
 		<div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto]">
 			{/* Clip, not hidden: the lowered Design sheet overflows it, and scrolling into the sheet mustn't scroll it. */}
-			<div className="relative min-h-0 overflow-clip">
-				<main id="main-content" className={cn("h-full", !pageVisible && "invisible")}>
+			<main id="main-content" tabIndex={-1} className="relative min-h-0 overflow-clip">
+				<div className={cn("h-full", !pageVisible && "invisible")}>
 					<Outlet />
-				</main>
+				</div>
 				{view === "page" && mode === "check" && <IssueStepper />}
 				{view === "page" && mode !== "check" && (
 					<SelectionBar
@@ -236,7 +236,7 @@ function MobileBody({ mode, onModeChange }: MobileBodyProps) {
 						<ModePanel mode={mode} />
 					</TabsContent>
 				)}
-			</div>
+			</main>
 
 			<MobileTabBar
 				tabs={[

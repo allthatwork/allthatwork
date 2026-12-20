@@ -37,11 +37,13 @@ On a quiet day (no unread schedule results, no interview this week, and nothing 
 - **The list** on the left holds every conversation, newest first under day headings (Today, Yesterday, then the weekday and date, in your account's timezone): chats you started, conversations about one application, and resume and letter conversations from the editor. Each row says what it is: "Chat · 4 messages", the company and role, or "In the editor · 4 of 6 edits accepted".
 - **Search conversations** finds conversations by a word in their title or in any message. Clear the field to see the whole list again.
 - **New chat** opens an empty conversation with suggested questions. It isn't tied to an application or a document, and it takes its title from your first message.
-- **The open conversation** sits on the right with its own reply box. Its head shows the title, when you started it, the connection and model, and the same menu as its row. Choose context in the message box and read the disclosure underneath: it names what will be sent and what Dorel may remember.
+- **The open conversation** sits on the right with its own reply box. Its head shows the title, when you started it, the connection and model, and the same menu as its row. Check the model and the context chips in the message box before sending.
 - **A row's menu** (the ⋯ button, or a right-click) renames the conversation in place, archives it, or deletes it with **Undo**. Archiving takes it out of the list at once, with **Undo** in its notice.
 - **Earlier conversations**, at the foot of the list, holds archived conversations and the Coach and Assistant conversations from before Dorel. They open read-only with **Unarchive**, which puts them back in the list.
 
 The page opens on the conversation you were last in, in this browser. If that one was archived or deleted it opens the newest conversation, or a new chat when there is none. A resume or letter conversation opens in its editor, with the conversation beside the document. On a phone, or in a window narrower than 1024 pixels, the page opens on the list with your last conversation marked; a row opens its conversation full screen, and the **Dorel** button at the top goes back to the list. Old **Career → Coach** links open the same conversation on Dorel's page.
+
+**Web research** starts off. Turn it on in **New chat** before your first message if you want Dorel to look up public information. You can leave **Applications** and **Knowledge** off. Review each suggested query and choose **Search the web** or **Skip**. If the chip says **Web research · Set up**, open it to configure search.
 
 [Dorel in a document](/guides/using-the-assistant) uses the same controls with its own document context.
 
@@ -74,7 +76,7 @@ Scroll up to read earlier messages without following new text. **Latest** return
 
 Choose **Rename** in a conversation's menu to rename it in place. Enter saves and Escape cancels.
 
-When an interview is upcoming, **Practice in [company]'s workspace** opens that round's questions in a three-question Practice session. The link appears in new and saved conversations, works without an AI connection, and preserves your unsent draft. It uses the workspace's saved or general questions rather than copying chat text.
+In the menu of a saved Dorel conversation linked to a job with an upcoming interview, **Practice in [company]'s workspace** opens three questions for that job's next round. It keeps your unsent draft and uses saved or general questions without sending the chat to an AI provider.
 
 <Frame caption="Dorel offers a direct link to the next interview's Practice workspace while keeping an unsent message. Fictional employer and local demonstration connection.">
   <img
@@ -99,16 +101,9 @@ When an interview is upcoming, **Practice in [company]'s workspace** opens that 
 
 **Needs you** lists unread notices, such as finished briefings and new roles, together with applications that need you now. These come from the same rules as each application's **Next step** in [Applications](/guides/tracking-job-applications): a follow-up due within a day or overdue, no reply 10 days after applying, an interview in the next week, an offer to decide, or a saved job whose posting closes within 3 days ("Apply to Harbor", "Posting closes tomorrow"; that row opens the application). Each application row starts with the icon of its **Primary lane** (a gray tag for **No lane**), the same icon as in the Applications List. Select an application row to act on it. The list is recalculated from each application's resulting **Next step**. A due follow-up can keep an application listed. Clearing one may reveal another qualifying step, such as no reply after 10 days or an offer to decide.
 
-**Coming up** shows the next four dated steps across open applications: interviews, application follow-ups and reply deadlines from each application's latest saved offer. Dates use your account timezone. Several steps from one application can appear together. Interviews stay until they finish; overdue follow-ups and offer deadlines belong in **Needs you**. The interview shown in **Next up** isn't listed again. Each row shows the date, then the application's lane icon. The relevant row opens the interview round in **Interview prep**, or the application in **Messages** for a follow-up or offer reply.
+**Coming up** lists up to four interviews and offer deadlines in your account timezone. The interview in **Next up** appears only once. On quiet days, future follow-ups also appear here. Each row shows the date and the application's lane icon. Select an interview for that round's **Interview prep**, an offer deadline for **Offers**, or a follow-up for the application. Due follow-ups appear in **Needs you**.
 
-For the next future interview within 24 hours, Coming up also offers **Generate briefing now** and **Practice 3 questions**, even when an earlier reminder leads the card. Read the company, time and disclosure first. Generation saves a briefing through your default AI connection without creating a preparation schedule; Practice opens without an AI request. [Prepare now from Today](/guides/preparing-for-interview-day#prepare-now-from-today).
-
-<Frame caption="Coming up includes a follow-up and an offer deadline even without an interview. This phone-browser example uses a fictional employer.">
-  <img
-    src="/images/guides/career/today-dates-phone.png"
-    alt="Coming up card with a November 5 follow-up for Fictional Deadline Labs, Email Maya, Open workspace, and a November 6 Reply to the offer deadline"
-  />
-</Frame>
+On the web, a featured interview in **Today** has a **Prepare** button, or **Open briefing** if a briefing is ready. Check the company and time before opening the round. [Prepare now from Today](/guides/preparing-for-interview-day#prepare-now-from-today).
 
 <Frame caption="Today brings together your next steps">
   <img
@@ -135,6 +130,8 @@ Job-specific notes stay with that application. A fact marked private to one appl
 
 ## Let scheduled work help
 
+In **From your schedules**, select **See matching roles** to review results from one search. **See all** returns to **New roles**.
+
 Enable schedules when you want discovery searches, interview briefings or follow-up reminders to run while your browser is closed. Results wait in **Today** for you to review. Finding a role does not apply for it; reading a message does not send a reply.
 
 Optional role suggestions in Knowledge → Preferences stay editable drafts until you use and save them. Discovery cards distinguish phrase and keyword overlap from optional AI Fit, and expose source and check times without promising freshness. Bulk track or dismiss keeps individual failures visible for review.
@@ -145,7 +142,7 @@ Schedules need a working installation and the relevant connections. Discovery ch
 
 Reactive Resume is free and open source. You can use your own AI connection, including OpenAI, DeepSeek, Google Gemini or another supported provider, and choose a default. Provider usage can cost money; it is billed through the connection you use. [Connect an AI provider](/guides/using-ai).
 
-Each AI action has a line explaining what it sends and which connection receives it. In Dorel, context controls let you choose what accompanies the next message. Knowledge editing and the offer comparison itself do not send an AI request. Previously sent information remains subject to your provider's policies.
+In Dorel, context controls let you choose what accompanies the next message. Knowledge editing and the offer comparison itself do not send an AI request. Previously sent information remains subject to your provider's policies.
 
 You can correct facts, switch them off for coaching, forget them, and export your account data. You can also [self-host Reactive Resume](/self-hosting/docker). See [controls and data reference](/guides/career-workspace-reference#your-data) for the different effects of these actions.
 

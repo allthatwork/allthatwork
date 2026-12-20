@@ -44,12 +44,9 @@ import { aiUsageTransport } from "./usage";
 const aiExtractionTemplate = buildAiExtractionTemplate();
 
 function logAndRethrow(context: string, error: unknown): never {
-	if (error instanceof Error) {
-		console.error(`${context}:`, error);
-		throw error;
-	}
-
-	console.error(`${context}:`, error);
+	// SDK error objects may contain request bodies or a gateway's echo of the credential.
+	console.error(context);
+	if (error instanceof Error) throw error;
 	throw new Error(`An unknown error occurred during ${context}.`);
 }
 
@@ -106,6 +103,7 @@ const TEST_CONNECTION_TIMEOUT_MS = z.coerce
 function withReasoning<T extends Exclude<LanguageModel, string>>(input: GetModelInput, model: T) {
 	const { reasoning, provider } = input;
 	if (!reasoning) return model;
+	const optionsKey = provider === "openai-compatible" ? "openaiCompatible" : provider;
 	return wrapLanguageModel({
 		model,
 		middleware: {
@@ -116,7 +114,7 @@ function withReasoning<T extends Exclude<LanguageModel, string>>(input: GetModel
 								...params,
 								providerOptions: {
 									...params.providerOptions,
-									[provider]: { ...params.providerOptions?.[provider], reasoningEffort: reasoning },
+									[optionsKey]: { ...params.providerOptions?.[optionsKey], reasoningEffort: reasoning },
 								},
 							}
 						: { ...params, reasoning },
@@ -161,6 +159,7 @@ function createModel(input: GetModelInput) {
 	const baseURL = resolveAiBaseUrl(input);
 	const settings = { apiKey, baseURL, ...aiUsageTransport(input.usage, provider, model) };
 
+	// `openai-responses-compatible` is for gateways that only expose OpenAI's Responses API, not Chat Completions.
 	return match(provider)
 		.with("openai", () => createOpenAI(settings).chat(model))
 		.with("anthropic", () => createAnthropic(settings).languageModel(model))
@@ -179,6 +178,35 @@ function createModel(input: GetModelInput) {
 		.with("openai-compatible", () =>
 			createOpenAICompatible({ name: "openai-compatible", ...settings }).languageModel(model),
 		)
+		.with("openai-responses-compatible", () => {
+			// Always pass a string, including for keyless endpoints. An omitted key lets the SDK read OPENAI_API_KEY.
+			const key = apiKey.trim();
+			const gateway = createOpenAI({
+				name: provider,
+				baseURL,
+				apiKey: key,
+				fetch: (input, init) => {
+					const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+					if (!key) headers.delete("authorization");
+					return settings.fetch(input, { ...init, headers, redirect: "error" });
+				},
+			});
+			// Responses defaults to remote storage. Apply the policy before the SDK serializes tool and reasoning turns.
+			return wrapLanguageModel({
+				model: gateway.responses(model),
+				middleware: {
+					specificationVersion: "v4",
+					transformParams: ({ params }) =>
+						Promise.resolve({
+							...params,
+							providerOptions: {
+								...params.providerOptions,
+								openai: { ...params.providerOptions?.openai, store: false },
+							},
+						}),
+				},
+			});
+		})
 		.with("ollama", () => {
 			const ollama = createOllama({
 				name: "ollama",

@@ -71,6 +71,13 @@ it.each([
 		href: "/dashboard/documents",
 	},
 	{
+		case: "resume no longer owned by the job in the address",
+		params: { resumeId: "replaced" },
+		search: { applicationId: "job-a" },
+		company: null,
+		href: "/dashboard/documents",
+	},
+	{
 		case: "unlinked resume",
 		params: { resumeId: "unlinked" },
 		search: {},

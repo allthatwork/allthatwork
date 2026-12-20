@@ -84,6 +84,8 @@ describe("connection reasoning", () => {
 	);
 
 	it("passes Ultra through as-is to OpenAI-compatible servers and OpenRouter", async () => {
+		const warnings = vi.fn();
+		vi.stubGlobal("AI_SDK_LOG_WARNINGS", warnings);
 		expect(await send({ ...compatible, reasoning: "ultra" })).toMatchObject({ reasoning_effort: "ultra" });
 		expect(
 			await send({
@@ -95,6 +97,7 @@ describe("connection reasoning", () => {
 				reasoning: "ultra",
 			}),
 		).toMatchObject({ reasoning_effort: "ultra" });
+		expect(warnings).not.toHaveBeenCalled();
 	});
 
 	it("translates the level for OpenAI chat models", async () => {

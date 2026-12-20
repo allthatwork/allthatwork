@@ -5,7 +5,7 @@ import { INTERVIEW_KINDS, STAGES } from "@reactive-resume/schema/applications/da
 import { getApplicationLane } from "@reactive-resume/schema/applications/lanes";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
 import { recordedDay } from "@reactive-resume/schema/applications/recorded-day";
-import { timelineDay } from "./timeline-date";
+import { currentStageAnchorId, orderTimeline } from "./timeline-date";
 
 const stageName = (stage: Application["status"]) => STAGES.find((item) => item.value === stage)?.label ?? stage;
 
@@ -84,9 +84,15 @@ export function exportApplicationsCsv(
 	};
 	const rows = applications.map((application) => {
 		const sent = applicationSentAt(application);
-		const timeline = [...application.activity].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-		const stages = timeline.filter((entry) => entry.type === "stage");
-		const currentStage = stages.findLast((entry) => entry.stage === application.status);
+		const anchorId = currentStageAnchorId(application.activity, application.status);
+		const timeline = orderTimeline(application.activity, timeZone, "oldest");
+		const history: string[] = [];
+		let stageDate = "";
+		for (const { entry, day } of timeline) {
+			if (entry.type !== "stage") continue;
+			history.push(`${stageLabel(entry.stage)} (${entry.dateUnknown ? "date not recorded" : day})`);
+			if (entry.id === anchorId && !entry.dateUnknown) stageDate = day;
+		}
 		const lane = lanes.length > 0 ? getApplicationLane(lanes, application) : null;
 		return [
 			application.company,
@@ -95,7 +101,7 @@ export function exportApplicationsCsv(
 			lane ? (lane.label ?? stageLabel(lane.category)) : "",
 			lane?.category ?? "",
 			lane?.closedReason ?? "",
-			currentStage && !currentStage.dateUnknown ? timelineDay(currentStage, timeZone) : "",
+			stageDate,
 			sent ? recordedDay(application.appliedAt, timeZone) : "",
 			application.closesAt ? new Date(application.closesAt).toISOString() : "",
 			application.location ?? "",
@@ -123,13 +129,8 @@ export function exportApplicationsCsv(
 				.join("\n"),
 			application.notes ?? "",
 			application.closedReason ?? "",
-			stages
-				.map(
-					(entry) =>
-						`${stageLabel(entry.stage)} (${entry.dateUnknown ? "date not recorded" : timelineDay(entry, timeZone)})`,
-				)
-				.join(" → "),
-			timeline.map((entry) => `${timelineDay(entry, timeZone)}: ${timelineText(entry)}`).join("\n"),
+			history.join(" → "),
+			timeline.map(({ entry, day }) => `${day}: ${timelineText(entry)}`).join("\n"),
 			new Date(application.createdAt).toISOString(),
 			new Date(application.updatedAt).toISOString(),
 		];

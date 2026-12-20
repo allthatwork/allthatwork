@@ -3,7 +3,7 @@ title: "Development setup"
 description: "Run Reactive Resume locally with Node.js 26, pnpm, and Docker, then use the everyday commands for the database, tests, linting, and pull requests."
 ---
 
-This guide takes you from a fresh clone to a running local copy of Reactive Resume, then covers the commands you'll use while working on it. For how the code is organized, read [Project architecture](/contributing/architecture).
+This guide takes you from a fresh clone to a running local copy of All That Work, then covers the commands you'll use while working on it. For how the code is organized, read [Project architecture](/contributing/architecture).
 
 ## Before you start
 
@@ -21,8 +21,8 @@ Run every command from the repository root unless a step says otherwise.
 <Steps>
   <Step title="Clone the repository">
     ```bash
-    git clone --filter=blob:none https://github.com/reactive-resume/reactive-resume.git
-    cd reactive-resume
+    git clone --filter=blob:none https://github.com/allthatwork/allthatwork.git
+    cd allthatwork
     ```
 
     `--filter=blob:none` downloads the full commit history but only the current files, which keeps the clone near 130 MB instead of over 2 GB. Git fetches older file versions when a command such as `git blame` or `git checkout` needs them.
@@ -38,6 +38,11 @@ Run every command from the repository root unless a step says otherwise.
     </Step>
 
     <Step title="Start the infrastructure services">
+      Using an existing database volume? Check the running major version with
+      `docker compose -f compose.dev.yml exec postgres postgres --version` before recreating the service.
+      Keep that major in `compose.dev.yml` (for example, `postgres:18` for a PostgreSQL 18 volume).
+      New volumes use PostgreSQL 18. See [updating an existing database](/self-hosting/docker#build-from-the-repository).
+
       ```bash
       docker compose -f compose.dev.yml up -d postgres redis seaweedfs seaweedfs_create_bucket
       docker compose -f compose.dev.yml ps
@@ -156,7 +161,9 @@ pnpm exec vp fmt --check apps/web/src/features/resume
 | `pnpm db:migrate`  | Apply pending migrations without starting the app                           |
 | `pnpm db:studio`   | Open Drizzle Studio at [local.drizzle.studio](https://local.drizzle.studio) |
 
-All three load `.env.local` before calling Drizzle Kit, which doesn't read `.env` files by itself.
+All three root commands load `.env.local`. Use `pnpm db:migrate` for upgrades. It checks the snapshot history with
+Drizzle Kit and runs the same migration code as server startup. Calling `drizzle-kit migrate` directly bypasses the
+compatibility step for the renamed `rx110_create_request` migration and can replay its `CREATE TABLE` statement.
 
 To change the schema:
 
@@ -249,7 +256,7 @@ const label = t`Download PDF`;
 <Trans>Your resume is ready.</Trans>;
 ```
 
-Then run `pnpm lingui:extract`. It updates the web catalogs in `apps/web/locales/*.po`, the mobile catalogs in `apps/mobile/locales/*.po` (seeding empty entries from matching web translations), and regenerates the PDF section-title catalog. Fill and review the affected translations in both apps before release; the repository has no automatic Crowdin synchronization workflow. See [Contributing translations](/contributing/translations).
+Then run `pnpm lingui:extract`. It updates the web catalogs, fills in the English translations and regenerates PDF translations. The fork leaves the native app out of the workspace. See [Contributing translations](/contributing/translations).
 
 ## Code style
 
@@ -271,20 +278,9 @@ Before you open a pull request:
 1. Run the type checks and tests for the packages you changed, plus `pnpm lint` and `pnpm format:check`.
 2. Run `pnpm exec turbo boundaries` if you changed imports, exports, or shared contracts.
 3. Run `pnpm build` if you changed runtime or bundling behavior.
-4. Keep the pull request focused. Describe the problem, the new behavior, and the checks you ran, and link the related [GitHub issue](https://github.com/reactive-resume/reactive-resume/issues).
+4. Keep the pull request focused. Describe the problem, the new behavior, and the checks you ran.
 
-Pull requests run the **CI** workflow (`.github/workflows/ci.yml`) with four parallel checks:
-
-| Job                            | What it checks                                                                                                                |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Run unit tests                 | Unit tests for every workspace, affected-package typechecks, and package boundaries. Test concurrency adapts to the runner.   |
-| Run browser tests              | A production build and Playwright browser tests. Browser workers adapt to the runner.                                         |
-| Check Vercel compatibility     | Builds the Vercel artifact offline and checks the backend Function. See [Deployment checks](/contributing/deployment-checks). |
-| Check Cloudflare compatibility | Checks the Cloudflare build and runs tests against the local Workers runtime without cloud credentials                        |
-
-The separate **autofix.ci** workflow (`autofix.yml`) runs `pnpm knip --fix` and `pnpm check`, then pushes any fixes to your branch. The autofix.ci service requires its own workflow name.
-
-New commits to a pull request cancel its superseded CI and autofix runs. Docker publishing and mobile release workflows run separately.
+GitHub Actions are disabled on this fork. Run checks locally. Include AI attribution on fork commits and pull requests. End each AI-assisted commit with a `Co-Authored-By:` trailer naming the model.
 
 Keep credentials and personal resume data out of code, logs, test fixtures, issues, and pull requests.
 

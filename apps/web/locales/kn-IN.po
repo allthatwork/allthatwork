@@ -7121,6 +7121,7 @@ msgstr "ಪ್ರತಿಲಿಪಿಯನ್ನು ನಕಲಿಸಲು ಸಾ�
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "ರೆಸ್ಯೂಮ್ ಅನ್ನು ರೀಲೋಡ್ ಮಾಡಲ
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "ಅದನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "ಅದನ್ನು ಅರ್ಜಿಗಳಿಂದ ತೆಗೆದುಹಾಕಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "ಮೊತ್ತವನ್ನು ಸಂಖ್ಯೆಯಾಗಿ ನಮೂ�
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "ನಿಮ್ಮ ಸೇವೆಯ API ಬೇಸ್ URL ಅನ್ನು ನಮೂದಿಸಿ ಮತ್ತೆ ಟೆಸ್ಟ್ ಮಾಡಿ."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "ದೃಢೀಕರಣದ ವಿವರಗಳು, ಕ್ವೆರಿ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳು ಅಥವಾ ಫ್ರಾಗ್ಮೆಂಟ್‌ಗಳಿಲ್ಲದ API ಮೂಲ URL ನಮೂದಿಸಿ."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "ಹೊಂದಾಣಿಕೆಗಳು ಎಂದರೆ ನಿಮ್ಮ ಆ
 msgid "Matches the resume ({summary})."
 msgstr "ರೆಸ್ಯೂಮೆಗೆ ({summary}) ಹೊಂದಿಕೆಯಾಗುತ್ತದೆ."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "ಹೊಂದಿಕೆಯಾಗುವ ಹುದ್ದೆಗಳು"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "ನಿಮ್ಮ ಸಂಗತಿಗಳನ್ನು ಹೊಂದಿಸಲಾಗುತ್ತಿದೆ"
@@ -15271,6 +15276,10 @@ msgstr "ಇನ್ನು ಇದರಿಂದ ಬೆಂಬಲ ಇಲ್ಲ: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "ಯಾವುದೇ ಹೊಂದಾಣಿಕೆಯ ಅರ್ಜಿಗಳಿಲ್ಲ"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "ಪರಿಶೀಲಿಸಲು ಹೊಂದಿಕೆಯಾಗುವ ಹುದ್ದೆಗಳು ಇನ್ನುಳಿದಿಲ್ಲ."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "ಉಳಿಸಿದ ಆಫರ್‌ಗಳು"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "ಅರ್ಜಿಗಳಿಗೆ ಉಳಿಸಲಾಗಿದೆ"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "ಅರ್ಜಿಗಳಲ್ಲಿ ಉಳಿಸಿದ ಹುದ್ದೆಯಾಗಿ ಉಳಿಸಲಾಗಿದೆ, ನಂತರ ನಕಲಿಗೆ ಲಿಂಕ್ ಮಾಡಲಾಗಿದೆ. ಯಾವುದೇ AI ವಿನಂದನೆ ಮಾಡಲಾಗಿಲ್ಲ."
@@ -20934,6 +20939,10 @@ msgstr "ವಿಭಾಗಗಳು ಸಿಸ್ಟಂಗಳು ಗುರುತಿ�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "ಎಲ್ಲವನ್ನೂ ನೋಡಿ"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "ಹೊಂದಿಕೆಯಾಗುವ ಹುದ್ದೆಗಳನ್ನು ನೋಡಿ"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "ಗುರಿ ಹುದ್ದೆಗಳನ್ನು ಸೂಚಿಸಿ"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "ಪರೀಕ್ಷೆ"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "ಮತ್ತೆ ಪರೀಕ್ಷಿಸಿ"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "{0} ಪರೀಕ್ಷಿಸಲಾಗಿದೆ"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "ಮೇಲೆ ಮತ್ತು ಕೆಳಗೆ"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "ಒಟ್ಟು"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "ಸಂಯಮಿತ"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

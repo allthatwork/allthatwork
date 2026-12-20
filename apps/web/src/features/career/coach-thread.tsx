@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import z from "zod";
 import { AGENT_ATTACHMENT_TYPES } from "@reactive-resume/ai/tools/agent-tool-contracts";
-import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
+import { canRetryWebSearch } from "@reactive-resume/ai/types";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
@@ -508,9 +508,9 @@ export function Composer(props: ComposerProps) {
 export function useWebSearch(provider: RouterOutput["aiProviders"]["list"][number] | undefined) {
 	const status = useQuery(orpc.webAccess.status.queryOptions());
 	const failure = status.data?.testResult?.search.error;
-	const eligible = !!provider && supportsNativeWebSearch(provider) && (failure === "auth" || failure === "quota");
+	const eligible = canRetryWebSearch(provider, failure);
 	const capabilities = useQuery({ ...orpc.ai.capabilities.queryOptions(), enabled: eligible });
-	const fallbackLabel = eligible && capabilities.data?.nativeWebSearch === 1 ? provider.label : undefined;
+	const fallbackLabel = eligible && capabilities.data?.nativeWebSearch === 1 ? provider?.label : undefined;
 	return { status, canSearch: status.data?.search === true || !!fallbackLabel, fallbackLabel };
 }
 

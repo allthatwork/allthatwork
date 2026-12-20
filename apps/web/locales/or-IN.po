@@ -7121,6 +7121,7 @@ msgstr "ଟ୍ରାନ୍ସକ୍ରିପ୍ଟ କପି କରିହେଲ�
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "ରେଜ୍ୟୁମେ ପୁଣି ଲୋଡ୍ କରାଯାଇପ
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "ତାହା ମନେ ରଖିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "ଏହାକୁ ଆବେଦନଗୁଡ଼ିକରୁ ହଟାଇହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "ରାଶି ଏକ ସଂଖ୍ୟା ଭାବେ ଦିଅନ୍ତ�
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "ଆପଣଙ୍କ ସେବାର API ମୂଳ URL ଭରଣ କରି ପୁଣି ପରୀକ୍ଷା କରନ୍ତୁ।"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "ଲଗ୍‌ଇନ୍ ବିବରଣୀ, କ୍ୱେରି ପାରାମିଟର କିମ୍ବା ଫ୍ରାଗମେଣ୍ଟ ନଥିବା API ମୂଳ URL ପ୍ରବେଶ କରନ୍ତୁ।"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "ମେଳ ହେଉଛି ଆପଣଙ୍କ ପସନ୍ଦ ଓ ଚା�
 msgid "Matches the resume ({summary})."
 msgstr "ରେଜୁମ୍ ({summary}) ସହିତ ମେଳ ଖାଉଛି |"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "ମେଳ ଖାଉଥିବା ପଦବୀ"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "ଆପଣଙ୍କ ତଥ୍ୟ ସହ ମିଳାଉଛି"
@@ -15271,6 +15276,10 @@ msgstr "ଆଉ ଏଥିରେ ସମର୍ଥିତ ନୁହେଁ: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "ମେଳ ଖାଉଥିବା ଆବେଦନ ନାହିଁ"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "ସମୀକ୍ଷା ପାଇଁ ଆଉ କୌଣସି ମେଳ ଖାଉଥିବା ପଦବୀ ବାକି ନାହିଁ।"
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20446,10 +20455,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "ସେଭ୍ ହୋଇଥିବା ଅଫର୍"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "ଆବେଦନଗୁଡ଼ିକରେ ସେଭ୍ ହେଲା"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "ଆବେଦନଗୁଡ଼ିକରେ ଏକ ସେଭ୍ ହୋଇଥିବା ଚାକିରି ଭାବରେ ସେଭ୍ ହେଲା, ତା’ପରେ ପ୍ରତିଲିପି ସହ ଲିଙ୍କ୍ ହେଲା। କୌଣସି AI ଅନୁରୋଧ କରାଯାଏ ନାହିଁ।"
@@ -20935,6 +20940,10 @@ msgstr "ବିଭାଗଗୁଡିକ ହେଡିଙ୍ଗ୍ ସିଷ୍ଟ�
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "ସବୁ ଦେଖନ୍ତୁ"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "ମେଳ ଖାଉଥିବା ପଦବୀ ଦେଖନ୍ତୁ"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22592,7 +22601,7 @@ msgid "Suggest target roles"
 msgstr "ଲକ୍ଷ୍ୟ ପଦବୀ ସୁପାରିଶ କରନ୍ତୁ"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23001,6 +23010,11 @@ msgstr "ପରୀକ୍ଷା"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "ପୁଣି ପରୀକ୍ଷା କରନ୍ତୁ"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "ପରୀକ୍ଷିତ {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24616,7 +24630,7 @@ msgstr "ଉପର ଓ ତଳ"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "ସମୁଦାୟ"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25047,7 +25061,6 @@ msgstr "ସଂଯତ"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

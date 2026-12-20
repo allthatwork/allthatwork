@@ -65,7 +65,7 @@ type OpenResumeOptions = {
 	withAssistant?: boolean;
 	checkTab?: "match";
 	/** The saved job the resume was made for. */
-	madeFor?: string | undefined;
+	madeFor: string | undefined;
 };
 
 type NewDocumentDialogProps = { data?: NewDocumentDialogData | undefined; mobileSheet?: boolean };
@@ -152,7 +152,7 @@ function NewDocument({ data, mobileSheet = false }: NewDocumentDialogProps) {
 	const importing = kind === "resume" && from === "import";
 
 	// A copy made for a job opens with the assistant ready to tailor it.
-	const openResume = (resumeId: string, { withAssistant = false, checkTab, madeFor }: OpenResumeOptions = {}) => {
+	const openResume = (resumeId: string, { withAssistant = false, checkTab, madeFor }: OpenResumeOptions) => {
 		closeDialog();
 		void navigate({
 			to: "/builder/$resumeId",
@@ -948,8 +948,7 @@ function CopyForJob({ initialSourceId, initialJobId, onBack, onCancel, onCreated
 					{job ? (
 						<Trans>
 							Suggested from the resume and the job. The copy is linked to the application, so Check and{" "}
-							{ASSISTANT_NAME}
-							use its posting.
+							{ASSISTANT_NAME} use its posting.
 						</Trans>
 					) : (
 						<Trans>Suggested from the resume. Change it anytime.</Trans>

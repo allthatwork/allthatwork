@@ -170,7 +170,6 @@ export function SplitFrame({
 				{list}
 			</section>
 			{wide && (
-				// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a focusable separator is how a keyboard resizes panes (WAI-ARIA window splitter)
 				<div
 					role="separator"
 					aria-orientation="vertical"
@@ -178,6 +177,7 @@ export function SplitFrame({
 					aria-valuenow={Math.round(percent)}
 					aria-valuemin={SPLIT_MIN}
 					aria-valuemax={SPLIT_MAX}
+					// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The splitter needs focus for arrow-key resizing.
 					tabIndex={0}
 					onKeyDown={onKeyDown}
 					onDoubleClick={() => commit(null)}

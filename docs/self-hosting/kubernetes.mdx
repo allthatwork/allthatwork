@@ -68,6 +68,8 @@ single sign-on.
 
 ## Run PostgreSQL
 
+The fork uses PostgreSQL 18 for new volumes. For an existing volume, keep the major version that created it. [Check the version and back up your database](/self-hosting/docker#build-from-the-repository) before changing the deployment.
+
 You can use a managed database, an operator such as CloudNativePG, or this minimal single-instance Deployment. If you
 use your own, skip this file and set `DATABASE_URL` to it.
 
