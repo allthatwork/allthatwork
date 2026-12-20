@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Conta todas as candidaturas que chegaram a cada fa
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Navegue por modelos de currículos gratuitos, compare layouts de uma e d
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Este currículo, o respetivo histórico de versões e os links de feedba
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "As definições de partilha deste currículo foram alteradas noutro local."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Esta descrição guardada está cortada ou incompleta. Reveja antes de preparar documentos."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Usar a sua exportação do LinkedIn"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Usado"
 

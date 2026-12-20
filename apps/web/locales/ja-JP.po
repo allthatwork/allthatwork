@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, other {各ステージに到達したすべての応募
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "無料の履歴書テンプレートを参照し、1 列と 2 列のレ�
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "このレジュメ、バージョン履歴、フィードバックリン
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "この履歴書の共有設定が他の場所で変更されました。"
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "この保存された説明は切り取られているか、不完全です。書類を準備する前に確認してください。"
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "LinkedIn のエクスポートを使用"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "使用した情報"
 

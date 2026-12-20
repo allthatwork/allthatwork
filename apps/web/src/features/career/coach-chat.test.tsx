@@ -5,11 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { APP_NAME } from "@reactive-resume/utils/brand";
+import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
-	read: vi.fn(async () => ({})),
+	read: vi.fn(async (_input: { readMessageId: string }) => ({})),
 	getRun: vi.fn(),
 	documents: [] as unknown[],
 	send: vi.fn(),
@@ -187,6 +187,7 @@ function mount(
 beforeEach(() => {
 	setAccountScope("coach-account");
 	vi.clearAllMocks();
+	mocks.read.mockReset();
 	mocks.documents = [];
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	mocks.send.mockImplementation(async () => reply());
@@ -569,7 +570,7 @@ it("says an automatic memory is private to one application and shares it only wh
 it("names a lost connection and offers another AI connection only for provider failures", async () => {
 	mocks.send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
 	mount([]);
-	const view = screen.getByRole("textbox", { name: "Message Dorel" });
+	const view = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
 	fireEvent.change(view, { target: { value: "Hello" } });
 	fireEvent.keyDown(view, { key: "Enter" });
 	await screen.findByText(`Couldn't reach ${APP_NAME}. Check your internet connection, then try again.`);
@@ -594,7 +595,7 @@ it("keeps the coach draft when sending is declined, and clears only after succes
 			/>
 		</I18nProvider>,
 	);
-	const input = screen.getByRole("textbox", { name: "Message Dorel" });
+	const input = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
 	fireEvent.change(input, { target: { value: "My career draft" } });
 	fireEvent.keyDown(input, { key: "Enter", isComposing: true });
 	expect(send).not.toHaveBeenCalled();
@@ -769,7 +770,7 @@ it("inserts all delayed reports in saved order around local turns, preserving th
 		],
 	});
 	const view = mount([start, local, newest], "application", false, knowledge, 100, 100, false);
-	const input = screen.getByRole("textbox", { name: "Message Dorel" });
+	const input = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
 	fireEvent.change(input, { target: { value: "Unsent draft" } });
 	const detail = {
 		thread: { lastMessageAt: new Date(300), lastReadAt: new Date(300) },
@@ -794,4 +795,165 @@ it("inserts all delayed reports in saved order around local turns, preserving th
 	expect(screen.getAllByText("First report")).toHaveLength(1);
 	expect(input).toHaveValue("Unsent draft");
 	expect(mocks.read).not.toHaveBeenCalled();
+});
+
+it.each<[string | null, string]>([
+	["job", "This run"],
+	[null, "Tessel Grid build"],
+	["another", "Tessel Grid build"],
+])("shows a run read by the answer in conversation %s", (applicationId, label) => {
+	const message = {
+		...textMessage("No reason was recorded."),
+		metadata: { context: { runs: [{ id: "run", applicationId: "job", company: "Tessel Grid" }] } },
+	};
+	mount([{ ...userMessage("What did reviewer C flag?"), metadata: { context: {} } }, message], applicationId);
+	expect(screen.getByText("Used")).toBeDefined();
+	expect(screen.getByText(label)).toBeDefined();
+});
+
+const resumeEvent = "build:run:2:resume";
+it("finishes a streamed resume without sending the confirmation back as a question answer", async () => {
+	const confirmation = "I resumed the build from step 1.";
+	mocks.send.mockResolvedValueOnce(
+		(async function* () {
+			yield frame({ type: "start", messageId: "a-1" });
+			yield frame({ type: "start-step" });
+			yield frame({ type: "tool-input-available", toolCallId: "resume", toolName: "resume_run", input: {} });
+			yield frame({
+				type: "tool-output-available",
+				toolCallId: "resume",
+				output: { resumed: true, runId: "run", reportId: resumeEvent },
+			});
+			yield frame({ type: "text-start", id: "confirmation" });
+			yield frame({ type: "text-delta", id: "confirmation", delta: confirmation });
+			yield frame({ type: "text-end", id: "confirmation" });
+			yield frame({ type: "finish-step" });
+			yield frame({ type: "finish", finishReason: "tool-calls" });
+		})(),
+	);
+	const queryClient = new QueryClient();
+	const { result } = renderHook(
+		() =>
+			useAssistantChat({
+				threadId: "paused-build",
+				initialMessages: [],
+				resume: false,
+				context: { document: false, posting: false, memory: true },
+				onFinish: () => {},
+			}),
+		{ wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> },
+	);
+	await act(async () => {
+		await result.current.sendMessage({ text: "Here is the posting." });
+	});
+	expect(mocks.send).toHaveBeenCalledTimes(1);
+	expect(result.current.status).toBe("ready");
+	expect(result.current.messages.at(-1)?.parts).toContainEqual(
+		expect.objectContaining({ type: "text", text: confirmation }),
+	);
+});
+
+function resumeAnswer() {
+	const response = textMessage("Continuing from the paused step.");
+	response.parts.unshift({
+		type: "tool-resume_run",
+		toolCallId: "resume",
+		state: "output-available",
+		input: {},
+		output: { resumed: true, runId: "run", reportId: resumeEvent },
+	});
+	return response;
+}
+function runReport(id: string, text: string) {
+	const message = textMessage(text, id);
+	message.parts.push({ type: "data-run", data: { runId: "run" } });
+	return message;
+}
+const reportText = "You sent the posting. I went on from step 1.";
+
+function historyAt(at: number, messages: UIMessage[]) {
+	return {
+		thread: { lastMessageAt: new Date(at), lastReadAt: new Date(100) },
+		history: { cutoffAt: null, withheld: [] },
+		interrupted: [],
+		messages,
+	};
+}
+
+it.each([
+	{ separate: true, later: true },
+	{ separate: true, later: false },
+	{ separate: false, later: true },
+	{ separate: false, later: false },
+])("merges a pause and resume once, separate=$separate, later turn=$later", async ({ separate, later }) => {
+	const response = resumeAnswer();
+	const previous = runReport("build:run:1:resume", "An earlier resume");
+	const pause = runReport("build:run:2:paused", "Waiting for the posting");
+	const report = runReport(resumeEvent, reportText);
+	const followup = later ? [userMessage("Anything else?"), textMessage("All done.", "later")] : [];
+	const earlier = [response, previous, pause];
+	const initial = separate ? earlier : [response];
+	mocks.thread.mockResolvedValueOnce(historyAt(200, [...initial, ...followup]));
+	mocks.thread.mockResolvedValue(historyAt(300, [...earlier, report, ...followup]));
+	const reads: string[] = [];
+	mocks.read.mockImplementation(async ({ readMessageId }) => {
+		const rendered = [response, previous, pause, report, ...followup].find((message) => message.id === readMessageId);
+		const firstText = rendered?.parts.find((part) => part.type === "text");
+		reads.push(firstText && screen.queryByText(firstText.text) ? readMessageId : "not displayed");
+		return {};
+	});
+	const view = mount([response, ...followup], "job", false, knowledge, 100, 100, false);
+	const composer = screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` });
+	fireEvent.change(composer, { target: { value: "Unsent draft" } });
+	if (separate) {
+		expect(await screen.findByText("Waiting for the posting")).toBeVisible();
+		expect(screen.queryByText(reportText)).toBeNull();
+	}
+	expect(await screen.findByText(reportText, {}, { timeout: 4000 })).toBeVisible();
+	expect(view.container.textContent).toMatch(
+		/Continuing from the paused step.*An earlier resume.*Waiting for the posting.*You sent the posting/s,
+	);
+	if (later) expect(view.container.textContent).toMatch(/You sent the posting.*Anything else.*All done/s);
+	for (const text of ["Continuing from the paused step.", "An earlier resume", "Waiting for the posting", reportText])
+		expect(screen.getAllByText(text)).toHaveLength(1);
+	expect(composer).toHaveValue("Unsent draft");
+	const expected = later ? ["later"] : [separate ? pause.id : response.id, report.id];
+	await waitFor(() => expect(reads).toEqual(expected));
+});
+
+it("keeps refreshing past another run and never acknowledges a newer reply missing from the view", async () => {
+	const response = resumeAnswer();
+	const other = textMessage("An unrelated report", "another");
+	other.parts.push({ type: "data-run", data: { runId: "different" } });
+	const report = runReport(resumeEvent, reportText);
+	const unseen = textMessage("Newer reply in another window", "remote");
+	mocks.thread.mockResolvedValueOnce(historyAt(200, [response, other, unseen]));
+	mocks.thread.mockResolvedValue(historyAt(300, [response, other, report, unseen]));
+	mount([response], "job", false, knowledge, 100, 100, false);
+	expect(await screen.findByText("An unrelated report")).toBeVisible();
+	expect(await screen.findByText(reportText, {}, { timeout: 4000 })).toBeVisible();
+	expect(screen.queryByText("Newer reply in another window")).toBeNull();
+	expect(mocks.read).not.toHaveBeenCalled();
+});
+
+it.each([true, false])("stops refreshing when the resume report is present or unavailable: %s", async (present) => {
+	vi.useFakeTimers();
+	try {
+		const messages = [resumeAnswer(), ...(present ? [runReport(resumeEvent, reportText)] : [])];
+		mocks.thread.mockResolvedValue(historyAt(100, messages));
+		mount(messages, "job");
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(35000);
+		});
+		const calls = mocks.thread.mock.calls.length;
+		if (present) expect(calls).toBe(1);
+		else expect(calls).toBeGreaterThan(1);
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(10000);
+		});
+		expect(mocks.thread).toHaveBeenCalledTimes(calls);
+	} finally {
+		cleanup();
+		vi.useRealTimers();
+	}
 });

@@ -1,4 +1,5 @@
 import type { getModel } from "../ai/service";
+import type { LatestBuild, UsedRun } from "../career/run-tools";
 import type { WebAccessConnection, WebAccessContext } from "../web-access/contracts";
 import type { AssistantDocument } from "./document";
 import type { EditUpdate } from "./messages-persistence";
@@ -25,6 +26,7 @@ import {
 } from "ai";
 import { type SQL, and, asc, count, desc, eq, getColumns, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { isEqual } from "es-toolkit";
+import { z } from "zod";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { agentWebSources } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
@@ -593,7 +595,13 @@ function persistTurn(
 	});
 }
 
+const priorRuns = z.object({
+	context: z.object({
+		runs: z.array(z.object({ id: z.string(), applicationId: z.string().nullable(), company: z.string().nullable() })),
+	}),
+});
 function updateAssistantToolResultMessage(input: {
+	knowledgeOff: boolean;
 	userId: string;
 	threadId: string;
 	message: UIMessage;
@@ -608,13 +616,26 @@ function updateAssistantToolResultMessage(input: {
 			});
 		}
 		// Lock order is by ID; continuation eligibility follows the conversation's chronological order.
-		const latest = existingRows.toSorted((a, b) => a.sequence - b.sequence).at(-1);
+		const chronological = existingRows.toSorted((a, b) => a.sequence - b.sequence);
+		const latest = chronological.at(-1);
 		if (latest?.id !== existingRow.id) {
 			throw new ORPCError("CONFLICT", {
 				message: "This question is no longer the latest reply. Send a new message instead.",
 			});
 		}
 		const stored = toMessage(existingRow);
+		if (
+			input.knowledgeOff &&
+			knowledgeWithdrawals(
+				chronological.map((row) => ({ message: toMessage(row), createdAt: row.createdAt })),
+				null,
+				false,
+			).has(stored.id)
+		) {
+			throw new ORPCError("BAD_REQUEST", {
+				message: "Knowledge changed or isn't shared with this message. Send a new message to continue.",
+			});
+		}
 		if (
 			input.contextScope &&
 			(stored.metadata as { contextScope?: string } | undefined)?.contextScope !== input.contextScope
@@ -935,6 +956,12 @@ function createAgent(input: {
 		context: Awaited<ReturnType<typeof careerService.context>>;
 		shareApplication: boolean;
 		shareMemory: boolean;
+		latestBuild: LatestBuild;
+		threadId: string;
+		userText: string | undefined;
+		recordRun: (run: UsedRun) => void;
+		onResume: () => void;
+		resumed: () => boolean;
 		web: boolean;
 		tab: WorkspaceTab | undefined;
 		offers: Awaited<ReturnType<typeof careerService.savedItems>>;
@@ -1157,7 +1184,11 @@ function createAgent(input: {
 		// prepareStep may replace them with a fresh projection at the authorization boundary.
 		instructions: instructionsFor(instructionsText, input.provider.provider),
 		repairToolCall: repairAgentToolCall,
-		stopWhen: isStepCount(input.limits.replySteps),
+		// A successful resume changes the very application that was authorized for this turn.
+		// End the model loop and confirm locally, without sending a stale snapshot or relaxing version checks.
+		stopWhen: input.career
+			? [isStepCount(input.limits.replySteps), input.career.resumed]
+			: isStepCount(input.limits.replySteps),
 		maxOutputTokens: input.limits.replyOutputTokens,
 		maxRetries: input.limits.modelRetries,
 		timeout: { stepMs: input.stepTimeoutMs },
@@ -1880,6 +1911,12 @@ export const agentService = {
 				controller.signal.throwIfAborted();
 				let attachmentsForModel: AgentAttachmentRecord[] = [];
 				let sourceMessageId: string | undefined;
+				let newMessage = false;
+				// Snapshot the pause before accepting the new row. A replay can never supply fresh consent.
+				const latestBuild =
+					thread.scope === "application" && thread.applicationId && input.context?.memory !== false
+						? await (await import("../runs/service")).latestBuild(db, input.userId, thread.applicationId)
+						: undefined;
 
 				if (input.message.role === "assistant") {
 					if (attachments.length > 0) {
@@ -1893,6 +1930,7 @@ export const agentService = {
 					// setup failure) releases the claim via the catch below. A response persisted by a
 					// failed earlier attempt re-enters as pendingContinuation and still gets its run.
 					const continuation = await updateAssistantToolResultMessage({
+						knowledgeOff: isCareer && input.context?.memory === false,
 						userId: input.userId,
 						threadId: input.threadId,
 						message: input.message,
@@ -1945,6 +1983,7 @@ export const agentService = {
 								);
 					}
 					sourceMessageId = persistedUserMessage.id;
+					newMessage = !retried;
 					await linkAttachmentsToMessage({
 						attachments,
 						messageId: persistedUserMessage.id,
@@ -1988,6 +2027,14 @@ export const agentService = {
 				const careerContext = isCareer
 					? await careerService.context({ userId: input.userId, applicationId: thread.applicationId })
 					: null;
+				let resumed = false;
+				const usedRuns = new Map<string, UsedRun>();
+				for (const run of priorRuns.safeParse(draftUiMessage.metadata).data?.context.runs ?? [])
+					usedRuns.set(run.id, run);
+				const runMetadata = () => ({
+					...(isCareer ? { knowledgeOff: input.context?.memory === false } : {}),
+					...(usedRuns.size ? { context: { runs: [...usedRuns.values()] } } : {}),
+				});
 				const history = await listThreadMessages({ threadId: input.threadId, userId: input.userId });
 				// Replay through the answered tool row, or up to a new empty draft. Later reports belong to neither turn.
 				const draftIndex = history.findIndex((row) => row.id === draftRowId);
@@ -1995,6 +2042,12 @@ export const agentService = {
 					draftIndex < 0 ? history : history.slice(0, insertedDraft ? draftIndex : draftIndex + 1),
 					{ threadId: input.threadId, userId: input.userId },
 				);
+				// A retry can reuse a saved id. Only the latest persisted user turn can supply a posting.
+				const latestUser = messageRows.findLast((row) => row.role === "user");
+				const userText =
+					newMessage && latestUser && latestUser.id === sourceMessageId
+						? messageText(toMessage(latestUser))
+						: undefined;
 				const messages = messageRows.map(toMessage);
 				const withheld = new Set(
 					(await withheldMessageRows(thread, messageRows, input.userId)).rows.map((row) => row.id),
@@ -2018,13 +2071,15 @@ export const agentService = {
 				// and proposals may repeat those facts. A paused reply in that range can only continue under the same conditions.
 				const knowledgeCutoff =
 					!isCareer && messages.some(readsKnowledge) ? await careerService.memoryCutoff(input.userId) : null;
-				const withdrawals = isCareer
-					? new Set<string>()
-					: knowledgeWithdrawals(
-							messageRows.map((row) => ({ message: toMessage(row), createdAt: row.createdAt })),
-							knowledgeCutoff,
-							knowledge,
-						);
+				// A run lookup can repeat private information in later answers too. Do not replay it with Knowledge off.
+				const withdrawals =
+					isCareer && input.context?.memory !== false
+						? new Set<string>()
+						: knowledgeWithdrawals(
+								messageRows.map((row) => ({ message: toMessage(row), createdAt: row.createdAt })),
+								knowledgeCutoff,
+								knowledge,
+							);
 				const withdrawn = (message: UIMessage) => withdrawals.has(message.id);
 				if (input.message.role === "assistant" && withdrawn(draftUiMessage))
 					throw new ORPCError("BAD_REQUEST", {
@@ -2074,6 +2129,9 @@ export const agentService = {
 							)
 						: [];
 					return buildCareerInstructions({
+						threadId: input.threadId,
+						userText,
+						latestBuild,
 						context: careerContext,
 						shareApplication,
 						shareMemory: input.context?.memory !== false,
@@ -2207,6 +2265,14 @@ export const agentService = {
 											: [],
 										items,
 										answers,
+										latestBuild,
+										threadId: input.threadId,
+										userText,
+										recordRun: (run: UsedRun) => usedRuns.set(run.id, run),
+										onResume: () => {
+											resumed = true;
+										},
+										resumed: () => resumed,
 										sourceMessageId,
 										query: messageText(input.message),
 									},
@@ -2267,7 +2333,21 @@ export const agentService = {
 				const result = await agent.stream({
 					messages: attachModelPartsToLatestUserMessage(modelMessages, attachmentModelParts),
 					abortSignal: controller.signal,
-					experimental_transform: replyPacing(),
+					experimental_transform: [
+						replyPacing(),
+						() =>
+							new TransformStream({
+								transform(part, stream) {
+									if (part.type === "finish-step" && resumed) {
+										const id = "resume-" + runId;
+										stream.enqueue({ type: "text-start", id });
+										stream.enqueue({ type: "text-delta", id, text: "I resumed the build from step 1." });
+										stream.enqueue({ type: "text-end", id });
+									}
+									stream.enqueue(part);
+								},
+							}),
+					],
 					// Crash-safety: fold each finished step into the draft row so a process death
 					// mid-run loses at most the current step, never the whole transcript.
 					onStepEnd: async (step) => {
@@ -2288,6 +2368,7 @@ export const agentService = {
 								...draftUiMessage,
 								metadata: {
 									...(draftUiMessage.metadata as Record<string, unknown> | undefined),
+									...runMetadata(),
 									provider: runnableProvider.provider,
 									model: capableModel,
 									aiOperationIds: operationIds,
@@ -2328,6 +2409,7 @@ export const agentService = {
 										: part.type === "finish"
 											? {
 													usage: part.totalUsage,
+													...runMetadata(),
 													...(input.knowledgeReview
 														? { selectedKnowledge: true, selectedKnowledgeFact: input.knowledgeReview }
 														: {}),
@@ -2339,7 +2421,13 @@ export const agentService = {
 												}
 											: undefined,
 								onFinish: async ({ responseMessage: completedMessage, isAborted, outcome }) => {
-									let responseMessage = completedMessage;
+									let responseMessage: UIMessage = {
+										...completedMessage,
+										metadata: {
+											...(completedMessage.metadata as Record<string, unknown> | undefined),
+											...runMetadata(),
+										},
+									};
 									let persistError: unknown;
 									try {
 										if (controller.signal.reason?.message === "RUN_TIMEOUT") {
@@ -2394,6 +2482,16 @@ export const agentService = {
 					),
 				);
 			} catch (error) {
+				if (!insertedDraft && draftRowId) {
+					// A failure before streaming still has to settle the merged decision. Keep it retryable.
+					await upsertAssistantUiMessage({
+						rowId: draftRowId,
+						threadId: input.threadId,
+						userId: input.userId,
+						message: draftUiMessage,
+						status: "canceled",
+					}).catch((cleanupError: unknown) => console.error("[agent] Failed to settle the continuation", cleanupError));
+				}
 				if (insertedDraft && draftRowId) {
 					await deleteDraftIfEmpty({
 						rowId: draftRowId,

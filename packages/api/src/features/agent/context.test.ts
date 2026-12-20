@@ -203,31 +203,53 @@ describe("replyContextBudget", () => {
 	});
 });
 
-it("withdraws every reply from the first Knowledge lookup on, words and proposals included", () => {
-	const at = (hour: number) => new Date(Date.UTC(2030, 0, 1, hour));
-	const reply = (id: string, parts: unknown[]) => ({ id, role: "assistant", parts }) as unknown as UIMessage;
-	const user = (id: string) => ({ id, role: "user", parts: [{ type: "text", text: "Go on" }] }) as unknown as UIMessage;
-	const history = [
-		{ message: reply("before", [{ type: "text", text: "Hello" }]), createdAt: at(1) },
-		{
-			message: reply("lookup", [{ type: "tool-read_knowledge", state: "output-available", output: { facts: [] } }]),
-			createdAt: at(2),
-		},
-		{ message: user("u1"), createdAt: at(3) },
-		// Repeats the fact from history without another lookup, or asks about it.
-		{ message: reply("derived", [{ type: "text", text: "Private fact" }]), createdAt: at(4) },
-		{
-			message: reply("question", [{ type: "tool-ask_user_question", input: { question: "Private fact?" } }]),
-			createdAt: at(5),
-		},
-	];
+it.each(["tool-read_knowledge", "tool-read_runs"])(
+	"withdraws every reply from the first %s lookup on, words and proposals included",
+	(type) => {
+		const at = (hour: number) => new Date(Date.UTC(2030, 0, 1, hour));
+		const reply = (id: string, parts: unknown[]) => ({ id, role: "assistant", parts }) as unknown as UIMessage;
+		const user = (id: string) =>
+			({ id, role: "user", parts: [{ type: "text", text: "Go on" }] }) as unknown as UIMessage;
+		const history = [
+			{ message: reply("before", [{ type: "text", text: "Hello" }]), createdAt: at(1) },
+			{
+				message: reply("lookup", [{ type, state: "output-available", output: { facts: [] } }]),
+				createdAt: at(2),
+			},
+			{ message: user("u1"), createdAt: at(3) },
+			// Repeats the fact from history without another lookup, or asks about it.
+			{ message: reply("derived", [{ type: "text", text: "Private fact" }]), createdAt: at(4) },
+			{
+				message: reply("question", [{ type: "tool-ask_user_question", input: { question: "Private fact?" } }]),
+				createdAt: at(5),
+			},
+		];
 
-	expect([...knowledgeWithdrawals(history, null)]).toEqual([]);
-	expect([...knowledgeWithdrawals(history, null, false)]).toEqual(["lookup", "derived", "question"]);
-	expect([...knowledgeWithdrawals(history, at(6))]).toEqual(["lookup", "derived", "question"]);
-	// A fact changed after the first replies began: later ones were written without them.
-	expect([...knowledgeWithdrawals(history, at(4))]).toEqual(["lookup", "derived"]);
-	const derived = history[3]?.message as UIMessage;
-	expect(JSON.stringify(withdrawKnowledgeReply(derived))).not.toContain("Private fact");
-	expect(JSON.stringify(withdrawKnowledgeReply(derived, true))).not.toContain("Private fact");
+		expect([...knowledgeWithdrawals(history, null)]).toEqual([]);
+		expect([...knowledgeWithdrawals(history, null, false)]).toEqual(["lookup", "derived", "question"]);
+		expect([...knowledgeWithdrawals(history, at(6))]).toEqual(["lookup", "derived", "question"]);
+		// A fact changed after the first replies began: later ones were written without them.
+		expect([...knowledgeWithdrawals(history, at(4))]).toEqual(["lookup", "derived"]);
+		const derived = history[3]?.message as UIMessage;
+		expect(JSON.stringify(withdrawKnowledgeReply(derived))).not.toContain("Private fact");
+		expect(JSON.stringify(withdrawKnowledgeReply(derived, true))).not.toContain("Private fact");
+	},
+);
+
+it("keeps a new question written without access to the withdrawn lookup", () => {
+	const createdAt = new Date();
+	const lookup: UIMessage = {
+		id: "read",
+		role: "assistant",
+		parts: [{ type: "tool-read_runs", toolCallId: "read", state: "output-available", input: {}, output: {} }],
+	};
+	const question: UIMessage = {
+		id: "question",
+		role: "assistant",
+		metadata: { knowledgeOff: true },
+		parts: [{ type: "text", text: "Which office?" }],
+	};
+	const history = [lookup, question].map((message) => ({ message, createdAt }));
+	expect([...knowledgeWithdrawals(history, null, false)]).toEqual(["read"]);
+	expect([...knowledgeWithdrawals(history, createdAt)]).toEqual(["read", "question"]);
 });

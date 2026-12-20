@@ -140,7 +140,13 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		const rows = await messages();
 		expect(rows).toHaveLength(5);
 		expect(JSON.stringify(rows)).not.toMatch(/PRIVATE|setup/);
-		for (const [i, text] of ["couldn't", "Resume", "failed", "Retry", "is built"].entries()) {
+		for (const [i, text] of [
+			"I couldn't start the Fictional build. Reply with the posting or a public HTTPS link",
+			"You pressed Resume on the application.",
+			"failed",
+			"Retry",
+			"is built",
+		].entries()) {
 			expect(rows[i]?.parts).toEqual([
 				{ type: "text", text: expect.stringContaining(text) },
 				{ type: "data-run", data: { runId: id } },
@@ -152,6 +158,33 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		await db.insert(t.agentMessage).values({ userId, threadId: thread.id, sequence: 5, role: "user", uiMessage: {} });
 		expect((await list())[0]?.unread).toBe(false);
 		expect((await attention()).unread).toBe(0);
+	});
+
+	it("rolls back a chat resume if the conversation or latest build changed", async () => {
+		const registry = {
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("posting") }] },
+		};
+		const { id } = await runs.startRun(start, registry);
+		await work(registry);
+		const [thread] = await list();
+		if (!thread) throw new Error("Missing report");
+		const resume = (threadId: string, job = applicationId) =>
+			runs.resumeRun(userId, id, "Staff engineer. Develop the platform.", {
+				applicationId: job,
+				threadId,
+				attempts: 1,
+			});
+		await expect(
+			runs.resumeRun(userId, id, "A later posting", { applicationId, threadId: thread.id, attempts: 0 }),
+		).rejects.toMatchObject({ code: "CONFLICT" });
+		await expect(resume("unrelated")).rejects.toMatchObject({ code: "CONFLICT" });
+		await expect(resume(thread.id, "another")).rejects.toMatchObject({ code: "CONFLICT" });
+		await db
+			.insert(t.careerRun)
+			.values({ ...start, id: "newer", status: "completed", createdAt: new Date("2100-01-01") });
+		await expect(resume(thread.id)).rejects.toMatchObject({ code: "CONFLICT" });
+		expect(await messages()).toHaveLength(1);
+		expect((await runs.getRun(userId, id)).status).toBe("paused");
 	});
 
 	it.each(["none", "read", "unread"] as const)(
@@ -180,8 +213,9 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			const registry = {
 				[procedure]: { name: procedure, steps: [{ key: "editor", run: async () => providerLimit(until) }] },
 			};
-			await runs.startRun(start, registry);
+			const { id } = await runs.startRun(start, registry);
 			await work(registry);
+			expect((await messages()).at(-1)?.id).toBe(`build:${id}:1:provider-limit`);
 			expect(await list()).toMatchObject([
 				{ unread: true, run: { status: "paused", step: "Editor", pause: { kind: "provider-limit", until } } },
 			]);

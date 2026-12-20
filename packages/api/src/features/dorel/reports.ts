@@ -17,7 +17,6 @@ import {
 import { sendCareerNotification } from "@reactive-resume/email/transport";
 import { env } from "@reactive-resume/env/server";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { generateId } from "@reactive-resume/utils/string";
 import { findOrCreateThread, liveSubject } from "../agent/live";
 import { nextMessageSequence, touchThread } from "../agent/messages-persistence";
 import { isStaleAgentRun } from "../agent/runs";
@@ -26,10 +25,11 @@ import { RESUME_PACKAGE } from "../build/procedure";
 import { presentRun } from "../runs/display";
 import { currentOutputs } from "../runs/procedure";
 import { REPORT_STEPS_MAX, REPORT_POLL_MS, REPORT_FAILURE_LIMIT, REPORT_BATCH, REPORT_LOCK_MS } from "./limits";
+import { buildReportId } from "./report-id";
 
 type Run = typeof careerRun.$inferSelect;
 type Display = Awaited<ReturnType<typeof presentRun>>;
-type Action = "resume" | "retry";
+type Action = "resume" | "posting-reply" | "retry";
 
 function resetTime(time: Date | null, timezone: string) {
 	if (!time) return "";
@@ -52,6 +52,7 @@ function resetTime(time: Date | null, timezone: string) {
 function reportText({ display, steps, status }: Display, company: string, timezone: string, action?: Action) {
 	const stopped = steps.find((step) => step.position === display.stoppedAt)?.display.label;
 	const from = display.stoppedAt === null ? "" : ` from step ${display.stoppedAt + 1}`;
+	if (action === "posting-reply") return `You sent the posting. I went on${from}.`;
 	if (action) {
 		const button = action === "retry" ? "Retry" : "Resume";
 		return `You pressed ${button} on the application. The ${company} build is queued${stopped ? ` to continue at ${stopped}` : ""}.`;
@@ -84,7 +85,7 @@ function reportText({ display, steps, status }: Display, company: string, timezo
 		return `The ${company} build is paused${stopped ? " at " + stopped : ""}. ${pause.provider ?? "The provider"} hit its limit. I'll go on${resetTime(pause.until, timezone)} when the limit resets.`;
 	}
 	if (pause?.posting)
-		return `I couldn't start the ${company} build. Paste the posting or a public HTTPS link, and I'll go on${from}.`;
+		return `I couldn't start the ${company} build. Reply with the posting or a public HTTPS link, and I'll go on${from}.`;
 	return `I couldn't continue the ${company} build. ${pause?.explanation ?? "This step needs input to continue."}`;
 }
 
@@ -202,11 +203,14 @@ export async function reportRun(
 	const applicationId = run.applicationId;
 	// Keep the kind on the receipt even if the run moves on before delivery.
 	const kind = run.status === "paused" && run.pauseReason?.kind === "provider-limit" ? "provider-limit" : run.status;
-	const id = `build:${run.id}:${run.attempts}:${action ?? kind}`;
+	// The form and the conversation resume the same attempt. Only the report wording differs.
+	const key = action === "posting-reply" ? "resume" : (action ?? kind);
+	const id = buildReportId(run, key);
 	const text = await tx
 		.transaction((inner) => describeEvent(inner, run, action))
 		.catch(() => {
 			console.error("[reports] Could not describe a build. Using its status.");
+			if (action === "posting-reply") return "You sent the posting. I went on from step 1.";
 			if (action)
 				return action === "retry" ? "You pressed Retry on the application." : "You pressed Resume on the application.";
 			return run.status === "completed"
@@ -278,7 +282,7 @@ async function append(tx: DbOrTx, event: Event) {
 			role: "assistant",
 			sequence,
 			uiMessage: {
-				id: generateId(),
+				id,
 				role: "assistant",
 				parts: [
 					{ type: "text", text },
@@ -354,7 +358,7 @@ async function deliverOne(tx: DbOrTx, scope?: Scope) {
 					eq(careerRun.applicationId, event.applicationId),
 				),
 			);
-		if (run && event.id === `build:${run.id}:${run.attempts}:${run.status}`)
+		if (run && event.id === buildReportId(run, run.status))
 			return { more: result.delivered || !scope, email: () => emailReminder(run, threadId, event.id) };
 	}
 	return { more: result.delivered || !scope };

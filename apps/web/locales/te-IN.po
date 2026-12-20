@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {ప్రతి దశకు చేరిన ప�
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "ఉచిత CV టెంప్లేట్‌లను బ్రౌజ�
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "ఈ రెజ్యూమ్, దాని వెర్షన్ చర�
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "ఈ రెజ్యూమె షేరింగ్ సెట్టింగ్‌లు వేరే చోట మారాయి."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "ఈ సేవ్ చేయబడిన వివరణ క్లిప్ చేయబడింది లేదా అసంపూర్ణంగా ఉంది. పత్రాలను సిద్ధం చేసే ముందు సమీక్షించండి."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "మీ LinkedIn ఎగుమతిని ఉపయోగించండి"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "ఉపయోగించినవి"
 

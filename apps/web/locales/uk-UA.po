@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Враховує кожну заявку, що д�
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Переглядайте безкоштовні шаблони резю�
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Це резюме, його історію версій і посила�
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Налаштування спільного доступу до цього резюме змінено в інших місцях."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Цей збережений опис обрізаний або неповний. Огляд перед підготовкою документів."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Використати експорт із LinkedIn"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Використано"
 

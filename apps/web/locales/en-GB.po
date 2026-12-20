@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Counts every application that reached each stage, 
 msgid "{company} application"
 msgstr "{company} application"
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr "{company} build"
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Browse free resume templates, compare one-column and two-column layouts,
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr "Build"
@@ -24674,6 +24679,10 @@ msgstr "This CV, its version history and its feedback links are deleted for good
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "This resume's sharing settings changed elsewhere."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr "This run"
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "This saved description is clipped or incomplete. Review before preparing documents."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Use your LinkedIn export"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Used"
 

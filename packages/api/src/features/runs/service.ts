@@ -6,6 +6,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { isUniqueViolation } from "../../db-errors";
+import { liveSubject } from "../agent/live";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { lockUser } from "../documents/ownership";
@@ -136,6 +137,17 @@ export async function cancelRunIn(tx: DbOrTx, userId: string, runId: string) {
 	await cardFollowsRun(tx, run, "canceled");
 }
 
+export async function latestBuild(tx: DbOrTx, userId: string, applicationId: string, procedure = RESUME_PACKAGE) {
+	const r = tables.careerRun;
+	const [latest] = await tx
+		.select({ id: r.id, applicationId: r.applicationId, status: r.status, pause: r.pauseReason, attempts: r.attempts })
+		.from(r)
+		.where(and(eq(r.userId, userId), eq(r.applicationId, applicationId), eq(r.procedure, procedure)))
+		.orderBy(desc(r.createdAt), desc(r.id))
+		.limit(1);
+	return latest;
+}
+
 /**
  * A job's build run can be retried on its own only while it is the job's newest build run and the job still shows that
  * it failed: an older run would build beside the newer one, and once the job was cleared, queued again, claimed by an
@@ -143,18 +155,7 @@ export async function cancelRunIn(tx: DbOrTx, userId: string, runId: string) {
  */
 async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$inferSelect) {
 	if (!isCardBuild(run)) return;
-	const [newest] = await tx
-		.select({ id: tables.careerRun.id })
-		.from(tables.careerRun)
-		.where(
-			and(
-				eq(tables.careerRun.userId, run.userId),
-				eq(tables.careerRun.applicationId, run.applicationId),
-				eq(tables.careerRun.procedure, run.procedure),
-			),
-		)
-		.orderBy(desc(tables.careerRun.createdAt), desc(tables.careerRun.id))
-		.limit(1);
+	const newest = await latestBuild(tx, run.userId, run.applicationId, run.procedure);
 	if (newest?.id !== run.id)
 		throw new ORPCError("CONFLICT", {
 			message: "This job has a newer build run than this one. Retry that one, or queue the job for a build.",
@@ -210,7 +211,12 @@ export const runsService = {
 	 * Continues a paused run at the step it shows as paused. The input, when there is one, is given to that step. A
 	 * provider-limit pause goes on by itself once its time has passed; resuming it early tries that step again now.
 	 */
-	resumeRun: (userId: string, runId: string, input?: unknown) =>
+	resumeRun: (
+		userId: string,
+		runId: string,
+		input?: unknown,
+		conversation?: { applicationId: string; threadId: string; attempts: number },
+	) =>
 		db
 			.transaction(async (tx) => {
 				await lockUser(tx, userId);
@@ -218,6 +224,16 @@ export const runsService = {
 				if (run.status !== "paused" || !run.pauseReason)
 					throw new ORPCError("CONFLICT", { message: "Only a paused run can be resumed." });
 				const pause = run.pauseReason;
+				if (
+					conversation &&
+					(run.attempts !== conversation.attempts ||
+						run.applicationId !== conversation.applicationId ||
+						run.procedure !== RESUME_PACKAGE ||
+						pause.kind !== "needs-input" ||
+						pause.step !== "setup" ||
+						(await latestBuild(tx, userId, conversation.applicationId))?.id !== runId)
+				)
+					throw new ORPCError("CONFLICT", { message: "The build waiting for this posting has changed." });
 				let reply = input;
 				if (run.procedure === RESUME_PACKAGE) {
 					if (pause.kind === "needs-input" && pause.step === "setup") {
@@ -235,7 +251,21 @@ export const runsService = {
 					.where(and(eq(step.runId, run.id), eq(step.key, pause.step), eq(step.status, "pending")));
 				if (!waiting || waiting.pause?.kind !== pause.kind || waiting.pause.step !== pause.step)
 					throw new ORPCError("CONFLICT", { message: "The paused step has changed." });
-				const deliver = await reportRun(tx, userId, runId, "resume");
+				if (conversation) {
+					const t = tables.agentThread;
+					const [live] = await tx
+						.select({ id: t.id })
+						.from(t)
+						.where(
+							and(
+								eq(t.id, conversation.threadId),
+								liveSubject(userId, "application", eq(t.applicationId, conversation.applicationId)),
+							),
+						)
+						.for("update");
+					if (!live) throw new ORPCError("CONFLICT", { message: "The build conversation changed." });
+				}
+				const deliver = await reportRun(tx, userId, runId, conversation ? "posting-reply" : "resume");
 				await tx
 					.update(step)
 					.set(reply === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(reply) })

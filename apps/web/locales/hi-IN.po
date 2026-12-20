@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {हर उस आवेदन को गिनत�
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "निःशुल्क सीवी टेम्प्लेट ब्
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "यह रेज़्यूमे, इसका संस्करण �
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "इस रिज्यूम की शेयरिंग सेटिंग्स कहीं और बदल गई हैं।"
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "यह सहेजा गया विवरण काट दिया गया है या अधूरा है। दस्तावेज़ तैयार करने से पहले समीक्षा करें."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "अपने LinkedIn निर्यात का उपयोग करें"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "उपयोग किया गया"
 

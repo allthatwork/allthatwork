@@ -1257,7 +1257,7 @@ describe("agentService.messages.send", () => {
 		const attempt = async () => {
 			if (failure === "setup") await expect(send(incoming("Berlin"))).rejects.toThrow("provider unavailable");
 			else await expect(send(incoming("Berlin"))).resolves.toBe("iterator");
-			expect(row.status).toBe(failure === "setup" ? "streaming" : "canceled");
+			expect(row.status).toBe("canceled");
 		};
 		await attempt();
 		expect(row.uiMessage.parts[0]).toMatchObject({ state: "output-available", output: "Berlin" });

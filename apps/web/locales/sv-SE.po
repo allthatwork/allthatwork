@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {Räknar varje ansökan som nådde varje fas, inklu
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "Bläddra gratis CV-mallar, jämför layouter med en kolumn och två kolu
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "Det här CV:t, dess versionshistorik och dess återkopplingslänkar rade
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "Delningsinställningarna för detta CV har ändrats någon annanstans."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "Den här sparade beskrivningen är beskuren eller ofullständig. Granska innan du förbereder dokument."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "Använd din LinkedIn-export"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "Använt"
 

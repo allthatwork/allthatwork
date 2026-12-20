@@ -8,9 +8,10 @@ import { application, applicationLane, careerArtifact } from "@reactive-resume/d
 import { careerStoryInputSchema, factCategorySchema, preferencesForAi } from "@reactive-resume/schema/career";
 import { coachQuery, rankByRelevance, relevanceScores, storyText, terms } from "@reactive-resume/utils/relevance";
 import { activeApplications } from "../applications/access";
+import { runTools, canResume, type RunContext } from "./run-tools";
 import { careerService, modelFact } from "./service";
 
-type CareerToolsInput = {
+type CareerToolsInput = RunContext & {
 	userId: string;
 	context: Awaited<ReturnType<typeof careerService.context>>;
 	shareApplication: boolean;
@@ -69,7 +70,16 @@ function boundedItems<T>(items: T[], budget: number) {
 export function buildCareerInstructions(
 	input: Pick<
 		CareerToolsInput,
-		"context" | "shareApplication" | "shareMemory" | "tab" | "query" | "items" | "answers"
+		| "threadId"
+		| "userText"
+		| "latestBuild"
+		| "context"
+		| "shareApplication"
+		| "shareMemory"
+		| "tab"
+		| "query"
+		| "items"
+		| "answers"
 	> & {
 		offers?: Array<{ application: { company: string; role: string } | null; data: unknown }>;
 	},
@@ -112,6 +122,9 @@ export function buildCareerInstructions(
 			: {}),
 		...(input.shareMemory
 			? {
+					...(input.latestBuild && input.latestBuild.applicationId === context.application?.id
+						? { latestBuildId: input.latestBuild.id }
+						: {}),
 					preferences: preferencesForAi(context.profile),
 					facts: rankByRelevance(context.facts, (fact) => fact.text, query).slice(0, context.limits.coachFacts),
 					stories: rankByRelevance(context.stories, (story) => storyText(story.data), query).slice(
@@ -131,7 +144,13 @@ export function buildCareerInstructions(
 		MEMORY: input.shareMemory ? MEMORY[context.profile.memoryMode] : MEMORY.off,
 		CONTEXT: JSON.stringify(selected),
 	};
-	return careerSystemPromptTemplate.replace(/\{\{(\w+)\}\}/g, (match, key: string) => fill[key] ?? match);
+	return careerSystemPromptTemplate
+		.replace(/{{#READ_RUNS}}([\s\S]*?){{\/READ_RUNS}}/g, input.shareMemory ? "$1" : "")
+		.replace(
+			/{{#RESUME_RUN}}([\s\S]*?){{\/RESUME_RUN}}/g,
+			input.shareMemory && canResume({ ...input, applicationId: context.application?.id }) ? "$1" : "",
+		)
+		.replace(/\{\{(\w+)\}\}/g, (match, key: string) => fill[key] ?? match);
 }
 
 export function buildCareerTools(input: CareerToolsInput): ToolSet {
@@ -161,6 +180,7 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 			},
 		});
 	if (input.shareMemory) {
+		Object.assign(tools, runTools({ ...input, ...scope }));
 		tools.search_career_knowledge = tool({
 			description:
 				"Find switched-on facts and STARR stories by keyword, best match first; any word in the query can match. Facts private to another application never appear.",

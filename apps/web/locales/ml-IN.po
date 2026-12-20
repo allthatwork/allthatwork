@@ -1563,6 +1563,10 @@ msgstr "{closed, plural, one {ഓരോ സ്റ്റേജിലും എത
 msgid "{company} application"
 msgstr ""
 
+#: src/features/career/coach-chat.tsx
+msgid "{company} build"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/upkeep.tsx
 msgid "{company} only"
@@ -5285,6 +5289,7 @@ msgstr "സൗജന്യ CV ടെംപ്ലേറ്റുകൾ ബ്ര�
 #: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
 msgid "Build"
 msgstr ""
@@ -24674,6 +24679,10 @@ msgstr "ഈ റെസ്യൂമെയും അതിന്റെ പതിപ
 msgid "This resume's sharing settings changed elsewhere."
 msgstr "ഈ റെസ്യൂമെയുടെ പങ്കിടൽ ക്രമീകരണങ്ങൾ മറ്റെവിടെയെങ്കിലും മാറ്റി."
 
+#: src/features/career/coach-chat.tsx
+msgid "This run"
+msgstr ""
+
 #: src/features/applications/components/posting-dialog.tsx
 msgid "This saved description is clipped or incomplete. Review before preparing documents."
 msgstr "ഈ സംരക്ഷിച്ച വിവരണം ക്ലിപ്പ് ചെയ്തതോ അപൂർണ്ണമായതോ ആണ്. രേഖകൾ തയ്യാറാക്കുന്നതിന് മുമ്പ് അവലോകനം ചെയ്യുക."
@@ -25921,6 +25930,7 @@ msgid "Use your LinkedIn export"
 msgstr "നിങ്ങളുടെ LinkedIn എക്സ്പോർട്ട് ഉപയോഗിക്കുക"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/career/coach-chat.tsx
 msgid "Used"
 msgstr "ഉപയോഗിച്ചു"
 
