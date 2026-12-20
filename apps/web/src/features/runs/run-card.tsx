@@ -5,6 +5,7 @@ import { createContext, use, useId, useState } from "react";
 import { create } from "zustand";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
+import { RebuildSlot } from "./build-actions";
 import { BuildProgress, BuildSteps } from "./build-steps";
 import { useBuild, useBuildScope, useLatestBuild } from "./queries";
 import { SectionHeading } from "@/components/calm/section-heading";
@@ -78,6 +79,7 @@ function Section({ applicationId, id, retryLatest }: SectionProps) {
 	const { generation } = useBuildScope();
 	const { run, isPending, isError, refetch } = useBuild(id);
 	const time = useCareerTime();
+	const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
 	if (isPending) return <Loading />;
 	if (!run || run.applicationId !== applicationId) return <Unavailable retry={() => void refetch()} />;
 	return (
@@ -90,7 +92,7 @@ function Section({ applicationId, id, retryLatest }: SectionProps) {
 			tabIndex={-1}
 			className="min-w-0 scroll-mt-4"
 		>
-			<SectionHeading note={time.date(run.createdAt)}>
+			<SectionHeading note={time.date(run.createdAt)} action={run.status === "completed" && <span ref={setSlot} />}>
 				<Trans>Build</Trans>
 			</SectionHeading>
 			{(isError || retryLatest) && (
@@ -101,7 +103,9 @@ function Section({ applicationId, id, retryLatest }: SectionProps) {
 					}}
 				/>
 			)}
-			<BuildSteps run={run} stale={isError || !!retryLatest} />
+			<RebuildSlot value={slot}>
+				<BuildSteps run={run} stale={isError || !!retryLatest} />
+			</RebuildSlot>
 		</section>
 	);
 }
@@ -135,6 +139,8 @@ function Card({ id }: CardProps) {
 	if (isPending) return <Loading />;
 	if (!run) return <Unavailable retry={() => void refetch()} />;
 	const subject = run.display.subject;
+	const review =
+		run.status === "completed" ? run.steps.findLast((step) => step.display.members.length > 0)?.display : null;
 	const matches =
 		beside && beside === run.applicationId
 			? elements.filter(
@@ -161,8 +167,22 @@ function Card({ id }: CardProps) {
 							)}
 						</span>
 					</div>
-					<BuildProgress run={run} />
+					<BuildProgress run={run} card />
 				</div>
+				{review && (
+					<div
+						role="group"
+						aria-label={review.label}
+						className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-ink-2 tabular-nums"
+					>
+						{review.members.map(({ letter, score }) => (
+							<span key={letter}>
+								{letter}{" "}
+								<strong className="font-semibold text-ink">{score === null ? t`Not recorded` : `${score}%`}</strong>
+							</span>
+						))}
+					</div>
+				)}
 				<Button
 					variant="link"
 					size="sm"

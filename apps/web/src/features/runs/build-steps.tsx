@@ -4,7 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
-import { BuildActions } from "./build-actions";
+import { BuildActions, resetTime } from "./build-actions";
 import { List } from "@/components/calm/list-row";
 import { useCareerTime } from "@/features/career/shared";
 
@@ -31,9 +31,9 @@ function stateOf() {
 	} as const satisfies Record<Build["status"], readonly [string, string, string]>;
 }
 
-type BuildProgressProps = { run: Build };
+type BuildProgressProps = { run: Build; card?: boolean };
 
-export function BuildProgress({ run }: BuildProgressProps) {
+export function BuildProgress({ run, card }: BuildProgressProps) {
 	const time = useCareerTime();
 	const { durationMs, finishedAt, stoppedAt, kept } = run.display;
 	const [label, icon, color] = stateOf()[run.status];
@@ -43,6 +43,17 @@ export function BuildProgress({ run }: BuildProgressProps) {
 	const number = current === undefined ? null : current + 1;
 	const progress = number === null ? t`${done} of ${total} steps` : t`at step ${number} of ${total}`;
 	const finished = finishedAt && time.when(finishedAt);
+	const stopped =
+		card && stoppedAt !== null
+			? (run.steps.find((step) => step.position === stoppedAt)?.display.label ?? t`Not recorded`)
+			: null;
+	const pause = run.display.pause;
+	const reset =
+		card && pause?.kind === "provider-limit"
+			? pause.until
+				? t`goes on at ${resetTime(time, pause.until)}`
+				: t`Reset time not recorded`
+			: null;
 	return (
 		<div role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]/5 text-ink-2">
 			<span className={cn("inline-flex items-center gap-1 font-medium", color)}>
@@ -54,7 +65,11 @@ export function BuildProgress({ run }: BuildProgressProps) {
 				/>
 				{label}
 			</span>
-			<span>{[progress, duration(durationMs), finished && t`finished ${finished}`].filter(Boolean).join(" · ")}</span>
+			<span>
+				{[progress, stopped, reset, duration(durationMs), finished && t`finished ${finished}`]
+					.filter(Boolean)
+					.join(" · ")}
+			</span>
 		</div>
 	);
 }

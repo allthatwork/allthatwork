@@ -11220,6 +11220,11 @@ msgstr "இன்றுக்குச் செல்"
 msgid "Goes live at {0} when you publish."
 msgstr "நீங்கள் வெளியிடும்போது இது {0} முகவரியில் நேரலையாகும்."
 
+#. placeholder {0}: resetTime(time, pause.until)
+#: src/features/runs/build-steps.tsx
+msgid "goes on at {0}"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "Goes to Knowledge"
 msgstr ""
@@ -15846,6 +15851,7 @@ msgstr "படிக்கப்படவில்லை, எங்கும் 
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "Not recorded"
 msgstr "பதிவு செய்யப்படவில்லை"
 
@@ -16015,11 +16021,11 @@ msgid "Nothing is created until you have checked what was read."
 msgstr "படித்ததை நீங்கள் சரிபார்க்கும் வரை எதுவும் உருவாக்கப்படாது."
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues at {until} when the limit resets."
+msgid "Nothing is needed from you. I go on at {until} when the limit resets."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues when the limit resets."
+msgid "Nothing is needed from you. I go on when the limit resets."
 msgstr ""
 
 #: src/features/dorel/application-conversation.tsx
@@ -19457,6 +19463,10 @@ msgstr "வடிவமைப்பை இயல்புநிலைக்க�
 #: src/routes/auth/reset-password.tsx
 msgid "Reset password"
 msgstr "கடவுச்சொல்லை மீட்டமை"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reset time not recorded"
+msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Reset to defaults"
@@ -23498,6 +23508,10 @@ msgstr "உலாவி உதவியாளர் தொகுப்புக�
 
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build changed. Check the latest build before rebuilding."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx

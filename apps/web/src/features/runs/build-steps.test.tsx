@@ -7,10 +7,12 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { RUN_POLL_MS } from "./limits";
 import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
+import { ApplicationConversation } from "@/features/dorel/application-conversation";
 import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope";
 import { getQueryClient } from "@/libs/query/client";
 
 const api = vi.hoisted(() => ({
+	threads: vi.fn(),
 	get: vi.fn(),
 	list: vi.fn(),
 	resume: vi.fn(),
@@ -24,6 +26,7 @@ const api = vi.hoisted(() => ({
 	enabled: true,
 }));
 vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => vi.fn(),
 	useRouteContext: () => ({ flags: { builtInBuilds: api.enabled }, session: { user: { timezone: "UTC" } } }),
 	Link: ({ children, params }: { children: string; params: { resumeId: string } }) => (
 		<a href={`/builder/${params.resumeId}`}>{children}</a>
@@ -32,6 +35,13 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/features/applications/components/detail/assessments", () => ({
 	TargetingNoteButton: () => <button type="button">Note</button>,
+}));
+vi.mock("@/features/settings/ai/web-access", () => ({ WebAccessAttention: () => null }));
+vi.mock("@/features/career/coach-thread", () => ({
+	CoachThread: ({ threadId }: { threadId: string }) => threadId && <RunCard data={{ runId: "run" }} />,
+	useWebSearch: () => ({ canSearch: false }),
+	connectionName: (label: string) => label,
+	WebResearchChip: () => null,
 }));
 vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => api.confirm }));
 vi.mock("@/libs/orpc/client", () => {
@@ -47,6 +57,7 @@ vi.mock("@/libs/orpc/client", () => {
 			aiProviders: { list: api.providers },
 		},
 		orpc: {
+			agent: { threads: { list: endpoint("threads", api.threads) } },
 			applications: {
 				getById: endpoint("job", api.job),
 				listSummary: endpoint("summary", api.job),
@@ -253,7 +264,13 @@ it("shows a conversation card, expands reviews and links only delivered outputs"
 	expect(await button("Note")).toBeVisible();
 	expect(document.body).not.toHaveTextContent("private-");
 	fireEvent.click(await button("Rebuild"));
-	await waitFor(() => expect(api.update.mock.calls[0]?.[0]).toEqual({ id: "job", targetingBuildStatus: "build" }));
+	await waitFor(() =>
+		expect(api.update.mock.calls[0]?.[0]).toEqual({
+			id: "job",
+			targetingBuildStatus: "build",
+			expectedBuild: { runId: "run", status: "completed" },
+		}),
+	);
 	fireEvent.click(await button("Hide steps"));
 	expect(screen.queryByRole("list")).toBeNull();
 });
@@ -546,7 +563,7 @@ it.each([-1, 2000])("bounds pickup checks for an unchanged reset (%i ms)", async
 	vi.useFakeTimers();
 	mount(waiting(offset), card);
 	await tick(1);
-	await tick(100 * RUN_POLL_MS);
+	await tick(5 * RUN_POLL_MS);
 	expect(api.get).toHaveBeenCalledTimes(offset < 0 ? 2 : 4);
 	expect(api.resume).not.toHaveBeenCalled();
 });
@@ -640,4 +657,147 @@ it("shows every recorded reviewer, including AA", async () => {
 	fireEvent.click(await screen.findByRole("button", { name: /Review round 1/ }));
 	expect(screen.getAllByText(/^Recorded member /)).toHaveLength(27);
 	expect(screen.getByText("AA")).toBeVisible();
+});
+
+function deferred<T>() {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((done) => {
+		resolve = done;
+	});
+	return { resolve, promise };
+}
+
+it("guards a rebuild even if another window cancels a newer package during the connection check", async () => {
+	const { sent } = channels();
+	mount(build("completed"), card);
+	fireEvent.click(await button("Steps"));
+	const rebuild = await button("Rebuild");
+	const pending = deferred<{ builtInBuilds: boolean }>();
+	api.profile.mockReturnValueOnce(pending.promise);
+	api.update.mockRejectedValueOnce({ code: "CONFLICT", message: "private error" });
+	fireEvent.click(rebuild);
+	await waitFor(() => expect(api.profile).toHaveBeenCalledTimes(2));
+	api.list.mockResolvedValue([{ id: "new", procedure: "resume-package" }]);
+	api.job.mockResolvedValue({ id: "job", targetingBuildStatus: null });
+	pending.resolve({ builtInBuilds: true });
+	expect(await screen.findByRole("alert")).toHaveTextContent("The build changed");
+	expect(api.update.mock.calls[0]?.[0]).toEqual({
+		id: "job",
+		targetingBuildStatus: "build",
+		expectedBuild: { runId: "run", status: "completed" },
+	});
+	expect(sent).not.toHaveBeenCalled();
+	expect(screen.queryByRole("button", { name: "Rebuild" })).toBeNull();
+});
+
+it("checks an overdue provider after a long lease and resumes normal polling", async () => {
+	vi.useFakeTimers();
+	mount(waiting(1000), card);
+	await tick(5);
+	await tick(32000);
+	expect(api.get).toHaveBeenCalledTimes(4);
+	api.get.mockResolvedValueOnce(build("running")).mockResolvedValue(build("completed"));
+	await tick(60000);
+	expect(document.body).toHaveTextContent("Building");
+	await tick(RUN_POLL_MS);
+	expect(document.body).toHaveTextContent("Built");
+	await tick(180000);
+	expect(api.get).toHaveBeenCalledTimes(6);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it("suspends overdue pickup checks while hidden and stops after unmount", async () => {
+	vi.useFakeTimers();
+	const view = mount(waiting(-1), card);
+	await tick(5);
+	await tick(31000);
+	expect(api.get).toHaveBeenCalledTimes(2);
+	const visibility = vi.spyOn(document, "visibilityState", "get");
+	try {
+		visibility.mockReturnValue("hidden");
+		document.dispatchEvent(new Event("visibilitychange"));
+		await tick(180000);
+		expect(api.get).toHaveBeenCalledTimes(2);
+		visibility.mockReturnValue("visible");
+		document.dispatchEvent(new Event("visibilitychange"));
+		await tick(50);
+		const onReturn = api.get.mock.calls.length;
+		await tick(60000);
+		expect(api.get).toHaveBeenCalledTimes(onReturn + 1);
+		view.unmount();
+		await tick(180000);
+		expect(api.get).toHaveBeenCalledTimes(onReturn + 1);
+	} finally {
+		visibility.mockRestore();
+	}
+});
+
+it.each([false, true])("keeps a draft through a failed reconnect in This application (popup %s)", async (followed) => {
+	const cache = getQueryClient();
+	cache.setDefaultOptions({ queries: { ...cache.getDefaultOptions().queries, retry: false, staleTime: 0 } });
+	api.threads.mockResolvedValue([{ id: "thread", scope: "application", applicationId: "job", archivedAt: null }]);
+	mount(
+		build("paused"),
+		<ApplicationConversation
+			followed={followed}
+			application={{ id: "job", company: "Example", role: "Developer", status: "saved" }}
+			tab={undefined}
+			modelSlot={null}
+		/>,
+		cache,
+	);
+	fireEvent.click(await button("Steps"));
+	const field = await screen.findByRole("textbox");
+	fireEvent.change(field, { target: { value: "Keep my posting here" } });
+	onlineManager.setOnline(false);
+	api.get.mockRejectedValue(new Error("offline"));
+	api.threads.mockRejectedValue(new Error("unreachable"));
+	fireEvent.click(await button("Resume"));
+	await screen.findByRole("alert");
+	onlineManager.setOnline(true);
+	await waitFor(() => expect(cache.getQueryState(["threads"])?.status).toBe("error"));
+	await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Keep my posting here"));
+	expect(screen.queryByText("This conversation couldn't be opened.")).toBeNull();
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it("rechecks a paused snapshot when a matching signal arrived during the first read", async () => {
+	channels();
+	const pending = deferred<Build>();
+	api.get.mockReturnValueOnce(pending.promise);
+	mount(build("completed"), card);
+	await waitFor(() => expect(api.get).toHaveBeenCalledTimes(1));
+	const peer = new BroadcastChannel("atw-builds:alice");
+	peer.postMessage({ applicationId: "job", runId: "run" });
+	peer.postMessage({ applicationId: "job", runId: "run" });
+	pending.resolve(build("paused"));
+	expect(await screen.findByText("Built")).toBeVisible();
+	expect(api.get).toHaveBeenCalledTimes(2);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it("shows the final recorded reviewer scores on the closed card without inventing a missing score", async () => {
+	const run = build("completed");
+	mount(run, card);
+	const group = await screen.findByRole("group", { name: "Review round 1" });
+	expect(group).toHaveTextContent("A 88%");
+	expect(group).toHaveTextContent("B Not recorded");
+	expect(screen.queryByRole("list")).toBeNull();
+	expect(document.body).not.toHaveTextContent("private-");
+});
+it("names the stopped step and provider reset before opening and uses first person in the panel", async () => {
+	const run = waiting(0);
+	run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };
+	mount(run, card);
+	await button("Steps");
+	const status = screen.getByRole("status");
+	await waitFor(() => expect(status).toHaveTextContent("Save the posting"));
+	expect(status.textContent).toMatch(/goes on at .*12:30/);
+	fireEvent.click(await button("Steps"));
+	expect(document.body.textContent).toMatch(/I go on at .*12:30/);
+});
+it("puts Rebuild beside the application Build heading", async () => {
+	mount(build("completed"));
+	const action = await button("Rebuild");
+	expect(action.closest("h2")).toHaveTextContent("Build");
 });

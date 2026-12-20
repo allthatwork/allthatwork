@@ -3,10 +3,10 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
-import { useId, useLayoutEffect, useState, useRef } from "react";
+import { createContext, use, useId, useLayoutEffect, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
-import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { announceBuild, refreshBuild } from "./build-updates";
 import { active, latestBuild, useBuildScope, useLatestBuild } from "./queries";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
@@ -32,7 +32,9 @@ function keptSteps(run: Build) {
 
 class ChangedBuild extends Error {}
 
-function actionError(error: unknown) {
+function actionError(error: unknown, action?: Action) {
+	if (action?.kind === "rebuild" && error instanceof ChangedBuild)
+		return t`The build changed. Check the latest build before rebuilding.`;
 	const code = error && typeof error === "object" && "code" in error ? error.code : null;
 	if (code === "BAD_REQUEST") return t`Paste the full posting or a public HTTPS link to one open job.`;
 	if (code === "CONFLICT")
@@ -48,6 +50,10 @@ export function BuildActions({ run, stale }: BuildActionsProps) {
 }
 
 type JobActionsProps = { run: Build; applicationId: string; stale: boolean };
+
+export function resetTime(time: ReturnType<typeof useCareerTime>, until: Date) {
+	return time.day(until) === time.day(new Date()) ? time.time(until) : time.when(until);
+}
 
 function JobActions({ run, applicationId, stale }: JobActionsProps) {
 	const { id, status, display } = run;
@@ -132,7 +138,16 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 						!providers.some((p) => p.enabled && p.testStatus === "success")
 					)
 						throw new ChangedBuild();
-					await client.applications.update({ id: applicationId, targetingBuildStatus: "build" }, options);
+					try {
+						await client.applications.update(
+							{ id: applicationId, targetingBuildStatus: "build", expectedBuild: { runId: id, status: "completed" } },
+							options,
+						);
+					} catch (error) {
+						if (error && typeof error === "object" && "code" in error && error.code === "CONFLICT")
+							throw new ChangedBuild();
+						throw error;
+					}
 				}
 			}
 			return true;
@@ -156,7 +171,7 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 	);
 	const step = run.steps.find((s) => s.position === stoppedAt)?.display.label;
 	const provider = pause?.kind === "provider-limit" ? pause.provider : null;
-	const until = pause?.kind === "provider-limit" && pause.until ? time.when(pause.until) : null;
+	const until = pause?.kind === "provider-limit" && pause.until ? resetTime(time, pause.until) : null;
 	const problem = job.isError || latest.isError;
 	const keepDraft = (problem || stale) && !!posting && current();
 	return (
@@ -203,8 +218,8 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 							</h4>
 							<p>
 								{until
-									? t`Nothing is needed from you. ${ASSISTANT_NAME} continues at ${until} when the limit resets.`
-									: t`Nothing is needed from you. ${ASSISTANT_NAME} continues when the limit resets.`}
+									? t`Nothing is needed from you. I go on at ${until} when the limit resets.`
+									: t`Nothing is needed from you. I go on when the limit resets.`}
 							</p>
 							{allowed && (
 								<div className="flex flex-wrap gap-2">
@@ -274,20 +289,31 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 			)}
 			{mutation.isError && (
 				<p role="alert" className="text-danger-text">
-					{actionError(mutation.error)}
+					{actionError(mutation.error, mutation.variables)}
 				</p>
 			)}
 		</div>
 	);
 }
 
+// Application builds put Rebuild beside the heading. Inline conversations keep it with the results.
+export const RebuildSlot = createContext<HTMLSpanElement | null>(null);
+
 type RebuildProps = { busy: boolean; queue: () => void };
 
 function Rebuild({ busy, queue }: RebuildProps) {
+	const slot = use(RebuildSlot);
 	const { flags } = useRouteContext({ strict: false });
 	const profile = useQuery(orpc.career.profile.queryOptions());
 	const { hasUsableProvider } = useHasUsableAiProvider();
 	if (!flags?.builtInBuilds || !profile.isSuccess || !profile.data.builtInBuilds || !hasUsableProvider) return null;
+	if (slot)
+		return createPortal(
+			<button type="button" className="hover:underline disabled:opacity-50" disabled={busy} onClick={queue}>
+				<Trans>Rebuild</Trans>
+			</button>,
+			slot,
+		);
 	return (
 		<Button size="sm" variant="secondary" disabled={busy} onClick={queue}>
 			<Trans>Rebuild</Trans>

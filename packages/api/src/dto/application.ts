@@ -306,6 +306,9 @@ const createInputSchema = editableSchema.partial().extend({
 	stageEnteredAt: timelineDateSchema.optional(),
 });
 
+const expectedBuildSchema = z.object({ runId: z.string().min(1), status: z.literal("completed") });
+export type ExpectedBuild = z.infer<typeof expectedBuildSchema>;
+
 export const applicationDto = {
 	list: {
 		input: z
@@ -365,6 +368,11 @@ export const applicationDto = {
 
 	update: {
 		input: editableSchema.partial().extend({
+			expectedBuild: expectedBuildSchema
+				.optional()
+				.describe(
+					"For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again.",
+				),
 			...documentFilesShape,
 			id: z.string(),
 			status: applicationStatusSchema.optional(),

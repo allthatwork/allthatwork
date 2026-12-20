@@ -11220,6 +11220,11 @@ msgstr "ไปที่วันนี้"
 msgid "Goes live at {0} when you publish."
 msgstr "จะใช้งานได้ที่ {0} เมื่อคุณเผยแพร่"
 
+#. placeholder {0}: resetTime(time, pause.until)
+#: src/features/runs/build-steps.tsx
+msgid "goes on at {0}"
+msgstr ""
+
 #: src/features/career/workspace/questions.tsx
 msgid "Goes to Knowledge"
 msgstr ""
@@ -15846,6 +15851,7 @@ msgstr "ไม่ได้อ่าน และไม่ได้ส่งไ�
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "Not recorded"
 msgstr "ไม่ได้บันทึก"
 
@@ -16015,11 +16021,11 @@ msgid "Nothing is created until you have checked what was read."
 msgstr "จะไม่มีอะไรถูกสร้างจนกว่าคุณจะตรวจสิ่งที่อ่านได้"
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues at {until} when the limit resets."
+msgid "Nothing is needed from you. I go on at {until} when the limit resets."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues when the limit resets."
+msgid "Nothing is needed from you. I go on when the limit resets."
 msgstr ""
 
 #: src/features/dorel/application-conversation.tsx
@@ -19457,6 +19463,10 @@ msgstr "รีเซ็ตการออกแบบเป็นค่าเร
 #: src/routes/auth/reset-password.tsx
 msgid "Reset password"
 msgstr "รีเซ็ตรหัสผ่าน"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reset time not recorded"
+msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Reset to defaults"
@@ -23498,6 +23508,10 @@ msgstr "ตัวช่วยในเบราว์เซอร์กรอก
 
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The build changed. Check the latest build before rebuilding."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx

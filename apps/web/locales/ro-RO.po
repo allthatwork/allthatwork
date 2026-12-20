@@ -11526,6 +11526,11 @@ msgstr "Mergeți la Astăzi"
 msgid "Goes live at {0} when you publish."
 msgstr "Devine activ la {0} când publicați."
 
+#. placeholder {0}: resetTime(time, pause.until)
+#: src/features/runs/build-steps.tsx
+msgid "goes on at {0}"
+msgstr ""
+
 # machine-translated
 #: src/features/career/workspace/questions.tsx
 msgid "Goes to Knowledge"
@@ -16320,6 +16325,7 @@ msgstr "necitit și netrimis nicăieri"
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "Not recorded"
 msgstr "Neînregistrat"
 
@@ -16492,11 +16498,11 @@ msgid "Nothing is created until you have checked what was read."
 msgstr "Nimic nu este creat până nu ați verificat ce s-a citit."
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues at {until} when the limit resets."
+msgid "Nothing is needed from you. I go on at {until} when the limit resets."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues when the limit resets."
+msgid "Nothing is needed from you. I go on when the limit resets."
 msgstr ""
 
 #: src/features/dorel/application-conversation.tsx
@@ -20016,6 +20022,10 @@ msgstr "Resetați designul la valorile implicite"
 #: src/routes/auth/reset-password.tsx
 msgid "Reset password"
 msgstr "Resetează parola"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reset time not recorded"
+msgstr ""
 
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
@@ -24168,6 +24178,10 @@ msgstr "Asistentul de browser poate completa câmpuri simple de formular din fi�
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
 msgstr "Bugetul depășește fereastra de context a acestui model. Reduceți limitele AI, altfel modelul poate trunchia sau refuza solicitările lungi."
+
+#: src/features/runs/build-actions.tsx
+msgid "The build changed. Check the latest build before rebuilding."
+msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "The build or posting changed. Check the application and use the saved posting if it is current."

@@ -602,6 +602,35 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			expect(await statusOf()).toBe("built");
 		}));
 
+	it.each(["canceled", "failed", "completed"] as const)(
+		"refuses a delayed rebuild after a newer run was %s",
+		(outcome) =>
+			inDb(async () => {
+				await turnOn();
+				await setStatus("build");
+				const first = await onlyRun();
+				await drive(first.id);
+				const request = {
+					id: "job",
+					targetingBuildStatus: "build",
+					expectedBuild: { runId: first.id, status: "completed" },
+				} as const;
+				// Two windows reviewed the same completed package. One gets there first.
+				await client().applications.update(request);
+				const next = (await runsOf())[1];
+				if (!next) throw new Error("Missing rebuild");
+				if (outcome === "canceled") await client().runs.cancel({ id: next.id });
+				else {
+					stub.control.refuseReview = outcome === "failed";
+					await drive(next.id);
+				}
+				const before = await statusOf();
+				await expect(client().applications.update(request)).rejects.toMatchObject({ code: "CONFLICT" });
+				expect(await statusOf()).toBe(before);
+				expect((await runsOf()).map((run) => run.status)).toEqual(["completed", outcome]);
+			}),
+	);
+
 	it("a procedure the server's worker doesn't run can't be marked as the resume build", () => {
 		const loose = defineProcedure({ name: "loose", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });
 		expect(() => markResumeBuild(loose)).toThrow("isn't among the procedures the worker runs");

@@ -1,3 +1,4 @@
+import type { ExpectedBuild } from "../../dto/application";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { TargetingBuildStatus } from "@reactive-resume/schema/applications/data";
 import { ORPCError } from "@orpc/client";
@@ -105,13 +106,25 @@ export async function settleBuildStatus(
 		/** The job's build status before this write; null for a new job. */
 		current: TargetingBuildStatus | null;
 		requested: TargetingBuildStatus | null;
+		expectedBuild?: ExpectedBuild | undefined;
 	},
 ): Promise<TargetingBuildStatus | null> {
-	const { userId, applicationId, current, requested } = input;
+	const { userId, applicationId, current, requested, expectedBuild } = input;
+	const staleBuild = () =>
+		new ORPCError("CONFLICT", { message: "The build changed. Check the latest build before rebuilding." });
 	const procedure = resumeBuild();
-	if (!procedure) return requested;
+	if (!procedure) {
+		if (expectedBuild) throw staleBuild();
+		return requested;
+	}
 	// Cancel and claims look at the job's active run; Retry build at its newest, which alone can be retried.
 	const { active, newest } = await buildRuns(tx, userId, applicationId, procedure.name);
+	// A delayed Rebuild must never queue or retry a package the user did not review.
+	if (
+		expectedBuild &&
+		(current !== "built" || active || newest?.id !== expectedBuild.runId || newest.status !== expectedBuild.status)
+	)
+		throw staleBuild();
 	if (active) {
 		if (requested === null) {
 			await cancelRunIn(tx, userId, active.id);
@@ -131,7 +144,10 @@ export async function settleBuildStatus(
 		if (on && current !== "building") throw claimRefused();
 		return requested;
 	}
-	if (!on) return requested;
+	if (!on) {
+		if (expectedBuild) throw staleBuild();
+		return requested;
+	}
 	if (current === "building") throw buildingOutside();
 	// Retry build goes on where the run failed; a job that moved on since (built, cleared) gets a new run.
 	if (newest?.status === "failed" && current === "failed")

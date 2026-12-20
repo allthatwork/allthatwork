@@ -1,4 +1,4 @@
-import type { ApplicationDocumentKind, EditableFields } from "../../dto/application";
+import type { ApplicationDocumentKind, EditableFields, ExpectedBuild } from "../../dto/application";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type {
 	AiMetadata,
@@ -1213,6 +1213,7 @@ export const applicationService = {
 				id: string;
 				userId: string;
 				canDeleteAttachments?: boolean;
+				expectedBuild?: ExpectedBuild | undefined;
 				status?: ApplicationStatus | undefined;
 				laneId?: string | undefined;
 				stageEnteredAt?: string | undefined;
@@ -1232,8 +1233,10 @@ export const applicationService = {
 			coverLetterFile,
 			postingFile,
 			canDeleteAttachments = false,
+			expectedBuild,
 			...given
 		} = input;
+		if (expectedBuild && given.targetingBuildStatus !== "build") throw new ORPCError("BAD_REQUEST");
 		const fields = stampAssessments(given, new Date());
 		const assertAttachmentPermission = (current: typeof existing) => {
 			if (
@@ -1315,6 +1318,7 @@ export const applicationService = {
 								applicationId: id,
 								current: current.targetingBuildStatus,
 								requested: fields.targetingBuildStatus,
+								expectedBuild,
 							});
 				const [updated] = await tx
 					.update(schema.application)

@@ -2,7 +2,7 @@ import type { RouterOutput } from "@/libs/orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { detailKey, refreshApplication, useBuildUpdates } from "./build-updates";
-import { RESET_CHECKS_MS, MAX_TIMER_MS, RUN_POLL_MS } from "./limits";
+import { RESET_CHECKS_MS, OVERDUE_POLL_MS, MAX_TIMER_MS, RUN_POLL_MS } from "./limits";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { client } from "@/libs/orpc/client";
 
@@ -66,13 +66,17 @@ export function useBuild(id: string) {
 		let stopped = false;
 		const start = Math.max(until, Date.now());
 		const schedule = (index: number) => {
+			if (stopped || document.visibilityState === "hidden") return;
+			clearTimeout(timer);
 			const offset = RESET_CHECKS_MS[index];
-			if (stopped || offset === undefined) return;
-			const remaining = start + offset - Date.now();
+			const due = offset === undefined ? Date.now() + OVERDUE_POLL_MS : start + offset;
+			const remaining = due - Date.now();
 			timer = setTimeout(
 				async () => {
 					if (generation !== getAccountGeneration() || accountId !== getAccountId()) return;
-					if (Date.now() < start + offset) return schedule(index);
+					if (Date.now() < due) return schedule(index);
+					if (document.visibilityState === "hidden") return;
+
 					const result = await refetch({ cancelRefetch: false });
 					const pause = result.data?.display.pause;
 					if (
@@ -81,16 +85,23 @@ export function useBuild(id: string) {
 						pause?.kind === "provider-limit" &&
 						pause.until?.getTime() === until
 					) {
-						schedule(index + 1);
+						schedule(Math.min(index + 1, RESET_CHECKS_MS.length));
 					}
 				},
 				Math.min(MAX_TIMER_MS, Math.max(0, remaining)),
 			);
 		};
-		// An already expired deadline has just been read. Allow one pickup window from now.
+		// React Query refetches stale data on visibility. Re-arm even if that read returns the same pause.
+		const visibility = () => {
+			clearTimeout(timer);
+			if (document.visibilityState !== "hidden") schedule(until > Date.now() ? 0 : RESET_CHECKS_MS.length);
+		};
+		document.addEventListener("visibilitychange", visibility);
+		// An expired deadline has just been read. Allow one pickup window from now.
 		schedule(until <= Date.now() ? RESET_CHECKS_MS.length - 1 : 0);
 		return () => {
 			stopped = true;
+			document.removeEventListener("visibilitychange", visibility);
 			clearTimeout(timer);
 		};
 	}, [accountId, generation, id, until, refetch]);

@@ -27001,6 +27001,23 @@
 											"type": "string"
 										}
 									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
+									},
 									"postingFile": {
 										"type": "string",
 										"contentMediaType": "application/pdf"
@@ -27706,6 +27723,23 @@
 										"items": {
 											"type": "string"
 										}
+									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
 									},
 									"resumeFile": {
 										"type": "string",
@@ -29686,6 +29720,23 @@
 											"type": "string"
 										}
 									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
+									},
 									"postingFile": {
 										"type": "string",
 										"contentMediaType": "application/pdf"
@@ -30391,6 +30442,23 @@
 										"items": {
 											"type": "string"
 										}
+									},
+									"expectedBuild": {
+										"type": "object",
+										"properties": {
+											"runId": {
+												"type": "string",
+												"minLength": 1
+											},
+											"status": {
+												"const": "completed"
+											}
+										},
+										"required": [
+											"runId",
+											"status"
+										],
+										"description": "For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again."
 									},
 									"resumeFile": {
 										"type": "string",

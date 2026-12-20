@@ -11220,6 +11220,11 @@ msgstr "Go to Today"
 msgid "Goes live at {0} when you publish."
 msgstr "Goes live at {0} when you publish."
 
+#. placeholder {0}: resetTime(time, pause.until)
+#: src/features/runs/build-steps.tsx
+msgid "goes on at {0}"
+msgstr "goes on at {0}"
+
 #: src/features/career/workspace/questions.tsx
 msgid "Goes to Knowledge"
 msgstr "Goes to Knowledge"
@@ -15846,6 +15851,7 @@ msgstr "not read, and not sent anywhere"
 #: src/features/career/offers.tsx
 #: src/features/directory/details.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "Not recorded"
 msgstr "Not recorded"
 
@@ -16015,12 +16021,12 @@ msgid "Nothing is created until you have checked what was read."
 msgstr "Nothing is created until you have checked what was read."
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues at {until} when the limit resets."
-msgstr "Nothing is needed from you. {ASSISTANT_NAME} continues at {until} when the limit resets."
+msgid "Nothing is needed from you. I go on at {until} when the limit resets."
+msgstr "Nothing is needed from you. I go on at {until} when the limit resets."
 
 #: src/features/runs/build-actions.tsx
-msgid "Nothing is needed from you. {ASSISTANT_NAME} continues when the limit resets."
-msgstr "Nothing is needed from you. {ASSISTANT_NAME} continues when the limit resets."
+msgid "Nothing is needed from you. I go on when the limit resets."
+msgstr "Nothing is needed from you. I go on when the limit resets."
 
 #: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -19457,6 +19463,10 @@ msgstr "Reset design to defaults"
 #: src/routes/auth/reset-password.tsx
 msgid "Reset password"
 msgstr "Reset password"
+
+#: src/features/runs/build-steps.tsx
+msgid "Reset time not recorded"
+msgstr "Reset time not recorded"
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Reset to defaults"
@@ -23499,6 +23509,10 @@ msgstr "The browser helper can fill plain form fields from the packet file. It i
 #: src/features/career/knowledge/budget.tsx
 msgid "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
 msgstr "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
+
+#: src/features/runs/build-actions.tsx
+msgid "The build changed. Check the latest build before rebuilding."
+msgstr "The build changed. Check the latest build before rebuilding."
 
 #: src/features/runs/build-actions.tsx
 msgid "The build or posting changed. Check the application and use the saved posting if it is current."

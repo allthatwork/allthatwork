@@ -70,18 +70,25 @@ export function useBuildUpdates({ accountId, generation }: Owner) {
 		if (!subscription || subscription.generation !== generation) {
 			const channel = openChannel(accountId);
 			if (!channel) return;
-			channel.onmessage = ({ data }) => {
+			// The first read can carry an older pause. Coalesce hints for that read, then check its owner and job.
+			const pending = new WeakMap<Promise<Build>, Set<string>>();
+			channel.onmessage = async ({ data }) => {
 				if (getAccountId() !== accountId || getAccountGeneration() !== generation) return;
 				if (typeof data?.runId !== "string" || typeof data.applicationId !== "string" || Object.keys(data).length !== 2)
 					return;
 				const detail = cache.getQueryCache().find<Build>({ queryKey: detailKey(generation, data.runId) });
-				const run = detail?.state.data;
-				if (
-					!detail?.isActive() ||
-					run?.id !== data.runId ||
-					run?.applicationId !== data.applicationId ||
-					run?.procedure !== "resume-package"
-				)
+				if (!detail?.isActive()) return;
+				const first = detail.promise;
+				if (!detail.state.data && first && detail.state.fetchStatus === "fetching") {
+					const jobs = pending.get(first) ?? new Set<string>();
+					if (jobs.has(data.applicationId)) return;
+					jobs.add(data.applicationId);
+					pending.set(first, jobs);
+					await first.catch(() => undefined);
+					if (getAccountId() !== accountId || getAccountGeneration() !== generation || !detail.isActive()) return;
+				}
+				const run = detail.state.data;
+				if (run?.id !== data.runId || run?.applicationId !== data.applicationId || run?.procedure !== "resume-package")
 					return;
 				void refreshBuild(cache, { accountId, generation }, data);
 			};

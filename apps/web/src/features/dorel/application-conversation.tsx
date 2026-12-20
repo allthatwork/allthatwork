@@ -143,7 +143,7 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 			modelSlot,
 		);
 
-	if (followed && threads.isError)
+	if (followed && threads.isError && !threads.data)
 		return (
 			<div role="alert" className="grid justify-items-center gap-2 p-4 text-sm">
 				<Trans>This conversation couldn't be opened.</Trans>
