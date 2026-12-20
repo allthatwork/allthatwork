@@ -218,9 +218,15 @@ If a question did not finish or could not be asked, send a new message to contin
 
 ## Choose what's shared with each message
 
-In the message box, chips show what goes with your next message: the document (**This resume** or **This letter**), and **Posting** when the document is linked to an application. Select the **×** on a chip to leave it out, including before your first message. A chip you left out stays as a dashed outline; select it to send that item again. Without the document, Dorel can't read or edit it for that message. The line under the box always says what will be sent and to which provider, names any attached files, and mentions earlier messages only once there are some. Nothing is sent until you press send. A long pasted message folds to its first lines in the conversation, with **Show all**. Before sending a long paste, **Attach a file instead** offers to upload those words as `message.txt`, using the existing destination approval. After a successful upload, the unchanged message box says **Read the attachment**; text you typed while it uploaded stays intact. A failed upload keeps your paste. Review the named file and disclosure, then press **Send** yourself. Removing the file releases its upload before the next message. Unsent uploads stay with their conversation. Reopening it restores their named chips, including an upload that finished while you changed accounts. Review or remove those files before sending; reopening never sends them to a provider.
+Check the connection and model in Dorel's header before you send. The selected provider receives your message, the files you include and the context you choose. Earlier messages can go with it, even if you switch providers.
 
-Removing either context chip also leaves earlier conversation history out of the next reply. Pending questions or approvals from a different context cannot resume; send a new message with your current choices.
+The message box shows **This resume** or **This letter**, plus **Posting** when a job is linked. Select **×** on a chip to leave it out, even before your first message. Select the dashed chip to include it again. Without the document, Dorel can't read or edit it for that message.
+
+Leaving out the document or posting also leaves earlier messages out of a new request. The conversation stays visible. A pending question or approval from a different context can't resume. Send a new message with your current choices instead.
+
+Check the file names in the message box. Attaching a file uploads it to your account. Reopening the conversation restores unsent files, including uploads that finished while you switched accounts. You can remove them before sending. Reopening doesn't send an unsent draft. If you already pressed **Send**, a pending first message can finish sending when you reopen the panel.
+
+For a long paste, **Attach a file instead** uploads the text as `message.txt`. If the box is unchanged when the upload finishes, it reads **Read the attachment**. Anything you typed during the upload stays in the box. If the upload fails, you keep your paste. Review the file chip and message, then press **Send**. If you send the full paste as text, select **Show all** to expand it in the conversation.
 
 The **Knowledge** chip is off by default. Turn it on for a message to let Dorel search your shared facts and stories, plus Knowledge private to the selected application when its posting is shared, read-only, for example "Add my conference talk from Knowledge". Your provider receives what Dorel finds. It can't change Knowledge; facts private to another application never appear. If you later correct, switch off or forget a fact, messages written after Dorel first searched Knowledge, up to that change, aren't sent again.
 
@@ -258,9 +264,9 @@ If you connect an optional **Web access** service in **Settings → AI → Web a
 
 You can also supply a public page URL: Dorel uses the selected reader or built-in reading. Page reading does not require a separate search account. Failed reading leads to pasted-text recovery; clipped or incomplete pages are identified before you rely on them.
 
-In a resume conversation, a successfully read page offers **Save as a job…** beneath its **Sources** link. Enter the company and role, check **Saved description**, then choose **Save and link this resume**. This saves the retained posting snapshot and its reading source, links the open resume, and switches on that posting's context chip for your next message. It does not read the page again or make another AI call. Search snippets and failed reads do not offer this action.
+In a resume conversation, a successfully read page offers **Save as a job…** beneath its **Sources** link. Enter the company and role, check **Saved description**, then choose **Save and link this resume**. This saves the posting and its source and links the open resume. It does not read the page again or make another AI call. Search snippets and failed reads do not offer this action.
 
-**Cancel** saves nothing before confirmation. If saving succeeds but linking fails, retry the same confirmation to finish linking the saved application. When a link's response is lost, the app reads the stored link before confirming it. If that check fails, retry rechecks the same saved application. The posting chip switches on only after linking is confirmed. This action links the current resume rather than making a copy; use **Copy for a job** first when you want to keep it separate from your base resume. Clipped or incomplete snapshots keep that warning. Page text remains external content to review, including anything that looks like an instruction.
+**Cancel** saves nothing before confirmation. If saving succeeds but linking fails, retry the same confirmation to finish linking the saved application. When a link's response is lost, the app reads the stored link before confirming it. If that check fails, retry rechecks the same saved application. Once the link is confirmed, check **Posting** in the message box. If you turned it off, it stays off until you select it again. To keep your base resume separate, use **Copy for a job** before linking. Clipped or incomplete snapshots keep that warning. Page text remains external content to review, including anything that looks like an instruction.
 
 <Frame caption="A fictional page read offers explicit posting review and save/link beneath its source. The company and role need confirmation before anything is saved.">
   <img
@@ -290,7 +296,7 @@ On [Dorel’s page](/guides/career-overview#dorels-page), turn on **Web research
 
 ## Switch models
 
-The model chip in Dorel's header shows the model in use. Choose another connected provider to continue with it, or choose **Connect another…** to add one. Your next message sends the included conversation history to the selected provider. Your unsent message stays in the conversation.
+The chip in Dorel's header shows the connection and model in use. Choose another connected provider to continue with it, or choose **Connect another…** to add one. Your next message sends the included conversation history to the selected provider. Your unsent message stays in the conversation.
 
 <Frame caption="Choose a model available through your provider">
   <img
@@ -347,7 +353,7 @@ On a locked document Dorel still answers questions and writes drafts, such as a 
 <Frame caption="Pending edits remain after you change connections.">
   <img
     src="/images/guides/using-the-assistant/rx98-explicit-destination.png"
-    alt="Fictional assistant conversation retaining its proposed rewrite, with the alternate connection named under the composer."
+    alt="Fictional conversation with a proposed rewrite still available for review after switching connections."
   />
 </Frame>
 

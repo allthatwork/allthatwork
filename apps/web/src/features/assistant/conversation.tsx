@@ -1130,10 +1130,7 @@ type ComposerProps = {
 	notice?: ReactNode;
 };
 
-/**
- * Context chips (removing one leaves it out of what's sent), a two-row text box, Send (Stop while a reply streams)
- * and the line saying what's sent where.
- */
+/** Context and attachment chips, the message box and Send (Stop while a reply streams). */
 export function Composer(props: ComposerProps) {
 	const { document, context, onContextChange, streaming, disabled } = props;
 	const [text, setText] = useState(props.initialText ?? "");

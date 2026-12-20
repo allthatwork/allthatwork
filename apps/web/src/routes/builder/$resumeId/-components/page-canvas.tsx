@@ -161,11 +161,10 @@ function ResumePageCanvas() {
 				// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be reachable by keyboard.
 				tabIndex={0}
 				aria-label={t`Resume page`}
-				// Tapping the page (not a line) closes the tablet drawer but keeps the selection; on phones it
-				// dismisses the selection bar.
+				// Blank taps dismiss the tablet editor drawer or the phone selection bar. Dorel stays open.
 				onPointerDown={(event) => {
 					if ((event.target as HTMLElement).closest("[data-kind]")) return;
-					if (breakpoint === "tablet") useEditorStore.setState({ panelHidden: true });
+					if (breakpoint === "tablet" && !assistantOpen) useEditorStore.setState({ panelHidden: true });
 					if (isPhone) useEditorStore.setState({ selection: null });
 				}}
 				className={cn(
@@ -236,7 +235,7 @@ function ResumePageCanvas() {
 				/>
 			)}
 
-			{/* On narrow tablets the duplicate control would cover the caption. The bar still toggles the panel. */}
+			{/* Both tablet drawer controls give way to Dorel until it closes. */}
 			{((breakpoint === "tablet" && !assistantOpen) || (desktop && panelHidden)) && !viewing && (
 				<Button
 					variant="secondary"
