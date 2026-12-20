@@ -31,7 +31,9 @@ function stateOf() {
 	} as const satisfies Record<Build["status"], readonly [string, string, string]>;
 }
 
-export function BuildProgress({ run }: { run: Build }) {
+type BuildProgressProps = { run: Build };
+
+export function BuildProgress({ run }: BuildProgressProps) {
 	const time = useCareerTime();
 	const { durationMs, finishedAt, stoppedAt, kept } = run.display;
 	const [label, icon, color] = stateOf()[run.status];
@@ -59,7 +61,9 @@ export function BuildProgress({ run }: { run: Build }) {
 
 const columns =
 	"grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 @min-[440px]:grid-cols-[minmax(0,1fr)_minmax(0,27%)_4.5rem]";
-function StepRow({ step, run }: { step: Step; run: Build }) {
+type StepRowProps = { step: Step; run: Build };
+
+function StepRow({ step, run }: StepRowProps) {
 	const [open, setOpen] = useState(false);
 	const { label, summary, model, durationMs, members } = step.display;
 	const stopped = run.display.stoppedAt === step.position;
@@ -141,7 +145,9 @@ function StepRow({ step, run }: { step: Step; run: Build }) {
 	);
 }
 
-export function BuildSteps({ run, inline = false }: { run: Build; inline?: boolean }) {
+type BuildStepsProps = { run: Build; inline?: boolean; stale?: boolean };
+
+export function BuildSteps({ run, inline = false, stale = false }: BuildStepsProps) {
 	const pending = run.steps.filter(
 		(s) => s.status === "pending" && s.startedAt === null && s.position !== run.display.stoppedAt,
 	);
@@ -149,7 +155,11 @@ export function BuildSteps({ run, inline = false }: { run: Build; inline?: boole
 	const last = (pending.at(-1)?.position ?? 0) + 1;
 	const labels = pending.map((s) => s.display.label).join(", ");
 	const actions = (
-		<BuildActions key={run.id + run.status + (run.status === "paused" ? run.updatedAt.getTime() : "")} run={run} />
+		<BuildActions
+			key={run.id + run.status + (run.status === "paused" ? run.updatedAt.getTime() : "")}
+			run={run}
+			stale={stale}
+		/>
 	);
 	return (
 		<div className="@container grid min-w-0 gap-3 text-[13px]/5 wrap-anywhere text-ink">

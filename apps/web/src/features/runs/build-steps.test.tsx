@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import type { Build } from "./queries";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, afterEach, it, expect, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { RUN_POLL_MS } from "./limits";
 import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
-import { setAccountScope } from "@/libs/auth/account-scope";
+import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope";
+import { getQueryClient } from "@/libs/query/client";
 
 const api = vi.hoisted(() => ({
 	get: vi.fn(),
@@ -29,7 +30,6 @@ vi.mock("@tanstack/react-router", () => ({
 	),
 	createLink: (component: unknown) => component,
 }));
-vi.mock("@/features/applications/use-application-actions", () => ({ useInvalidateApplications: () => vi.fn() }));
 vi.mock("@/features/applications/components/detail/assessments", () => ({
 	TargetingNoteButton: () => <button type="button">Note</button>,
 }));
@@ -37,6 +37,7 @@ vi.mock("@/hooks/use-confirm", () => ({ useConfirm: () => api.confirm }));
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string, read: () => unknown) => ({
 		queryOptions: () => ({ queryKey: [name], queryFn: read }),
+		queryKey: () => [name],
 	});
 	return {
 		client: {
@@ -46,8 +47,12 @@ vi.mock("@/libs/orpc/client", () => {
 			aiProviders: { list: api.providers },
 		},
 		orpc: {
-			applications: { getById: endpoint("job", api.job) },
-			career: { profile: endpoint("profile", api.profile) },
+			applications: {
+				getById: endpoint("job", api.job),
+				listSummary: endpoint("summary", api.job),
+				list: endpoint("jobs", api.job),
+			},
+			career: { workspace: endpoint("workspace", api.job), profile: endpoint("profile", api.profile) },
 			aiProviders: { list: endpoint("providers", api.providers) },
 		},
 	};
@@ -127,14 +132,13 @@ function build(status: Build["status"]): Build {
 const button = (name: string) => screen.findByRole("button", { name });
 const section = <ApplicationBuild application={{ id: "job", targetingBuildStatus: null }} />;
 const card = <RunCard data={{ runId: "run" }} />;
-function mount(run: Build, child = section) {
+function mount(run: Build, child = section, cache = getQueryClient()) {
 	api.get.mockResolvedValue(run);
 	api.job.mockResolvedValue({
 		id: "job",
 		targetingNotes: "Saved",
 		targetingBuildStatus: run.status === "completed" ? "built" : run.status === "failed" ? "failed" : "building",
 	});
-	const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	return render(child, {
 		wrapper: ({ children }) => (
 			<QueryClientProvider client={cache}>
@@ -160,6 +164,8 @@ beforeEach(() => {
 afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
+	vi.unstubAllGlobals();
+	onlineManager.setOnline(true);
 });
 
 it("omits the section without a package, even when other procedures exist", async () => {
@@ -341,4 +347,297 @@ it("never shows a build or its actions from the wrong application", async () => 
 	mount({ ...build("failed"), applicationId: "different" });
 	expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load this build.");
 	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
+
+function channels() {
+	const clients = new Set<Channel>();
+	const sent = vi.fn();
+	class Channel {
+		onmessage?: (message: { data: unknown }) => void;
+		name: string;
+		constructor(name: string) {
+			this.name = name;
+			clients.add(this);
+		}
+		postMessage(data: unknown) {
+			sent(data);
+			for (const client of clients) if (client !== this && client.name === this.name) client.onmessage?.({ data });
+		}
+		close() {
+			clients.delete(this);
+		}
+	}
+	vi.stubGlobal("BroadcastChannel", Channel);
+	return { sent, clients };
+}
+
+it.each([
+	["paused", "Resume", "resume", "queued"],
+	["failed", "Retry", "retry", "running"],
+	["running", "Cancel this run", "cancel", "canceled"],
+	["completed", "Rebuild", "update", "completed"],
+] as const)(
+	"refreshes a second window after %s action without sending content or echoing",
+	async (status, label, write, next) => {
+		const { sent, clients } = channels();
+		const run = build(status);
+		const peer = getQueryClient();
+		const owner = getAccountGeneration();
+		const banner = ["window-application", "alice", owner, "job"];
+		peer.setQueryData(banner, {});
+		peer.setQueryData(["unrelated"], {});
+		const sender = mount(run);
+		const reader = mount(run, card, peer);
+		const scoped = within(sender.container);
+		fireEvent.click(await within(reader.container).findByRole("button", { name: "Steps" }));
+		await within(reader.container).findByRole("button", { name: label });
+		if (status === "paused")
+			fireEvent.change(await scoped.findByRole("textbox"), {
+				target: { value: "Never send this posting to another window" },
+			});
+		api.confirm.mockResolvedValue(true);
+		const observed = vi.spyOn(peer, "invalidateQueries");
+		api[write].mockImplementationOnce(() => {
+			api.get.mockResolvedValue(build(next));
+		});
+		fireEvent.click(await scoped.findByRole("button", { name: label }));
+		await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+		expect(sent).toHaveBeenCalledWith({ applicationId: "job", runId: "run" });
+		await waitFor(() => expect(peer.getQueryData<Build>(["builds", owner, "detail", "run"])?.status).toBe(next));
+		for (const queryKey of [["builds", owner, "detail", "run"], ["builds", owner, "latest", "job"], ["job"], banner])
+			expect(observed).toHaveBeenCalledWith({ queryKey });
+		expect(peer.getQueryState(["unrelated"])?.isInvalidated).toBe(false);
+		expect(api[write]).toHaveBeenCalledTimes(1);
+		expect(sent).toHaveBeenCalledTimes(1);
+		sender.unmount();
+		reader.unmount();
+		expect(clients.size).toBe(0);
+	},
+);
+
+it("ignores messages about another owner, generation, package or application", async () => {
+	channels();
+	const cache = getQueryClient();
+	mount(build("paused"), section, cache);
+	await button("Resume");
+	const refresh = vi.spyOn(cache, "invalidateQueries");
+	const change = { applicationId: "job", runId: "run" };
+	new BroadcastChannel("atw-builds:bob").postMessage(change);
+	const source = new BroadcastChannel("atw-builds:alice");
+	for (const data of [
+		null,
+		{ ...change, runId: "other" },
+		{ ...change, applicationId: "other" },
+		{ ...change, action: "resume" },
+	])
+		source.postMessage(data);
+	setAccountScope("bob");
+	setAccountScope("alice");
+	source.postMessage(change);
+	expect(refresh).not.toHaveBeenCalled();
+	expect(api.resume).not.toHaveBeenCalled();
+});
+
+it.each(["preflight", "submit"])(
+	"keeps the paste offline through failed %s and failed later reads with production invalidation",
+	async (stage) => {
+		const { sent } = channels();
+		const cache = getQueryClient();
+		mount(build("paused"), section, cache);
+		const text = "Do not discard this draft";
+		const field = await screen.findByRole("textbox");
+		fireEvent.change(field, { target: { value: text } });
+		const disconnect = () => {
+			for (const read of [api.get, api.list, api.job]) read.mockRejectedValue(new Error("private-error"));
+			throw new Error("private-error");
+		};
+		(stage === "preflight" ? api.get : api.resume).mockImplementationOnce(disconnect);
+		const refresh = vi.spyOn(cache, "invalidateQueries");
+		onlineManager.setOnline(false);
+		fireEvent.click(await button("Resume"));
+		expect(await screen.findByRole("alert")).not.toHaveTextContent("private-error");
+		expect(refresh).not.toHaveBeenCalled();
+		expect(sent).not.toHaveBeenCalled();
+		expect(api.resume).toHaveBeenCalledTimes(stage === "preflight" ? 0 : 1);
+		expect(field).toHaveValue(text);
+		onlineManager.setOnline(true);
+		await act(async () => {
+			await cache.invalidateQueries();
+		});
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Resume" })).toBeNull());
+		expect(screen.getByRole("textbox")).toHaveValue(text);
+	},
+);
+
+it.each(["running", "queued"] as const)("cancels the same %s build across a lease renewal", async (status) => {
+	const run = build(status);
+	mount(run);
+	api.confirm.mockImplementationOnce(() => {
+		api.get.mockResolvedValue({ ...run, updatedAt: new Date(run.updatedAt.getTime() + 5000) });
+		return true;
+	});
+	fireEvent.click(await button("Cancel this run"));
+	await waitFor(() => expect(api.cancel).toHaveBeenCalledTimes(1));
+});
+it.each(["superseded", "ended", "wrong job"] as const)(
+	"rejects cancellation after the confirmation becomes stale (%s)",
+	async (reason) => {
+		const run = build("running");
+		mount(run);
+		api.confirm.mockImplementationOnce(() => {
+			if (reason === "superseded") api.list.mockResolvedValue([{ id: "other", procedure: "resume-package" }]);
+			else api.get.mockResolvedValue(reason === "ended" ? build("completed") : { ...run, applicationId: "other" });
+			return true;
+		});
+		fireEvent.click(await button("Cancel this run"));
+		await waitFor(() => expect(api.confirm).toHaveBeenCalled());
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Cancel this run" })).toBeNull());
+		expect(api.cancel).not.toHaveBeenCalled();
+	},
+);
+it.each([
+	["failed", "Retry"],
+	["paused", "Use saved posting"],
+	["completed", "Rebuild"],
+] as const)("refuses a changed %s version before dispatch", async (status, label) => {
+	const run = build(status);
+	const cache = getQueryClient();
+	mount(run, section, cache);
+	const action = await button(label);
+	api.get.mockResolvedValue({ ...run, updatedAt: new Date(run.updatedAt.getTime() + 1) });
+	const refresh = vi.spyOn(cache, "invalidateQueries");
+	fireEvent.click(action);
+	await waitFor(() => expect(refresh).toHaveBeenCalled());
+	expect(api.retry).not.toHaveBeenCalled();
+	expect(api.resume).not.toHaveBeenCalled();
+	expect(api.update).not.toHaveBeenCalled();
+});
+
+const tick = async (ms: number) =>
+	act(async () => {
+		await vi.advanceTimersByTimeAsync(ms);
+	});
+function waiting(ms: number) {
+	const run = build("paused");
+	run.display.pause = { kind: "provider-limit", provider: "Writer & Co.", until: new Date(Date.now() + ms) };
+	return run;
+}
+it("waits for the reset, allows delayed pickup, then follows the worker to completion", async () => {
+	vi.useFakeTimers();
+	const run = waiting(6 * RUN_POLL_MS);
+	api.get
+		.mockResolvedValueOnce(run)
+		.mockResolvedValueOnce(run)
+		.mockResolvedValueOnce(build("queued"))
+		.mockResolvedValueOnce(build("running"));
+	mount(build("completed"), card);
+	await tick(10);
+	await tick(6 * RUN_POLL_MS - 20);
+	expect(api.get).toHaveBeenCalledTimes(1);
+	for (const state of ["Paused", "Queued", "Building", "Built"]) {
+		await tick(state === "Paused" ? 20 : RUN_POLL_MS);
+		expect(document.body).toHaveTextContent(state);
+	}
+	await tick(10 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(5);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+it.each([-1, 2000])("bounds pickup checks for an unchanged reset (%i ms)", async (offset) => {
+	vi.useFakeTimers();
+	mount(waiting(offset), card);
+	await tick(1);
+	await tick(100 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(offset < 0 ? 2 : 4);
+	expect(api.resume).not.toHaveBeenCalled();
+});
+it("drops scheduled reads on unmount and account changes", async () => {
+	vi.useFakeTimers();
+	const first = mount(waiting(1000), card);
+	await tick(5);
+	first.unmount();
+	mount(waiting(1000), card);
+	await tick(5);
+	setAccountScope("bob");
+	await tick(10 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(2);
+});
+it("distinguishes a new posting pause after queue and pickup from a stale draft", async () => {
+	vi.useFakeTimers();
+	const run = build("paused");
+	mount(run);
+	await tick(20);
+	fireEvent.change(screen.getByRole("textbox"), { target: { value: "This was already sent" } });
+	api.resume.mockImplementationOnce(() => {
+		api.get
+			.mockResolvedValueOnce(build("queued"))
+			.mockResolvedValueOnce(build("running"))
+			.mockResolvedValue({ ...run, attempts: 2, updatedAt: new Date() });
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+	await tick(30);
+	expect(document.body).toHaveTextContent("Queued");
+	await tick(RUN_POLL_MS);
+	expect(document.body).toHaveTextContent("Building");
+	await tick(RUN_POLL_MS);
+	expect(screen.getByRole("textbox")).toHaveValue("");
+	await tick(4 * RUN_POLL_MS);
+	expect(api.get).toHaveBeenCalledTimes(5);
+	expect(api.resume).toHaveBeenCalledTimes(1);
+});
+
+it("returns to the visible retained Split section after A, B, A and falls back inline when hidden", async () => {
+	const retained = (selected: string, second: boolean) => (
+		<BesideApplication value={selected}>
+			<div hidden={selected !== "job"}>{section}</div>
+			{second && (
+				<div hidden={selected !== "b"}>
+					<ApplicationBuild application={{ id: "b", targetingBuildStatus: null }} />
+				</div>
+			)}
+			{card}
+		</BesideApplication>
+	);
+	api.list.mockImplementation(({ applicationId }) =>
+		Promise.resolve([{ id: applicationId === "b" ? "other" : "run", procedure: "resume-package" }]),
+	);
+	const view = mount(build("canceled"), retained("job", false));
+	await button("See the steps");
+	const a = screen.getByRole("region", { name: "Build" });
+	vi.spyOn(a, "getClientRects").mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+	const scroll = vi.spyOn(a, "scrollIntoView");
+	api.get.mockImplementation(async ({ id }) => ({
+		...build("canceled"),
+		id,
+		applicationId: id === "other" ? "b" : "job",
+	}));
+	view.rerender(retained("b", true));
+	const b = await screen.findByRole("region", { name: "Build" });
+	const other = vi.spyOn(b, "scrollIntoView");
+	expect(b).not.toBe(a);
+	expect(await button("Steps")).toBeVisible();
+	view.rerender(retained("job", true));
+	fireEvent.click(await button("See the steps"));
+	expect(a).toHaveFocus();
+	expect(scroll).toHaveBeenCalledOnce();
+	expect(other).not.toHaveBeenCalled();
+	a.hidden = true;
+	fireEvent.click(await button("See the steps"));
+	expect(await button("Hide steps")).toBeVisible();
+	expect(scroll).toHaveBeenCalledOnce();
+});
+
+it("shows every recorded reviewer, including AA", async () => {
+	const run = build("completed");
+	const review = run.steps.at(-1)?.display;
+	const member = review?.members[0];
+	if (!review || !member) throw new Error("Missing review fixture");
+	review.members = Array.from({ length: 27 }, (_, index) => ({
+		...member,
+		letter: index === 26 ? "AA" : String.fromCharCode(65 + index),
+		model: "Recorded member " + (index + 1),
+	}));
+	mount(run);
+	fireEvent.click(await screen.findByRole("button", { name: /Review round 1/ }));
+	expect(screen.getAllByText(/^Recorded member /)).toHaveLength(27);
+	expect(screen.getByText("AA")).toBeVisible();
 });

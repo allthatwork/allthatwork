@@ -1,8 +1,8 @@
 import type { RouterOutput } from "@/libs/orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { RUN_POLL_MS } from "./limits";
-import { useInvalidateApplications } from "@/features/applications/use-application-actions";
+import { detailKey, refreshApplication, useBuildUpdates } from "./build-updates";
+import { RESET_CHECKS_MS, MAX_TIMER_MS, RUN_POLL_MS } from "./limits";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { client } from "@/libs/orpc/client";
 
@@ -39,9 +39,9 @@ export function useLatestBuild(applicationId: string, status?: string | null) {
 export function useBuild(id: string) {
 	const { accountId, generation } = useBuildScope();
 	const cache = useQueryClient();
-	const invalidate = useInvalidateApplications();
+	useBuildUpdates({ accountId, generation });
 	const query = useQuery({
-		queryKey: ["builds", generation, "detail", id],
+		queryKey: detailKey(generation, id),
 		enabled: !!accountId,
 		queryFn: ({ signal }) => client.runs.get({ id }, { signal, context: { accountId } }),
 		retry: false,
@@ -49,15 +49,64 @@ export function useBuild(id: string) {
 		refetchOnMount: "always",
 		refetchInterval: ({ state }) => (state.status === "success" && active(state.data?.status) ? RUN_POLL_MS : false),
 	});
-	const run = query.isSuccess && query.data.id === id && query.data.procedure === "resume-package" ? query.data : null;
+	// A failed background read must not unmount an editor with an unsent paste. Its actions stay locked.
+	const cached = query.data;
+	const posting =
+		cached?.status === "paused" && cached.display.pause?.kind === "needs-input" && cached.display.pause.posting;
+	const run =
+		(query.isSuccess || posting) && cached?.id === id && cached.procedure === "resume-package" ? cached : null;
+	const until =
+		run?.status === "paused" && run.display.pause?.kind === "provider-limit"
+			? run.display.pause.until?.getTime()
+			: null;
+	const refetch = query.refetch;
+	useEffect(() => {
+		if (until == null || !Number.isFinite(until)) return;
+		let timer: ReturnType<typeof setTimeout>;
+		let stopped = false;
+		const start = Math.max(until, Date.now());
+		const schedule = (index: number) => {
+			const offset = RESET_CHECKS_MS[index];
+			if (stopped || offset === undefined) return;
+			const remaining = start + offset - Date.now();
+			timer = setTimeout(
+				async () => {
+					if (generation !== getAccountGeneration() || accountId !== getAccountId()) return;
+					if (Date.now() < start + offset) return schedule(index);
+					const result = await refetch({ cancelRefetch: false });
+					const pause = result.data?.display.pause;
+					if (
+						result.isSuccess &&
+						result.data.status === "paused" &&
+						pause?.kind === "provider-limit" &&
+						pause.until?.getTime() === until
+					) {
+						schedule(index + 1);
+					}
+				},
+				Math.min(MAX_TIMER_MS, Math.max(0, remaining)),
+			);
+		};
+		// An already expired deadline has just been read. Allow one pickup window from now.
+		schedule(until <= Date.now() ? RESET_CHECKS_MS.length - 1 : 0);
+		return () => {
+			stopped = true;
+			clearTimeout(timer);
+		};
+	}, [accountId, generation, id, until, refetch]);
 	const previous = useRef<Build | null>(null);
 	useEffect(() => {
 		const last = previous.current;
 		previous.current = run;
-		if (run?.applicationId && last?.id === run.id && active(last.status) && !active(run.status)) {
-			invalidate(run.applicationId);
-			void cache.invalidateQueries({ queryKey: ["builds", generation, "latest", run.applicationId] });
+		if (
+			run?.applicationId &&
+			last?.id === run.id &&
+			(active(last.status) || last.status === "paused") &&
+			!active(run.status) &&
+			run.status !== last.status
+		) {
+			void refreshApplication(cache, { accountId, generation }, run.applicationId);
 		}
-	}, [cache, generation, invalidate, run]);
+	}, [cache, generation, accountId, run]);
 	return { ...query, run };
 }

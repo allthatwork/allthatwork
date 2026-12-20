@@ -12,15 +12,25 @@ import { useCareerTime } from "@/features/career/shared";
 
 // Only a side-by-side dashboard panel can move focus out of the conversation.
 export const BesideApplication = createContext<string | null>(null);
-const useSection = create<{ element: HTMLElement | null }>(() => ({ element: null }));
+const useSections = create<{ elements: HTMLElement[] }>(() => ({ elements: [] }));
 function register(element: HTMLElement) {
-	useSection.setState({ element });
+	useSections.setState(({ elements }) => ({ elements: [...elements, element] }));
 	return () => {
-		if (useSection.getState().element === element) useSection.setState({ element: null });
+		useSections.setState(({ elements }) => ({ elements: elements.filter((other) => other !== element) }));
 	};
 }
 
-function Unavailable({ retry }: { retry: () => void }) {
+function visible(element: HTMLElement) {
+	return (
+		element.isConnected &&
+		!element.closest("[hidden], [inert], [aria-hidden=true]") &&
+		element.getClientRects().length > 0
+	);
+}
+
+type UnavailableProps = { retry: () => void };
+
+function Unavailable({ retry }: UnavailableProps) {
 	return (
 		<div role="alert" className="py-2 text-sm">
 			<Trans>Couldn't load this build.</Trans>{" "}
@@ -39,33 +49,67 @@ function Loading() {
 	);
 }
 
-export function ApplicationBuild({ application }: { application: Pick<Application, "id" | "targetingBuildStatus"> }) {
+type ApplicationBuildProps = { application: Pick<Application, "id" | "targetingBuildStatus"> };
+
+export function ApplicationBuild({ application }: ApplicationBuildProps) {
 	const { accountId, generation } = useBuildScope();
 	const latest = useLatestBuild(application.id, application.targetingBuildStatus);
 	if (!accountId) return null;
 	if (latest.isPending) return <Loading />;
-	if (latest.isError) return <Unavailable retry={() => void latest.refetch()} />;
+	if (latest.isError && !latest.data) return <Unavailable retry={() => void latest.refetch()} />;
 	if (!latest.data) return null;
-	return <Section key={generation + ":" + latest.data.id} applicationId={application.id} id={latest.data.id} />;
+	return (
+		<Section
+			key={generation + ":" + latest.data.id}
+			applicationId={application.id}
+			id={latest.data.id}
+			retryLatest={latest.isError ? () => void latest.refetch() : undefined}
+		/>
+	);
 }
 
-function Section({ applicationId, id }: { applicationId: string; id: string }) {
-	const { run, isPending, refetch } = useBuild(id);
+type SectionProps = {
+	applicationId: string;
+	id: string;
+	retryLatest: (() => void) | undefined;
+};
+
+function Section({ applicationId, id, retryLatest }: SectionProps) {
+	const { generation } = useBuildScope();
+	const { run, isPending, isError, refetch } = useBuild(id);
 	const time = useCareerTime();
 	if (isPending) return <Loading />;
 	if (!run || run.applicationId !== applicationId) return <Unavailable retry={() => void refetch()} />;
 	return (
-		<section aria-label={t`Build`} ref={register} data-build={id} tabIndex={-1} className="min-w-0 scroll-mt-4">
+		<section
+			aria-label={t`Build`}
+			ref={register}
+			data-build={id}
+			data-application={applicationId}
+			data-generation={generation}
+			tabIndex={-1}
+			className="min-w-0 scroll-mt-4"
+		>
 			<SectionHeading note={time.date(run.createdAt)}>
 				<Trans>Build</Trans>
 			</SectionHeading>
-			<BuildSteps run={run} />
+			{(isError || retryLatest) && (
+				<Unavailable
+					retry={() => {
+						retryLatest?.();
+						void refetch();
+					}}
+				/>
+			)}
+			<BuildSteps run={run} stale={isError || !!retryLatest} />
 		</section>
 	);
 }
 
 // Report messages carry only { type: "data-run", data: { runId } }. Fetch all display data as the current owner.
-export function RunCard({ data }: { data: unknown }) {
+type RunCardProps = { data: unknown };
+
+export function RunCard({ data }: RunCardProps) {
 	const { accountId, generation } = useBuildScope();
 	if (
 		!accountId ||
@@ -79,16 +123,28 @@ export function RunCard({ data }: { data: unknown }) {
 	return <Card key={generation + ":" + data.runId} id={data.runId} />;
 }
 
-function Card({ id }: { id: string }) {
+type CardProps = { id: string };
+
+function Card({ id }: CardProps) {
 	const [open, setOpen] = useState(false);
 	const body = useId();
-	const { run, isPending, refetch } = useBuild(id);
+	const { run, isPending, isError, refetch } = useBuild(id);
 	const beside = use(BesideApplication);
-	const element = useSection((state) => state.element);
+	const elements = useSections((state) => state.elements);
+	const { generation, current } = useBuildScope();
 	if (isPending) return <Loading />;
 	if (!run) return <Unavailable retry={() => void refetch()} />;
 	const subject = run.display.subject;
-	const target = beside && beside === run.applicationId && element?.dataset.build === id ? element : null;
+	const matches =
+		beside && beside === run.applicationId
+			? elements.filter(
+					(element) =>
+						element.dataset.build === id &&
+						element.dataset.application === beside &&
+						element.dataset.generation === String(generation),
+				)
+			: [];
+	const besideRun = matches.length > 0;
 	return (
 		<div className="grid min-w-0 gap-3 rounded-lg border border-line bg-raised p-3 text-sm wrap-anywhere">
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -110,15 +166,12 @@ function Card({ id }: { id: string }) {
 				<Button
 					variant="link"
 					size="sm"
-					aria-expanded={target && !open ? undefined : open}
+					aria-expanded={besideRun && !open ? undefined : open}
 					aria-controls={open ? body : undefined}
 					onClick={() => {
-						if (
-							!open &&
-							target?.isConnected &&
-							target.getClientRects().length &&
-							!target.closest("[inert], [aria-hidden=true]")
-						) {
+						if (!current()) return;
+						const target = !open && matches.find(visible);
+						if (target) {
 							target.focus({ preventScroll: true });
 							if (document.activeElement === target) {
 								target.scrollIntoView({ block: "start" });
@@ -128,12 +181,13 @@ function Card({ id }: { id: string }) {
 						setOpen(!open);
 					}}
 				>
-					{open ? t`Hide steps` : target ? t`See the steps` : t`Steps`}
+					{open ? t`Hide steps` : besideRun ? t`See the steps` : t`Steps`}
 				</Button>
 			</div>
 			{open && (
 				<div className="min-w-0" id={body}>
-					<BuildSteps inline run={run} />
+					{isError && <Unavailable retry={() => void refetch()} />}
+					<BuildSteps inline run={run} stale={isError} />
 				</div>
 			)}
 		</div>

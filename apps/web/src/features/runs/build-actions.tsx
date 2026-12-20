@@ -7,10 +7,10 @@ import { useId, useLayoutEffect, useState, useRef } from "react";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { latestBuild, useBuildScope, useLatestBuild } from "./queries";
+import { announceBuild, refreshBuild } from "./build-updates";
+import { active, latestBuild, useBuildScope, useLatestBuild } from "./queries";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
-import { useInvalidateApplications } from "@/features/applications/use-application-actions";
 import { useCareerTime } from "@/features/career/shared";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -40,12 +40,16 @@ function actionError(error: unknown) {
 	return t`Couldn't update the build. Check the application and try again.`;
 }
 
-export function BuildActions({ run }: { run: Build }) {
+type BuildActionsProps = { run: Build; stale: boolean };
+
+export function BuildActions({ run, stale }: BuildActionsProps) {
 	if (!run.applicationId || !run.display.subject || run.status === "canceled") return null;
-	return <JobActions run={run} applicationId={run.applicationId} />;
+	return <JobActions run={run} stale={stale} applicationId={run.applicationId} />;
 }
 
-function JobActions({ run, applicationId }: { run: Build; applicationId: string }) {
+type JobActionsProps = { run: Build; applicationId: string; stale: boolean };
+
+function JobActions({ run, applicationId, stale }: JobActionsProps) {
 	const { id, status, display } = run;
 	const { pause, delivered, stoppedAt } = display;
 	const time = useCareerTime();
@@ -53,14 +57,13 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 	const [posting, setPosting] = useState("");
 	const confirm = useConfirm();
 	const cache = useQueryClient();
-	const invalidate = useInvalidateApplications();
 	const { accountId, generation, current } = useBuildScope();
 	const latest = useLatestBuild(applicationId);
 	const job = useQuery({ ...applicationDetailQueryOptions(applicationId), retry: false, staleTime: 0 });
 	const application = job.isSuccess && job.data.id === applicationId ? job.data : null;
 	const newest = latest.isSuccess && latest.data?.id === id;
 	const expected = status === "failed" ? "failed" : status === "completed" ? "built" : "building";
-	const allowed = newest && !!application && application.targetingBuildStatus === expected && current();
+	const allowed = !stale && newest && !!application && application.targetingBuildStatus === expected && current();
 	const mounted = useRef(false);
 	useLayoutEffect(() => {
 		mounted.current = true;
@@ -71,6 +74,8 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 	const mutationKey = ["build-action", generation, id];
 	const mutation = useMutation({
 		mutationKey,
+		meta: { noInvalidate: true },
+		networkMode: "always",
 		retry: false,
 		mutationFn: async (action: Action) => {
 			if (!allowed || !current()) return;
@@ -96,8 +101,10 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 			if (
 				fresh.id !== id ||
 				fresh.applicationId !== applicationId ||
+				fresh.procedure !== "resume-package" ||
 				fresh.status !== status ||
-				fresh.updatedAt.getTime() !== run.updatedAt.getTime() ||
+				// A worker can renew its lease while confirmation is open.
+				(!(action.kind === "cancel" && active(status)) && fresh.updatedAt.getTime() !== run.updatedAt.getTime()) ||
 				latestBuild(runs)?.id !== id ||
 				card.id !== applicationId ||
 				card.targetingBuildStatus !== application?.targetingBuildStatus
@@ -105,11 +112,14 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 				throw new ChangedBuild();
 			switch (action.kind) {
 				case "cancel":
-					return client.runs.cancel({ id }, options);
+					await client.runs.cancel({ id }, options);
+					break;
 				case "retry":
-					return client.runs.retry({ id }, options);
+					await client.runs.retry({ id }, options);
+					break;
 				case "resume":
-					return client.runs.resume(action.input ? { id, input: action.input } : { id }, options);
+					await client.runs.resume(action.input ? { id, input: action.input } : { id }, options);
+					break;
 				case "rebuild": {
 					const [profile, providers] = await Promise.all([
 						client.career.profile(undefined, options),
@@ -125,16 +135,14 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 					await client.applications.update({ id: applicationId, targetingBuildStatus: "build" }, options);
 				}
 			}
+			return true;
 		},
-		onSettled: async (_, error, action) => {
-			if (!current()) return;
-			// A failed paste stays editable even if the network is down. Never reset it with a second failed read.
-			if (error && action.kind === "resume" && !(error instanceof ChangedBuild)) return;
-			invalidate(applicationId);
-			await Promise.all([
-				cache.invalidateQueries({ queryKey: ["builds", generation, "latest", applicationId] }),
-				cache.invalidateQueries({ queryKey: ["builds", generation, "detail", id] }),
-			]);
+		onSettled: async (accepted, error) => {
+			if (!current() || (!accepted && !(error instanceof ChangedBuild))) return;
+			const change = { applicationId, runId: id };
+			const owner = { accountId, generation };
+			if (accepted) announceBuild(cache, owner, change);
+			await refreshBuild(cache, owner, change);
 		},
 	});
 	const busy = useIsMutating({ mutationKey }) > 0;
@@ -150,6 +158,7 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 	const provider = pause?.kind === "provider-limit" ? pause.provider : null;
 	const until = pause?.kind === "provider-limit" && pause.until ? time.when(pause.until) : null;
 	const problem = job.isError || latest.isError;
+	const keepDraft = (problem || stale) && !!posting && current();
 	return (
 		<div className="grid min-w-0 gap-2" aria-busy={busy}>
 			{status === "completed" && (
@@ -210,7 +219,7 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 						<>
 							<h4 className="font-semibold text-warn-text">{pause?.posting ? t`Needs the posting` : t`Needs input`}</h4>
 							<p>{pause?.explanation}</p>
-							{allowed && pause?.posting && (
+							{(allowed || keepDraft) && pause?.posting && (
 								<label htmlFor={postingId} className="grid gap-1 font-medium">
 									<Trans>Posting text or link</Trans>
 									<Textarea
@@ -272,7 +281,9 @@ function JobActions({ run, applicationId }: { run: Build; applicationId: string 
 	);
 }
 
-function Rebuild({ busy, queue }: { busy: boolean; queue: () => void }) {
+type RebuildProps = { busy: boolean; queue: () => void };
+
+function Rebuild({ busy, queue }: RebuildProps) {
 	const { flags } = useRouteContext({ strict: false });
 	const profile = useQuery(orpc.career.profile.queryOptions());
 	const { hasUsableProvider } = useHasUsableAiProvider();
