@@ -265,7 +265,7 @@ export const runsService = {
 						.for("update");
 					if (!live) throw new ORPCError("CONFLICT", { message: "The build conversation changed." });
 				}
-				const deliver = await reportRun(tx, userId, runId, "resume");
+				const deliver = await reportRun(tx, userId, runId, conversation ? "posting-reply" : "resume");
 				await tx
 					.update(step)
 					.set(reply === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(reply) })

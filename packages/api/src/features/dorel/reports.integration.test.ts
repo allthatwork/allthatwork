@@ -140,7 +140,13 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		const rows = await messages();
 		expect(rows).toHaveLength(5);
 		expect(JSON.stringify(rows)).not.toMatch(/PRIVATE|setup/);
-		for (const [i, text] of ["couldn't", "Resume", "failed", "Retry", "is built"].entries()) {
+		for (const [i, text] of [
+			"I couldn't start the Fictional build. Reply with the posting or a public HTTPS link",
+			"You pressed Resume on the application.",
+			"failed",
+			"Retry",
+			"is built",
+		].entries()) {
 			expect(rows[i]?.parts).toEqual([
 				{ type: "text", text: expect.stringContaining(text) },
 				{ type: "data-run", data: { runId: id } },

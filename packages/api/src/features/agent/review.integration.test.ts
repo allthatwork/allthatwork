@@ -1781,7 +1781,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			});
 			const confirmation = "I resumed the build from step 1.";
 			expect(fixture.chunks.join("")).toContain(confirmation);
-			expect(result.messages.slice(-3)).toMatchObject([
+			expect(result.messages.slice(-2)).toMatchObject([
 				{ role: "user", parts: [{ type: "text", text }] },
 				{
 					role: "assistant",
@@ -1790,15 +1790,41 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 						expect.objectContaining({ type: "tool-resume_run", output: expect.objectContaining({ resumed: true }) }),
 					]),
 				},
-				{
-					role: "assistant",
-					parts: [
-						{ type: "text", text: "You sent the posting. I went on from step 1." },
-						{ type: "data-run", data: { runId: id } },
-					],
-				},
 			]);
-			expect(JSON.stringify(result.messages).split("You sent the posting.")).toHaveLength(2);
+			// The immediate delivery attempt ran while the reply was streaming. Only the reply is visible now.
+			const receipt = tables.careerRunReport;
+			const eventId = `build:${id}:1:resume`;
+			const event = async () => (await db.select().from(receipt).where(eq(receipt.id, eventId)))[0];
+			expect(await event()).toMatchObject({
+				retryAt: expect.any(Date),
+				text: "You sent the posting. I went on from step 1.",
+			});
+			const rows = () =>
+				db
+					.select()
+					.from(tables.agentMessage)
+					.where(eq(tables.agentMessage.threadId, threadId))
+					.orderBy(tables.agentMessage.sequence);
+			const reply = (await rows()).at(-1);
+			if (!reply) throw new Error("Missing saved reply");
+			expect(reply).toMatchObject({ status: "completed", uiMessage: { id: result.messages.at(-1)?.id } });
+
+			// Run the production outbox drain twice. Delivery appends a single report behind the same saved reply.
+			const { retryReports } = await import("../dorel/reports");
+			await retryReports({ userId, applicationId });
+			await retryReports({ userId, applicationId });
+			expect(await event()).toMatchObject({ retryAt: null, text: null });
+			const delivered = await agent.threads.get({ id: threadId, userId });
+			expect(delivered.messages.slice(0, -1)).toEqual(result.messages);
+			expect(delivered.messages.at(-1)).toMatchObject({
+				role: "assistant",
+				parts: [
+					{ type: "text", text: "You sent the posting. I went on from step 1." },
+					{ type: "data-run", data: { runId: id } },
+				],
+			});
+			expect(JSON.stringify(delivered.messages).split("You sent the posting.")).toHaveLength(2);
+			expect((await rows()).slice(-2)).toMatchObject([reply, { id: eventId, sequence: reply.sequence + 1 }]);
 			await runsService.cancelRun(userId, id);
 		} finally {
 			spy.mockRestore();
