@@ -1091,6 +1091,7 @@ type ComposerProps = {
 	onStop: () => void;
 	/** Text the box starts with (a link's `?ask=`); the user still presses Send. */
 	initialText?: string | undefined;
+	onTextChange?: (text: string) => void;
 	initialAttachments?: ChatAttachment[];
 	/** Above the box: what needs a decision before the next message. */
 	notice?: ReactNode;
@@ -1213,7 +1214,10 @@ export function Composer(props: ComposerProps) {
 					label={t`Message ${ASSISTANT_NAME}`}
 					placeholder={t`Ask, or describe a change…`}
 					value={text}
-					onValueChange={setText}
+					onValueChange={(value) => {
+						setText(value);
+						props.onTextChange?.(value);
+					}}
 					disabled={disabled}
 					sendDisabled={!hasText || disabled || uploading || removal.isPending}
 					streaming={streaming}

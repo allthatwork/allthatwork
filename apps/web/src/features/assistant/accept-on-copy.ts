@@ -2,9 +2,10 @@ import type { Proposal } from "@reactive-resume/resume/proposals";
 import type { QueryClient } from "@tanstack/react-query";
 import { t } from "@lingui/core/macro";
 import { ORPCError } from "@orpc/client";
+import { isEqual } from "es-toolkit";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { pendingRequestId, settleRequestId } from "@reactive-resume/utils/string";
+import { pendingRequestId, settleRequestId, stableId } from "@reactive-resume/utils/string";
 import { liveConversationOfDocument } from "./subject";
 import { applicationsListQueryKey } from "@/features/applications/queries";
 import { useNewDocumentsStore } from "@/features/documents/new-documents";
@@ -74,6 +75,48 @@ function copyRequest(key: string) {
 	}
 }
 
+// copyForJob can move a saved job off the original. Keep only a scoped fingerprint so a reload
+// can recover the exact payload from the account's jobs. A newly chosen posting always wins.
+const volatileJobs = new Map<string, string>();
+function pendingJob(scope: string) {
+	const key = `assistant-copy-job:${stableId(scope)}`;
+	const fingerprint = (id: string) => stableId(JSON.stringify([scope, id]));
+	const read = () => {
+		try {
+			return volatileJobs.get(key) ?? localStorage.getItem(key);
+		} catch {
+			return volatileJobs.get(key);
+		}
+	};
+	const write = (value: string | null) => {
+		try {
+			if (value) localStorage.setItem(key, value);
+			else localStorage.removeItem(key);
+			volatileJobs.delete(key);
+		} catch {
+			if (value) volatileJobs.set(key, value);
+			else volatileJobs.delete(key);
+		}
+	};
+	return {
+		async resolve(posting: AcceptOnCopyInput["posting"]) {
+			if (posting) {
+				write(fingerprint(posting.id));
+				return posting.id;
+			}
+			const saved = read();
+			if (!saved) return undefined;
+			const jobs = await client.applications.listSummary({});
+			const job = jobs.find((item) => fingerprint(item.id) === saved);
+			if (!job) throw new Error("The original application is unavailable");
+			return job.id;
+		},
+		settle(id: string | undefined) {
+			if (id && read() === fingerprint(id)) write(null);
+		},
+	};
+}
+
 // A 409 alone says nothing about which tab moved the conversation. Read both sides again.
 async function resolveConflict(threadId: string, resumeId: string, copyId: string) {
 	const [detail, threads] = await Promise.all([
@@ -87,8 +130,30 @@ async function resolveConflict(threadId: string, resumeId: string, copyId: strin
 	const listedSource = threads.find((thread) => thread.id === threadId);
 	if (listedSource && !liveConversationOfDocument([listedSource], { kind: "resume", id: resumeId })) return null;
 	const existing = liveConversationOfDocument(threads, { kind: "resume", id: copyId });
-	if (!existing || existing.id === threadId) return null;
-	return { conversation: existing.id };
+	if (existing) return existing.id === threadId ? null : { conversation: existing.id };
+	if (!listedSource || listedSource.sourceResumeId !== resumeId) return null;
+	// The server also refuses a move when the resumes no longer read the same. Neither the
+	// error message nor the local editor proves that. Only retire the token after two fresh reads.
+	const [original, copy] = await Promise.all(
+		[resumeId, copyId].map((id) => client.resume.getById({ id }).catch(() => null)),
+	);
+	if (
+		original?.id !== resumeId ||
+		copy?.id !== copyId ||
+		!original.data ||
+		!copy.data ||
+		isEqual(original.data, copy.data)
+	)
+		return null;
+	// Either conversation can change while the resume reads are in flight.
+	const latest = await client.agent.threads.list({}).catch(() => null);
+	if (
+		!latest ||
+		liveConversationOfDocument(latest, { kind: "resume", id: resumeId })?.id !== threadId ||
+		liveConversationOfDocument(latest, { kind: "resume", id: copyId })
+	)
+		return null;
+	return { renew: true };
 }
 
 /**
@@ -101,7 +166,8 @@ async function resolveConflict(threadId: string, resumeId: string, copyId: strin
 export async function acceptOnCopy({ threadId, resumeId, posting, proposals, queryClient, open }: AcceptOnCopyInput) {
 	const account = getAccountId();
 	const generation = getAccountGeneration();
-	const key = JSON.stringify(["assistant-copy", account, resumeId, threadId, posting?.id]);
+	const scope = ["assistant-copy", account, resumeId, threadId];
+	const key = JSON.stringify(scope);
 	const current = () => getAccountGeneration() === generation;
 	const onOriginal = () => current() && useResumeStore.getState().resume?.id === resumeId;
 	if (!account || !onOriginal() || inFlight.has(key)) return;
@@ -114,12 +180,17 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 
 		// A retry (a lost response, a second press) returns the copy already made.
 		if (!onOriginal()) return;
-		const request = copyRequest(key);
+		const job = pendingJob(key);
+		let applicationId: string | undefined;
+		let request: ReturnType<typeof copyRequest>;
 		let copyId: string;
 		try {
+			applicationId = await job.resolve(posting);
+			if (!onOriginal()) return;
+			request = copyRequest(JSON.stringify([...scope, applicationId]));
 			copyId = await client.documents.copyForJob({
 				resumeId,
-				...(posting ? { applicationId: posting.id } : {}),
+				...(applicationId ? { applicationId } : {}),
 				newId: request.id,
 			});
 		} catch {
@@ -138,7 +209,8 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 					? await resolveConflict(threadId, resumeId, copyId)
 					: null;
 			if (!onOriginal()) return;
-			if (!resolution) {
+			if (!resolution || resolution.renew) {
+				if (resolution?.renew) request.settle();
 				void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 				toast.add({ type: "error", description: `${t`Couldn't move this conversation to a copy.`} ${KEPT()}` });
 				return;
@@ -147,7 +219,10 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 		}
 		if (!current()) return;
 		// After a refusal the proposal still belongs to the original. A retry must find this exact copy, even after reload.
-		if (!copyConversation) request.settle();
+		if (!copyConversation) {
+			request.settle();
+			job.settle(applicationId);
+		}
 		useNewDocumentsStore.getState().markNew(copyId);
 		void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
 		void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });

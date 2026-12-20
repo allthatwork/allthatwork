@@ -9,6 +9,8 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
 const mocks = vi.hoisted(() => ({
 	copyForJob: vi.fn(),
+	getResume: vi.fn(),
+	jobs: vi.fn(),
 	updateThread: vi.fn(),
 	getThread: vi.fn(),
 	listThreads: vi.fn(),
@@ -22,6 +24,8 @@ vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: mocks.toa
 vi.mock("@/features/applications/queries", () => ({ applicationsListQueryKey: () => ["applications"] }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: {
+		resume: { getById: mocks.getResume },
+		applications: { listSummary: mocks.jobs },
 		documents: { copyForJob: mocks.copyForJob, trash: mocks.trash },
 		agent: { threads: { update: mocks.updateThread, get: mocks.getThread, list: mocks.listThreads } },
 	},
@@ -329,4 +333,85 @@ it("stops if a second tab moves the source while the conflicting copy opens", as
 	expect(summary()).toBe(BEFORE);
 	expect(useResumeStore.getState().proposalApplications).toEqual({});
 	expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }));
+});
+
+it.each(["different", "same", "offline", "absent source", "moved during reads", "destination claimed"])(
+	"renews only a confirmed obsolete copy on retry (%s)",
+	async (reason) => {
+		const base = resume("base");
+		if (reason !== "same") base.data.basics.name = "Changed after copying";
+		mocks.getResume.mockImplementation(async ({ id }: { id: string }) => {
+			if (reason === "offline") throw new Error("offline");
+			return id === "base" ? base : resume(id);
+		});
+		mocks.copyForJob.mockResolvedValueOnce("copy").mockResolvedValue("next");
+		mocks.updateThread.mockRejectedValueOnce(new ORPCError("CONFLICT")).mockResolvedValue(source("next"));
+		mocks.getThread.mockResolvedValue({ thread: source() });
+		mocks.listThreads
+			.mockResolvedValueOnce(reason === "absent source" ? [] : [source()])
+			.mockResolvedValue(
+				reason === "moved during reads"
+					? [source("elsewhere")]
+					: reason === "destination claimed"
+						? [source(), own]
+						: [source()],
+			);
+		const open = vi.fn(async () => useResumeStore.getState().initialize(resume("next")));
+		await attempt(open);
+		expect(open).not.toHaveBeenCalled();
+		expect(mocks.trash).not.toHaveBeenCalled();
+		await attempt(open);
+		const [first, retry] = mocks.copyForJob.mock.calls;
+		expect(first?.[0].newId === retry?.[0].newId).toBe(reason !== "different");
+		expect(summary()).toBe(AFTER);
+	},
+);
+
+it("recovers a locked saved-job copy from Documents after Open original and reload", async () => {
+	const job = "private-application";
+	let linked = "base";
+	const copies = new Map<string, string>();
+	mocks.jobs.mockImplementation(async () => [{ id: job, resumeId: linked }]);
+	mocks.copyForJob.mockImplementation(async ({ newId, applicationId }: { newId: string; applicationId: string }) => {
+		if (copies.has(newId) && copies.get(newId) !== applicationId) throw new ORPCError("CONFLICT");
+		copies.set(newId, applicationId);
+		if (applicationId === job) linked = newId;
+		return newId;
+	});
+	mocks.updateThread.mockRejectedValue(new ORPCError("CONFLICT"));
+	mocks.getThread.mockResolvedValue({ thread: source() });
+	mocks.listThreads.mockImplementation(async () => [
+		source(),
+		{ ...own, workingResumeId: linked, sourceResumeId: linked },
+	]);
+	let locked = true;
+	const open = vi.fn(async (id: string) =>
+		useResumeStore.getState().initialize({ ...resume(id), isLocked: id !== "base" && locked }),
+	);
+	const input = { threadId: "thread", resumeId: "base", proposals: [edit], queryClient, open };
+	await acceptOnCopy({ ...input, posting: { id: job } });
+	expect(summary()).toBe(BEFORE);
+	const first = linked;
+	expect(open).toHaveBeenCalledWith(first, "own");
+	const action = mocks.toast.mock.calls.at(-1)?.[0].actionProps;
+	expect(action.children).toBe("Open original");
+	action.onClick();
+	expect(useResumeStore.getState().resume?.id).toBe("base");
+	expect(JSON.stringify(localStorage)).not.toMatch(/private-application|thread|base|private-user/);
+	sessionStorage.clear();
+	// An interrupted job lookup cannot turn the request into a jobless copy.
+	mocks.jobs.mockRejectedValueOnce(new Error("offline"));
+	await acceptOnCopy({ ...input, posting: null });
+	expect(mocks.copyForJob).toHaveBeenCalledOnce();
+	locked = false;
+	await acceptOnCopy({ ...input, posting: linked === "base" ? { id: job } : null });
+	expect(mocks.copyForJob.mock.calls[1]).toEqual(mocks.copyForJob.mock.calls[0]);
+	expect(copies.size).toBe(1);
+	expect(summary()).toBe(AFTER);
+	await open("base");
+	await acceptOnCopy({ ...input, posting: { id: "different" } });
+	expect(mocks.copyForJob.mock.calls[2]?.[0]).toMatchObject({
+		applicationId: "different",
+		newId: expect.not.stringMatching(first),
+	});
 });

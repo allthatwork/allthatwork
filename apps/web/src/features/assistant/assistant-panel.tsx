@@ -127,7 +127,10 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const providers = useHasUsableAiProvider();
 	const threads = useQuery(orpc.agent.threads.list.queryOptions());
 	const prompt = useEditorStore((state) => state.assistantPrompt);
-	const draft = useEditorStore((state) => state.assistantDraft);
+	const handoff = useEditorStore((state) => state.assistantDraft);
+	// A live conversation may appear while the empty composer is hidden. Carry only its text
+	// across that mount. Files always belong to the thread that received the upload.
+	const [edit, setEdit] = useState<{ handoff: string | null; text: string; owner: string | null } | null>(null);
 	const setUp = useSetUpAi();
 
 	const [translating, setTranslating] = useState(false);
@@ -137,30 +140,70 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [context, setContext] = useState<MessageContext>({ document: true, posting: true });
 	// A delayed first send belongs to this document. It must not write a prompt into the next editor.
 	const [generation] = useState(getAccountGeneration);
-	const [firstMessage, setFirstMessage] = useState<{ id: string; text: string; attachments: ChatAttachment[] } | null>(
-		null,
-	);
+	const [firstMessage, setFirstMessage] = useState<{
+		id: string;
+		text: string;
+		attachments: ChatAttachment[];
+		providerId: string | undefined;
+	} | null>(null);
 	/** The conversation the first message went to, until the list shows it. */
-	const [started, setStarted] = useState<string | null>(null);
+	const [started, setStarted] = useState<ThreadSummary | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
 	const [draftId, setDraftId] = useState<string | null>(null);
+	const [composerKey, setComposerKey] = useState(0);
 	const creatingThread = useRef<Promise<string> | null>(null);
 
 	const ref = { kind: document.kind, id: document.id };
 	const live = liveConversationOfDocument(threads.data ?? [], ref);
-	const listed = (id: string) => threads.data?.some((thread) => thread.id === id) ?? false;
+	const listedStart = started && threads.data?.some((item) => item.id === started.id);
+	if (started && (listedStart || live)) setStarted(null);
 	// Only ever this document's live conversation: one archived or moved since (the list says so) isn't shown here.
-	const current = live?.id ?? (started && !listed(started) ? started : null);
+	const current = live?.id ?? (listedStart ? null : (started?.id ?? null));
 	// Never send a queued message (especially files) to a later replacement conversation.
 	const pending = firstMessage?.id === current ? firstMessage : null;
-	const threadId = current && current === draftId && current !== started ? null : current;
-	const summary = threads.data?.find((item) => item.id === threadId);
+	const threadId = current === draftId ? null : current;
+	const summary = threadId ? (live ?? started) : null;
+	// Bind even an untouched handoff to the first thread that displays it.
+	if (handoff && edit?.handoff !== handoff) setEdit({ handoff, text: handoff, owner: current });
+	else if (edit && current && !edit.owner) setEdit({ ...edit, owner: current });
+	const staleDraft = !!edit?.owner && edit.owner !== current;
+	const draft = staleDraft ? null : (edit?.text ?? null);
+	useEffect(() => {
+		// Only a mounted editor may consume its own handoff. A start can finish after navigation.
+		if (firstMessage || staleDraft) useEditorStore.setState({ assistantDraft: null, assistantPrompt: null });
+	}, [firstMessage, staleDraft]);
+	if (edit && !handoff && (staleDraft || firstMessage)) setEdit(null);
+
+	// Once the list confirms a start, its absence is authoritative too, including after Delete's Undo expires.
+	if (firstMessage && firstMessage.id !== current) setFirstMessage(null);
+	if (draftId && draftId !== current) {
+		setDraftId(null);
+		setComposerKey(composerKey + 1);
+	}
+	// The list can stay fresh in the cache long after another tab started a conversation.
+	const tab = useEditorStore((state) => state.assistantTab);
+	const previousTab = useRef(tab);
+	const { refetch } = threads;
+	useEffect(() => {
+		if (previousTab.current !== "document" && tab === "document" && !threadId) void refetch();
+		previousTab.current = tab;
+	}, [tab, threadId, refetch]);
+	const forget = useCallback(
+		(id: string) => {
+			setStarted((previous) => (previous?.id === id ? null : previous));
+			queryClient.setQueryData<ThreadSummary[]>(orpc.agent.threads.list.queryKey(), (list) =>
+				list?.filter((item) => item.id !== id),
+			);
+			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+		},
+		[queryClient],
+	);
 
 	const usable = providers.usableProviders;
 	// A conversation runs on its own connection. One switched off or removed is never swapped silently: the user picks
 	// another before the next message goes anywhere. A new conversation starts on the account default (listed first).
 	const saved = threadId ? usable.find((item) => item.id === summary?.aiProviderId) : undefined;
-	const stranded = threadId !== null && summary !== undefined && saved === undefined && !providers.isLoading;
+	const stranded = threadId !== null && summary != null && saved === undefined && !providers.isLoading;
 	const provider = threadId ? saved : (usable.find((item) => item.id === providerId) ?? usable[0]);
 	const providerLabel = provider?.label ?? summary?.providerLabel ?? t`your provider`;
 	const menuLabel = stranded ? t`Choose a connection` : providerLabel;
@@ -173,7 +216,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 			? summary.sourceResumeId
 			: null;
 
-	const ensureThread = async (): Promise<string> => {
+	const ensureThread = async () => {
 		if (draftId) return draftId;
 		if (creatingThread.current) return creatingThread.current;
 		const input = {
@@ -182,7 +225,12 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		};
 		// Find-or-create: a document has one live conversation, so a second message on its way gets the same one.
 		const creating = client.agent.threads.start(input).then((created) => {
-			if (creatingThread.current === creating) setDraftId(created.id);
+			if (generation !== getAccountGeneration() || !liveConversationOfDocument([created], ref))
+				throw new Error("This conversation is unavailable");
+			if (creatingThread.current === creating) {
+				setStarted(created);
+				setDraftId(created.id);
+			}
 			return created.id;
 		});
 		creatingThread.current = creating;
@@ -199,8 +247,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		try {
 			const id = await ensureThread();
 			if (generation !== getAccountGeneration()) return;
-			setFirstMessage({ id, text, attachments });
-			setStarted(id);
+			setFirstMessage({ id, text, attachments, providerId: provider?.id });
 			setDraftId(null);
 			void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 		} catch (error) {
@@ -303,12 +350,18 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					document={document}
 					providerLabel={providerLabel}
 					liveOnly
+					onMissing={forget}
+					firstProvider={pending?.providerId}
 					prompt={firstMessage ? (pending?.text ?? null) : prompt}
 					promptAttachments={pending?.attachments ?? NO_ATTACHMENTS}
 					draft={firstMessage ? null : draft}
-					onDraftUsed={() => useEditorStore.setState({ assistantDraft: null })}
+					onDraftUsed={() => {
+						setEdit(null);
+						useEditorStore.setState({ assistantDraft: null });
+					}}
 					initialContext={{ ...context, ...(document.posting ? { applicationId: document.posting.id } : {}) }}
 					onPromptSent={() => {
+						setEdit(null);
 						useEditorStore.setState({ assistantPrompt: null, assistantDraft: null, assistantSuggestions: null });
 						setFirstMessage(null);
 					}}
@@ -329,7 +382,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 				/>
 			) : (
 				<>
-					{draft?.trim() ? (
+					{handoff?.trim() && !staleDraft ? (
 						<div className="min-h-0 flex-1" />
 					) : (
 						<EmptyState
@@ -350,7 +403,9 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 						streaming={starting}
 						disabled={false}
 						threadId={null}
+						key={composerKey}
 						ensureThread={ensureThread}
+						onTextChange={(text) => setEdit({ handoff, text, owner: current })}
 						onSend={(text, attachments) => void start(text, attachments)}
 						onStop={() => undefined}
 					/>
@@ -408,6 +463,8 @@ const NO_ATTACHMENTS: ChatAttachment[] = [];
 
 type ConversationLoaderProps = {
 	liveOnly?: boolean;
+	onMissing?: (id: string) => void;
+	firstProvider?: string | undefined;
 	threadId: string;
 	document: AssistantDocument;
 	providerLabel: string;
@@ -430,6 +487,8 @@ function ConversationLoader({
 	document,
 	destinationUnavailable,
 	liveOnly = false,
+	onMissing,
+	firstProvider,
 	...props
 }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
@@ -450,6 +509,23 @@ function ConversationLoader({
 		previousTab.current = tab;
 	}, [liveOnly, refetch, tab]);
 	const summary = thread.data?.thread;
+	useEffect(() => {
+		if (thread.isFetchedAfterMount && thread.error instanceof ORPCError && thread.error.code === "NOT_FOUND")
+			onMissing?.(threadId);
+	}, [onMissing, thread.error, thread.isFetchedAfterMount, threadId]);
+	// A find-or-create may have found a different connection. Never automatically redirect a send.
+	const retryDraft =
+		firstProvider &&
+		thread.isFetchedAfterMount &&
+		!thread.error &&
+		summary &&
+		(summary.aiProviderId !== firstProvider || destinationUnavailable || thread.data?.isReadOnly)
+			? props.prompt
+			: null;
+	const { onPromptSent } = props;
+	useEffect(() => {
+		if (retryDraft) onPromptSent();
+	}, [retryDraft, onPromptSent]);
 	const obsolete = liveOnly && thread.isFetchedAfterMount && summary && (!isLive(summary) || summary.review);
 	// One refresh per contradictory detail, even if the server keeps returning the same list.
 	useEffect(() => {
@@ -514,13 +590,15 @@ function ConversationLoader({
 			initialMessages={thread.data.messages}
 			interrupted={thread.data.interrupted ?? []}
 			initialAttachments={(thread.data.attachments ?? []).filter(
-				(file) => !file.messageId && !props.promptAttachments.some((sent) => sent.id === file.id),
+				(file) => !file.messageId && (retryDraft || !props.promptAttachments.some((sent) => sent.id === file.id)),
 			)}
 			activeRun={Boolean(thread.data.thread.activeRunId)}
 			document={working}
 			readOnly={thread.data.isReadOnly || destinationUnavailable || !isLive(thread.data.thread)}
 			localEditsLocked={document.locked || !thread.data.document || !isLive(thread.data.thread)}
 			{...props}
+			prompt={retryDraft ? null : props.prompt}
+			draft={retryDraft ?? props.draft ?? null}
 			// A locked document still takes questions; the banner says why edits wait, with Unlock.
 			banner={document.locked ? <LockedNotice document={document} /> : undefined}
 		/>

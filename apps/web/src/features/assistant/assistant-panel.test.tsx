@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { applyProposals, getStateIn } from "@reactive-resume/resume/proposals";
 import { invalidateAccountScope, setAccountScope } from "@/libs/auth/account-scope";
@@ -32,6 +33,7 @@ type Row = {
 
 const api = vi.hoisted(() => ({
 	threads: [] as Row[],
+	listOffline: false,
 	/** Messages each conversation holds on the server. */
 	messages: new Map<string, unknown[]>(),
 	/** What the chat sent, per conversation. */
@@ -52,11 +54,15 @@ vi.mock("@/libs/orpc/client", () => {
 		queryKey: () => ["threads", "list", ""],
 		queryOptions: (options?: { input?: { query?: string } }) => ({
 			queryKey: ["threads", "list", options?.input?.query ?? ""],
-			queryFn: async () => api.threads.map((row) => ({ ...row })),
+			queryFn: async () => {
+				if (api.listOffline) throw new Error("offline");
+				return api.threads.map((row) => ({ ...row }));
+			},
 		}),
 	};
 	const detail = (id: string) => {
 		const thread = api.threads.find((row) => row.id === id);
+		if (!thread) throw new ORPCError("NOT_FOUND");
 		return {
 			thread,
 			messages: api.messages.get(id) ?? [],
@@ -252,6 +258,7 @@ beforeEach(() => {
 	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	setAccountScope("account-1");
 	api.threads = [];
+	api.listOffline = false;
 	api.messages = new Map();
 	api.sent = [];
 	api.usable = true;
@@ -315,6 +322,7 @@ describe("This resume", () => {
 			expect(api.sent).toEqual([{ threadId: "conversation-1", text: "Make the summary more specific" }]),
 		);
 		first.unmount();
+		useEditorStore.setState({ assistantDraft: "Next editor" });
 
 		// Opened again: the same conversation, from the list, and the next message goes to it.
 		render(view());
@@ -420,6 +428,7 @@ describe("This resume", () => {
 		send("First resume only");
 		expect(api.starts).toHaveBeenCalledOnce();
 		first.unmount();
+		useEditorStore.setState({ assistantDraft: "Next editor" });
 		api.threads.push(row("second", { workingResumeId: "resume-2", sourceResumeId: "resume-2" }));
 		render(view({ ...document, id: "resume-2" }));
 		await act(async () => {
@@ -428,6 +437,7 @@ describe("This resume", () => {
 		});
 		await waitFor(() => expect(replyBox()).toBeEnabled());
 		expect(useEditorStore.getState().assistantPrompt).toBeNull();
+		await waitFor(() => expect(replyBox()).toHaveValue("Next editor"));
 		expect(api.sent).toEqual([]);
 	});
 
@@ -750,5 +760,113 @@ it("keeps the edited draft if starting the first send fails", async () => {
 	api.hold = Promise.reject(new Error("offline"));
 	send("Edited before sending");
 	await waitFor(() => expect(replyBox()).toHaveValue("Edited before sending"));
+	expect(api.sent).toEqual([]);
+});
+
+it.each(["Edited handoff", ""])(
+	"keeps the latest unsent text (%s) when another tab starts this conversation",
+	async (text) => {
+		client.setDefaultOptions({ queries: { staleTime: 60_000 } });
+		useEditorStore.setState({ assistantDraft: "Original handoff" });
+		render(view());
+		await screen.findByDisplayValue("Original handoff");
+		fireEvent.change(replyBox(), { target: { value: text } });
+		await userEvent.click(tab("Conversations"));
+		api.threads = [row("other-tab")];
+		api.messages.set("other-tab", [
+			{ id: "new", role: "assistant", parts: [{ type: "text", text: "From another tab" }] },
+		]);
+		await userEvent.click(tab("This resume"));
+		await screen.findByText("From another tab");
+		expect(replyBox()).toHaveValue(text);
+		expect(api.sent).toEqual([]);
+	},
+);
+
+it("uses the started conversation's fresh detail once when list refresh fails", async () => {
+	render(view());
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	api.listOffline = true;
+	send("Just once");
+	await waitFor(() => expect(api.sent).toEqual([{ threadId: "conversation-1", text: "Just once" }]));
+	api.listOffline = false;
+	await act(async () => {
+		await client.invalidateQueries({ queryKey: ["threads", "list"] });
+	});
+	expect(api.sent).toHaveLength(1);
+});
+
+it.each([true, false])("retires a deleted start and permits a new send (listed %s)", async (listed) => {
+	render(view());
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	api.listOffline = !listed;
+	send("Old");
+	await waitFor(() => expect(client.getQueryData(["thread", "conversation-1"])).toBeDefined());
+	if (listed) await waitFor(() => expect(api.sent).toHaveLength(1));
+	await userEvent.click(tab("Conversations"));
+	api.threads = [row("unrelated", { workingResumeId: "another" })];
+	api.listOffline = false;
+	await act(async () => {
+		await client.invalidateQueries({ queryKey: ["threads", "list"] });
+	});
+	await userEvent.click(tab("This resume"));
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	expect(replyBox()).toHaveValue("");
+	send("New");
+	await waitFor(() => expect(api.sent.at(-1)).toEqual({ threadId: "conversation-2", text: "New" }));
+	expect(api.starts).toHaveBeenCalledTimes(2);
+});
+
+it("leaves the message visible for explicit retry when start finds a different connection", async () => {
+	render(view());
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	api.threads = [row("existing", { aiProviderId: "another", providerLabel: "Another connection" })];
+	api.listOffline = true;
+	send("Keep here");
+	await screen.findByText(/Another connection is off or was removed/);
+	expect(replyBox()).toHaveValue("Keep here");
+	api.listOffline = false;
+	api.threads = [row("existing")];
+	await act(async () => {
+		await client.invalidateQueries({ queryKey: ["threads", "list"] });
+	});
+	await waitFor(() => expect(replyBox()).toBeEnabled());
+	expect(api.sent).toEqual([]);
+	expect(replyBox()).toHaveValue("Keep here");
+	fireEvent.click(screen.getByRole("button", { name: "Send" }));
+	expect(api.sent).toEqual([{ threadId: "existing", text: "Keep here" }]);
+});
+
+it("drops a deleted attachment thread and its text before starting again", async () => {
+	useEditorStore.setState({ assistantDraft: "Original" });
+	const { container } = render(view());
+	await screen.findByDisplayValue("Original");
+	fireEvent.change(replyBox(), { target: { value: "First only" } });
+	const input = container.querySelector("input[type=file]");
+	if (!input) throw new Error("No file picker");
+	fireEvent.change(input, { target: { files: [new File(["sample"], "posting.txt", { type: "text/plain" })] } });
+	await screen.findByText("posting.txt");
+	await act(async () => {
+		await client.invalidateQueries({ queryKey: ["threads", "list"] });
+	});
+	await userEvent.click(tab("Conversations"));
+	api.threads = [row("different", { workingResumeId: "another" })];
+	await act(async () => {
+		await client.invalidateQueries({ queryKey: ["threads", "list"] });
+	});
+	await userEvent.click(tab("This resume"));
+	await waitFor(() => expect(replyBox()).toHaveValue(""));
+	expect(screen.queryByText("posting.txt")).toBeNull();
+	send("Second only");
+	await waitFor(() => expect(api.sent).toEqual([{ threadId: "conversation-2", text: "Second only" }]));
+});
+
+it("does not carry a typed draft across accounts", async () => {
+	const panel = render(view());
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	fireEvent.change(replyBox(), { target: { value: "Private text" } });
+	setAccountScope("another");
+	panel.rerender(view());
+	expect(replyBox()).toHaveValue("");
 	expect(api.sent).toEqual([]);
 });

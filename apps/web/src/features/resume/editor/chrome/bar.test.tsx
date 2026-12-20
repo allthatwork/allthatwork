@@ -21,6 +21,7 @@ vi.mock("@/features/letters/store", () => ({
 		select({ letter: { content: "<p>Intro</p>" }, proposalApplications: {} }),
 }));
 vi.mock("@/features/resume/builder/draft", () => ({
+	useIsResumeLocked: () => false,
 	useResumeData: () => ({}),
 	useResumeStore: (select: (state: { proposalApplications: object }) => unknown) =>
 		select({ proposalApplications: {} }),
@@ -211,4 +212,36 @@ it("ignores a notification beside a modal and puts focus in the panel", async ()
 	expect(close).toHaveBeenCalledOnce();
 	expect(useEditorStore.getState().assistantOpen).toBe(true);
 	expect(screen.getByRole("region", { name: "Panel" })).toHaveFocus();
+});
+
+vi.mock("@tanstack/react-router", () => ({
+	getRouteApi: () => ({ useSearch: () => ({}), useNavigate: () => vi.fn() }),
+}));
+vi.mock("../check/use-check", async () => {
+	const { defaultResumeData } = await import("@reactive-resume/schema/resume/default");
+	const { lintResumeForAts } = await import("@reactive-resume/resume/ats");
+	return { useCheck: () => ({ data: defaultResumeData, report: lintResumeForAts(defaultResumeData), issues: [] }) };
+});
+vi.mock("../check/actions", () => ({ useCheckActions: () => ({}) }));
+vi.mock("../check/job-match", () => ({ JobMatchTab: () => null, useJobMatch: () => null }));
+vi.mock("../check/writing-tab", () => ({ WritingTab: () => null }));
+vi.mock("@/features/ats-checker/report/report-view", () => ({ AtsPdfReportView: () => null }));
+vi.mock("@/features/ats-checker/run-ats-check", () => ({}));
+vi.mock("@/features/resume/export/pdf-document", () => ({}));
+
+it("closes the read-only exported PDF findings with the editor shortcut", async () => {
+	const { CheckPanel } = await import("../check/check-panel");
+	bar();
+	useEditorStore.setState({
+		exportReportOpen: true,
+		exportCheck: { report: {} } as NonNullable<ReturnType<typeof useEditorStore.getState>["exportCheck"]>,
+	});
+	render(
+		<I18nProvider i18n={i18n}>
+			<CheckPanel />
+		</I18nProvider>,
+	);
+	await screen.findByRole("dialog", { name: "The exported PDF" });
+	fireEvent.keyDown(document, { key: "j", code: "KeyJ", ctrlKey: true });
+	expect(useEditorStore.getState()).toMatchObject({ exportReportOpen: false, assistantOpen: true });
 });
