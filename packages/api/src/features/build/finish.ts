@@ -1,8 +1,11 @@
 import type { Procedure } from "../runs/procedure";
 import type { NoteOutputs } from "./note";
+import type { DbOrTx } from "@reactive-resume/db/client";
 import type { TargetingReview } from "@reactive-resume/schema/applications/data";
+import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { application, careerNotification } from "@reactive-resume/db/schema";
+import { z } from "zod";
+import { application, careerNotification, careerRunStep } from "@reactive-resume/db/schema";
 import { applicationDto, MAX_APPLICATION_TARGETING_NOTES_CHARS } from "../../dto/application";
 import { applicationService } from "../applications/service";
 import { documentsService } from "../documents/service";
@@ -54,7 +57,22 @@ export function finish(inputs: Record<string, unknown>) {
 	return { output: prepare(inputs as NoteOutputs) };
 }
 
-const withHistory = (note: string, previous: string | null) => (previous ? `${note}\n\n---\n\n${previous}` : note);
+const separator = "\n\n---\n\n";
+const withHistory = (note: string, previous: string | null) => (previous ? note + separator + previous : note);
+const fingerprint = (text: string) => createHash("sha256").update(text).digest("hex");
+const diagnostic = z.object({ length: z.number().int().positive(), digest: z.string() });
+const finishStep = (runId: string) => and(eq(careerRunStep.runId, runId), eq(careerRunStep.key, "finish"));
+
+/** Finish never pauses for user input. Its retry input identifies just the diagnostic saved with this run's failure.
+ * An edited prefix belongs to the user. Always take the rest of the history from the locked job. */
+export async function earlierNotes(tx: DbOrTx, runId: string, notes: string | null) {
+	if (!notes) return notes;
+	const [step] = await tx.select({ input: careerRunStep.input }).from(careerRunStep).where(finishStep(runId));
+	const prior = diagnostic.safeParse(step?.input).data;
+	if (!prior || notes.length < prior.length || fingerprint(notes.slice(0, prior.length)) !== prior.digest) return notes;
+	if (notes.length === prior.length) return null;
+	return notes.startsWith(separator, prior.length) ? notes.slice(prior.length + separator.length) : notes;
+}
 
 function merged(saved: ReadonlyMap<string, unknown>, job: History) {
 	const prior = Math.max(0, ...job.targetingReviews.map((row) => row.round));
@@ -92,6 +110,7 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 		.for("no key update");
 	if (!job) throw new Error("The build's application is missing.");
 	const { company, role } = job;
+	job.targetingNotes = await earlierNotes(tx, run.id, job.targetingNotes);
 	const outputs = Object.fromEntries(end.outputs) as NoteOutputs;
 	const reason = (end.error || "The build failed.").replace(/[\r\n]+/g, " ");
 	const done = end.status === "completed";
@@ -120,13 +139,16 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 			const warning = "The resume made for this job holds the build's last try and wasn't reviewed in full.";
 			const header = `${reason}\n${warning}`;
 			const note = outputs.setup && outputs.draft ? `${header}\n\n${composeTargetingNote(outputs)}` : header;
-			if (job.targetingNotes === note || job.targetingNotes?.startsWith(note + "\n\n---\n\n")) return;
-			const full = withHistory(note, job.targetingNotes);
-			const targetingNotes =
-				full.length <= MAX_APPLICATION_TARGETING_NOTES_CHARS ? full : withHistory(header, job.targetingNotes);
+			const prefix =
+				withHistory(note, job.targetingNotes).length <= MAX_APPLICATION_TARGETING_NOTES_CHARS ? note : header;
+			const targetingNotes = withHistory(prefix, job.targetingNotes);
 			if (targetingNotes.length > MAX_APPLICATION_TARGETING_NOTES_CHARS)
 				throw new Error("No room for the failure note.");
 			await applicationService.writeBuildResult(savepoint, userId, applicationId, { targetingNotes });
+			await savepoint
+				.update(careerRunStep)
+				.set({ input: { length: prefix.length, digest: fingerprint(prefix) } })
+				.where(finishStep(run.id));
 		});
 	} catch {
 		console.error("[runs] Could not save the failed build's targeting note.");

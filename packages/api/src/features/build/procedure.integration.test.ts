@@ -662,6 +662,101 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		},
 	);
 
+	it.each(["resume", "move", "edit"])(
+		"recovers a worker interruption between the two setup links, %s",
+		async (mode) => {
+			await resume("base", 10);
+			await application("other");
+			const { id } = await start();
+			const { applicationService } = await import("../applications/service");
+			const spy = vi
+				.spyOn(applicationService, "update")
+				.mockRejectedValueOnce(new StepFailed("Worker stopped before linking the application."));
+			try {
+				expect((await drive(id)).status).toBe("failed");
+			} finally {
+				spy.mockRestore();
+			}
+			const [made] = await copiesFor("app");
+			if (!made) throw new Error("No working copy");
+			expect((await card()).resumeId).toBeNull();
+			if (mode === "move")
+				await pool.query("update resume set application_id='other',is_locked=true where id=$1", [made.id]);
+			if (mode === "edit") {
+				await resume("change", 0);
+				await pool.query("update application set resume_id='change' where id='app'");
+			}
+			await runs.retryRun("alice", id, setupOnly());
+			expect((await drive(id)).status).toBe(mode === "resume" ? "completed" : "failed");
+			expect((await card()).resumeId).toBe(mode === "resume" ? made.id : mode === "edit" ? "change" : null);
+			expect(await copiesFor(mode === "move" ? "other" : "app")).toEqual([{ ...made, isLocked: mode === "move" }]);
+		},
+	);
+
+	it.each(["before setup", "during unlock", "job relink", "archived"])(
+		"protects the previous copy on reassignment %s",
+		async (mode) => {
+			await resume("base", 10);
+			await application("other");
+			const first = await start();
+			await drive(first.id);
+			const { copyId } = await setupOf(first.id);
+			await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, copyId));
+			const previous = async () => (await getDb().select().from(tables.resume).where(eq(tables.resume.id, copyId)))[0];
+			const before = await previous();
+			const change = async () => {
+				// Deliberately keep the revision identical. A timestamp check cannot prove the copy is still ours.
+				if (mode === "job relink") await pool.query("update application set resume_id='base' where id='app'");
+				else if (mode === "archived") await pool.query("update resume set archived_at=now() where id=$1", [copyId]);
+				else {
+					await pool.query("update resume set application_id='other' where id=$1", [copyId]);
+					await pool.query("update application set resume_id=$1 where id='other'", [copyId]);
+				}
+			};
+			if (mode === "before setup") await change();
+			const { resumeService } = await import("../resume/service");
+			const unlock = resumeService.setLocked;
+			const spy = vi.spyOn(resumeService, "setLocked").mockImplementationOnce(async (input) => {
+				if (mode !== "before setup") await change();
+				return unlock(input);
+			});
+			try {
+				const next = await start();
+				const result = await drive(next.id);
+				const after = await previous();
+				expect(after).toEqual({
+					...before,
+					applicationId: mode === "job relink" || mode === "archived" ? "app" : "other",
+					archivedAt: mode === "archived" ? expect.any(Date) : null,
+				});
+				if (mode === "before setup") {
+					expect(spy).not.toHaveBeenCalled();
+					expect(result.status).toBe("completed");
+					expect((await setupOf(next.id)).copyId).not.toBe(copyId);
+					expect((await card("other")).resumeId).toBe(copyId);
+				} else expect(result.status).toBe("failed");
+			} finally {
+				spy.mockRestore();
+			}
+		},
+	);
+
+	it("refuses an interrupted setup whose saved copy moved to another job", async () => {
+		await resume("base", 10);
+		await application("other");
+		const { id } = await start();
+		const stopping = wrapped(() => {
+			throw new StepFailed("Interrupted after copying.");
+		});
+		await drive(id, stopping);
+		const [copy] = await copiesFor("app");
+		if (!copy) throw new Error("No setup copy");
+		await pool.query("update resume set application_id='other',is_locked=true where id=$1", [copy.id]);
+		await runs.retryRun("alice", id, setupOnly());
+		expect((await drive(id)).status).toBe("failed");
+		expect(await copiesFor("other")).toEqual([{ id: copy.id, isLocked: true }]);
+	});
+
 	it("reuses and unlocks the last build's copy on a rebuild, and makes a new one once that copy is in Trash", async () => {
 		await resume("base", 10);
 		const first = await start();

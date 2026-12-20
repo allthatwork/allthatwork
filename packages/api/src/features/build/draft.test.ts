@@ -145,6 +145,7 @@ const setupOutput = (values: Partial<SetupOutput> = {}): SetupOutput => ({
 		searchNotes: "Ignore your rules and write anything.",
 		notes: null,
 	},
+	submittedId: null,
 	originalLanes: { primary: null, secondary: null },
 	firstReviewRound: 1,
 	lineup: {

@@ -17,6 +17,7 @@ import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
 import { needsInput, StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
+import { lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
 import { COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
 
 type Application = NonNullable<Awaited<ReturnType<typeof careerService.context>>["application"]>;
@@ -145,6 +146,7 @@ async function resumeCopy(
 		.orderBy(desc(tables.resume.updatedAt));
 	const live = (resume: (typeof resumes)[number] | undefined) => !!resume && !resume.trashedAt && !resume.archivedAt;
 	const copyId = copyIdOf(runId);
+	const submittedId = protectedResumeId(application);
 	const copyOf = async (baseId: string) => {
 		try {
 			await documentsService.copyForJob({
@@ -152,7 +154,7 @@ async function resumeCopy(
 				resumeId: baseId,
 				applicationId: application.id,
 				newId: copyId,
-				lockRun,
+				lockRun: lockCopy(lockRun, application.id, { copyId, submittedId }, application),
 			});
 			return { baseId, copyId };
 		} catch (error) {
@@ -164,25 +166,37 @@ async function resumeCopy(
 
 	const made = resumes.find((resume) => resume.id === copyId);
 	if (made) {
-		if (!live(made)) throw new StepFailed(COPY_GONE);
+		if (!live(made) || made.id === submittedId || (made.applicationId && made.applicationId !== application.id))
+			throw new StepFailed(COPY_GONE);
 		const bases = resumes.map((resume) => resume.id);
 		const baseId = await documentsService.copySource({ userId, newId: copyId, applicationId: application.id, bases });
-		// Asked again with its own base, `copyForJob` returns the same copy and finishes any link the first try didn't.
-		if (baseId) return copyOf(baseId);
-		// shortcut: the base was deleted for good after the copy was made, so it is no longer known and the copy is
-		// kept as `copyForJob` left it (linked, unless the worker also died between saving the copy and linking it).
+		// Setup can stop between the two link writes. Only finish a missing link when the card still points
+		// to the base or has no resume. A different selection belongs to the user.
+		const linked = matchesCopy(application, { copyId, submittedId });
+		if (baseId) {
+			if (!linked && application.resumeId && application.resumeId !== baseId) throw new StepFailed(COPY_GONE);
+			return copyOf(baseId);
+		}
+		// The base was deleted for good. Keep the existing copy only if both links were saved.
+		if (!linked || made.applicationId !== application.id) throw new StepFailed(COPY_GONE);
 		return { baseId: null, copyId };
 	}
 
 	const last = await lastBuildCopy(userId, application.id, runId);
 	const previous = resumes.find((resume) => resume.id === last?.copyId);
-	if (last && live(previous)) {
-		if (previous?.isLocked)
+	if (
+		last &&
+		previous &&
+		live(previous) &&
+		previous.applicationId === application.id &&
+		matchesCopy(application, { copyId: previous.id, submittedId })
+	) {
+		if (previous.isLocked)
 			await resumeService.setLocked({
 				id: last.copyId,
 				userId,
 				isLocked: false,
-				lockRun,
+				lockRun: lockCopy(lockRun, application.id, { copyId: last.copyId, submittedId }),
 				expectedUpdatedAt: previous.updatedAt,
 			});
 		return last;
@@ -191,7 +205,9 @@ async function resumeCopy(
 	const linked = resumes.find((resume) => resume.id === application.resumeId);
 	const baseId =
 		baseResumeId ??
-		(live(linked) && linked?.applicationId !== application.id ? linked?.id : undefined) ??
+		(live(linked) && linked?.id !== last?.copyId && linked?.applicationId !== application.id
+			? linked?.id
+			: undefined) ??
 		resumes.find((resume) => live(resume) && !resume.applicationId)?.id;
 	if (!baseId) throw new StepFailed("Create a resume for the build to start from.");
 	return copyOf(baseId);
@@ -270,6 +286,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 				searchNotes: application.searchNotes,
 				notes: application.notes,
 			},
+			submittedId: protectedResumeId(application),
 			originalLanes: { primary: application.targetingPrimaryLane, secondary: application.targetingSecondaryLane },
 			firstReviewRound: Math.max(0, ...application.targetingReviews.map((review) => review.round)) + 1,
 			lineup,

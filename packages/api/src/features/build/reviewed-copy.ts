@@ -7,6 +7,7 @@ import { env } from "@reactive-resume/env/server";
 import { measureRenderedResume } from "../resume/measure";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
+import { lockCopy } from "./copy-link";
 import { COPY_LOCKED, fittedData } from "./fit";
 import { COPY_GONE } from "./procedure";
 
@@ -78,7 +79,7 @@ export async function publishReviewedCopy(
 		if (!context.lockRun) throw new Error("Publishing requires a claimed run.");
 		await resumeService
 			.update({
-				lockRun: context.lockRun,
+				lockRun: lockCopy(context.lockRun, context.run.applicationId, setup),
 				id: setup.copyId,
 				userId: context.run.userId,
 				data: candidate,

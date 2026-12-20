@@ -1695,6 +1695,143 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			120_000,
 		);
 
+		it.each(["base", null])(
+			"rejects a saved job relink to %s under the release lock",
+			async (resumeId) => {
+				const id = await queue();
+				await finishLastStep(id, true);
+				const before = await linked(id);
+				const requests = models.asked.length;
+				await db().update(tables.application).set({ resumeId });
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+				expect(await card()).toMatchObject({ resumeId, targetingBuildStatus: "failed", targetingReviews: [] });
+				expect(await linked(id)).toEqual(before);
+				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				await db().update(tables.application).set({ resumeId: before.id });
+				expect(await queue()).toBe(id);
+				expect((await drive(id)).status).toBe("completed");
+				expect((await linked(id)).isLocked).toBe(true);
+				expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-done"]);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
+		it.each(["draft", "mechanical_triage"])(
+			"leaves a relinked job and working copy alone after %s",
+			async (key) => {
+				const id = await queue();
+				await through(id, key);
+				const before = await linked(id);
+				await db().update(tables.application).set({ resumeId: "base" });
+				expect((await drive(id)).status).toBe("failed");
+				expect(await linked(id)).toEqual(before);
+				expect(await card()).toMatchObject({ resumeId: "base", targetingBuildStatus: "failed", targetingReviews: [] });
+			},
+			120_000,
+		);
+
+		it("does not reopen a finished package that became the submitted resume", async () => {
+			const { applicationService } = await import("../applications/service");
+			const first = await queue();
+			expect((await drive(first)).status).toBe("completed");
+			await applicationService.update({ userId: "alice", id: "app", status: "applied" });
+			const original = await linked(first);
+			const sent = (await card())?.sentResumeVersionId;
+			expect(sent).toBeTruthy();
+			const next = await queue();
+			expect((await drive(next)).status).toBe("completed");
+			expect(await linked(first)).toEqual(original);
+			expect(await card()).toMatchObject({ resumeId: original.id, sentResumeVersionId: sent });
+			expect((await linked(next)).id).not.toBe(original.id);
+		}, 120_000);
+
+		it("keeps a submitted resume and its sent version while delivering a separate copy", async () => {
+			const { applicationService } = await import("../applications/service");
+			await applicationService.update({ userId: "alice", id: "app", resumeId: "base", status: "applied" });
+			const submitted = await card();
+			expect(submitted?.sentResumeVersionId).toBeTruthy();
+			const id = await queue();
+			expect(await drive(id)).toMatchObject({ status: "completed" });
+			expect(await card()).toMatchObject({
+				resumeId: "base",
+				status: "applied",
+				sentResumeVersionId: submitted?.sentResumeVersionId,
+			});
+			expect(await linked(id)).toMatchObject({ applicationId: "app", isLocked: true });
+			expect((await linked(id)).id).not.toBe("base");
+		}, 120_000);
+
+		it.each(["prior run", "198110", "edited history", "edited diagnostic", "replacement", "same earlier text"])(
+			"replaces only this run's diagnostic on retry with %s",
+			async (mode) => {
+				let prior =
+					mode === "198110" ? "x".repeat(198_110) : "Earlier note\n\n---\n\n## Reviews (round 9)\nFrom another run.";
+				await db().update(tables.application).set({ targetingNotes: prior, jobDescription: "Gameplay" });
+				write([], { classification: "stretch" });
+				// A small valid package fits above the original history, but not above a second copy of the diagnostic.
+				models.writer.draft = [
+					reply({
+						targeting: {
+							...made.draftStep.targeting,
+							classification: "stretch",
+							projects: [],
+							requirements: [],
+							centralRequirements: ["C++", "QA", "UI"].map((requirement) => ({
+								requirement,
+								scope: "paid",
+								coverage: "direct",
+							})),
+						},
+						draft: made.draft,
+					}),
+				];
+				const id = await queue();
+				await finishLastStep(id, true);
+				const requests = models.asked.length;
+				const saved = (await outputs(id)).get("finish") as { targetingNotes: string };
+				if (mode === "same earlier text") {
+					// Matching text alone does not establish that this run wrote the earlier note.
+					prior =
+						"The lanes changed during the build. Check the application's lanes and your preferences before retrying.\nThe resume made for this job holds the build's last try and wasn't reviewed in full.\n\n" +
+						saved.targetingNotes;
+					await db().update(tables.application).set({ targetingNotes: prior });
+				}
+				expect(saved.targetingNotes.length + prior.length + 7).toBeLessThanOrEqual(200_000);
+				await db().update(tables.application).set({ targetingPrimaryLane: "Tools" });
+				expect((await drive(id)).status).toBe("failed");
+				const failed = (await card())?.targetingNotes ?? "";
+				expect(failed.startsWith("The lanes changed")).toBe(true);
+				expect(failed.endsWith(prior)).toBe(true);
+				if (mode === "same earlier text") expect(failed).toBe(prior + "\n\n---\n\n" + prior);
+				expect(await queue()).toBe(id);
+				expect((await drive(id)).status).toBe("failed");
+				expect((await card())?.targetingNotes === failed).toBe(true);
+				let keep = prior;
+				if (mode === "edited history") {
+					keep = prior + "\nUser's new detail.";
+					await db()
+						.update(tables.application)
+						.set({ targetingNotes: failed.replace(prior, keep) });
+				} else if (mode === "edited diagnostic" || mode === "replacement") {
+					keep =
+						mode === "replacement"
+							? "User's entire replacement."
+							: failed.replace("The lanes changed", "User annotation");
+					await db().update(tables.application).set({ targetingNotes: keep });
+				}
+				await db().update(tables.application).set({ targetingPrimaryLane: null });
+				expect(await queue()).toBe(id);
+				expect(await drive(id)).toMatchObject({ status: "completed" });
+				const job = await card();
+				expect(job?.targetingNotes === saved.targetingNotes + "\n\n---\n\n" + keep).toBe(true);
+				expect(job?.targetingReviews).toHaveLength(2);
+				expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-failed", "build-done"]);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
 		it("cancels after finish was saved without publishing", async () => {
 			const id = await queue();
 			await finishLastStep(id, true);

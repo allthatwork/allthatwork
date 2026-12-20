@@ -2,7 +2,8 @@ import { defineProcedure } from "../runs/procedure";
 
 export const RESUME_PACKAGE = "resume-package";
 export const PASTE_POSTING = "Paste the posting into the application, then resume the build.";
-export const COPY_GONE = "This build's resume copy is in Trash, archived or deleted. Restore it, or start a new build.";
+export const COPY_GONE =
+	"This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build.";
 
 /**
  * The resume package build. Each step's code loads when it first runs: it

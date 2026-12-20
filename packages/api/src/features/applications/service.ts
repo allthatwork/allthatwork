@@ -1035,7 +1035,13 @@ export const applicationService = {
 			};
 		const request = {
 			operation: "applications.create",
-			fields,
+			// Match receipts written before the review schema supplied independent=true.
+			fields: {
+				...fields,
+				targetingReviews: fields.targetingReviews?.map(({ independent, ...review }) =>
+					independent === false ? { ...review, independent } : review,
+				),
+			},
 			stage: { status, laneId, closedReason, stageEnteredAt },
 			files: {
 				resume: await file(resumeFile),

@@ -7,7 +7,8 @@ import { activeApplications } from "../applications/access";
 import { isLive } from "../documents/live";
 import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { sameOutput } from "../runs/procedure";
-import { deliveryError } from "./finish";
+import { matchesCopy, jobLink } from "./copy-link";
+import { deliveryError, earlierNotes } from "./finish";
 import { fittedData } from "./fit";
 import { COPY_GONE } from "./procedure";
 import { PDF_CHANGED } from "./reviewed-copy";
@@ -38,6 +39,7 @@ export async function completionError(tx: DbOrTx, run: StepContext["run"], saved
 	const [job] = await tx
 		.select({
 			id: application.id,
+			...jobLink,
 			targetingPrimaryLane: application.targetingPrimaryLane,
 			targetingSecondaryLane: application.targetingSecondaryLane,
 			targetingNotes: application.targetingNotes,
@@ -46,7 +48,7 @@ export async function completionError(tx: DbOrTx, run: StepContext["run"], saved
 		.from(application)
 		.where(and(eq(application.id, run.applicationId), activeApplications(run.userId)))
 		.for("no key update");
-	if (!job) return COPY_GONE;
+	if (!job || !matchesCopy(job, outputs.setup)) return COPY_GONE;
 	const [copy] = await tx
 		.select({ data: resume.data })
 		.from(resume)
@@ -69,7 +71,7 @@ export async function completionError(tx: DbOrTx, run: StepContext["run"], saved
 			[primaryLane, secondaryLane].some((name) => name && !lanes.includes(name))
 		)
 			return "The lanes changed during the build. Check the application's lanes and your preferences before retrying.";
-		return deliveryError(saved, job);
+		return deliveryError(saved, { ...job, targetingNotes: await earlierNotes(tx, run.id, job.targetingNotes) });
 	} catch {
 		// Malformed or obsolete saved data cannot be fixed by reclaiming this already finished set of steps.
 		return PDF_CHANGED;
