@@ -17,7 +17,9 @@ export function useWindowDraft<T>(scope: string, persist = false) {
 		}
 	};
 	const [stored, setStored] = useState(() => ({ key, value: load() }));
-	if (stored.key !== key) setStored({ key, value: load() });
+	// Callers may initialize their own state during this render, before React retries it.
+	const current = stored.key === key ? stored : { key, value: load() };
+	if (current !== stored) setStored(current);
 	const save = (value: T) => {
 		if (!key || generation !== getAccountGeneration()) return;
 		if (isPopup()) {
@@ -32,7 +34,7 @@ export function useWindowDraft<T>(scope: string, persist = false) {
 			/* The input stays in memory. */
 		}
 	};
-	return [stored.key === key ? stored.value : null, save] as const;
+	return [current.value, save] as const;
 }
 
 export function useMirrorText(key: string | undefined, text: string) {

@@ -30,7 +30,9 @@ export const sameSubject = (a: Subject, b: Subject) =>
 
 export function follow(state: WindowState, main: Subject, force = false): WindowState {
 	if (!force && !state.following) return { ...state, main };
-	if (!force && sameSubject(state.subject, main)) return { ...state, main, subject: main };
+	// A manual selection lasts until the opener changes, even across repeated heartbeats.
+	if (!force && sameSubject(state.main, main))
+		return { ...state, main, subject: sameSubject(state.subject, main) ? main : state.subject };
 	return {
 		main,
 		subject: main,

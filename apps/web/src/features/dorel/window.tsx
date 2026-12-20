@@ -134,7 +134,7 @@ export function AssistantWindow({ user }: WindowProps) {
 		if (data.type === "return") dock();
 		if (data.type === "context") {
 			const next = follow(state, data.subject);
-			if (!sameSubject(next.subject, state.subject)) change(next);
+			if (state.following && !sameSubject(state.main, data.subject)) change(next);
 			else if (JSON.stringify(next) !== JSON.stringify(state)) setState(next);
 		}
 	});
@@ -265,10 +265,12 @@ export function AssistantWindow({ user }: WindowProps) {
 		if (!id) return;
 		const document = { kind: thread.coverLetterId ? ("letter" as const) : ("resume" as const), id };
 		const live = liveConversationOfDocument(threads, document)?.id === thread.id;
+		const matching = [state.subject, state.main].find(
+			(item) => item.document?.kind === document.kind && item.document.id === id,
+		);
 		change({
 			...state,
-			subject: { applicationId: null, tab: undefined, onDorelPage: false, document },
-			following: false,
+			subject: matching ?? { applicationId: null, tab: undefined, onDorelPage: false, document },
 			tab: live ? "document" : "conversations",
 			conversation: live ? LIST : thread.id,
 			offers: [],

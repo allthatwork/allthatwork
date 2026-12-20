@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { Conversation as Thread } from "./conversations";
 import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
@@ -9,6 +10,8 @@ import { useState } from "react";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { useConversationActions } from "./actions";
 import { DorelConversation } from "./dorel-conversation";
+import { pendingInputs, windowKey } from "./window-state";
+import { setAccountScope, invalidateAccountScope } from "@/libs/auth/account-scope";
 
 const mocks = vi.hoisted(() => ({
 	start: vi.fn(async () => ({ id: "thread-1" })),
@@ -99,12 +102,13 @@ vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () 
 	};
 });
 
-function Conversation() {
+type ConversationProps = { existing?: Thread };
+function Conversation({ existing }: ConversationProps) {
 	const [threadId, setThreadId] = useState<string | null>(null);
 	return (
 		<DorelConversation
-			threadId={threadId}
-			summary={undefined}
+			threadId={existing?.id ?? threadId}
+			summary={existing}
 			threads={{ isPending: false, isError: false, error: null, hasData: true, refetch: vi.fn() }}
 			offerIds={[]}
 			actions={useConversationActions()}
@@ -146,6 +150,9 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	invalidateAccountScope();
+	sessionStorage.clear();
+	pendingInputs.clear();
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
 });
@@ -201,4 +208,54 @@ it("offers to set up web research when no search service is connected", async ()
 	mocks.webSearch = false;
 	mount();
 	expect(await screen.findByText("Web research · Set up")).toBeVisible();
+});
+
+it.each(["cold", "warm"])("keeps a new draft's connection and outgoing sharing on a %s switch", async (mode) => {
+	setAccountScope("test-user");
+	const key = `${windowKey("test-user")}:input:conversation:new`;
+	const selected = {
+		owner: null,
+		providerId: "provider-2",
+		chips: { application: false, memory: false, web: false, offers: true },
+	};
+	sessionStorage.setItem(key, JSON.stringify(mode === "cold" ? selected : null));
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const existing = {
+		id: "existing",
+		scope: "career",
+		title: "Existing",
+		aiProviderId: "provider-1",
+		createdAt: new Date(),
+		archivedAt: null,
+	} as Thread;
+	const page = (old: boolean) => (
+		<QueryClientProvider client={queryClient}>
+			<I18nProvider i18n={i18n}>
+				<Conversation {...(old && { existing })} />
+			</I18nProvider>
+		</QueryClientProvider>
+	);
+	const view = render(page(mode === "cold"));
+	if (mode === "warm") {
+		fireEvent.click(await screen.findByRole("button", { name: /^Connection: OpenAI/ }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: /Second provider/ }));
+		for (const name of [/^Knowledge/, /^Applications/])
+			fireEvent.click(screen.getByRole("button", { name, pressed: true }));
+		fireEvent.change(screen.getByRole("textbox", { name: `Message ${ASSISTANT_NAME}` }), {
+			target: { value: "Only this draft" },
+		});
+		view.rerender(page(true));
+	}
+	await screen.findByRole("button", { name: /^Connection: OpenAI/ });
+	expect(await screen.findByRole("button", { name: "Applications", pressed: true })).toBeVisible();
+	view.rerender(page(false));
+	await screen.findByRole("button", { name: /^Connection: Second provider/ });
+	for (const name of [/^Knowledge/, /^Applications/])
+		expect(screen.getByRole("button", { name, pressed: false })).toBeVisible();
+	expect(JSON.parse(sessionStorage.getItem(key) ?? "null")).toEqual(selected);
+	await send("Only this draft", "provider-2");
+	expect(mocks.send).toHaveBeenCalledWith(
+		expect.objectContaining({ context: expect.objectContaining({ application: false, memory: false }) }),
+		expect.anything(),
+	);
 });

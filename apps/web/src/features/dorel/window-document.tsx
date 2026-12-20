@@ -1,10 +1,10 @@
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { WindowFrameContext } from "./window-frame";
-import { mirror, read, windowLetterKey } from "./window-state";
+import { leaseFor, mirror, ownerKey, read, windowLetterKey } from "./window-state";
 import { AssistantPanel } from "@/features/assistant/assistant-panel";
 import { useLetterAssistantDocument, useResumeAssistantDocument } from "@/features/assistant/document";
 import { useSavedRevision } from "@/features/letters/saved-revision";
@@ -49,7 +49,8 @@ function ResumePanel({ dock }: DocumentProps) {
 // Use the same stores and revision checks as the editors. Never construct a proposal target
 // from a message sent by another tab.
 export function WindowResume(props: DocumentProps) {
-	const { data, isError, refetch } = useQuery({
+	const [generation] = useState(getAccountGeneration);
+	const { data, isError, isFetchedAfterMount, refetch } = useQuery({
 		...orpc.resume.getById.queryOptions({ input: { id: props.id } }),
 		retry: false,
 		refetchOnMount: "always",
@@ -59,8 +60,13 @@ export function WindowResume(props: DocumentProps) {
 	useResumeCleanup();
 	useBuilderResumeUpdateSubscription();
 	useEffect(() => {
-		if (data && !ready) useResumeStore.getState().initialize(data);
-	}, [data, ready]);
+		if (ready || !isFetchedAfterMount || isError || data?.id !== props.id || generation !== getAccountGeneration())
+			return;
+		const user = getAccountId();
+		const windowSession = user && sessionStorage.getItem(ownerKey(user));
+		if (user && windowSession && leaseFor(user)?.token === windowSession)
+			useResumeStore.getState().initialize(data, { windowSession });
+	}, [data, generation, isError, isFetchedAfterMount, props.id, ready]);
 	return ready && !isError ? (
 		<ResumePanel {...props} />
 	) : (

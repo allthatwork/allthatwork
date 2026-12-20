@@ -25,7 +25,7 @@ import { WindowFrameContext } from "./window-frame";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
-import { getAccountId } from "@/libs/auth/account-scope";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
 
 /** In the store: the Conversations tab shows the list. */
@@ -74,7 +74,7 @@ export function DorelPanel({ context, followed }: DorelPanelProps) {
 				tab === "application" ? (
 					application ? (
 						<ApplicationConversation
-							key={application.id}
+							key={JSON.stringify([getAccountGeneration(), application.id])}
 							application={application}
 							followed={!!followed}
 							tab={context.tab}

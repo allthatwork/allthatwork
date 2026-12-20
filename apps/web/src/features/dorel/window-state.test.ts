@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
+import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
+import { useWindowDraft } from "./window-draft";
 import {
 	focusWindow,
 	launchWindow,
@@ -88,4 +90,30 @@ it("rejects late named launches after expiration or replacement", () => {
 	expect(ownsLiveWindow("one")).toBe(false);
 	localStorage.clear();
 	expect(ownsLiveWindow("one")).toBe(false);
+});
+
+it("reads each draft on the first render of a new scope and fences stale account saves", () => {
+	const first = { providerId: "first", memory: true };
+	const second = { providerId: "second", memory: false };
+	for (const [scope, input] of Object.entries({ first, second }))
+		sessionStorage.setItem(`${windowKey("one")}:input:${scope}`, JSON.stringify(input));
+	const renders: unknown[] = [];
+	const hook = renderHook(
+		(scope: string) => {
+			const [input, save] = useWindowDraft<typeof first>(scope);
+			renders.push(input);
+			return save;
+		},
+		{ initialProps: "first" },
+	);
+	expect(renders[0]).toEqual(first);
+	const saveFirst = hook.result.current;
+	renders.length = 0;
+	hook.rerender("second");
+	expect(renders[0]).toEqual(second);
+	setAccountScope("two");
+	saveFirst(second);
+	expect(pendingInputs.size).toBe(0);
+	expect(sessionStorage.getItem(`${windowKey("one")}:input:first`)).toBe(JSON.stringify(first));
+	hook.unmount();
 });

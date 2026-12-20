@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { Conversation } from "./conversations";
 import type { Subject, WindowMessage } from "./window-channel";
 import type { CoverLetter } from "@reactive-resume/schema/cover-letter/data";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -10,7 +11,7 @@ import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { useDorelPanel } from "./store";
 import { AssistantWindow } from "./window";
-import { ownerKey, snapshotKey, windowKey, useWindowStatus } from "./window-state";
+import { snapshot, ownerKey, snapshotKey, windowKey, useWindowStatus } from "./window-state";
 import { recoverWindowLetter, useLetterEditorStore } from "@/features/letters/store";
 import { invalidateAccountScope, setAccountScope } from "@/libs/auth/account-scope";
 
@@ -54,6 +55,15 @@ vi.mock("./window-document", async () => {
 		return (
 			<>
 				{frame?.actions}
+				{["resume", "other"].map((id) => (
+					<button
+						key={id}
+						type="button"
+						onClick={() => frame?.openDocument({ id, scope: "document", workingResumeId: id } as Conversation)}
+					>
+						{id}
+					</button>
+				))}
 				{frame?.banner}
 			</>
 		);
@@ -270,4 +280,37 @@ it("does not dispatch a parked letter edit after the account generation changes"
 	} finally {
 		vi.useRealTimers();
 	}
+});
+
+it("keeps posting on the current row, respects manual selection and follows only the next opener change", () => {
+	const subject: Subject = {
+		...job(""),
+		applicationId: null,
+		document: { kind: "resume", id: "resume" },
+		posting: "job",
+	};
+	client.setQueryData(
+		["threads"],
+		["resume", "other"].map((id) => ({ id, scope: "document", workingResumeId: id, archivedAt: null })),
+	);
+	mount(subject);
+	const context = (next: Subject) => receive({ type: "context", token: "token", subject: next });
+	fireEvent.click(button("resume"));
+	expect(snapshot("user")).toMatchObject({ following: true, subject: { posting: "job" }, tab: "document" });
+	fireEvent.click(button("other"));
+	context(subject);
+	context(subject);
+	expect(snapshot("user")?.subject.document?.id).toBe("other");
+	expect(snapshot("user")?.subject.posting).toBeUndefined();
+	fireEvent.click(button("resume"));
+	expect(snapshot("user")?.subject.posting).toBe("job");
+	fireEvent.click(button("other"));
+	context({ ...subject, posting: "two" });
+	expect(snapshot("user")).toMatchObject({ following: true, subject: { document: { id: "resume" }, posting: "two" } });
+	fireEvent.click(button("Stop following"));
+	fireEvent.click(button("other"));
+	context(subject);
+	expect(snapshot("user")).toMatchObject({ following: false, subject: { document: { id: "other" } } });
+	fireEvent.click(button("Follow"));
+	expect(snapshot("user")).toMatchObject({ following: true, subject: { document: { id: "resume" }, posting: "job" } });
 });

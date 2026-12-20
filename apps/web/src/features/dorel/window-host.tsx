@@ -22,6 +22,7 @@ import {
 	read,
 } from "./window-state";
 import { recoverWindowLetter } from "@/features/letters/store";
+import { recoverWindowResume } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
@@ -45,11 +46,12 @@ export function WindowHost({ user }: WindowHostProps) {
 	useLayoutEffect(() => {
 		useWindowStatus.setState({ subject });
 	}, [subject]);
-	const restore = useEffectEvent(() => {
+	const restore = useEffectEvent((closedSession: string | undefined) => {
 		const saved = snapshot(user);
 		if (!saved) return;
 		const { tab, conversation, subject: origin, offers } = saved;
 		const target = dockTarget(saved, subject);
+		if (closedSession && origin.document?.kind === "resume") recoverWindowResume(origin.document.id, closedSession);
 		if (origin.document?.kind === "letter") {
 			const id = origin.document.id;
 			const key = windowLetterKey(user, id);
@@ -126,12 +128,13 @@ export function WindowHost({ user }: WindowHostProps) {
 					/* A cross-origin opener did not copy this session. */
 				}
 			}
-			if (owner && (dock || popupClosed() || !alive(lease, Date.now()))) {
+			const closed = popupClosed();
+			if (owner && (dock || closed || !alive(lease, Date.now()))) {
 				localStorage.removeItem(windowKey(user));
 				sessionStorage.removeItem(ownerKey(user));
 				releasePopup();
 				useWindowStatus.setState({ away: false });
-				restore();
+				restore(closed ? lease.token : undefined);
 				return;
 			}
 			const active = alive(lease, Date.now());

@@ -21,10 +21,14 @@ export function useWindowSubject() {
 	return { ...context, document, posting: document ? applicationId : undefined };
 }
 
-export function WindowTag() {
+type WindowTagProps = { id?: string };
+export function WindowTag({ id }: WindowTagProps) {
 	const away = useWindowStatus((s) => s.away);
 	return away ? (
-		<span className="hidden shrink-0 items-center gap-1 rounded-sm bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-2 lg:inline-flex">
+		<span
+			id={id}
+			className="hidden shrink-0 items-center gap-1 rounded-sm bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-2 lg:inline-flex"
+		>
 			<Icon name="arrow-square-out" size={12} />
 			<Trans>In its own window</Trans>
 		</span>

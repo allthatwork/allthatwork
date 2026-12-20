@@ -13,6 +13,7 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import {
 	clearResumeDrafts,
 	readUnsavedResumeData,
+	recoverWindowResume,
 	savePendingChanges,
 	saveResumeMetadata,
 	useBuilderResumeUpdateSubscription,
@@ -903,6 +904,36 @@ describe("builder resume autosave", () => {
 		});
 		expect(orpcMocks.patchResume).not.toHaveBeenCalled();
 	});
+
+	it.each(["clean", "busy", "different session"])(
+		"only returns a closed popup's draft to a clean opener (%s)",
+		async (mode) => {
+			const initial = makeResume("popup-close");
+			const store = useResumeStore.getState;
+			store().initialize(initial);
+			const key = "reactive-resume:unsaved:popup-close:window:mine";
+			const raw = JSON.stringify({
+				data: withBasicsName(initial, "Popup").data,
+				storedAt: Date.now(),
+				baseUpdatedAt: initial.updatedAt,
+			});
+			localStorage.setItem(key, raw);
+			if (mode === "busy")
+				store().updateResumeData((data) => {
+					data.basics.name = "Editor";
+				});
+			orpcMocks.updateResume.mockImplementation(({ data }: { data: ResumeData }) =>
+				Promise.resolve({ ...initial, data }),
+			);
+			recoverWindowResume(initial.id, mode === "different session" ? "other" : "mine");
+			await vi.advanceTimersByTimeAsync(500);
+			expect(store().resume?.data.basics.name).toBe(
+				mode === "clean" ? "Popup" : mode === "busy" ? "Editor" : initial.data.basics.name,
+			);
+			expect(orpcMocks.updateResume).toHaveBeenCalledTimes(mode === "different session" ? 0 : 1);
+			expect(localStorage.getItem(key)).toBe(mode === "clean" ? null : raw);
+		},
+	);
 
 	it("reports offline, keeps the draft on this device and sends it when the connection returns", async () => {
 		const initial = makeResume("resume-offline");

@@ -97,7 +97,7 @@ type ResumeStoreState = {
 };
 
 type ResumeStoreActions = {
-	initialize: (resume: Resume | null) => void;
+	initialize: (resume: Resume | null, options?: { windowSession: string; returning?: boolean }) => void;
 	reset: () => void;
 	replaceResumeFromServer: (resume: Resume) => void;
 	updateResumeData: (fn: (draft: WritableDraft<ResumeData>) => void, options?: UpdateResumeDataOptions) => void;
@@ -144,6 +144,8 @@ type Runtime = {
 	deferredFocusHandler?: (() => void) | undefined;
 	/** This visit's saves share one autosave version in History. */
 	sessionId: string;
+	/** A popup reload must find only this window's recovery entry. */
+	windowSession?: string;
 	/**
 	 * Set while the draft is this app's own: it applies assistant edits only through checked decisions. Changes
 	 * restored from an older app's recovery lack it and are sent without proposalSafety until the server takes them or
@@ -191,8 +193,13 @@ function shouldCoalesceEdit(
 }
 
 // Each visit owns its recovery entry: another tab's successful save must not clear our unsaved typing.
+const windowRecoveryKey = (id: string, session: string) => `${UNSAVED_STORAGE_PREFIX}${id}:window:${session}`;
+
 function recoveryKey(resume: Resume) {
-	return `${UNSAVED_STORAGE_PREFIX}${resume.id}:${getRuntime(resume.id).sessionId}`;
+	const runtime = getRuntime(resume.id);
+	return runtime.windowSession
+		? windowRecoveryKey(resume.id, runtime.windowSession)
+		: `${UNSAVED_STORAGE_PREFIX}${resume.id}:${runtime.sessionId}`;
 }
 
 function storeUnsavedResume(resume: Resume) {
@@ -278,11 +285,13 @@ function isSameResumeData(a: ResumeData, b: ResumeData) {
 	return isEqual(withSavedMetadata(a), withSavedMetadata(b));
 }
 
-function readUnsavedResume(id: string): UnsavedResume | undefined {
+function readUnsavedResume(id: string, windowSession?: string): UnsavedResume | undefined {
 	try {
 		const prefix = `${UNSAVED_STORAGE_PREFIX}${id}`;
 		let newest: UnsavedResume | undefined;
-		for (const key of Object.keys(window.localStorage)) {
+		for (const key of windowSession !== undefined
+			? [windowRecoveryKey(id, windowSession)]
+			: Object.keys(window.localStorage)) {
 			if (key !== prefix && !key.startsWith(`${prefix}:`)) continue;
 			const raw = window.localStorage.getItem(key);
 			if (!raw) continue;
@@ -630,12 +639,20 @@ export const useResumeStore = create<ResumeStore>()(
 		undoStack: [],
 		redoStack: [],
 
-		initialize: (resume) => {
-			if (resume) setRuntimeBaseline(resume);
+		initialize: (resume, options) => {
+			// A popup reads only its own entry. A clean opener can take that same entry back on close,
+			// keeping its own session for subsequent edits. An ordinary editor reload recovers as before.
+			const unsaved = resume ? readUnsavedResume(resume.id, options?.windowSession) : undefined;
+			if (options?.returning && (!unsaved || unsaved.clean)) return;
+			if (resume) {
+				setRuntimeBaseline(resume);
+				const runtime = getRuntime(resume.id);
+				delete runtime.restoredDraft;
+				if (options && !options.returning) runtime.windowSession = options.windowSession;
+				else delete runtime.windowSession;
+			}
 			resetHistoryRuntime();
 
-			// Changes that couldn't be saved last time (offline, closed tab) come back and are sent again.
-			const unsaved = resume ? readUnsavedResume(resume.id) : undefined;
 			const pending = readProposalApplications(unsaved?.pendingProposalApplications);
 			const hasPendingDecisions = Object.keys(pending).length > 0;
 			const sameRevision = unsaved?.baseUpdatedAt === resume?.updatedAt.toISOString();
@@ -907,6 +924,26 @@ export const useResumeStore = create<ResumeStore>()(
 		},
 	})),
 );
+
+/** Never replace a busy editor or restart a save that belongs to another visit. */
+export function recoverWindowResume(id: string, windowSession: string) {
+	const state = useResumeStore.getState();
+	const visit = runtimes.get(id);
+	if (
+		state.resume?.id !== id ||
+		state.resume.isLocked ||
+		state.saveStatus !== "saved" ||
+		!visit ||
+		visit.hasPendingLocalChanges ||
+		visit.metadataWriting ||
+		visit.isSaving ||
+		visit.reloading ||
+		visit.deferredRemoteResume ||
+		visit.windowSession
+	)
+		return;
+	state.initialize(state.resume, { windowSession, returning: true });
+}
 
 // Unlocking sends what couldn't be saved while the resume was locked, without waiting for Retry.
 useResumeStore.subscribe((state, previous) => {
