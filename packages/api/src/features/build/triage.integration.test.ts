@@ -1746,6 +1746,47 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect((await linked(next)).id).not.toBe(original.id);
 		}, 120_000);
 
+		it.each(["saved", "applied"] as const)(
+			"delivers once after a %s job with a separate configured base loses setup",
+			async (status) => {
+				const { applicationService } = await import("../applications/service");
+				await db()
+					.insert(tables.resume)
+					.values({ id: "selected", userId: "alice", name: "Original", slug: "selected", data: made.base });
+				await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "base", lastPageFill: 0.75 }));
+				await applicationService.update({ userId: "alice", id: "app", resumeId: "selected", status });
+				const original = await card();
+				const id = await queue();
+				// Interrupt a submitted job before the reverse link, or a saved job after it but before selection.
+				await pool.query(`create function lose_setup() returns trigger language plpgsql as $$
+				begin raise exception 'interrupted copy'; end $$;
+				create trigger lose_setup ${status === "applied" ? "before" : "after"} update of application_id on resume for each row execute function lose_setup();`);
+				try {
+					await worker.workNextRun(procedures);
+				} finally {
+					await pool.query("drop trigger lose_setup on resume;drop function lose_setup()");
+				}
+				expect((await runOf(id)).status).toBe("queued");
+				expect((await card())?.resumeId).toBe("selected");
+				expect(await db().select().from(tables.resume)).toHaveLength(2);
+				expect(models.asked).toHaveLength(0);
+				expect((await drive(id)).status).toBe("completed");
+				const copy = await linked(id);
+				expect((await outputs(id)).get("setup")).toMatchObject({ baseId: "base" });
+				expect(copy).toMatchObject({ applicationId: "app", isLocked: true });
+				expect(await db().select().from(tables.resume)).toHaveLength(3);
+				expect(await card()).toMatchObject({
+					status,
+					resumeId: status === "saved" ? copy.id : "selected",
+					sentResumeVersionId: original?.sentResumeVersionId,
+					targetingBuildStatus: "built",
+				});
+				expect(await notices()).toMatchObject([{ type: "build-done" }]);
+				expect(asks("draft")).toBe(1);
+			},
+			120_000,
+		);
+
 		it("keeps a submitted resume and its sent version while delivering a separate copy", async () => {
 			const { applicationService } = await import("../applications/service");
 			await applicationService.update({ userId: "alice", id: "app", resumeId: "base", status: "applied" });

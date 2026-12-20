@@ -12,6 +12,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
+import { EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
@@ -615,83 +616,241 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(await copiesFor("app")).toEqual([made]);
 	});
 
-	it.each(["create", "resume link", "application link", "unlock"])(
-		"blocks a canceled setup before its %s write",
-		async (mode) => {
-			await resume("base", 10);
-			if (mode === "unlock") {
-				const first = await start();
-				await drive(first.id);
-				const { copyId } = await setupOf(first.id);
-				await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, copyId));
+	describe("configured base differs from the selected resume", () => {
+		async function prepare(submitted: boolean) {
+			await resume("selected", 10);
+			await resume("configured", 20, {
+				data: { ...defaultResumeData, basics: { ...defaultResumeData.basics, headline: "Configured base" } },
+			});
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "configured" }));
+			await getDb()
+				.insert(tables.careerWorkspace)
+				.values({ userId: "alice", applicationId: "app", data: { ...EMPTY_WORKSPACE, checklist: [0, 1, 2] } });
+			await pool.query("update application set resume_id='selected' where id='app'");
+			if (submitted) {
+				const { applicationService } = await import("../applications/service");
+				await applicationService.update({ userId: "alice", id: "app", status: "applied" });
+				expect((await card()).sentResumeVersionId).toBeTruthy();
 			}
-			const { id } = await start();
-			const { resumeService } = await import("../resume/service");
-			const { applicationService } = await import("../applications/service");
-			const cancel = () => runs.cancelRun("alice", id);
-			const { create, setLocked } = resumeService;
-			const update = applicationService.update;
-			const spy =
-				mode === "unlock"
-					? vi.spyOn(resumeService, "setLocked").mockImplementationOnce(async (input) => {
-							await cancel();
-							return setLocked(input);
-						})
-					: mode === "application link"
-						? vi.spyOn(applicationService, "update").mockImplementationOnce(async (...args) => {
-								await cancel();
-								return update(...args);
-							})
-						: vi.spyOn(resumeService, "create").mockImplementationOnce(async (input) => {
-								if (mode === "create") await cancel();
-								const result = await create(input);
-								if (mode === "resume link") await cancel();
-								return result;
-							});
+			return card();
+		}
+		const checklist = async () => (await getDb().select().from(tables.careerWorkspace))[0]?.data.checklist;
+		async function interrupt(boundary: "receipt" | "reverse" | "forward" | "lease") {
+			const trigger =
+				boundary === "receipt"
+					? "before update of application_id on resume"
+					: boundary === "reverse"
+						? "after update of application_id on resume"
+						: "after update of resume_id on application";
+			const table = boundary === "receipt" || boundary === "reverse" ? "resume" : "application";
+			await pool.query(`create function stop_setup() returns trigger language plpgsql as $$
+				begin
+					${boundary === "lease" ? "update career_run set lease_until=clock_timestamp(); return new;" : "raise exception 'interrupted copy';"}
+				end $$;
+				create trigger stop_setup ${trigger} for each row execute function stop_setup();`);
 			try {
 				await worker.workNextRun(setupOnly());
-				expect((await runOf(id)).status).toBe("canceled");
-				if (mode === "create")
-					expect(await getDb().select({ id: tables.resume.id }).from(tables.resume)).toEqual([{ id: "base" }]);
-				if (mode === "resume link") expect(await copiesFor("app")).toEqual([]);
-				if (mode === "application link") expect((await card()).resumeId).toBeNull();
-				if (mode === "unlock") expect(await copiesFor("app")).toMatchObject([{ isLocked: true }]);
 			} finally {
-				spy.mockRestore();
+				await pool.query(`drop trigger stop_setup on ${table};drop function stop_setup()`);
 			}
+		}
+		async function rolledBack() {
+			expect((await getDb().select().from(tables.resume)).map((r) => r.id).sort()).toEqual(["configured", "selected"]);
+			expect(await getDb().select().from(tables.createRequest)).toHaveLength(0);
+			expect((await card()).resumeId).toBe("selected");
+			expect(await checklist()).toEqual([0, 1, 2]);
+		}
+		async function complete(id: string, original: Awaited<ReturnType<typeof card>>) {
+			expect((await drive(id)).status).toBe("completed");
+			const { baseId, copyId, base } = await setupOf(id);
+			expect(baseId).toBe("configured");
+			expect(base.basics.headline).toBe("Configured base");
+			expect(await copiesFor("app")).toEqual([{ id: copyId, isLocked: false }]);
+			expect(await getDb().select().from(tables.resume)).toHaveLength(3);
+			expect(await getDb().select().from(tables.createRequest)).toMatchObject([{ id: copyId, userId: "alice" }]);
+			expect(
+				await getDb().select().from(tables.resumeVersion).where(eq(tables.resumeVersion.resumeId, copyId)),
+			).toMatchObject([{ kind: "created" }]);
+			expect(await card()).toMatchObject({
+				status: original.status,
+				resumeId: original.sentResumeVersionId ? "selected" : copyId,
+				sentResumeVersionId: original.sentResumeVersionId,
+			});
+			expect(await checklist()).toEqual(original.sentResumeVersionId ? [0, 1, 2] : [2]);
+		}
+		it.each([
+			["saved", "receipt"],
+			["saved", "reverse"],
+			["saved", "forward"],
+			["saved", "lease"],
+			["submitted", "receipt"],
+			["submitted", "reverse"],
+		] as const)("recovers a %s job interrupted at %s without leaving a partial copy", async (stage, boundary) => {
+			const original = await prepare(stage === "submitted");
+			const { id } = await start();
+			await interrupt(boundary);
+			await rolledBack();
+			if ((await runOf(id)).status === "failed") await runs.retryRun("alice", id, setupOnly());
+			await complete(id, original);
+		});
+		it.each(["saved", "submitted"])(
+			"replays an already committed %s copy without repeating either link",
+			async (stage) => {
+				const original = await prepare(stage === "submitted");
+				const { id } = await start();
+				const stopped = wrapped(() => {
+					throw new StepFailed("Stopped after committing both links.");
+				});
+				expect((await drive(id, stopped)).status).toBe("failed");
+				const [copy] = await copiesFor("app");
+				const before = await card();
+				await runs.retryRun("alice", id, setupOnly());
+				await complete(id, original);
+				expect((await setupOf(id)).copyId).toBe(copy?.id);
+				expect(await card()).toEqual(before);
+			},
+		);
+		it("preserves a concurrent relink just before the copy transaction, even on worker retry", async () => {
+			await prepare(false);
+			const { id } = await start();
+			const { resumeService } = await import("../resume/service");
+			const create = resumeService.create;
+			const blocked = vi.spyOn(resumeService, "create").mockImplementationOnce(async (input) => {
+				await pool.query("update application set resume_id='configured' where id='app'");
+				return create(input);
+			});
+			try {
+				expect((await drive(id)).status).toBe("failed");
+				expect((await card()).resumeId).toBe("configured");
+				expect(await copiesFor("app")).toEqual([]);
+				expect(await getDb().select().from(tables.createRequest)).toHaveLength(0);
+			} finally {
+				blocked.mockRestore();
+			}
+		});
+		it.each(["cancel", "relink", "unlink"])("respects %s after rollback", async (mode) => {
+			await prepare(false);
+			const { id } = await start();
+			await interrupt("reverse");
+			await rolledBack();
+			if (mode === "cancel") await runs.cancelRun("alice", id);
+			else
+				await pool.query("update application set resume_id=$1 where id='app'", [
+					mode === "relink" ? "configured" : null,
+				]);
+			expect((await drive(id)).status).toBe(mode === "cancel" ? "canceled" : "failed");
+			expect((await card()).resumeId).toBe(mode === "cancel" ? "selected" : mode === "relink" ? "configured" : null);
+			expect(await copiesFor("app")).toEqual([]);
+			expect(await getDb().select().from(tables.createRequest)).toHaveLength(0);
+		});
+		it.each(["original", "configured", "unlink", "reverse"])(
+			"refuses to repair a changed %s link on replay",
+			async (mode) => {
+				await prepare(false);
+				const { id } = await start();
+				const stopped = wrapped(() => {
+					throw new StepFailed("Stopped after commit.");
+				});
+				await drive(id, stopped);
+				if (mode === "reverse") await pool.query("update resume set application_id=null where application_id='app'");
+				else
+					await pool.query("update application set resume_id=$1 where id='app'", [
+						mode === "original" ? "selected" : mode === "configured" ? "configured" : null,
+					]);
+				const before = await card();
+				const copies = await copiesFor("app");
+				await runs.retryRun("alice", id, setupOnly());
+				expect((await drive(id)).status).toBe("failed");
+				expect(await card()).toEqual(before);
+				expect(await copiesFor("app")).toEqual(copies);
+			},
+		);
+	});
+
+	it.each(["create", "unlock"])("blocks a canceled setup before its %s write", async (mode) => {
+		await resume("base", 10);
+		if (mode === "unlock") {
+			const first = await start();
+			await drive(first.id);
+			const { copyId } = await setupOf(first.id);
+			await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, copyId));
+		}
+		const { id } = await start();
+		const { resumeService } = await import("../resume/service");
+		const cancel = () => runs.cancelRun("alice", id);
+		const { create, setLocked } = resumeService;
+		const spy =
+			mode === "unlock"
+				? vi.spyOn(resumeService, "setLocked").mockImplementationOnce(async (input) => {
+						await cancel();
+						return setLocked(input);
+					})
+				: vi.spyOn(resumeService, "create").mockImplementationOnce(async (input) => {
+						await cancel();
+						return create(input);
+					});
+		try {
+			await worker.workNextRun(setupOnly());
+			expect((await runOf(id)).status).toBe("canceled");
+			if (mode === "create") {
+				expect(await getDb().select({ id: tables.resume.id }).from(tables.resume)).toEqual([{ id: "base" }]);
+				expect((await card()).resumeId).toBeNull();
+				expect(await getDb().select().from(tables.createRequest)).toEqual([]);
+			}
+			if (mode === "unlock") expect(await copiesFor("app")).toMatchObject([{ isLocked: true }]);
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
+	it.each(["empty", "other", "base", "reverse"])(
+		"leaves an ambiguous older copy alone on replay (%s)",
+		async (mode) => {
+			await resume("base", 10);
+			const { id } = await start();
+			const stop = wrapped(() => {
+				throw new StepFailed("Lost setup result.");
+			});
+			expect((await drive(id, stop)).status).toBe("failed");
+			const [made] = await copiesFor("app");
+			if (!made) throw new Error("No working copy");
+			// An older worker could leave just one side of the link. A later user edit looks the same.
+			await pool.query("update career_run_step set input=null where run_id=$1", [id]);
+			if (mode === "other") await resume("other", 0);
+			if (mode === "reverse") await pool.query("update resume set application_id=null where id=$1", [made.id]);
+			else await pool.query("update application set resume_id=$1 where id='app'", [mode === "empty" ? null : mode]);
+			const before = await card();
+			const copies = await copiesFor("app");
+			await runs.retryRun("alice", id, setupOnly());
+			expect(await drive(id)).toMatchObject({ status: "failed", error: build.COPY_GONE });
+			expect(await card()).toEqual(before);
+			expect(await copiesFor("app")).toEqual(copies);
 		},
 	);
 
-	it.each(["resume", "move", "edit"])(
-		"recovers a worker interruption between the two setup links, %s",
-		async (mode) => {
-			await resume("base", 10);
-			await application("other");
-			const { id } = await start();
-			const { applicationService } = await import("../applications/service");
-			const spy = vi
-				.spyOn(applicationService, "update")
-				.mockRejectedValueOnce(new StepFailed("Worker stopped before linking the application."));
-			try {
-				expect((await drive(id)).status).toBe("failed");
-			} finally {
-				spy.mockRestore();
-			}
-			const [made] = await copiesFor("app");
-			if (!made) throw new Error("No working copy");
-			expect((await card()).resumeId).toBeNull();
-			if (mode === "move")
-				await pool.query("update resume set application_id='other',is_locked=true where id=$1", [made.id]);
-			if (mode === "edit") {
-				await resume("change", 0);
-				await pool.query("update application set resume_id='change' where id='app'");
-			}
-			await runs.retryRun("alice", id, setupOnly());
-			expect((await drive(id)).status).toBe(mode === "resume" ? "completed" : "failed");
-			expect((await card()).resumeId).toBe(mode === "resume" ? made.id : mode === "edit" ? "change" : null);
-			expect(await copiesFor(mode === "move" ? "other" : "app")).toEqual([{ ...made, isLocked: mode === "move" }]);
-		},
-	);
+	it.each(["relink", "unlink", "move"])("keeps an intentional %s after interrupted rebuild setup", async (mode) => {
+		await resume("base", 10);
+		await application("other");
+		const first = await start();
+		await drive(first.id);
+		const { copyId } = await setupOf(first.id);
+		await pool.query("update resume set is_locked=true where id=$1", [copyId]);
+		const { id } = await start();
+		const stopped = wrapped(() => {
+			throw new StepFailed("Lost setup after unlocking.");
+		});
+		expect((await drive(id, stopped)).status).toBe("failed");
+		if (mode === "move")
+			await pool.query("update resume set application_id='other',is_locked=true where id=$1", [copyId]);
+		else await pool.query("update application set resume_id=$1 where id='app'", [mode === "relink" ? "base" : null]);
+		const before = await card();
+		const documents = () => getDb().select().from(tables.resume).orderBy(tables.resume.id);
+		const rows = await documents();
+		await runs.retryRun("alice", id, setupOnly());
+		expect((await drive(id)).status).toBe("failed");
+		expect(await card()).toEqual(before);
+		expect(await documents()).toEqual(rows);
+	});
 
 	it.each(["before setup", "during unlock", "job relink", "archived"])(
 		"protects the previous copy on reassignment %s",

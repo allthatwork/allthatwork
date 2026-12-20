@@ -28,8 +28,8 @@ export function matchesCopy(job: Link, { copyId, submittedId }: Copy) {
 	);
 }
 
-/** Keep the owner, run, job, copy lock order for setup and every later edit. Only setup may complete missing links. */
-export function lockCopy(lockRun: LockRun, applicationId: string | null, identity: Copy, linking?: Link): LockRun {
+/** Keep the owner, run, job, copy lock order for setup and every later edit. Creation locks the selection before inserting a new copy. */
+export function lockCopy(lockRun: LockRun, applicationId: string | null, identity: Copy, creatingFor?: Link): LockRun {
 	return async (tx, userId) => {
 		const check = await lockRun(tx, userId);
 		if (!applicationId) throw new StepFailed(COPY_GONE);
@@ -40,18 +40,18 @@ export function lockCopy(lockRun: LockRun, applicationId: string | null, identit
 			.for("no key update");
 		if (
 			!job ||
-			(linking
-				? job.resumeId !== linking.resumeId || protectedResumeId(job) !== identity.submittedId
+			(creatingFor
+				? job.resumeId !== creatingFor.resumeId || protectedResumeId(job) !== identity.submittedId
 				: !matchesCopy(job, identity))
 		)
 			throw new StepFailed(COPY_GONE);
+		if (creatingFor) return check;
 		const [copy] = await tx
 			.select({ applicationId: resume.applicationId, live: isLive(resume) })
 			.from(resume)
 			.where(and(eq(resume.id, identity.copyId), eq(resume.userId, userId)))
 			.for("update");
-		if (copy ? !copy.live || (copy.applicationId !== applicationId && !(linking && !copy.applicationId)) : !linking)
-			throw new StepFailed(COPY_GONE);
+		if (!copy?.live || copy.applicationId !== applicationId) throw new StepFailed(COPY_GONE);
 		return check;
 	};
 }

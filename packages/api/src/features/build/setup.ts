@@ -94,6 +94,11 @@ async function readLineup(userId: string, choice: Parameters<typeof buildLineup>
 /** The copy's id is fixed by the run alone, so a setup that starts again finds the copy it made whatever its base. */
 const copyIdOf = (runId: string) => stableId(`${RESUME_PACKAGE}:${runId}`);
 
+const priorSelection = z.object({
+	workingCopyId: z.string(),
+	selectedResumeId: z.string().nullable(),
+	submittedId: z.string().nullable(),
+});
 const priorSetup = z.object({ baseId: z.string().nullable(), copyId: z.string() });
 
 /** The copy made by the application's last completed build, from its setup's output. */
@@ -131,6 +136,7 @@ async function resumeCopy(
 	runId: string,
 	baseResumeId: string | null,
 	lockRun: LockRun,
+	input: unknown,
 ) {
 	const resumes = await db
 		.select({
@@ -149,7 +155,7 @@ async function resumeCopy(
 	const submittedId = protectedResumeId(application);
 	const copyOf = async (baseId: string) => {
 		try {
-			await documentsService.copyForJob({
+			await documentsService.createBuildCopy({
 				userId,
 				resumeId: baseId,
 				applicationId: application.id,
@@ -164,23 +170,39 @@ async function resumeCopy(
 		}
 	};
 
+	// Before the first write remember the selection, which can differ from the configured base.
+	// The copy transaction can roll back. On retry, a later selection or unlink must win.
+	const original = priorSelection.safeParse(input).data;
 	const made = resumes.find((resume) => resume.id === copyId);
 	if (made) {
-		if (!live(made) || made.id === submittedId || (made.applicationId && made.applicationId !== application.id))
+		// An already committed copy needs no repair. A missing link could be an intentional edit,
+		// even when an older worker left the copy behind.
+		if (
+			!live(made) ||
+			made.applicationId !== application.id ||
+			!matchesCopy(application, { copyId, submittedId: original ? original.submittedId : submittedId })
+		)
 			throw new StepFailed(COPY_GONE);
 		const bases = resumes.map((resume) => resume.id);
 		const baseId = await documentsService.copySource({ userId, newId: copyId, applicationId: application.id, bases });
-		// Setup can stop between the two link writes. Only finish a missing link when the card still points
-		// to the base or has no resume. A different selection belongs to the user.
-		const linked = matchesCopy(application, { copyId, submittedId });
-		if (baseId) {
-			if (!linked && application.resumeId && application.resumeId !== baseId) throw new StepFailed(COPY_GONE);
-			return copyOf(baseId);
-		}
-		// The base was deleted for good. Keep the existing copy only if both links were saved.
-		if (!linked || made.applicationId !== application.id) throw new StepFailed(COPY_GONE);
-		return { baseId: null, copyId };
+		return { baseId, copyId };
 	}
+	if (original && (original.selectedResumeId !== application.resumeId || original.submittedId !== submittedId))
+		throw new StepFailed(COPY_GONE);
+	const rememberSelection = async (workingCopyId: string) => {
+		if (original) {
+			if (original.workingCopyId !== workingCopyId) throw new StepFailed(COPY_GONE);
+			return;
+		}
+		await db.transaction(async (tx) => {
+			const check = await lockRun(tx, userId);
+			await tx
+				.update(tables.careerRunStep)
+				.set({ input: { workingCopyId, selectedResumeId: application.resumeId, submittedId } })
+				.where(and(eq(tables.careerRunStep.runId, runId), eq(tables.careerRunStep.key, "setup")));
+			await check();
+		});
+	};
 
 	const last = await lastBuildCopy(userId, application.id, runId);
 	const previous = resumes.find((resume) => resume.id === last?.copyId);
@@ -191,6 +213,7 @@ async function resumeCopy(
 		previous.applicationId === application.id &&
 		matchesCopy(application, { copyId: previous.id, submittedId })
 	) {
+		await rememberSelection(last.copyId);
 		if (previous.isLocked)
 			await resumeService.setLocked({
 				id: last.copyId,
@@ -210,11 +233,12 @@ async function resumeCopy(
 			: undefined) ??
 		resumes.find((resume) => live(resume) && !resume.applicationId)?.id;
 	if (!baseId) throw new StepFailed("Create a resume for the build to start from.");
+	await rememberSelection(copyId);
 	return copyOf(baseId);
 }
 
 /** Reads, once, everything the later steps read, so a restart or a retry never builds from different inputs. */
-export async function setup({ run, signal, lockRun }: StepContext) {
+export async function setup({ run, signal, lockRun, input }: StepContext) {
 	if (!lockRun) throw new Error("Setting up a build requires a claimed run.");
 	const context = await readContext(run.userId, run.applicationId);
 	const { application } = context;
@@ -224,7 +248,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 	]);
 	const posting = await readPosting(run.userId, application, signal, lockRun);
 	if (!posting) return needsInput(PASTE_POSTING);
-	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun);
+	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun, input);
 
 	const [[pages], groups, resumes] = await Promise.all([
 		db
