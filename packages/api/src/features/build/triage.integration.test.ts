@@ -1363,6 +1363,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			pauseReason: { kind: "provider-limit", step: "review_2" },
 		});
 		expect(await copyText(id)).not.toContain(REWRITE);
+		const paused = await runs.getRun("alice", id);
+		expect(paused.display.pause).toMatchObject({ kind: "provider-limit", provider: "Made-up b" });
+		expect(paused.steps[11]?.display).toMatchObject({
+			label: "Review round 2",
+			members: [
+				{ letter: "A", score: 70, verdict: "yes", status: "ran" },
+				{ letter: "B", score: null, verdict: null, status: "limited" },
+			],
+		});
+		expect(JSON.stringify(paused.steps[11]?.display)).not.toContain("Reviewed by");
 		const saved = (await outputs(id)).get("triage_1");
 		expect(saved).toMatchObject({ changed: true });
 		await elapse(id);
@@ -1477,6 +1487,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				followUpNote: before?.followUpNote,
 			});
 			expect(built?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6]);
+			expect((await runs.getRun("alice", id)).display.delivered.targetingNote).toBe(true);
 			expect(built?.targetingReviews[0]).toEqual(previous);
 			expect(built?.targetingReviews[1]).toMatchObject({
 				independent: true,
@@ -1514,6 +1525,20 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect((await card())?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6, 7, 7, 8, 8]);
 			expect((await card())?.targetingNotes).toContain(built?.targetingNotes);
 			expect(await notices()).toHaveLength(2);
+			const detail = await runs.getRun("alice", next);
+			expect(detail.steps).toHaveLength(13);
+			expect(detail.display.delivered).toEqual({ resumeId: (await linked(next)).id, targetingNote: true });
+			expect(detail.steps[7]?.display).toMatchObject({
+				label: "Review round 1",
+				members: [
+					{ letter: "A", score: 70, verdict: "yes" },
+					{ letter: "B", score: 70, verdict: "yes" },
+				],
+			});
+			expect(detail.steps[12]?.display.label).toBe("Finish");
+			await db().update(tables.application).set({ targetingNotes: "Replaced" });
+			await db().update(tables.resume).set({ applicationId: null });
+			expect((await runs.getRun("alice", next)).display.delivered).toEqual({ resumeId: null, targetingNote: false });
 		}, 120_000);
 		it("fails twice on refused drafts, retaining earlier results and notifying once each time", async () => {
 			const bad = structuredClone(made.draft);
@@ -1855,14 +1880,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				};
 				const plain = mode.endsWith("before retry");
 				if (!plain) {
-					await runs.resumeRun("alice", id, { posting: "First reply", ...forged });
+					await expect(runs.resumeRun("alice", id, { posting: "First reply", ...forged })).rejects.toMatchObject({
+						code: "BAD_REQUEST",
+					});
 					await pause();
 					if (mode.endsWith("while paused")) await applicationService.update({ ...owner, resumeId: selected });
 					if (mode === "restored") await applicationService.update({ ...owner, resumeId: "selected" });
 				}
-				await applicationService.update({ ...owner, jobDescription: made.setup.posting.text });
-				const reply = plain ? undefined : { posting: "Second reply", ...forged };
-				await runs.resumeRun("alice", id, reply);
+				if (plain) await applicationService.update({ ...owner, jobDescription: made.setup.posting.text });
+				const reply = { value: made.setup.posting.text, sourceUrl: null };
+				await runs.resumeRun("alice", id, plain ? undefined : reply.value);
 				if (!plain) {
 					// A dead worker cannot clear a later claim's selection or the user's answer.
 					const stale = await worker.claimRun();

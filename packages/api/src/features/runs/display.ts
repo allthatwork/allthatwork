@@ -1,0 +1,299 @@
+import type { runMemberSchema } from "../../dto/runs";
+import type { DbOrTx } from "@reactive-resume/db/client";
+import type { RunPause } from "@reactive-resume/schema/runs";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { application, careerBuildReview, type careerRun, type careerRunStep, resume } from "@reactive-resume/db/schema";
+import { targetingReviewSchema } from "@reactive-resume/schema/applications/data";
+import { buildClassificationSchema } from "@reactive-resume/schema/build";
+import { activeApplications } from "../applications/access";
+import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "../build/procedure";
+import { isLive } from "../documents/live";
+
+type Run = typeof careerRun.$inferSelect;
+type Step = typeof careerRunStep.$inferSelect;
+type Member = z.infer<typeof runMemberSchema>;
+
+const labels = new Map(
+	Object.entries({
+		setup: "Save the posting",
+		draft: "Draft",
+		fit_draft: "Fit the draft",
+		mechanical_draft: "Check the draft",
+		editor: "Editor",
+		fit_editor: "Fit the edited resume",
+		mechanical_editor: "Check the edited resume",
+		review_1: "Review round 1",
+		triage_1: "Triage",
+		fit_triage: "Fit the revised resume",
+		mechanical_triage: "Check the revised resume",
+		review_2: "Review round 2",
+		finish: "Finish",
+	}),
+);
+
+// Read just the fields used for display, including on older runs. Never interpolate an answer, error suffix or checkpoint.
+const name = targetingReviewSchema.shape.model
+	.unwrap()
+	.trim()
+	.min(1)
+	.regex(/^[\p{L}\p{N} ._:/+()@-]+$/u)
+	.refine((value) => !/(:\/\/|^bearer |^sk-)/i.test(value));
+const reviewer = z.object({
+	letter: z.string().regex(/^[A-Z]$/),
+	status: z.enum(["ran", "failed", "limited"]),
+	model: name.nullish().catch(null),
+	answeredModel: name.nullish().catch(null),
+	fit: targetingReviewSchema.shape.fit.catch(null),
+	verdict: z.enum(["yes", "no", "maybe"]).nullish().catch(null),
+	independent: z.boolean().optional(),
+});
+function membersOf(rows: unknown[]): Member[] {
+	return rows.flatMap((row) => {
+		const result = reviewer.safeParse(row).data;
+		if (!result) return [];
+		const ran = result.status === "ran";
+		const note =
+			result.status === "limited"
+				? "Waiting for the provider limit to reset."
+				: !ran
+					? "No review was recorded."
+					: result.independent === false
+						? "Shares a model with another contributor."
+						: null;
+		return [
+			{
+				letter: result.letter,
+				status: result.status,
+				score: ran ? (result.fit ?? null) : null,
+				verdict: ran ? (result.verdict ?? null) : null,
+				model: result.answeredModel ?? result.model ?? null,
+				note,
+			},
+		];
+	});
+}
+
+const roundResult = z.object({ reviewers: z.array(z.unknown()) });
+const hash = z.object({ sha256: z.string().min(1) });
+const firstRound = z.object({ firstReviewRound: targetingReviewSchema.shape.round });
+
+async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: ReadonlyMap<string, unknown>) {
+	if (step.key !== "review_1" && step.key !== "review_2") return [];
+	if (step.status === "done") return membersOf(roundResult.safeParse(step.output).data?.reviewers ?? []);
+	if (!step.startedAt || step.status === "stale" || (step.status === "pending" && !step.pauseReason)) return [];
+	// The round can pause before it produces an output. Count only rows for the PDF this round actually read.
+	const first = firstRound.safeParse(current.get("setup")).data;
+	const second = step.key === "review_2";
+	const fit = hash.safeParse(current.get(second ? "fit_triage" : "fit_editor")).data;
+	if (!first || !fit) return [];
+	const r = careerBuildReview;
+	const rows = await tx
+		.select({
+			letter: r.letter,
+			status: r.status,
+			fit: r.fit,
+			verdict: r.verdict,
+			model: r.model,
+			answeredModel: r.answeredModel,
+			independent: r.independent,
+		})
+		.from(r)
+		.where(
+			and(
+				eq(r.runId, run.id),
+				eq(r.userId, run.userId),
+				eq(r.round, first.firstReviewRound + Number(second)),
+				eq(r.pdfSha256, fit.sha256),
+			),
+		)
+		.orderBy(r.letter);
+	return membersOf(rows);
+}
+
+const fitResult = z.object({
+	measure: z.object({
+		checks: z.object({ length: z.object({ pageCount: z.int().positive(), targetPages: z.int().positive() }) }),
+	}),
+});
+const matchResult = z.object({ jobMatch: z.object({ matched: z.int().nonnegative(), total: z.int().nonnegative() }) });
+const changes = z.object({ changed: z.boolean() });
+const classification = z.object({ classification: buildClassificationSchema });
+const saved = z.object({ posting: z.object({ text: z.string().trim().min(1) }) });
+const note = z.object({ targetingNotes: z.string().min(1) });
+const skipped = z.object({ skipped: z.string() });
+
+function summary(key: string, output: unknown, members: Member[]) {
+	if (members.length)
+		return `${members.filter((member) => member.status === "ran").length} of ${members.length} recorded reviewers answered.`;
+	if (!output) return null;
+	if (skipped.safeParse(output).success) return "Skipped.";
+	switch (key) {
+		case "setup":
+			return saved.safeParse(output).success ? "Posting saved." : null;
+		case "draft": {
+			const draft = classification.safeParse(output).data;
+			return draft
+				? { "core-fit": "Core fit.", intersection: "Intersection.", stretch: "Stretch." }[draft.classification]
+				: null;
+		}
+		case "fit_draft":
+		case "fit_editor":
+		case "fit_triage": {
+			const length = fitResult.safeParse(output).data?.measure.checks.length;
+			return length ? `Pages: ${length.pageCount} of ${length.targetPages} targeted.` : null;
+		}
+		case "mechanical_draft":
+		case "mechanical_editor":
+		case "mechanical_triage": {
+			const match = matchResult.safeParse(output).data?.jobMatch;
+			return match ? `${match.matched} of ${match.total} terms matched.` : null;
+		}
+		case "editor":
+		case "triage_1": {
+			const result = changes.safeParse(output).data;
+			return result ? (result.changed ? "Revised the draft." : "No changes to the draft.") : null;
+		}
+		case "finish":
+			return note.safeParse(output).success ? "Prepared the targeting note." : null;
+		default:
+			return null;
+	}
+}
+
+const limits = z.object({ limited: z.array(z.object({ connection: z.object({ label: name }), until: z.string() })) });
+function pauseInfo(pause: RunPause, build: boolean) {
+	if (pause.kind === "needs-input") {
+		const posting = build && pause.step === "setup";
+		return {
+			kind: pause.kind,
+			posting,
+			explanation: posting
+				? "Paste the posting text or a public HTTPS link that opens without signing in."
+				: "This step needs input to continue.",
+		};
+	}
+	const time = Date.parse(pause.until);
+	const rows = limits.safeParse(pause.detail).data?.limited ?? [];
+	const match = rows.find((row) => Date.parse(row.until) === time) ?? (rows.length === 1 ? rows[0] : undefined);
+	return {
+		kind: pause.kind,
+		provider: match?.connection.label ?? null,
+		until: Number.isFinite(time) ? new Date(time) : null,
+	};
+}
+
+const safeErrors = new Set([
+	COPY_GONE,
+	COPY_PUBLIC,
+	"The posting is closed.",
+	"The application is gone.",
+	"Add an AI connection and test it, then retry the build.",
+	"Create a resume for the build to start from.",
+	"The AI request failed. Check your connection and retry the build.",
+	"The worker stopped while running this step.",
+	"The procedure changed since this run started.",
+	"This run's procedure no longer exists.",
+	"This build's resume copy is locked. Unlock it, then retry the build.",
+	"The package and earlier results do not fit on this application. Check the targeting note and reviews.",
+]);
+function failure(error: string | null) {
+	if (error && (safeErrors.has(error) || /^Status [45]\d\d$/.test(error))) return error;
+	if (error?.startsWith("The editor broke a rule:")) return "The editor made a change that failed the claim check.";
+	if (error?.startsWith("The claim gate refused")) return "The draft failed the claim check.";
+	if (error?.startsWith("The layout still fails")) return "The resume did not fit after layout adjustments.";
+	if (error?.startsWith("Fewer reviewers answered")) return "Too few reviewers answered.";
+	if (error?.startsWith("The resume copy is no longer")) return "The reviewed resume changed. Start a new build.";
+	return "The run could not finish.";
+}
+
+// Publication can renumber the review rounds if another review arrived during this build.
+// Ignore only those counters, and require the rest of this run's note to still be on the application.
+function hasNote(history: string | null | undefined, savedNote: string | undefined) {
+	if (!history || !savedNote) return false;
+	const withoutCounters = (text: string) =>
+		text.replace(/^(## Reviews \(round |\*\*Why the reviews stopped:\*\* round )\d+/gm, "$1");
+	return withoutCounters(history).includes(withoutCounters(savedNote));
+}
+
+function elapsed(start: Date | null, end: Date | null) {
+	return start && end && end >= start ? end.getTime() - start.getTime() : null;
+}
+
+export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: ReadonlyMap<string, unknown>) {
+	const build = run.procedure === RESUME_PACKAGE;
+	const [job] = run.applicationId
+		? await tx
+				.select({ company: application.company, role: application.role, notes: application.targetingNotes })
+				.from(application)
+				.where(and(eq(application.id, run.applicationId), activeApplications(run.userId)))
+		: [];
+	const done = job && build && run.status === "completed" && current.has("finish");
+	const copy = done ? z.object({ copyId: z.string().min(1) }).safeParse(current.get("setup")).data : null;
+	const [live] =
+		copy && run.applicationId
+			? await tx
+					.select({ id: resume.id })
+					.from(resume)
+					.where(
+						and(
+							eq(resume.id, copy.copyId),
+							eq(resume.applicationId, run.applicationId),
+							eq(resume.userId, run.userId),
+							isLive(resume),
+						),
+					)
+			: [];
+	const notes = done ? note.safeParse(current.get("finish")).data?.targetingNotes : undefined;
+	const pause = run.status === "paused" ? run.pauseReason : null;
+	const failed = run.status === "failed";
+	const stopped = pause
+		? steps.find((s) => s.key === pause.step)
+		: failed
+			? (steps.find((s) => s.status === "failed") ??
+				(build && current.has("finish") ? steps.find((s) => s.key === "finish") : undefined))
+			: undefined;
+	const now = new Date();
+	const finishedAt = failed || run.status === "completed" || run.status === "canceled" ? run.updatedAt : null;
+	const startedAt = steps.reduce<Date | null>(
+		(first, s) => (s.startedAt && (!first || s.startedAt < first) ? s.startedAt : first),
+		null,
+	);
+	const display = {
+		subject: job ? { company: job.company, role: job.role } : null,
+		startedAt,
+		finishedAt,
+		durationMs: elapsed(startedAt, finishedAt ?? (pause ? run.updatedAt : now)),
+		stoppedAt: stopped?.position ?? null,
+		kept: steps.filter((s) => s.status === "done").map((s) => s.position),
+		failure: failed ? failure(run.error) : null,
+		pause: pause ? pauseInfo(pause, build) : null,
+		delivered: { resumeId: live?.id ?? null, targetingNote: hasNote(job?.notes, notes) },
+	};
+	const projected = await Promise.all(
+		steps.map(async (step) => {
+			const output = current.get(step.key) ?? null;
+			const members = build ? await reviewMembers(tx, run, step, current) : [];
+			const end =
+				step.status === "done" || step.status === "failed"
+					? step.finishedAt
+					: step.status === "running"
+						? now
+						: pause && stopped === step
+							? run.updatedAt
+							: null;
+			return {
+				...step,
+				output,
+				display: {
+					label: (build ? labels.get(step.key) : null) ?? `Step ${step.position + 1}`,
+					summary: build ? summary(step.key, output, members) : null,
+					model: step.status === "done" ? (name.safeParse(step.model).data ?? null) : null,
+					durationMs: elapsed(step.startedAt, end),
+					members,
+				},
+			};
+		}),
+	);
+	return { ...run, display, steps: projected };
+}

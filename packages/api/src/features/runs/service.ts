@@ -7,7 +7,9 @@ import * as tables from "@reactive-resume/db/schema";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { isUniqueViolation } from "../../db-errors";
 import { activeApplications } from "../applications/access";
+import { RESUME_PACKAGE } from "../build/procedure";
 import { lockUser } from "../documents/ownership";
+import { presentRun } from "./display";
 import { RUNS_FOR_APPLICATION_MAX } from "./limits";
 import { currentOutputs, nextWork, toJson } from "./procedure";
 import { procedures } from "./procedures";
@@ -172,19 +174,19 @@ export const runsService = {
 		holdingApplication(() => db.transaction((tx) => startRunIn(tx, input, registry))),
 
 	/** The run with its steps in order. A step's `output` is shown only while the step is done (`currentOutputs`). */
-	getRun: async (userId: string, runId: string) => {
-		const [run] = await db
-			.select()
-			.from(tables.careerRun)
-			.where(and(eq(tables.careerRun.id, runId), eq(tables.careerRun.userId, userId)));
-		if (!run) throw new ORPCError("NOT_FOUND");
-		const steps = await stepsOf(db, run.id);
-		const current = currentOutputs(steps);
-		return {
-			...run,
-			steps: steps.map((step) => ({ ...step, output: current.has(step.key) ? current.get(step.key) : null })),
-		};
-	},
+	getRun: (userId: string, runId: string) =>
+		db.transaction(
+			async (tx) => {
+				const [run] = await tx
+					.select()
+					.from(tables.careerRun)
+					.where(and(eq(tables.careerRun.id, runId), eq(tables.careerRun.userId, userId)));
+				if (!run) throw new ORPCError("NOT_FOUND");
+				const steps = await stepsOf(tx, run.id);
+				return presentRun(tx, run, steps, currentOutputs(steps));
+			},
+			{ isolationLevel: "repeatable read", accessMode: "read only" },
+		),
 
 	/** An application's runs, newest first, without their steps (read one with `getRun`). NOT_FOUND unless it's the account's. */
 	forApplication: async (userId: string, applicationId: string) => {
@@ -211,11 +213,28 @@ export const runsService = {
 			const run = await ownedRun(tx, userId, runId);
 			if (run.status !== "paused" || !run.pauseReason)
 				throw new ORPCError("CONFLICT", { message: "Only a paused run can be resumed." });
-			// Only the step the run shows as paused goes on; a sibling still waiting on its own pause pauses the run again.
+			const pause = run.pauseReason;
+			let reply = input;
+			if (run.procedure === RESUME_PACKAGE) {
+				if (pause.kind === "needs-input" && pause.step === "setup") {
+					const { postingForSetup } = await import("../build/posting-reply");
+					reply = await postingForSetup(tx, userId, run.applicationId, input);
+				} else if (input !== undefined) {
+					throw new ORPCError("BAD_REQUEST", { message: "This step does not take input." });
+				}
+			}
+			// Only the step the run shows as paused goes on. A missing or changed step must not queue the run.
+			const step = tables.careerRunStep;
+			const [waiting] = await tx
+				.select({ id: step.id, pause: step.pauseReason })
+				.from(step)
+				.where(and(eq(step.runId, run.id), eq(step.key, pause.step), eq(step.status, "pending")));
+			if (!waiting || waiting.pause?.kind !== pause.kind || waiting.pause.step !== pause.step)
+				throw new ORPCError("CONFLICT", { message: "The paused step has changed." });
 			await tx
-				.update(tables.careerRunStep)
-				.set(input === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(input) })
-				.where(and(eq(tables.careerRunStep.runId, run.id), eq(tables.careerRunStep.key, run.pauseReason.step)));
+				.update(step)
+				.set(reply === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(reply) })
+				.where(eq(step.id, waiting.id));
 			await tx
 				.update(tables.careerRun)
 				.set({ status: "queued", pauseReason: null, runAfter: null })

@@ -140,7 +140,18 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 	it("lists a job's runs through the runs tools and refuses another account's run", async () => {
 		const listed = await call("api_runs_for_application", { applicationId: "job" });
 		expect(listed).toMatchObject({ isError: false });
+		await inDb(async () => {
+			await db.insert(tables.user).values({
+				id: "bob",
+				name: "Bob Example",
+				email: "bob@example.test",
+				username: schemaName + "-bob",
+				displayUsername: schemaName + "-bob",
+			});
+			await db.insert(tables.careerRun).values({ id: "other-run", userId: "bob", procedure: "stub-build" });
+		});
 		const missing = await call("api_runs_get", { id: "no-such-run" });
-		expect(missing.isError).toBe(true);
+		expect(missing).toMatchObject({ isError: true, text: expect.stringMatching(/not found/i) });
+		expect(await call("api_runs_get", { id: "other-run" })).toEqual(missing);
 	});
 });

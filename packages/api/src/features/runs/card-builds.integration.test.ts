@@ -12,6 +12,7 @@ import { db, withDatabasePool } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { truncateCascade } from "../../test-database";
 import { applicationsRouter } from "../applications/router";
+import { resumePackage } from "../build/procedure";
 import { careerRouter } from "../career/router";
 import { BUILD_RUN_ACTIVE, BUILDING_OUTSIDE, BUILT_IN_BUILDS_ON } from "./card-builds";
 import { defineProcedure, needsInput, StepFailed } from "./procedure";
@@ -204,6 +205,116 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 		if (!run) throw new Error("No run");
 		return run;
 	};
+
+	it("keeps legacy steps readable and never presents a stale output, checkpoint or raw error", () =>
+		inDb(async () => {
+			const id = "legacy";
+			await db.insert(tables.careerRun).values({
+				id,
+				userId: "alice",
+				procedure: resumePackage.name,
+				status: "failed",
+				error: "raw provider response",
+			});
+			await db.insert(tables.careerRunStep).values([
+				{ runId: id, key: "old_key", position: 0, status: "done", output: null },
+				{
+					runId: id,
+					key: "review_1",
+					position: 1,
+					status: "stale",
+					model: "private",
+					output: { reviewers: [{ letter: "A", status: "ran", fit: 98 }] },
+				},
+				{
+					runId: id,
+					key: "setup",
+					position: 2,
+					status: "failed",
+					output: { kind: "resume-selection", workingCopyId: "private" },
+				},
+			]);
+			const detail = await client().runs.get({ id });
+			expect(detail.display).toMatchObject({
+				subject: null,
+				startedAt: null,
+				durationMs: null,
+				kept: [0],
+				stoppedAt: 2,
+				failure: "The run could not finish.",
+				delivered: { resumeId: null, targetingNote: false },
+			});
+			expect(detail.steps[0]?.display.label).toBe("Step 1");
+			for (const step of detail.steps.slice(1))
+				expect(step).toMatchObject({
+					output: null,
+					display: { members: [], summary: null, model: null, durationMs: null },
+				});
+		}));
+
+	it("retries Editor at step five, resumes at a provider limit and cancels without repeating the draft", () =>
+		inDb(async () => {
+			const calls = [0, 0, 0, 0, 0];
+			const until = new Date("2099-01-01T00:00:00Z");
+			const build = defineProcedure({
+				name: resumePackage.name,
+				steps: resumePackage.steps.slice(0, 5).map(({ key }, i) => ({
+					key,
+					run: async (): Promise<StepResult> => {
+						const attempt = (calls[i] ?? 0) + 1;
+						calls[i] = attempt;
+						if (i < 4) return { output: { private: "raw prompt" }, model: i === 1 ? "sample-model" : null };
+						if (attempt === 1) throw new StepFailed("The editor broke a rule: raw prompt");
+						return {
+							pause: {
+								kind: "provider-limit",
+								until,
+								detail: { limited: [{ connection: { label: "Work", id: "private-id" }, until: until.toISOString() }] },
+							},
+						};
+					},
+				})),
+			});
+			const registry = { [build.name]: build };
+			markResumeBuild(build, registry);
+			await turnOn();
+			await setStatus("build");
+			const { id } = await onlyRun();
+			for (let i = 0; i < 5; i++) await workNextRun(registry);
+			const api = client().runs;
+			const failed = await api.get({ id });
+			expect(failed).toMatchObject({
+				status: "failed",
+				display: {
+					stoppedAt: 4,
+					kept: [0, 1, 2, 3],
+					failure: "The editor made a change that failed the claim check.",
+					finishedAt: expect.any(Date),
+				},
+			});
+			expect(failed.steps[4]?.display).toMatchObject({ label: "Editor", durationMs: expect.any(Number) });
+			expect(failed.steps[1]?.display.model).toBe("sample-model");
+			expect(JSON.stringify(failed.steps.map((s) => s.display))).not.toContain("raw prompt");
+			await api.retry({ id });
+			await workNextRun(registry);
+			expect(calls).toEqual([1, 1, 1, 1, 2]);
+			const paused = await api.get({ id });
+			expect(paused.display).toMatchObject({
+				failure: null,
+				stoppedAt: 4,
+				pause: { kind: "provider-limit", provider: "Work", until },
+				finishedAt: null,
+			});
+			expect(JSON.stringify(paused)).not.toContain("private-id");
+			await expect(api.resume({ id, input: "unwanted" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+			await api.resume({ id });
+			await workNextRun(registry);
+			expect(calls).toEqual([1, 1, 1, 1, 3]);
+			await api.cancel({ id });
+			expect(await api.get({ id })).toMatchObject({ status: "canceled", display: { pause: null, stoppedAt: null } });
+			await expect(api.resume({ id })).rejects.toMatchObject({ code: "CONFLICT" });
+			expect(await statusOf()).toBeNull();
+		}));
 
 	it("off: queuing a job starts nothing, and an outside agent can still set building", () =>
 		inDb(async () => {
