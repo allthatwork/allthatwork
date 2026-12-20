@@ -22,6 +22,8 @@ type AcceptOnCopyInput = {
 	resumeId: string;
 	/** The application whose posting the conversation shares: the copy is named after it and made for it. */
 	posting: { id: string } | null;
+	/** Only an explicit route choice can replace a pending job. */
+	explicitApplicationId?: string | undefined;
 	proposals: readonly Proposal[];
 	queryClient: QueryClient;
 	/**
@@ -99,22 +101,33 @@ function pendingJob(scope: string) {
 		}
 	};
 	return {
-		async resolve(posting: AcceptOnCopyInput["posting"]) {
-			if (posting) {
-				write(fingerprint(posting.id));
-				return posting.id;
-			}
+		async resolve(posting: AcceptOnCopyInput["posting"], explicitApplicationId?: string) {
+			if (explicitApplicationId && posting?.id !== explicitApplicationId)
+				throw new Error("The selected application is unavailable");
 			const saved = read();
-			if (!saved) return undefined;
+			if (!saved || explicitApplicationId || (posting && fingerprint(posting.id) === saved)) return posting?.id;
 			const jobs = await client.applications.listSummary({});
 			const job = jobs.find((item) => fingerprint(item.id) === saved);
 			if (!job) throw new Error("The original application is unavailable");
 			return job.id;
 		},
+		remember(id: string | undefined) {
+			if (id) write(fingerprint(id));
+		},
 		settle(id: string | undefined) {
 			if (id && read() === fingerprint(id)) write(null);
 		},
 	};
+}
+
+/** The server's current destination, only for this original's live conversation. */
+async function workingResume(threadId: string, resumeId: string) {
+	const detail = await client.agent.threads.get({ id: threadId }).catch(() => null);
+	const source = detail?.thread;
+	if (!source || source.id !== threadId || source.sourceResumeId !== resumeId || source.deletedAt || detail.isReadOnly)
+		return null;
+	const id = source.workingResumeId;
+	return id && liveConversationOfDocument([source], { kind: "resume", id }) ? id : null;
 }
 
 // A 409 alone says nothing about which tab moved the conversation. Read both sides again.
@@ -163,7 +176,8 @@ async function resolveConflict(threadId: string, resumeId: string, copyId: strin
  * still applied on the copy, which opens on its own conversation. When the copy or the move fails otherwise, nothing
  * is applied and the edits stay pending.
  */
-export async function acceptOnCopy({ threadId, resumeId, posting, proposals, queryClient, open }: AcceptOnCopyInput) {
+export async function acceptOnCopy(input: AcceptOnCopyInput) {
+	const { threadId, resumeId, posting, explicitApplicationId, proposals, queryClient, open } = input;
 	const account = getAccountId();
 	const generation = getAccountGeneration();
 	const scope = ["assistant-copy", account, resumeId, threadId];
@@ -172,7 +186,8 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 	const onOriginal = () => current() && useResumeStore.getState().resume?.id === resumeId;
 	if (!account || !onOriginal() || inFlight.has(key)) return;
 	inFlight.add(key);
-	try {
+	const accept = async () => {
+		if (!onOriginal()) return;
 		if (!(await savePendingChanges(resumeId))) {
 			toast.add({ type: "error", description: `${t`Save this resume's changes before copying it.`} ${KEPT()}` });
 			return;
@@ -185,8 +200,36 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 		let request: ReturnType<typeof copyRequest>;
 		let copyId: string;
 		try {
-			applicationId = await job.resolve(posting);
+			applicationId = await job.resolve(posting, explicitApplicationId);
 			if (!onOriginal()) return;
+			// copyForJob can relink a saved job before the move. Check server ownership after
+			// waiting for other tabs and resolving the job, before even reserving a request ID.
+			const working = await workingResume(threadId, resumeId);
+			if (!onOriginal()) return;
+			if (!working) {
+				void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+				toast.add({
+					type: "error",
+					description: t`This conversation couldn't be opened. Refresh the page to try again.`,
+				});
+				return;
+			}
+			if (working !== resumeId) {
+				void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
+				void queryClient.invalidateQueries({ queryKey: orpc.documents.key() });
+				void queryClient.invalidateQueries({ queryKey: applicationsListQueryKey() });
+				toast.add({
+					description: t`Review the edits on the copy.`,
+					actionProps: {
+						children: t`Open copy`,
+						onClick: () => {
+							if (onOriginal()) void open(working, threadId);
+						},
+					},
+				});
+				return;
+			}
+			job.remember(applicationId);
 			request = copyRequest(JSON.stringify([...scope, applicationId]));
 			copyId = await client.documents.copyForJob({
 				resumeId,
@@ -278,6 +321,15 @@ export async function acceptOnCopy({ threadId, resumeId, posting, proposals, que
 			toast.add({
 				description: t`This copy already has its own conversation, so ${ASSISTANT_NAME} opened that one. The edits were accepted on the copy.`,
 			});
+	};
+	try {
+		// Tabs share the request ID until the move settles. A queued click must recheck
+		// the source even if the first tab has already cleared that ID.
+		if (!navigator.locks) return await accept();
+		await navigator.locks.request(`assistant-copy:${stableId(key)}`, accept).catch((error: unknown) => {
+			if (!(error instanceof DOMException && error.name === "SecurityError")) throw error;
+			if (onOriginal()) toast.add({ type: "error", description: `${t`Couldn't make a copy to work on.`} ${KEPT()}` });
+		});
 	} finally {
 		inFlight.delete(key);
 	}

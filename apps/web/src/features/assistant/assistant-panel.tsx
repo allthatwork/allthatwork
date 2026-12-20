@@ -125,7 +125,8 @@ type DocumentTabProps = { document: AssistantDocument; onClose: () => void; mode
 function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const queryClient = useQueryClient();
 	const providers = useHasUsableAiProvider();
-	const threads = useQuery(orpc.agent.threads.list.queryOptions());
+	// A cached empty list cannot tell us whether another tab started a thread while the panel was closed.
+	const threads = useQuery({ ...orpc.agent.threads.list.queryOptions(), refetchOnMount: "always" });
 	const prompt = useEditorStore((state) => state.assistantPrompt);
 	const handoff = useEditorStore((state) => state.assistantDraft);
 	// A live conversation may appear while the empty composer is hidden. Carry only its text
@@ -259,7 +260,14 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	// A question from Job match starts the conversation as soon as Dorel can. A link's draft never does.
 	const autoStarted = useRef<string | null>(null);
 	useEffect(() => {
-		if (!prompt || threadId || threads.isPending || !providers.hasUsableProvider || autoStarted.current === prompt)
+		if (
+			!prompt ||
+			threadId ||
+			threads.isPending ||
+			threads.isFetching ||
+			!providers.hasUsableProvider ||
+			autoStarted.current === prompt
+		)
 			return;
 		autoStarted.current = prompt;
 		void start(prompt);
@@ -526,7 +534,11 @@ function ConversationLoader({
 	useEffect(() => {
 		if (retryDraft) onPromptSent();
 	}, [retryDraft, onPromptSent]);
-	const obsolete = liveOnly && thread.isFetchedAfterMount && summary && (!isLive(summary) || summary.review);
+	const obsolete =
+		liveOnly &&
+		thread.isFetchedAfterMount &&
+		summary &&
+		(!isLive(summary) || summary.review || !aboutDocument(summary, document));
 	// One refresh per contradictory detail, even if the server keeps returning the same list.
 	useEffect(() => {
 		if (obsolete) void queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
@@ -547,6 +559,7 @@ function ConversationLoader({
 								threadId,
 								resumeId: document.id,
 								posting: document.posting,
+								explicitApplicationId: applicationId,
 								proposals,
 								queryClient,
 								// The panel opens on This resume there: this conversation once moved, or the copy's own.
@@ -556,7 +569,12 @@ function ConversationLoader({
 										params: { resumeId: copyId },
 										search: {
 											assistant: conversationId ?? threadId,
-											applicationId: document.posting?.id === applicationId ? applicationId : undefined,
+											// A move discovered in another tab may belong to a different job.
+											applicationId:
+												(conversationId !== threadId || copyId === document.id) &&
+												document.posting?.id === applicationId
+													? applicationId
+													: undefined,
 										},
 									}),
 							});

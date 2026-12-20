@@ -347,7 +347,14 @@ describe("This resume", () => {
 		});
 		render(view({ ...document, posting }));
 		fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
-		expect(accept).toHaveBeenCalledWith(expect.objectContaining({ threadId: "live", resumeId: document.id, posting }));
+		expect(accept).toHaveBeenCalledWith(
+			expect.objectContaining({
+				threadId: "live",
+				resumeId: document.id,
+				posting,
+				explicitApplicationId: "application-2",
+			}),
+		);
 		expect(api.navigate).toHaveBeenCalledWith({
 			to: "/builder/$resumeId",
 			params: { resumeId: "copy-1" },
@@ -361,7 +368,7 @@ describe("This resume", () => {
 		client.setQueryData(["threads", "list", ""], [row("live")]);
 		client.setDefaultOptions({ queries: { staleTime: Infinity } });
 		render(view());
-		expect(await screen.findByText(/couldn't be opened/i)).toBeDefined();
+		await screen.findByRole("button", { name: /Draft a summary/ });
 		expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
 	});
 
@@ -739,18 +746,46 @@ it("does not redirect a delayed send to a replacement conversation", async () =>
 	expect(api.sent).toEqual([]);
 });
 
-it("checks for an archive and replacement while the document tab was hidden", async () => {
+it("finds a conversation started elsewhere while the empty panel was closed", async () => {
+	client.setDefaultOptions({ queries: { staleTime: 60_000 } });
+	const panel = render(view());
+	await screen.findByRole("button", { name: /Draft a summary/ });
+	panel.unmount();
+	api.threads = [row("elsewhere")];
+	api.messages.set("elsewhere", [
+		{ id: "new", role: "assistant", parts: [{ type: "text", text: "Started in the other tab" }] },
+	]);
+	render(view());
+	await screen.findByText("Started in the other tab");
+	expect(api.starts).not.toHaveBeenCalled();
+});
+
+it("checks a cached empty list before sending a Job match question once", async () => {
+	client.setDefaultOptions({ queries: { staleTime: 60_000 } });
+	client.setQueryData(["threads", "list", ""], []);
+	api.threads = [row("elsewhere")];
+	useEditorStore.setState({ assistantPrompt: "What fits?" });
+	render(view());
+	await waitFor(() => expect(api.sent).toEqual([{ threadId: "elsewhere", text: "What fits?" }]));
+	expect(api.starts).not.toHaveBeenCalled();
+});
+
+it.each(["archive", "move"])("finds a replacement after a %s while the document tab was hidden", async (action) => {
 	client.setDefaultOptions({ queries: { staleTime: 60_000 } });
 	api.threads = [row("first")];
 	render(view());
 	await waitFor(() => expect(replyBox()).toBeEnabled());
 	await userEvent.click(tab("Conversations"));
-	api.threads = [row("first", { archivedAt: new Date() }), row("next")];
+	api.threads = [
+		row("first", action === "move" ? { workingResumeId: "copy-1" } : { archivedAt: new Date() }),
+		row("next"),
+	];
 	api.messages.set("next", [
 		{ id: "next", role: "assistant", parts: [{ type: "text", text: "Replacement after switching" }] },
 	]);
 	await userEvent.click(tab("This resume"));
 	await screen.findByText("Replacement after switching");
+	expect(api.sent).toEqual([]);
 });
 
 it("keeps the edited draft if starting the first send fails", async () => {
