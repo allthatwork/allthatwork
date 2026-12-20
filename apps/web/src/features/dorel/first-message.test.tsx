@@ -233,6 +233,8 @@ it.each(["cold", "warm"])("keeps a new draft's connection and outgoing sharing o
 		title: "Existing",
 		aiProviderId: "provider-1",
 		createdAt: new Date(),
+		lastMessageAt: new Date(),
+		unread: false,
 		archivedAt: null,
 	} as Thread;
 	const page = (old: boolean) => (
@@ -270,7 +272,14 @@ it.each(["cold", "warm"])("keeps a new draft's connection and outgoing sharing o
 it.each([false, true])(
 	"keeps a chat draft but blocks sends after a failed connection refresh (popup %s)",
 	async (followed) => {
-		const thread = { id: "thread-1", scope: "application", applicationId: "job", archivedAt: null };
+		const thread = {
+			id: "thread-1",
+			scope: "application",
+			applicationId: "job",
+			archivedAt: null,
+			lastMessageAt: new Date(),
+			unread: false,
+		};
 		mocks.list
 			.mockReset()
 			.mockReturnValueOnce([{ ...thread, aiProviderId: "provider-1" }])
