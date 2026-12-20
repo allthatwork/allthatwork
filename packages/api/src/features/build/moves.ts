@@ -13,7 +13,7 @@ import { UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
  */
 
 /** Where a bullet list sits: an experience item, one of its roles, or a project item. */
-type ListPlace = { kind: "experience" | "project"; itemId: string; roleId: string | null };
+export type ListPlace = { kind: "experience" | "project"; itemId: string; roleId: string | null };
 type BulletList = ListPlace & { bullets: DraftBullet[] };
 
 /** Every bullet list of a draft, in page order, as live references into it. */
@@ -78,10 +78,11 @@ export function applyMoves(
 	stem: string,
 	/** The texts of bullets earlier tries of the same step removed, by the facts they cite. */
 	removedBefore: ReadonlyMap<string, readonly string[]> = new Map(),
+	removedIds: ReadonlySet<string> = new Set(),
 ) {
 	const next = structuredClone(draft);
 	const onPage = citedFacts(draft);
-	const used = new Set(allBullets(next).map((bullet) => bullet.id));
+	const used = new Set([...removedIds, ...allBullets(next).map((bullet) => bullet.id)]);
 	const refusals: Refusal[] = [];
 	const moves: FitMove[] = [];
 	const removed: DraftBullet[] = [];

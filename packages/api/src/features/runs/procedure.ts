@@ -32,6 +32,12 @@ export type ProcedureStep = {
 export type Procedure = {
 	name: string;
 	steps: readonly ProcedureStep[];
+	/** Under the owner and run locks, check saved results against live rows. A reason fails the run in this transaction. */
+	completionError?: (
+		tx: DbOrTx,
+		run: StepContext["run"],
+		outputs: ReadonlyMap<string, unknown>,
+	) => Promise<string | null>;
 	/** How many of a group's steps must be done for the run to go on; all of them when a group isn't listed. */
 	groups?: Readonly<Record<string, { needed: number }>>;
 };

@@ -1,4 +1,5 @@
 import type { FitOutput } from "./fit";
+import type { ListPlace } from "./moves";
 import type { RenderedList } from "@reactive-resume/pdf/measure";
 import type { Draft, DraftBullet, TriageEdit } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
@@ -67,7 +68,7 @@ export function reviewBullets(
 	const jobs = new Map(filterItems(experience.items, "experience").map((item) => [item.id, item]));
 	const visibleProjects = new Set(filterItems(projects.items, "projects").map((item) => item.id));
 	const text = compact(pages.join(""));
-	const result = new Map<string, DraftBullet & { visible: boolean }>();
+	const result = new Map<string, LocatedBullet>();
 	for (const list of bulletLists(draft)) {
 		const job = jobs.get(list.itemId);
 		const shown =
@@ -81,10 +82,38 @@ export function reviewBullets(
 					(list.roleId === null || job.roles.some((role) => role.id === list.roleId));
 		for (const bullet of list.bullets) {
 			const words = compact(bullet.text);
-			result.set(bullet.id, { ...bullet, visible: seen.has(bullet.id) && shown && !!words && text.includes(words) });
+			if (result.has(bullet.id)) throw new StepFailed(UNSEEN);
+			result.set(bullet.id, {
+				...bullet,
+				place: list,
+				visible: seen.has(bullet.id) && shown && !!words && text.includes(words),
+			});
 		}
 	}
 	return result;
+}
+
+type LocatedBullet = DraftBullet & { place: ListPlace; visible: boolean };
+
+function samePlace(a: ListPlace, b: ListPlace) {
+	return a.kind === b.kind && a.itemId === b.itemId && a.roleId === b.roleId;
+}
+
+function unchanged(bullet: LocatedBullet, other: LocatedBullet | undefined) {
+	return bullet.text === other?.text && samePlace(bullet.place, other.place);
+}
+
+// Check the saved drafts themselves. An older worker could reuse an id between fit attempts.
+export function hasRelocatedBullet(first: Draft, last: Draft) {
+	const places = new Map<string, ListPlace>();
+	for (const list of bulletLists(first)) for (const bullet of list.bullets) places.set(bullet.id, list);
+	for (const list of bulletLists(last)) {
+		for (const bullet of list.bullets) {
+			const place = places.get(bullet.id);
+			if (place && !samePlace(place, list)) return true;
+		}
+	}
+	return false;
 }
 
 /** Validate the entire staged delta, including fit additions, removals, and previously saved steps. */
@@ -104,9 +133,9 @@ export function checkReviewedBullets(
 			throw new StepFailed("Fitting removed a bullet changed by triage.");
 	}
 	for (const [id, bullet] of before) {
-		if (bullet.text !== after.get(id)?.text && !bullet.visible) throw new StepFailed(UNSEEN);
+		if (!unchanged(bullet, after.get(id)) && !bullet.visible) throw new StepFailed(UNSEEN);
 	}
 	for (const [id, bullet] of after) {
-		if (bullet.text !== before.get(id)?.text && !bullet.visible) throw new StepFailed(UNSEEN);
+		if (!unchanged(bullet, before.get(id)) && !bullet.visible) throw new StepFailed(UNSEEN);
 	}
 }

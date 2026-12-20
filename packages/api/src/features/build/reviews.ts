@@ -59,7 +59,7 @@ export type ReviewOutput = {
 	sha256: string;
 	/** The linked copy's revision after round one. A later restore can have identical content. */
 	copyRevision?: string;
-	/** Round one records the bullets present in both the keyed layout and the reviewer text. */
+	/** Each round that checks edits records the bullets present in both the keyed layout and the reviewer text. */
 	visibleBulletIds?: string[];
 	/** How many reviewers had to answer. */
 	quorum: number;
@@ -112,7 +112,7 @@ async function readCopy(input: ReviewRoundInput) {
 		const ids = reviewedBulletIds(input.fit, input.setup.base, rendered.lists, pages);
 		if (input.staged)
 			checkReviewedBullets(input.staged.first, input.fit, input.staged.edits, input.staged.firstIds, ids);
-		else visibleBulletIds = ids;
+		visibleBulletIds = ids;
 	}
 	const text = document.pages
 		.map((page) => `--- PAGE ${page.pageNumber} ---\n${page.lines.map((line) => line.text).join("\n")}`)

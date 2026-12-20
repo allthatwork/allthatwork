@@ -10,6 +10,7 @@ import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { fixture } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
+import { checkReviewedBullets, hasRelocatedBullet, UNSEEN } from "./visible-bullets";
 
 const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as unknown[] }));
 /** The round's saved answers, as the triage step reads them from `career_build_review`. */
@@ -117,6 +118,34 @@ const fit = {
 	operationIds: ["op-draft"],
 	sha256: "a".repeat(64),
 } as unknown as FitOutput;
+
+it.each(["role", "item", "section"])("requires both ends of a saved move between lists (%s)", (place) => {
+	const candidate = structuredClone(build.base);
+	const draft = structuredClone(fit.draft);
+	const item = draft.experience[0];
+	const job = candidate.sections.experience.items[0];
+	const bullet = item?.bullets.pop();
+	if (!item || !job || !bullet) throw new Error("Missing fixture");
+	if (place === "role") {
+		job.roles = [{ id: "nested", position: "Engineer", period: "", description: "" }];
+		item.roles = [{ id: "nested", bullets: [bullet] }];
+	} else if (place === "item") {
+		candidate.sections.experience.items.push({ ...job, id: "other" });
+		draft.experience.push({ id: "other", bullets: [bullet], roles: [] });
+	} else {
+		// Item ids alone cannot distinguish two sections.
+		const project = candidate.sections.projects.items[0];
+		if (!project) throw new Error("Missing project");
+		candidate.sections.projects.items.push({ ...project, id: item.id });
+		draft.projects.push({ id: item.id, bullets: [bullet] });
+	}
+	const moved = { ...fit, draft, candidate, sha256: "b".repeat(64) };
+	const seen = [bullet.id];
+	expect(hasRelocatedBullet(fit.draft, draft)).toBe(true);
+	expect(() => checkReviewedBullets(fit, moved, [], seen, [])).toThrow(UNSEEN);
+	expect(() => checkReviewedBullets(fit, moved, [], [], seen)).toThrow(UNSEEN);
+	expect(() => checkReviewedBullets(fit, moved, [], seen, seen)).not.toThrow();
+});
 
 const context = (
 	review: ReviewOutput,

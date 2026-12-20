@@ -1,4 +1,5 @@
 import type { ProcedureRegistry } from "../runs/procedures";
+import type { FitOutput } from "./fit";
 import type { ReviewOutput } from "./reviews";
 import type { Skipped, TriageOutput } from "./triage";
 import type { Draft } from "@reactive-resume/schema/build";
@@ -202,18 +203,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		await db()
 			.insert(tables.resume)
 			.values({ id: "base", userId: "alice", name: "Base", slug: `base-${suffix}`, data: made.base });
-		await db()
-			.insert(tables.careerFact)
-			.values(
-				made.facts.map((fact) => ({
-					id: fact.id,
-					userId: "alice",
-					text: fact.text,
-					category: fact.category as "accomplishment",
-					source: { kind: "manual" as const, id: fact.id, quote: fact.text },
-					sourceKey: fact.id,
-				})),
-			);
+		await seedFacts(made.facts);
 		await career.saveResumeRules(
 			"alice",
 			resumeRulesSchema.parse({
@@ -222,6 +212,21 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			}),
 		);
 	});
+
+	async function seedFacts(facts: typeof made.facts) {
+		await db()
+			.insert(tables.careerFact)
+			.values(
+				facts.map((fact) => ({
+					id: fact.id,
+					userId: "alice",
+					text: fact.text,
+					category: fact.category as "accomplishment",
+					source: { kind: "manual" as const, id: fact.id, quote: fact.text },
+					sourceKey: fact.id,
+				})),
+			);
+	}
 
 	/** Usable connections, one per model, `w` the writer with no fallback, and `reviewers` the reviewers. */
 	async function connect(reviewers: string[], fallbacks: string[] = []) {
@@ -589,6 +594,80 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		120_000,
 	);
 
+	it.each(["fresh", "replayed", "old worker"])(
+		"rejects a removed experience bullet moved to a hidden project across fit tries (%s)",
+		async (mode) => {
+			await connect(["a", "b"]);
+			const { base, draft, long, facts } = buildFixture(8);
+			base.sections.projects.hidden = true;
+			await db().update(tables.resume).set({ data: base }).where(eq(tables.resume.id, "base"));
+			await db().delete(tables.careerFact);
+			await seedFacts(facts);
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.5 }));
+			const moved = long[2];
+			if (!moved) throw new Error("Missing bullet");
+			moved.id = "fit-2";
+			const edits = long
+				.slice(0, 2)
+				.map((bullet) => edit("long", bullet, [bullet.text, bullet.text, bullet.text].join(" ")));
+			write([reply({ findings: [finding("long", [], "rule-break")], edits })], { draft });
+			models.writer.fit = [
+				reply({ moves: [{ remove: moved.id }] }),
+				reply({
+					moves: [
+						{
+							add: {
+								itemId: draft.projects[0]?.id,
+								roleId: null,
+								after: null,
+								text: moved.text,
+								factIds: moved.factIds,
+							},
+						},
+						{ remove: long[3]?.id },
+						{ remove: long[4]?.id },
+					],
+				}),
+			];
+			const { id } = await start();
+			await through(id, "mechanical_triage");
+			expect(asks("fit")).toBe(2);
+			const original = await linked(id);
+			const fit = (await outputs(id)).get("fit_triage") as FitOutput;
+			const added = fit.draft.projects[0]?.bullets[0];
+			if (!added) throw new Error("Missing added bullet");
+			expect(added.text).toBe(moved.text);
+			if (mode !== "fresh") {
+				// Older fits could reuse the removed id. The document and PDF stay byte-for-byte the same.
+				added.id = moved.id;
+				await pool.query("update career_run_step set output=$1 where run_id=$2 and key='fit_triage'", [fit, id]);
+			} else expect(added.id).not.toBe(moved.id);
+			if (mode === "old worker") {
+				// Simulate the old comparison accepting the move and saving review_2 before it died.
+				const visibility = await import("./visible-bullets");
+				const oldCheck = vi.spyOn(visibility, "checkReviewedBullets").mockImplementationOnce(() => {});
+				try {
+					await finishLastStep(id, true);
+				} finally {
+					oldCheck.mockRestore();
+				}
+				await pool.query(
+					"update career_run_step set output=output-'visibleBulletIds' where run_id=$1 and key='review_2'",
+					[id],
+				);
+				const published = await linked(id);
+				expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("resume copy") });
+				expect(await linked(id)).toEqual(published);
+				expect(asks("review")).toBe(4);
+				return;
+			}
+			expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("bullet") });
+			expect(await linked(id)).toEqual(original);
+			expect(await rounds(id)).toEqual([1, 1]);
+		},
+		120_000,
+	);
+
 	it.each(["add", "remove", "visible", "styled add", "styled remove"])(
 		"checks a staged move while fixing layout (%s)",
 		async (mode) => {
@@ -885,6 +964,119 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		} finally {
 			check.mockRestore();
 		}
+	}, 120_000);
+
+	// The last step commits before the worker settles the run. Expire the claim at that boundary to
+	// reproduce a dead worker, or land an edit in the gap without interrupting normal settlement.
+	async function finishLastStep(id: string, crash: boolean) {
+		await through(id, "mechanical_triage");
+		const copy = await linked(id);
+		const claim = await worker.claimRun();
+		if (!claim) throw new Error("Missing final claim");
+		await pool.query(`
+			create function after_review() returns trigger language plpgsql as $$
+			begin
+				${
+					crash
+						? "update career_run set lease_until = clock_timestamp() where id = new.run_id;"
+						: "update resume set data = jsonb_set(data, '{basics,headline}', '\"Concurrent edit\"') where application_id = 'app';"
+				}
+				return new;
+			end $$;
+			create trigger after_review after update on career_run_step
+				for each row when (new.key = 'review_2' and new.status = 'done') execute function after_review();
+		`);
+		try {
+			await worker.workRun(claim, procedures);
+		} finally {
+			await pool.query("drop trigger after_review on career_run_step; drop function after_review()");
+		}
+		expect((await outputs(id)).get("review_2")).toBeTruthy();
+		if (crash) expect((await runOf(id)).status).toBe("running");
+		else expect((await linked(id)).data.basics.headline).toBe("Concurrent edit");
+		return copy.id;
+	}
+
+	it.each([
+		["changed", "edit"],
+		["unchanged", "edit"],
+		["stretch", "edit"],
+		["changed", "unlink"],
+		["unchanged", "archive"],
+		["changed", "lost candidate"],
+		["unchanged", "lost review"],
+		["changed", "healthy"],
+		["unchanged", "healthy"],
+		["stretch", "healthy"],
+		["changed", "normal"],
+		["unchanged", "normal"],
+		["stretch", "normal"],
+	])(
+		"checks the reviewed copy when settling the %s build (%s)",
+		async (path, mode) => {
+			await connect(["a", "b"]);
+			write(
+				[path === "changed" ? change() : reply({ findings: [], edits: [] })],
+				path === "stretch" ? { classification: "stretch" } : {},
+			);
+			const { id } = await start();
+			const { markResumeBuild } = await import("../runs/resume-build");
+			markResumeBuild(build.resumePackage, procedures);
+			try {
+				const copyId = await finishLastStep(id, mode !== "normal");
+				const requests = models.asked.length;
+				if (mode === "edit") await editCopy(id);
+				if (mode === "lost candidate")
+					await pool.query(
+						"update career_run_step set output=output-'candidate' where run_id=$1 and key='fit_triage'",
+						[id],
+					);
+				if (mode === "lost review")
+					await pool.query("update career_run_step set output=null where run_id=$1 and key='review_1'", [id]);
+				if (mode === "unlink")
+					await db().update(tables.resume).set({ applicationId: null }).where(eq(tables.resume.id, copyId));
+				if (mode === "archive")
+					await db().update(tables.resume).set({ archivedAt: new Date() }).where(eq(tables.resume.id, copyId));
+				const saved = await linked(id);
+				if (mode !== "normal") {
+					const takeover = await worker.claimRun();
+					if (!takeover) throw new Error("No takeover");
+					await worker.workRun(takeover, procedures);
+				}
+				const healthy = mode === "healthy";
+				expect(await runOf(id)).toMatchObject({
+					status: healthy ? "completed" : "failed",
+					error: healthy ? null : expect.stringContaining("resume copy"),
+					lease: null,
+					leaseUntil: null,
+				});
+				const [card] = await db().select().from(tables.application).where(eq(tables.application.id, "app"));
+				expect(card?.targetingBuildStatus).toBe(healthy ? "built" : "failed");
+				expect(await worker.claimRun()).toBeNull();
+				expect(await linked(id)).toEqual(saved);
+				expect(models.asked).toHaveLength(requests);
+				expect(await rounds(id)).toEqual(path === "changed" ? [1, 1, 2, 2] : [1, 1]);
+			} finally {
+				markResumeBuild(null);
+			}
+		},
+		120_000,
+	);
+
+	it("leaves completion to the next worker if the lease expires waiting for the linked copy", async () => {
+		await connect(["a", "b"]);
+		write([change()]);
+		const { id } = await start();
+		const copyId = await finishLastStep(id, true);
+		const count = models.asked.length;
+		const replacement = await worker.claimRun();
+		if (!replacement) throw new Error("No takeover");
+		await expireBehindCopy(id, copyId, () => worker.workRun(replacement, procedures));
+		expect((await runOf(id)).status).toBe("running");
+		await editCopy(id);
+		expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("resume copy") });
+		expect((await linked(id)).data.basics.headline).toBe("The user's concurrent edit");
+		expect(models.asked).toHaveLength(count);
 	}, 120_000);
 
 	it.each(["unchanged", "restored"])(

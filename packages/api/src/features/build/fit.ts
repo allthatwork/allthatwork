@@ -253,6 +253,8 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 	// The bullets this attempt took off the page, by the facts they cite: one comes back only word for word, so no
 	// bullet is reworded by removing it in one try and adding it in the next, and its facts aren't offered as new.
 	const removed = new Map<string, string[]>();
+	// A later addition must never inherit the identity of a bullet already taken off the page.
+	const removedIds = new Set<string>();
 
 	for (let tries = 0; ; tries++) {
 		const failing = failingChecks(checked);
@@ -332,7 +334,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			refusals = [unreadable(error, UNREADABLE_MOVES)];
 			continue;
 		}
-		const applied = applyMoves(draft, raw, `fit-${tries + 1}`, removed);
+		const applied = applyMoves(draft, raw, `fit-${tries + 1}`, removed, removedIds);
 		// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the gate
 		// refuse what the draft already passed with.
 		refusals = applied.refusals.length
@@ -347,8 +349,10 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 		// Nothing refused reaches the copy: the try is used up, and the draft and the copy stay as they were.
 		if (refusals.length) continue;
 		moves.push(...applied.moves);
-		for (const bullet of applied.removed)
+		for (const bullet of applied.removed) {
+			removedIds.add(bullet.id);
 			for (const id of bullet.factIds) removed.set(id, [...(removed.get(id) ?? []), bullet.text]);
+		}
 		if (!applied.moves.length) continue;
 		contributors.push(reply.writtenBy);
 		draft = applied.draft;

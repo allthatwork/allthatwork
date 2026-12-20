@@ -1,3 +1,4 @@
+import type { Procedure } from "./procedure";
 import type { ProcedureRegistry } from "./procedures";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -163,8 +164,11 @@ function stepLock(run: Run) {
 }
 
 /** Saves the worker's step state, heartbeat or release only while it owns the run. */
-function whileHeld<T>(run: Run, write: (tx: DbOrTx) => Promise<T>) {
-	return db.transaction(async (tx) => ((await lockClaim(tx, run)) ? { value: await write(tx) } : null));
+function whileHeld<T>(run: Run, write: (tx: DbOrTx, live: () => Promise<boolean>) => Promise<T>) {
+	return db.transaction(async (tx) => {
+		const live = await lockClaim(tx, run);
+		return live ? { value: await write(tx, live) } : null;
+	});
 }
 
 /** One heartbeat: extends the lease while this worker still holds it; null once it doesn't. */
@@ -183,8 +187,19 @@ const errorText = (error: unknown) =>
  * Releases the run with its outcome; a no-op once the run is no longer this worker's. A run that ends moves its job's
  * build status in the same transaction (`cardFollowsRun`); queued and paused leave the job `building`.
  */
-const release = (run: Run, values: Partial<typeof tables.careerRun.$inferInsert>) =>
-	whileHeld(run, async (tx) => {
+const release = (
+	run: Run,
+	outcome: Partial<typeof tables.careerRun.$inferInsert>,
+	completionError?: Procedure["completionError"],
+) =>
+	whileHeld(run, async (tx, live) => {
+		let values = outcome;
+		if (values.status === "completed" && completionError) {
+			const ref = { id: run.id, userId: run.userId, applicationId: run.applicationId };
+			const error = await completionError(tx, ref, currentOutputs(await stepsOf(tx, run.id)));
+			if (!(await live())) return;
+			if (error) values = { ...values, status: "failed", error };
+		}
 		await tx
 			.update(tables.careerRun)
 			.set({ lease: null, leaseUntil: null, ...values })
@@ -388,7 +403,8 @@ async function settle(run: Run, procedure: NonNullable<ProcedureRegistry[string]
 	const steps = await stepsOf(db, run.id);
 	const now = new Date();
 	const next = nextWork(procedure, steps, waitingKeys(steps, now));
-	if (next.kind === "complete") return release(run, { status: "completed", error: null, pauseReason: null });
+	if (next.kind === "complete")
+		return release(run, { status: "completed", error: null, pauseReason: null }, procedure.completionError);
 	if (next.kind === "failed") {
 		const failed = steps.find((step) => next.keys.includes(step.key) && step.error);
 		return release(run, { status: "failed", error: failed?.error ?? "A step failed.", pauseReason: null });
