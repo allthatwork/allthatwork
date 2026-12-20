@@ -19,7 +19,7 @@ export function openAssistantFrom(search: OpenAssistant) {
 	useEditorStore.getState().setAssistantOpen(true);
 	useEditorStore.setState({ assistantSuggestions: prepare ? "prepare" : null });
 	if (search.ask) useEditorStore.setState({ assistantPrompt: search.ask });
-	if (search.draft) useEditorStore.setState({ assistantDraft: search.draft });
+	if (search.draft) useEditorStore.setState({ assistantDraft: { text: search.draft } });
 	return true;
 }
 

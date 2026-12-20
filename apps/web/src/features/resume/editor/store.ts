@@ -16,6 +16,9 @@ type CheckTab = "issues" | "match" | "writing";
 /** Dorel's panel in the editor: This resume (This letter), or Conversations. */
 export type AssistantTab = "document" | "conversations";
 
+/** Each explicit handoff has its own identity, even if the user picks the same answer again. */
+export type AssistantDraft = { text: string };
+
 /** Phones show one view at a time: the page, or one mode's panel. */
 export type MobileView = "page" | EditorMode;
 
@@ -70,8 +73,8 @@ export type EditorStore = {
 	assistantFocus: boolean;
 	/** A message to send once the assistant is ready, from ⌘K Ask or Job match. Never from a link. */
 	assistantPrompt: string | null;
-	/** Text from a link (`?ask=`) put in the composer, sent only when the user presses Send. */
-	assistantDraft: string | null;
+	/** A pending draft from Add to resume, a link or the command palette. Only Send submits it. */
+	assistantDraft: AssistantDraft | null;
 	/** The assistant's pending edits, marked on the page and counted in the outline. */
 	assistantProposals: readonly Proposal[];
 	/** Prepare for next step (Applications) opens the assistant with suggestions for the application. */

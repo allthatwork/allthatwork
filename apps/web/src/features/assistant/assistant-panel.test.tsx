@@ -217,6 +217,7 @@ vi.mock("@/features/dorel/dorel-conversation", () => ({
 }));
 vi.mock("@/features/resume/editor/proposals/page-fit", () => ({ ProposalPageFit: () => null }));
 
+const { openAssistantFrom } = await import("./open");
 const copyActions = await import("./accept-on-copy");
 const { AssistantPanel } = await import("./assistant-panel");
 const { useEditorStore } = await import("@/features/resume/editor/store");
@@ -353,7 +354,7 @@ describe("This resume", () => {
 			expect(api.sent).toEqual([{ threadId: "conversation-1", text: "Make the summary more specific" }]),
 		);
 		first.unmount();
-		useEditorStore.setState({ assistantDraft: "Next editor" });
+		openAssistantFrom({ draft: "Next editor" });
 
 		// Opened again: the same conversation, from the list, and the next message goes to it.
 		render(view());
@@ -466,7 +467,7 @@ describe("This resume", () => {
 		send("First resume only");
 		expect(api.starts).toHaveBeenCalledOnce();
 		first.unmount();
-		useEditorStore.setState({ assistantDraft: "Next editor" });
+		openAssistantFrom({ draft: "Next editor" });
 		api.threads.push(row("second", { workingResumeId: "resume-2", sourceResumeId: "resume-2" }));
 		render(view({ ...document, id: "resume-2" }));
 		await act(async () => {
@@ -563,7 +564,7 @@ describe("This resume", () => {
 	});
 
 	it("keeps a handed-off request unsent without competing starter cards", async () => {
-		useEditorStore.setState({ assistantDraft: "Translate this resume into German. Keep names, dates and figures." });
+		openAssistantFrom({ draft: "Translate this resume into German. Keep names, dates and figures." });
 		render(view());
 		await waitFor(() =>
 			expect(replyBox()).toHaveValue("Translate this resume into German. Keep names, dates and figures."),
@@ -580,7 +581,7 @@ describe("This resume", () => {
 
 	it("puts a hand-off in the reply box of the resume's conversation when it has one, unsent", async () => {
 		api.threads = [row("live")];
-		useEditorStore.setState({ assistantDraft: "Add the fleet migration to my summary." });
+		openAssistantFrom({ draft: "Add the fleet migration to my summary." });
 		render(view());
 		await waitFor(() => expect(replyBox()).toHaveValue("Add the fleet migration to my summary."));
 		expect(api.sent).toEqual([]);
@@ -621,7 +622,9 @@ describe("This resume", () => {
 		if (!input) throw new Error("No file picker");
 		fireEvent.change(input, { target: { files: [new File(["foo"], "posting.txt", { type: "text/plain" })] } });
 		await waitFor(() => expect(screen.getByText("posting.txt")).toBeDefined());
-		act(() => useEditorStore.setState({ assistantDraft: "Add the fleet migration to my summary." }));
+		act(() => {
+			openAssistantFrom({ draft: "Add the fleet migration to my summary." });
+		});
 		expect(replyBox()).toHaveValue("Add the fleet migration to my summary.");
 		expect(screen.getByText("posting.txt")).toBeDefined();
 	});
@@ -723,7 +726,7 @@ it("refreshes a cached live selection contradicted by archived detail and opens 
 
 it.each([false, true])("keeps an edited handoff and attachment across tab changes (existing %s)", async (existing) => {
 	if (existing) api.threads = [row("live")];
-	useEditorStore.setState({ assistantDraft: "Original words" });
+	openAssistantFrom({ draft: "Original words" });
 	const { container } = render(view());
 	await screen.findByDisplayValue("Original words");
 	fireEvent.change(replyBox(), { target: { value: "Revised words" } });
@@ -820,7 +823,7 @@ it.each(["archive", "move"])("finds a replacement after a %s while the document 
 });
 
 it("keeps the edited draft if starting the first send fails", async () => {
-	useEditorStore.setState({ assistantDraft: "Draft" });
+	openAssistantFrom({ draft: "Draft" });
 	render(view());
 	await screen.findByDisplayValue("Draft");
 	api.hold = Promise.reject(new Error("offline"));
@@ -833,7 +836,7 @@ it.each(["Edited handoff", ""])(
 	"keeps the latest unsent text (%s) when another tab starts this conversation",
 	async (text) => {
 		client.setDefaultOptions({ queries: { staleTime: 60_000 } });
-		useEditorStore.setState({ assistantDraft: "Original handoff" });
+		openAssistantFrom({ draft: "Original handoff" });
 		render(view());
 		await screen.findByDisplayValue("Original handoff");
 		fireEvent.change(replyBox(), { target: { value: text } });
@@ -904,7 +907,7 @@ it("leaves the message visible for explicit retry when start finds a different c
 });
 
 it("drops a deleted attachment thread and its text before starting again", async () => {
-	useEditorStore.setState({ assistantDraft: "Original" });
+	openAssistantFrom({ draft: "Original" });
 	const { container } = render(view());
 	await screen.findByDisplayValue("Original");
 	fireEvent.change(replyBox(), { target: { value: "First only" } });
@@ -1097,7 +1100,9 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		}
 		api.threads = [row("old", { archivedAt: new Date() }), row("next")];
 		api.messages.set("next", [answer("Next thread")]);
-		act(() => useEditorStore.setState({ assistantDraft: "Add the migration" }));
+		act(() => {
+			openAssistantFrom({ draft: "Add the migration" });
+		});
 		if (!mounted) render(view());
 		await screen.findByText("Next thread");
 		await waitFor(() => expect(replyBox()).toBeEnabled());
@@ -1252,7 +1257,9 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		api.threads = [row("old", { workingResumeId: "copy" }), row("replacement")];
 		api.listOffline = true;
 		api.detailOffline = true;
-		act(() => useEditorStore.setState({ assistantDraft: "Review only" }));
+		act(() => {
+			openAssistantFrom({ draft: "Review only" });
+		});
 		const retry = await screen.findByRole("button", { name: "Retry" });
 		expect(replyBox()).toBeDisabled();
 		api.listOffline = false;
@@ -1291,6 +1298,163 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		expect(replyBox()).toHaveValue("Before the return");
 		expect(screen.getByText(file.filename)).toBeVisible();
 		expect(api.onList).toHaveBeenCalledTimes(3);
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	const hand = (draft: string) =>
+		act(() => {
+			openAssistantFrom({ draft });
+		});
+	it.each(["moved", "archived", "deleted", "empty"])(
+		"keeps a new handoff on the document when late detail shows the first thread was %s",
+		async (action) => {
+			api.threads = [row("old")];
+			api.files.set("old", [file]);
+			render(view());
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			type("My old reply");
+			const detail = deferred();
+			api.onDetail.mockReturnValueOnce(detail.promise);
+			hand("Handed over");
+			await waitFor(() => expect(api.onList).toHaveBeenCalledTimes(2));
+			await waitFor(() => expect(api.onDetail).toHaveBeenCalledTimes(2));
+			expect(replyBox()).toBeDisabled();
+			api.threads =
+				action === "empty"
+					? []
+					: action === "deleted"
+						? [row("next")]
+						: [row("old", action === "moved" ? { workingResumeId: "copy" } : { archivedAt: new Date() }), row("next")];
+			api.messages.set("next", [answer("Next thread")]);
+			await act(async () => detail.resolve());
+			if (action !== "empty") await screen.findByText("Next thread");
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			expect(replyBox()).toHaveValue("Handed over");
+			expect(screen.getByText("My old reply")).toBeDefined();
+			expect(screen.queryByText(file.filename)).toBeNull();
+			expect(api.stream).not.toHaveBeenCalled();
+			if (action === "moved") {
+				fireEvent.click(screen.getByRole("button", { name: "Send" }));
+				await waitFor(() =>
+					expect(api.stream).toHaveBeenCalledWith(
+						expect.objectContaining({ threadId: "next", attachmentIds: [] }),
+						expect.anything(),
+					),
+				);
+				expect(api.stream).toHaveBeenCalledOnce();
+			}
+		},
+	);
+	it.each(["same", "moved", "archived", "none"])(
+		"delivers the same answer again only on explicit request (%s)",
+		async (action) => {
+			api.threads = action === "none" ? [] : [row("old")];
+			render(view());
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			hand("Identical answer");
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			expect(replyBox()).toHaveValue("Identical answer");
+			type("");
+			visible();
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			expect(replyBox()).toHaveValue("");
+			await userEvent.click(tab("Conversations"));
+			if (action === "moved" || action === "archived") {
+				api.threads = [
+					row("old", action === "moved" ? { workingResumeId: "copy" } : { archivedAt: new Date() }),
+					row("next"),
+				];
+				api.messages.set("next", [answer("New owner")]);
+			}
+			hand("Identical answer");
+			if (api.threads.length === 2) await screen.findByText("New owner");
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			expect(replyBox()).toHaveValue("Identical answer");
+			expect(api.stream).not.toHaveBeenCalled();
+		},
+	);
+	it("keeps the newest handoff when an older detail finishes late", async () => {
+		api.threads = [row("old")];
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		const first = deferred();
+		api.onDetail.mockReturnValueOnce(first.promise);
+		hand("First");
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalledTimes(2));
+		hand("Latest");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Latest");
+		type("Edited latest");
+		await act(async () => first.resolve());
+		visible();
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Edited latest");
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("keeps the draft when detail arrives before a replacement list", async () => {
+		api.threads = [row("old")];
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		const list = deferred();
+		api.onList.mockReturnValueOnce(list.promise);
+		hand("For the new owner");
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalledTimes(2));
+		api.threads = [row("next")];
+		api.messages.set("next", [answer("New owner")]);
+		await act(async () => list.resolve());
+		await screen.findByText("New owner");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("For the new owner");
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("does not lose a handoff that arrives during a user's first send", async () => {
+		const pendingStart = deferred();
+		api.hold = pendingStart.promise;
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		send("Send this first");
+		await waitFor(() => expect(api.starts).toHaveBeenCalledOnce());
+		hand("Next draft");
+		await act(async () => pendingStart.resolve());
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		expect(JSON.stringify(api.stream.mock.calls)).not.toContain("Next draft");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Next draft");
+		expect(api.stream).toHaveBeenCalledOnce();
+	});
+	it("only releases a pending handoff after a failed detail is retried", async () => {
+		api.threads = [row("old")];
+		api.files.set("old", [file]);
+		render(view());
+		await screen.findByText(file.filename);
+		type("For old only");
+		api.detailOffline = true;
+		hand("Try after failure");
+		const retry = await screen.findByRole("button", { name: "Retry" });
+		expect(replyBox()).toBeDisabled();
+		expect(screen.getByText(file.filename)).toBeVisible();
+		api.detailOffline = false;
+		api.threads = [row("old", { archivedAt: new Date() }), row("next")];
+		api.messages.set("next", [answer("Confirmed owner")]);
+		fireEvent.click(retry);
+		await screen.findByText("Confirmed owner");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Try after failure");
+		expect(screen.getByText("For old only")).toBeDefined();
+		expect(screen.queryByText(file.filename)).toBeNull();
+		expect(api.stream).not.toHaveBeenCalled();
+	});
+	it("consumes a handoff once even if the cleared composer is unmounted and reopened", async () => {
+		api.threads = [row("live")];
+		const panel = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		hand("Use once");
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Use once");
+		type("");
+		panel.unmount();
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("");
 		expect(api.stream).not.toHaveBeenCalled();
 	});
 });

@@ -145,7 +145,7 @@ describe("?assistant= in the editor", () => {
 	it("puts ?ask= in This resume's reply box, unsent, and leaves the address", async () => {
 		mount({ ask: "Add Kubernetes" });
 		expect(panel()).toEqual({ open: true, tab: "document" });
-		expect(useEditorStore.getState().assistantDraft).toBe("Add Kubernetes");
+		expect(useEditorStore.getState().assistantDraft?.text).toBe("Add Kubernetes");
 		expect(useEditorStore.getState().assistantPrompt).toBeNull();
 		await waitFor(() => expect(address).toEqual({ assistant: "live", ask: undefined }));
 	});
