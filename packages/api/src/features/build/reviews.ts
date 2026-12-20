@@ -31,7 +31,7 @@ import { callModel, ProviderLimited } from "./model";
 import { reviewModels, type ReviewIdentity } from "./review-models";
 import { PDF_CHANGED, readLinkedCopy, renderCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { readReviewScore } from "./scores";
-import { checkReviewedBullets } from "./visible-bullets";
+import { checkReviewedBullets, reviewedBulletIds } from "./visible-bullets";
 
 type ReviewRow = typeof tables.careerBuildReview.$inferSelect;
 
@@ -59,6 +59,8 @@ export type ReviewOutput = {
 	sha256: string;
 	/** The linked copy's revision after round one. A later restore can have identical content. */
 	copyRevision?: string;
+	/** Round one records the bullets present in both the keyed layout and the reviewer text. */
+	visibleBulletIds?: string[];
 	/** How many reviewers had to answer. */
 	quorum: number;
 	/** Every reviewer that answered was independent. */
@@ -96,7 +98,8 @@ async function readCopy(input: ReviewRoundInput) {
 	const file = new File([rendered.pdf as Uint8Array<ArrayBuffer>], "resume.pdf", { type: "application/pdf" });
 	// No operator pass: the reviewers read the text, not the drawing.
 	const document = buildExtractedDocument(await extractPdf(file, input.signal, 0));
-	if (input.staged) {
+	let visibleBulletIds: string[] | undefined;
+	if (!input.reviewOnly || input.staged) {
 		// The prompt can interleave a sidebar with wrapped bullets. Put only spans included in the prompt
 		// back in PDF stream order to check the wording across lines and pages.
 		const pages = document.pages.map((page) =>
@@ -106,12 +109,15 @@ async function readCopy(input: ReviewRoundInput) {
 				.map((span) => span.text)
 				.join(""),
 		);
-		checkReviewedBullets(input.staged.first, input.fit, input.staged.edits, pages);
+		const ids = reviewedBulletIds(input.fit, input.setup.base, rendered.lists, pages);
+		if (input.staged)
+			checkReviewedBullets(input.staged.first, input.fit, input.staged.edits, input.staged.firstIds, ids);
+		else visibleBulletIds = ids;
 	}
 	const text = document.pages
 		.map((page) => `--- PAGE ${page.pageNumber} ---\n${page.lines.map((line) => line.text).join("\n")}`)
 		.join("\n\n");
-	return { sha256: rendered.sha256, text, data };
+	return { sha256: rendered.sha256, text, data, visibleBulletIds };
 }
 
 export type ReviewRoundInput = {
@@ -126,7 +132,7 @@ export type ReviewRoundInput = {
 	writtenBy: WrittenBy;
 	/** The last fit step's output: the PDF every reviewer must read is the one it measured. */
 	fit: FitOutput;
-	staged?: { first: FitOutput; edits: readonly TriageEdit[] };
+	staged?: { first: FitOutput; firstIds: readonly string[] | undefined; edits: readonly TriageEdit[] };
 };
 
 /**
@@ -154,7 +160,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			return { pause: { kind: "provider-limit", until, detail: { limited: limit ? [limit] : [] } } };
 	}
 
-	const [{ sha256, text, data }, limits, [owner]] = await Promise.all([
+	const [{ sha256, text, data, visibleBulletIds }, limits, [owner]] = await Promise.all([
 		readCopy(input),
 		careerService.aiLimits(run.userId),
 		db.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, run.userId)),
@@ -426,6 +432,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		independent: reviewers.every((reviewer) => reviewer.status !== "ran" || reviewer.independent),
 		reviewers,
 	};
+	if (visibleBulletIds) output.visibleBulletIds = visibleBulletIds;
 	if (!input.fit.candidate) output.copyRevision = await verifyReviewedCopy(input, setup, data, sha256);
 	return { output, usage };
 }

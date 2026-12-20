@@ -119,6 +119,10 @@ const limited = () => {
 };
 
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
+const HIDE_PROJECT_LISTS = {
+	mode: "semantic",
+	source: { languageVersion: 1, text: 'section[type="projects"] rich-text > list { display: none; }' },
+} as const;
 const REWRITE =
 	"Made-up result 0: rebuilt the fictional asset pipeline so the nightly build finished before the morning standup.";
 
@@ -464,24 +468,48 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		return draft;
 	}
 
-	it.each(["hidden", "mixed", "omitted"])(
-		"drops an unseen project rewrite with %s sections",
+	it("fits a new fact-backed project using the same normalized dates as the saved copy", async () => {
+		await connect(["a", "b"]);
+		const draft = structuredClone(made.draft);
+		draft.projects.push({
+			id: "p-harbor",
+			name: "Harbor Tiles",
+			bullets: [
+				{ id: "harbor-bullet", text: "Built Harbor Tiles, a made-up level editor plugin.", factIds: ["f-harbor"] },
+			],
+		});
+		write([reply({ findings: [], edits: [] })], { draft });
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		const project = (await linked(id)).data.sections.projects.items.find((item) => item.name === "Harbor Tiles");
+		expect(project?.description).toContain("Built Harbor Tiles");
+		expect(project?.dates).toMatchObject({ start: null, end: null, present: false });
+		expect(((await outputs(id)).get("review_1") as ReviewOutput).visibleBulletIds).toContain("harbor-bullet");
+		expect(await rounds(id)).toEqual([1, 1]);
+	}, 30_000);
+
+	it.each(["hidden", "mixed", "omitted", "styled", "styled mixed", "both visible"])(
+		"checks repeated wording with %s sections",
 		async (mode) => {
 			await connect(["a", "b"]);
 			const base = structuredClone(made.base);
-			if (mode === "omitted") {
+			const styled = mode.startsWith("styled");
+			const visible = mode === "both visible";
+			if (styled) base.metadata.stylesheet = HIDE_PROJECT_LISTS;
+			else if (mode === "omitted") {
 				for (const page of base.metadata.layout.pages)
 					page.main = page.main.filter((section) => section !== "projects");
-			} else base.sections.projects.hidden = true;
+			} else if (!visible) base.sections.projects.hidden = true;
 			await db().update(tables.resume).set({ data: base }).where(eq(tables.resume.id, "base"));
 			await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.5 }));
-			const draft = longerDraft();
-			const mixed = mode === "mixed";
-			const words =
-				draft.experience[0]?.bullets.find((b) => b.id === target?.id)?.text.replaceAll(" 0:", " zero:") ?? "";
-			// The same words really do appear in the mixed PDF. They belong to another item.
-			const project = made.draft.projects[0]?.bullets[0];
-			if (!project) throw new Error("Missing project");
+			const draft = styled || visible ? structuredClone(made.draft) : longerDraft();
+			const mixed = mode.endsWith("mixed") || visible;
+			const work = draft.experience[0]?.bullets.find((b) => b.id === target?.id);
+			const project = draft.projects[0]?.bullets[0];
+			if (!project || !work) throw new Error("Missing bullet");
+			project.text = work.text;
+			project.factIds = work.factIds;
+			const words = work.text.replaceAll(" 0:", " zero:");
 			write(
 				[
 					reply({
@@ -494,39 +522,105 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			const { id } = await start();
 			expect(await drive(id)).toMatchObject({ status: "completed", error: null });
 			const steps = await outputs(id);
+			const data = (await linked(id)).data;
+			const item = data.sections.projects.items[0];
+			if (!item) throw new Error("Missing project");
+			if (mode === "styled mixed") {
+				const { measureRenderedResume } = await import("../resume/measure");
+				// The hash changes for the experience rewrite, but cannot distinguish the extra project rewrite.
+				const both = structuredClone(data);
+				const changed = both.sections.projects.items[0];
+				if (!changed) throw new Error("Missing project");
+				changed.description = item.description.replace(work.text, words);
+				expect(changed.description).toContain(words);
+				const rendered = await measureRenderedResume({ data: both, targetPages: 2 });
+				expect(rendered.sha256).toBe((steps.get("review_2") as ReviewOutput).sha256);
+			}
 			expect(steps.get("triage_1")).toMatchObject({
 				changed: mixed,
-				findings: [{ done: "no-edit" }, ...(mixed ? [{ done: "fixed" }] : [])],
-				edits: mixed ? [{ finding: "work" }] : [],
-				dropped: [{ finding: "project" }],
+				findings: [{ done: visible ? "fixed" : "no-edit" }, ...(mixed ? [{ done: "fixed" }] : [])],
+				edits: [...(visible ? [{ finding: "project" }] : []), ...(mixed ? [{ finding: "work" }] : [])],
+				dropped: visible ? [] : [{ finding: "project", reason: expect.stringContaining("missing") }],
 			});
-			expect((await linked(id)).data.sections.projects.items[0]?.description).not.toContain(words);
-			expect((await copyText(id)).includes(words)).toBe(mixed);
+			expect(item.description).toContain(visible ? words : work.text);
+			expect(data.sections.experience.items[0]?.description).toContain(mixed ? words : work.text);
 			expect(await rounds(id)).toEqual(mixed ? [1, 1, 2, 2] : [1, 1]);
 		},
 		120_000,
 	);
 
-	it.each(["add", "remove", "visible"])(
+	it.each([true, false])(
+		"checks a wrapped nested role independently of its parent, hidden %s",
+		async (hidden) => {
+			await connect(["a", "b"]);
+			const base = structuredClone(made.base);
+			const draft = structuredClone(made.draft);
+			const job = base.sections.experience.items[0];
+			const work = draft.experience[0];
+			if (!job || !work || !target) throw new Error("Missing experience");
+			const role = { id: "assistant", position: "Gameplay Engineer", period: "", description: "" };
+			job.roles = [role];
+			const bullet = { ...target, id: "role-bullet" };
+			work.bullets.pop();
+			work.roles = [{ id: role.id, bullets: [bullet] }];
+			if (hidden)
+				base.metadata.stylesheet = {
+					mode: "semantic",
+					source: { languageVersion: 1, text: 'item[role~="nested-role"] rich-text > list { display: none; }' },
+				};
+			await db().update(tables.resume).set({ data: base }).where(eq(tables.resume.id, "base"));
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.5 }));
+			write(
+				[
+					reply({
+						findings: [finding("role", [], "rule-break")],
+						edits: [edit("role", bullet, REWRITE)],
+					}),
+				],
+				{ draft },
+			);
+			const { id } = await start();
+			expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+			const saved = (await linked(id)).data.sections.experience.items[0];
+			expect(saved?.description).toContain(target.text);
+			expect(saved?.roles[0]?.description).toContain(hidden ? target.text : REWRITE);
+			expect(await rounds(id)).toEqual(hidden ? [1, 1] : [1, 1, 2, 2]);
+		},
+		120_000,
+	);
+
+	it.each(["add", "remove", "visible", "styled add", "styled remove"])(
 		"checks a staged move while fixing layout (%s)",
 		async (mode) => {
 			await connect(["a", "b"]);
 			const base = structuredClone(made.base);
-			base.sections.projects.hidden = true;
+			const styled = mode.startsWith("styled");
+			if (styled) base.metadata.stylesheet = HIDE_PROJECT_LISTS;
+			else base.sections.projects.hidden = true;
 			await db().update(tables.resume).set({ data: base }).where(eq(tables.resume.id, "base"));
 			await career.saveResumeRules("alice", resumeRulesSchema.parse({ lastPageFill: 0.5 }));
 			const draft = longerDraft();
+			const repeated = made.original[4];
+			const hidden = draft.projects[0]?.bullets[0];
+			if (!hidden || !repeated) throw new Error("Missing bullet");
+			if (styled) hidden.text = repeated.text;
 			const edits = made.long
 				.slice(0, 2)
 				.map((bullet) => edit("long", bullet, [bullet.text, bullet.text, bullet.text].join(" ")));
-			edits.push(edit("long", first, Array.from({ length: 7 }, () => first?.text).join(" ")));
+			edits.push(edit("long", first, Array.from({ length: styled ? 3 : 7 }, () => first?.text).join(" ")));
 			write([reply({ findings: [finding("long", [], "rule-break")], edits })], { draft });
 			const project = made.draft.projects[0];
 			const moves: unknown[] = [{ remove: made.long[2]?.id }];
-			if (mode === "remove") moves.push({ remove: project?.bullets[0]?.id });
-			if (mode === "add")
+			if (mode.endsWith("remove")) moves.push({ remove: project?.bullets[0]?.id });
+			if (mode.endsWith("add"))
 				moves.push({
-					add: { itemId: project?.id, roleId: null, after: null, text: "Mentored developers.", factIds: ["f-spare"] },
+					add: {
+						itemId: project?.id,
+						roleId: null,
+						after: null,
+						text: styled ? repeated.text : "Mentored developers.",
+						factIds: ["f-spare"],
+					},
 				});
 			models.writer.fit = [reply({ moves })];
 			const { id } = await start();

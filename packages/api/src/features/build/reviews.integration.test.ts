@@ -247,7 +247,13 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 								targetPages: output.pageTarget,
 								minLastPageFill: output.resumeRules.lastPageFill,
 							});
-							return { output: { sha256: options.sha256 ?? rendered.sha256, pageText: rendered.pageText } };
+							return {
+								output: {
+									sha256: options.sha256 ?? rendered.sha256,
+									pageText: rendered.pageText,
+									draft: { experience: [], projects: [] },
+								},
+							};
 						},
 					},
 					review,

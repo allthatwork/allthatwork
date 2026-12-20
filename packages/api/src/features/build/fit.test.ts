@@ -8,7 +8,8 @@ import { MockLanguageModelV4 } from "ai/test";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { htmlToMarkdown } from "@reactive-resume/resume/markdown";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
-import { fixture, fixtureBase, longBullet } from "../../test-build";
+import { parseResumeData } from "@reactive-resume/schema/resume/data";
+import { fixture as buildFixture, fixtureBase, longBullet } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
 
 /** What the made-up writer answers on each call, in order, and the prompts it was sent. */
@@ -123,9 +124,13 @@ const output = async (promise: Promise<unknown>) => {
 	return result.output;
 };
 
+// Setup and the copy service both return stored resumes with normalized dates and page metadata.
+const storedBase = () => parseResumeData(fixtureBase());
+const fixture = (count: number, base = storedBase()) => buildFixture(count, base);
+
 beforeEach(() => {
 	store.limits = {};
-	copy.current = fixtureBase();
+	copy.current = storedBase();
 	writer.next = [];
 	writer.prompts = [];
 	copy.writes = [];

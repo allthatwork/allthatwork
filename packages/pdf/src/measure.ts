@@ -128,6 +128,30 @@ const itemOf = (key: string) => {
 	return target?.kind === "item" ? { sectionId: target.sectionId, itemId: target.itemId } : undefined;
 };
 
+export type RenderedList = { sectionId: string; itemId: string; roleId: string | null; bullets: string[] };
+
+/** Forme keeps the same list item index (source.line) across wrapped lines and page breaks. */
+export function renderedLists(layout: LayoutInfo): RenderedList[] {
+	const lists = new Map<string, Omit<RenderedList, "bullets"> & { lines: Map<number, string> }>();
+	forEachKeyed(layout, (key, element, source) => {
+		if (source.column !== LIST_ROLE.content || element.kind !== "Text" || element.height <= 0 || !element.textContent)
+			return;
+		const entry = entryKey(key);
+		if (!entry) return;
+		const item = itemOf(entry);
+		if (!item) return;
+		const role = roleKey(key);
+		const id = role ?? entry;
+		let list = lists.get(id);
+		if (!list) {
+			list = { ...item, roleId: role ? roleIdOf(role) : null, lines: new Map() };
+			lists.set(id, list);
+		}
+		list.lines.set(source.line, (list.lines.get(source.line) ?? "") + element.textContent);
+	});
+	return [...lists.values()].map(({ lines, ...list }) => ({ ...list, bullets: [...lines.values()] }));
+}
+
 type Span = { header?: number; body?: number };
 
 /**

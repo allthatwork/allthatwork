@@ -13,7 +13,6 @@ import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
 import { fetchJobPosting, PostingFetchError, postingClosed } from "../applications/posting";
 import { careerService } from "../career/service";
-import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
 import { needsInput, StepFailed } from "../runs/procedure";
@@ -34,7 +33,7 @@ async function readContext(userId: string, applicationId: string | null) {
 }
 
 /** The card's own posting; else its link read once and saved on the card as it was that day; else null. */
-async function readPosting(userId: string, application: Application, signal: AbortSignal) {
+async function readPosting(userId: string, application: Application, signal: AbortSignal, lockRun: LockRun) {
 	if (application.jobDescription?.trim())
 		return { text: application.jobDescription, source: application.postingSource ?? null };
 	const link = application.sourceUrl;
@@ -50,8 +49,8 @@ async function readPosting(userId: string, application: Application, signal: Abo
 	// Saved only while the card still has no posting and still links where it was read: a posting the user saved
 	// meanwhile wins, and the one read is dropped.
 	const [saved] = await db.transaction(async (tx) => {
-		await lockUser(tx, userId);
-		return tx
+		const checkRun = await lockRun(tx, userId);
+		const rows = await tx
 			.update(tables.application)
 			.set({ jobDescription: fetched.text, postingSource: source })
 			.where(
@@ -63,6 +62,8 @@ async function readPosting(userId: string, application: Application, signal: Abo
 				),
 			)
 			.returning({ id: tables.application.id });
+		await checkRun();
+		return rows;
 	});
 	if (saved) return { text: fetched.text, source };
 	const [card] = await db
@@ -205,7 +206,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 		readLineup(run.userId, context.profile.buildModels),
 		careerService.resumeRules(run.userId),
 	]);
-	const posting = await readPosting(run.userId, application, signal);
+	const posting = await readPosting(run.userId, application, signal, lockRun);
 	if (!posting) return needsInput(PASTE_POSTING);
 	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun);
 

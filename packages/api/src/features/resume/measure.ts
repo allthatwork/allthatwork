@@ -2,7 +2,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { Template } from "@reactive-resume/schema/templates";
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import { DEFAULT_MIN_LAST_PAGE_FILL, measureResume } from "@reactive-resume/pdf/measure";
+import { DEFAULT_MIN_LAST_PAGE_FILL, measureResume, renderedLists } from "@reactive-resume/pdf/measure";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { readRenderedPages } from "./pdf-analysis";
 
@@ -53,6 +53,7 @@ export async function measureRenderedResume({
 	return {
 		measure,
 		pdf: rendered.pdf,
+		lists: renderedLists(rendered.layout),
 		sha256: createHash("sha256").update(rendered.pdf).digest("hex"),
 		/**
 		 * Every character each page read draws, uncapped, as the checks read it. Past the reader's page cap the rest stays

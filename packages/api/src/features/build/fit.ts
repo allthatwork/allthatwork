@@ -167,7 +167,7 @@ async function writeCopy(
 		if (!lockRun) throw new Error("Fitting a linked copy requires a claimed run.");
 		const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId, liveOnly: true });
 		if (copy.applicationId !== run.applicationId) throw new StepFailed(COPY_GONE);
-		const data: ResumeData = { ...applyDraft(setup.base, draft), metadata: copy.data.metadata };
+		const data = fittedData(setup, draft, copy.data.metadata);
 		signal.throwIfAborted();
 		await resumeService.update({
 			lockRun,

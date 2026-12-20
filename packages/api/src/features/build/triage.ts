@@ -218,7 +218,12 @@ async function triageFrom(
 		const { rule, text } = unreadable(error, UNREADABLE_TRIAGE);
 		throw new Error(`${TRIAGE_UNREADABLE} ${rule} ${text}`);
 	}
-	const bullets = reviewBullets(fit.draft, fittedData(setup, fit.draft, fit.metadata), fit.pageText);
+	const bullets = reviewBullets(
+		fit.draft,
+		fittedData(setup, fit.draft, fit.metadata),
+		fit.pageText,
+		review.visibleBulletIds,
+	);
 	const { kept, dropped, refusals } = sortEdits(parsed.findings, parsed.edits, reviewers, bullets, [
 		draftStep.writtenBy,
 		...(fit.contributors ?? []),
@@ -331,7 +336,7 @@ export const reviewSecond = async (context: StepContext): Promise<StepResult> =>
 		signal: context.signal,
 		round: first.round + 1,
 		reviewOnly: true,
-		staged: { first: original, edits: triaged.edits },
+		staged: { first: original, firstIds: first.visibleBulletIds, edits: triaged.edits },
 		setup,
 		writtenBy: (context.inputs.draft as DraftOutput).writtenBy,
 		fit,

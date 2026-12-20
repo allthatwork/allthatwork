@@ -1,4 +1,5 @@
 import type { FitOutput } from "./fit";
+import type { RenderedList } from "@reactive-resume/pdf/measure";
 import type { Draft, DraftBullet, TriageEdit } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { filterItems } from "@reactive-resume/pdf/filtering";
@@ -11,8 +12,54 @@ export const UNSEEN = "the bullet is missing from the rendered resume";
 // PDF extraction splits words and ligatures across spans, lines and pages.
 const compact = (text: string) => text.normalize("NFKC").replace(/[\s\u00ad]+/gu, "");
 
+/** Match each draft list to its own drawn lines. Only bullet IDs leave the review step. */
+export function reviewedBulletIds(
+	fit: FitOutput,
+	base: ResumeData,
+	lists: readonly RenderedList[],
+	pages: readonly string[],
+) {
+	const rendered = compact(fit.pageText.join(""));
+	const reviewed = compact(pages.join(""));
+	const occurrences = new Map<string, number>();
+	for (const list of lists) {
+		for (const text of list.bullets) {
+			const words = compact(text);
+			occurrences.set(words, (occurrences.get(words) ?? 0) + 1);
+		}
+	}
+	const ids: string[] = [];
+	for (const list of bulletLists(fit.draft)) {
+		const section = list.kind === "project" ? "projects" : "experience";
+		const id =
+			list.kind === "project" && !base.sections.projects.items.some((item) => item.id === list.itemId)
+				? stableId(`build-project:${list.itemId}`)
+				: list.itemId;
+		const matches = lists.filter(
+			(drawn) => drawn.sectionId === section && drawn.itemId === id && drawn.roleId === list.roleId,
+		);
+		const drawn = matches[0]?.bullets;
+		// A missing list item makes the position of repeated wording ambiguous.
+		if (matches.length !== 1 || !drawn || drawn.length !== list.bullets.length) continue;
+		for (const [index, bullet] of list.bullets.entries()) {
+			const words = compact(bullet.text);
+			if (!words || compact(drawn[index] ?? "") !== words) continue;
+			// A duplicate elsewhere cannot stand in for an occurrence lost from the reviewer text.
+			const count = rendered.split(words).length - 1;
+			if (count >= (occurrences.get(words) ?? 1) && reviewed.split(words).length - 1 >= count) ids.push(bullet.id);
+		}
+	}
+	return ids;
+}
+
 /** Match the renderer's own filtering first. Words in another job cannot make a hidden role visible. */
-export function reviewBullets(draft: Draft, data: ResumeData, pages: readonly string[]) {
+export function reviewBullets(
+	draft: Draft,
+	data: ResumeData,
+	pages: readonly string[],
+	ids: readonly string[] | undefined,
+) {
+	const seen = new Set(ids);
 	const layout = new Set(
 		data.metadata.layout.pages.flatMap((page) => (page.fullWidth ? page.main : [...page.main, ...page.sidebar])),
 	);
@@ -34,7 +81,7 @@ export function reviewBullets(draft: Draft, data: ResumeData, pages: readonly st
 					(list.roleId === null || job.roles.some((role) => role.id === list.roleId));
 		for (const bullet of list.bullets) {
 			const words = compact(bullet.text);
-			result.set(bullet.id, { ...bullet, visible: shown && !!words && text.includes(words) });
+			result.set(bullet.id, { ...bullet, visible: seen.has(bullet.id) && shown && !!words && text.includes(words) });
 		}
 	}
 	return result;
@@ -45,12 +92,13 @@ export function checkReviewedBullets(
 	first: FitOutput,
 	fit: FitOutput,
 	edits: readonly TriageEdit[],
-	pages: readonly string[],
+	firstIds: readonly string[] | undefined,
+	ids: readonly string[],
 ) {
 	const data = fit.candidate;
 	if (!data || fit.sha256 === first.sha256) throw new StepFailed("No changed bullet reached the PDF.");
-	const before = reviewBullets(first.draft, data, first.pageText);
-	const after = reviewBullets(fit.draft, data, pages);
+	const before = reviewBullets(first.draft, data, first.pageText, firstIds);
+	const after = reviewBullets(fit.draft, data, fit.pageText, ids);
 	for (const edit of edits) {
 		if (after.get(edit.bulletId)?.text !== edit.text)
 			throw new StepFailed("Fitting removed a bullet changed by triage.");
@@ -58,12 +106,7 @@ export function checkReviewedBullets(
 	for (const [id, bullet] of before) {
 		if (bullet.text !== after.get(id)?.text && !bullet.visible) throw new StepFailed(UNSEEN);
 	}
-	// If the words already appeared elsewhere, that occurrence cannot stand in for a missing rewrite.
-	const rendered = compact(fit.pageText.join(""));
-	const reviewed = compact(pages.join(""));
 	for (const [id, bullet] of after) {
-		if (bullet.text === before.get(id)?.text) continue;
-		const words = compact(bullet.text);
-		if (!bullet.visible || reviewed.split(words).length < rendered.split(words).length) throw new StepFailed(UNSEEN);
+		if (bullet.text !== before.get(id)?.text && !bullet.visible) throw new StepFailed(UNSEEN);
 	}
 }

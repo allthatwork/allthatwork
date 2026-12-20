@@ -100,6 +100,7 @@ const reviewer = (letter: string, model: string, values: Partial<ReviewerResult>
 const round = (reviewers: ReviewerResult[]): ReviewOutput => ({
 	round: 1,
 	reviewOnly: false,
+	visibleBulletIds: build.draft.experience.flatMap((item) => item.bullets.map((bullet) => bullet.id)),
 	sha256: "a".repeat(64),
 	quorum: reviewers.length,
 	independent: true,
@@ -235,11 +236,13 @@ describe("the triage step", () => {
 		expect(writer.prompts).toEqual([]);
 	});
 
-	it.each(["section", "sidebar", "role", "page"])(
+	it.each(["section", "sidebar", "role", "page", "missing evidence"])(
 		"drops an invisible experience edit hidden by the %s",
 		async (mode) => {
 			if (!target) throw new Error("Missing fixture bullet");
-			const test = context(round([reviewer("A", "model-a")]));
+			const review = round([reviewer("A", "model-a")]);
+			if (mode === "missing evidence") delete review.visibleBulletIds;
+			const test = context(review);
 			saved.rows = [{ letter: "A", model: "model-a", answer: "Scored." }];
 			const setup = structuredClone(build.setup);
 			const draft = structuredClone(build.draft);

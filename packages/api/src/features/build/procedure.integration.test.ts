@@ -369,6 +369,23 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect((await card()).postingSource).toEqual(pasted);
 	});
 
+	it("does not save a fetched posting after the build was canceled", async () => {
+		await resume("base", 10);
+		await application("canceled", { sourceUrl: "https://jobs.example.test/fictional/7" });
+		const { id } = await start("canceled");
+		page.read.mockImplementationOnce(async () => {
+			await runs.cancelRun("alice", id);
+			return {
+				page: null,
+				text: POSTING,
+				source: { method: "builtin", format: "text", truncated: false, completeness: "unknown" },
+			};
+		});
+		await worker.workNextRun(setupOnly());
+		expect((await runOf(id)).status).toBe("canceled");
+		expect(await card("canceled")).toMatchObject({ jobDescription: null, postingSource: null });
+	});
+
 	it("uses the posting the user saved while setup read the link, and drops the one it read", async () => {
 		await resume("base", 10);
 		await application("racing", { sourceUrl: "https://jobs.example.test/fictional/5" });
