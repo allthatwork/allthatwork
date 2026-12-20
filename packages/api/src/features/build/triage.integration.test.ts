@@ -15,6 +15,7 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { stableId } from "@reactive-resume/utils/string";
 import { fixture as buildFixture } from "../../test-build";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
@@ -1783,6 +1784,125 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				});
 				expect(await notices()).toMatchObject([{ type: "build-done" }]);
 				expect(asks("draft")).toBe(1);
+			},
+			120_000,
+		);
+
+		it.each([
+			"relink before retry",
+			"unlink before retry",
+			"relink while paused",
+			"unlink while paused",
+			"unchanged",
+			"submitted",
+			"restored",
+		])(
+			"protects the setup selection across posting pauses (%s)",
+			async (mode) => {
+				const { applicationService } = await import("../applications/service");
+				const owner = { userId: "alice", id: "app" };
+				const submitted = mode === "submitted";
+				const changed = mode.startsWith("relink") || mode.startsWith("unlink");
+				const selected = mode.startsWith("unlink") ? null : "base";
+				await db()
+					.insert(tables.resume)
+					.values({ id: "selected", userId: "alice", name: "Original", slug: "selected", data: made.base });
+				await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "base", lastPageFill: 0.75 }));
+				await applicationService.update({ ...owner, resumeId: "selected", status: submitted ? "applied" : "saved" });
+				const original = await card();
+				const id = await queue();
+				// Exhaust every automatic setup attempt after linking the copy, before the selection commits.
+				await pool.query(`create function interrupt_copy() returns trigger language plpgsql as $$
+					begin raise exception 'interrupted copy'; end $$;
+					create trigger interrupt_copy after update of application_id on resume for each row execute function interrupt_copy();`);
+				try {
+					expect((await drive(id)).status).toBe("failed");
+				} finally {
+					await pool.query("drop trigger interrupt_copy on resume;drop function interrupt_copy()");
+				}
+				const setupStep = async () => (await runs.getRun("alice", id)).steps.find((step) => step.key === "setup");
+				expect(await setupStep()).toMatchObject({ status: "failed", output: null, input: null, attempts: 3 });
+				const checkpoint = (await outputs(id)).get("setup");
+				expect(checkpoint).toEqual({
+					kind: "resume-selection",
+					workingCopyId: stableId(`${build.RESUME_PACKAGE}:${id}`),
+					selectedResumeId: "selected",
+					submittedId: submitted ? "selected" : null,
+				});
+				expect((await card())?.resumeId).toBe("selected");
+				const documents = () => db().select().from(tables.resume).orderBy(tables.resume.id);
+				const before = await documents();
+				expect(before).toHaveLength(2);
+				if (mode.endsWith("before retry") || mode === "restored")
+					await applicationService.update({ ...owner, resumeId: selected });
+				await applicationService.update({ ...owner, jobDescription: null });
+				expect(await queue()).toBe(id);
+				const pause = async () => {
+					expect(await drive(id)).toMatchObject({
+						status: "paused",
+						pauseReason: { kind: "needs-input", step: "setup", needs: build.PASTE_POSTING },
+					});
+					expect(await setupStep()).toMatchObject({ status: "pending", input: null, output: null });
+					expect((await outputs(id)).get("setup")).toEqual(checkpoint);
+					expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				};
+				await pause();
+				const forged = {
+					kind: "resume-selection",
+					workingCopyId: stableId(`${build.RESUME_PACKAGE}:${id}`),
+					selectedResumeId: selected,
+					submittedId: null,
+				};
+				const plain = mode.endsWith("before retry");
+				if (!plain) {
+					await runs.resumeRun("alice", id, { posting: "First reply", ...forged });
+					await pause();
+					if (mode.endsWith("while paused")) await applicationService.update({ ...owner, resumeId: selected });
+					if (mode === "restored") await applicationService.update({ ...owner, resumeId: "selected" });
+				}
+				await applicationService.update({ ...owner, jobDescription: made.setup.posting.text });
+				const reply = plain ? undefined : { posting: "Second reply", ...forged };
+				await runs.resumeRun("alice", id, reply);
+				if (!plain) {
+					// A dead worker cannot clear a later claim's selection or the user's answer.
+					const stale = await worker.claimRun();
+					if (!stale) throw new Error("No setup claim");
+					await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+					const takeover = await worker.claimRun();
+					if (!takeover) throw new Error("No replacement claim");
+					await worker.workRun(stale, procedures);
+					expect(await setupStep()).toMatchObject({ input: reply, output: null });
+					await worker.workRun(takeover, procedures);
+				}
+				const result = await drive(id);
+				const job = await card();
+				if (changed) {
+					expect(result).toMatchObject({ status: "failed", error: build.COPY_GONE });
+					expect(job).toMatchObject({ resumeId: selected, targetingBuildStatus: "failed", targetingReviews: [] });
+					expect(await setupStep()).toMatchObject({ output: null });
+					expect((await outputs(id)).get("setup")).toEqual(checkpoint);
+					expect(await documents()).toEqual(before);
+					expect(await db().select().from(tables.createRequest)).toHaveLength(0);
+					expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-failed" }]);
+					expect(models.asked).toHaveLength(0);
+				} else {
+					expect(result.status).toBe("completed");
+					const copy = await linked(id);
+					expect(await documents()).toHaveLength(3);
+					expect(copy).toMatchObject({ applicationId: "app", isLocked: true });
+					expect(job).toMatchObject({
+						resumeId: submitted ? "selected" : copy.id,
+						sentResumeVersionId: original?.sentResumeVersionId,
+						targetingBuildStatus: "built",
+					});
+					expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-done" }]);
+					expect(asks("draft")).toBe(1);
+					const step = await setupStep();
+					expect(step?.output).toMatchObject({ baseId: "base", copyId: copy.id });
+					expect(step?.output).not.toHaveProperty("workingCopyId");
+					expect((await outputs(id)).get("setup")).toEqual(step?.output);
+				}
+				if (!plain) expect((await setupStep())?.input).toEqual(reply);
 			},
 			120_000,
 		);

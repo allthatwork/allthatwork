@@ -478,6 +478,41 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(await copiesFor("bare")).toHaveLength(1);
 	});
 
+	it.each(["select base", "unlink", "unchanged"])(
+		"protects the resume during the initial posting pause (%s)",
+		async (mode) => {
+			await resume("selected", 10);
+			await resume("configured", 20);
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "configured" }));
+			await application("bare", { resumeId: "selected" });
+			const { id } = await start("bare");
+			expect((await drive(id)).status).toBe("paused");
+			const selected = mode === "unlink" ? null : mode === "unchanged" ? "selected" : "configured";
+			await getDb()
+				.update(tables.application)
+				.set({ jobDescription: POSTING, resumeId: selected })
+				.where(eq(tables.application.id, "bare"));
+			const input = {
+				kind: "resume-selection",
+				selectedResumeId: "configured",
+				submittedId: null,
+				workingCopyId: "fake",
+			};
+			await runs.resumeRun("alice", id, input);
+			const result = await drive(id);
+			if (mode === "unchanged") {
+				expect(result.status).toBe("completed");
+				expect((await setupOf(id)).baseId).toBe("configured");
+				expect((await card("bare")).resumeId).toBe((await setupOf(id)).copyId);
+			} else {
+				expect(result).toMatchObject({ status: "failed", error: build.COPY_GONE });
+				expect((await card("bare")).resumeId).toBe(selected);
+				expect(await copiesFor("bare")).toEqual([]);
+			}
+			expect((await runs.getRun("alice", id)).steps[0]?.input).toEqual(input);
+		},
+	);
+
 	it("pauses for the posting when its link can't be read", async () => {
 		await resume("base", 10);
 		await application("unreadable", { sourceUrl: "https://jobs.example.test/fictional/4" });
@@ -815,7 +850,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			const [made] = await copiesFor("app");
 			if (!made) throw new Error("No working copy");
 			// An older worker could leave just one side of the link. A later user edit looks the same.
-			await pool.query("update career_run_step set input=null where run_id=$1", [id]);
+			await pool.query("update career_run_step set output=null where run_id=$1", [id]);
 			if (mode === "other") await resume("other", 0);
 			if (mode === "reverse") await pool.query("update resume set application_id=null where id=$1", [made.id]);
 			else await pool.query("update application set resume_id=$1 where id='app'", [mode === "empty" ? null : mode]);

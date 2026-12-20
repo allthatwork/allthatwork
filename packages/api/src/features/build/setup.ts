@@ -94,11 +94,46 @@ async function readLineup(userId: string, choice: Parameters<typeof buildLineup>
 /** The copy's id is fixed by the run alone, so a setup that starts again finds the copy it made whatever its base. */
 const copyIdOf = (runId: string) => stableId(`${RESUME_PACKAGE}:${runId}`);
 
-const priorSelection = z.object({
-	workingCopyId: z.string(),
+const selectionCheckpoint = z.object({
+	kind: z.literal("resume-selection"),
+	workingCopyId: z.string().min(1).nullable(),
 	selectedResumeId: z.string().nullable(),
 	submittedId: z.string().nullable(),
 });
+
+/** A posting pause clears input, and the next reply belongs to the user. Only done outputs are visible
+ * to getRun, later steps and release. Setup is first, so no earlier step can reset its unfinished output.
+ * Success replaces the checkpoint with the actual setup result. */
+async function selectionForSetup(runId: string, userId: string, application: Application, lockRun: LockRun) {
+	const step = tables.careerRunStep;
+	const runningSetup = and(eq(step.runId, runId), eq(step.key, "setup"), eq(step.status, "running"));
+	const [saved] = await db.select({ output: step.output }).from(step).where(runningSetup);
+	const parsed = selectionCheckpoint.nullable().safeParse(saved?.output);
+	if (!parsed.success) throw new StepFailed(COPY_GONE);
+	const original = parsed.data;
+	// A first pause may precede choosing the working copy. Only fill in its ID once.
+	const rememberSelection = async (workingCopyId: string | null) => {
+		if (original && (workingCopyId === null || original.workingCopyId === workingCopyId)) return;
+		if (original?.workingCopyId) throw new StepFailed(COPY_GONE);
+		const selection = original ?? {
+			kind: "resume-selection",
+			selectedResumeId: application.resumeId,
+			submittedId: protectedResumeId(application),
+		};
+		await db.transaction(async (tx) => {
+			const check = await lockRun(tx, userId);
+			const [written] = await tx
+				.update(step)
+				.set({ output: { ...selection, workingCopyId } })
+				.where(and(runningSetup, original ? eq(step.output, original) : isNull(step.output)))
+				.returning({ id: step.id });
+			if (!written) throw new StepFailed(COPY_GONE);
+			await check();
+		});
+	};
+	return { original, rememberSelection };
+}
+
 const priorSetup = z.object({ baseId: z.string().nullable(), copyId: z.string() });
 
 /** The copy made by the application's last completed build, from its setup's output. */
@@ -136,7 +171,7 @@ async function resumeCopy(
 	runId: string,
 	baseResumeId: string | null,
 	lockRun: LockRun,
-	input: unknown,
+	checkpoint: Awaited<ReturnType<typeof selectionForSetup>>,
 ) {
 	const resumes = await db
 		.select({
@@ -170,15 +205,14 @@ async function resumeCopy(
 		}
 	};
 
-	// Before the first write remember the selection, which can differ from the configured base.
-	// The copy transaction can roll back. On retry, a later selection or unlink must win.
-	const original = priorSelection.safeParse(input).data;
+	const { original, rememberSelection } = checkpoint;
 	const made = resumes.find((resume) => resume.id === copyId);
 	if (made) {
 		// An already committed copy needs no repair. A missing link could be an intentional edit,
 		// even when an older worker left the copy behind.
 		if (
 			!live(made) ||
+			(original?.workingCopyId && original.workingCopyId !== copyId) ||
 			made.applicationId !== application.id ||
 			!matchesCopy(application, { copyId, submittedId: original ? original.submittedId : submittedId })
 		)
@@ -189,21 +223,6 @@ async function resumeCopy(
 	}
 	if (original && (original.selectedResumeId !== application.resumeId || original.submittedId !== submittedId))
 		throw new StepFailed(COPY_GONE);
-	const rememberSelection = async (workingCopyId: string) => {
-		if (original) {
-			if (original.workingCopyId !== workingCopyId) throw new StepFailed(COPY_GONE);
-			return;
-		}
-		await db.transaction(async (tx) => {
-			const check = await lockRun(tx, userId);
-			await tx
-				.update(tables.careerRunStep)
-				.set({ input: { workingCopyId, selectedResumeId: application.resumeId, submittedId } })
-				.where(and(eq(tables.careerRunStep.runId, runId), eq(tables.careerRunStep.key, "setup")));
-			await check();
-		});
-	};
-
 	const last = await lastBuildCopy(userId, application.id, runId);
 	const previous = resumes.find((resume) => resume.id === last?.copyId);
 	if (
@@ -238,7 +257,7 @@ async function resumeCopy(
 }
 
 /** Reads, once, everything the later steps read, so a restart or a retry never builds from different inputs. */
-export async function setup({ run, signal, lockRun, input }: StepContext) {
+export async function setup({ run, signal, lockRun }: StepContext) {
 	if (!lockRun) throw new Error("Setting up a build requires a claimed run.");
 	const context = await readContext(run.userId, run.applicationId);
 	const { application } = context;
@@ -247,8 +266,12 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 		careerService.resumeRules(run.userId),
 	]);
 	const posting = await readPosting(run.userId, application, signal, lockRun);
-	if (!posting) return needsInput(PASTE_POSTING);
-	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun, input);
+	const checkpoint = await selectionForSetup(run.id, run.userId, application, lockRun);
+	if (!posting) {
+		await checkpoint.rememberSelection(null);
+		return needsInput(PASTE_POSTING);
+	}
+	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun, checkpoint);
 
 	const [[pages], groups, resumes] = await Promise.all([
 		db
