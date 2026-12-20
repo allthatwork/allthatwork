@@ -178,8 +178,8 @@ const renewLease = (run: Run) =>
 	);
 
 // Postgres text can't hold a NUL byte; a provider's error message with one would fail the save.
-const errorText = (error: unknown) =>
-	(error instanceof Error && error.message ? error.message : "The step failed.")
+const errorText = (error: unknown, procedure: Procedure) =>
+	(procedure.stepError?.(error) ?? (error instanceof Error && error.message ? error.message : "The step failed."))
 		.replaceAll("\u0000", "")
 		.slice(0, RUN_ERROR_CHARS);
 
@@ -187,25 +187,38 @@ const errorText = (error: unknown) =>
  * Releases the run with its outcome; a no-op once the run is no longer this worker's. A run that ends moves its job's
  * build status in the same transaction (`cardFollowsRun`); queued and paused leave the job `building`.
  */
-const release = (
+const release = async (
 	run: Run,
 	outcome: Partial<typeof tables.careerRun.$inferInsert>,
 	completionError?: Procedure["completionError"],
-) =>
-	whileHeld(run, async (tx, live) => {
+) => {
+	const released = await whileHeld(run, async (tx, live) => {
 		let values = outcome;
+		const outputs =
+			values.status === "completed" || values.status === "failed"
+				? currentOutputs(await stepsOf(tx, run.id))
+				: new Map<string, unknown>();
 		if (values.status === "completed" && completionError) {
 			const ref = { id: run.id, userId: run.userId, applicationId: run.applicationId };
-			const error = await completionError(tx, ref, currentOutputs(await stepsOf(tx, run.id)));
+			const error = await completionError(tx, ref, outputs);
 			if (!(await live())) return;
 			if (error) values = { ...values, status: "failed", error };
 		}
+		const afterCommit =
+			values.status === "completed" || values.status === "failed"
+				? await cardFollowsRun(tx, run, values.status, { error: values.error ?? null, outputs })
+				: undefined;
+		// A lock wait during publication can also outlast the lease. Roll back every write for takeover.
+		if (!(await live())) throw new Error("The run lease expired during release.");
 		await tx
 			.update(tables.careerRun)
 			.set({ lease: null, leaseUntil: null, ...values })
 			.where(eq(tables.careerRun.id, run.id));
-		if (values.status === "completed" || values.status === "failed") await cardFollowsRun(tx, run, values.status);
+		return afterCommit;
 	});
+	await released?.value?.();
+	return released;
+};
 
 /**
  * Works one claimed run: its next step, or every unfinished step of its next group side by side, each saved as it
@@ -358,7 +371,7 @@ async function workStep(
 						? { status: "pending", attempts: step.attempts }
 						: {
 								status: failed ? "failed" : "pending",
-								error: errorText(error),
+								error: errorText(error, procedure),
 								finishedAt: failed ? new Date() : null,
 							},
 				)

@@ -1,5 +1,4 @@
 import type { ApplicationDocumentKind, EditableFields } from "../../dto/application";
-import type { LockRun } from "../runs/procedure";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type {
 	AiMetadata,
@@ -819,7 +818,64 @@ const applicationSummarySelect = {
 	closesAt: schema.application.closesAt,
 };
 
+async function resetResumeChecklist(tx: DbOrTx, current: ApplicationRow, resumeId: string | null) {
+	const { id, userId } = current;
+	if (current.status === "saved" && !hasSubmitted(current) && resumeId !== current.resumeId) {
+		const [workspace] = await tx
+			.select()
+			.from(schema.careerWorkspace)
+			.where(and(eq(schema.careerWorkspace.applicationId, id), eq(schema.careerWorkspace.userId, userId)));
+		if (workspace)
+			await tx
+				.update(schema.careerWorkspace)
+				.set({
+					data: {
+						...workspace.data,
+						checklist: workspace.data.checklist.filter((index) => index !== 0 && index !== 1),
+					},
+					updatedAt: new Date(),
+				})
+				.where(eq(schema.careerWorkspace.applicationId, id));
+	}
+}
+
 export const applicationService = {
+	/** Worker only. The claim owns the job lock and the working copy was inserted in this transaction. */
+	selectBuildCopy: async (tx: DbOrTx, userId: string, id: string, resumeId: string) => {
+		const [current] = await tx
+			.select()
+			.from(schema.application)
+			.where(and(eq(schema.application.id, id), activeApplications(userId)))
+			.for("no key update");
+		if (!current) throw new ORPCError("NOT_FOUND");
+		if (current.sentResumeVersionId || (current.resumeId && current.status !== "saved")) return;
+		const [updated] = await tx
+			.update(schema.application)
+			.set({ resumeId })
+			.where(and(eq(schema.application.id, id), activeApplications(userId)))
+			.returning();
+		if (!updated) throw new ORPCError("NOT_FOUND");
+		await resetResumeChecklist(tx, current, resumeId);
+		await linkApplicationDirectory(tx, updated);
+	},
+
+	/** Worker only. The account, run and job are locked. Avoid re-entering queue handling or changing the stage. */
+	writeBuildResult: async (
+		tx: DbOrTx,
+		userId: string,
+		id: string,
+		fields: Pick<
+			EditableFields,
+			"targetingNotes" | "targetingReviews" | "targetingPrimaryLane" | "targetingSecondaryLane" | "targetingBuildStatus"
+		>,
+	) => {
+		const [written] = await tx
+			.update(schema.application)
+			.set(stampAssessments(fields, new Date()))
+			.where(and(activeApplications(userId), eq(schema.application.id, id)))
+			.returning({ id: schema.application.id });
+		if (!written) throw new ORPCError("NOT_FOUND");
+	},
 	findPosting: (input: { userId: string; sourceUrl: string }) => findTrackedPosting(db, input.userId, input.sourceUrl),
 	list: async (input: {
 		userId: string;
@@ -1018,7 +1074,13 @@ export const applicationService = {
 			};
 		const request = {
 			operation: "applications.create",
-			fields,
+			// Match receipts written before the review schema supplied independent=true.
+			fields: {
+				...fields,
+				targetingReviews: fields.targetingReviews?.map(({ independent, ...review }) =>
+					independent === false ? { ...review, independent } : review,
+				),
+			},
 			stage: { status, laneId, closedReason, stageEnteredAt },
 			files: {
 				resume: await file(resumeFile),
@@ -1150,7 +1212,6 @@ export const applicationService = {
 			DocumentFiles & {
 				id: string;
 				userId: string;
-				lockRun?: LockRun | undefined;
 				canDeleteAttachments?: boolean;
 				status?: ApplicationStatus | undefined;
 				laneId?: string | undefined;
@@ -1170,7 +1231,6 @@ export const applicationService = {
 			resumeFile,
 			coverLetterFile,
 			postingFile,
-			lockRun,
 			canDeleteAttachments = false,
 			...given
 		} = input;
@@ -1208,8 +1268,7 @@ export const applicationService = {
 
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, async (uploadedFields) => {
 			const result = await db.transaction(async (tx) => {
-				const checkRun = await lockRun?.(tx, userId);
-				if (!checkRun) await lockUser(tx, userId);
+				await lockUser(tx, userId);
 				const [current] = await tx
 					.select()
 					.from(schema.application)
@@ -1287,23 +1346,7 @@ export const applicationService = {
 					fields.followUpDateOnly !== undefined
 				)
 					await syncFollowUp(tx, updated);
-				if (current.status === "saved" && !hasSubmitted(current) && updated.resumeId !== current.resumeId) {
-					const [workspace] = await tx
-						.select()
-						.from(schema.careerWorkspace)
-						.where(and(eq(schema.careerWorkspace.applicationId, id), eq(schema.careerWorkspace.userId, userId)));
-					if (workspace)
-						await tx
-							.update(schema.careerWorkspace)
-							.set({
-								data: {
-									...workspace.data,
-									checklist: workspace.data.checklist.filter((index) => index !== 0 && index !== 1),
-								},
-								updatedAt: new Date(),
-							})
-							.where(eq(schema.careerWorkspace.applicationId, id));
-				}
+				await resetResumeChecklist(tx, current, updated.resumeId);
 				const linked = await linkApplicationDirectory(tx, updated);
 				// A sent snapshot belongs to the moment the application first enters a sent stage, or to an explicit
 				// submission. Later metadata saves and stage advances must not turn a late-linked draft into "sent".
@@ -1328,7 +1371,6 @@ export const applicationService = {
 							applicationId: id,
 						});
 				}
-				await checkRun?.();
 				return applicationView(result);
 			});
 			if (

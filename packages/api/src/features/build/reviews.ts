@@ -20,13 +20,8 @@ import { careerService } from "../career/service";
 import { extractPdf } from "../resume/pdf-analysis";
 import { StepFailed } from "../runs/procedure";
 import { addUsage, listFailure } from "./draft";
-import {
-	PROVIDER_LIMIT_WAIT_MS,
-	REVIEW_FORMAT_RETRIES,
-	REVIEW_ROUND_RERUNS,
-	REVIEW_WAIT_MAX_MS,
-	UNREADABLE_REPLY_ERROR_CHARS,
-} from "./limits";
+import { buildError } from "./errors";
+import { PROVIDER_LIMIT_WAIT_MS, REVIEW_FORMAT_RETRIES, REVIEW_ROUND_RERUNS, REVIEW_WAIT_MAX_MS } from "./limits";
 import { callModel, ProviderLimited } from "./model";
 import { reviewModels, type ReviewIdentity } from "./review-models";
 import { PDF_CHANGED, readLinkedCopy, renderCopy, verifyReviewedCopy } from "./reviewed-copy";
@@ -74,8 +69,6 @@ export const NO_SCORE = "no fit or verdict";
 export const CONNECTION_GONE = "Its connection was removed.";
 
 const name = (reviewer: BuildReviewer) => `reviewer ${reviewer.letter} (${reviewer.connection.label})`;
-const errorText = (error: unknown) =>
-	(error instanceof Error && error.message ? error.message : "The call failed.").slice(0, UNREADABLE_REPLY_ERROR_CHARS);
 
 function sameModels(
 	reviewers: readonly BuildReviewer[],
@@ -307,7 +300,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		const gone = failure instanceof ORPCError && failure.code === "NOT_FOUND";
 		return save(reviewer, {
 			status: "failed",
-			reason: gone ? CONNECTION_GONE : failure ? errorText(failure) : NO_SCORE,
+			reason: gone ? CONNECTION_GONE : failure ? buildError(failure) : NO_SCORE,
 			answer: last?.text ?? null,
 			model: last?.model ?? reviewer.connection.model,
 			answeredModel: last?.answeredModel ?? null,

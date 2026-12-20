@@ -8,7 +8,8 @@ import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { buildEditorReplySchema, editorRatingSchema } from "@reactive-resume/schema/build";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { gateFailure, unreadable, withinBudget } from "./draft";
+import { gateFailure, withinBudget } from "./draft";
+import { RetryBuildError } from "./errors";
 import { EDITOR_FINDINGS_MAX } from "./limits";
 import { callJson, callWriter } from "./model";
 import { applyEditorChanges, citedFacts, draftView, projectsNotShown } from "./moves";
@@ -104,10 +105,8 @@ async function editorFrom(
 	let parsed: ReturnType<typeof callJson<typeof buildEditorReplySchema>>;
 	try {
 		parsed = callJson(buildEditorReplySchema, reply.text);
-	} catch (error) {
-		// No rule broken, only a reply that can't be read: the runner asks again, up to its tries for a step.
-		const { rule, text } = unreadable(error, UNREADABLE_EDITOR);
-		throw new Error(`${EDITOR_UNREADABLE} ${rule} ${text}`);
+	} catch {
+		throw new RetryBuildError(`${EDITOR_UNREADABLE} ${UNREADABLE_EDITOR}`);
 	}
 	const applied = applyEditorChanges(fit.draft, parsed);
 	const refusals = applied.refusals.length

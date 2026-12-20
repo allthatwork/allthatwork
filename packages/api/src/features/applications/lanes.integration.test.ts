@@ -1053,6 +1053,51 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		).rejects.toThrow("Choose a current stage date on or after the other stage dates.");
 	});
 
+	it("replays a legacy review receipt through the create DTO without weakening request identity", async () => {
+		const { applicationDto } = await import("../../dto/application");
+		const { db } = await import("@reactive-resume/db/client");
+		const { recordCreateRequest, receiptOf } = await import("../documents/ownership");
+		const newId = randomUUID();
+		const review = {
+			round: 1,
+			reviewer: "A",
+			fit: 70,
+			status: "ran" as const,
+			model: "old",
+			verdict: "yes",
+			reason: null,
+		};
+		const fields = { company: "Arcade", role: "Engineer", targetingReviews: [review] };
+		const legacy = { operation: "applications.create", fields, stage: {}, files: {} };
+		await getDb()
+			.insert(tables.application)
+			.values({ id: newId, userId: "alice", company: fields.company, role: fields.role });
+		await pool.query("UPDATE application SET targeting_reviews=$1 WHERE id=$2", [JSON.stringify([review]), newId]);
+		await recordCreateRequest(db, { id: newId, userId: "alice", request: legacy });
+		const create = (userId: string, id: string, row: typeof review & { independent?: boolean }) =>
+			applications.create({
+				userId,
+				...applicationDto.create.input.parse({ ...fields, newId: id, targetingReviews: [row] }),
+			});
+		expect(await create("alice", newId, review)).toBe(newId);
+		expect(await create("alice", newId, { ...review, independent: true })).toBe(newId);
+		const fresh = randomUUID();
+		expect(await create("alice", fresh, { ...review, independent: true })).toBe(fresh);
+		expect(await receiptOf(db, { id: fresh, userId: "alice" }, [legacy])).toBe(0);
+		for (const id of [newId, fresh]) {
+			await expect(create("alice", id, { ...review, independent: false })).rejects.toMatchObject({ code: "CONFLICT" });
+			await expect(create("alice", id, { ...review, fit: 71 })).rejects.toMatchObject({ code: "CONFLICT" });
+			await expect(create("bob", id, review)).rejects.toMatchObject({ code: "CONFLICT" });
+			await pool.query("UPDATE application SET trashed_at=now() WHERE id=$1", [id]);
+			await expect(create("alice", id, review)).rejects.toMatchObject({ code: "CONFLICT" });
+			await pool.query("DELETE FROM application WHERE id=$1", [id]);
+			await expect(create("alice", id, review)).rejects.toMatchObject({ code: "CONFLICT" });
+		}
+		const distinct = randomUUID();
+		expect(await create("alice", distinct, { ...review, independent: false })).toBe(distinct);
+		await expect(create("alice", distinct, review)).rejects.toMatchObject({ code: "CONFLICT" });
+	});
+
 	it("distinguishes follow-up dates in retried creation requests through the router", async () => {
 		const { applicationsRouter } = await import("./router");
 		const client = createRouterClient(applicationsRouter, {

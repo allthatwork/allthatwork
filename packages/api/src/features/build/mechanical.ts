@@ -20,8 +20,6 @@ export function onPage(term: string, text: string) {
 	return new RegExp(`(?<![\\p{L}\\p{N}])${pattern}(?![\\p{L}\\p{N}])`, "u").test(text.toLowerCase());
 }
 
-const failure = (error: unknown) => (error instanceof Error && error.message ? error.message : "The check failed.");
-
 /**
  * The deterministic checks on the fitted copy: the editor's ATS checks (`lintResumeForAts`, ignoring what the resume
  * ignores) and the posting's terms (`matchJobDescription`, without the terms hidden on the resume). Each missing term
@@ -46,8 +44,8 @@ export function mechanicalChecks(setup: SetupOutput, fit: FitOutput) {
 			})),
 			ignored: report.ignored.length,
 		};
-	} catch (error) {
-		ats = { error: failure(error) };
+	} catch {
+		ats = { error: "ATS unavailable." };
 	}
 
 	const page = fit.pageText.join("\n");
@@ -70,8 +68,8 @@ export function mechanicalChecks(setup: SetupOutput, fit: FitOutput) {
 			matched: terms.length - gaps.length - lexicalMisses.length,
 			coverage: report.weightedCoverage,
 		};
-	} catch (error) {
-		jobMatch = { error: failure(error) };
+	} catch {
+		jobMatch = { error: "Job match unavailable." };
 	}
 	return { ats, jobMatch, gaps, lexicalMisses };
 }

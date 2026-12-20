@@ -15,6 +15,7 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { stableId } from "@reactive-resume/utils/string";
 import { fixture as buildFixture } from "../../test-build";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
@@ -969,7 +970,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	// The last step commits before the worker settles the run. Expire the claim at that boundary to
 	// reproduce a dead worker, or land an edit in the gap without interrupting normal settlement.
 	async function finishLastStep(id: string, crash: boolean) {
-		await through(id, "mechanical_triage");
+		await through(id, "review_2");
 		const copy = await linked(id);
 		const claim = await worker.claimRun();
 		if (!claim) throw new Error("Missing final claim");
@@ -984,14 +985,14 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				return new;
 			end $$;
 			create trigger after_review after update on career_run_step
-				for each row when (new.key = 'review_2' and new.status = 'done') execute function after_review();
+				for each row when (new.key = 'finish' and new.status = 'done') execute function after_review();
 		`);
 		try {
 			await worker.workRun(claim, procedures);
 		} finally {
 			await pool.query("drop trigger after_review on career_run_step; drop function after_review()");
 		}
-		expect((await outputs(id)).get("review_2")).toBeTruthy();
+		expect((await outputs(id)).get("finish")).toBeTruthy();
 		if (crash) expect((await runOf(id)).status).toBe("running");
 		else expect((await linked(id)).data.basics.headline).toBe("Concurrent edit");
 		return copy.id;
@@ -1053,7 +1054,11 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				const [card] = await db().select().from(tables.application).where(eq(tables.application.id, "app"));
 				expect(card?.targetingBuildStatus).toBe(healthy ? "built" : "failed");
 				expect(await worker.claimRun()).toBeNull();
-				expect(await linked(id)).toEqual(saved);
+				expect(await linked(id)).toEqual(healthy ? { ...saved, isLocked: true, updatedAt: expect.any(Date) } : saved);
+				expect(await db().select().from(tables.careerNotification)).toMatchObject([
+					{ notice: { type: healthy ? "build-done" : "build-failed" } },
+				]);
+				expect(card?.targetingReviews).toHaveLength(healthy ? (path === "changed" ? 4 : 2) : 0);
 				expect(models.asked).toHaveLength(requests);
 				expect(await rounds(id)).toEqual(path === "changed" ? [1, 1, 2, 2] : [1, 1]);
 			} finally {
@@ -1184,8 +1189,8 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect(second.sha256).not.toBe((steps.get("review_1") as ReviewOutput).sha256);
 		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
 		expect([asks("triage"), asks("review")]).toEqual([1, 4]);
-		// Nothing after round 2 edits: it is the build's last step.
-		expect(build.resumePackage.steps.at(-1)?.key).toBe("review_2");
+		// Finish only prepares the delivery.
+		expect(build.resumePackage.steps.at(-1)?.key).toBe("finish");
 		const copy = await copyText(id);
 		expect(copy).toContain(REWRITE);
 		expect(copy).not.toContain(target?.text);
@@ -1399,4 +1404,855 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			})
 			.where(eq(step.runId, id));
 	}
+	describe("package delivery", () => {
+		beforeEach(async () => {
+			const { enableResumeBuild, markResumeBuild } = await import("../runs/resume-build");
+			enableResumeBuild();
+			await connect(["a", "b"]);
+			await db()
+				.update(tables.careerProfile)
+				.set({
+					data: careerProfileDataSchema.parse({
+						builtInBuilds: true,
+						lanes: ["Gameplay", "Tools"],
+						buildModels: { mode: "manual", writer: "w", reviewers: ["a", "b"], fallbacks: [] },
+					}),
+				});
+			write([change()]);
+			return () => markResumeBuild(null);
+		});
+		const card = async () => (await db().select().from(tables.application))[0];
+		const notices = async () =>
+			(await db().select().from(tables.careerNotification).orderBy(tables.careerNotification.createdAt)).map(
+				(row) => row.notice,
+			);
+		const queue = async () => {
+			const { applicationService } = await import("../applications/service");
+			expect(
+				await applicationService.update({ userId: "alice", id: "app", targetingBuildStatus: "build" }),
+			).toMatchObject({ targetingBuildStatus: "building" });
+			const [run] = await db().select().from(tables.careerRun).where(eq(tables.careerRun.status, "queued"));
+			if (!run) throw new Error("No queued build");
+			return run.id;
+		};
+		it("publishes the whole package once, keeps outside results added during the build and rebuilds in a new run", async () => {
+			const { id } = await start();
+			await through(id, "review_2");
+			const { applicationService } = await import("../applications/service");
+			const previous = {
+				round: 4,
+				reviewer: "A",
+				model: "old",
+				independent: false,
+				status: "ran" as const,
+				fit: 23,
+				verdict: "maybe",
+				reason: null,
+			};
+			await applicationService.update({
+				userId: "alice",
+				id: "app",
+				targetingReviews: [previous],
+				targetingNotes: "Earlier note",
+				followUpNote: "Keep this",
+			});
+			const before = await card();
+			expect(before?.targetingBuildStatus).toBe("building");
+			expect(await notices()).toEqual([]);
+			const claim = await worker.claimRun();
+			if (!claim) throw new Error("No finish claim");
+			await worker.workRun(claim, procedures);
+			await worker.workRun(claim, procedures);
+			const built = await card();
+			expect(await runOf(id)).toMatchObject({ status: "completed" });
+			expect(built).toMatchObject({
+				targetingBuildStatus: "built",
+				targetingPrimaryLane: "Gameplay",
+				targetingSecondaryLane: null,
+				targetingFit: 70,
+				targetingAt: expect.any(Date),
+				status: before?.status,
+				activity: before?.activity,
+				followUpAt: before?.followUpAt,
+				followUpNote: before?.followUpNote,
+			});
+			expect(built?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6]);
+			expect(built?.targetingReviews[0]).toEqual(previous);
+			expect(built?.targetingReviews[1]).toMatchObject({
+				independent: true,
+				reviewer: "A",
+				status: "ran",
+				fit: 70,
+				verdict: "yes",
+			});
+			for (const name of [
+				"Classification",
+				"Primary lane",
+				"Three central requirements",
+				"Requirement table",
+				"Worth asking the recruiter",
+				"Keyword map",
+				"Selection and fit",
+				"Mechanical checks",
+				"Page check",
+				"Editor pass",
+				"Reviews (round 5)",
+				"Changed after review",
+				"Reviews (round 6)",
+				"Written by",
+				"Draft: made-up-w",
+				"Editor: made-up-w",
+				"Triage: made-up-w",
+				"Earlier note",
+			])
+				expect(built?.targetingNotes).toContain(name);
+			expect(await linked(id)).toMatchObject({ isLocked: true, applicationId: "app", id: built?.resumeId });
+			expect(await notices()).toEqual([{ type: "build-done", company: "Fictional Arcade", role: "Gameplay Engineer" }]);
+			const next = await queue();
+			expect(next).not.toBe(id);
+			expect(await drive(next)).toMatchObject({ status: "completed" });
+			expect((await card())?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6, 7, 7, 8, 8]);
+			expect((await card())?.targetingNotes).toContain(built?.targetingNotes);
+			expect(await notices()).toHaveLength(2);
+		}, 120_000);
+		it("fails twice on refused drafts, retaining earlier results and notifying once each time", async () => {
+			const bad = structuredClone(made.draft);
+			const bullet = bad.experience[0]?.bullets[0];
+			if (!bullet) throw new Error("Missing bullet");
+			bullet.text = "Led 9000 fictional studios.";
+			write([], { draft: bad });
+			await db()
+				.update(tables.application)
+				.set({
+					targetingNotes: "Earlier note",
+					targetingReviews: [
+						{
+							round: 1,
+							reviewer: "A",
+							model: "earlier",
+							independent: true,
+							status: "ran",
+							fit: 53,
+							verdict: "yes",
+							reason: null,
+						},
+					],
+					targetingFit: 53,
+				});
+			const id = await queue();
+			for (const attempt of [1, 2]) {
+				if (attempt === 2) expect(await queue()).toBe(id);
+				const run = await drive(id);
+				expect(run.status).toBe("failed");
+				expect(run.error).toContain("9000");
+				expect(asks("draft")).toBe(2 * attempt);
+				const failed = await card();
+				expect(failed).toMatchObject({
+					targetingBuildStatus: "failed",
+					targetingFit: 53,
+					targetingReviews: [{ model: "earlier" }],
+				});
+				expect(failed?.targetingNotes?.split("\n").slice(0, 2)).toEqual([
+					run.error,
+					"The resume made for this job holds the build's last try and wasn't reviewed in full.",
+				]);
+				expect(failed?.targetingNotes).toContain("Earlier note");
+				expect((await linked(id)).isLocked).toBe(false);
+				expect(await notices()).toHaveLength(attempt);
+				expect((await notices()).at(-1)).toMatchObject({ type: "build-failed", reason: run.error });
+			}
+		}, 120_000);
+		it("retries finish in the same run without another model call", async () => {
+			const id = await queue();
+			await through(id, "review_2");
+			const requests = models.asked.length;
+			const { StepFailed } = await import("../runs/procedure");
+			const finishing = await import("./finish");
+			const fail = vi.spyOn(finishing, "finish").mockImplementationOnce(() => {
+				throw new StepFailed("Try delivery again.");
+			});
+			try {
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+			} finally {
+				fail.mockRestore();
+			}
+			expect((await card())?.targetingNotes).toMatch(/^Try delivery again\.[\s\S]+## Written by/);
+			expect((await card())?.targetingReviews).toEqual([]);
+			expect((await linked(id)).isLocked).toBe(false);
+			expect(await queue()).toBe(id);
+			expect(await drive(id)).toMatchObject({ status: "completed" });
+			expect((await card())?.targetingReviews).toHaveLength(4);
+			expect((await linked(id)).isLocked).toBe(true);
+			expect(models.asked).toHaveLength(requests);
+			expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-done"]);
+		}, 120_000);
+		it("isolates a failed note write with a savepoint and logs no private data", async () => {
+			models.writer.draft = [reply("invalid")];
+			const id = await queue();
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			await pool.query("alter table application add constraint refuse_note check(targeting_notes is null)");
+			try {
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+				expect(await card()).toMatchObject({ targetingBuildStatus: "failed", targetingNotes: null });
+				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				expect(log).toHaveBeenCalledWith("[runs] Could not save the failed build's targeting note.");
+			} finally {
+				log.mockRestore();
+				await pool.query("alter table application drop constraint refuse_note");
+			}
+		}, 120_000);
+		it("rolls back the notification and lock on a publication fault, then recovers once", async () => {
+			const id = await queue();
+			await through(id, "review_2");
+			const requests = models.asked.length;
+			const before = await card();
+			await pool.query("alter table application add constraint refuse_note check(targeting_notes is null)");
+			try {
+				await expect(worker.workNextRun(procedures)).rejects.toThrow();
+			} finally {
+				await pool.query("alter table application drop constraint refuse_note");
+			}
+			expect(await card()).toEqual(before);
+			expect((await linked(id)).isLocked).toBe(false);
+			expect(await notices()).toEqual([]);
+			expect((await runOf(id)).status).toBe("running");
+			await pool.query("update career_run set lease_until=clock_timestamp()");
+			expect(await drive(id)).toMatchObject({ status: "completed" });
+			expect(await notices()).toHaveLength(1);
+			expect((await card())?.targetingReviews).toHaveLength(4);
+			expect(models.asked).toHaveLength(requests);
+		}, 120_000);
+		it.each(["edited lane", "removed lane", "full history", "lost finish"])(
+			"keeps user changes on takeover with %s",
+			async (problem) => {
+				const id = await queue();
+				await finishLastStep(id, true);
+				const requests = models.asked.length;
+				if (problem === "edited lane") await db().update(tables.application).set({ targetingPrimaryLane: "Tools" });
+				if (problem === "removed lane")
+					await db()
+						.update(tables.careerProfile)
+						.set({ data: careerProfileDataSchema.parse({ lanes: ["Tools"] }) });
+				if (problem === "lost finish") await pool.query("update career_run_step set output=null where key='finish'");
+				if (problem === "full history")
+					await db()
+						.update(tables.application)
+						.set({
+							targetingReviews: [
+								{
+									round: 99,
+									reviewer: "A",
+									model: "previous",
+									status: "ran",
+									fit: 56,
+									verdict: "yes",
+									independent: true,
+									reason: null,
+								},
+							],
+						});
+				const previous = await card();
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+				expect(await card()).toMatchObject({
+					targetingBuildStatus: "failed",
+					targetingPrimaryLane: previous?.targetingPrimaryLane,
+					targetingReviews: previous?.targetingReviews,
+				});
+				expect((await linked(id)).isLocked).toBe(false);
+				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
+		it.each(["notification", "expired lease"])(
+			"rolls back publication on %s failure and reclaims the saved finish",
+			async (problem) => {
+				const id = await queue();
+				await through(id, "review_2");
+				const before = await card();
+				const requests = models.asked.length;
+				await pool.query(`
+				create function break_delivery() returns trigger language plpgsql as $$
+				begin
+					${problem === "notification" ? "raise exception 'Notification unavailable';" : "update career_run set lease_until=clock_timestamp();"}
+					return new;
+				end $$;
+				create trigger break_delivery after insert on career_notification for each row execute function break_delivery();
+			`);
+				try {
+					await expect(worker.workNextRun(procedures)).rejects.toThrow();
+				} finally {
+					await pool.query("drop trigger break_delivery on career_notification; drop function break_delivery()");
+				}
+				expect(await card()).toEqual(before);
+				expect(await notices()).toEqual([]);
+				expect((await linked(id)).isLocked).toBe(false);
+				await pool.query("update career_run set lease_until=clock_timestamp()");
+				expect(await drive(id)).toMatchObject({ status: "completed" });
+				expect(await notices()).toHaveLength(1);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
+		it.each(["base", null])(
+			"rejects a saved job relink to %s under the release lock",
+			async (resumeId) => {
+				const id = await queue();
+				await finishLastStep(id, true);
+				const before = await linked(id);
+				const requests = models.asked.length;
+				await db().update(tables.application).set({ resumeId });
+				expect(await drive(id)).toMatchObject({ status: "failed" });
+				expect(await card()).toMatchObject({ resumeId, targetingBuildStatus: "failed", targetingReviews: [] });
+				expect(await linked(id)).toEqual(before);
+				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				await db().update(tables.application).set({ resumeId: before.id });
+				expect(await queue()).toBe(id);
+				expect((await drive(id)).status).toBe("completed");
+				expect((await linked(id)).isLocked).toBe(true);
+				expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-done"]);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
+		it.each(["draft", "mechanical_triage"])(
+			"leaves a relinked job and working copy alone after %s",
+			async (key) => {
+				const id = await queue();
+				await through(id, key);
+				const before = await linked(id);
+				await db().update(tables.application).set({ resumeId: "base" });
+				expect((await drive(id)).status).toBe("failed");
+				expect(await linked(id)).toEqual(before);
+				expect(await card()).toMatchObject({ resumeId: "base", targetingBuildStatus: "failed", targetingReviews: [] });
+			},
+			120_000,
+		);
+
+		it("does not reopen a finished package that became the submitted resume", async () => {
+			const { applicationService } = await import("../applications/service");
+			const first = await queue();
+			expect((await drive(first)).status).toBe("completed");
+			await applicationService.update({ userId: "alice", id: "app", status: "applied" });
+			const original = await linked(first);
+			const sent = (await card())?.sentResumeVersionId;
+			expect(sent).toBeTruthy();
+			const next = await queue();
+			expect((await drive(next)).status).toBe("completed");
+			expect(await linked(first)).toEqual(original);
+			expect(await card()).toMatchObject({ resumeId: original.id, sentResumeVersionId: sent });
+			expect((await linked(next)).id).not.toBe(original.id);
+		}, 120_000);
+
+		it.each(["saved", "applied"] as const)(
+			"delivers once after a %s job with a separate configured base loses setup",
+			async (status) => {
+				const { applicationService } = await import("../applications/service");
+				await db()
+					.insert(tables.resume)
+					.values({ id: "selected", userId: "alice", name: "Original", slug: "selected", data: made.base });
+				await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "base", lastPageFill: 0.75 }));
+				await applicationService.update({ userId: "alice", id: "app", resumeId: "selected", status });
+				const original = await card();
+				const id = await queue();
+				// Interrupt a submitted job before the reverse link, or a saved job after it but before selection.
+				await pool.query(`create function lose_setup() returns trigger language plpgsql as $$
+				begin raise exception 'interrupted copy'; end $$;
+				create trigger lose_setup ${status === "applied" ? "before" : "after"} update of application_id on resume for each row execute function lose_setup();`);
+				try {
+					await worker.workNextRun(procedures);
+				} finally {
+					await pool.query("drop trigger lose_setup on resume;drop function lose_setup()");
+				}
+				expect((await runOf(id)).status).toBe("queued");
+				expect((await card())?.resumeId).toBe("selected");
+				expect(await db().select().from(tables.resume)).toHaveLength(2);
+				expect(models.asked).toHaveLength(0);
+				expect((await drive(id)).status).toBe("completed");
+				const copy = await linked(id);
+				expect((await outputs(id)).get("setup")).toMatchObject({ baseId: "base" });
+				expect(copy).toMatchObject({ applicationId: "app", isLocked: true });
+				expect(await db().select().from(tables.resume)).toHaveLength(3);
+				expect(await card()).toMatchObject({
+					status,
+					resumeId: status === "saved" ? copy.id : "selected",
+					sentResumeVersionId: original?.sentResumeVersionId,
+					targetingBuildStatus: "built",
+				});
+				expect(await notices()).toMatchObject([{ type: "build-done" }]);
+				expect(asks("draft")).toBe(1);
+			},
+			120_000,
+		);
+
+		it.each([
+			"relink before retry",
+			"unlink before retry",
+			"relink while paused",
+			"unlink while paused",
+			"unchanged",
+			"submitted",
+			"restored",
+		])(
+			"protects the setup selection across posting pauses (%s)",
+			async (mode) => {
+				const { applicationService } = await import("../applications/service");
+				const owner = { userId: "alice", id: "app" };
+				const submitted = mode === "submitted";
+				const changed = mode.startsWith("relink") || mode.startsWith("unlink");
+				const selected = mode.startsWith("unlink") ? null : "base";
+				await db()
+					.insert(tables.resume)
+					.values({ id: "selected", userId: "alice", name: "Original", slug: "selected", data: made.base });
+				await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "base", lastPageFill: 0.75 }));
+				await applicationService.update({ ...owner, resumeId: "selected", status: submitted ? "applied" : "saved" });
+				const original = await card();
+				const id = await queue();
+				// Exhaust every automatic setup attempt after linking the copy, before the selection commits.
+				await pool.query(`create function interrupt_copy() returns trigger language plpgsql as $$
+					begin raise exception 'interrupted copy'; end $$;
+					create trigger interrupt_copy after update of application_id on resume for each row execute function interrupt_copy();`);
+				try {
+					expect((await drive(id)).status).toBe("failed");
+				} finally {
+					await pool.query("drop trigger interrupt_copy on resume;drop function interrupt_copy()");
+				}
+				const setupStep = async () => (await runs.getRun("alice", id)).steps.find((step) => step.key === "setup");
+				expect(await setupStep()).toMatchObject({ status: "failed", output: null, input: null, attempts: 3 });
+				const checkpoint = (await outputs(id)).get("setup");
+				expect(checkpoint).toEqual({
+					kind: "resume-selection",
+					workingCopyId: stableId(`${build.RESUME_PACKAGE}:${id}`),
+					selectedResumeId: "selected",
+					submittedId: submitted ? "selected" : null,
+				});
+				expect((await card())?.resumeId).toBe("selected");
+				const documents = () => db().select().from(tables.resume).orderBy(tables.resume.id);
+				const before = await documents();
+				expect(before).toHaveLength(2);
+				if (mode.endsWith("before retry") || mode === "restored")
+					await applicationService.update({ ...owner, resumeId: selected });
+				await applicationService.update({ ...owner, jobDescription: null });
+				expect(await queue()).toBe(id);
+				const pause = async () => {
+					expect(await drive(id)).toMatchObject({
+						status: "paused",
+						pauseReason: { kind: "needs-input", step: "setup", needs: build.PASTE_POSTING },
+					});
+					expect(await setupStep()).toMatchObject({ status: "pending", input: null, output: null });
+					expect((await outputs(id)).get("setup")).toEqual(checkpoint);
+					expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				};
+				await pause();
+				const forged = {
+					kind: "resume-selection",
+					workingCopyId: stableId(`${build.RESUME_PACKAGE}:${id}`),
+					selectedResumeId: selected,
+					submittedId: null,
+				};
+				const plain = mode.endsWith("before retry");
+				if (!plain) {
+					await runs.resumeRun("alice", id, { posting: "First reply", ...forged });
+					await pause();
+					if (mode.endsWith("while paused")) await applicationService.update({ ...owner, resumeId: selected });
+					if (mode === "restored") await applicationService.update({ ...owner, resumeId: "selected" });
+				}
+				await applicationService.update({ ...owner, jobDescription: made.setup.posting.text });
+				const reply = plain ? undefined : { posting: "Second reply", ...forged };
+				await runs.resumeRun("alice", id, reply);
+				if (!plain) {
+					// A dead worker cannot clear a later claim's selection or the user's answer.
+					const stale = await worker.claimRun();
+					if (!stale) throw new Error("No setup claim");
+					await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+					const takeover = await worker.claimRun();
+					if (!takeover) throw new Error("No replacement claim");
+					await worker.workRun(stale, procedures);
+					expect(await setupStep()).toMatchObject({ input: reply, output: null });
+					await worker.workRun(takeover, procedures);
+				}
+				const result = await drive(id);
+				const job = await card();
+				if (changed) {
+					expect(result).toMatchObject({ status: "failed", error: build.COPY_GONE });
+					expect(job).toMatchObject({ resumeId: selected, targetingBuildStatus: "failed", targetingReviews: [] });
+					expect(await setupStep()).toMatchObject({ output: null });
+					expect((await outputs(id)).get("setup")).toEqual(checkpoint);
+					expect(await documents()).toEqual(before);
+					expect(await db().select().from(tables.createRequest)).toHaveLength(0);
+					expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-failed" }]);
+					expect(models.asked).toHaveLength(0);
+				} else {
+					expect(result.status).toBe("completed");
+					const copy = await linked(id);
+					expect(await documents()).toHaveLength(3);
+					expect(copy).toMatchObject({ applicationId: "app", isLocked: true });
+					expect(job).toMatchObject({
+						resumeId: submitted ? "selected" : copy.id,
+						sentResumeVersionId: original?.sentResumeVersionId,
+						targetingBuildStatus: "built",
+					});
+					expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-done" }]);
+					expect(asks("draft")).toBe(1);
+					const step = await setupStep();
+					expect(step?.output).toMatchObject({ baseId: "base", copyId: copy.id });
+					expect(step?.output).not.toHaveProperty("workingCopyId");
+					expect((await outputs(id)).get("setup")).toEqual(step?.output);
+				}
+				if (!plain) expect((await setupStep())?.input).toEqual(reply);
+			},
+			120_000,
+		);
+
+		it("keeps a submitted resume and its sent version while delivering a separate copy", async () => {
+			const { applicationService } = await import("../applications/service");
+			await applicationService.update({ userId: "alice", id: "app", resumeId: "base", status: "applied" });
+			const submitted = await card();
+			expect(submitted?.sentResumeVersionId).toBeTruthy();
+			const id = await queue();
+			expect(await drive(id)).toMatchObject({ status: "completed" });
+			expect(await card()).toMatchObject({
+				resumeId: "base",
+				status: "applied",
+				sentResumeVersionId: submitted?.sentResumeVersionId,
+			});
+			expect(await linked(id)).toMatchObject({ applicationId: "app", isLocked: true });
+			expect((await linked(id)).id).not.toBe("base");
+		}, 120_000);
+
+		it.each(["prior run", "198110", "edited history", "edited diagnostic", "replacement", "same earlier text"])(
+			"replaces only this run's diagnostic on retry with %s",
+			async (mode) => {
+				let prior =
+					mode === "198110" ? "x".repeat(198_110) : "Earlier note\n\n---\n\n## Reviews (round 9)\nFrom another run.";
+				await db().update(tables.application).set({ targetingNotes: prior, jobDescription: "Gameplay" });
+				write([], { classification: "stretch" });
+				// A small valid package fits above the original history, but not above a second copy of the diagnostic.
+				models.writer.draft = [
+					reply({
+						targeting: {
+							...made.draftStep.targeting,
+							classification: "stretch",
+							projects: [],
+							requirements: [],
+							centralRequirements: ["C++", "QA", "UI"].map((requirement) => ({
+								requirement,
+								scope: "paid",
+								coverage: "direct",
+							})),
+						},
+						draft: made.draft,
+					}),
+				];
+				const id = await queue();
+				await finishLastStep(id, true);
+				const requests = models.asked.length;
+				const saved = (await outputs(id)).get("finish") as { targetingNotes: string };
+				if (mode === "same earlier text") {
+					// Matching text alone does not establish that this run wrote the earlier note.
+					prior =
+						"The lanes changed during the build. Check the application's lanes and your preferences before retrying.\nThe resume made for this job holds the build's last try and wasn't reviewed in full.\n\n" +
+						saved.targetingNotes;
+					await db().update(tables.application).set({ targetingNotes: prior });
+				}
+				expect(saved.targetingNotes.length + prior.length + 7).toBeLessThanOrEqual(200_000);
+				await db().update(tables.application).set({ targetingPrimaryLane: "Tools" });
+				expect((await drive(id)).status).toBe("failed");
+				const failed = (await card())?.targetingNotes ?? "";
+				expect(failed.startsWith("The lanes changed")).toBe(true);
+				expect(failed.endsWith(prior)).toBe(true);
+				if (mode === "same earlier text") expect(failed).toBe(prior + "\n\n---\n\n" + prior);
+				expect(await queue()).toBe(id);
+				expect((await drive(id)).status).toBe("failed");
+				expect((await card())?.targetingNotes === failed).toBe(true);
+				let keep = prior;
+				if (mode === "edited history") {
+					keep = prior + "\nUser's new detail.";
+					await db()
+						.update(tables.application)
+						.set({ targetingNotes: failed.replace(prior, keep) });
+				} else if (mode === "edited diagnostic" || mode === "replacement") {
+					keep =
+						mode === "replacement"
+							? "User's entire replacement."
+							: failed.replace("The lanes changed", "User annotation");
+					await db().update(tables.application).set({ targetingNotes: keep });
+				}
+				await db().update(tables.application).set({ targetingPrimaryLane: null });
+				expect(await queue()).toBe(id);
+				expect(await drive(id)).toMatchObject({ status: "completed" });
+				const job = await card();
+				expect(job?.targetingNotes === saved.targetingNotes + "\n\n---\n\n" + keep).toBe(true);
+				expect(job?.targetingReviews).toHaveLength(2);
+				expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-failed", "build-done"]);
+				expect(models.asked).toHaveLength(requests);
+			},
+			120_000,
+		);
+
+		async function publicSnapshot(id: string, locked: boolean) {
+			const { resumeService } = await import("../resume/service");
+			const copy = await linked(id);
+			// Keep the revision unchanged to prove visibility is checked independently.
+			await pool.query("update resume set is_public=true, is_locked=$1 where id=$2", [locked, copy.id]);
+			const [user] = await db().select().from(tables.user);
+			if (!user?.username) throw new Error("Missing user");
+			const username = user.username;
+			const read = () =>
+				resumeService.getBySlug({
+					username,
+					slug: copy.slug,
+					requestHeaders: new Headers(),
+					requirePublic: true,
+				});
+			const before = await linked(id);
+			const publicPage = await read();
+			return async () => {
+				expect(await read()).toEqual(publicPage);
+				expect(await linked(id)).toEqual(before);
+			};
+		}
+
+		it.each(["cancel", "editor failure", "success", "submitted"])(
+			"keeps a published resume unchanged during rebuild (%s)",
+			async (mode) => {
+				const firstId = await queue();
+				expect((await drive(firstId)).status).toBe("completed");
+				const original = await linked(firstId);
+				const unchanged = await publicSnapshot(firstId, mode !== "success");
+				if (mode === "submitted") {
+					const { applicationService } = await import("../applications/service");
+					await applicationService.update({ userId: "alice", id: "app", status: "applied" });
+				}
+				const sent = (await card())?.sentResumeVersionId;
+				const data = structuredClone(made.base);
+				data.basics.name = "Private Example";
+				await db().update(tables.resume).set({ data }).where(eq(tables.resume.id, "base"));
+				const id = await queue();
+				await through(id, "fit_draft");
+				await unchanged();
+				const copy = await linked(id);
+				expect(copy.id).not.toBe(original.id);
+				expect(copy.isPublic).toBe(false);
+				expect(copy.data.basics.name).toBe("Private Example");
+				if (mode === "cancel") await runs.cancelRun("alice", id);
+				if (mode === "editor failure") models.writer.editor = [reply("unreadable")];
+				const success = mode === "success" || mode === "submitted";
+				expect((await drive(id)).status).toBe(success ? "completed" : mode === "cancel" ? "canceled" : "failed");
+				await unchanged();
+				expect(await card()).toMatchObject({
+					resumeId: mode === "submitted" ? original.id : copy.id,
+					sentResumeVersionId: sent,
+				});
+				expect(await linked(id)).toMatchObject({ isPublic: false, isLocked: success });
+				expect(await db().select().from(tables.resume)).toHaveLength(3);
+				expect((await notices()).filter((n) => n.type === "build-done")).toHaveLength(success ? 2 : 1);
+			},
+			120_000,
+		);
+
+		it.each(["before fit", "during fit", "before review write", "completion", "takeover"])(
+			"stops on a newly published resume (%s)",
+			async (when) => {
+				const id = await queue();
+				const { resumeService } = await import("../resume/service");
+				const update = resumeService.update;
+				const writes = vi.spyOn(resumeService, "update");
+				let unchanged: (() => Promise<void>) | undefined;
+				try {
+					if (when === "takeover") await finishLastStep(id, true);
+					else
+						await through(
+							id,
+							when === "completion" ? "review_2" : when === "before review write" ? "mechanical_triage" : "draft",
+						);
+					if (when === "during fit" || when === "before review write") {
+						writes.mockImplementationOnce(async (input) => {
+							unchanged = await publicSnapshot(id, false);
+							return update(input);
+						});
+					} else unchanged = await publicSnapshot(id, false);
+					expect(await drive(id)).toMatchObject({ status: "failed", error: build.COPY_PUBLIC });
+				} finally {
+					writes.mockRestore();
+				}
+				if (!unchanged) throw new Error("Did not publish the copy");
+				if (when !== "completion" && when !== "takeover") {
+					const failed = (await runs.getRun("alice", id)).steps.find((step) => step.status === "failed");
+					expect(failed).toMatchObject({ error: build.COPY_PUBLIC, attempts: 1 });
+				}
+				await unchanged();
+				const calls = models.asked.length;
+				expect(await queue()).toBe(id);
+				expect((await drive(id)).status).toBe("failed");
+				await unchanged();
+				expect(models.asked).toHaveLength(calls);
+				expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-failed" }]);
+				expect(await card()).toMatchObject({ targetingBuildStatus: "failed", targetingReviews: [] });
+			},
+			120_000,
+		);
+
+		it("reads a published resume as a base and only reuses its private copy", async () => {
+			await db().update(tables.resume).set({ isPublic: true, isLocked: true }).where(eq(tables.resume.id, "base"));
+			const base = async () => (await db().select().from(tables.resume).where(eq(tables.resume.id, "base")))[0];
+			const saved = await base();
+			const firstId = await queue();
+			await through(firstId, "setup");
+			const copy = await linked(firstId);
+			expect(copy.isPublic).toBe(false);
+			expect((await drive(firstId)).status).toBe("completed");
+			const next = await queue();
+			expect((await drive(next)).status).toBe("completed");
+			expect(await linked(next)).toMatchObject({ id: copy.id, isPublic: false, isLocked: true });
+			expect(await base()).toEqual(saved);
+			expect(await db().select().from(tables.resume)).toHaveLength(2);
+		}, 120_000);
+
+		it.each(["database", "writer", "reviewer", "provider", "invalid editor"])(
+			"withholds private build error details (%s)",
+			async (source) => {
+				const marker = "synthetic-private-parameter";
+				const fail = () => {
+					throw new Error(marker);
+				};
+				const id = await queue();
+				if (source === "database") {
+					await pool.query("update application set job_description=$1 where id='app'", [marker]);
+					await pool.query(
+						"alter table career_run_step add constraint synthetic_private_sql check (key <> 'setup' or status <> 'done')",
+					);
+				} else if (source === "writer") models.writer.draft = [fail];
+				else if (source === "provider")
+					models.writer.draft = [
+						() => {
+							throw new APICallError({
+								message: marker,
+								url: "https://example.test",
+								requestBodyValues: {},
+								statusCode: 401,
+								isRetryable: false,
+							});
+						},
+					];
+				else if (source === "invalid editor") models.writer.editor = [reply("{" + marker + "}")];
+				else models.onReview = async () => fail();
+				try {
+					if (source === "database") {
+						await worker.workNextRun(procedures);
+						const pending = await runs.getRun("alice", id);
+						expect(pending.steps[0]).toMatchObject({
+							status: "pending",
+							attempts: 1,
+							error: "The build step failed. Retry the build.",
+						});
+					}
+					expect((await drive(id)).status).toBe("failed");
+				} finally {
+					if (source === "database")
+						await pool.query("alter table career_run_step drop constraint synthetic_private_sql");
+				}
+				const run = await runs.getRun("alice", id);
+				const failed = run.steps.find((s) => s.status === "failed");
+				expect(failed?.attempts).toBe(source === "reviewer" ? 1 : 3);
+				expect(run.error).toBeTruthy();
+				if (source === "provider") expect(run.error).toContain("401");
+				if (source === "invalid editor") expect(run.error).toContain("editor's reply");
+				expect(failed?.error).toBe(run.error);
+				expect((await card())?.targetingNotes).toContain(run.error);
+				expect(await notices()).toMatchObject([{ type: "build-failed", reason: run.error }]);
+				expect(
+					JSON.stringify([run.error, run.steps.map((s) => s.error), await notices(), (await card())?.targetingNotes]),
+				).not.toMatch(/synthetic-private-parameter|synthetic_private_sql|career_run_step|Failed query|params:/);
+			},
+			120_000,
+		);
+		describe.each([null, "base"])("applied job with submitted resume %s", (submittedId) => {
+			it.each(["rejected output", "expired lease", "manual retry"])(
+				"recovers after the copy commits but setup stops (%s)",
+				async (fault) => {
+					const { applicationService } = await import("../applications/service");
+					await applicationService.update({ userId: "alice", id: "app", status: "applied", resumeId: submittedId });
+					const original = await card();
+					expect(original?.resumeId).toBe(submittedId);
+					if (submittedId) expect(original?.sentResumeVersionId).toBeTruthy();
+					else expect(original?.sentResumeVersionId).toBeNull();
+					const versions = () =>
+						db().select().from(tables.resumeVersion).where(eq(tables.resumeVersion.resumeId, "base"));
+					const before = await versions();
+					const id = await queue();
+					const copyId = stableId(`${build.RESUME_PACKAGE}:${id}`);
+					if (fault === "expired lease") {
+						const { documentsService } = await import("../documents/service");
+						const create = documentsService.createBuildCopy;
+						const spy = vi.spyOn(documentsService, "createBuildCopy").mockImplementationOnce(async (input) => {
+							const copy = await create(input);
+							await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+							return copy;
+						});
+						try {
+							await worker.workNextRun(procedures);
+							expect((await runOf(id)).status).toBe("running");
+						} finally {
+							spy.mockRestore();
+						}
+					} else {
+						// Allow the checkpoint write. Reject only the completed setup result.
+						await pool.query(
+							"alter table career_run_step add constraint reject_setup check (key <> 'setup' or status <> 'done')",
+						);
+						try {
+							if (fault === "manual retry") expect((await drive(id)).status).toBe("failed");
+							else {
+								await worker.workNextRun(procedures);
+								expect((await runOf(id)).status).toBe("queued");
+							}
+						} finally {
+							await pool.query("alter table career_run_step drop constraint reject_setup");
+						}
+					}
+					const selection = {
+						status: "applied",
+						resumeId: submittedId ?? copyId,
+						sentResumeVersionId: original?.sentResumeVersionId,
+					};
+					expect(await card()).toMatchObject(selection);
+					expect((await outputs(id)).get("setup")).toMatchObject({
+						kind: "resume-selection",
+						workingCopyId: copyId,
+						submittedId,
+					});
+					const copies = () => db().select().from(tables.resume).where(eq(tables.resume.applicationId, "app"));
+					expect(await copies()).toMatchObject([{ id: copyId, isLocked: false }]);
+					expect(models.asked).toHaveLength(0);
+					if (fault === "manual retry") expect(await queue()).toBe(id);
+
+					expect(await drive(id)).toMatchObject({ id, status: "completed", error: null });
+					expect((await outputs(id)).get("setup")).toMatchObject({ copyId, baseId: "base", submittedId });
+					expect(await card()).toMatchObject({ ...selection, targetingBuildStatus: "built" });
+					expect(await copies()).toMatchObject([{ id: copyId, isLocked: true, isPublic: false }]);
+					expect(await db().select().from(tables.createRequest)).toMatchObject([{ id: copyId }]);
+					expect(await versions()).toEqual(before);
+					expect(asks("draft")).toBe(1);
+					expect((await notices()).map((n) => n.type)).toEqual(
+						fault === "manual retry" ? ["build-failed", "build-done"] : ["build-done"],
+					);
+				},
+				120_000,
+			);
+		});
+
+		it("cancels after finish was saved without publishing", async () => {
+			const id = await queue();
+			await finishLastStep(id, true);
+			await runs.cancelRun("alice", id);
+			expect(await worker.claimRun()).toBeNull();
+			expect(await card()).toMatchObject({ targetingBuildStatus: null, targetingNotes: null, targetingReviews: [] });
+			expect((await linked(id)).isLocked).toBe(false);
+			expect(await notices()).toEqual([]);
+		}, 120_000);
+	});
 });

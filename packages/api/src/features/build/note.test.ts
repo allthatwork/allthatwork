@@ -54,6 +54,21 @@ const outputs = {
 } as unknown as NoteOutputs;
 
 describe("composeTargetingNote", () => {
+	it("credits each writer step once, including fallback models but not reused fits", () => {
+		const by = { model: "answer", fellBackFrom: [{ connection: { model: "original" } }] };
+		const fit = { writtenBy: [by, by], moves: [], tries: 1, measure: { checks: {} } };
+		const note = composeTargetingNote({
+			...outputs,
+			draft: { ...outputs.draft, writtenBy: by },
+			fit_draft: fit,
+			fit_editor: fit,
+			fit_triage: fit,
+		} as unknown as NoteOutputs);
+		expect(note).toContain(
+			"## Written by\n\n- Draft: answer, after original hit its limit\n- Fit draft: answer, after original hit its limit",
+		);
+		expect(note).not.toContain("- Fit after");
+	});
 	it("writes the header with the lanes and a line per concern and per check not met, then the sections in order", () => {
 		expect(composeTargetingNote(outputs)).toBe(`# Targeting note: Platform Engineer at Fictional Robotics
 
@@ -427,7 +442,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				].join("\n"),
 			);
 			expect(note).toMatch(
-				/\| B \| made-up-b \| 70% \| yes \|\n\n\*\*Why the reviews stopped:\*\* round 2 reviewed the changed resume\.\n$/,
+				/\| B \| made-up-b \| 70% \| yes \|\n\n\*\*Why the reviews stopped:\*\* round 2 reviewed the changed resume\.\n\n\*\*Worth asking the recruiter:/,
 			);
 		});
 

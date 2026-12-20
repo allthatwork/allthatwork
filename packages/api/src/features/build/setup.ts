@@ -17,7 +17,9 @@ import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
 import { needsInput, StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
-import { COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
+import { lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
+import { RetryBuildError } from "./errors";
+import { COPY_PUBLIC, COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
 
 type Application = NonNullable<Awaited<ReturnType<typeof careerService.context>>["application"]>;
 
@@ -73,7 +75,7 @@ async function readPosting(userId: string, application: Application, signal: Abo
 	if (!card) throw new StepFailed("The application is gone.");
 	if (card.text?.trim()) return { text: card.text, source: card.source ?? null };
 	// The link changed while it was read: the next try reads the new one.
-	throw new Error("The posting's link changed while the build read it.");
+	throw new RetryBuildError("The posting's link changed while the build read it.");
 }
 
 /** The connections that write and review, frozen for the run. */
@@ -92,6 +94,46 @@ async function readLineup(userId: string, choice: Parameters<typeof buildLineup>
 
 /** The copy's id is fixed by the run alone, so a setup that starts again finds the copy it made whatever its base. */
 const copyIdOf = (runId: string) => stableId(`${RESUME_PACKAGE}:${runId}`);
+
+const selectionCheckpoint = z.object({
+	kind: z.literal("resume-selection"),
+	workingCopyId: z.string().min(1).nullable(),
+	selectedResumeId: z.string().nullable(),
+	submittedId: z.string().nullable(),
+});
+
+/** A posting pause clears input, and the next reply belongs to the user. Only done outputs are visible
+ * to getRun, later steps and release. Setup is first, so no earlier step can reset its unfinished output.
+ * Success replaces the checkpoint with the actual setup result. */
+async function selectionForSetup(runId: string, userId: string, application: Application, lockRun: LockRun) {
+	const step = tables.careerRunStep;
+	const runningSetup = and(eq(step.runId, runId), eq(step.key, "setup"), eq(step.status, "running"));
+	const [saved] = await db.select({ output: step.output }).from(step).where(runningSetup);
+	const parsed = selectionCheckpoint.nullable().safeParse(saved?.output);
+	if (!parsed.success) throw new StepFailed(COPY_GONE);
+	const original = parsed.data;
+	// A first pause may precede choosing the working copy. Only fill in its ID once.
+	const rememberSelection = async (workingCopyId: string | null) => {
+		if (original && (workingCopyId === null || original.workingCopyId === workingCopyId)) return;
+		if (original?.workingCopyId) throw new StepFailed(COPY_GONE);
+		const selection = original ?? {
+			kind: "resume-selection",
+			selectedResumeId: application.resumeId,
+			submittedId: protectedResumeId(application),
+		};
+		await db.transaction(async (tx) => {
+			const check = await lockRun(tx, userId);
+			const [written] = await tx
+				.update(step)
+				.set({ output: { ...selection, workingCopyId } })
+				.where(and(runningSetup, original ? eq(step.output, original) : isNull(step.output)))
+				.returning({ id: step.id });
+			if (!written) throw new StepFailed(COPY_GONE);
+			await check();
+		});
+	};
+	return { original, rememberSelection };
+}
 
 const priorSetup = z.object({ baseId: z.string().nullable(), copyId: z.string() });
 
@@ -120,7 +162,7 @@ async function lastBuildCopy(userId: string, applicationId: string, runId: strin
 
 /**
  * The run's one copy and the resume it was made from. In order: the copy this run already made (setup started
- * again); the last build's copy while it is live, unlocked again (a rebuild); else a new copy of the base, chosen as
+ * again); the last build's copy while it is private and live, unlocked again (a rebuild); else a new copy of the base, chosen as
  * the resume rules' base, the resume linked to the card unless it was made for this application, or the most
  * recently updated live resume not made for any application.
  */
@@ -130,12 +172,14 @@ async function resumeCopy(
 	runId: string,
 	baseResumeId: string | null,
 	lockRun: LockRun,
+	checkpoint: Awaited<ReturnType<typeof selectionForSetup>>,
 ) {
 	const resumes = await db
 		.select({
 			id: tables.resume.id,
 			applicationId: tables.resume.applicationId,
 			isLocked: tables.resume.isLocked,
+			isPublic: tables.resume.isPublic,
 			trashedAt: tables.resume.trashedAt,
 			archivedAt: tables.resume.archivedAt,
 			updatedAt: tables.resume.updatedAt,
@@ -145,14 +189,15 @@ async function resumeCopy(
 		.orderBy(desc(tables.resume.updatedAt));
 	const live = (resume: (typeof resumes)[number] | undefined) => !!resume && !resume.trashedAt && !resume.archivedAt;
 	const copyId = copyIdOf(runId);
+	const submittedId = protectedResumeId(application);
 	const copyOf = async (baseId: string) => {
 		try {
-			await documentsService.copyForJob({
+			await documentsService.createBuildCopy({
 				userId,
 				resumeId: baseId,
 				applicationId: application.id,
 				newId: copyId,
-				lockRun,
+				lockRun: lockCopy(lockRun, application.id, { copyId, submittedId }, application),
 			});
 			return { baseId, copyId };
 		} catch (error) {
@@ -162,27 +207,48 @@ async function resumeCopy(
 		}
 	};
 
+	const { original, rememberSelection } = checkpoint;
 	const made = resumes.find((resume) => resume.id === copyId);
 	if (made) {
-		if (!live(made)) throw new StepFailed(COPY_GONE);
+		if (made.isPublic) throw new StepFailed(COPY_PUBLIC);
+		// An already committed copy needs no repair. A missing link could be an intentional edit,
+		// even when an older worker left the copy behind.
+		if (
+			!live(made) ||
+			(original?.workingCopyId && original.workingCopyId !== copyId) ||
+			made.applicationId !== application.id ||
+			!matchesCopy(application, { copyId, submittedId: original ? original.submittedId : submittedId })
+		)
+			throw new StepFailed(COPY_GONE);
 		const bases = resumes.map((resume) => resume.id);
 		const baseId = await documentsService.copySource({ userId, newId: copyId, applicationId: application.id, bases });
-		// Asked again with its own base, `copyForJob` returns the same copy and finishes any link the first try didn't.
-		if (baseId) return copyOf(baseId);
-		// shortcut: the base was deleted for good after the copy was made, so it is no longer known and the copy is
-		// kept as `copyForJob` left it (linked, unless the worker also died between saving the copy and linking it).
-		return { baseId: null, copyId };
+		return { baseId, copyId };
 	}
-
+	if (original && (original.selectedResumeId !== application.resumeId || original.submittedId !== submittedId))
+		throw new StepFailed(COPY_GONE);
 	const last = await lastBuildCopy(userId, application.id, runId);
 	const previous = resumes.find((resume) => resume.id === last?.copyId);
-	if (last && live(previous)) {
-		if (previous?.isLocked)
+	if (
+		last &&
+		previous &&
+		live(previous) &&
+		previous.applicationId === application.id &&
+		matchesCopy(application, { copyId: previous.id, submittedId })
+	) {
+		// A public copy is read-only. Rebuild privately from the same source, falling back
+		// to the published resume if the old source is gone.
+		if (previous.isPublic) {
+			const source = resumes.find((resume) => resume.id === last.baseId);
+			await rememberSelection(copyId);
+			return copyOf(source && live(source) ? source.id : previous.id);
+		}
+		await rememberSelection(last.copyId);
+		if (previous.isLocked)
 			await resumeService.setLocked({
 				id: last.copyId,
 				userId,
 				isLocked: false,
-				lockRun,
+				lockRun: lockCopy(lockRun, application.id, { copyId: last.copyId, submittedId }),
 				expectedUpdatedAt: previous.updatedAt,
 			});
 		return last;
@@ -191,9 +257,12 @@ async function resumeCopy(
 	const linked = resumes.find((resume) => resume.id === application.resumeId);
 	const baseId =
 		baseResumeId ??
-		(live(linked) && linked?.applicationId !== application.id ? linked?.id : undefined) ??
+		(live(linked) && linked?.id !== last?.copyId && linked?.applicationId !== application.id
+			? linked?.id
+			: undefined) ??
 		resumes.find((resume) => live(resume) && !resume.applicationId)?.id;
 	if (!baseId) throw new StepFailed("Create a resume for the build to start from.");
+	await rememberSelection(copyId);
 	return copyOf(baseId);
 }
 
@@ -207,8 +276,12 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 		careerService.resumeRules(run.userId),
 	]);
 	const posting = await readPosting(run.userId, application, signal, lockRun);
-	if (!posting) return needsInput(PASTE_POSTING);
-	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun);
+	const checkpoint = await selectionForSetup(run.id, run.userId, application, lockRun);
+	if (!posting) {
+		await checkpoint.rememberSelection(null);
+		return needsInput(PASTE_POSTING);
+	}
+	const { baseId, copyId } = await resumeCopy(run.userId, application, run.id, rules.baseResumeId, lockRun, checkpoint);
 
 	const [[pages], groups, resumes] = await Promise.all([
 		db
@@ -230,7 +303,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 			.from(tables.resume)
 			.where(and(eq(tables.resume.userId, run.userId), inArray(tables.resume.id, [baseId ?? copyId, copyId]))),
 	]);
-	if (!pages) throw new Error("The resume copy is gone.");
+	if (!pages) throw new RetryBuildError("The resume copy is gone.");
 	// The base the draft and every later step read instead of reading it again. On a first build it is the copy setup
 	// just made, so nothing can change between the copy and this snapshot; on a rebuild that reuses the last build's copy
 	// it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
@@ -239,7 +312,7 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 	const source =
 		(reused ? resumes.find((resume) => resume.id === baseId) : undefined) ??
 		resumes.find((resume) => resume.id === copyId);
-	if (!source) throw new Error("The resume copy is gone.");
+	if (!source) throw new RetryBuildError("The resume copy is gone.");
 	const base = parseResumeData(source.data);
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 
@@ -270,6 +343,10 @@ export async function setup({ run, signal, lockRun }: StepContext) {
 				searchNotes: application.searchNotes,
 				notes: application.notes,
 			},
+			// An applied job with no resume now points to our working copy. On recovery the
+			// checkpoint's null still means there was no submitted resume to protect.
+			submittedId: checkpoint.original ? checkpoint.original.submittedId : protectedResumeId(application),
+			originalLanes: { primary: application.targetingPrimaryLane, secondary: application.targetingSecondaryLane },
 			firstReviewRound: Math.max(0, ...application.targetingReviews.map((review) => review.round)) + 1,
 			lineup,
 		},

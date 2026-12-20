@@ -237,8 +237,26 @@ describe("stampAssessments", () => {
 
 	it("sets the targeting fit from the reviews, and clears it when they're emptied", () => {
 		const reviews = [
-			{ round: 1, reviewer: "B", model: "m", status: "ran" as const, fit: 72, verdict: "Yes", reason: null },
-			{ round: 1, reviewer: "C", model: "m", status: "ran" as const, fit: 78, verdict: "Yes", reason: null },
+			{
+				round: 1,
+				reviewer: "B",
+				model: "m",
+				independent: true,
+				status: "ran" as const,
+				fit: 72,
+				verdict: "Yes",
+				reason: null,
+			},
+			{
+				round: 1,
+				reviewer: "C",
+				model: "m",
+				independent: true,
+				status: "ran" as const,
+				fit: 78,
+				verdict: "Yes",
+				reason: null,
+			},
 		];
 		expect(stampAssessments({ targetingReviews: reviews }, now)).toMatchObject({ targetingFit: 75, targetingAt: now });
 		expect(stampAssessments({ targetingReviews: [] }, now)).toEqual({ targetingReviews: [], targetingFit: null });

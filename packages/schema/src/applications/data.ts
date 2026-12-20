@@ -62,6 +62,7 @@ export const targetingReviewSchema = z.object({
 	round: z.number().int().min(1).max(99),
 	/** The reviewer's slot, such as A or B. */
 	reviewer: z.string().trim().min(1).max(40),
+	independent: z.boolean().default(true),
 	model: z.string().max(200).default(""),
 	status: z.enum(["ran", "skipped"]).default("ran"),
 	fit: z.number().int().min(0).max(100).nullable().default(null),

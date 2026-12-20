@@ -19,6 +19,7 @@ import { measureRenderedResume } from "../resume/measure";
 import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
+import { lockCopy } from "./copy-link";
 import { addUsage, listFailure, unreadable, withinBudget } from "./draft";
 import { FIT_MOVES_MAX, FIT_TRIES } from "./limits";
 import { callJson, callWriter } from "./model";
@@ -170,7 +171,7 @@ async function writeCopy(
 		const data = fittedData(setup, draft, copy.data.metadata);
 		signal.throwIfAborted();
 		await resumeService.update({
-			lockRun,
+			lockRun: lockCopy(lockRun, run.applicationId, setup),
 			expectedUpdatedAt: copy.updatedAt,
 			expectedContent: { data: copy.data, aiOperationIds: copy.aiOperationIds, applicationId: copy.applicationId },
 			id: setup.copyId,

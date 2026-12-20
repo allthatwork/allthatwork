@@ -14,6 +14,11 @@ import {
 const review = (round: number, reviewer: string, fit: number | null, status: "ran" | "skipped" = "ran") =>
 	targetingReviewSchema.parse({ round, reviewer, fit, status });
 
+it("reads older reviews as independent and keeps an explicit non-independent review", () => {
+	expect(review(1, "A", 67).independent).toBe(true);
+	expect(targetingReviewSchema.parse({ round: 1, reviewer: "B", independent: false }).independent).toBe(false);
+});
+
 describe("targetingFitOf", () => {
 	it("is the median of the latest round's reviewers that ran", () => {
 		expect(

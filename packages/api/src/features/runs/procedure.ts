@@ -32,12 +32,20 @@ export type ProcedureStep = {
 export type Procedure = {
 	name: string;
 	steps: readonly ProcedureStep[];
+	/** User-facing reason to save for a thrown step or output write. Retry decisions use the original error. */
+	stepError?: (error: unknown) => string;
 	/** Under the owner and run locks, check saved results against live rows. A reason fails the run in this transaction. */
 	completionError?: (
 		tx: DbOrTx,
 		run: StepContext["run"],
 		outputs: ReadonlyMap<string, unknown>,
 	) => Promise<string | null>;
+	/** Publish under the claim in the release transaction. Return any event to send only after commit. */
+	onEnd?: (
+		tx: DbOrTx,
+		run: StepContext["run"] & { applicationId: string; attempts: number },
+		end: { status: "completed" | "failed"; error: string | null; outputs: ReadonlyMap<string, unknown> },
+	) => Promise<void | (() => Promise<void>)>;
 	/** How many of a group's steps must be done for the run to go on; all of them when a group isn't listed. */
 	groups?: Readonly<Record<string, { needed: number }>>;
 };

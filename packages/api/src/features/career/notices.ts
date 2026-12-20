@@ -24,6 +24,13 @@ export function noticeText(notice: CareerNotice): { title: string; body: string 
 				title: "Some watched companies couldn't be checked",
 				body: `Couldn't read the open roles of ${notice.failed.join(", ")}. Their last postings are kept, and the next run tries again.`,
 			};
+		case "build-done":
+			return { title: `Your ${notice.company} resume package is ready`, body: `${notice.company} · ${notice.role}` };
+		case "build-failed":
+			return {
+				title: `Your ${notice.company} resume build failed`,
+				body: `${notice.company} · ${notice.role}\n${notice.reason}`,
+			};
 		case "briefing":
 			return { title: `Your ${notice.company} briefing is ready`, body: `${notice.company} · ${notice.role}` };
 		case "followup":

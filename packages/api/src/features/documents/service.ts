@@ -72,11 +72,10 @@ async function update(
 	ref: DocumentRef,
 	resume: ResumeChanges,
 	letter: LetterChanges = resume as LetterChanges,
-	{ unarchivedOnly = false, lockRun }: { unarchivedOnly?: boolean; lockRun?: LockRun | undefined } = {},
+	{ unarchivedOnly = false }: { unarchivedOnly?: boolean } = {},
 ) {
 	const updatedAt = await db.transaction(async (tx) => {
-		const checkRun = await lockRun?.(tx, ref.userId);
-		if (!checkRun) await lockUser(tx, ref.userId);
+		await lockUser(tx, ref.userId);
 		if (resume.applicationId) await assertOwnedApplication(ref.userId, resume.applicationId, tx);
 		// A private resume's app-made address follows a new name, like a rename in the editor.
 		if (ref.type === "resume" && resume.name !== undefined)
@@ -88,7 +87,6 @@ async function update(
 				.where(and(owned(ref), unarchivedOnly ? isNull(schema.resume.archivedAt) : undefined))
 				.returning({ updatedAt: schema.resume.updatedAt });
 			if (!row) throw unarchivedOnly ? archivedDocument() : new ORPCError("NOT_FOUND");
-			await checkRun?.();
 			return row.updatedAt;
 		}
 		const rows = await tx
@@ -373,10 +371,19 @@ export const documentsService = {
 		await update(input, tags, tags, { unarchivedOnly: true });
 	},
 
-	setLocked: async (input: DocumentRef & { isLocked: boolean }) => {
-		if (input.type === "resume")
-			await resumeService.setLocked({ id: input.id, userId: input.userId, isLocked: input.isLocked });
-		else await update(input, { isLocked: input.isLocked });
+	setLocked: async (input: DocumentRef & { isLocked: boolean }, tx?: DbOrTx) => {
+		if (input.type === "resume") {
+			const row = await resumeService.setLocked({ id: input.id, userId: input.userId, isLocked: input.isLocked, tx });
+			if (tx)
+				return () =>
+					notifyResumeUpdated({
+						type: "resume.updated",
+						resumeId: input.id,
+						userId: input.userId,
+						updatedAt: row.updatedAt.toISOString(),
+						mutation: "lock",
+					});
+		} else await update(input, { isLocked: input.isLocked });
 	},
 
 	linkApplication: async (
@@ -553,13 +560,50 @@ export const documentsService = {
 		return input.bases[await receiptOf(db, { id: input.newId, userId: input.userId }, requests)] ?? null;
 	},
 
+	/** The worker owns the claim and the job lock. A committed copy already has both applicable links.
+	 * Unlike a public copy request there is never a second write to finish after a restart. */
+	createBuildCopy: async (input: {
+		userId: string;
+		applicationId: string;
+		resumeId: string;
+		newId: string;
+		lockRun: LockRun;
+	}) => {
+		const { userId, applicationId, resumeId, newId, lockRun } = input;
+		const request = copyRequest({ resumeId, applicationId });
+		// Setup handles a committed replay separately. An occupied ID here must not start another copy.
+		if (await isRetriedCreate(db, { table: "resume", id: newId, userId, request })) throw new ORPCError("CONFLICT");
+		const job = await assertOwnedApplication(userId, applicationId);
+		const source = await resumeService.getById({ id: resumeId, userId });
+		return resumeService.create({
+			id: newId,
+			userId,
+			lockRun,
+			name: suggestCopyName(source.name, job.company),
+			tags: source.tags,
+			locale: source.data.metadata.page.locale as never,
+			data: source.data,
+			aiOperationIds: source.aiOperationIds,
+			resumePages: source.resumePages,
+			inTransaction: async (tx, copyId) => {
+				await recordCreateRequest(tx, { id: copyId, userId, request });
+				const [linked] = await tx
+					.update(schema.resume)
+					.set({ applicationId })
+					.where(and(eq(schema.resume.id, copyId), eq(schema.resume.userId, userId)))
+					.returning({ id: schema.resume.id });
+				if (!linked) throw new ORPCError("NOT_FOUND");
+				await applicationService.selectBuildCopy(tx, userId, applicationId, copyId);
+			},
+		});
+	},
+
 	/**
 	 * Duplicates a resume for a job, selecting the working copy while preserving submitted versions. A new job given
 	 * with it is saved in the copy's transaction, so there is never a job without its copy or a copy without its job.
 	 * With `newId`, a retry (a lost response, a second press, a remounted screen) returns the copy already made.
 	 */
 	copyForJob: async (input: {
-		lockRun?: LockRun;
 		userId: string;
 		resumeId: string;
 		applicationId?: string | undefined;
@@ -585,7 +629,6 @@ export const documentsService = {
 			const source = await resumeService.getById({ id: resumeId, userId });
 			try {
 				id = await resumeService.create({
-					lockRun: input.lockRun,
 					...(created ? { id: created.id } : {}),
 					userId,
 					name: name ?? suggestCopyName(source.name, application?.company ?? newJob?.company),
@@ -647,12 +690,10 @@ export const documentsService = {
 		if (application) {
 			const jobUnchanged = !application.resumeId || application.resumeId === resumeId;
 			if (!retried || (!copy?.applicationId && (jobUnchanged || application.resumeId === id)))
-				await update({ userId, type: "resume", id }, { applicationId: application.id }, undefined, {
-					lockRun: input.lockRun,
-				});
+				await update({ userId, type: "resume", id }, { applicationId: application.id });
 			const linkable = !application.sentResumeVersionId && (!application.resumeId || application.status === "saved");
 			if (linkable && application.resumeId !== id && (!retried || jobUnchanged))
-				await applicationService.update({ userId, id: application.id, resumeId: id, lockRun: input.lockRun });
+				await applicationService.update({ userId, id: application.id, resumeId: id });
 		}
 
 		return id;

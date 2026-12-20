@@ -2,6 +2,7 @@ import type { DraftOutput, SetupOutput } from "./draft";
 import type { EditorOutput } from "./editor";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
+import type { WrittenBy } from "./model";
 import type { ReviewOutput } from "./reviews";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import { sameOutput } from "../runs/procedure";
@@ -28,6 +29,27 @@ export type NoteOutputs = {
 /** A step's output when it did something: null when it hasn't run or was skipped. */
 const ran = <T extends object>(output: T | Skipped | null | undefined): T | null =>
 	output && !("skipped" in output) ? output : null;
+
+/** Fit steps can reuse the preceding fit, including its credits, without making a request. */
+function credits(outputs: NoteOutputs) {
+	const lines: string[] = [];
+	const add = (step: string, by?: WrittenBy | WrittenBy[]) => {
+		if (!by) return;
+		const writers = Array.isArray(by) ? by : [by];
+		const names = writers.map(({ model, fellBackFrom }) =>
+			[model, ...fellBackFrom.map(({ connection }) => `after ${connection.model} hit its limit`)].join(", "),
+		);
+		if (names.length) lines.push(`- ${step}: ${[...new Set(names)].join(", ")}`);
+	};
+	add("Draft", outputs.draft.writtenBy);
+	add("Fit draft", outputs.fit_draft?.writtenBy);
+	add("Editor", outputs.editor?.writtenBy);
+	if (!sameOutput(outputs.fit_editor, outputs.fit_draft)) add("Fit after editing", outputs.fit_editor?.writtenBy);
+	add("Triage", ran(outputs.triage_1)?.writtenBy);
+	const fit = ran(outputs.fit_triage);
+	if (fit && !sameOutput(fit, outputs.fit_editor)) add("Fit after triage", fit.writtenBy);
+	return lines;
+}
 
 /** A table cell: one line, with its pipes escaped. */
 const cell = (text: string) => text.replace(/\s*\n\s*/g, " ").replaceAll("|", "\\|") || " ";
@@ -198,14 +220,7 @@ function triageBlocks(triage: TriageOutput | Skipped) {
 	];
 }
 
-/**
- * The targeting note as Markdown, from the saved step outputs, with its sections in a fixed order: the header (with a
- * "Hey, note this:" line per posting concern and per preference check not met or unknown), the role, the three central
- * requirements, the requirement table (its "on the page" column as the editor left it), the keyword map, selection and
- * fit, gaps, then the mechanical checks, the page check, the editor pass and the reviews (each round, triage's findings and
- * changes after round 1, and why the reviews stopped) once those steps ran. Pure, so a rebuild of the note
- * from the same outputs is the same note.
- */
+/** Lead with the delivery summary once the review is in. Keep the evidence, checks and editor's findings below. */
 export function composeTargetingNote(outputs: NoteOutputs) {
 	const { setup, draft, editor } = outputs;
 	const { targeting, leftOut } = draft;
@@ -232,6 +247,8 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		),
 	];
 
+	const recruiter = `**Worth asking the recruiter:** ${targeting.recruiterQuestion ?? "nothing for now."}`;
+	const summary: string[][] = [];
 	const sections = [
 		["## The role", targeting.role],
 		[
@@ -263,7 +280,7 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 				["Preference check", "Status", "Note"],
 				checks.map((check) => [check.check, STATUS[check.status], check.note]),
 			),
-			`**Worth asking the recruiter:** ${targeting.recruiterQuestion ?? "nothing for now."}`,
+			outputs.review_2 ? "" : recruiter,
 		],
 		[
 			"## Keyword map",
@@ -314,8 +331,12 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 				? second.skipped
 				: null;
 		if (stopped) rounds.at(-1)?.push(`**Why the reviews stopped:** ${stopped}.`);
-		sections.push(...rounds);
+		(second ? summary : sections).push(...rounds);
 	}
 
+	const authors = credits(outputs);
+	if (authors.length) summary.push(["## Written by", authors.join("\n")]);
+	if (outputs.review_2) summary.push([recruiter]);
+	sections.unshift(...summary);
 	return `${[header.join("\n"), ...sections.map((blocks) => blocks.filter(Boolean).join("\n\n"))].join("\n\n")}\n`;
 }
