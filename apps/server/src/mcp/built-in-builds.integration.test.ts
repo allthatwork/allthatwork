@@ -172,6 +172,18 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 			steps: [{ output: null, display: { label: "Save the posting" } }],
 		});
 		expect((await call("api_runs_resume", { id, input })).isError).toBe(false);
+		const listed = await call("api_agent_threads_list", {});
+		expect(listed.isError).toBe(false);
+		const [row] = JSON.parse(listed.text);
+		expect(row).toMatchObject({ applicationId: "posting-job", unread: true, run: { id, status: "queued" } });
+		const read = await call("api_agent_threads_get", { id: row.id });
+		expect(read.isError).toBe(false);
+		expect(read.text).not.toContain(input);
+		expect(JSON.parse(read.text).messages[0].parts[1]).toEqual({ type: "data-run", data: { runId: id } });
+		const attention = () => call("api_agent_threads_attention", {}).then((result) => JSON.parse(result.text));
+		expect(await attention()).toEqual({ unread: 1, runs: [] });
+		expect((await call("api_agent_threads_update", { id: row.id, read: true })).isError).toBe(false);
+		expect(await attention()).toEqual({ unread: 0, runs: [] });
 		const after = await call("api_runs_get", { id });
 		expect(after.isError).toBe(false);
 		expect(JSON.parse(after.text)).toMatchObject({

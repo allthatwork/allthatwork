@@ -7,6 +7,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
+import { reportRun } from "../dorel/reports";
 import {
 	RUN_CLAIM_CANDIDATES,
 	RUN_ERROR_CHARS,
@@ -208,13 +209,24 @@ const release = async (
 			values.status === "completed" || values.status === "failed"
 				? await cardFollowsRun(tx, run, values.status, { error: values.error ?? null, outputs })
 				: undefined;
+		const remind =
+			values.status === "paused" || values.status === "completed" || values.status === "failed"
+				? await reportRun(tx, run.userId, run.id, {
+						status: values.status,
+						error: values.error ?? null,
+						pauseReason: values.pauseReason ?? null,
+					})
+				: undefined;
 		// A lock wait during publication can also outlast the lease. Roll back every write for takeover.
 		if (!(await live())) throw new Error("The run lease expired during release.");
 		await tx
 			.update(tables.careerRun)
 			.set({ lease: null, leaseUntil: null, ...values })
 			.where(eq(tables.careerRun.id, run.id));
-		return afterCommit;
+		return async () => {
+			await afterCommit?.();
+			await remind?.();
+		};
 	});
 	await released?.value?.();
 	return released;

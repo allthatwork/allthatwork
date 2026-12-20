@@ -1,8 +1,13 @@
 import z from "zod";
 import { protectedProcedure } from "../../context";
-import { agentThreadSchema, agentConversationSchema } from "../../dto/agent";
+import {
+	agentThreadSchema,
+	agentConversationSchema,
+	threadListRowSchema,
+	threadAttentionSchema,
+} from "../../dto/agent";
 import { paginate, paginationShape } from "../../pagination";
-import { THREAD_TEXT_MAX } from "./limits";
+import { THREAD_TEXT_MAX, THREAD_LIST_MAX, ATTENTION_RUNS_MAX } from "./limits";
 import { mapAgentEnvironmentError } from "./routing";
 import { agentService } from "./service";
 
@@ -14,11 +19,10 @@ export const threadsRouter = {
 			tags: ["Agent"],
 			operationId: "listAgentThreads",
 			summary: "List agent threads",
-			description:
-				"Every conversation, archived ones included, newest first. `query` keeps only those whose title or any message contains it, ignoring case.",
+			description: `Up to ${THREAD_LIST_MAX} conversations, archived ones included, newest first. The query matches titles and message text, ignoring case.`,
 		})
 		.use(mapAgentEnvironmentError)
-		.output(z.array(agentThreadSchema))
+		.output(z.array(threadListRowSchema))
 		.input(
 			z
 				.object({
@@ -41,6 +45,19 @@ export const threadsRouter = {
 			),
 		),
 
+	attention: protectedProcedure
+		.route({
+			method: "GET",
+			path: "/agent/threads/attention",
+			tags: ["Agent"],
+			operationId: "agentThreadAttention",
+			description: `Returns the unread count and up to ${ATTENTION_RUNS_MAX} builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.`,
+			summary: "Count unread conversations and list builds waiting for input or a retry",
+		})
+		.input(z.object({}).default({}))
+		.use(mapAgentEnvironmentError)
+		.output(threadAttentionSchema)
+		.handler(({ context }) => agentService.threads.attention({ userId: context.user.id })),
 	start: protectedProcedure
 		.route({
 			method: "POST",
@@ -73,7 +90,7 @@ export const threadsRouter = {
 				),
 		)
 		.use(mapAgentEnvironmentError)
-		.output(agentThreadSchema)
+		.output(threadListRowSchema)
 		.handler(({ context, input }) => agentService.threads.start({ userId: context.user.id, ...input })),
 
 	get: protectedProcedure
@@ -107,10 +124,18 @@ export const threadsRouter = {
 					title: z.string().trim().min(1).max(THREAD_TEXT_MAX).optional(),
 					workingResumeId: z.string().min(1).optional(),
 					archived: z.boolean().optional(),
+					read: z
+						.literal(true)
+						.optional()
+						.describe("Mark the conversation read now. Fetching it leaves the read time unchanged."),
 				})
-				.refine((input) => input.aiProviderId || input.title || input.workingResumeId || input.archived !== undefined, {
-					message: "Give a model, a title, a copy to work on, or archive or unarchive it.",
-				}),
+				.refine(
+					(input) =>
+						input.aiProviderId || input.title || input.workingResumeId || input.archived !== undefined || input.read,
+					{
+						message: "Give a model, a title, a copy to work on, archive or unarchive it, or mark it read.",
+					},
+				),
 		)
 		.use(mapAgentEnvironmentError)
 		.output(agentThreadSchema)

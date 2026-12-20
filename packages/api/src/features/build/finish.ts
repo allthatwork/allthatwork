@@ -5,7 +5,7 @@ import type { TargetingReview } from "@reactive-resume/schema/applications/data"
 import { createHash } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { application, careerNotification, careerRunStep } from "@reactive-resume/db/schema";
+import { application, careerRunStep } from "@reactive-resume/db/schema";
 import { applicationDto, MAX_APPLICATION_TARGETING_NOTES_CHARS } from "../../dto/application";
 import { applicationService } from "../applications/service";
 import { documentsService } from "../documents/service";
@@ -101,8 +101,6 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 	const { userId, applicationId } = run;
 	const [job] = await tx
 		.select({
-			company: application.company,
-			role: application.role,
 			targetingNotes: application.targetingNotes,
 			targetingReviews: application.targetingReviews,
 		})
@@ -110,18 +108,10 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 		.where(and(eq(application.userId, userId), eq(application.id, applicationId)))
 		.for("no key update");
 	if (!job) throw new Error("The build's application is missing.");
-	const { company, role } = job;
 	job.targetingNotes = await earlierNotes(tx, run.id, job.targetingNotes);
 	const outputs = Object.fromEntries(end.outputs) as NoteOutputs;
 	const reason = (end.error || "The build failed.").replace(/[\r\n]+/g, " ");
 	const done = end.status === "completed";
-	await tx.insert(careerNotification).values({
-		userId,
-		applicationId,
-		key: `build:${run.id}:${run.attempts}`,
-		notice: done ? { type: "build-done", company, role } : { type: "build-failed", company, role, reason },
-		url: `/dashboard/applications/${encodeURIComponent(applicationId)}`,
-	});
 	if (done) {
 		// Setup already linked this copy. The guard locked that link and rejected any later unlink or edit.
 		const notify = await documentsService.setLocked(
@@ -134,7 +124,7 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 		});
 		return notify;
 	}
-	// The failure status and notification must survive even a database error writing the diagnostic note.
+	// The failure status and report must survive even a database error writing the diagnostic note.
 	try {
 		await tx.transaction(async (savepoint) => {
 			const warning = "The resume made for this job holds the build's last try and wasn't reviewed in full.";

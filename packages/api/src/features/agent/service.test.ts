@@ -22,6 +22,7 @@ const cancellationRedisMock = {
 };
 const messagesPersistenceMock = {
 	lockThreadMessages: vi.fn(),
+	lockMessageSequence: vi.fn(),
 	applyStepToUiMessage: vi.fn((message: unknown) => message),
 	insertDraftAssistantMessage: vi.fn(),
 	upsertAssistantUiMessage: vi.fn(),

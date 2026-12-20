@@ -1,5 +1,6 @@
 import type { UIMessage } from "ai";
 import z from "zod";
+import { runDisplay, runsDto } from "./runs";
 
 // AI SDK message parts are an extensible protocol (including dynamic tools and provider metadata).
 // Preserve their fields while documenting the stable envelope.
@@ -33,10 +34,25 @@ export const agentThreadSchema = z.object({
 	editsAccepted: z.number(),
 	activeRunId: z.string().nullable(),
 	lastMessageAt: z.date(),
+	lastReadAt: z.date().nullable().optional(),
 	archivedAt: z.date().nullable(),
 	deletedAt: z.date().nullable(),
 	createdAt: z.date(),
 	updatedAt: z.date(),
+});
+const conversationRunSchema = runsDto.forApplication.output.element.pick({ id: true, status: true }).extend({
+	pause: runDisplay.shape.pause,
+	stoppedAt: runDisplay.shape.stoppedAt,
+	step: z.string().nullable().describe("Display name of the stopped step, when known."),
+	summary: z.string().describe("A one-line description of the latest package build."),
+});
+export const threadListRowSchema = agentThreadSchema.extend({
+	unread: z.boolean(),
+	run: conversationRunSchema.nullable(),
+});
+export const threadAttentionSchema = z.object({
+	unread: z.number().int(),
+	runs: z.array(z.object({ threadId: z.string(), company: z.string(), role: z.string(), run: conversationRunSchema })),
 });
 export const agentAttachmentSchema = z.object({
 	id: z.string(),

@@ -106,6 +106,7 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"webAccess.status": [router.webAccess.status, READ_IDEMPOTENT],
 	"webAccess.delete": [router.webAccess.delete, WRITE_DESTRUCTIVE],
 	"webAccess.test": [router.webAccess.test, WRITE_DESTRUCTIVE_EXTERNAL],
+	"agent.threads.attention": [router.agent.threads.attention, READ_IDEMPOTENT],
 	"agent.threads.list": [router.agent.threads.list, READ_IDEMPOTENT],
 	"agent.threads.start": [router.agent.threads.start, WRITE_DESTRUCTIVE],
 	"agent.threads.get": [router.agent.threads.get, WRITE_DESTRUCTIVE],

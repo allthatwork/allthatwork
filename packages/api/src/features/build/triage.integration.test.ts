@@ -1105,9 +1105,20 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				expect(card?.targetingBuildStatus).toBe(healthy ? "built" : "failed");
 				expect(await worker.claimRun()).toBeNull();
 				expect(await linked(id)).toEqual(healthy ? { ...saved, isLocked: true, updatedAt: expect.any(Date) } : saved);
-				expect(await db().select().from(tables.careerNotification)).toMatchObject([
-					{ notice: { type: healthy ? "build-done" : "build-failed" } },
-				]);
+				expect(await db().select().from(tables.careerNotification)).toEqual([]);
+				expect(await db().select().from(tables.agentMessage)).toEqual(
+					expect.arrayContaining([
+						expect.objectContaining({
+							role: "assistant",
+							uiMessage: expect.objectContaining({
+								parts: [
+									{ type: "text", text: expect.stringContaining(healthy ? "is built" : "build failed") },
+									{ type: "data-run", data: { runId: id } },
+								],
+							}),
+						}),
+					]),
+				);
 				expect(card?.targetingReviews).toHaveLength(healthy ? (path === "changed" ? 4 : 2) : 0);
 				const delivered = async () => (await runs.getRun("alice", id)).display.delivered.resumeId;
 				expect(await delivered()).toBe(healthy ? copyId : null);
@@ -1491,10 +1502,17 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			return () => markResumeBuild(null);
 		});
 		const card = async () => (await db().select().from(tables.application))[0];
-		const notices = async () =>
-			(await db().select().from(tables.careerNotification).orderBy(tables.careerNotification.createdAt)).map(
-				(row) => row.notice,
-			);
+		// This suite checks terminal reports. Pauses and user actions also have their own messages.
+		const reports = async () =>
+			(
+				await db()
+					.select({ text: sql<string>`${tables.agentMessage.uiMessage} #>> '{parts,0,text}'` })
+					.from(tables.agentMessage)
+					.orderBy(tables.agentMessage.sequence)
+			)
+				.map((row) => row.text)
+				.filter((text) => /is built|build failed/.test(text));
+		const outcomes = async () => (await reports()).map((text) => (text.includes("is built") ? "built" : "failed"));
 		const queue = async () => {
 			const { applicationService } = await import("../applications/service");
 			expect(
@@ -1571,7 +1589,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			});
 			const before = await card();
 			expect(before?.targetingBuildStatus).toBe("building");
-			expect(await notices()).toEqual([]);
+			expect(await reports()).toEqual([]);
 			const claim = await worker.claimRun();
 			if (!claim) throw new Error("No finish claim");
 			await worker.workRun(claim, procedures);
@@ -1621,13 +1639,15 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			])
 				expect(built?.targetingNotes).toContain(name);
 			expect(await linked(id)).toMatchObject({ isLocked: true, applicationId: "app", id: built?.resumeId });
-			expect(await notices()).toEqual([{ type: "build-done", company: "Fictional Arcade", role: "Gameplay Engineer" }]);
+			expect(await reports()).toEqual([
+				expect.stringContaining("The package for Fictional Arcade is built: a resume and the targeting note."),
+			]);
 			const next = await queue();
 			expect(next).not.toBe(id);
 			expect(await drive(next)).toMatchObject({ status: "completed" });
 			expect((await card())?.targetingReviews.map((r) => r.round)).toEqual([4, 5, 5, 6, 6, 7, 7, 8, 8]);
 			expect((await card())?.targetingNotes).toContain(built?.targetingNotes);
-			expect(await notices()).toHaveLength(2);
+			expect(await reports()).toHaveLength(2);
 			const detail = await runs.getRun("alice", next);
 			expect(detail.steps).toHaveLength(13);
 			expect(detail.display.delivered).toEqual({ resumeId: (await linked(next)).id, targetingNote: true });
@@ -1643,7 +1663,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			await db().update(tables.resume).set({ applicationId: null });
 			expect((await runs.getRun("alice", next)).display.delivered).toEqual({ resumeId: null, targetingNote: false });
 		}, 120_000);
-		it("fails twice on refused drafts, retaining earlier results and notifying once each time", async () => {
+		it("fails twice on refused drafts, retaining earlier results and reporting once each time", async () => {
 			const bad = structuredClone(made.draft);
 			const bullet = bad.experience[0]?.bullets[0];
 			if (!bullet) throw new Error("Missing bullet");
@@ -1686,8 +1706,8 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				]);
 				expect(failed?.targetingNotes).toContain("Earlier note");
 				expect((await linked(id)).isLocked).toBe(false);
-				expect(await notices()).toHaveLength(attempt);
-				expect((await notices()).at(-1)).toMatchObject({ type: "build-failed", reason: run.error });
+				expect(await reports()).toHaveLength(attempt);
+				expect((await reports()).at(-1)).toContain((await runs.getRun("alice", id)).display.failure);
 			}
 		}, 120_000);
 		it("retries finish in the same run without another model call", async () => {
@@ -1712,7 +1732,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect((await card())?.targetingReviews).toHaveLength(4);
 			expect((await linked(id)).isLocked).toBe(true);
 			expect(models.asked).toHaveLength(requests);
-			expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-done"]);
+			expect(await outcomes()).toEqual(["failed", "built"]);
 		}, 120_000);
 		it("isolates a failed note write with a savepoint and logs no private data", async () => {
 			models.writer.draft = [reply("invalid")];
@@ -1722,14 +1742,14 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			try {
 				expect(await drive(id)).toMatchObject({ status: "failed" });
 				expect(await card()).toMatchObject({ targetingBuildStatus: "failed", targetingNotes: null });
-				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				expect(await outcomes()).toEqual(["failed"]);
 				expect(log).toHaveBeenCalledWith("[runs] Could not save the failed build's targeting note.");
 			} finally {
 				log.mockRestore();
 				await pool.query("alter table application drop constraint refuse_note");
 			}
 		}, 120_000);
-		it("rolls back the notification and lock on a publication fault, then recovers once", async () => {
+		it("rolls back the report and lock on a publication fault, then recovers once", async () => {
 			const id = await queue();
 			await through(id, "review_2");
 			const requests = models.asked.length;
@@ -1742,11 +1762,11 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			}
 			expect(await card()).toEqual(before);
 			expect((await linked(id)).isLocked).toBe(false);
-			expect(await notices()).toEqual([]);
+			expect(await reports()).toEqual([]);
 			expect((await runOf(id)).status).toBe("running");
 			await pool.query("update career_run set lease_until=clock_timestamp()");
 			expect(await drive(id)).toMatchObject({ status: "completed" });
-			expect(await notices()).toHaveLength(1);
+			expect(await reports()).toHaveLength(1);
 			expect((await card())?.targetingReviews).toHaveLength(4);
 			expect(models.asked).toHaveLength(requests);
 		}, 120_000);
@@ -1787,13 +1807,13 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					targetingReviews: previous?.targetingReviews,
 				});
 				expect((await linked(id)).isLocked).toBe(false);
-				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				expect(await outcomes()).toEqual(["failed"]);
 				expect(models.asked).toHaveLength(requests);
 			},
 			120_000,
 		);
 
-		it.each(["notification", "expired lease"])(
+		it.each(["report", "expired lease"])(
 			"rolls back publication on %s failure and reclaims the saved finish",
 			async (problem) => {
 				const id = await queue();
@@ -1803,22 +1823,22 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				await pool.query(`
 				create function break_delivery() returns trigger language plpgsql as $$
 				begin
-					${problem === "notification" ? "raise exception 'Notification unavailable';" : "update career_run set lease_until=clock_timestamp();"}
+					${problem === "report" ? "raise exception 'Report unavailable';" : "update career_run set lease_until=clock_timestamp();"}
 					return new;
 				end $$;
-				create trigger break_delivery after insert on career_notification for each row execute function break_delivery();
+				create trigger break_delivery after insert on agent_messages for each row execute function break_delivery();
 			`);
 				try {
 					await expect(worker.workNextRun(procedures)).rejects.toThrow();
 				} finally {
-					await pool.query("drop trigger break_delivery on career_notification; drop function break_delivery()");
+					await pool.query("drop trigger break_delivery on agent_messages; drop function break_delivery()");
 				}
 				expect(await card()).toEqual(before);
-				expect(await notices()).toEqual([]);
+				expect(await reports()).toEqual([]);
 				expect((await linked(id)).isLocked).toBe(false);
 				await pool.query("update career_run set lease_until=clock_timestamp()");
 				expect(await drive(id)).toMatchObject({ status: "completed" });
-				expect(await notices()).toHaveLength(1);
+				expect(await reports()).toHaveLength(1);
 				expect(models.asked).toHaveLength(requests);
 			},
 			120_000,
@@ -1835,12 +1855,12 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				expect(await drive(id)).toMatchObject({ status: "failed" });
 				expect(await card()).toMatchObject({ resumeId, targetingBuildStatus: "failed", targetingReviews: [] });
 				expect(await linked(id)).toEqual(before);
-				expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+				expect(await outcomes()).toEqual(["failed"]);
 				await db().update(tables.application).set({ resumeId: before.id });
 				expect(await queue()).toBe(id);
 				expect((await drive(id)).status).toBe("completed");
 				expect((await linked(id)).isLocked).toBe(true);
-				expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-done"]);
+				expect(await outcomes()).toEqual(["failed", "built"]);
 				expect(models.asked).toHaveLength(requests);
 			},
 			120_000,
@@ -1910,7 +1930,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					sentResumeVersionId: original?.sentResumeVersionId,
 					targetingBuildStatus: "built",
 				});
-				expect(await notices()).toMatchObject([{ type: "build-done" }]);
+				expect(await outcomes()).toEqual(["built"]);
 				expect(asks("draft")).toBe(1);
 			},
 			120_000,
@@ -1972,7 +1992,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					});
 					expect(await setupStep()).toMatchObject({ status: "pending", input: null, output: null });
 					expect((await outputs(id)).get("setup")).toEqual(checkpoint);
-					expect(await notices()).toMatchObject([{ type: "build-failed" }]);
+					expect(await outcomes()).toEqual(["failed"]);
 				};
 				await pause();
 				const forged = {
@@ -2013,7 +2033,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					expect((await outputs(id)).get("setup")).toEqual(checkpoint);
 					expect(await documents()).toEqual(before);
 					expect(await db().select().from(tables.createRequest)).toHaveLength(0);
-					expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-failed" }]);
+					expect(await outcomes()).toEqual(["failed", "failed"]);
 					expect(models.asked).toHaveLength(0);
 				} else {
 					expect(result.status).toBe("completed");
@@ -2025,7 +2045,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 						sentResumeVersionId: original?.sentResumeVersionId,
 						targetingBuildStatus: "built",
 					});
-					expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-done" }]);
+					expect(await outcomes()).toEqual(["failed", "built"]);
 					expect(asks("draft")).toBe(1);
 					const step = await setupStep();
 					expect(step?.output).toMatchObject({ baseId: "base", copyId: copy.id });
@@ -2120,7 +2140,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				const job = await card();
 				expect(job?.targetingNotes === saved.targetingNotes + "\n\n---\n\n" + keep).toBe(true);
 				expect(job?.targetingReviews).toHaveLength(2);
-				expect((await notices()).map((n) => n.type)).toEqual(["build-failed", "build-failed", "build-done"]);
+				expect(await outcomes()).toEqual(["failed", "failed", "built"]);
 				expect(models.asked).toHaveLength(requests);
 			},
 			120_000,
@@ -2182,7 +2202,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				});
 				expect(await linked(id)).toMatchObject({ isPublic: false, isLocked: success });
 				expect(await db().select().from(tables.resume)).toHaveLength(3);
-				expect((await notices()).filter((n) => n.type === "build-done")).toHaveLength(success ? 2 : 1);
+				expect((await outcomes()).filter((n) => n === "built")).toHaveLength(success ? 2 : 1);
 			},
 			120_000,
 		);
@@ -2223,7 +2243,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				expect((await drive(id)).status).toBe("failed");
 				await unchanged();
 				expect(models.asked).toHaveLength(calls);
-				expect(await notices()).toMatchObject([{ type: "build-failed" }, { type: "build-failed" }]);
+				expect(await outcomes()).toEqual(["failed", "failed"]);
 				expect(await card()).toMatchObject({ targetingBuildStatus: "failed", targetingReviews: [] });
 			},
 			120_000,
@@ -2296,9 +2316,9 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				if (source === "invalid editor") expect(run.error).toContain("editor's reply");
 				expect(failed?.error).toBe(run.error);
 				expect((await card())?.targetingNotes).toContain(run.error);
-				expect(await notices()).toMatchObject([{ type: "build-failed", reason: run.error }]);
+				expect(await reports()).toEqual([expect.stringContaining(run.display.failure ?? "missing")]);
 				expect(
-					JSON.stringify([run.error, run.steps.map((s) => s.error), await notices(), (await card())?.targetingNotes]),
+					JSON.stringify([run.error, run.steps.map((s) => s.error), await reports(), (await card())?.targetingNotes]),
 				).not.toMatch(/synthetic-private-parameter|synthetic_private_sql|career_run_step|Failed query|params:/);
 			},
 			120_000,
@@ -2370,9 +2390,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					expect(await db().select().from(tables.createRequest)).toMatchObject([{ id: copyId }]);
 					expect(await versions()).toEqual(before);
 					expect(asks("draft")).toBe(1);
-					expect((await notices()).map((n) => n.type)).toEqual(
-						fault === "manual retry" ? ["build-failed", "build-done"] : ["build-done"],
-					);
+					expect(await outcomes()).toEqual(fault === "manual retry" ? ["failed", "built"] : ["built"]);
 				},
 				120_000,
 			);
@@ -2385,7 +2403,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect(await worker.claimRun()).toBeNull();
 			expect(await card()).toMatchObject({ targetingBuildStatus: null, targetingNotes: null, targetingReviews: [] });
 			expect((await linked(id)).isLocked).toBe(false);
-			expect(await notices()).toEqual([]);
+			expect(await reports()).toEqual([]);
 		}, 120_000);
 	});
 });

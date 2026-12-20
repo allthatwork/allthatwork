@@ -9,6 +9,7 @@ import { isUniqueViolation } from "../../db-errors";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { lockUser } from "../documents/ownership";
+import { reportRun } from "../dorel/reports";
 import { presentRun } from "./display";
 import { RUNS_FOR_APPLICATION_MAX } from "./limits";
 import { currentOutputs, nextWork, toJson } from "./procedure";
@@ -100,6 +101,7 @@ export async function retryRunIn(tx: DbOrTx, userId: string, runId: string, regi
 	const run = await ownedRun(tx, userId, runId);
 	if (run.status !== "failed") throw new ORPCError("CONFLICT", { message: "Only a failed run can be retried." });
 	const procedure = procedureNamed(registry, run.procedure);
+	await reportRun(tx, userId, runId, "retry");
 	const steps = await stepsOf(tx, run.id);
 	// A paused sibling left behind in a group that went on doesn't hide the steps the run failed at.
 	const paused = new Set(steps.filter((step) => step.pauseReason).map((step) => step.key));
@@ -231,6 +233,7 @@ export const runsService = {
 				.where(and(eq(step.runId, run.id), eq(step.key, pause.step), eq(step.status, "pending")));
 			if (!waiting || waiting.pause?.kind !== pause.kind || waiting.pause.step !== pause.step)
 				throw new ORPCError("CONFLICT", { message: "The paused step has changed." });
+			await reportRun(tx, userId, runId, "resume");
 			await tx
 				.update(step)
 				.set(reply === undefined ? { pauseReason: null } : { pauseReason: null, input: toJson(reply) })

@@ -26,6 +26,9 @@ type Run = typeof careerRun.$inferSelect;
 type Step = typeof careerRunStep.$inferSelect;
 type Member = z.infer<typeof runMemberSchema>;
 
+export const stepLabel = (key: string, position: number, build = true) =>
+	(build ? labels.get(key) : null) ?? `Step ${position + 1}`;
+
 const labels = new Map(
 	Object.entries({
 		setup: "Save the posting",
@@ -69,7 +72,7 @@ function memberNote(result: z.infer<typeof reviewer>, waiting: boolean) {
 	return result.independent === false ? "Shares a model with another contributor." : null;
 }
 
-function membersOf(rows: unknown[], waiting = false): Member[] {
+export function membersOf(rows: unknown[], waiting = false): Member[] {
 	return rows.flatMap((row) => {
 		const result = reviewer.safeParse(row).data;
 		if (!result) return [];
@@ -188,7 +191,7 @@ const providerLabel = shortName
 const limitRow = z.object({ connection: z.object({ label: providerLabel }), until: z.iso.datetime({ offset: true }) });
 const limits = z.object({ limited: z.array(limitRow.nullable().catch(null)) });
 
-function pauseInfo(pause: RunPause, build: boolean) {
+export function pauseInfo(pause: RunPause, build: boolean) {
 	if (pause.kind === "needs-input") {
 		const posting = build && pause.step === "setup";
 		return {
@@ -224,7 +227,7 @@ const safeErrors = new Set([
 	"This build's resume copy is locked. Unlock it, then retry the build.",
 	"The package and earlier results do not fit on this application. Check the targeting note and reviews.",
 ]);
-function failure(error: string | null) {
+export function failure(error: string | null) {
 	if (error && (safeErrors.has(error) || /^Status [45]\d\d$/.test(error))) return error;
 	if (error?.startsWith(CALL_TIMEOUT_PREFIX))
 		return "The AI request timed out. Test the connection in Settings, then retry this step.";
@@ -342,7 +345,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 				...step,
 				output,
 				display: {
-					label: (build ? labels.get(step.key) : null) ?? `Step ${step.position + 1}`,
+					label: stepLabel(step.key, step.position, build),
 					summary: build ? summary(step.key, output, members) : null,
 					model: step.status === "done" ? (modelName.safeParse(step.model).data ?? null) : null,
 					durationMs: elapsed(step.startedAt, end),

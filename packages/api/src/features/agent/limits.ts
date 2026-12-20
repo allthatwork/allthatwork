@@ -28,3 +28,7 @@ export const REPLY_WORD_DELAY_MS = 2;
 
 /** The longest conversation title, and the longest search for one: what a person types, not a budget. */
 export const THREAD_TEXT_MAX = 200;
+
+/** Bound the conversation index, including the application runs displayed beside it. */
+export const THREAD_LIST_MAX = 5000;
+export const ATTENTION_RUNS_MAX = 500;

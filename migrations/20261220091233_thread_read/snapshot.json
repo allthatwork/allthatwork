@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f0423973-0e3a-480b-81ef-f939c3c532be",
+  "prevIds": [
+    "c473efe3-1c72-4605-8b99-20ed03ed3dee"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "agent_threads",
+        "last_read_at"
+      ],
+      "writes": [
+        "s|col|public.agent_threads.last_read_at",
+        "n|col|public.agent_threads.last_read_at",
+        "e|col|public.agent_threads.last_read_at"
+      ],
+      "reads": [
+        "n|tbl|public.agent_threads",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_threads",
+        "name": "last_read_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
