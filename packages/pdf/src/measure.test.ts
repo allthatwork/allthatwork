@@ -5,7 +5,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { LIST_ROLE } from "./forme/to-forme";
-import { DEFAULT_MIN_LAST_PAGE_FILL, measureResume } from "./measure";
+import { DEFAULT_MIN_LAST_PAGE_FILL, measureResume, renderedLists } from "./measure";
 
 const MAIN = "page-1/region-main";
 const EXPERIENCE = `${MAIN}/section-experience`;
@@ -29,6 +29,26 @@ const text = (y: number, key: string, column = 1) =>
 const page = (...elements: ElementInfo[]) => ({ width: 600, height: 800, elements });
 const layoutOf = (...pages: ElementInfo[][]) =>
 	({ pages: pages.map((elements) => page(...elements)) }) as unknown as LayoutInfo;
+
+it("joins wrapped content by list index across pages and keeps each role separate", () => {
+	const line = (key: string, index: number, value: string, column: number = LIST_ROLE.content) => {
+		const box = text(20, key, column);
+		return {
+			...box,
+			sourceLocation: { file: `rr-in:${key}`, line: index, column },
+			children: box.children.map((child) => ({ ...child, textContent: value })),
+		};
+	};
+	const layout = layoutOf(
+		[line(ENTRY, 1, "Repeated"), line(ROLE, 2, "•", LIST_ROLE.marker), line(ROLE, 2, "Wrapped ")],
+		[line(ROLE, 2, "line"), line(ROLE, 3, "Repeated"), line(ROLE, 4, "Repeated")],
+	);
+	expect(renderedLists(layout)).toEqual([
+		{ sectionId: "experience", itemId: "entry-1", roleId: null, bullets: ["Repeated"] },
+		{ sectionId: "experience", itemId: "entry-1", roleId: "role-1", bullets: ["Wrapped line", "Repeated", "Repeated"] },
+	]);
+});
+
 const pageMapOf = (...bottoms: (number | undefined)[]): PageMap => ({
 	pages: bottoms.map((bottom) => ({
 		width: 600,

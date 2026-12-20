@@ -16,6 +16,7 @@ import { buildFitReplySchema } from "@reactive-resume/schema/build";
 import { escapeRegex } from "@reactive-resume/utils/string";
 import { careerService } from "../career/service";
 import { measureRenderedResume } from "../resume/measure";
+import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { addUsage, listFailure, unreadable, withinBudget } from "./draft";
@@ -26,7 +27,11 @@ import { COPY_GONE } from "./procedure";
 
 /** A fit step's saved output. */
 export type FitOutput = {
-	/** The fitted draft, as the copy holds it. */
+	/** Only triage stages its fitted document until a review round counts. */
+	candidate?: ResumeData;
+	/** Writers whose changes reached this draft, in addition to the original writer. */
+	contributors?: WrittenBy[];
+	/** The fitted draft. */
 	draft: Draft;
 	measure: ResumeMeasure;
 	/** The sha256 of the PDF measured. */
@@ -152,11 +157,22 @@ export function failingChecks({ measure, missing, data }: Checked): string[] {
  * build the metadata is the base's anyway; on a rebuild what the user changed about the copy's look stays. Returns the
  * data written.
  */
-async function writeCopy(run: StepContext["run"], setup: SetupOutput, draft: Draft, operationIds: readonly string[]) {
+async function writeCopy(
+	{ run, lockRun, signal }: StepContext,
+	setup: SetupOutput,
+	draft: Draft,
+	operationIds: readonly string[],
+) {
 	try {
-		const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId });
-		const data: ResumeData = { ...applyDraft(setup.base, draft), metadata: copy.data.metadata };
+		if (!lockRun) throw new Error("Fitting a linked copy requires a claimed run.");
+		const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId, liveOnly: true });
+		if (copy.applicationId !== run.applicationId) throw new StepFailed(COPY_GONE);
+		const data = fittedData(setup, draft, copy.data.metadata);
+		signal.throwIfAborted();
 		await resumeService.update({
+			lockRun,
+			expectedUpdatedAt: copy.updatedAt,
+			expectedContent: { data: copy.data, aiOperationIds: copy.aiOperationIds, applicationId: copy.applicationId },
 			id: setup.copyId,
 			userId: run.userId,
 			data,
@@ -167,24 +183,27 @@ async function writeCopy(run: StepContext["run"], setup: SetupOutput, draft: Dra
 		});
 		return data;
 	} catch (error) {
+		if (error instanceof ORPCError && error.code === "RESUME_VERSION_CONFLICT")
+			throw new StepFailed("The resume copy changed during fitting. Start a new build.");
 		if (error instanceof ORPCError && error.code === "NOT_FOUND") throw new StepFailed(COPY_GONE);
 		if (error instanceof ORPCError && error.code === "RESUME_LOCKED") throw new StepFailed(COPY_LOCKED);
 		throw error;
 	}
 }
 
-/**
- * Writes the draft to the copy, renders the copy as it then is the way the export does, and measures it against the
- * page target. Fails the step at once, naming every failing check, when the page text leaves out a title line the
- * claim gate requires shown.
- */
-async function writeAndMeasure(
+/** Use the same write-time normalization for the staged document and for the original copy comparison. */
+export function fittedData(setup: SetupOutput, draft: Draft, metadata: ResumeData["metadata"]) {
+	return parseWritableResumeData({ ...applyDraft(setup.base, draft), metadata });
+}
+
+async function measureDraft(
 	context: StepContext,
 	setup: SetupOutput,
 	draft: Draft,
 	operationIds: readonly string[],
+	stageWith?: ResumeData["metadata"],
 ) {
-	const data = await writeCopy(context.run, setup, draft, operationIds);
+	const data = stageWith ? fittedData(setup, draft, stageWith) : await writeCopy(context, setup, draft, operationIds);
 	const rendered = await measureRenderedResume({
 		data,
 		targetPages: setup.pageTarget,
@@ -199,9 +218,11 @@ async function writeAndMeasure(
 }
 
 type FitInput = {
+	stageWith?: ResumeData["metadata"];
+	contributor?: WrittenBy;
 	setup: SetupOutput;
 	draftStep: DraftOutput;
-	/** The draft to fit: the draft step's, or the editor's. */
+	/** The draft to fit: the draft step's, the editor's or triage's. */
 	latest: Draft;
 	/** An earlier fit's output that passed: when the draft to fit is still its draft, it is this step's output too. */
 	passed: FitOutput | null;
@@ -211,7 +232,7 @@ type FitInput = {
 	operationIds: readonly string[];
 };
 
-async function fitFrom(context: StepContext, input: FitInput): Promise<StepResult> {
+export async function fitFrom(context: StepContext, input: FitInput): Promise<StepResult> {
 	const { run, signal } = context;
 	const { setup, draftStep, problems } = input;
 	const base = setup.base;
@@ -223,13 +244,17 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 	const operationIds = [...input.operationIds];
 	const moves: FitMove[] = [];
 	const writtenBy: WrittenBy[] = [];
+	const contributors = [...(input.passed?.contributors ?? [])];
+	if (input.contributor) contributors.push(input.contributor);
 	let usage: RunUsage = {};
 	let refusals: Refusal[] = [];
-	let checked = await writeAndMeasure(context, setup, draft, operationIds);
+	let checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);
 	let pending = [...problems];
 	// The bullets this attempt took off the page, by the facts they cite: one comes back only word for word, so no
 	// bullet is reworded by removing it in one try and adding it in the next, and its facts aren't offered as new.
 	const removed = new Map<string, string[]>();
+	// A later addition must never inherit the identity of a bullet already taken off the page.
+	const removedIds = new Set<string>();
 
 	for (let tries = 0; ; tries++) {
 		const failing = failingChecks(checked);
@@ -245,6 +270,8 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 				operationIds,
 				writtenBy,
 				metadata: checked.data.metadata,
+				contributors,
+				...(input.stageWith ? { candidate: checked.data } : {}),
 			};
 			return { output, model: writtenBy.at(-1)?.model ?? null, usage };
 		}
@@ -307,7 +334,7 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 			refusals = [unreadable(error, UNREADABLE_MOVES)];
 			continue;
 		}
-		const applied = applyMoves(draft, raw, `fit-${tries + 1}`, removed);
+		const applied = applyMoves(draft, raw, `fit-${tries + 1}`, removed, removedIds);
 		// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the gate
 		// refuse what the draft already passed with.
 		refusals = applied.refusals.length
@@ -322,11 +349,14 @@ async function fitFrom(context: StepContext, input: FitInput): Promise<StepResul
 		// Nothing refused reaches the copy: the try is used up, and the draft and the copy stay as they were.
 		if (refusals.length) continue;
 		moves.push(...applied.moves);
-		for (const bullet of applied.removed)
+		for (const bullet of applied.removed) {
+			removedIds.add(bullet.id);
 			for (const id of bullet.factIds) removed.set(id, [...(removed.get(id) ?? []), bullet.text]);
+		}
 		if (!applied.moves.length) continue;
+		contributors.push(reply.writtenBy);
 		draft = applied.draft;
-		checked = await writeAndMeasure(context, setup, draft, operationIds);
+		checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);
 	}
 }
 
@@ -357,6 +387,7 @@ export const fitEditor = (context: StepContext): Promise<StepResult> => {
 		setup: context.inputs.setup as SetupOutput,
 		draftStep: context.inputs.draft as DraftOutput,
 		latest: editor.draft,
+		...(editor.changed ? { contributor: editor.writtenBy } : {}),
 		passed: fitted,
 		problems: editor.visual === "fail" ? (editor.problems.length ? editor.problems : [EDITOR_PAGE_CHECK_FAILED]) : [],
 		operationIds: [...fitted.operationIds, ...editor.operationIds],

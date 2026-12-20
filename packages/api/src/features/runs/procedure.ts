@@ -1,7 +1,12 @@
+import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunPause, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
+
+export type LockRun = (tx: DbOrTx, userId: string) => Promise<() => Promise<void>>;
 
 /** What a step function gets: the outputs of the steps it reads, and the input given when its pause was resumed. */
 export type StepContext = {
+	/** Internal worker capability. Locks owner then run in the caller's transaction and returns a check for after lock waits. */
+	lockRun?: LockRun;
 	run: { id: string; userId: string; applicationId: string | null };
 	/** The saved output of each step named in `reads`, by key. */
 	inputs: Record<string, unknown>;
@@ -27,6 +32,12 @@ export type ProcedureStep = {
 export type Procedure = {
 	name: string;
 	steps: readonly ProcedureStep[];
+	/** Under the owner and run locks, check saved results against live rows. A reason fails the run in this transaction. */
+	completionError?: (
+		tx: DbOrTx,
+		run: StepContext["run"],
+		outputs: ReadonlyMap<string, unknown>,
+	) => Promise<string | null>;
 	/** How many of a group's steps must be done for the run to go on; all of them when a group isn't listed. */
 	groups?: Readonly<Record<string, { needed: number }>>;
 };

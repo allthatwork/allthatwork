@@ -4,21 +4,20 @@ import type { FitOutput } from "./fit";
 import type { WrittenBy } from "./model";
 import type { ReviewVerdict } from "./scores";
 import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
+import type { DbOrTx } from "@reactive-resume/db/client";
+import type { TriageEdit } from "@reactive-resume/schema/build";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { PgInsertValue } from "drizzle-orm/pg-core";
 import { ORPCError } from "@orpc/client";
 import { and, eq, sql } from "drizzle-orm";
-import { modelKey, runReviewers } from "@reactive-resume/ai/build-models";
+import { runReviewers } from "@reactive-resume/ai/build-models";
 import { buildReviewerPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
-import { env } from "@reactive-resume/env/server";
 import { buildExtractedDocument } from "@reactive-resume/resume/ats-pdf";
 import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { careerService } from "../career/service";
-import { measureRenderedResume } from "../resume/measure";
 import { extractPdf } from "../resume/pdf-analysis";
-import { resumeService } from "../resume/service";
 import { StepFailed } from "../runs/procedure";
 import { addUsage, listFailure } from "./draft";
 import {
@@ -29,8 +28,10 @@ import {
 	UNREADABLE_REPLY_ERROR_CHARS,
 } from "./limits";
 import { callModel, ProviderLimited } from "./model";
-import { COPY_GONE } from "./procedure";
+import { reviewModels, type ReviewIdentity } from "./review-models";
+import { PDF_CHANGED, readLinkedCopy, renderCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { readReviewScore } from "./scores";
+import { checkReviewedBullets, reviewedBulletIds } from "./visible-bullets";
 
 type ReviewRow = typeof tables.careerBuildReview.$inferSelect;
 
@@ -56,6 +57,10 @@ export type ReviewOutput = {
 	reviewOnly: boolean;
 	/** The sha256 of the PDF every reviewer read. */
 	sha256: string;
+	/** The linked copy's revision after round one. A later restore can have identical content. */
+	copyRevision?: string;
+	/** Each round that checks edits records the bullets present in both the keyed layout and the reviewer text. */
+	visibleBulletIds?: string[];
 	/** How many reviewers had to answer. */
 	quorum: number;
 	/** Every reviewer that answered was independent. */
@@ -63,8 +68,7 @@ export type ReviewOutput = {
 	reviewers: ReviewerResult[];
 };
 
-export const PDF_CHANGED =
-	"The resume copy is no longer the one the build fitted: it was changed after the fit step, so the reviewers would read another PDF. Start a new build to review the copy as it is now.";
+export { PDF_CHANGED };
 export const SHORT_ROUND = "Fewer reviewers answered than the round needs:";
 export const NO_SCORE = "no fit or verdict";
 export const CONNECTION_GONE = "Its connection was removed.";
@@ -72,63 +76,53 @@ export const CONNECTION_GONE = "Its connection was removed.";
 const name = (reviewer: BuildReviewer) => `reviewer ${reviewer.letter} (${reviewer.connection.label})`;
 const errorText = (error: unknown) =>
 	(error instanceof Error && error.message ? error.message : "The call failed.").slice(0, UNREADABLE_REPLY_ERROR_CHARS);
-/** A model name compared as #187 compares them: vendor prefix and case don't count. */
-const keyOf = (model: string) => modelKey({ id: "", label: "", model });
 
-/**
- * What each reviewer shares a model with, in letter order: #187's judgment on the connections, else the model it
- * answered as, compared with the writer's (the connection and the model it answered as) and each earlier reviewer's.
- */
 function sameModels(
 	reviewers: readonly BuildReviewer[],
-	answeredModel: (letter: string) => string | null | undefined,
-	writtenBy: WrittenBy,
+	identity: (letter: string) => ReviewIdentity | undefined,
+	writers: readonly WrittenBy[],
 ) {
-	const writer = new Set([modelKey(writtenBy.connection), keyOf(writtenBy.model)]);
-	const earlier: { letter: string; keys: string[] }[] = [];
-	const result = new Map<string, SameModelAs | null>();
-	for (const reviewer of reviewers) {
-		const answered = answeredModel(reviewer.letter);
-		const keys = [modelKey(reviewer.connection), ...(answered ? [keyOf(answered)] : [])];
-		const twin = earlier.find((entry) => keys.some((key) => entry.keys.includes(key)));
-		result.set(
-			reviewer.letter,
-			reviewer.sameModelAs ??
-				(keys.some((key) => writer.has(key))
-					? { role: "writer" }
-					: twin
-						? { role: "reviewer", letter: twin.letter }
-						: null),
-		);
-		earlier.push({ letter: reviewer.letter, keys });
-	}
-	return result;
+	return reviewModels(
+		reviewers.flatMap(({ letter }) => {
+			const row = identity(letter);
+			return row ? [{ ...row, letter }] : [];
+		}),
+		writers,
+	);
 }
 
-/** The copy rendered again as the export renders it, and the text an ATS reads from that PDF, page by page. */
-async function readCopy(context: Pick<StepContext, "run" | "signal">, setup: SetupOutput) {
-	const copy = await resumeService.getById({ id: setup.copyId, userId: context.run.userId }).catch((error) => {
-		if (error instanceof ORPCError && error.code === "NOT_FOUND") throw new StepFailed(COPY_GONE);
-		throw error;
-	});
-	const rendered = await measureRenderedResume({
-		data: copy.data,
-		targetPages: setup.pageTarget,
-		minLastPageFill: setup.resumeRules.lastPageFill,
-		uploadOrigin: env.APP_URL,
-		signal: context.signal,
-	});
+/** Blind reviews read only the PDF, whether the source is linked or staged. */
+async function readCopy(input: ReviewRoundInput) {
+	const data = input.fit.candidate ?? (await readLinkedCopy(input, input.setup)).data;
+	const rendered = await renderCopy(input, input.setup, data);
 	const file = new File([rendered.pdf as Uint8Array<ArrayBuffer>], "resume.pdf", { type: "application/pdf" });
 	// No operator pass: the reviewers read the text, not the drawing.
-	const document = buildExtractedDocument(await extractPdf(file, context.signal, 0));
+	const document = buildExtractedDocument(await extractPdf(file, input.signal, 0));
+	let visibleBulletIds: string[] | undefined;
+	if (!input.reviewOnly || input.staged) {
+		// The prompt can interleave a sidebar with wrapped bullets. Put only spans included in the prompt
+		// back in PDF stream order to check the wording across lines and pages.
+		const pages = document.pages.map((page) =>
+			page.lines
+				.flatMap((line) => line.spans.filter((span) => line.text.includes(span.text)))
+				.sort((a, b) => a.streamIndex - b.streamIndex)
+				.map((span) => span.text)
+				.join(""),
+		);
+		const ids = reviewedBulletIds(input.fit, input.setup.base, rendered.lists, pages);
+		if (input.staged)
+			checkReviewedBullets(input.staged.first, input.fit, input.staged.edits, input.staged.firstIds, ids);
+		visibleBulletIds = ids;
+	}
 	const text = document.pages
 		.map((page) => `--- PAGE ${page.pageNumber} ---\n${page.lines.map((line) => line.text).join("\n")}`)
 		.join("\n\n");
-	return { sha256: rendered.sha256, text };
+	return { sha256: rendered.sha256, text, data, visibleBulletIds };
 }
 
 export type ReviewRoundInput = {
 	run: StepContext["run"];
+	lockRun: StepContext["lockRun"];
 	signal: AbortSignal;
 	round: number;
 	/** A round with no triage after it. */
@@ -138,6 +132,7 @@ export type ReviewRoundInput = {
 	writtenBy: WrittenBy;
 	/** The last fit step's output: the PDF every reviewer must read is the one it measured. */
 	fit: FitOutput;
+	staged?: { first: FitOutput; firstIds: readonly string[] | undefined; edits: readonly TriageEdit[] };
 };
 
 /**
@@ -155,6 +150,7 @@ export type ReviewRoundInput = {
  */
 export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
 	const { run, signal, round, setup, writtenBy } = input;
+	const writers = [writtenBy, ...(input.fit.contributors ?? [])];
 	const review = runReviewers(setup.lineup, writtenBy.connection);
 	if (review.waitsForWriter) {
 		// No one else can review: the run waits until the first writer's limit has passed.
@@ -164,8 +160,8 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			return { pause: { kind: "provider-limit", until, detail: { limited: limit ? [limit] : [] } } };
 	}
 
-	const [{ sha256, text }, limits, [owner]] = await Promise.all([
-		readCopy({ run, signal }, setup),
+	const [{ sha256, text, data, visibleBulletIds }, limits, [owner]] = await Promise.all([
+		readCopy(input),
 		careerService.aiLimits(run.userId),
 		db.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, run.userId)),
 	]);
@@ -186,18 +182,38 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	const rows = new Map(saved.filter((row) => row.pdfSha256 === sha256).map((row) => [row.letter, row]));
 	let usage: RunUsage = {};
 
+	// Each response lands in its own short transaction. A wait for a review row can outlast the lease.
+	const write = <T>(save: (tx: DbOrTx) => Promise<T>) =>
+		db.transaction(async (tx) => {
+			if (!input.lockRun) throw new Error("Saving a review requires a claimed run.");
+			const check = await input.lockRun(tx, run.userId);
+			const result = await save(tx);
+			await check();
+			return result;
+		});
+
 	const upsert = async (values: PgInsertValue<typeof table>) => {
-		const [row] = await db
-			.insert(table)
-			.values(values)
-			.onConflictDoUpdate({ target: [table.runId, table.round, table.letter], set: values })
-			.returning();
-		if (row) rows.set(row.letter, row);
+		const [row] = await write((tx) =>
+			tx
+				.insert(table)
+				.values(values)
+				.onConflictDoUpdate({
+					target: [table.runId, table.round, table.letter],
+					set: values,
+					setWhere: sql`${table.status} <> 'ran' or ${table.pdfSha256} <> ${sha256}`,
+				})
+				.returning(),
+		);
+		if (!row) throw new Error("This review was already saved.");
+		rows.set(row.letter, row);
 	};
 
 	type Landed = Pick<ReviewRow, "status"> &
 		Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict" | "limitedUntil">>;
-	const save = async (reviewer: BuildReviewer, landed: Landed & Pick<ReviewRow, "answeredModel" | "usage">) => {
+	const save = async (
+		reviewer: BuildReviewer,
+		landed: Landed & Pick<ReviewRow, "model" | "answeredModel" | "usage">,
+	) => {
 		const before = rows.get(reviewer.letter);
 		await upsert({
 			userId: run.userId,
@@ -208,7 +224,6 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			connectionId: sql<
 				string | null
 			>`(select ${tables.aiProvider.id} from ${tables.aiProvider} where ${tables.aiProvider.id} = ${reviewer.connection.id})`,
-			model: reviewer.connection.model,
 			pdfSha256: sha256,
 			reason: null,
 			answer: null,
@@ -219,9 +234,9 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			// Marked against what is known as it lands; the finished round marks every row again.
 			independent: !sameModels(
 				review.reviewers,
-				(letter) => (letter === reviewer.letter ? landed.answeredModel : rows.get(letter)?.answeredModel),
-				writtenBy,
-			).get(reviewer.letter),
+				(letter) => (letter === reviewer.letter ? landed : rows.get(letter)),
+				writers,
+			).sameModelAs(reviewer.letter),
 			// This life's counts: the first limit stays through a failure in between, and only an answer clears it.
 			limitedSince:
 				landed.status === "ran" ? null : (before?.limitedSince ?? (landed.status === "limited" ? new Date() : null)),
@@ -245,8 +260,9 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	/** Asks one reviewer, once more when its answer lacks the format lines, and saves its row. */
 	const ask = async (reviewer: BuildReviewer) => {
 		let own: RunUsage = {};
-		let kept: { text: string; model: string; score: ReturnType<typeof readReviewScore> } | null = null;
-		let last: { text: string; model: string } | null = null;
+		type Answer = { text: string; model: string; answeredModel: string };
+		let kept: (Answer & { score: ReturnType<typeof readReviewScore> }) | null = null;
+		let last: Answer | null = null;
 		let failure: unknown = null;
 		for (let retry = 0; retry <= REVIEW_FORMAT_RETRIES; retry++) {
 			try {
@@ -258,7 +274,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				});
 				own = addUsage(own, reply.usage);
 				usage = addUsage(usage, reply.usage);
-				last = { text: reply.text, model: reply.answeredModel };
+				last = { text: reply.text, model: reply.connection.model, answeredModel: reply.answeredModel };
 				const score = readReviewScore(reply.text);
 				// The latest answer with a fit and a verdict counts; the format lines end the asking.
 				if (score.fit !== null && score.verdict) kept = { ...last, score };
@@ -273,7 +289,8 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			return save(reviewer, {
 				status: "ran",
 				answer: kept.text,
-				answeredModel: kept.model,
+				model: kept.model,
+				answeredModel: kept.answeredModel,
 				fit: kept.score.fit,
 				verdict: kept.score.verdict,
 				usage: own,
@@ -283,7 +300,8 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				status: "limited",
 				reason: `At its provider limit until ${failure.until.toISOString()}.`,
 				limitedUntil: failure.until,
-				answeredModel: last?.model ?? null,
+				model: last?.model ?? reviewer.connection.model,
+				answeredModel: last?.answeredModel ?? null,
 				usage: own,
 			});
 		const gone = failure instanceof ORPCError && failure.code === "NOT_FOUND";
@@ -291,9 +309,17 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			status: "failed",
 			reason: gone ? CONNECTION_GONE : failure ? errorText(failure) : NO_SCORE,
 			answer: last?.text ?? null,
-			answeredModel: last?.model ?? null,
+			model: last?.model ?? reviewer.connection.model,
+			answeredModel: last?.answeredModel ?? null,
 			usage: own,
 		});
+	};
+
+	// Never release a failed attempt while another request can still write a row.
+	const askAll = async (reviewers: BuildReviewer[]) => {
+		const settled = await Promise.allSettled(reviewers.map(ask));
+		const failed = settled.find((result) => result.status === "rejected");
+		if (failed) throw failed.reason;
 	};
 
 	const rowOf = (reviewer: BuildReviewer) => rows.get(reviewer.letter);
@@ -316,15 +342,19 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		return !row || (row.status !== "ran" && row.failures === 0 && !row.limitedSince);
 	};
 	for (;;) {
-		// A round that counts returns without asking anyone, whatever the clocks say.
-		if (ran().length >= review.quorum) break;
+		// A worker may die after quorum but before every reviewer has a row. Fill only missing rows.
+		// A saved failure or limit is already a result and its clocks no longer matter at quorum.
+		if (ran().length >= review.quorum) {
+			await askAll(review.reviewers.filter((reviewer) => !rowOf(reviewer)));
+			break;
+		}
 		const now = Date.now();
 		// First asks, and a limited reviewer whose own limit has ended (once more, even past the 24 hours).
 		const due = review.reviewers.filter(
 			(reviewer) => fresh(reviewer) || (rowOf(reviewer)?.status === "limited" && ends(reviewer) <= now),
 		);
 		if (due.length) {
-			await Promise.all(due.map(ask));
+			await askAll(due);
 			continue;
 		}
 		// 24 hours of waiting in this life: a reviewer still limited, or whose limit hasn't ended, stops the round.
@@ -359,7 +389,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			);
 		});
 		if (rerun.length) {
-			await Promise.all(rerun.map(ask));
+			await askAll(rerun);
 			continue;
 		}
 		return fail(
@@ -373,28 +403,27 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	}
 
 	// Every row marked again, now that each reviewer's answered model is known.
-	const same = sameModels(review.reviewers, (letter) => rows.get(letter)?.answeredModel, writtenBy);
-	const reviewers = await Promise.all(
-		review.reviewers.map(async (reviewer): Promise<ReviewerResult> => {
-			const row = rows.get(reviewer.letter);
-			if (!row) throw new Error(`Reviewer ${reviewer.letter} has no row.`);
-			const sameModelAs = same.get(reviewer.letter) ?? null;
-			if (row.independent !== !sameModelAs)
-				await db.update(table).set({ independent: !sameModelAs }).where(eq(table.id, row.id));
-			return {
-				letter: reviewer.letter,
-				connection: reviewer.connection,
-				model: reviewer.connection.model,
-				answeredModel: row.answeredModel,
-				independent: !sameModelAs,
-				sameModelAs,
-				status: row.status,
-				fit: row.fit,
-				verdict: row.verdict,
-				reason: row.reason,
-			};
-		}),
-	);
+	const groups = sameModels(review.reviewers, (letter) => rows.get(letter), writers);
+	const reviewers: ReviewerResult[] = [];
+	for (const reviewer of review.reviewers) {
+		const row = rows.get(reviewer.letter);
+		if (!row) throw new Error(`Reviewer ${reviewer.letter} has no row.`);
+		const sameModelAs = groups.sameModelAs(reviewer.letter);
+		if (row.independent !== !sameModelAs)
+			await write((tx) => tx.update(table).set({ independent: !sameModelAs }).where(eq(table.id, row.id)));
+		reviewers.push({
+			letter: reviewer.letter,
+			connection: { ...reviewer.connection, model: row.model },
+			model: row.model,
+			answeredModel: row.answeredModel,
+			independent: !sameModelAs,
+			sameModelAs,
+			status: row.status,
+			fit: row.fit,
+			verdict: row.verdict,
+			reason: row.reason,
+		});
+	}
 	const output: ReviewOutput = {
 		round,
 		reviewOnly: input.reviewOnly,
@@ -403,17 +432,21 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		independent: reviewers.every((reviewer) => reviewer.status !== "ran" || reviewer.independent),
 		reviewers,
 	};
+	if (visibleBulletIds) output.visibleBulletIds = visibleBulletIds;
+	if (!input.fit.candidate) output.copyRevision = await verifyReviewedCopy(input, setup, data, sha256);
 	return { output, usage };
 }
 
-/** The first review round, after the last fit step: setup's round, on the PDF `fit_editor` measured. */
+/** The first review round, after the last fit step: setup's round, on the PDF `fit_editor` measured. Review only for a stretch. */
 export const reviewFirst = (context: StepContext): Promise<StepResult> => {
 	const setup = context.inputs.setup as SetupOutput;
 	return runReviewRound({
 		run: context.run,
+		lockRun: context.lockRun,
 		signal: context.signal,
 		round: setup.firstReviewRound,
-		reviewOnly: false,
+		// A stretch gets this one round and no triage after it.
+		reviewOnly: (context.inputs.draft as DraftOutput).classification === "stretch",
 		setup,
 		writtenBy: (context.inputs.draft as DraftOutput).writtenBy,
 		fit: context.inputs.fit_editor as FitOutput,

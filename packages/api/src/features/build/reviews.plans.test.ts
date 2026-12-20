@@ -1,4 +1,5 @@
 import type { ReviewRoundInput } from "./reviews";
+import type { DbOrTx } from "@reactive-resume/db/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ORPCError } from "@orpc/client";
 import { APICallError } from "ai";
@@ -35,6 +36,9 @@ const m = vi.hoisted(() => ({
 
 vi.mock("@reactive-resume/db/client", () => ({
 	db: {
+		transaction<T>(write: (tx: DbOrTx) => Promise<T>) {
+			return write(this as unknown as DbOrTx);
+		},
 		select: (columns?: unknown) => ({
 			from: () => ({ where: async () => (columns ? [{ timezone: "UTC" }] : [...m.rows.values()]) }),
 		}),
@@ -60,7 +64,9 @@ vi.mock("@reactive-resume/db/client", () => ({
 		update: () => ({ set: () => ({ where: async () => {} }) }),
 	},
 }));
-vi.mock("../resume/service", () => ({ resumeService: { getById: async () => ({ data: {} }) } }));
+vi.mock("../resume/service", () => ({
+	resumeService: { getById: async () => ({ data: {}, applicationId: "a", updatedAt: new Date(0) }) },
+}));
 vi.mock("../resume/measure", () => ({
 	measureRenderedResume: async () => ({ pdf: new TextEncoder().encode(m.pdf), sha256: m.pdf, pageText: [] }),
 }));
@@ -164,6 +170,7 @@ function init(spec: string): ReviewRoundInput {
 	});
 	if (!lineup) throw new Error("No lineup");
 	return {
+		lockRun: async () => async () => {},
 		run: { userId: "u", id: "r", applicationId: "a" },
 		signal: new AbortController().signal,
 		round: 4,

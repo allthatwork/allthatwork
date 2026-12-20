@@ -1,4 +1,5 @@
 import type { ApplicationDocumentKind, EditableFields } from "../../dto/application";
+import type { LockRun } from "../runs/procedure";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type {
 	AiMetadata,
@@ -1149,6 +1150,7 @@ export const applicationService = {
 			DocumentFiles & {
 				id: string;
 				userId: string;
+				lockRun?: LockRun | undefined;
 				canDeleteAttachments?: boolean;
 				status?: ApplicationStatus | undefined;
 				laneId?: string | undefined;
@@ -1168,6 +1170,7 @@ export const applicationService = {
 			resumeFile,
 			coverLetterFile,
 			postingFile,
+			lockRun,
 			canDeleteAttachments = false,
 			...given
 		} = input;
@@ -1205,7 +1208,8 @@ export const applicationService = {
 
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, async (uploadedFields) => {
 			const result = await db.transaction(async (tx) => {
-				await lockUser(tx, userId);
+				const checkRun = await lockRun?.(tx, userId);
+				if (!checkRun) await lockUser(tx, userId);
 				const [current] = await tx
 					.select()
 					.from(schema.application)
@@ -1324,6 +1328,7 @@ export const applicationService = {
 							applicationId: id,
 						});
 				}
+				await checkRun?.();
 				return applicationView(result);
 			});
 			if (

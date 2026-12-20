@@ -369,6 +369,23 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect((await card()).postingSource).toEqual(pasted);
 	});
 
+	it("does not save a fetched posting after the build was canceled", async () => {
+		await resume("base", 10);
+		await application("canceled", { sourceUrl: "https://jobs.example.test/fictional/7" });
+		const { id } = await start("canceled");
+		page.read.mockImplementationOnce(async () => {
+			await runs.cancelRun("alice", id);
+			return {
+				page: null,
+				text: POSTING,
+				source: { method: "builtin", format: "text", truncated: false, completeness: "unknown" },
+			};
+		});
+		await worker.workNextRun(setupOnly());
+		expect((await runOf(id)).status).toBe("canceled");
+		expect(await card("canceled")).toMatchObject({ jobDescription: null, postingSource: null });
+	});
+
 	it("uses the posting the user saved while setup read the link, and drops the one it read", async () => {
 		await resume("base", 10);
 		await application("racing", { sourceUrl: "https://jobs.example.test/fictional/5" });
@@ -596,6 +613,53 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		expect(await copiesFor("app")).toEqual([made]);
 	});
 
+	it.each(["create", "resume link", "application link", "unlock"])(
+		"blocks a canceled setup before its %s write",
+		async (mode) => {
+			await resume("base", 10);
+			if (mode === "unlock") {
+				const first = await start();
+				await drive(first.id);
+				const { copyId } = await setupOf(first.id);
+				await getDb().update(tables.resume).set({ isLocked: true }).where(eq(tables.resume.id, copyId));
+			}
+			const { id } = await start();
+			const { resumeService } = await import("../resume/service");
+			const { applicationService } = await import("../applications/service");
+			const cancel = () => runs.cancelRun("alice", id);
+			const { create, setLocked } = resumeService;
+			const update = applicationService.update;
+			const spy =
+				mode === "unlock"
+					? vi.spyOn(resumeService, "setLocked").mockImplementationOnce(async (input) => {
+							await cancel();
+							return setLocked(input);
+						})
+					: mode === "application link"
+						? vi.spyOn(applicationService, "update").mockImplementationOnce(async (...args) => {
+								await cancel();
+								return update(...args);
+							})
+						: vi.spyOn(resumeService, "create").mockImplementationOnce(async (input) => {
+								if (mode === "create") await cancel();
+								const result = await create(input);
+								if (mode === "resume link") await cancel();
+								return result;
+							});
+			try {
+				await worker.workNextRun(setupOnly());
+				expect((await runOf(id)).status).toBe("canceled");
+				if (mode === "create")
+					expect(await getDb().select({ id: tables.resume.id }).from(tables.resume)).toEqual([{ id: "base" }]);
+				if (mode === "resume link") expect(await copiesFor("app")).toEqual([]);
+				if (mode === "application link") expect((await card()).resumeId).toBeNull();
+				if (mode === "unlock") expect(await copiesFor("app")).toMatchObject([{ isLocked: true }]);
+			} finally {
+				spy.mockRestore();
+			}
+		},
+	);
+
 	it("reuses and unlocks the last build's copy on a rebuild, and makes a new one once that copy is in Trash", async () => {
 		await resume("base", 10);
 		const first = await start();
@@ -820,7 +884,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		 * model. `asks` counts the requests of each step.
 		 */
 		async function standIn(answers: { draft: unknown; fit: () => unknown; editor: unknown }) {
-			const asks = { draft: 0, fit: 0, editor: 0, review: 0 };
+			const asks = { draft: 0, fit: 0, editor: 0, review: 0, triage: 0 };
 			const server = createServer((request, response) => {
 				let body = "";
 				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
@@ -831,14 +895,18 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 							? "editor"
 							: body.includes("You are a recruiter")
 								? "review"
-								: "draft";
+								: body.includes("You triage the reviews")
+									? "triage"
+									: "draft";
 					asks[step]++;
 					const content =
 						step === "review"
 							? "A made-up review.\n\nFIT: 70%\nINTERVIEW: yes"
 							: step === "fit"
 								? answers.fit()
-								: answers[step];
+								: step === "triage"
+									? { findings: [], edits: [] }
+									: answers[step];
 					response.writeHead(200, { "content-type": "application/json" });
 					response.end(
 						JSON.stringify({
@@ -909,7 +977,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const { id } = await start("app", procedures);
 				const run = await drive(id, procedures);
 				expect(run).toMatchObject({ status: "completed", error: null });
-				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1, triage: 1 });
 
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step]));
 				expect([...steps.values()].every((step) => step.status === "done")).toBe(true);
@@ -961,7 +1029,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const run = await drive(id, procedures);
 				expect(run.status).toBe("failed");
 				expect(run.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
-				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0, triage: 0 });
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step.status]));
 				expect(steps.get("fit_draft")).toBe("failed");
 				expect(steps.get("editor")).toBe("pending");

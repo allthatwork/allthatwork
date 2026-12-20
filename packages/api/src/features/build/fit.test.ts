@@ -8,7 +8,8 @@ import { MockLanguageModelV4 } from "ai/test";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { htmlToMarkdown } from "@reactive-resume/resume/markdown";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
-import { fixture, fixtureBase, longBullet } from "../../test-build";
+import { parseResumeData } from "@reactive-resume/schema/resume/data";
+import { fixture as buildFixture, fixtureBase, longBullet } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
 
 /** What the made-up writer answers on each call, in order, and the prompts it was sent. */
@@ -58,7 +59,12 @@ vi.mock("../resume/service", () => ({
 	resumeService: {
 		getById: vi.fn(async () => {
 			if (copy.refuse) throw copy.refuse;
-			return { aiOperationIds: ["op-base"], data: copy.writes.at(-1)?.data ?? copy.current };
+			return {
+				applicationId: "app-1",
+				updatedAt: new Date(),
+				aiOperationIds: ["op-base"],
+				data: copy.writes.at(-1)?.data ?? copy.current,
+			};
 		}),
 		update: vi.fn(async (input: { data: unknown; aiOperationIds?: string[] }) => {
 			if (copy.refuse) throw copy.refuse;
@@ -96,6 +102,7 @@ const asked = () =>
 	});
 
 const context = (inputs: Record<string, unknown>): StepContext => ({
+	lockRun: async () => async () => {},
 	run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
 	inputs,
 	input: null,
@@ -117,9 +124,13 @@ const output = async (promise: Promise<unknown>) => {
 	return result.output;
 };
 
+// Setup and the copy service both return stored resumes with normalized dates and page metadata.
+const storedBase = () => parseResumeData(fixtureBase());
+const fixture = (count: number, base = storedBase()) => buildFixture(count, base);
+
 beforeEach(() => {
 	store.limits = {};
-	copy.current = fixtureBase();
+	copy.current = storedBase();
 	writer.next = [];
 	writer.prompts = [];
 	copy.writes = [];

@@ -1,6 +1,8 @@
+import type { Procedure } from "./procedure";
 import type { ProcedureRegistry } from "./procedures";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { setTimeout as sleep } from "node:timers/promises";
+import { ORPCError } from "@orpc/client";
 import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
@@ -124,40 +126,48 @@ export function claimRun() {
 	});
 }
 
-/**
- * Runs `write` only while this worker still holds the run: its lease, still running, and not expired. Every write a
- * worker makes goes through here (a step's start, output, pause and error, the release, the heartbeat), so once the
- * lease has run out, or the run was canceled or taken over, the old worker neither saves nor renews anything.
- *
- * The owner's lock comes first, as for every account writer, so the claim (which skips a locked owner) can't start
- * the owner's other run while this write decides. Then the run's lock. Expiry is judged only after both are held, on
- * the database's clock: waiting for a lock can't stretch a lease that ran out during the wait.
- */
-function whileHeld<T>(run: Run, write: (tx: DbOrTx) => Promise<T>) {
-	return db.transaction(async (tx) => {
-		const [owner] = await tx
-			.select({ id: tables.user.id })
-			.from(tables.user)
-			.where(eq(tables.user.id, run.userId))
-			.for("no key update");
-		if (!owner) return null;
-		await tx
-			.select({ id: tables.careerRun.id })
-			.from(tables.careerRun)
-			.where(eq(tables.careerRun.id, run.id))
-			.for("update");
+/** Lock in account order. Compare the token in memory so query errors never include it as a parameter. */
+async function lockClaim(tx: DbOrTx, run: Run) {
+	const [owner] = await tx
+		.select({ id: tables.user.id })
+		.from(tables.user)
+		.where(eq(tables.user.id, run.userId))
+		.for("no key update");
+	if (!owner || !run.lease) return null;
+	const table = tables.careerRun;
+	const [current] = await tx
+		.select({ lease: table.lease })
+		.from(table)
+		.where(and(eq(table.id, run.id), eq(table.userId, run.userId), eq(table.status, "running")))
+		.for("update");
+	if (current?.lease !== run.lease) return null;
+	// No one else can change the claim until commit. Its clock can still run out.
+	const live = async () => {
 		const [held] = await tx
-			.select({ id: tables.careerRun.id })
-			.from(tables.careerRun)
-			.where(
-				and(
-					eq(tables.careerRun.id, run.id),
-					eq(tables.careerRun.lease, run.lease ?? ""),
-					eq(tables.careerRun.status, "running"),
-					sql`${tables.careerRun.leaseUntil} > clock_timestamp()`,
-				),
-			);
-		return held ? { value: await write(tx) } : null;
+			.select({ id: table.id })
+			.from(table)
+			.where(and(eq(table.id, run.id), sql`${table.leaseUntil} > clock_timestamp()`));
+		return !!held;
+	};
+	return (await live()) ? live : null;
+}
+
+/** Step writes share the worker's claim without giving steps the token or opening another transaction. */
+function stepLock(run: Run) {
+	return async (tx: DbOrTx, userId: string) => {
+		const live = userId === run.userId ? await lockClaim(tx, run) : null;
+		if (!live) throw new ORPCError("CONFLICT");
+		return async () => {
+			if (!(await live())) throw new ORPCError("CONFLICT");
+		};
+	};
+}
+
+/** Saves the worker's step state, heartbeat or release only while it owns the run. */
+function whileHeld<T>(run: Run, write: (tx: DbOrTx, live: () => Promise<boolean>) => Promise<T>) {
+	return db.transaction(async (tx) => {
+		const live = await lockClaim(tx, run);
+		return live ? { value: await write(tx, live) } : null;
 	});
 }
 
@@ -177,8 +187,19 @@ const errorText = (error: unknown) =>
  * Releases the run with its outcome; a no-op once the run is no longer this worker's. A run that ends moves its job's
  * build status in the same transaction (`cardFollowsRun`); queued and paused leave the job `building`.
  */
-const release = (run: Run, values: Partial<typeof tables.careerRun.$inferInsert>) =>
-	whileHeld(run, async (tx) => {
+const release = (
+	run: Run,
+	outcome: Partial<typeof tables.careerRun.$inferInsert>,
+	completionError?: Procedure["completionError"],
+) =>
+	whileHeld(run, async (tx, live) => {
+		let values = outcome;
+		if (values.status === "completed" && completionError) {
+			const ref = { id: run.id, userId: run.userId, applicationId: run.applicationId };
+			const error = await completionError(tx, ref, currentOutputs(await stepsOf(tx, run.id)));
+			if (!(await live())) return;
+			if (error) values = { ...values, status: "failed", error };
+		}
 		await tx
 			.update(tables.careerRun)
 			.set({ lease: null, leaseUntil: null, ...values })
@@ -281,6 +302,7 @@ async function workStep(
 
 	try {
 		const result = await definition.run({
+			lockRun: stepLock(run),
 			run: { id: run.id, userId: run.userId, applicationId: run.applicationId },
 			inputs,
 			input: step.input ?? null,
@@ -381,7 +403,8 @@ async function settle(run: Run, procedure: NonNullable<ProcedureRegistry[string]
 	const steps = await stepsOf(db, run.id);
 	const now = new Date();
 	const next = nextWork(procedure, steps, waitingKeys(steps, now));
-	if (next.kind === "complete") return release(run, { status: "completed", error: null, pauseReason: null });
+	if (next.kind === "complete")
+		return release(run, { status: "completed", error: null, pauseReason: null }, procedure.completionError);
 	if (next.kind === "failed") {
 		const failed = steps.find((step) => next.keys.includes(step.key) && step.error);
 		return release(run, { status: "failed", error: failed?.error ?? "A step failed.", pauseReason: null });

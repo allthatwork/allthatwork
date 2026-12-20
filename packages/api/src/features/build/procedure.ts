@@ -10,6 +10,7 @@ export const COPY_GONE = "This build's resume copy is in Trash, archived or dele
  */
 export const resumePackage = defineProcedure({
 	name: RESUME_PACKAGE,
+	completionError: async (tx, run, outputs) => (await import("./completion")).completionError(tx, run, outputs),
 	steps: [
 		{ key: "setup", run: async (context) => (await import("./setup")).setup(context) },
 		{ key: "draft", reads: ["setup"], run: async (context) => (await import("./draft")).draft(context) },
@@ -42,6 +43,26 @@ export const resumePackage = defineProcedure({
 			key: "review_1",
 			reads: ["setup", "draft", "fit_editor"],
 			run: async (context) => (await import("./reviews")).reviewFirst(context),
+		},
+		{
+			key: "triage_1",
+			reads: ["setup", "draft", "fit_editor", "review_1"],
+			run: async (context) => (await import("./triage")).triage(context),
+		},
+		{
+			key: "fit_triage",
+			reads: ["setup", "draft", "fit_editor", "triage_1"],
+			run: async (context) => (await import("./triage")).fitTriage(context),
+		},
+		{
+			key: "mechanical_triage",
+			reads: ["setup", "mechanical_editor", "triage_1", "fit_triage"],
+			run: async (context) => (await import("./triage")).mechanicalTriage(context),
+		},
+		{
+			key: "review_2",
+			reads: ["setup", "draft", "fit_editor", "review_1", "triage_1", "fit_triage"],
+			run: async (context) => (await import("./triage")).reviewSecond(context),
 		},
 	],
 });

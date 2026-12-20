@@ -10,6 +10,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
+import { runsDto } from "../../dto/runs";
 import { truncateCascade } from "../../test-database";
 import { defineProcedure, needsInput, providerLimit, StepFailed } from "./procedure";
 
@@ -227,6 +228,37 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 	}
 	const conflict = (message: RegExp) =>
 		expect.objectContaining({ code: "CONFLICT", message: expect.stringMatching(message) });
+
+	it("keeps the claim private and refuses another owner inside a step transaction", async () => {
+		const procedure = defineProcedure({
+			name: "private-claim",
+			steps: [
+				{
+					key: "check",
+					run: async (context) => {
+						const { lockRun } = context;
+						if (!lockRun) throw new Error("Missing run guard");
+						const { db } = await import("@reactive-resume/db/client");
+						await expect(db.transaction((tx) => lockRun(tx, "bob"))).rejects.toMatchObject({ code: "CONFLICT" });
+						return { output: JSON.parse(JSON.stringify(context)) };
+					},
+				},
+			],
+		});
+		const registry = { [procedure.name]: procedure };
+		const { id } = await service.startRun(
+			{ userId: "alice", applicationId: "alice-app", procedure: procedure.name },
+			registry,
+		);
+		const claimed = await worker.claimRun();
+		if (!claimed?.lease) throw new Error("No claim");
+		const detail = runsDto.get.output.parse(await service.getRun("alice", id));
+		const list = runsDto.forApplication.output.parse(await service.forApplication("alice", "alice-app"));
+		expect(JSON.stringify([detail, list]).includes(claimed.lease)).toBe(false);
+		await worker.workRun(claimed, registry);
+		expect((await runOf(id)).status).toBe("completed");
+		expect(JSON.stringify(await stepsOf(id)).includes(claimed.lease)).toBe(false);
+	});
 
 	it("continues at step 3 after the worker stops at step 2, without running steps 1 and 2 again", async () => {
 		const seen = recorder();

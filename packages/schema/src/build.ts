@@ -1,4 +1,5 @@
 import z from "zod";
+import { BUILD_MODELS_LIST_MAX } from "./career";
 
 // The writer's reply in a resume build: the targeting note's content and the resume draft. Lengths and counts are
 // storage bounds; the build reads a reply with `tolerant`, so an over-long field is cut, not refused.
@@ -223,3 +224,38 @@ export const buildEditorReplySchema = z.object({
 	changed: z.boolean().default(false),
 });
 export type BuildEditorReply = z.infer<typeof buildEditorReplySchema>;
+
+// The triage after the first review round: every finding sorted, and whole-bullet edits for the ones that earn one.
+// Each edit is read on its own, so a reply that changes anything but whole bullets is refused with the reason.
+
+/** Why a finding may earn an edit: two or more reviewers raised it, one did, or the page breaks a rule. */
+export const triageKindSchema = z.enum(["shared", "one-reviewer", "rule-break"]);
+/** What triage did with a finding. */
+export const triageDoneSchema = z.enum(["fixed", "verified-wrong", "one-reviewer", "gap", "padding", "scanning-risk"]);
+export type TriageDone = z.infer<typeof triageDoneSchema>;
+
+export const triageFindingSchema = z.object({
+	id: text(100).min(1),
+	finding: text(1000).min(1),
+	/** The letters of the reviewers that raised it; empty for a rule break no reviewer raised. */
+	letters: z.array(text(10).min(1)).max(BUILD_MODELS_LIST_MAX),
+	kind: triageKindSchema,
+	done: triageDoneSchema,
+	why: text(1000).min(1),
+});
+export type TriageFinding = z.infer<typeof triageFindingSchema>;
+
+/** One bullet written again, whole, by its id, for the finding it names, with one line saying what changed. */
+export const triageEditSchema = z.strictObject({
+	finding: text(100).min(1),
+	bulletId: text(100).min(1),
+	text: text(1000).min(1),
+	factIds,
+	change: text(500).min(1),
+});
+export type TriageEdit = z.infer<typeof triageEditSchema>;
+
+export const buildTriageReplySchema = z.object({
+	findings: z.array(triageFindingSchema).max(60),
+	edits: z.array(z.unknown()).max(60),
+});

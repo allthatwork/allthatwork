@@ -28,7 +28,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 vi.mock("../runs/limits", () => ({
 	RUN_STEP_ATTEMPTS: 3,
 	RUN_LEASE_MS: 30_000,
-	RUN_HEARTBEAT_MS: 1_000,
+	RUN_HEARTBEAT_MS: 10_000,
 	RUN_WORKER_IDLE_MS: 20,
 	RUN_RETRY_DELAY_MS: 0,
 	RUN_CLAIM_CANDIDATES: 20,
@@ -247,7 +247,13 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 								targetPages: output.pageTarget,
 								minLastPageFill: output.resumeRules.lastPageFill,
 							});
-							return { output: { sha256: options.sha256 ?? rendered.sha256, pageText: rendered.pageText } };
+							return {
+								output: {
+									sha256: options.sha256 ?? rendered.sha256,
+									pageText: rendered.pageText,
+									draft: { experience: [], projects: [] },
+								},
+							};
 						},
 					},
 					review,
@@ -765,6 +771,192 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 			["failed", null, null, "no fit or verdict"],
 		]);
 		expect(rows[2]?.answer).toBe("A made-up answer. Fit: about 50%.");
+	}, 120_000);
+
+	it("waits for a delayed reviewer after another save fails before retrying", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		const using = registry();
+		const { id } = await start(using);
+		const release = Promise.withResolvers<void>();
+		models.behave.set("made-up-a", [scored(71, "yes")]);
+		models.behave.set("made-up-b", [
+			async () => {
+				await release.promise;
+				return scored(60, "maybe")();
+			},
+			scored(53, "no"),
+		]);
+		await pool.query(`
+			create sequence save_attempt;
+			create function fail_first_save() returns trigger language plpgsql as $$
+			begin
+				if new.letter='A' and nextval('save_attempt')=1 then raise exception 'save failed'; end if;
+				return new;
+			end $$;
+			create trigger reject_once before insert on career_build_review for each row execute function fail_first_save();
+		`);
+		const pending = drive(id, using);
+		try {
+			await vi.waitFor(
+				async () => expect((await pool.query("select is_called from save_attempt")).rows[0].is_called).toBe(true),
+				{ timeout: 10000 },
+			);
+			// Give a premature retry time to save a different answer.
+			await pool.query("select pg_sleep(0.2)");
+			expect(asks("made-up-a")).toBe(1);
+		} finally {
+			release.resolve();
+			await pending;
+			await pool.query(
+				"drop trigger reject_once on career_build_review; drop function fail_first_save(); drop sequence save_attempt",
+			);
+		}
+		expect((await runOf(id)).status).toBe("completed");
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([2, 1]);
+		expect((await rowsOf(id)).map((row) => row.fit)).toEqual([71, 60]);
+	}, 120_000);
+
+	it("rejects a delayed failure after a replacement worker saves a success", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		const using = registry();
+		const { id } = await start(using);
+		const release = Promise.withResolvers<void>();
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [
+			async () => {
+				await release.promise;
+				return failing(500)();
+			},
+			scored(58, "maybe"),
+			failing(500),
+		]);
+		for (let i = 0; i < 3; i++) await worker.workNextRun(using);
+		const former = worker.workNextRun(using);
+		try {
+			await vi.waitFor(
+				async () => {
+					expect(asks("made-up-b")).toBe(1);
+					expect(await rowsOf(id)).toMatchObject([{ letter: "A", status: "ran" }]);
+				},
+				{ timeout: 10000 },
+			);
+			await pool.query("update career_run set lease_until=clock_timestamp() where id=$1", [id]);
+			expect((await drive(id, using)).status).toBe("completed");
+			expect((await rowsOf(id))[1]).toMatchObject({ status: "ran", fit: 58 });
+		} finally {
+			release.resolve();
+			await former;
+		}
+		expect((await rowsOf(id))[1]).toMatchObject({ status: "ran", fit: 58 });
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([1, 2]);
+	}, 120_000);
+
+	it.each([true, false])(
+		"uses the retained connection across a format retry and row replay, keep first %s",
+		async (keepFirst) => {
+			await connect(["w", "a", "b"], ["a", "b"]);
+			const changeModel = (model: string) =>
+				db().update(tables.aiProvider).set({ model }).where(eq(tables.aiProvider.id, "a"));
+			const using = registry({ before: () => changeModel("first") });
+			const { id } = await start(using);
+			models.behave.set("first", [
+				async () => {
+					await changeModel("second");
+					return answer("Fit: about 40-45%. Would I schedule an interview? No, not yet.", "alias-1")();
+				},
+			]);
+			models.behave.set("second", [
+				keepFirst ? answer("Unreadable", "other") : answer("FIT: 72%\nINTERVIEW: yes", "alias-2"),
+			]);
+			models.behave.set("made-up-b", [failing(429, { "retry-after": "600" }), scored(61, "yes")]);
+			expect((await drive(id, using)).status).toBe("paused");
+			await changeModel("third");
+			await waitOut(id);
+			expect((await drive(id, using)).status).toBe("completed");
+			const retained = keepFirst
+				? { model: "first", answeredModel: "alias-1", fit: 40 }
+				: { model: "second", answeredModel: "alias-2", fit: 72 };
+			expect((await rowsOf(id))[0]).toMatchObject(retained);
+			expect(((await reviewStep(id)).output as ReviewOutput).reviewers[0]).toMatchObject({
+				...retained,
+				connection: { id: "a", model: retained.model },
+			});
+			expect([asks("first"), asks("second"), asks("third")]).toEqual([1, 1, 0]);
+		},
+		120_000,
+	);
+
+	it.each(["bridge", "writer", "failed"])(
+		"groups retained aliases across a late %s row and replay",
+		async (mode) => {
+			await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+			const using = registry({
+				before: async () => {
+					for (const [id, model] of [
+						["a", "alpha"],
+						["b", "beta"],
+						["c", "alias-a"],
+					] as const)
+						await db().update(tables.aiProvider).set({ model }).where(eq(tables.aiProvider.id, id));
+				},
+				writtenBy: (setup) => ({
+					connection: setup.lineup.writer,
+					model: mode === "writer" ? "alias-b" : "made-up-w",
+					fellBackFrom: [],
+				}),
+			});
+			const { id } = await start(using);
+			const scoredText = "FIT: 72%\nINTERVIEW: yes";
+			models.behave.set("alpha", [answer(scoredText, "vendor/ALIAS-A")]);
+			models.behave.set("beta", [answer(scoredText, "alias-b")]);
+			const stop = new AbortController();
+			models.behave.set("alias-a", [
+				async () => {
+					await vi.waitFor(async () => expect(await rowsOf(id)).toHaveLength(2), { timeout: 5000 });
+					stop.abort();
+					throw new Error("Stopped");
+				},
+				answer(mode === "failed" ? "No score" : scoredText, "beta"),
+			]);
+			await drive(id, using, stop.signal);
+			await db().update(tables.aiProvider).set({ model: "new" }).where(eq(tables.aiProvider.id, "a"));
+			expect(await drive(id, using)).toMatchObject({ status: "completed" });
+			const output = (await reviewStep(id)).output as ReviewOutput;
+			expect(output.quorum).toBe(2);
+			expect(output.reviewers.map((r) => r.letter)).toEqual(["A", "B", "C"]);
+			const writer = { role: "writer" };
+			const first = { role: "reviewer", letter: "A" };
+			const expected =
+				mode === "failed" ? [null, null, null] : mode === "writer" ? [writer, writer, writer] : [null, first, first];
+			expect(output.reviewers.map((r) => r.sameModelAs)).toEqual(expected);
+			expect((await rowsOf(id)).map((r) => r.independent)).toEqual(expected.map((value) => !value));
+			expect([asks("alpha"), asks("beta"), asks("new")]).toEqual([1, 1, 0]);
+		},
+		120_000,
+	);
+
+	it("recovers just the missing row when the worker stopped after quorum", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		const stop = new AbortController();
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [scored(60, "maybe")]);
+		models.behave.set("made-up-c", [
+			async () => {
+				for (let i = 0; i < 100 && (await rowsOf(id)).length < 2; i++) await new Promise((r) => setTimeout(r, 50));
+				stop.abort();
+				throw new Error("Stopped.");
+			},
+			scored(52, "no"),
+		]);
+		const using = registry();
+		const { id } = await start(using);
+		await drive(id, using, stop.signal);
+		const saved = await rowsOf(id);
+		expect(saved.map((row) => row.letter)).toEqual(["A", "B"]);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect((await rowsOf(id)).slice(0, 2)).toEqual(saved);
+		expect((await rowsOf(id)).map((row) => row.fit)).toEqual([70, 60, 52]);
+		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([1, 1, 2]);
 	}, 120_000);
 
 	it("never asks an answered reviewer again after the worker stopped mid-round", async () => {
