@@ -175,7 +175,7 @@ Resume's Assistant needs a supported model with tool calling. Leave `AI_BASE_URL
 for OpenAI's default endpoint. The app reads `AI_API_KEY`, not `OPENAI_API_KEY`.
 
 Other [supported providers](/guides/using-ai#supported-providers) use the same shared variables with their provider
-identifier and model. An OpenAI-compatible gateway also needs `AI_BASE_URL`. For a local model, see
+identifier and model. Set `AI_PROVIDER=openai-compatible` for Chat Completions or `AI_PROVIDER=openai-responses-compatible` for Responses. Both need `AI_BASE_URL`, for example `https://gateway.example.com/v1`. Leave off the endpoint path and keep credentials, query parameters and fragments out of the URL. For a local model, see
 [Ollama setup](/self-hosting/examples#use-a-local-ai-model-with-ollama) and the
 [AI environment reference](/self-hosting/environment-variables#ai-and-redis). Local or private AI endpoints need
 `FLAG_ALLOW_UNSAFE_AI_BASE_URL=true`; enable it only where you trust every user. Ollama and OpenAI-compatible servers, such as LM Studio, can omit `AI_API_KEY`.
@@ -254,4 +254,4 @@ The browser helper connects to an explicit HTTPS installation origin and opens i
 
 Users can disconnect the helper and reconnect to another installation. The helper never transfers browser cookies or session credentials. See [capture and review](/guides/adding-an-application#capture-from-your-browser).
 
-Capture, review and manual save require no AI provider. **Read with AI** explicitly names the provider receiving the posting. Saved descriptions remain untrusted source data in downstream AI prompts. No new capture database record or retention setting is introduced; existing application export and account deletion cover saved postings.
+Capture, review and manual save require no AI provider. On the web, **Read it** sends the posting to the user's AI connection. For a public link, **Read the page without AI** uses the web reader alone. Saved descriptions remain untrusted source data in downstream AI prompts. No new capture database record or retention setting is introduced; existing application export and account deletion cover saved postings.

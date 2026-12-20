@@ -29,6 +29,7 @@ import { getInitials, isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
+import { useRoleReview } from "./opportunity-review";
 import { isQuietDay, quietTasks, rankRolesByLanes } from "./quiet-today";
 import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
 import { CollapseRow, isEndOfDay, useCareerTime, useNow, withQueryUndo } from "./shared";
@@ -56,6 +57,7 @@ import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 
 type Notification = RouterOutput["career"]["notifications"][number];
 type Opportunity = RouterOutput["career"]["opportunities"][number];
+type RoleReview = ReturnType<typeof useRoleReview>;
 
 type TodayPageProps = { schedule: string | undefined; onScheduleChange: (schedule: string | undefined) => void };
 
@@ -173,6 +175,9 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	const upcoming = useUpcomingEvents(now);
 	const [showRead, setShowRead] = useState(false);
 	const [pending, setPending] = useState<string[]>([]);
+	const review = useRoleReview(
+		Boolean(notifications.data?.length || documents.data?.length || applications.data?.length),
+	);
 	// Deleted schedules stay hidden locally until the Undo toast closes; any mutation refetches every query.
 	const [deleted, setDeleted] = useState<string[]>([]);
 
@@ -259,7 +264,14 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 								readCount={readCount}
 								onShowRead={() => setShowRead(true)}
 							/>
-							<NewRoles now={now} selecting={false} accent={false} byLanes onOpenSchedule={onScheduleChange} />
+							<NewRoles
+								now={now}
+								review={review}
+								selecting={false}
+								accent={false}
+								byLanes
+								onOpenSchedule={onScheduleChange}
+							/>
 						</>
 					}
 					aside={
@@ -281,6 +293,7 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 					resultsLead ? (
 						<>
 							<ScheduleResults
+								review={review}
 								rows={results}
 								unread={unread.length}
 								readCount={readCount}
@@ -291,13 +304,13 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 								onHide={(id) => setPending((current) => [...current, id])}
 								onRestore={(id) => setPending((current) => current.filter((item) => item !== id))}
 							/>
-							<NewRoles now={now} selecting accent onOpenSchedule={onScheduleChange} />
+							<NewRoles now={now} review={review} selecting accent onOpenSchedule={onScheduleChange} />
 						</>
 					) : (
 						<>
 							{next && <NextUp next={next} now={now} />}
 							<NeedsYou now={now} first={!next} readCount={readCount} onShowRead={() => setShowRead(true)} />
-							<NewRoles now={now} selecting={false} accent={false} onOpenSchedule={onScheduleChange} />
+							<NewRoles now={now} review={review} selecting={false} accent={false} onOpenSchedule={onScheduleChange} />
 						</>
 					)
 				}
@@ -762,7 +775,8 @@ const resultKind = (notice: Notification["notice"]): { icon: IconName; source: s
 	if (kind === "boards-failed") return { icon: "briefcase", source: t`Watched companies`, action: t`Open` };
 	if (kind === "opportunities" && notice.source === "boards")
 		return { icon: "briefcase", source: t`Watched companies`, action: t`Review` };
-	if (kind === "opportunities") return { icon: "globe-simple", source: t`Role discovery`, action: t`Review` };
+	if (kind === "opportunities")
+		return { icon: "globe-simple", source: t`Role discovery`, action: t`See matching roles` };
 	if (kind === "followup") return { icon: "envelope-simple", source: t`Follow-up reminder`, action: t`Review draft` };
 	if (kind === "briefing")
 		return { icon: "clipboard-text", source: t`Interview preparation`, action: t`Open briefing` };
@@ -777,6 +791,7 @@ type ScheduleResultsProps = {
 	onShowRead: (show: boolean) => void;
 	isUnread: (row: Notification) => boolean;
 	now: Date;
+	review: RoleReview;
 	onHide: (id: string) => void;
 	onRestore: (id: string) => void;
 };
@@ -790,6 +805,7 @@ function ScheduleResults({
 	onShowRead,
 	isUnread,
 	now,
+	review,
 	onHide,
 	onRestore,
 }: ScheduleResultsProps) {
@@ -834,7 +850,7 @@ function ScheduleResults({
 	};
 	const open = (row: Notification) => {
 		if (row.notice.type === "opportunities")
-			return document.getElementById("new-roles")?.scrollIntoView({ block: "start", behavior: "smooth" });
+			return review.show(row.notice.source === "boards" ? null : row.notice.query);
 		if (row.url) router.history.push(row.url);
 	};
 
@@ -859,7 +875,11 @@ function ScheduleResults({
 					{rows.map((row) => {
 						const kind = resultKind(row.notice);
 						// Only in-app paths: notifications link into the app, never elsewhere.
-						const actionable = row.notice.type === "opportunities" || /^\/(?!\/)/.test(row.url ?? "");
+						const actionable =
+							row.notice.type === "opportunities"
+								? !review.isError &&
+									(row.notice.source === "boards" ? review.hasBoardRoles : review.queries.has(row.notice.query))
+								: /^\/(?!\/)/.test(row.url ?? "");
 						return (
 							<CollapseRow key={row.id} className={COLLAPSE_ROW}>
 								<ListRow
@@ -921,50 +941,45 @@ type NewRolesProps = {
 	accent: boolean;
 	/** A quiet day: roles matching more of the saved profile lanes come first. */
 	byLanes?: boolean;
+	review: RoleReview;
 };
 
-function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false, onOpenSchedule }: NewRolesProps) {
+function NewRoles({
+	now,
+	selecting: selectingByDefault,
+	accent,
+	review,
+	byLanes = false,
+	onOpenSchedule,
+}: NewRolesProps) {
 	const queryClient = useQueryClient();
 	const { time, day } = useCareerTime();
 	const distance = useDayDistance();
-	const { data: rows, isError, refetch } = useQuery(orpc.career.opportunities.queryOptions({ input: {} }));
+	const { rows, isError, refetch, setHidden, roles, revision, target } = review;
+	const filtered = review.query !== null;
 	const schedules = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
 	// Only for the lane order; until it loads (or if it fails) the roles keep the usual order.
 	const profile = useQuery({ ...orpc.career.profile.queryOptions(), enabled: byLanes });
-	const [hidden, setHidden] = useState<string[]>([]);
+	const visible = byLanes ? rankRolesByLanes(roles, profile.data?.lanes ?? []) : roles;
 	const [expanded, setExpanded] = useState(false);
 	const [open, setOpen] = useState<string | null>(null);
-	const [selected, setSelected] = useState<string[]>([]);
+	const [selectionState, setSelectionState] = useState<{ revision: number; ids: string[] }>({ revision, ids: [] });
 	const [bulkPending, setBulkPending] = useState(false);
 	const allId = useId();
-	const selecting = selectingByDefault || expanded;
+	const selecting = selectingByDefault || expanded || filtered;
+	const selected = new Set(selectionState.revision === revision ? selectionState.ids : []);
+	const toggleSelected = (id: string) =>
+		setSelectionState((current) => {
+			const ids = current.revision === revision ? current.ids : [];
+			return { revision, ids: ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id] };
+		});
 	const invalidateRoles = () => queryClient.invalidateQueries({ queryKey: orpc.career.opportunities.key() });
 
-	const untrack = useMutation({
-		...orpc.applications.delete.mutationOptions(),
-		onSuccess: () => invalidateRoles(),
-		onError: (error) =>
-			toastError(error, t`Couldn't remove it from Applications. Try again.`, { allowServerMessage: true }),
-	});
-	// Callbacks live on the hook, not on mutate(), so each of several quick calls gets its own.
-	const track = useMutation({
-		...orpc.career.trackOpportunity.mutationOptions(),
-		onSuccess: ({ applicationId }, { id }) => {
-			const row = rows?.find((item) => item.id === id);
-			toast.add({
-				description: row ? t`Saved ${isolate(companyOf(row))} to Applications` : t`Saved to Applications`,
-				actionProps: { children: t`Undo`, onClick: () => untrack.mutate({ id: applicationId }) },
-			});
-		},
-		onError: (error) =>
-			toastError(error, t`Couldn't save this role to Applications. Try again.`, { allowServerMessage: true }),
-	});
-
-	if (isError || schedules.isError)
+	if (isError || (!visible.length && !filtered && schedules.isError))
 		return (
-			<section aria-labelledby="new-roles">
-				<SectionHeading id="new-roles">
-					<Trans>New roles</Trans>
+			<section ref={target} tabIndex={-1} id="new-roles" aria-labelledby="new-roles-title" className="scroll-mt-6">
+				<SectionHeading id="new-roles-title">
+					{filtered ? <Trans>Matching roles</Trans> : <Trans>New roles</Trans>}
 				</SectionHeading>
 				<CareerLoadError
 					onRetry={() => {
@@ -974,31 +989,31 @@ function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false,
 				/>
 			</section>
 		);
-	if (!rows || !schedules.data) return <Skeleton className="mt-8 h-40 rounded-xl" />;
+	if (!rows || (!visible.length && !filtered && !schedules.data)) return <Skeleton className="mt-8 h-40 rounded-xl" />;
 
-	const unhidden = rows.filter((row) => !hidden.includes(row.id) && !row.trackedApplicationId);
-	const visible = byLanes
-		? rankRolesByLanes(unhidden, profile.data?.lanes ?? [])
-		: unhidden.sort(
-				(a, b) => new Date(b.firstSeenAt).getTime() - new Date(a.firstSeenAt).getTime() || a.id.localeCompare(b.id),
-			);
 	const shown = selecting ? visible : visible.slice(0, 2);
 	const discovery = schedules.data
-		.filter((row) => (row.kind === "discovery" || row.kind === "boards") && row.enabled)
+		?.filter((row) => (row.kind === "discovery" || row.kind === "boards") && row.enabled)
 		.sort((a, b) => new Date(a.nextRunAt).getTime() - new Date(b.nextRunAt).getTime())[0];
 	const boards = discovery?.kind === "boards";
 	const today = visible.filter((row) => distance(row.firstSeenAt, now) === 0).length;
-	const selection = selected.filter((id) => visible.some((row) => row.id === id));
+	const selection = visible.filter((row) => selected.has(row.id)).map((row) => row.id);
 
-	const onDismiss = (row: Opportunity) => {
-		withQueryUndo({
+	// Wait for Undo before writing. Tracking can reuse an existing application, so deleting it cannot undo a save.
+	const reviewRole = (row: Opportunity, kind: "track" | "dismiss") => {
+		const track = kind === "track";
+		withQueryUndo<unknown>({
 			queryClient,
 			queryKey: orpc.career.opportunities.key(),
-			description: t`Hidden from New roles`,
-			errorMessage: t`Couldn't hide this role. Try again.`,
-			prepare: () => prepareRpc(client.career.dismissOpportunity, { id: row.id }),
-			hide: () => setHidden((current) => [...current, row.id]),
-			restore: () => setHidden((current) => current.filter((id) => id !== row.id)),
+			description: track ? t`Saved ${isolate(companyOf(row))} to Applications` : t`Hidden from New roles`,
+			errorMessage: track
+				? t`Couldn't save this role to Applications. Try again.`
+				: t`Couldn't hide this role. Try again.`,
+			prepare: () =>
+				track
+					? prepareRpc(client.career.trackOpportunity, { id: row.id })
+					: prepareRpc(client.career.dismissOpportunity, { id: row.id }),
+			...review.hideUntilRead(row.id),
 		});
 	};
 
@@ -1017,7 +1032,7 @@ function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false,
 		}
 		const done = selection.length - failed.length;
 		setHidden((current) => [...new Set([...current, ...selection.filter((id) => !failed.includes(id))])]);
-		setSelected(failed);
+		setSelectionState((current) => (current.revision > revision ? current : { revision, ids: failed }));
 		if (failed.length)
 			toast.add({
 				type: "error",
@@ -1055,44 +1070,53 @@ function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false,
 	const all = visible.length > 0 && selection.length === visible.length;
 
 	return (
-		<section id="new-roles" aria-labelledby="new-roles-title" className="scroll-mt-6">
+		<section ref={target} tabIndex={-1} id="new-roles" aria-labelledby="new-roles-title" className="scroll-mt-6">
 			<SectionHeading
 				id="new-roles-title"
-				className={selecting && selection.length ? "items-center" : undefined}
-				note={visible.length ? note : undefined}
+				note={filtered ? <bdi className="wrap-anywhere">{review.query}</bdi> : visible.length ? note : undefined}
 				action={
-					selecting && selection.length > 0 ? (
-						<span className="flex items-center gap-1.5 font-normal">
-							<span className="me-1.5 text-[13px]/[18px] font-medium text-ink-2">
-								{t`${i18n.number(selection.length)} selected`}
-							</span>
-							<Button size="sm" variant="ghost" disabled={bulkPending} onClick={() => void bulk("dismiss")}>
-								<Trans>Not for me</Trans>
-							</Button>
-							<Button
-								size="sm"
-								variant={accent ? "primary" : "secondary"}
-								loading={bulkPending}
-								onClick={() => void bulk("track")}
-							>
-								<Icon name="bookmark-simple" />
-								<Trans>Track {i18n.number(selection.length)}</Trans>
-							</Button>
-						</span>
-					) : !selecting && visible.length > shown.length ? (
-						<button type="button" className="hover:underline" onClick={() => setExpanded(true)}>
+					filtered || (!selecting && visible.length > shown.length) ? (
+						<button
+							type="button"
+							className="hover:underline"
+							onClick={() => {
+								setExpanded(true);
+								if (filtered) review.show(null);
+							}}
+						>
 							<Trans>See all</Trans>
 						</button>
 					) : undefined
 				}
 			>
-				<Trans>New roles</Trans>
+				{filtered ? <Trans>Matching roles</Trans> : <Trans>New roles</Trans>}
 			</SectionHeading>
+			{selecting && selection.length > 0 && (
+				<div className="flex flex-wrap items-center justify-end gap-1.5 pb-2">
+					<span className="me-1.5 text-[13px]/[18px] font-medium text-ink-2">
+						{t`${i18n.number(selection.length)} selected`}
+					</span>
+					<Button size="sm" variant="ghost" disabled={bulkPending} onClick={() => void bulk("dismiss")}>
+						<Trans>Not for me</Trans>
+					</Button>
+					<Button
+						size="sm"
+						variant={accent ? "primary" : "secondary"}
+						loading={bulkPending}
+						onClick={() => void bulk("track")}
+					>
+						<Icon name="bookmark-simple" />
+						<Trans>Track {i18n.number(selection.length)}</Trans>
+					</Button>
+				</div>
+			)}
 			{visible.length === 0 ? (
 				<EmptyState
 					variant="compact"
 					title={
-						!discovery ? (
+						filtered ? (
+							<Trans>No matching roles left to review.</Trans>
+						) : !discovery ? (
 							<Trans>Get new roles here every morning</Trans>
 						) : boards ? (
 							offset === 0 ? (
@@ -1109,6 +1133,7 @@ function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false,
 						)
 					}
 					action={
+						!filtered &&
 						!discovery && (
 							<div className="flex flex-wrap justify-center gap-2">
 								<Button size="sm" variant="secondary" onClick={() => onOpenSchedule("new:discovery")}>
@@ -1133,7 +1158,12 @@ function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false,
 									checked={all}
 									indeterminate={selection.length > 0 && !all}
 									disabled={bulkPending}
-									onCheckedChange={() => setSelected(all ? [] : visible.map((row) => row.id))}
+									onCheckedChange={() =>
+										setSelectionState({
+											revision,
+											ids: all ? [] : visible.map((row) => row.id),
+										})
+									}
 								/>
 								<label htmlFor={allId}>
 									<Trans>Select all roles</Trans>
@@ -1152,17 +1182,13 @@ function NewRoles({ now, selecting: selectingByDefault, accent, byLanes = false,
 										row={row}
 										now={now}
 										selecting={selecting}
-										selected={selection.includes(row.id)}
+										selected={selected.has(row.id)}
 										open={open === row.id}
-										pending={(track.isPending && track.variables?.id === row.id) || bulkPending}
+										pending={bulkPending}
 										onOpen={() => setOpen((current) => (current === row.id ? null : row.id))}
-										onSelect={() =>
-											setSelected((current) =>
-												current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id],
-											)
-										}
-										onTrack={() => track.mutate({ id: row.id })}
-										onDismiss={() => onDismiss(row)}
+										onSelect={() => toggleSelected(row.id)}
+										onTrack={() => reviewRole(row, "track")}
+										onDismiss={() => reviewRole(row, "dismiss")}
 									/>
 								</CollapseRow>
 							))}

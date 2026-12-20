@@ -72,7 +72,9 @@ vi.mock("./chat", async (importOriginal) => ({
 	fileToBase64: async () => "Zm9v",
 }));
 
+import * as copy from "./accept-on-copy";
 import { AssistantPanel } from "./assistant-panel";
+import * as conversation from "./conversation";
 
 const document: AssistantDocument = {
 	kind: "resume",
@@ -103,6 +105,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	cleanup();
+	vi.restoreAllMocks();
 	invalidateAccountScope();
 });
 
@@ -148,6 +151,42 @@ it("states what an accepted edit changes before sending, and offers translation"
 	expect(screen.getByText(/Edits go to a copy, never to this resume|Working on a copy made for/)).toBeDefined();
 	expect(screen.getByRole("button", { name: "Translate into another language…" })).toBeDefined();
 	expect(mocks.start).not.toHaveBeenCalled();
+});
+
+it.each([
+	["application-2", "application-2"],
+	["another-job", undefined],
+	[null, undefined],
+] as const)("keeps the conversation on a copy for %s and carries only a matching job", (postingId, origin) => {
+	const thread = {
+		id: "thread-1",
+		workingResumeId: document.id,
+		sourceResumeId: document.id,
+		aiProviderId: "provider-1",
+	};
+	mocks.threads = [thread];
+	mocks.threadData = { thread, messages: [], document: {} };
+	const posting = postingId ? { id: postingId, company: "Fieldnote", role: "Engineer" } : null;
+	vi.spyOn(conversation, "Conversation").mockImplementation(({ document }) => (
+		<button type="button" onClick={() => document.accept([])}>
+			Accept
+		</button>
+	));
+	const accept = vi.spyOn(copy, "acceptOnCopy").mockImplementation(async ({ open }) => {
+		await open("copy-1");
+	});
+	render(
+		<I18nProvider i18n={i18n}>
+			<AssistantPanel document={{ ...document, posting }} onClose={vi.fn()} />
+		</I18nProvider>,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+	expect(accept).toHaveBeenCalledWith(expect.objectContaining({ threadId: thread.id, resumeId: document.id, posting }));
+	expect(mocks.navigate).toHaveBeenCalledWith({
+		to: "/builder/$resumeId",
+		params: { resumeId: "copy-1" },
+		search: { assistant: thread.id, applicationId: origin },
+	});
 });
 
 it("hands Edit a section to Write on this resume, closing the assistant without starting a thread", () => {

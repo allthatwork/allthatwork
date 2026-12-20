@@ -7121,6 +7121,7 @@ msgstr "대화 기록을 복사할 수 없습니다. 다시 시도해 보세요.
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "이력서를 다시 불러올 수 없습니다. 변경 사항은 그대�
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "기억하지 못했습니다. 다시 시도하세요."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "지원 목록에서 제거할 수 없습니다. 다시 시도해 보세요."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "금액을 숫자로 입력하세요."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "서비스의 API 기본 URL을 입력하고 다시 테스트하세요."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "인증 정보, 쿼리 매개변수, 프래그먼트가 없는 API 기본 URL을 입력하세요."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -13438,7 +13439,7 @@ msgstr ""
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/settings/profile.tsx
 msgid "Links"
-msgstr "모래밭"
+msgstr "링크"
 
 #: src/features/settings/account/profile.tsx
 msgid "Links you've already shared keep working for 30 days, then stop. Share the new ones before then."
@@ -14018,6 +14019,10 @@ msgstr "일치 항목은 선호 사항과 채용 공고에 공통으로 있는 �
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Matches the resume ({summary})."
 msgstr "이력서({summary})와 일치합니다."
+
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "조건에 맞는 직무"
 
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
@@ -15271,6 +15276,10 @@ msgstr "더 이상 근거가 되지 않음: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "일치하는 지원 내역가 없습니다."
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "조건에 맞는 직무 중 검토할 직무가 더 이상 없습니다."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "저장된 오퍼"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "지원 목록에 저장됨"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "지원 목록에 저장된 채용으로 저장한 후 사본에 연결했습니다. AI 요청은 하지 않습니다."
@@ -20934,6 +20939,10 @@ msgstr "섹션에 시스템이 인식하는 제목이 사용되고, 경력이 �
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "모두 보기"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "조건에 맞는 직무 보기"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "목표 직무 제안"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "시험"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "다시 테스트"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "{0} 테스트"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "위와 아래"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "총"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "절제됨"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

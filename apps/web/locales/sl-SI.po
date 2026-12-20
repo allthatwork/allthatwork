@@ -7121,6 +7121,7 @@ msgstr "Prepisa ni bilo mogoče kopirati. Poskusite znova."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "Življenjepisa ni bilo mogoče znova naložiti. Vaše spremembe so še v
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "Tega si ni bilo mogoče zapomniti. Poskusite znova."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "Tega ni bilo mogoče odstraniti iz Prijav. Poskusite znova."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "Znesek vnesite kot število."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Vnesite osnovni URL API vaše storitve in znova preizkusite."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Vnesite osnovni URL vmesnika API brez poverilnic, parametrov poizvedbe ali fragmentov."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "Ujemanja so besede, ki so skupne vašim željam in oglasu, ne preverjena
 msgid "Matches the resume ({summary})."
 msgstr "Ujema se z življenjepisom ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Ustrezna delovna mesta"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Ujemanje z vašimi dejstvi"
@@ -15271,6 +15276,10 @@ msgstr "Ni več podprto z: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "Ni ustreznih prijav"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Za pregled ni več ustreznih delovnih mest."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "Shranjene ponudbe"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "Shranjeno v Prijave"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "Shranjeno v Prijave kot shranjena zaposlitev, nato povezano s kopijo. Zahteva AI ni poslana."
@@ -20934,6 +20939,10 @@ msgstr "Razdelki uporabljajo naslove, ki jih sistemi prepoznajo, delovne izkušn
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Prikaži vse"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Prikaži ustrezna delovna mesta"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "Predlagaj ciljna delovna mesta"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "Preizkus"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "Preizkusi znova"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "preizkušen {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "Zgoraj in spodaj"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "Skupaj"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "Zadržano"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

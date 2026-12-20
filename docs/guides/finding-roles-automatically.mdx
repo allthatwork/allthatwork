@@ -33,7 +33,7 @@ In **Career → Knowledge → Preferences**, record target roles, places, minimu
 
 Add words to **Leave out titles with**, such as **Intern** or **Sales**, to hide found roles whose title has one. A phrase hides a title only when the title has all of its words. It applies to roles from both searches and watched companies, and to roles already waiting in Today.
 
-**Where you're looking for work** sets the countries web searches target, up to three. It starts with the country of your account timezone, marked **From your timezone**. If your account is still on UTC and you have never set search countries, your first search or enabled discovery schedule saves the country of your device timezone. Select **Add a country** to search for more, or remove every country to search anywhere. **Use my timezone** returns to the automatic country.
+**Countries to search** sets the countries web searches target, up to three. It starts with the country of your account timezone. If your account is still on UTC and you have never set search countries, your first search or enabled discovery schedule saves the country of your device timezone. Select **Add a country** to search for more, or remove every country to search anywhere. **Use my timezone** returns to the automatic country.
 
 Enter salary as a full amount, such as **95000**, rather than **95k**. Invalid shorthand stays visible until corrected. Choose **Any** for maximum office days when you have no requirement; it clears a previous choice.
 
@@ -46,13 +46,13 @@ Enter salary as a full amount, such as **95000**, rather than **95k**. Invalid s
 
 ### Optional role suggestions
 
-**Suggest target roles (optional AI)** in Preferences lets you choose a tested AI connection, a resume to share, and whether to **Share enabled shared Knowledge**. Both context controls start off. Generation sends only the selected resume and up to 20 active shared facts; it does not send private application facts, your application profile, saved answers or other documents. The connection's label, provider and model identify the recipient; its service may charge.
+**Suggest roles** in Preferences lets you choose a tested AI connection, a resume to share, and whether to include **Knowledge that's switched on**. Both context controls start off. If you turn them on, the connection receives only the selected resume and up to 20 active shared facts. Private application facts, your application profile, saved answers and other documents stay out of the request. The picker shows the connection label and model. The provider may charge for the request.
 
-Role-suggestion approval covers the displayed connection, model and address. A request keeps its approved recipient. If saved settings or the key changed before the request starts, it sends nothing and asks you to refresh AI connections, choose the recipient again and approve a new request.
+Review the selected connection before choosing **Suggest roles**. If its settings or key have changed, refresh the connections and choose again.
 
-Suggestions show the exact Knowledge statements or resume excerpt they cite. They are AI ideas, not verified qualifications or hiring predictions. Edit **Review target roles, one per line**, then choose **Use reviewed roles in preferences**. This replaces your target roles; wait for **Saved** before opening a new discovery schedule. Merely generating suggestions changes no preferences, search, schedule or evidence. You can always enter roles manually without AI. Corrected or switched-off resume sources cannot be replayed through this action; use enabled Knowledge or another resume instead. The selected connection must still be available when the server authorizes the request: switching it off or deleting it during preparation stops that request. Selected resume and Knowledge versions are checked again in that same short authorization step before sending. Changes while preparing roles require a new request; changes during generation discard the response. Switching off context after transmission cannot recall data already sent to your provider.
+Suggestions show the exact Knowledge statements or resume excerpt they cite. They are AI ideas, not verified qualifications or hiring predictions. Edit **Suggested roles**, one per line, then choose **Use these roles**. This replaces your target roles; wait for **Saved** before opening a new discovery schedule. Merely generating suggestions changes no preferences, search, schedule or evidence. You can always enter roles manually without AI. Corrected or switched-off resume sources cannot be replayed through this action; use enabled Knowledge or another resume instead. The selected connection must still be available when the server authorizes the request: switching it off or deleting it during preparation stops that request. Selected resume and Knowledge versions are checked again in that same short authorization step before sending. Changes while preparing roles require a new request; changes during generation discard the response. Switching off context after transmission cannot recall data already sent to your provider.
 
-<Frame caption="The fictional local connection receives only explicitly shared context. Platform engineer is an edited draft; preferences still use the previous roles until Use is selected and saved.">
+<Frame caption="The fictional local connection receives only explicitly shared context. Platform engineer is an edited draft; preferences still use the previous roles until Use these roles is selected and saved.">
   <img
     src="/images/guides/career/target-role-suggestions.png"
     alt="Optional AI role suggestions with selected connection, no resume sharing, enabled shared Knowledge, cited user statement and edited Platform engineer role awaiting Use reviewed roles in preferences"
@@ -79,7 +79,7 @@ Discovery needs web search: a web search connection, server-configured SearXNG s
 5. Set **First run** and **Time**. For morning results, choose a morning time such as 08:00.
 6. Leave **Turn this schedule on** enabled and select **Save schedule**.
 
-If search still needs a connection, choose **Set up web access** at the top or bottom of the form. Setup opens in place. Closing setup or saving a connection keeps your query, frequency, first-run date and time. Review the schedule and approve scheduled sharing before saving it; saving a connection alone does not start a search.
+If search still needs a connection, choose **Set up web access** at the top or bottom of the form. Setup opens in place. Closing setup or saving a connection keeps your query, frequency, first-run date and time. Review the schedule and select **Save schedule**. Saving a connection alone does not start a search.
 
 <Frame caption="Review the role discovery schedule">
   <img
@@ -115,7 +115,9 @@ These pages are public, so one checked in the last hour is reused rather than re
 
 ## Review the roles on Today
 
-When discovery finishes, **Needs you** tells you there are results to review. Under **New roles from your search**, each role has a summary, posting link and match details.
+When discovery finds roles, open **Today** and look under **From your schedules**. Choose **See matching roles** to see the roles you haven’t tracked or dismissed for that search. Matches can come from several runs of the same search. The action disappears when you’ve handled all the matches.
+
+Tracking or dismissing a role keeps you in **Matching roles** for that search. When the last match is gone, the list says **No matching roles left to review.** Choose **See all** to return to **New roles**, including watched companies and older roles with no recorded search.
 
 <Frame caption="Today brings together your next steps">
   <img
@@ -124,7 +126,7 @@ When discovery finishes, **Needs you** tells you there are results to review. Un
   />
 </Frame>
 
-Each card from a search names its posting source and when the link was last seen in search. New discoveries also record the actual search query and posting check time. Earlier results explicitly mark missing provenance as unknown. A check is historical: the job may have changed or closed since then. Publication dates are not retained, and search coverage is incomplete.
+Each row from a search names its posting source and when the link was last seen in search. New discoveries also record the actual search query and posting check time. Earlier results explicitly mark missing provenance as unknown. A check is historical: the job may have changed or closed since then. Publication dates are not retained, and search coverage is incomplete.
 
 Roles from watched companies say where they were found, such as **From Greenhouse**, show the pay the posting states, and list the people you know at the company from the Directory, linked to their contact pages.
 
@@ -133,10 +135,10 @@ Roles from watched companies say where they were found, such as **From Greenhous
 For each role:
 
 - **Read posting** to inspect the job before deciding.
-- **Track in Applications** to create a Saved application with its posting and match notes. A role from a watched company also brings its full text, pay, location, company and where it was found (such as Greenhouse). This does not submit an application.
-- **Not for me** to dismiss it. Use **Undo** if you change your mind.
+- **Track** to create a Saved application with its posting and match notes. A role from a watched company also brings its full text, pay, location, company and where it was found (such as Greenhouse). This does not submit an application.
+- **Not for me** to dismiss it.
 
-Select individual role checkboxes or **Select all roles**, then **Track selected** or **Dismiss selected**. Each action succeeds or fails independently. A partial failure reports counts and keeps available failed roles selected for retry; successful roles leave the queue. Bulk dismiss is immediate; the individual **Not for me** action still offers Undo. Dismissed and already tracked links stay suppressed on later discovery runs. Tracking the same result twice returns the same saved application.
+Use **Undo** to reverse either action on a single role. To act on several roles, select their checkboxes or **Select all roles**. In **Matching roles**, this selects only the current search. Choose **Track** with the selected count or **Not for me**. Bulk actions take effect immediately. Failed roles stay selected for retry. Tracked and dismissed links stay out of future searches.
 
 Once tracked, [check Fit](/guides/checking-job-fit) using your experience, then prepare the application.
 
@@ -150,6 +152,6 @@ Untracked postings found again are rechecked after a week. Changed descriptions 
 
 Changing your preferences updates how role details are matched. Review the schedule's **Look for** text separately when your search direction changes; it was copied from preferences when you created the schedule.
 
-Each run has a time limit for its search and for reading the postings it finds: 90 seconds by default, and each web search or page read within it 20 seconds. Reading one watched job board's list of roles, or one of its job pages, has 30 seconds. Raise them in **Settings → AI & developer → Web access → Time limits** when runs stop before reading every posting or your search service is slow. **Web access → Sizes** sets how much text is kept from one page (20,000 characters) and how many results one search keeps (5).
+Each run has a time limit for its search and for reading the postings it finds: 90 seconds by default, and each web search or page read within it 20 seconds. Reading one watched job board's list of roles, or one of its job pages, has 30 seconds. Raise them in **Settings → AI → Web access → Time limits** when runs stop before reading every posting or your search service is slow. **Web access → Sizes** sets how much text is kept from one page (20,000 characters) and how many results one search keeps (5).
 
 If nothing new appears, check that the schedule is on and when it last ran. A completed search can have no new usable postings. For a failure notice, check the web connection and [troubleshooting](/guides/career-workspace-reference#when-something-does-not-work).

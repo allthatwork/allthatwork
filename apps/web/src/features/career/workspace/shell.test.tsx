@@ -68,7 +68,11 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => api.navigate,
 	useRouteContext: () => ({ session: { user: { id: "shell-user", timezone: api.timeZone } } }),
 	useRouter: () => ({ state: { location: { state: { __TSR_index: 0 } } } }),
-	Link: ({ children }: { children: ReactNode }) => <a href="#test-link">{children}</a>,
+	Link: ({ children, params }: { children: ReactNode; params?: { applicationId?: string; tab?: string } }) => (
+		<a href={`#${params?.applicationId ?? ""}/${params && "tab" in params ? (params.tab ?? "") : "apply"}`}>
+			{children}
+		</a>
+	),
 }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => "desktop" }));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
@@ -543,4 +547,11 @@ describe("an old link to the coach", () => {
 			expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "conversations", conversation: "earlier" }),
 		);
 	});
+});
+
+it("links the company name back to the application overview from a tab", () => {
+	mount();
+	for (const link of screen.getAllByRole("link", { name: /Harbor/ })) {
+		expect(link.getAttribute("href")).toBe("#shell-application/");
+	}
 });

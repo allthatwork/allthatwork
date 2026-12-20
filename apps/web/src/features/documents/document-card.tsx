@@ -30,6 +30,7 @@ import { revealOnRowClassName, rowLinkClassName } from "@/components/calm/list-r
 import { StageDot } from "@/components/calm/stage-dot";
 import { getStageLabel } from "@/features/applications/stages";
 import { useCareerTime } from "@/features/career/shared";
+import { createResumePdfBlob } from "@/features/resume/export/pdf-document";
 import { ENTER_CLASS, stagger } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
 
@@ -163,8 +164,14 @@ function LetterThumbnail({
 					unavailable={unavailable}
 					natural={Boolean(unavailable)}
 					renderPdf={async (queryClient) => {
-						const { createLetterFile } = await import("@/features/letters/export");
-						return createLetterFile(await queryClient.fetchQuery(letterQuery), "pdf");
+						const { createLetterWordsForLocale, letterPageData } = await import("@/features/letters/compose");
+						const item = await queryClient.fetchQuery(letterQuery);
+						const words = await createLetterWordsForLocale(item.style.metadata.page.locale);
+						return createResumePdfBlob(
+							letterPageData(item, words),
+							{ includeCoverLetterHeader: true },
+							{ previewOnly: true },
+						);
 					}}
 				/>
 			</div>

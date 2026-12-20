@@ -264,11 +264,11 @@ export function DocumentMenuTrigger({ name, isLocked: _isLocked, ...props }: Doc
  */
 export function BackLink() {
 	const params = useParams({ strict: false });
-	const search = useSearch({ strict: false });
+	const { applicationId } = useSearch({ strict: false });
 	const { data: applications } = useQuery(applicationsListQueryOptions());
 	const application = owningJob(
 		applications,
-		search.applicationId,
+		applicationId,
 		params.resumeId ? { resumeId: params.resumeId } : { coverLetterId: params.coverLetterId ?? "" },
 	);
 	const label = application ? t`Back to ${application.company}` : t`Back to documents`;

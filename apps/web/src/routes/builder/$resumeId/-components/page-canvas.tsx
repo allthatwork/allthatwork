@@ -7,7 +7,7 @@ import { ph, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, lazyRouteComponent } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { Suspense, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { filterSections } from "@reactive-resume/pdf/filtering";
 import { measureOverflow } from "@reactive-resume/pdf/page-map";
@@ -25,6 +25,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
+import { lazyBuilderComponent } from "./lazy-builder-component";
 import { templates } from "@/dialogs/resume/template/data";
 import { useCurrentBuilderResumeSelector, useResumeData, useResumeStore } from "@/features/resume/builder/draft";
 import { undoToast } from "@/features/resume/builder/undo-toast";
@@ -43,7 +44,7 @@ import { orpc } from "@/libs/orpc/client";
 
 const NONE: readonly never[] = [];
 
-const WebPagePreview = lazyRouteComponent(() => import("@/features/resume/share/web-page-preview"), "WebPagePreview");
+const WebPagePreview = lazyBuilderComponent(() => import("@/features/resume/share/web-page-preview"), "WebPagePreview");
 
 /** Share shows the web page; every other mode, the PDF's pages. */
 

@@ -20,6 +20,7 @@ export const modelsDevProviderIds: Record<AIProvider, string | null> = {
 	perplexity: "perplexity",
 	ollama: "ollama-cloud",
 	"openai-compatible": null,
+	"openai-responses-compatible": null,
 };
 
 const catalogProviderSchema = z.object({ models: z.record(z.string(), z.unknown()) });
@@ -174,6 +175,12 @@ export const providerOptions: AIProviderOption[] = [
 		label: "OpenAI-compatible",
 		keywords: ["compatible", "custom", "gateway"],
 		defaultBaseURL: AI_PROVIDER_DEFAULT_BASE_URLS["openai-compatible"],
+	},
+	{
+		value: "openai-responses-compatible",
+		label: "OpenAI Responses-compatible",
+		keywords: ["compatible", "custom", "gateway", "responses"],
+		defaultBaseURL: AI_PROVIDER_DEFAULT_BASE_URLS["openai-responses-compatible"],
 	},
 ];
 

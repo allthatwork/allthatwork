@@ -165,6 +165,7 @@ it("opens a copy made from a job with that job in the address, so the editor's b
 
 	// The job loads before the copy can be made for it.
 	expect(await screen.findByRole("radio", { name: "Fieldnote · VP of Engineering" })).toBeChecked();
+	expect(screen.getByText(/Check and Dorel use its posting\./)).toBeVisible();
 	await waitFor(() => expect(screen.getByRole("button", { name: "Create and open" })).toBeEnabled());
 	fireEvent.click(screen.getByRole("button", { name: "Create and open" }));
 	await waitFor(() =>
@@ -178,7 +179,10 @@ it("opens a copy made from a job with that job in the address, so the editor's b
 	);
 });
 
-it("opens a copy made for another job than the one the dialog came from without a job in the address", async () => {
+it.each([
+	["Parcel · Head of Engineering", "job-2"],
+	["No job yet", undefined],
+] as const)("clears the original job from the address when choosing %s", async (selection, target) => {
 	api.documents = [resume("master", "Morgan Chen — master", "2026-10-30T09:00:00Z", null)];
 	api.applications = [
 		{ id: "job-1", company: "Fieldnote", role: "VP of Engineering", status: "saved" },
@@ -189,11 +193,11 @@ it("opens a copy made for another job than the one the dialog came from without 
 	mount({ step: "copy", applicationId: "job-1" });
 
 	expect(await screen.findByRole("radio", { name: "Fieldnote · VP of Engineering" })).toBeChecked();
-	fireEvent.click(screen.getByRole("radio", { name: "Parcel · Head of Engineering" }));
+	fireEvent.click(screen.getByRole("radio", { name: selection }));
 	await waitFor(() => expect(screen.getByRole("button", { name: "Create and open" })).toBeEnabled());
 	fireEvent.click(screen.getByRole("button", { name: "Create and open" }));
 	await waitFor(() => expect(api.copyForJob).toHaveBeenCalled());
-	expect(api.copyForJob.mock.calls[0]?.[0]).toMatchObject({ applicationId: "job-2" });
+	expect(api.copyForJob.mock.calls[0]?.[0].applicationId).toBe(target);
 	await waitFor(() => expect(api.navigate).toHaveBeenCalled());
 	expect(api.navigate.mock.calls[0]?.[0].search).not.toHaveProperty("applicationId");
 });

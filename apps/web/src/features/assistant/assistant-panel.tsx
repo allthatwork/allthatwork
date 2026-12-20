@@ -347,8 +347,7 @@ type ConversationLoaderProps = {
 function ConversationLoader({ threadId, document, destinationUnavailable, ...props }: ConversationLoaderProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
-	// Opened from a job, the copy opens with it too, so the editor's back link still returns there (it checks the copy
-	// belongs to that job).
+	// Carry the original job into the copy only when the posting used to make it matches.
 	const { applicationId } = useSearch({ strict: false });
 	const thread = useQuery({
 		...orpc.agent.threads.get.queryOptions({ input: { id: threadId } }),
@@ -378,7 +377,10 @@ function ConversationLoader({ threadId, document, destinationUnavailable, ...pro
 									navigate({
 										to: "/builder/$resumeId",
 										params: { resumeId: copyId },
-										search: { assistant: threadId, ...(applicationId ? { applicationId } : {}) },
+										search: {
+											assistant: threadId,
+											applicationId: document.posting?.id === applicationId ? applicationId : undefined,
+										},
 									}),
 							});
 							// Recorded by the copy's save once it's applied there.

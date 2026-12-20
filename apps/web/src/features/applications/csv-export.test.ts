@@ -8,6 +8,7 @@ import {
 	parseCsv,
 	suggestLane,
 } from "@reactive-resume/schema/applications/csv";
+import { applicationTimelineEntrySchema } from "@reactive-resume/schema/applications/data";
 import { createDefaultApplicationLanes } from "@reactive-resume/schema/applications/lanes";
 import { exportApplicationsCsv, selectApplicationsForExport } from "./csv";
 
@@ -279,6 +280,84 @@ describe("application CSV dates", () => {
 		expect(record["Stage History"]).toBe("Applied (2026-12-05)");
 		expect(record.Timeline).toBe("2026-12-05: Sent it\n2026-12-05: Applied");
 		expect(record["Created At"]).toBe("2026-08-01T12:00:00.000Z");
+	});
+
+	it("exports the previous day's notes before a midnight Auckland interview without changing the current stage date", () => {
+		const noon = new Date("2026-12-19T12:00:00Z");
+		const activity: Application["activity"] = [
+			{ id: "current", type: "stage", stage: "applied", writeSequence: 2, at: noon },
+			{ id: "first", type: "note", text: "First note", at: noon },
+			{ id: "second", type: "note", text: "Second note", at: noon },
+			{ id: "follow", type: "note", text: "Called", followedUp: { stageEntryId: "current" }, at: noon },
+			applicationTimelineEntrySchema.parse({
+				id: "call",
+				type: "interview",
+				kind: "technical",
+				at: new Date("2026-12-19T11:30:00Z"),
+			}),
+			{ id: "prior", type: "stage", stage: "applied", writeSequence: 1, at: new Date("2026-12-19T11:15:00Z") },
+		];
+		const record = exportedRecord({ ...applied, activity }, "Pacific/Auckland");
+		expect(record.Timeline?.split("\n")).toEqual([
+			"2026-12-19: Applied",
+			"2026-12-19: First note",
+			"2026-12-19: Second note",
+			"2026-12-20: Applied",
+			"2026-12-20: Technical interview (2026-12-19T11:30:00.000Z)",
+			"2026-12-20: Called",
+		]);
+		expect(record["Stage History"]).toBe("Applied (2026-12-19) → Applied (2026-12-20)");
+		expect(record["Stage Date"]).toBe("2026-12-19");
+		expect(activity.map((entry) => entry.id)).toEqual(["current", "first", "second", "follow", "call", "prior"]);
+	});
+
+	it("exports the return to Applied after midnight in Auckland even when its UTC timestamp is earlier", () => {
+		const activity: Application["activity"] = [
+			{ id: "prior", type: "stage", stage: "applied", writeSequence: 1, at: new Date("2026-12-19T12:00:00Z") },
+			{ id: "return", type: "stage", stage: "applied", writeSequence: 3, at: new Date("2026-12-19T11:30:00Z") },
+			{ id: "away", type: "stage", stage: "screening", writeSequence: 2, at: new Date("2026-12-19T11:15:00Z") },
+		];
+		const record = exportedRecord({ ...applied, activity }, "Pacific/Auckland");
+		expect(record["Stage Date"]).toBe("2026-12-20");
+		expect(record["Stage History"]).toBe("Applied (2026-12-19) → Screening (2026-12-20) → Applied (2026-12-20)");
+	});
+
+	it("leaves an undated lane move blank even with a known date on the tied legacy entry", () => {
+		const activity: Application["activity"] = [
+			{
+				id: "current",
+				type: "stage",
+				stage: "applied",
+				laneId: "retired",
+				canonicalTransition: false,
+				writeSequence: 1,
+				dateUnknown: true,
+				at: evening,
+			},
+			{ id: "legacy", type: "stage", stage: "applied", at: evening },
+		];
+		expect(exportedRecord({ ...applied, activity, laneId: "replacement" })["Stage Date"]).toBe("");
+	});
+
+	it("falls back to the most recent matching date when the last write has a different stage", () => {
+		const activity: Application["activity"] = [
+			{ id: "other", type: "stage", stage: "offer", at: evening, writeSequence: 4 },
+			{ id: "older", type: "stage", stage: "applied", at: new Date("2026-12-01T12:00:00Z"), writeSequence: 3 },
+			{ id: "dated", type: "stage", stage: "applied", at: evening, writeSequence: 2 },
+			{ id: "tied", type: "stage", stage: "applied", at: evening, writeSequence: 1, dateUnknown: true },
+		];
+		expect(exportedRecord({ ...applied, activity })["Stage Date"]).toBe("2026-12-06");
+		expect(exportedRecord({ ...applied, status: "saved", activity })["Stage Date"]).toBe("");
+	});
+
+	it("keeps tied stages in source order and leaves an unknown current stage date blank", () => {
+		const activity: Application["activity"] = [
+			{ id: "prior", type: "stage", stage: "applied", at: evening },
+			{ id: "import", type: "stage", stage: "applied", at: evening, dateUnknown: true },
+		];
+		const record = exportedRecord({ ...applied, activity }, "America/Los_Angeles");
+		expect(record["Stage Date"]).toBe("");
+		expect(record["Stage History"]).toBe("Applied (2026-12-05) → Applied (date not recorded)");
 	});
 
 	it("picks the range by the local application date", () => {

@@ -317,6 +317,8 @@ function ProviderRow({ provider, pausedSchedules, isDefault, onMakeDefault, onEd
 				) : (
 					<Trans>added {shortDate(provider.createdAt)}</Trans>
 				)
+			) : testedAt && !provider.apiKeyPreview ? (
+				<Trans>tested {testedWhen(testedAt)}</Trans>
 			) : testedAt ? (
 				<Trans>
 					key ends in {keyEnding(provider.apiKeyPreview).replace("…", "")} · tested {testedWhen(testedAt)}

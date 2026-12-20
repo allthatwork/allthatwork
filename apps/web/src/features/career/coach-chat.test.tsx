@@ -199,6 +199,36 @@ it("answers, continues, persists and restores a choice", async () => {
 	expect(screen.queryByRole("button", { name: "London" })).toBeNull();
 });
 
+it.each([
+	{ button: "Search the web", approved: true },
+	{ button: "Skip", approved: false },
+])("waits for a decision on the exact web query in chat history: $button", async ({ button, approved }) => {
+	const query = 'site:example.com "Platform Engineer" Lisbon';
+	const message: UIMessage = {
+		id: "search-request",
+		role: "assistant",
+		parts: [
+			{
+				type: "tool-search_web",
+				toolCallId: "search",
+				state: "approval-requested",
+				input: { query },
+				approval: { id: "approval-1" },
+			},
+		],
+	};
+	mount([message]);
+	expect(screen.getByText(query)).toBeVisible();
+	expect(mocks.send).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("button", { name: button }));
+	await waitFor(() => expect(mocks.send).toHaveBeenCalledTimes(1));
+	expect(mocks.send.mock.calls[0]?.[0].message.parts[0]).toMatchObject({
+		state: "approval-responded",
+		input: { query },
+		approval: { id: "approval-1", approved },
+	});
+});
+
 it("trims a custom answer before sending it", async () => {
 	mount([assistant()]);
 	const text = screen.getByLabelText("Answer in your own words");

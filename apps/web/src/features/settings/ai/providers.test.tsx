@@ -100,12 +100,17 @@ const openDelete = (index: number) => {
 };
 
 beforeEach(() => {
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () => Response.json({})),
+	);
 	localStorage.clear();
 	setAccountScope("ai-settings-account");
 });
 afterEach(() => {
 	cleanup();
 	invalidateAccountScope();
+	vi.unstubAllGlobals();
 	vi.clearAllMocks();
 });
 
@@ -167,6 +172,41 @@ it.each(["add", "edit"])("clears the typed key when the provider changes in %s",
 	fireEvent.click(screen.getByRole("combobox", { name: "Provider" }));
 	fireEvent.click(await screen.findByRole("option", { name: /Anthropic/ }));
 	await waitFor(() => expect(screen.getByLabelText("API key")).toHaveValue(""));
+});
+
+it("requires the Responses gateway URL and clears the key when the destination changes", async () => {
+	api.list.mockResolvedValue([]);
+	renderSection();
+	fireEvent.click(await screen.findByRole("button", { name: /^Add a connection/ }));
+	fireEvent.click(await screen.findByRole("combobox", { name: "Provider" }));
+	fireEvent.click(await screen.findByRole("option", { name: /OpenAI Responses-compatible/ }));
+	const url = await screen.findByLabelText("Base URL (required)");
+	const model = screen.getByLabelText("Model");
+	expect(model).toHaveValue("");
+	fireEvent.change(model, { target: { value: "gateway/model" } });
+	const save = screen.getByRole("button", { name: "Save and test" });
+	expect(save).toBeDisabled();
+	fireEvent.change(url, { target: { value: "https://first.example.test/v1" } });
+	fireEvent.change(screen.getByLabelText("API key"), { target: { value: "first-key" } });
+	fireEvent.change(url, { target: { value: "https://second.example.test/v1?token=value" } });
+	expect(screen.getByLabelText("API key")).toHaveValue("");
+	expect(save).toBeDisabled();
+	fireEvent.change(url, { target: { value: "https://second.example.test/v1" } });
+	expect(model).toHaveValue("gateway/model");
+	expect(save).toBeEnabled();
+});
+
+it("shows a keyless gateway's test time without a key suffix", async () => {
+	api.list.mockResolvedValue([
+		provider("p1", "Fictional gateway", {
+			provider: "openai-responses-compatible",
+			apiKeyPreview: "",
+			lastTestedAt: new Date(),
+		}),
+	]);
+	renderSection();
+	expect(await screen.findByText(/gpt-5 · tested/)).toBeTruthy();
+	expect(screen.queryByText(/key ends in/)).toBeNull();
 });
 
 it("keeps the first successful connection's next steps across reloads until dismissed", async () => {

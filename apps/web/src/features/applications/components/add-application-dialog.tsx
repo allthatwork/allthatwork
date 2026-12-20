@@ -195,6 +195,7 @@ type AddApplicationFormProps = {
 
 function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplicationFormProps) {
 	const now = useNow();
+	const { timeZone } = useCareerTime();
 	const id = useId();
 	const web = useQuery(orpc.webAccess.status.queryOptions());
 	const webAccess = web.data;
@@ -237,7 +238,6 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 	const [laneId, setLaneId] = useState<string | null>(null);
 	const lane = choices.find((item) => item.id === laneId) ?? getCategoryLane(lanes, "saved");
 	const stage = lane.category;
-	const { timeZone } = useCareerTime();
 	// Today in the account's timezone, which may not be this device's.
 	const [stageDate, setStageDate] = useState(() => dayKey(new Date(), timeZone));
 	const today = dayKey(now, timeZone);

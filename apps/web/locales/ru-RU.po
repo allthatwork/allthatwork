@@ -7121,6 +7121,7 @@ msgstr "Не удалось скопировать стенограмму. По�
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "Не удалось перезагрузить резюме. Ваши и
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "Не удалось запомнить. Попробуйте еще раз."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "Не удалось удалить из заявок. Попробуйте еще раз."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "Введите сумму числом."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Введите базовый URL API вашего сервиса и проверьте снова."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Введите базовый URL API без учётных данных, параметров запроса и фрагментов."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "Совпадения — это слова, общие у ваших п�
 msgid "Matches the resume ({summary})."
 msgstr "Соответствует резюме ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Подходящие вакансии"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Сопоставляем ваши факты"
@@ -15271,6 +15276,10 @@ msgstr "Больше не подкреплено: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "Нет подходящих заявок"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Вы просмотрели все подходящие вакансии."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "Сохраненные предложения"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "Сохранено в заявки"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "Сохранено в разделе «Заявки» как сохранённая вакансия и связано с копией. Запрос к ИИ не выполняется."
@@ -20934,6 +20939,10 @@ msgstr "Разделы используют заголовки, которые �
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Показать все"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Показать подходящие вакансии"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "Предложить целевые должности"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "Тест"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "Проверить снова"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "проверен {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "Сверху и снизу"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "Общий"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "Сдержанный"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

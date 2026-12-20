@@ -472,6 +472,7 @@ function ColumnResizeHandle({
 			aria-valuenow={width}
 			aria-valuemin={min}
 			aria-valuemax={LIST_COLUMN_MAX_WIDTH}
+			// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The splitter needs focus for arrow-key resizing.
 			tabIndex={0}
 			onPointerDown={(event) => {
 				if (event.button !== 0) return;

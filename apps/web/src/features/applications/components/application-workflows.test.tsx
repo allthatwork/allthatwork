@@ -946,3 +946,23 @@ it("starts Applied on at the account's day in an evening, and records that day",
 	fireEvent.click(screen.getByRole("button", { name: "Record application" }));
 	await waitFor(() => expect(api.create.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: "2026-12-05" }));
 });
+
+it.each([
+	["America/Halifax", "2026-11-29"],
+	["UTC", "2026-11-30"],
+])("defaults a new application's stage date to today in %s", async (timeZone, date) => {
+	api.timeZone = timeZone;
+	api.create.mockResolvedValue("created-1");
+	vi.setSystemTime(new Date("2026-11-30T01:30:00Z"));
+	try {
+		mount(<AddApplicationDialog open onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+		fireEvent.click(await screen.findByRole("radio", { name: "Applied" }));
+		expect(screen.getByLabelText("Applied on")).toHaveValue(date);
+		fireEvent.change(screen.getByRole("textbox", { name: "Company" }), { target: { value: "Example" } });
+		fireEvent.change(screen.getByRole("textbox", { name: "Role" }), { target: { value: "Engineer" } });
+		fireEvent.click(screen.getByRole("button", { name: "Record application" }));
+		await waitFor(() => expect(api.create.mock.calls[0]?.[0]).toMatchObject({ stageEnteredAt: date }));
+	} finally {
+		vi.useRealTimers();
+	}
+});

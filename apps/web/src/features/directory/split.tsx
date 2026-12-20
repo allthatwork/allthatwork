@@ -158,6 +158,8 @@ export function DirectorySplit({
 			kept.current.anchorTop = first ? first.getBoundingClientRect().top : 0;
 		};
 	});
+	const rowLink = (id: string | null) =>
+		id ? listRef.current?.querySelector<HTMLElement>(`[data-directory-row="${CSS.escape(id)}"]`) : null;
 	// Until the reader moves (a touch, a wheel, a key), the list stays on that row as it refreshes: a cached list shows
 	// first and the fresh one may add or drop rows above it.
 	const holdPlace = useRef(false);
@@ -230,8 +232,6 @@ export function DirectorySplit({
 		return () => pane.removeEventListener("scroll", onScroll);
 	}, [wide]);
 
-	const rowLink = (id: string | null) =>
-		id ? listRef.current?.querySelector<HTMLElement>(`[data-directory-row="${CSS.escape(id)}"]`) : null;
 	const heading = () =>
 		frameRef.current?.querySelector<HTMLElement>("[data-split-detail]:not([hidden]) [data-detail-heading]");
 

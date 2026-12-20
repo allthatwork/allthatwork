@@ -7121,6 +7121,7 @@ msgstr "Não foi possível copiar a transcrição. Tente novamente."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "Não foi possível recarregar o currículo. As suas alterações continu
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "Não foi possível memorizar isso. Tente novamente."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "Não foi possível removê-la das Candidaturas. Tente novamente."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "Introduza o valor como número."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Introduza o URL base da API do seu serviço e teste novamente."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Introduza o URL base da API sem credenciais, parâmetros de consulta ou fragmentos."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "As correspondências são palavras que as suas preferências partilham c
 msgid "Matches the resume ({summary})."
 msgstr "Corresponde ao currículo ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Ofertas de emprego compatíveis"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "A comparar os seus factos"
@@ -15271,6 +15276,10 @@ msgstr "Já não é sustentado por: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "Não existem candidaturas de emprego correspondentes"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Não há mais ofertas compatíveis para analisar."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "Ofertas guardadas"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "Guardada em Candidaturas"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "Guardado em Candidaturas como vaga guardada e depois associado à cópia. Não é feito nenhum pedido à IA."
@@ -20934,6 +20939,10 @@ msgstr "As secções usam títulos que os sistemas reconhecem, e a experiência 
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Ver tudo"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Ver ofertas compatíveis"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "Sugerir funções-alvo"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "Teste"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "Testar novamente"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "testada {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "Em cima e em baixo"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "Total"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "Discreto"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

@@ -234,8 +234,11 @@ type QueryUndoOptions<T> = {
 	errorMessage: string;
 	prepare: () => Promise<PreparedRequest<T>>;
 	hide: () => void;
-	restore: () => void;
-};
+} & (
+	| { restore: () => void }
+	/** Lists with their own retry controls can wait for the next successful server read themselves. */
+	| { awaitRead: () => void; canRetry: () => boolean }
+);
 
 /** Only canonical readback may reveal a hidden row; retry never writes erased text back. */
 export function withQueryUndo<T>({
@@ -245,17 +248,21 @@ export function withQueryUndo<T>({
 	errorMessage,
 	prepare,
 	hide,
-	restore,
+	...recovery
 }: QueryUndoOptions<T>) {
 	const generation = getAccountGeneration();
 	const current = () => generation === getAccountGeneration();
-	const reconcile = async () => {
-		if (!current()) return;
+	const reconcile = async (retry = false) => {
+		// An inline read may have recovered this action while its Retry toast was still visible.
+		const needed = () => current() && (!retry || "restore" in recovery || recovery.canRetry());
+		if (!needed()) return;
 		await queryClient.cancelQueries({ queryKey });
-		if (!current()) return;
+		if (!needed()) return;
+		// No read started before the write settled can release this action.
+		if (!retry && "awaitRead" in recovery) recovery.awaitRead();
 		try {
 			await queryClient.invalidateQueries({ queryKey, refetchType: "all" }, { throwOnError: true });
-			if (current()) restore();
+			if (current() && "restore" in recovery) recovery.restore();
 		} finally {
 			// A refreshed list can hydrate detail and cancel its read, so settle the canonical target first.
 			if (current()) void invalidateMutationQueries(queryClient, queryKey);
@@ -269,7 +276,7 @@ export function withQueryUndo<T>({
 			actionProps: {
 				children: t`Retry`,
 				onClick: () => {
-					void reconcile().catch(report);
+					void reconcile(true).catch(report);
 				},
 			},
 		});

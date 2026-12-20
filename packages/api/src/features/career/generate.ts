@@ -11,10 +11,9 @@ import {
 import { promptFact, promptStory } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
 import { isHighSurrogate, largestFitting } from "@reactive-resume/utils/text";
-import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
 import { generateJson } from "../ai/application-generation";
-import { modelCallOptions } from "../ai/request-limits";
+import { actionDeadline, modelCallOptions } from "../ai/request-limits";
 import { getModel } from "../ai/service";
 import { tolerant } from "../ai/tolerant";
 import { createAiUsage } from "../ai/usage";
@@ -340,10 +339,7 @@ export async function generateCareer(input: GenerateInput) {
 			task.task === "reply" ? { message, ...(task.replyLocale ? { replyLocale: task.replyLocale } : {}) } : taskInput,
 		contextMayBeExcerpted: true,
 	});
-	const generationSignal = AbortSignal.any([
-		AbortSignal.timeout(secondsToMs(limits.actionTimeoutSeconds)),
-		...(input.signal ? [input.signal] : []),
-	]);
+	const generationSignal = actionDeadline(limits, input.signal);
 	const assertCurrent = (reader?: DbOrTx) =>
 		careerService.assertMemoryVersion(
 			input.userId,

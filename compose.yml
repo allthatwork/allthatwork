@@ -2,7 +2,8 @@ name: reactive_resume
 
 services:
   postgres:
-    image: postgres:latest
+    # Keep the PostgreSQL major version that initialized an existing volume.
+    image: postgres:18
     restart: unless-stopped
     networks:
       - data_network

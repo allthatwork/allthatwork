@@ -142,10 +142,12 @@ it("still links the base resume itself when that's chosen", async () => {
 });
 
 it("picking a saved job for a base resume asks whether to copy or link, and copies by default", async () => {
+	api.search = { applicationId: "job-original" };
 	useEditorStore.setState({ pastedPosting: "" });
 	api.applications = [{ id: "job-northwind", company: "Northwind Labs", role: "Director", status: "saved" }];
 	api.save.mockResolvedValue(true);
 	api.copyForJob.mockReset().mockResolvedValue("copy-northwind");
+	api.navigate.mockClear();
 	api.link.mockReset();
 	mount();
 
@@ -163,6 +165,13 @@ it("picking a saved job for a base resume asks whether to copy or link, and copi
 		}),
 	);
 	expect(api.link).not.toHaveBeenCalled();
+	await waitFor(() =>
+		expect(api.navigate).toHaveBeenCalledWith({
+			to: "/builder/$resumeId",
+			params: { resumeId: "copy-northwind" },
+			search: { mode: "check" },
+		}),
+	);
 });
 
 it("opens a copy made for the job the editor was opened from with that job, so Back still returns to it", async () => {

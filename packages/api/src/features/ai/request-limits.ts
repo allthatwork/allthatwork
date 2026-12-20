@@ -21,6 +21,11 @@ export const sdkCallSettings = (options: ModelCallOptions = {}) => ({
 	...(typeof options.maxOutputTokens === "number" ? { maxOutputTokens: options.maxOutputTokens } : {}),
 });
 
+export function actionDeadline(limits: Pick<AiLimits, "actionTimeoutSeconds">, signal?: AbortSignal) {
+	const timeout = AbortSignal.timeout(secondsToMs(limits.actionTimeoutSeconds));
+	return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
 export const requestTimeoutError = (seconds: number) =>
 	new ORPCError("GATEWAY_TIMEOUT", {
 		message: `The AI didn't finish within the ${seconds}-second time limit. Raise "Time limit for other AI requests" in Settings → AI & developer → AI limits, or set a lower reasoning effort on the AI connection.`,

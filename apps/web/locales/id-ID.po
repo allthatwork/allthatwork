@@ -7121,6 +7121,7 @@ msgstr "Tidak dapat menyalin transkrip. Coba lagi."
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "Tidak dapat memuat ulang CV. Perubahan Anda masih terbuka."
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "Tidak dapat mengingat itu. Coba lagi."
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "Tidak dapat menghapusnya dari Lamaran. Coba lagi."
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "Masukkan jumlah sebagai angka."
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "Masukkan URL dasar API layanan Anda dan uji lagi."
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "Masukkan URL dasar API tanpa kredensial, parameter kueri, atau fragmen."
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "Kecocokan adalah kata yang sama antara preferensi Anda dan lowongan, buk
 msgid "Matches the resume ({summary})."
 msgstr "Cocok dengan resume ({summary})."
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "Posisi yang cocok"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "Mencocokkan fakta Anda"
@@ -15271,6 +15276,10 @@ msgstr "Tidak lagi didukung oleh: {0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "Tidak ada lamaran pekerjaan yang cocok"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "Tidak ada lagi posisi yang cocok untuk ditinjau."
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "Penawaran tersimpan"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "Disimpan ke Lamaran"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "Tersimpan di Lamaran sebagai pekerjaan tersimpan, lalu ditautkan ke salinannya. Tidak ada permintaan AI yang dibuat."
@@ -20934,6 +20939,10 @@ msgstr "Bagian menggunakan judul yang dikenali sistem, dan pengalaman kerja dita
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "Lihat semua"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "Lihat posisi yang cocok"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "Sarankan posisi target"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "Tes"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "Uji lagi"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "diuji {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "Atas dan bawah"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "Total"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "Bersahaja"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

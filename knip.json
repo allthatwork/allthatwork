@@ -7,16 +7,15 @@
 	},
 	"workspaces": {
 		".": {
-			"entry": ["tests/e2e/autofill-prototype.mjs"]
+			"entry": [".ncurc.mjs", "tests/e2e/autofill-prototype.mjs"]
 		},
 		"apps/mobile": {
 			"ignoreExportsUsedInFile": true,
 			"entry": ["plugins/*.js", "scripts/**/*.mjs"],
-			"ignoreDependencies": ["babel-jest", "expo-task-manager", "expo-updates", "uuid"]
+			"ignoreDependencies": ["babel-jest", "expo-task-manager", "uuid"]
 		},
 		"apps/web": {
 			"entry": [
-				"lingui.config.ts",
 				"vitest.config.ts",
 				"vitest.setup.ts",
 				"src/features/homepage/prerender.tsx",
@@ -30,13 +29,8 @@
 			}
 		},
 		"apps/server": {
-			"entry": [
-				"vercel.mjs",
-				"src/prepare-deployment.ts",
-				"src/migrate-legacy-styles.ts",
-				"src/cloudflare/index.ts",
-				"src/cloudflare/sharp.ts"
-			],
+			"vercel": false,
+			"entry": ["docker-runtime-check.mjs", "vercel.mjs", "src/cloudflare/index.ts", "src/cloudflare/sharp.ts"],
 			"ignoreDependencies": [
 				"@ai-sdk/anthropic",
 				"@ai-sdk/cerebras",
@@ -57,7 +51,6 @@
 				"@better-auth/infra",
 				"@better-auth/passkey",
 				"@bramus/specificity",
-				"@formepdf/react",
 				"@orpc/experimental-ratelimit",
 				"@sindresorhus/slugify",
 				"@t3-oss/env-core",
@@ -80,12 +73,10 @@
 				"node-html-parser",
 				"nodemailer",
 				"ollama-ai-provider-v2",
-				"pdfjs-dist",
 				"react-email",
 				"react-reconciler",
 				"resumable-stream",
 				"sanitize-html",
-				"sharp",
 				"tokenx",
 				"ts-pattern",
 				"unique-names-generator",

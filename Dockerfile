@@ -16,10 +16,11 @@ WORKDIR /app
 
 ENV TURBO_TELEMETRY_DISABLED=1
 
+# Run dlx outside the workspace. The base pnpm cannot parse its peer overrides before switching versions.
 FROM base AS pruner
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
-    pnpm dlx turbo@${TURBO_VERSION} prune web server --docker
+    cd /tmp && pnpm dlx turbo@${TURBO_VERSION} prune web server @reactive-resume/tooling --cwd=/app --docker
 
 FROM base AS builder
 COPY --from=pruner /app/out/json/ ./
@@ -45,7 +46,7 @@ RUN node tooling/docker/precompress.mjs apps/web/dist
 FROM base AS runtime-pruner
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store,sharing=locked \
-    pnpm dlx turbo@${TURBO_VERSION} prune server --docker
+    cd /tmp && pnpm dlx turbo@${TURBO_VERSION} prune server --cwd=/app --docker
 
 FROM base AS runtime-deps
 COPY --from=runtime-pruner /app/out/json/ ./

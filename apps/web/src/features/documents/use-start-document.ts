@@ -52,7 +52,7 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 	// for another job (chosen in the dialog) opens without it: the address's job is the one its assistant and Check use.
 	const fromJob = applicationId ? { applicationId } : {};
 
-	const created = async (id: string, type: "resume" | "letter", forJob = applicationId) => {
+	const created = async (id: string, type: "resume" | "letter", forJob: string | undefined) => {
 		// `create` links a new letter to its application in the same transaction; only resumes need this call.
 		if (applicationId && type === "resume") await client.documents.linkApplication({ type, id, applicationId });
 		markNew(id);
@@ -96,7 +96,7 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 						id: resumeId,
 						operations: [{ op: "replace", path: "/metadata/page/format", value: pageSize }],
 					});
-				await created(resumeId, "resume");
+				await created(resumeId, "resume", applicationId);
 				void navigate({ to: "/builder/$resumeId", params: { resumeId }, search: fromJob });
 			}),
 		trySample: () =>
@@ -108,13 +108,14 @@ export function useStartDocument(applicationId?: string, locale?: Locale) {
 					resumes.map((resume) => resume.name),
 				);
 				const resumeId = await createResume({ name, tags: [], withSampleData: true, ...(locale ? { locale } : {}) });
-				await created(resumeId, "resume");
+				await created(resumeId, "resume", applicationId);
 				toast.add({ description: t`Sample resume added. Delete it anytime.` });
 				void navigate({ to: "/builder/$resumeId", params: { resumeId }, search: fromJob });
 			}),
 		newLetter: (resumeId: string | null = null, sourceLetterId: string | null = null, options: LetterOptions = {}) =>
 			start(async () => {
-				const forJob = options.applicationId ?? applicationId;
+				// "No job yet" explicitly clears the application that opened the dialog.
+				const forJob = "applicationId" in options ? options.applicationId : applicationId;
 				const base = t`Untitled letter`;
 				const letters = options.name ? [] : await client.documents.list({ type: "letter", q: base });
 				const input = {

@@ -378,6 +378,7 @@ function BoardResizeHandle({
 			aria-valuemin={BOARD_COLUMN_WIDTH.min}
 			aria-valuemax={BOARD_COLUMN_WIDTH.max}
 			{...(width === undefined ? {} : { "aria-valuenow": width })}
+			// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The splitter needs focus for arrow-key resizing.
 			tabIndex={0}
 			onPointerDown={(event) => {
 				if (event.button !== 0) return;

@@ -7121,6 +7121,7 @@ msgstr "無法複製文字記錄。請再試一次。"
 
 #: src/dialogs/auth/enable-two-factor.tsx
 #: src/features/career/coach-thread.tsx
+#: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7514,10 +7515,6 @@ msgstr "無法重新載入履歷。您的變更仍然開啟中。"
 #: src/features/career/coach-chat.tsx
 msgid "Couldn't remember that. Try again."
 msgstr "無法記住該內容。請重試。"
-
-#: src/features/career/today.tsx
-msgid "Couldn't remove it from Applications. Try again."
-msgstr "無法將其從「應徵紀錄」中移除。請再試一次。"
 
 #: src/features/settings/account/security.tsx
 msgid "Couldn't remove the passkey. Try again."
@@ -9800,6 +9797,10 @@ msgstr "請以數字輸入金額。"
 #: src/features/settings/ai/test-error.ts
 msgid "Enter the API base URL of your service and test again."
 msgstr "請輸入服務的 API 基礎 URL 後再測試一次。"
+
+#: src/features/settings/ai/provider-fields.tsx
+msgid "Enter the API base URL without credentials, query parameters or fragments."
+msgstr "請輸入 API 基底網址，不得包含登入資訊、查詢參數或片段。"
 
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
@@ -14019,6 +14020,10 @@ msgstr "符合項目是你的偏好與職缺公告共有的字詞，並非已查
 msgid "Matches the resume ({summary})."
 msgstr "與履歷表相符 ({summary})。"
 
+#: src/features/career/today.tsx
+msgid "Matching roles"
+msgstr "符合條件的職缺"
+
 #: src/features/career/shared.tsx
 msgid "Matching your facts"
 msgstr "正在比對您的事實"
@@ -15271,6 +15276,10 @@ msgstr "不再有依據：{0}"
 #: src/routes/dashboard/applications/index.tsx
 msgid "No matching applications"
 msgstr "沒有配對的應徵紀錄"
+
+#: src/features/career/today.tsx
+msgid "No matching roles left to review."
+msgstr "沒有其他符合條件的職缺可供檢視。"
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
@@ -20445,10 +20454,6 @@ msgstr ""
 msgid "Saved offers"
 msgstr "已儲存的錄取通知"
 
-#: src/features/career/today.tsx
-msgid "Saved to Applications"
-msgstr "已儲存到「應徵紀錄」"
-
 #: src/features/documents/new-document-dialog.tsx
 msgid "Saved to Applications as a saved job, then linked to the copy. No AI request is made."
 msgstr "已儲存到「應徵紀錄」作為已儲存的職缺，並連結到副本。不會發出任何 AI 請求。"
@@ -20934,6 +20939,10 @@ msgstr "各區塊使用系統能辨識的標題，且工作經歷已顯示。"
 #: src/features/career/today.tsx
 msgid "See all"
 msgstr "查看全部"
+
+#: src/features/career/today.tsx
+msgid "See matching roles"
+msgstr "查看符合條件的職缺"
 
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
@@ -22591,7 +22600,7 @@ msgid "Suggest target roles"
 msgstr "建議目標職位"
 
 #: src/features/documents/new-document-dialog.tsx
-msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME}use its posting."
+msgid "Suggested from the resume and the job. The copy is linked to the application, so Check and {ASSISTANT_NAME} use its posting."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
@@ -23000,6 +23009,11 @@ msgstr "測試"
 #: src/features/settings/ai/providers.tsx
 msgid "Test again"
 msgstr "重新測試"
+
+#. placeholder {0}: testedWhen(testedAt)
+#: src/features/settings/ai/providers.tsx
+msgid "tested {0}"
+msgstr "測試於 {0}"
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
@@ -24615,7 +24629,7 @@ msgstr "上下"
 
 #: src/features/applications/components/insights-view.tsx
 msgid "Total"
-msgstr ""
+msgstr "全部的"
 
 #: src/features/career/offers.tsx
 msgid "Totals aren't added up on purpose: bonus and equity depend on conditions. Read the offer documents before comparing totals."
@@ -25046,7 +25060,6 @@ msgstr "低調"
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/career/shared.tsx
-#: src/features/career/today.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/knowledge.tsx

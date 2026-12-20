@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
-import { useId, useState } from "react";
-import { daysBetween } from "@reactive-resume/schema/applications/recorded-day";
+import { useId, useMemo, useState } from "react";
+import { latestStageEntryId } from "@reactive-resume/schema/applications/data";
+import { dayKey, daysBetween } from "@reactive-resume/schema/applications/recorded-day";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	Dialog,
@@ -30,8 +31,8 @@ import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { showInterviewCancellation } from "../../calendar";
 import { interviewKindOf, interviewTypeLabel } from "../../interviews";
-import { getCategoryLane, getLaneLabel, isCurrentLaneEvent, isWaitingEntry } from "../../lanes";
-import { timelineDay, timelineZone } from "../../timeline-date";
+import { getCategoryLane, getLaneLabel, isWaitingEntry } from "../../lanes";
+import { currentStageAnchorId, orderTimeline, timelineZone } from "../../timeline-date";
 import { useInvalidateApplications } from "../../use-application-actions";
 import { useApplicationLanes } from "../../use-application-lanes";
 import { DateColumn } from "@/components/calm/list-row";
@@ -40,9 +41,6 @@ import { useClosingValue } from "@/hooks/use-closing-value";
 import { useConfirm } from "@/hooks/use-confirm";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
-
-const byNewest = (a: ApplicationTimelineEntry, b: ApplicationTimelineEntry) =>
-	new Date(b.at).getTime() - new Date(a.at).getTime();
 
 type ActivityProps = {
 	application: Application;
@@ -104,14 +102,23 @@ export function Activity({
 		onError,
 	});
 
-	// Edit date opens on the day the timeline shows, in the account's timezone, and saving keeps that day.
-	const dateInputValue = (entry: ApplicationTimelineEntry) =>
-		Number.isNaN(new Date(entry.at).getTime()) ? "" : timelineDay(entry, timeZone);
-
-	const sorted = [...application.activity].sort(byNewest);
-	const anchorId = sorted.find((entry) => isCurrentLaneEvent(entry, application))?.id;
-	// Moves, notes and interviews are instants: their day in the account's timezone, as the board and the stage history
-	// show it. A day picked by hand is stored at noon UTC and keeps that day anywhere.
+	const sorted = useMemo(
+		() => orderTimeline(application.activity, timeZone, "newest"),
+		[application.activity, timeZone],
+	);
+	const anchorId = useMemo(() => {
+		// During Undo the displayed status is provisional. The server still protects the last saved move.
+		if (application.activity.some(isWaitingEntry))
+			return latestStageEntryId(application.activity.filter((entry) => !isWaitingEntry(entry)));
+		return currentStageAnchorId(application.activity, application.status);
+	}, [application.activity, application.status]);
+	// Display order must not change the starting entry.
+	let first: (typeof sorted)[number] | undefined;
+	for (const row of sorted) {
+		if (!first || row.time <= first.time) first = row;
+	}
+	// Dated notes and hand-picked stage dates keep their day. Moves and older notes with a clock time
+	// use the account's timezone, as on the board and in the stage history.
 	const formatDay = (entry: ApplicationTimelineEntry, options: Intl.DateTimeFormatOptions) =>
 		format(entry.at, { ...options, timeZone: timelineZone(entry, timeZone) });
 	const dayLabel = { weekday: "short", day: "numeric", month: "short" } as const;
@@ -132,7 +139,7 @@ export function Activity({
 				// The first entry is where the application started, not a move.
 				text: entry.dateUnknown
 					? `${t`Imported`} · ${label}`
-					: entry.id === sorted.at(-1)?.id
+					: entry.id === first?.entry.id
 						? label
 						: t`Moved to ${label}`,
 			};
@@ -163,7 +170,7 @@ export function Activity({
 	const submit = () => {
 		const text = note.trim();
 		if (!text || addNote.isPending) return;
-		addNote.mutate({ id: application.id, text }, { onSuccess: () => setNote("") });
+		addNote.mutate({ id: application.id, text, date: dayKey(new Date(), timeZone) }, { onSuccess: () => setNote("") });
 	};
 
 	return (
@@ -211,7 +218,7 @@ export function Activity({
 			)}
 
 			<ol className="grid">
-				{sorted.map((entry) => {
+				{sorted.map(({ entry, day: date }) => {
 					const { dot, text } = describe(entry);
 					return (
 						<li
@@ -276,7 +283,7 @@ export function Activity({
 															setEditing({
 																entry,
 																field: "note",
-																date: dateInputValue(entry),
+																date,
 																text: entry.text,
 															})
 														}
@@ -290,7 +297,7 @@ export function Activity({
 														setEditing({
 															entry,
 															field: "date",
-															date: entry.type === "stage" && entry.dateUnknown ? "" : dateInputValue(entry),
+															date: entry.type === "stage" && entry.dateUnknown ? "" : date,
 															text: entry.type === "note" ? entry.text : "",
 														})
 													}
