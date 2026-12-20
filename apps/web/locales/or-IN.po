@@ -23950,6 +23950,7 @@ msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "ଏହି ଆବେଦନ"
 
@@ -24160,6 +24161,7 @@ msgstr "ଏହି JSON Reactive Resume ବା JSON Resume ଫାଇଲ୍ ନୁ
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr ""
 
@@ -24302,6 +24304,7 @@ msgstr "ଏହି ରିସେଟ୍ ଲିଙ୍କର ମିଆଦ ଶେଷ �
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "ଏହି ରେଜ୍ୟୁମେ"

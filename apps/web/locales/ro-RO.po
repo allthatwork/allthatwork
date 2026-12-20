@@ -24637,6 +24637,7 @@ msgstr "Adresa este formată din cuvinte, așa că poate fi ghicită. Alegeți �
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "Această candidatură"
 
@@ -24853,6 +24854,7 @@ msgstr "Acest JSON nu este un fișier Reactive Resume sau JSON Resume."
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr ""
 
@@ -24998,6 +25000,7 @@ msgstr "Acest link de resetare a expirat sau a fost deja folosit. Trimiteți-vă
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Acest CV"

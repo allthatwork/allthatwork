@@ -23949,6 +23949,7 @@ msgstr "This address is made from words, so someone could guess it. New random a
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "This application"
 
@@ -24159,6 +24160,7 @@ msgstr "This JSON isn't a Reactive Resume or JSON Resume file."
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr "This letter"
 
@@ -24301,6 +24303,7 @@ msgstr "This reset link expired or was already used. Send yourself a new one."
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "This resume"

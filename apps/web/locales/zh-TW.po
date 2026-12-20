@@ -23949,6 +23949,7 @@ msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "此應徵"
 
@@ -24159,6 +24160,7 @@ msgstr "此 JSON 不是 Reactive Resume 或 JSON Resume 檔案。"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr ""
 
@@ -24301,6 +24303,7 @@ msgstr "此重設連結已過期或已使用。請重新寄送一個新的。"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "此履歷"

@@ -23949,6 +23949,7 @@ msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "Այս դիմումը"
 
@@ -24159,6 +24160,7 @@ msgstr "Այս JSON-ը Reactive Resume կամ JSON Resume ֆայլ չէ։"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr ""
 
@@ -24301,6 +24303,7 @@ msgstr "Վերակայման այս հղումը ժամկետանց է կամ ա
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Այս ռեզյումեն"

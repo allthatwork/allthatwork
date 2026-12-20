@@ -15,6 +15,10 @@ import { snapshot, ownerKey, snapshotKey, windowKey, useWindowStatus } from "./w
 import { recoverWindowLetter, useLetterEditorStore } from "@/features/letters/store";
 import { invalidateAccountScope, setAccountScope } from "@/libs/auth/account-scope";
 
+vi.mock("usehooks-ts", async (original) => ({
+	...(await original<typeof import("usehooks-ts")>()),
+	useMediaQuery: () => false,
+}));
 const api = vi.hoisted(() => ({
 	update: vi.fn(),
 	getById: vi.fn(),
@@ -25,7 +29,15 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: { applications: { getById: api.getById }, coverLetters: { update: api.update } },
-	orpc: { agent: { threads: { list: { queryOptions: () => ({ queryKey: ["threads"], queryFn: async () => [] }) } } } },
+	orpc: {
+		resume: {
+			getById: { queryOptions: () => ({ queryKey: ["resume"], queryFn: async () => ({ name: "Main resume" }) }) },
+		},
+		coverLetters: {
+			getById: { queryOptions: () => ({ queryKey: ["letter"], queryFn: async () => ({ name: "Main letter" }) }) },
+		},
+		agent: { threads: { list: { queryOptions: () => ({ queryKey: ["threads"], queryFn: async () => [] }) } } },
+	},
 }));
 vi.mock("@tanstack/react-router", () => ({ useBlocker: () => {}, useNavigate: () => api.navigate }));
 vi.mock("./actions", () => ({ useConversationActions: () => ({}) }));
@@ -49,12 +61,24 @@ vi.mock("@/features/resume/builder/draft", async () => {
 });
 vi.mock("./window-document", async () => {
 	const { use } = await import("react");
+	const { DorelPanelFrame } = await import("./panel");
 	const { WindowFrameContext } = await import("./window-frame");
-	function Frame() {
+	function Frame({ id: selected }: { id: string }) {
 		const frame = use(WindowFrameContext);
 		return (
 			<>
-				{frame?.actions}
+				<DorelPanelFrame
+					tabs={[
+						{ value: "document", label: "This resume" },
+						{ value: "conversations", label: "Conversations" },
+					]}
+					tab="document"
+					onTabChange={() => {}}
+					takeFocus={() => false}
+					onClose={() => {}}
+				>
+					{() => <p>Editing {selected}</p>}
+				</DorelPanelFrame>
 				{["resume", "other"].map((id) => (
 					<button
 						key={id}
@@ -64,7 +88,6 @@ vi.mock("./window-document", async () => {
 						{id}
 					</button>
 				))}
-				{frame?.banner}
 			</>
 		);
 	}
@@ -105,12 +128,15 @@ const job = (applicationId: string): Subject => ({ applicationId, document: null
 const button = (name: string) => screen.getByRole("button", { name });
 let receive: (message: WindowMessage) => void;
 let client: QueryClient;
-function mount(subject: Subject = { ...job(""), applicationId: null, document: { kind: "letter", id: "letter" } }) {
+function mount(
+	subject: Subject = { ...job(""), applicationId: null, document: { kind: "letter", id: "letter" } },
+	main = subject,
+) {
 	sessionStorage.setItem(
 		snapshotKey("user"),
 		JSON.stringify({
 			subject,
-			main: subject,
+			main,
 			conversation: "list",
 			tab: subject.document ? "document" : "application",
 			offers: [],
@@ -314,3 +340,27 @@ it("keeps posting on the current row, respects manual selection and follows only
 	fireEvent.click(button("Follow"));
 	expect(snapshot("user")).toMatchObject({ following: true, subject: { document: { id: "resume" }, posting: "job" } });
 });
+
+it.each(["resume", "letter", "application"] as const)(
+	"keeps a manual document separate from the followed %s in narrow mode",
+	async (kind) => {
+		const picked: Subject = { ...job(""), applicationId: null, document: { kind: "resume", id: "other" } };
+		const main: Subject =
+			kind === "application" ? job("a") : { ...picked, document: { kind, id: kind }, posting: "job" };
+		api.getById.mockResolvedValue({ id: "a", company: "Alpha" });
+		mount(picked, main);
+		await screen.findByText(kind === "application" ? /Alpha application/ : new RegExp("Main " + kind));
+		expect(screen.getByText("Editing other")).toBeVisible();
+		expect(screen.getByRole("tab", { name: "Conversations", selected: true })).toBeVisible();
+		for (let i = 0; i < 2; i++) receive({ type: "context", token: "token", subject: main });
+		expect(snapshot("user")?.subject).toEqual(picked);
+		expect(snapshot("user")?.main).toEqual(main);
+		fireEvent.click(screen.getByRole("tab", { name: "This " + kind, selected: false }));
+		expect(snapshot("user")?.subject).toEqual(main);
+		expect(snapshot("user")).toMatchObject({
+			following: true,
+			tab: kind === "application" ? "application" : "document",
+		});
+		expect(screen.queryByText("Editing other")).toBeNull();
+	},
+);

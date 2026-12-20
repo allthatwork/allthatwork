@@ -23949,6 +23949,7 @@ msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "Hồ sơ ứng tuyển này"
 
@@ -24159,6 +24160,7 @@ msgstr "Tệp JSON này không phải là tệp Reactive Resume hoặc JSON Resu
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr ""
 
@@ -24301,6 +24303,7 @@ msgstr "Liên kết đặt lại này đã hết hạn hoặc đã được dùn
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "Sơ yếu lý lịch này"

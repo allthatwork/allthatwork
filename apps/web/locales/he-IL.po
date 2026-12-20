@@ -23949,6 +23949,7 @@ msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/dorel/panel.tsx
+#: src/features/dorel/window.tsx
 msgid "This application"
 msgstr "המועמדות הזו"
 
@@ -24159,6 +24160,7 @@ msgstr "קובץ ה-JSON הזה אינו קובץ Reactive Resume או JSON Resu
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 msgid "This letter"
 msgstr ""
 
@@ -24301,6 +24303,7 @@ msgstr "קישור האיפוס הזה פג תוקף או שכבר נעשה בו
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
+#: src/features/dorel/window.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "This resume"
 msgstr "קורות החיים האלה"

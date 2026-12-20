@@ -19,12 +19,13 @@ import {
 	useWindowStatus,
 	windowKey,
 	windowLetterKey,
+	windowLock,
 	read,
 } from "./window-state";
 import { recoverWindowLetter } from "@/features/letters/store";
-import { recoverWindowResume } from "@/features/resume/builder/draft";
+import { hasWindowResumeDraft, recoverWindowResume } from "@/features/resume/builder/draft";
 import { useEditorStore } from "@/features/resume/editor/store";
-import { getAccountId } from "@/libs/auth/account-scope";
+import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
 
 type WindowHostProps = { user: string };
@@ -107,8 +108,10 @@ export function WindowHost({ user }: WindowHostProps) {
 			return;
 		}
 		const channel = new BroadcastChannel(channelName(user));
-		const check = (dock = false) => {
-			if (user !== getAccountId()) return;
+		const generation = getAccountGeneration();
+		let disposed = false;
+		const check = (dock = false, verified?: boolean) => {
+			if (disposed || user !== getAccountId() || generation !== getAccountGeneration()) return;
 			const lease = leaseFor(user);
 			if (!lease) {
 				useWindowStatus.setState({ away: false });
@@ -129,15 +132,36 @@ export function WindowHost({ user }: WindowHostProps) {
 				}
 			}
 			const closed = popupClosed();
-			if (owner && (dock || closed || !alive(lease, Date.now()))) {
+			const active = alive(lease, Date.now());
+			if (owner && (dock || closed || !active)) {
+				// After a reload the handle is gone. A missed beat alone does not
+				// release a pending edit. Recheck the lease inside the lock.
+				const doc = snapshot(user)?.subject.document;
+				if (
+					!dock &&
+					!closed &&
+					verified === undefined &&
+					doc?.kind === "resume" &&
+					hasWindowResumeDraft(doc.id, lease.token) &&
+					navigator.locks
+				) {
+					useWindowStatus.setState({ away: true });
+					void navigator.locks
+						.request(windowLock(user, lease.token), { ifAvailable: true }, (lock) => {
+							if (lock && leaseFor(user)?.token === lease.token) check(false, true);
+						})
+						.catch(() => {
+							if (leaseFor(user)?.token === lease.token) check(false, false);
+						});
+					return;
+				}
 				localStorage.removeItem(windowKey(user));
 				sessionStorage.removeItem(ownerKey(user));
 				releasePopup();
 				useWindowStatus.setState({ away: false });
-				restore(closed ? lease.token : undefined);
+				restore(!dock && (closed || verified || lease.departed) ? lease.token : undefined);
 				return;
 			}
-			const active = alive(lease, Date.now());
 			useWindowStatus.setState({ away: active });
 			if (active && owner)
 				channel.postMessage({
@@ -165,6 +189,7 @@ export function WindowHost({ user }: WindowHostProps) {
 		window.addEventListener("storage", update);
 		window.addEventListener("pageshow", update);
 		return () => {
+			disposed = true;
 			channel.close();
 			clearInterval(timer);
 			window.removeEventListener("storage", update);

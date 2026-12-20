@@ -128,6 +128,7 @@ export function DorelPanelFrame({
 	children,
 }: DorelPanelFrameProps) {
 	const frame = use(WindowFrameContext);
+	const manual = frame?.manual;
 	const [modelSlot, setModelSlot] = useState<HTMLElement | null>(null);
 	const ref = useRef<HTMLElement>(null);
 
@@ -169,15 +170,27 @@ export function DorelPanelFrame({
 			</header>
 			{!frame?.list && frame?.banner}
 			{!frame?.list && (
-				<Tabs value={tab} onValueChange={(value: string) => onTabChange(value)}>
+				<Tabs
+					value={manual ? "conversations" : tab}
+					onValueChange={(value: string) => (manual ? manual.open() : onTabChange(value))}
+				>
 					<TabsList variant="line" className="w-full justify-start px-4 sm:px-6">
-						{tabs.map((item) => (
-							<TabsTrigger key={item.value} value={item.value}>
-								{item.label}
-							</TabsTrigger>
-						))}
+						{manual?.label && <TabsTrigger value="main">{manual.label}</TabsTrigger>}
+						{tabs
+							.filter((item) => !manual || item.value === "conversations")
+							.map((item) => (
+								<TabsTrigger key={item.value} value={item.value}>
+									{item.label}
+								</TabsTrigger>
+							))}
 					</TabsList>
 				</Tabs>
+			)}
+			{!frame?.list && manual?.back && (
+				<div className="flex shrink-0 items-center gap-1 px-2 text-sm text-ink-2">
+					<IconButton icon="caret-left" label={t`Back to Conversations`} onClick={manual.back} />
+					<span className="truncate">{manual.selectedName}</span>
+				</div>
 			)}
 			{frame ? (
 				<SplitFrame

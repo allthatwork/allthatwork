@@ -15,6 +15,7 @@ export const isPopup = () =>
 	typeof window !== "undefined" && window.name === windowName && /^\/dorel(\/|$)/.test(window.location.pathname);
 export const windowKey = (user: string) => `career-window:${user}`;
 export const windowLetterKey = (user: string, id: string) => `${windowKey(user)}:letter:${id}`;
+export const windowLock = (user: string, token: string) => `${windowKey(user)}:writer:${token}`;
 export const ownerKey = (user: string) => `${windowKey(user)}:owner`;
 
 export function read<T>(storage: Storage, key: string): T | null {

@@ -1,5 +1,6 @@
 import type { Conversation } from "./conversations";
 import type { WindowMessage, WindowState } from "./window-channel";
+import type { DocumentRef } from "@/features/assistant/subject";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +21,16 @@ import { WindowLetter, WindowResume } from "./window-document";
 import { WindowFrameContext } from "./window-frame";
 import { leaveRequest } from "./window-requests";
 import { useWindowSave } from "./window-save";
-import { useWindowStatus, leaseFor, mirror, ownerKey, snapshot, snapshotKey, windowKey } from "./window-state";
+import {
+	useWindowStatus,
+	leaseFor,
+	mirror,
+	ownerKey,
+	snapshot,
+	snapshotKey,
+	windowKey,
+	windowLock,
+} from "./window-state";
 import { takeAssistantHandoff } from "@/features/assistant/handoff";
 import { liveConversationOfDocument } from "@/features/assistant/subject";
 import { useCommandPaletteStore } from "@/features/command-palette/store";
@@ -29,6 +39,20 @@ import { WindowResumeId, useResumeStore } from "@/features/resume/builder/draft"
 import { useEditorStore } from "@/features/resume/editor/store";
 import { getAccountGeneration, getAccountId, subscribeAccountChange } from "@/libs/auth/account-scope";
 import { client, orpc } from "@/libs/orpc/client";
+
+type FollowedNameProps = { document: DocumentRef };
+
+// Use the same query cache as the editor, without loading the followed
+// document into the selected document's store (also after a popup reload).
+function FollowedName({ document }: FollowedNameProps) {
+	const input = { id: document.id };
+	const resume = useQuery({ ...orpc.resume.getById.queryOptions({ input }), enabled: document.kind === "resume" });
+	const letter = useQuery({
+		...orpc.coverLetters.getById.queryOptions({ input }),
+		enabled: document.kind === "letter",
+	});
+	return (document.kind === "resume" ? resume : letter).data?.name ?? t`the main window`;
+}
 
 type WindowProps = { user: string };
 function select(state: WindowState) {
@@ -61,11 +85,14 @@ export function AssistantWindow({ user }: WindowProps) {
 	});
 	const subject = state?.subject;
 	const doc = subject?.document;
-	// The opener may have just created this application. Its list cache isn't
-	// shared. Read the selected id once for both the banner and the composer.
 	const [generation] = useState(getAccountGeneration);
-	const id = subject?.applicationId;
+	// The selected document owns the editor, saves and docking. The main
+	// window still owns the banner and the contextual tab while following.
+	const context = state?.following ? state.main : subject;
+	const manual = state?.following && !sameSubject(state.subject, state.main);
+	const id = context?.applicationId;
 	const currentAccount = user === getAccountId() && generation === getAccountGeneration();
+	// A newly created application may not be in this window's list cache.
 	const application = useQuery({
 		queryKey: ["window-application", user, generation, id],
 		enabled: !!id && currentAccount,
@@ -93,9 +120,19 @@ export function AssistantWindow({ user }: WindowProps) {
 		retry: () => void application.refetch(),
 	};
 	const company = followed.application?.company;
+	const mainDoc = context?.document;
 	const resume = useResumeStore((s) => (s.resume?.id === doc?.id ? s.resume?.name : null));
 	const letter = useLetterEditorStore((s) => (s.letter?.id === doc?.id ? s.letter?.name : null));
-	const label = doc ? (doc.kind === "letter" ? letter : resume) : company ? t`${company} application` : null;
+	const selectedName = doc?.kind === "letter" ? letter : resume;
+	const label = mainDoc ? (
+		manual ? (
+			<FollowedName document={mainDoc} />
+		) : (
+			selectedName
+		)
+	) : company ? (
+		t`${company} application`
+	) : null;
 	const tab = useDorelPanel((s) => s.tab);
 	const editorTab = useEditorStore((s) => s.assistantTab);
 	const conversation = useDorelPanel((s) => s.conversation);
@@ -166,7 +203,20 @@ export function AssistantWindow({ user }: WindowProps) {
 			} else receive(data);
 		};
 		const unsubscribe = subscribeAccountChange(() => window.close());
-		const goodbye = () => channel.postMessage({ token, type: "goodbye" } satisfies WindowMessage);
+		// Unlike a heartbeat, a Web Lock survives background timer throttling and
+		// is released by the browser when the popup dies, even after an opener reload.
+		let release!: () => void;
+		const lifetime = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		void navigator.locks?.request(windowLock(user, token), () => lifetime).catch(() => {});
+		const goodbye = () => {
+			// Without locks, only a real page departure can confirm a missing writer.
+			// Give a reload a full heartbeat timeout to reclaim this lease.
+			if (user === getAccountId() && leaseFor(user)?.token === token)
+				localStorage.setItem(windowKey(user), JSON.stringify({ token, at: Date.now(), departed: true }));
+			channel.postMessage({ token, type: "goodbye" } satisfies WindowMessage);
+		};
 		window.addEventListener("pagehide", goodbye);
 		window.addEventListener("pageshow", beat);
 		const timer = setInterval(beat, HEARTBEAT_MS);
@@ -176,7 +226,7 @@ export function AssistantWindow({ user }: WindowProps) {
 			clearInterval(timer);
 			window.removeEventListener("pagehide", goodbye);
 			window.removeEventListener("pageshow", beat);
-			goodbye();
+			release();
 			channel.close();
 		};
 	}, [initial, token, user]);
@@ -341,6 +391,22 @@ export function AssistantWindow({ user }: WindowProps) {
 				/>
 			</div>
 		) : null,
+		manual: manual
+			? {
+					selectedName,
+					label: mainDoc ? (
+						mainDoc.kind === "letter" ? (
+							<Trans>This letter</Trans>
+						) : (
+							<Trans>This resume</Trans>
+						)
+					) : id ? (
+						<Trans>This application</Trans>
+					) : null,
+					open: () => change(follow(state, state.main, true)),
+					back: activeTab === "document" ? () => choose(LIST) : null,
+				}
+			: undefined,
 		openDocument,
 	};
 	return (

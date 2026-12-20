@@ -11,7 +11,7 @@ export type Selection = {
 	offers: string[];
 };
 export type WindowState = Selection & { following: boolean; main: Subject };
-export type Lease = { token: string; at: number };
+export type Lease = { token: string; at: number; departed?: boolean };
 export type WindowMessage = { token: string } & (
 	| { type: "context"; subject: Subject }
 	| { type: "heartbeat"; visible: boolean }

@@ -24,6 +24,8 @@ import { parseResumeData, withSavedMetadata } from "@reactive-resume/schema/resu
 import { syncResumeDates } from "@reactive-resume/schema/resume/dates";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { generateId } from "@reactive-resume/utils/string";
+import { leaseFor } from "@/features/dorel/window-state";
+import { getAccountId } from "@/libs/auth/account-scope";
 import { orpc, streamClient } from "@/libs/orpc/client";
 
 export type Resume = {
@@ -288,10 +290,14 @@ function isSameResumeData(a: ResumeData, b: ResumeData) {
 function readUnsavedResume(id: string, windowSession?: string): UnsavedResume | undefined {
 	try {
 		const prefix = `${UNSAVED_STORAGE_PREFIX}${id}`;
+		// An editor reloading during a popup save must not become its second writer.
+		const user = getAccountId();
+		const leased = windowSession === undefined && user && leaseFor(user)?.token;
 		let newest: UnsavedResume | undefined;
 		for (const key of windowSession !== undefined
 			? [windowRecoveryKey(id, windowSession)]
 			: Object.keys(window.localStorage)) {
+			if (leased && key === windowRecoveryKey(id, leased)) continue;
 			if (key !== prefix && !key.startsWith(`${prefix}:`)) continue;
 			const raw = window.localStorage.getItem(key);
 			if (!raw) continue;
@@ -924,6 +930,11 @@ export const useResumeStore = create<ResumeStore>()(
 		},
 	})),
 );
+
+export function hasWindowResumeDraft(id: string, token: string) {
+	const entry = readUnsavedResume(id, token);
+	return !!entry && !entry.clean;
+}
 
 /** Never replace a busy editor or restart a save that belongs to another visit. */
 export function recoverWindowResume(id: string, windowSession: string) {
