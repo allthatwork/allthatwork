@@ -34,6 +34,9 @@ type Row = {
 const api = vi.hoisted(() => ({
 	threads: [] as Row[],
 	listOffline: false,
+	detailOffline: false,
+	onList: vi.fn(),
+	onDetail: vi.fn(),
 	/** Messages each conversation holds on the server. */
 	messages: new Map<string, unknown[]>(),
 	/** What the chat sent, per conversation. */
@@ -55,6 +58,7 @@ vi.mock("@/libs/orpc/client", () => {
 		queryOptions: (options?: { input?: { query?: string } }) => ({
 			queryKey: ["threads", "list", options?.input?.query ?? ""],
 			queryFn: async () => {
+				await api.onList();
 				if (api.listOffline) throw new Error("offline");
 				return api.threads.map((row) => ({ ...row }));
 			},
@@ -83,7 +87,11 @@ vi.mock("@/libs/orpc/client", () => {
 					get: {
 						queryOptions: ({ input }: { input: { id: string } }) => ({
 							queryKey: ["thread", input.id],
-							queryFn: async () => detail(input.id),
+							queryFn: async () => {
+								await api.onDetail(input.id);
+								if (api.detailOffline) throw new Error("offline");
+								return detail(input.id);
+							},
 						}),
 					},
 				},
@@ -259,6 +267,9 @@ beforeEach(() => {
 	setAccountScope("account-1");
 	api.threads = [];
 	api.listOffline = false;
+	api.detailOffline = false;
+	api.onList.mockReset();
+	api.onDetail.mockReset();
 	api.messages = new Map();
 	api.sent = [];
 	api.usable = true;
@@ -904,4 +915,129 @@ it("does not carry a typed draft across accounts", async () => {
 	panel.rerender(view());
 	expect(replyBox()).toHaveValue("");
 	expect(api.sent).toEqual([]);
+});
+
+describe("returning to the browser tab within a minute", () => {
+	beforeEach(() => client.setDefaultOptions({ queries: { staleTime: 60_000, retry: false } }));
+	function visible() {
+		fireEvent(globalThis.document, new Event("visibilitychange"));
+	}
+	it("finds a new conversation while the empty composer stays open", async () => {
+		render(view());
+		await screen.findByRole("button", { name: /Draft a summary/ });
+		fireEvent.change(replyBox(), { target: { value: "Not sent" } });
+		api.threads = [row("new")];
+		api.messages.set("new", [{ id: "answer", role: "assistant", parts: [{ type: "text", text: "New answer" }] }]);
+		visible();
+		await screen.findByText("New answer");
+		expect(replyBox()).toHaveValue("Not sent");
+		expect(api.sent).toEqual([]);
+	});
+	it("does not send a Job match question waiting for a stream to a new conversation", async () => {
+		api.threads = [row("old")];
+		api.status = "streaming";
+		useEditorStore.setState({ assistantPrompt: "For the original thread only" });
+		render(view());
+		await screen.findByRole("textbox", { name: "Message Dorel" });
+		api.threads = [row("old", { workingResumeId: "copy" }), row("new")];
+		api.messages.set("new", [{ id: "new", role: "assistant", parts: [{ type: "text", text: "Replacement" }] }]);
+		api.status = "ready";
+		visible();
+		await screen.findByText("Replacement");
+		expect(api.sent).toEqual([]);
+		expect(useEditorStore.getState().assistantPrompt).toBeNull();
+		expect(screen.getByText("For the original thread only")).toBeDefined();
+	});
+	it("keeps an ordinary background refresh from interrupting the composer", async () => {
+		api.threads = [row("old")];
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		fireEvent.change(replyBox(), { target: { value: "Keep editing" } });
+		let release = () => {};
+		const check = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		api.onList.mockReturnValueOnce(check);
+		api.onDetail.mockReturnValueOnce(check);
+		const refresh = client.invalidateQueries();
+		await waitFor(() => expect(api.onDetail).toHaveBeenCalledTimes(2));
+		expect(replyBox()).toBeEnabled();
+		expect(replyBox()).toHaveValue("Keep editing");
+		await act(async () => {
+			release();
+			await refresh;
+		});
+		expect(api.sent).toEqual([]);
+	});
+	it.each(["list", "detail", "both"])(
+		"keeps the composer but blocks a stale send until the %s returns",
+		async (slow) => {
+			api.threads = [row("old")];
+			const { container } = render(view());
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			fireEvent.change(replyBox(), { target: { value: "Old reply" } });
+			const picker = container.querySelector("input[type=file]");
+			if (!picker) throw new Error("No picker");
+			fireEvent.change(picker, { target: { files: [new File(["resume"], "posting.txt", { type: "text/plain" })] } });
+			await screen.findByText("posting.txt");
+			let release = () => {};
+			const check = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			if (slow !== "detail") api.onList.mockReturnValueOnce(check);
+			if (slow !== "list") api.onDetail.mockReturnValueOnce(check);
+			visible();
+			expect(replyBox()).toBeDisabled();
+			fireEvent.keyDown(replyBox(), { key: "Enter" });
+			fireEvent.click(screen.getByRole("button", { name: "Send" }));
+			expect(api.sent).toEqual([]);
+			await act(async () => release());
+			await waitFor(() => expect(replyBox()).toBeEnabled());
+			expect(replyBox()).toHaveValue("Old reply");
+			expect(screen.getByText("posting.txt")).toBeVisible();
+			expect(api.sent).toEqual([]);
+			expect(api.onList).toHaveBeenCalledTimes(2);
+			expect(api.onDetail).toHaveBeenCalledTimes(2);
+		},
+	);
+	it("does not transfer a reply or attachment to a moved conversation's replacement", async () => {
+		api.threads = [row("old")];
+		const { container } = render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		fireEvent.change(replyBox(), { target: { value: "Old reply" } });
+		const picker = container.querySelector("input[type=file]");
+		if (!picker) throw new Error("No picker");
+		fireEvent.change(picker, { target: { files: [new File(["resume"], "posting.txt", { type: "text/plain" })] } });
+		await screen.findByText("posting.txt");
+		api.threads = [row("old", { workingResumeId: "copy" }), row("new")];
+		api.messages.set("new", [
+			{ id: "answer", role: "assistant", parts: [{ type: "text", text: "Correct conversation" }] },
+		]);
+		visible();
+		await screen.findByText("Correct conversation");
+		expect(replyBox()).toHaveValue("");
+		expect(screen.queryByText("posting.txt")).toBeNull();
+		expect(screen.getByText("Old reply")).toBeDefined();
+		expect(api.sent).toEqual([]);
+		send("New reply");
+		expect(api.sent).toEqual([{ threadId: "new", text: "New reply" }]);
+	});
+	it.each(["list", "detail", "both"])("keeps the reply through failure and retry (%s)", async (failed) => {
+		api.threads = [row("old")];
+		render(view());
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		fireEvent.change(replyBox(), { target: { value: "Retry this" } });
+		api.listOffline = failed !== "detail";
+		api.detailOffline = failed !== "list";
+		visible();
+		const retry = await screen.findByRole("button", { name: "Retry" });
+		expect(replyBox()).toBeDisabled();
+		expect(replyBox()).toHaveValue("Retry this");
+		api.listOffline = false;
+		api.detailOffline = false;
+		fireEvent.click(retry);
+		await waitFor(() => expect(replyBox()).toBeEnabled());
+		expect(replyBox()).toHaveValue("Retry this");
+		expect(api.sent).toEqual([]);
+	});
 });

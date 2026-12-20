@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { i18n } from "@lingui/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 
@@ -15,7 +16,7 @@ type Row = {
 	review?: boolean;
 };
 
-const api = vi.hoisted(() => ({ threads: [] as Row[], navigate: vi.fn() }));
+const api = vi.hoisted(() => ({ threads: [] as Row[], navigate: vi.fn(), read: vi.fn() }));
 
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
@@ -25,7 +26,10 @@ vi.mock("@/libs/orpc/client", () => ({
 					key: () => ["threads", "list"],
 					queryOptions: () => ({
 						queryKey: ["threads", "list"],
-						queryFn: async () => api.threads.map((row) => ({ ...row })),
+						queryFn: async () => {
+							await api.read();
+							return api.threads.map((row) => ({ ...row }));
+						},
 					}),
 				},
 			},
@@ -76,6 +80,8 @@ beforeEach(() => {
 	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	api.threads = [row("live"), row("chat", { scope: "career", workingResumeId: null })];
 	api.navigate.mockClear();
+	api.read.mockReset();
+	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	sessionStorage.clear();
 	useEditorStore.getState().reset();
 	useDorelPanel.setState({ open: false, tab: "conversations", conversation: null, selected: null, focus: false });
@@ -187,5 +193,51 @@ describe("?assistant= in the editor", () => {
 		rerender();
 		await waitFor(() => expect(address.assistant).toBe("live"));
 		expect(panel()).toEqual({ open: true, tab: "document" });
+	});
+});
+
+describe("named links with a fresh-looking cache", () => {
+	beforeEach(() => {
+		client.setDefaultOptions({ queries: { staleTime: 60_000, retry: false } });
+		client.setQueryData(["threads", "list"], [row("old")]);
+	});
+	it.each([false, true])("follows a move even when the panel was open (%s)", async (open) => {
+		if (open) useEditorStore.getState().setAssistantOpen(true);
+		api.threads = [row("old", { workingResumeId: "copy" }), row("next")];
+		mount({ assistant: "old" });
+		await waitFor(() =>
+			expect(api.navigate).toHaveBeenCalledWith({ to: "/agent/$threadId", params: { threadId: "old" }, replace: true }),
+		);
+		expect(address.assistant).toBe("old");
+		expect(api.navigate).toHaveBeenCalledTimes(1);
+	});
+	it("opens the archived thread instead of the replacement", async () => {
+		api.threads = [row("old", { archivedAt: new Date() }), row("next")];
+		mount({ assistant: "old" });
+		await waitFor(() => expect(address.assistant).toBe("conversations"));
+		expect(useDorelPanel.getState().conversation).toBe("old");
+		expect(api.read).toHaveBeenCalledTimes(1);
+	});
+	it("does not overwrite a link while the fresh read is pending or fails", async () => {
+		let fail = (_error: Error) => {};
+		const check = new Promise<void>((_, reject) => {
+			fail = reject;
+		});
+		api.read.mockReturnValueOnce(check);
+		mount({ assistant: "old" });
+		await waitFor(() => expect(api.read).toHaveBeenCalledOnce());
+		act(() => client.setQueryData(["threads", "list"], [row("new")]));
+		await act(async () => fail(new Error("offline")));
+		await waitFor(() => expect(client.getQueryState(["threads", "list"])?.status).toBe("error"));
+		expect(address.assistant).toBe("old");
+		expect(panel().open).toBe(false);
+	});
+	it("does not route an address the panel wrote itself", async () => {
+		mount({});
+		act(() => useEditorStore.getState().setAssistantOpen(true));
+		await waitFor(() => expect(address.assistant).toBe("old"));
+		expect(api.read).not.toHaveBeenCalled();
+		act(() => useEditorStore.getState().setAssistantOpen(false));
+		await waitFor(() => expect(address.assistant).toBeUndefined());
 	});
 });

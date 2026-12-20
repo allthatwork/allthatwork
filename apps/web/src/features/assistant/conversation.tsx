@@ -102,6 +102,7 @@ type ConversationProps = {
 	draft?: string | null;
 	/** The draft went out with a message. */
 	onDraftUsed?: () => void;
+	onTextChange?: ((text: string) => void) | undefined;
 };
 
 /** One conversation: the thread (role="log"), change sets and questions in it, and the composer. */
@@ -488,6 +489,7 @@ export function Conversation(props: ConversationProps) {
 			<Composer
 				// A draft arriving while the conversation is open replaces the text in the box; its files stay.
 				initialText={props.draft ?? undefined}
+				onTextChange={props.onTextChange}
 				initialAttachments={props.initialAttachments ?? []}
 				document={document}
 				context={context}
@@ -1091,7 +1093,7 @@ type ComposerProps = {
 	onStop: () => void;
 	/** Text the box starts with (a link's `?ask=`); the user still presses Send. */
 	initialText?: string | undefined;
-	onTextChange?: (text: string) => void;
+	onTextChange?: ((text: string) => void) | undefined;
 	initialAttachments?: ChatAttachment[];
 	/** Above the box: what needs a decision before the next message. */
 	notice?: ReactNode;

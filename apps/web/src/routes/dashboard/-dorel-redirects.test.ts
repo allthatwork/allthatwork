@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { QueryClient } from "@tanstack/react-query";
 import { isRedirect } from "@tanstack/react-router";
 
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
 		agent: {
 			threads: {
-				get: { queryOptions: ({ input }: { input: { id: string } }) => ({ queryKey: ["thread", input.id] }) },
+				get: {
+					queryOptions: ({ input }: { input: { id: string } }) => ({
+						queryKey: ["thread", input.id],
+						queryFn: async () => ({ document: { kind: "resume", id: "copy" } }),
+					}),
+				},
 			},
 		},
 	},
@@ -81,6 +87,16 @@ describe("a conversation's own address, /agent/<id>", () => {
 	const thread = (scope: string, applicationId: string | null = null) => ({
 		document: null,
 		thread: { id: "thread-1", scope, applicationId },
+	});
+
+	it("checks the destination again after a move within the one-minute cache window", async () => {
+		const { loader } = await agent();
+		const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } });
+		queryClient.setQueryData(["thread", "thread-1"], { document: { kind: "resume", id: "original" } });
+		expect(
+			await sent(() => loader?.({ params: { threadId: "thread-1" }, context: { queryClient } } as never)),
+		).toMatchObject({ to: "/builder/$resumeId", params: { resumeId: "copy" }, search: { assistant: "thread-1" } });
+		queryClient.clear();
 	});
 
 	it("sends a career conversation to Dorel's page", async () => {

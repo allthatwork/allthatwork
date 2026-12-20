@@ -1,8 +1,10 @@
 import type { AssistantTarget, DocumentRef } from "./subject";
 import type { EditorStore } from "@/features/resume/editor/store";
+import { t } from "@lingui/core/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import { toast } from "@reactive-resume/ui/components/toast";
 import { openAssistantFrom } from "./open";
 import { assistantTarget, CONVERSATIONS, liveConversationOfDocument, THIS_DOCUMENT } from "./subject";
 import { useDorelPanel } from "@/features/dorel/store";
@@ -48,43 +50,69 @@ export function useAssistantInUrl(
 	const liveId = threads.data ? liveConversationOfDocument(threads.data, document)?.id : undefined;
 	// The address being read: until it is, the panel's state doesn't write over it.
 	const reading = useRef<string | null>(null);
+	const failed = useRef<PanelState | null>(null);
+	// Only skip the echo of our own navigation. A named link can agree with a stale list.
+	const written = useRef<string | undefined>(undefined);
+	const write = (next: string | undefined) => {
+		if (next === assistant && !ask) return;
+		written.current = next;
+		setSearch({ assistant: next, ask: undefined });
+	};
 
 	useEffect(() => {
 		reading.current = null;
+		failed.current = null;
+		const echo = written.current;
+		written.current = undefined;
+		if (!ask && assistant && echo === assistant) return;
 		const state = useEditorStore.getState();
 		const current = threads.data ? liveConversationOfDocument(threads.data, document)?.id : undefined;
 		// A navigation that dropped it while the panel is open (a hand-off to this same resume): it says the panel again.
 		if (!assistant && !ask) {
-			if (state.assistantOpen) setSearch({ assistant: assistantSearchOf(state, current) });
+			if (state.assistantOpen) write(assistantSearchOf(state, current));
 			return;
 		}
-		// The address says what's already open (this hook wrote it): nothing to do.
-		if (!ask && assistant === assistantSearchOf(state, current)) return;
 		const key = `${assistant ?? ""}\n${ask ?? ""}`;
 		reading.current = key;
 		const done = (liveId: string | undefined) => {
 			if (reading.current !== key) return;
 			reading.current = null;
-			setSearch({ assistant: assistantSearchOf(useEditorStore.getState(), liveId), ask: undefined });
+			write(assistantSearchOf(useEditorStore.getState(), liveId));
 		};
 
 		if (ask || !assistant || assistant === THIS_DOCUMENT || assistant === "prepare") {
 			openAssistantFrom({ assistant, draft: ask });
 			return done(current);
 		}
+		if (assistant === CONVERSATIONS) {
+			useEditorStore.getState().setAssistantOpen(true, false, "conversations");
+			useEditorStore.setState({ assistantSuggestions: null });
+			return done(current);
+		}
 		let active = true;
 		void queryClient
-			.fetchQuery(orpc.agent.threads.list.queryOptions())
+			.fetchQuery({ ...orpc.agent.threads.list.queryOptions(), staleTime: 0 })
 			.catch(() => null)
 			.then((list) => {
 				if (!active || reading.current !== key) return;
+				if (!list) {
+					// Leave the named address intact so a refresh can retry the same conversation.
+					reading.current = null;
+					const { assistantOpen, assistantTab } = useEditorStore.getState();
+					failed.current = { assistantOpen, assistantTab };
+					toast.add({
+						type: "error",
+						description: t`This conversation couldn't be opened. Refresh the page to try again.`,
+					});
+					return;
+				}
 				const target = assistantTarget(assistant, list, document);
 				openAssistantOn(target, (threadId) => {
 					// Keep writes paused until this editor unmounts. A list update while the destination
 					// loads would otherwise replace the new address with a relative search update.
 					void navigate({ to: "/agent/$threadId", params: { threadId }, replace: true });
 				});
-				if (!("elsewhere" in target)) done(list ? liveConversationOfDocument(list, document)?.id : undefined);
+				if (!("elsewhere" in target)) done(liveConversationOfDocument(list, document)?.id);
 			});
 		return () => {
 			active = false;
@@ -95,9 +123,10 @@ export function useAssistantInUrl(
 
 	useEffect(() => {
 		if (reading.current !== null) return;
+		if (failed.current?.assistantOpen === open && failed.current.assistantTab === tab) return;
+		failed.current = null;
 		const next = assistantSearchOf(useEditorStore.getState(), liveId);
-		if (next === assistant) return;
-		setSearch({ assistant: next });
+		write(next);
 		// Only the panel's own changes write the address; the address's changes are read above.
 		// oxlint-disable-next-line react-hooks/exhaustive-deps -- reading `assistant` here must not re-run on URL changes.
 	}, [open, tab, liveId]);
