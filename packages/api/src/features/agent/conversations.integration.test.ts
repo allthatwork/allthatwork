@@ -139,6 +139,53 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		await admin?.end();
 	});
 
+	it.each(["before lookup", "before claim"])(
+		"rejects a changed connection %s without saving the message or using its file",
+		async (timing) => {
+			const resumeId = await resume("destination-" + randomUUID());
+			const { id: threadId } = await agent.threads.start({ userId, resumeId, aiProviderId: "provider" });
+			const fileId = randomUUID();
+			await db().insert(tables.agentAttachment).values({
+				id: fileId,
+				userId,
+				threadId,
+				filename: "notes.txt",
+				storageKey: fileId,
+				mediaType: "text/plain",
+				size: 5,
+			});
+			const switchProvider = () => agent.threads.update({ id: threadId, userId, aiProviderId: "other-provider" });
+			const { aiProvidersService } = await import("../ai-providers/service");
+			if (timing === "before lookup") await switchProvider();
+			const original = aiProvidersService.getRunnableById;
+			const lookup = vi.spyOn(aiProvidersService, "getRunnableById");
+			if (timing === "before claim")
+				lookup.mockImplementationOnce(async (...args) => {
+					const provider = await original(...args);
+					await switchProvider();
+					return provider;
+				});
+			try {
+				await expect(
+					agent.messages.send({
+						userId,
+						threadId,
+						expectedProviderId: "provider",
+						message: { id: randomUUID(), role: "user", parts: [{ type: "text", text: "Private note" }] },
+						attachmentIds: [fileId],
+					}),
+				).rejects.toMatchObject({ code: "CONFLICT", data: { reason: "provider-changed" } });
+				if (timing === "before lookup") expect(lookup).not.toHaveBeenCalled();
+				const saved = await agent.threads.get({ id: threadId, userId });
+				expect(saved.messages).toEqual([]);
+				expect(saved.attachments).toMatchObject([{ id: fileId, messageId: null }]);
+				expect(saved.thread).toMatchObject({ aiProviderId: "other-provider", activeRunId: null });
+			} finally {
+				lookup.mockRestore();
+			}
+		},
+	);
+
 	it("archives a conversation: still listed, read-only, its pending edit still accepted; unarchive waits for the subject's other live conversation", async () => {
 		const resumeId = await resume(`archive-${randomUUID()}`);
 		const thread = await agent.threads.start({ userId, resumeId });

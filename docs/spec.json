@@ -16060,6 +16060,11 @@
 									"threadId": {
 										"type": "string"
 									},
+									"expectedProviderId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "Reject the send if the conversation now uses a different AI connection."
+									},
 									"message": {
 										"type": "object",
 										"properties": {
@@ -204214,6 +204219,11 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"expectedProviderId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "Reject the send if the conversation now uses a different AI connection."
+									},
 									"message": {
 										"type": "object",
 										"properties": {

@@ -19,6 +19,12 @@ export const messagesRouter = {
 		.input(
 			z.object({
 				threadId: z.string(),
+				expectedProviderId: z
+					.string()
+					.trim()
+					.min(1)
+					.optional()
+					.describe("Reject the send if the conversation now uses a different AI connection."),
 				message: uiMessageSchema,
 				attachmentIds: z
 					.array(z.string().trim().min(1))
@@ -66,6 +72,7 @@ export const messagesRouter = {
 				nativeSearchFallback: context.reqHeaders.get("x-ai-native-search") === "1",
 				deviceTimeZone: context.reqHeaders.get("x-client-timezone") ?? undefined,
 				threadId: input.threadId,
+				expectedProviderId: input.expectedProviderId,
 				message: input.message,
 				...(input.attachmentIds ? { attachmentIds: input.attachmentIds } : {}),
 				...(input.context ? { context: input.context } : {}),

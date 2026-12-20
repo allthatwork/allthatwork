@@ -182,6 +182,7 @@ type SendMessageInput = {
 	deviceTimeZone?: string | undefined;
 	threadId: string;
 	message: UIMessage;
+	expectedProviderId?: string | undefined;
 	attachmentIds?: string[] | undefined;
 	context?: MessageContext | undefined;
 };
@@ -1312,6 +1313,14 @@ const subjectTaken = (thread: ThreadSubject) =>
 			? SUBJECT_TAKEN.letter
 			: SUBJECT_TAKEN.resume;
 
+function checkSendProvider(expected: string | undefined, current: string | null) {
+	if (expected && current !== expected)
+		throw new ORPCError("CONFLICT", {
+			message: "This conversation changed. Open it again before sending.",
+			data: { reason: "provider-changed" },
+		});
+}
+
 export const agentService = {
 	threads: {
 		/** Every conversation, newest first, with its document and outcome, for past conversations. */
@@ -1634,6 +1643,7 @@ export const agentService = {
 				id: input.threadId,
 				userId: input.userId,
 			});
+			checkSendProvider(input.expectedProviderId, thread.aiProviderId);
 			if (thread.status === "archived") {
 				throw new ORPCError("CONFLICT", {
 					message: "This conversation is archived. Start a new conversation to continue.",
@@ -1729,8 +1739,14 @@ export const agentService = {
 				userId: input.userId,
 				runId,
 				streamId,
+				// Close the gap between reading the conversation and claiming the run, before writing any messages.
+				expectedProviderId: input.expectedProviderId,
 			});
 			if (!claimed) {
+				if (input.expectedProviderId) {
+					const current = await getThread({ id: input.threadId, userId: input.userId });
+					checkSendProvider(input.expectedProviderId, current.aiProviderId);
+				}
 				throw new ORPCError("CONFLICT", {
 					message: "This conversation is still replying. Wait for it to finish, or stop it.",
 				});

@@ -2,7 +2,7 @@ import type { MessageContext } from "./chat";
 import type { AgentUIMessage } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import type { ChatTransport, UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
-import { eventIteratorToUnproxiedDataStream } from "@orpc/client";
+import { ORPCError, eventIteratorToUnproxiedDataStream } from "@orpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import {
 	lastAssistantMessageIsCompleteWithApprovalResponses,
@@ -46,6 +46,8 @@ type UseAssistantChatInput = {
 	resume: boolean;
 	/** Read when a message is sent, so the chips always apply to the next message. */
 	context: MessageContext;
+	expectedProviderId?: string | undefined;
+	onProviderConflict?: ((text: string) => void) | undefined;
 	onFinish: () => void;
 };
 
@@ -53,18 +55,26 @@ type UseAssistantChatInput = {
  * The conversation's chat: messages stream in over oRPC, answers to the assistant's questions continue the reply,
  * and only the newest message is sent (the server keeps the transcript).
  */
-export function useAssistantChat({ threadId, initialMessages, resume, context, onFinish }: UseAssistantChatInput) {
+export function useAssistantChat({
+	threadId,
+	initialMessages,
+	resume,
+	context,
+	expectedProviderId,
+	onProviderConflict,
+	onFinish,
+}: UseAssistantChatInput) {
 	const queryClient = useQueryClient();
 	const [generation] = useState(getAccountGeneration);
 	const refreshWebAccess = () => {
 		if (generation === getAccountGeneration())
 			void queryClient.invalidateQueries({ queryKey: orpc.webAccess.status.key() });
 	};
-	const contextRef = useRef(context);
+	const sendRef = useRef({ context, expectedProviderId, onProviderConflict });
 	const [resuming, setResuming] = useState(resume);
 	const resumeRequest = useRef(0);
 	useLayoutEffect(() => {
-		contextRef.current = context;
+		sendRef.current = { context, expectedProviderId, onProviderConflict };
 	});
 
 	const transport = useMemo<ChatTransport<AgentUIMessage>>(
@@ -73,14 +83,36 @@ export function useAssistantChat({ threadId, initialMessages, resume, context, o
 				const message = options.messages.at(-1);
 				if (!message) throw new Error("No message to send.");
 				const attachmentIds = attachmentIdsOf(options.body);
-				return parseSse(
-					eventIteratorToUnproxiedDataStream(
-						await streamClient.agent.messages.send(
-							{ threadId, message, context: contextRef.current, ...(attachmentIds ? { attachmentIds } : {}) },
-							options.abortSignal ? { signal: options.abortSignal } : {},
-						),
-					),
-				);
+				const { context, expectedProviderId, onProviderConflict } = sendRef.current;
+				try {
+					const response = await streamClient.agent.messages.send(
+						{
+							threadId,
+							message,
+							context,
+							...(expectedProviderId ? { expectedProviderId } : {}),
+							...(attachmentIds ? { attachmentIds } : {}),
+						},
+						options.abortSignal ? { signal: options.abortSignal } : {},
+					);
+					return parseSse(eventIteratorToUnproxiedDataStream(response));
+				} catch (error) {
+					if (
+						generation === getAccountGeneration() &&
+						message.role === "user" &&
+						error instanceof ORPCError &&
+						error.code === "CONFLICT" &&
+						error.data?.reason === "provider-changed"
+					) {
+						onProviderConflict?.(
+							message.parts
+								.filter((part) => part.type === "text")
+								.map((part) => part.text)
+								.join(""),
+						);
+					}
+					throw error;
+				}
 			},
 			async reconnectToStream({ abortSignal }) {
 				// The SDK takes over the busy state once this RPC returns; only the latest request can unlock it.
@@ -97,7 +129,7 @@ export function useAssistantChat({ threadId, initialMessages, resume, context, o
 				}
 			},
 		}),
-		[threadId],
+		[threadId, generation],
 	);
 
 	return {

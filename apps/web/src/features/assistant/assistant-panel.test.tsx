@@ -41,6 +41,9 @@ const api = vi.hoisted(() => ({
 	detailOffline: false,
 	onList: vi.fn(),
 	onDetail: vi.fn(),
+	afterDetail: vi.fn(),
+	switchProvider: vi.fn(),
+	remote: false,
 	/** Messages each conversation holds on the server. */
 	messages: new Map<string, unknown[]>(),
 	/** What the chat sent, per conversation. */
@@ -94,10 +97,14 @@ vi.mock("@/libs/orpc/client", () => {
 					get: {
 						queryOptions: ({ input }: { input: { id: string } }) => ({
 							queryKey: ["thread", input.id],
-							queryFn: async () => {
+							queryFn: async ({ signal }: { signal: AbortSignal }) => {
 								await api.onDetail(input.id);
+								signal.throwIfAborted();
 								if (api.detailOffline) throw new Error("offline");
-								return detail(input.id);
+								const value = detail(input.id);
+								const snapshot = { ...value, thread: { ...value.thread } };
+								await api.afterDetail();
+								return snapshot;
 							},
 						}),
 					},
@@ -145,8 +152,11 @@ vi.mock("@/libs/orpc/client", () => {
 						api.threads.push(row);
 						return { ...row };
 					},
-					update: async ({ id, archived }: { id: string; archived?: boolean }) => {
+					update: async ({ id, archived, aiProviderId }: { id: string; archived?: boolean; aiProviderId?: string }) => {
+						if (aiProviderId) await api.switchProvider();
+
 						const row = api.threads.find((item) => item.id === id);
+						if (row && aiProviderId) row.aiProviderId = aiProviderId;
 						if (row && archived !== undefined) row.archivedAt = archived ? new Date() : null;
 						return row;
 					},
@@ -165,8 +175,14 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
 	useHasUsableAiProvider: () => ({
-		providers: [{ id: "provider-1", label: "Local", enabled: true, testStatus: "success" }],
-		usableProviders: [{ id: "provider-1", label: "Local", enabled: true, testStatus: "success" }],
+		providers: [
+			{ id: "provider-1", label: "Local", enabled: true, testStatus: "success" },
+			...(api.remote ? [{ id: "provider-2", label: "Remote", enabled: true, testStatus: "success" }] : []),
+		],
+		usableProviders: [
+			{ id: "provider-1", label: "Local", enabled: true, testStatus: "success" },
+			...(api.remote ? [{ id: "provider-2", label: "Remote", enabled: true, testStatus: "success" }] : []),
+		],
 		hasUsableProvider: api.usable,
 		isLoading: false,
 		isUnavailable: false,
@@ -293,6 +309,9 @@ beforeEach(() => {
 	api.detailOffline = false;
 	api.onList.mockReset();
 	api.onDetail.mockReset();
+	api.afterDetail.mockReset();
+	api.switchProvider.mockReset();
+	api.remote = false;
 	api.messages = new Map();
 	api.sent = [];
 	api.usable = true;
@@ -1505,6 +1524,168 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 	const knowledge = () => fireEvent.click(button("Knowledge"));
 	const job = { id: "application-2", company: "First", role: "Designer" };
 
+	it.each(["resume", "letter"] as const)(
+		"requires explicit review after switching the %s connection during a delayed first detail",
+		async (kind) => {
+			api.remote = true;
+			const gate = deferred();
+			api.afterDetail.mockReturnValueOnce(gate.promise);
+			const editor = render(frame("dock", { ...document, kind }));
+			await ready();
+			attach(editor.container);
+			await screen.findByText(file.filename);
+			send("Local only");
+			await waitFor(() => expect(api.afterDetail).toHaveBeenCalled());
+			await userEvent.click(screen.getByRole("button", { name: /Connection: Local/ }));
+			await userEvent.click(await screen.findByRole("menuitem", { name: /Remote/ }));
+			await screen.findByRole("button", { name: /Connection: Remote/ });
+			await act(async () => gate.resolve());
+			await ready();
+			expect(api.stream).not.toHaveBeenCalled();
+			expect(replyBox()).toHaveValue("Local only");
+			expect(button("Remove posting.txt")).toBeVisible();
+			fireEvent.click(submit());
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			expect(api.stream.mock.calls[0]?.[0]).toMatchObject({
+				expectedProviderId: "provider-2",
+				attachmentIds: [file.id],
+			});
+		},
+	);
+	it.each(["failure", "in flight", "another tab"])(
+		"holds the queued request when a switch occurs during detail (%s)",
+		async (scenario) => {
+			api.remote = true;
+			const change = deferred();
+			const gate = deferred();
+			api.afterDetail.mockReturnValueOnce(gate.promise);
+			render(frame("dock"));
+			await ready();
+			send("Private");
+			await waitFor(() => expect(api.afterDetail).toHaveBeenCalled());
+			if (scenario === "another tab") {
+				api.threads = [row("conversation-1", { aiProviderId: "provider-2" })];
+				await act(async () => {
+					await client.invalidateQueries({ queryKey: ["threads", "list"] });
+				});
+				await screen.findByRole("button", { name: /Connection: Remote/ });
+			} else {
+				api.switchProvider.mockImplementationOnce(async () => {
+					await change.promise;
+					if (scenario === "failure") throw new Error("offline");
+				});
+				await userEvent.click(screen.getByRole("button", { name: /Connection: Local/ }));
+				await userEvent.click(await screen.findByRole("menuitem", { name: /Remote/ }));
+				await waitFor(() => expect(api.switchProvider).toHaveBeenCalled());
+			}
+			await act(async () => gate.resolve());
+			await waitFor(() => expect(client.isFetching()).toBe(0));
+			expect(api.stream).not.toHaveBeenCalled();
+			await act(async () => change.resolve());
+			await ready();
+			toggle();
+			toggle();
+			await ready();
+			expect(replyBox()).toHaveValue("Private");
+			expect(api.stream).not.toHaveBeenCalled();
+			expect(api.afterDetail.mock.calls.length).toBeLessThan(9);
+		},
+	);
+	it("stops fetching when a provider conflict replaces a loader checking a changed connection", async () => {
+		api.remote = true;
+		const response = deferred();
+		const detail = deferred();
+		api.stream.mockImplementationOnce(async () => {
+			await response.promise;
+			throw new ORPCError("CONFLICT", { data: { reason: "provider-changed" } });
+		});
+		render(frame("dock"));
+		await ready();
+		send("Review once");
+		// Yield between reads so an abandoned observer cannot starve the test runner.
+		api.onDetail.mockImplementation(() => new Promise((resolve) => setTimeout(resolve, 1)));
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		api.afterDetail.mockReturnValueOnce(detail.promise);
+		await userEvent.click(screen.getByRole("button", { name: /Connection: Local/ }));
+		await userEvent.click(await screen.findByRole("menuitem", { name: /Remote/ }));
+		await waitFor(() => expect(api.afterDetail).toHaveBeenCalledTimes(2));
+		await act(async () => response.resolve());
+		await act(async () => detail.resolve());
+		await ready();
+		expect(replyBox()).toHaveValue("Review once");
+		await waitFor(() => expect(client.isFetching()).toBe(0));
+		expect(api.stream).toHaveBeenCalledOnce();
+		expect(api.afterDetail.mock.calls.length).toBeLessThan(6);
+	});
+
+	it("recovers a provider conflict at dispatch without resending the draft or its file", async () => {
+		api.remote = true;
+		api.stream.mockImplementationOnce(async () => {
+			api.threads = [row("conversation-1", { aiProviderId: "provider-2" })];
+			throw new ORPCError("CONFLICT", { data: { reason: "provider-changed" } });
+		});
+		const editor = render(frame("dock"));
+		await ready();
+		attach(editor.container);
+		await screen.findByText(file.filename);
+		send("Review this");
+		await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+		expect(api.stream.mock.calls[0]?.[0]).toMatchObject({ expectedProviderId: "provider-1", attachmentIds: [file.id] });
+		await screen.findByRole("button", { name: /Connection: Remote/ });
+		await ready();
+		expect(replyBox()).toHaveValue("Review this");
+		toggle();
+		toggle();
+		await ready();
+		expect(button("Remove posting.txt")).toBeVisible();
+		expect(api.stream).toHaveBeenCalledOnce();
+		fireEvent.click(submit());
+		await waitFor(() => expect(api.stream).toHaveBeenCalledTimes(2));
+		expect(api.stream.mock.calls[1]?.[0]).toMatchObject({ expectedProviderId: "provider-2", attachmentIds: [file.id] });
+	});
+
+	it.each(
+		["move", "archive"].flatMap((action) =>
+			[true, false].flatMap((replace) => [true, false].map((upload) => ({ action, replace, upload }))),
+		),
+	)(
+		"keeps displaced text and a stale question separate ($action, replacement $replace, file $upload)",
+		async ({ action, replace, upload }) => {
+			const editor = render(frame("dock"));
+			await ready();
+			knowledge();
+			send("First");
+			await waitFor(() => expect(api.stream).toHaveBeenCalledOnce());
+			await ready();
+			knowledge();
+			type("Private words");
+			if (upload) {
+				attach(editor.container);
+				await screen.findByText(file.filename);
+			}
+			toggle();
+			api.threads = [
+				row("conversation-1", action === "move" ? { workingResumeId: "other" } : { archivedAt: new Date() }),
+				...(replace ? [row("next")] : []),
+			];
+			askFromCheck("Work in Kubernetes");
+			await waitFor(() => expect(screen.getByText("Work in Kubernetes")).toBeDefined());
+			await ready();
+			expect(screen.getAllByText("Private words")).toHaveLength(1);
+			expect(screen.getAllByText("Draft")).toHaveLength(1);
+			expect(screen.queryByText(file.filename)).toBeNull();
+			expect(replyBox()).toHaveValue("");
+			expect(api.stream).toHaveBeenCalledOnce();
+			type("Second private note");
+			toggle();
+			toggle();
+			await ready();
+			expect(screen.getAllByText("Private words")).toHaveLength(1);
+			expect(screen.getAllByText("Work in Kubernetes")).toHaveLength(1);
+			expect(replyBox()).toHaveValue("Second private note");
+			expect(api.stream).toHaveBeenCalledOnce();
+		},
+	);
 	it.each(["archive", "move", "archive while enabled"])(
 		"starts Job match without the previous thread's Knowledge after %s",
 		async (change) => {
@@ -1696,6 +1877,34 @@ describe("returning with the SDK chat and a one-minute cache", () => {
 		expect(replyBox()).toHaveValue("Not the question");
 		expect(api.stream).toHaveBeenCalledOnce();
 		expect(api.stream.mock.calls[0]?.[0].message.parts[0].text).toBe("Repeat me");
+	});
+
+	it("keeps the queued first send, a newer draft and a later question when their thread moves", async () => {
+		const start = deferred();
+		const detail = deferred();
+		api.hold = start.promise;
+		api.afterDetail.mockReturnValueOnce(detail.promise);
+		render(frame("dock"));
+		await ready();
+		send("First note");
+		type("A newer note");
+		await act(async () => start.resolve());
+		await waitFor(() => expect(api.afterDetail).toHaveBeenCalled());
+		askFromCheck("A question");
+		api.threads = [row("conversation-1", { workingResumeId: "other" }), row("replacement")];
+		await act(async () => {
+			await client.invalidateQueries({ queryKey: ["threads", "list"] });
+		});
+		await act(async () => detail.resolve());
+		await ready();
+		type("Replacement draft");
+		toggle();
+		toggle();
+		await ready();
+		for (const text of ["First note", "A newer note", "A question", "Draft"])
+			expect(screen.getAllByText(text)).toHaveLength(1);
+		expect(replyBox()).toHaveValue("Replacement draft");
+		expect(api.stream).not.toHaveBeenCalled();
 	});
 
 	it("keeps a later Job match question separate while a manual first send is starting", async () => {

@@ -19,9 +19,12 @@ export async function nativeSearchContext(
 
 	const options = signal ? { signal } : {};
 	const providers = await api.aiProviders.list({}, options);
+	// Keep search on the same connection as the send. Older callers supply only a thread.
 	const id = retry
 		? fields.aiProviderId
-		: (await api.agent.threads.get({ id: fields.threadId as string }, options)).thread.aiProviderId;
+		: typeof fields.expectedProviderId === "string"
+			? fields.expectedProviderId
+			: (await api.agent.threads.get({ id: fields.threadId as string }, options)).thread.aiProviderId;
 	const provider =
 		providers.find((entry) => entry.managed) ??
 		providers.find((entry) => entry.id === id && entry.enabled && entry.testStatus === "success");

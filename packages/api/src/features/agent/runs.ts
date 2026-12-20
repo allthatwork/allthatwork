@@ -26,7 +26,7 @@ export function isStaleAgentRun(thread: StaleRunThreadFields, now = new Date()) 
 }
 
 export async function claimActiveAgentRun(
-	input: { threadId: string; userId: string; runId: string; streamId: string },
+	input: { threadId: string; userId: string; runId: string; streamId: string; expectedProviderId?: string | undefined },
 	database: AgentRunStateDb = db,
 ) {
 	const claimed = await database
@@ -36,6 +36,7 @@ export async function claimActiveAgentRun(
 			and(
 				eq(schema.agentThread.id, input.threadId),
 				eq(schema.agentThread.userId, input.userId),
+				input.expectedProviderId ? eq(schema.agentThread.aiProviderId, input.expectedProviderId) : undefined,
 				isNull(schema.agentThread.activeRunId),
 				isNull(schema.agentThread.deletedAt),
 				eq(schema.agentThread.status, "active"),

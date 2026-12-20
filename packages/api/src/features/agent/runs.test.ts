@@ -17,7 +17,7 @@ vi.mock("@reactive-resume/db/schema", () => ({
 }));
 vi.mock("drizzle-orm", () => ({
 	asc: (value: unknown) => value,
-	and: (...conditions: unknown[]) => ({ type: "and", conditions }),
+	and: (...conditions: unknown[]) => ({ type: "and", conditions: conditions.filter(Boolean) }),
 	eq: (left: unknown, right: unknown) => ({ type: "eq", left, right }),
 	isNull: (value: unknown) => ({ type: "isNull", value }),
 	sql: () => ({}),

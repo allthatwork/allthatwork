@@ -94,6 +94,8 @@ type ConversationProps = {
 	readOnly: boolean;
 	localEditsLocked?: boolean;
 	providerLabel: string;
+	expectedProviderId?: string | undefined;
+	onProviderConflict?: (text: string) => void;
 	/** A message to send as soon as the conversation opens (the first message, ⌘K Ask). */
 	prompt: string | null;
 	/** The first request and a later Job match question can arrive back to back with identical text. */
@@ -165,6 +167,8 @@ export function Conversation(props: ConversationProps) {
 	} = useAssistantChat({
 		threadId,
 		initialMessages: props.initialMessages,
+		expectedProviderId: props.expectedProviderId,
+		onProviderConflict: props.onProviderConflict,
 		resume: props.activeRun,
 		// The loader checked the first request against the current chips, posting and provider.
 		context: props.prompt && props.firstRequest ? props.firstRequest.context : context,

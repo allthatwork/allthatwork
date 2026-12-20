@@ -59,3 +59,15 @@ it("adds nothing when the server or the connection can't search natively", async
 		await nativeSearchContext(["applications", "ai", "searchPostings"], { aiProviderId: "provider-a" }, searchApi),
 	).toBeUndefined();
 });
+
+it("uses the editor's chosen connection for search even if another tab switched the thread", async () => {
+	api.agent.threads.get.mockResolvedValue({ thread: { aiProviderId: "provider-b" } });
+	expect(
+		await nativeSearchContext(
+			["agent", "messages", "send"],
+			{ threadId: "t1", expectedProviderId: "provider-a" },
+			searchApi,
+		),
+	).toEqual({ aiDestination: JSON.stringify(["provider-a", "recipient-a"]), nativeSearchFallback: true });
+	expect(api.agent.threads.get).not.toHaveBeenCalled();
+});

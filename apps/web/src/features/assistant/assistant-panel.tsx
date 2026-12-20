@@ -121,34 +121,43 @@ function useDocumentConversations(document: AssistantDocument): DocumentConversa
 
 // Invalidation can cancel a return check. Join the newer read instead of treating
 // the old cache returned by the cancelled request as proof of ownership or deletion.
-async function readCurrent<T>(refetch: (options?: RefetchOptions) => Promise<QueryObserverResult<T>>) {
+async function readCurrent<T>(
+	refetch: (options?: RefetchOptions) => Promise<QueryObserverResult<T>>,
+	isCurrent: () => boolean,
+) {
 	let result = await refetch();
-	while (result.isFetching) result = await refetch({ cancelRefetch: false });
+	while (result.isFetching && isCurrent()) result = await refetch({ cancelRefetch: false });
 	return result.isSuccess ? result.data : null;
 }
 
 // A browser tab can come back while both queries are still fresh by the clock.
 // Only an explicit check pauses the composer. Routine invalidations during a reply do not.
 type CheckOptions = { handoff?: AssistantDraft | null | undefined; enabled?: boolean };
-function useReturnCheck<T>(refetch: () => Promise<T>, { handoff, enabled = true }: CheckOptions) {
+function useReturnCheck<T>(
+	refetch: (isCurrent: () => boolean) => Promise<T>,
+	{ handoff, enabled = true }: CheckOptions,
+) {
 	const tab = useEditorStore((state) => state.assistantTab);
 	const previousTab = useRef<AssistantTab | null>(tab);
+	const sequence = useRef(0);
 	// Closing the editor panel disconnects effects without discarding the SDK chat.
 	// On reconnect, refresh the same transcript and attachments as a tab return.
 	useEffect(
 		() => () => {
 			previousTab.current = null;
+			// A detached observer may still report fetching after cancellation. Only
+			// the mounted loader should follow the replacement request.
+			sequence.current++;
 		},
 		[],
 	);
 	const previousHandoff = useRef<AssistantDraft | null | undefined>(null);
 	const [result, setResult] = useState<T | null>(null);
 	const [checking, setChecking] = useState(false);
-	const sequence = useRef(0);
 	const check = useCallback(() => {
 		const request = ++sequence.current;
 		setChecking(true);
-		void refetch()
+		void refetch(() => request === sequence.current)
 			.then((value) => {
 				if (request === sequence.current) setResult(value);
 			})
@@ -198,6 +207,13 @@ type FirstSend = {
 	context: MessageContext;
 };
 
+type DisplacedDraft = { owner: string; text: string };
+
+function keepDraft(drafts: DisplacedDraft[], owner: string, text: string) {
+	if (!text || drafts.some((draft) => draft.owner === owner && draft.text === text)) return drafts;
+	return [...drafts, { owner, text }];
+}
+
 type DocumentTabProps = { document: AssistantDocument; onClose: () => void; modelSlot: HTMLElement | null };
 
 /**
@@ -236,7 +252,9 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [started, setStarted] = useState<ThreadSummary | null>(null);
 	/** Created for a file attached before the first message: its reply box stays open until that message goes. */
 	const [draftId, setDraftId] = useState<string | null>(null);
-	const [previousDraft, setPreviousDraft] = useState<string | null>(null);
+	const [previousDrafts, setPreviousDrafts] = useState<DisplacedDraft[]>([]);
+	const [rejected, setRejected] = useState<DisplacedDraft | null>(null);
+	const [switching, setSwitching] = useState(false);
 	const [composerKey, setComposerKey] = useState(0);
 	const creatingThread = useRef<Promise<string> | null>(null);
 
@@ -244,10 +262,13 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	const [uploading, setUploading] = useState(false);
 	const { refetch } = threads;
 	const listCheck = useReturnCheck(
-		useCallback(async () => {
-			const rows = await readCurrent(refetch);
-			return rows ? { draftId, handoff, missing: draftId && !rows.some((row) => row.id === draftId) } : null;
-		}, [refetch, draftId, handoff]),
+		useCallback(
+			async (isCurrent: () => boolean) => {
+				const rows = await readCurrent(refetch, isCurrent);
+				return rows ? { draftId, handoff, missing: draftId && !rows.some((row) => row.id === draftId) } : null;
+			},
+			[refetch, draftId, handoff],
+		),
 		{ handoff },
 	);
 	const confirmedStart = draftId && listCheck.result?.draftId === draftId ? listCheck.result : null;
@@ -292,18 +313,25 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 	if (awaitingHandoff && checkedList && !current && !starting) acceptDraft(handoff, null);
 	if (edit && current && !starting && !edit.owner && !awaitingHandoff) setEdit({ ...edit, owner: current });
 	const staleDraft = !!edit?.owner && edit.owner !== current;
-	// Leave the old text available to copy without populating the new composer.
-	const leftBehind = staleDraft
-		? edit.text
-		: staleQuestion
-			? question
-			: firstMessage && !pending
-				? firstMessage.text
-				: null;
-	if (leftBehind && previousDraft !== leftBehind) setPreviousDraft(leftBehind);
+	// Several requests can lose their owner in one refresh. Keep each distinct text
+	// together with its origin in this editor only, outside the new composer.
+	let displaced = previousDrafts;
+	if (staleDraft && edit.owner) displaced = keepDraft(displaced, edit.owner, edit.text);
+	if (staleQuestion && questionOwner && question) displaced = keepDraft(displaced, questionOwner, question);
+	if (firstMessage && !pending) displaced = keepDraft(displaced, firstMessage.id, firstMessage.text);
+	if (rejected) {
+		setRejected(null);
+		if (edit || handoff || rejected.owner !== current) displaced = keepDraft(displaced, rejected.owner, rejected.text);
+		else setEdit({ ...rejected, handoff: null });
+	}
+	if (displaced !== previousDrafts) setPreviousDrafts(displaced);
 	const listFailed = threads.isError && (awaitingHandoff || !(started && pending));
 	const blocked =
-		awaitingHandoff || listCheck.checking || (!threads.isFetchedAfterMount && threads.isFetching) || listFailed;
+		switching ||
+		awaitingHandoff ||
+		listCheck.checking ||
+		(!threads.isFetchedAfterMount && threads.isFetching) ||
+		listFailed;
 	const draft = awaitingHandoff ? handoff.text : staleDraft ? null : (edit?.text ?? null);
 	const editText: ChangeDraft = (text, pasted) => {
 		if (pasted) {
@@ -451,18 +479,27 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 		startQuestion(prompt);
 	}, [prompt, canStartQuestion]);
 
+	const holdFirst = () => {
+		if (!pending) return;
+		setFirstMessage(null);
+		setRejected({ owner: pending.id, text: pending.text });
+	};
 	const chooseProvider = async (id: string) => {
-		if (!threadId) {
-			if (provider?.id !== id) cancelStart();
-			setProviderId(id);
-		}
+		if (switching || provider?.id === id) return;
+		// Selection withdraws the queued send immediately, even if the update fails.
+		cancelStart();
+		holdFirst();
+		if (!threadId) setProviderId(id);
 		const targetThreadId = threadId ?? draftId;
 		if (!targetThreadId) return;
+		setSwitching(true);
 		try {
 			await client.agent.threads.update({ id: targetThreadId, aiProviderId: id });
 			await queryClient.invalidateQueries({ queryKey: orpc.agent.threads.list.key() });
 		} catch (error) {
 			toastError(error, t`Couldn't switch models. Try again.`);
+		} finally {
+			setSwitching(false);
 		}
 	};
 
@@ -509,12 +546,16 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 			{translating && document.kind === "resume" && (
 				<TranslateResume resumeId={document.id} onClose={() => setTranslating(false)} />
 			)}
-			{previousDraft && (
+			{previousDrafts.length > 0 && (
 				<details className="mx-4 max-h-28 overflow-auto rounded-lg bg-sunken px-3 py-2 text-sm">
 					<summary className="cursor-pointer">
 						<Trans>Draft</Trans>
 					</summary>
-					<p className="wrap-anywhere whitespace-pre-wrap select-text">{previousDraft}</p>
+					{previousDrafts.map(({ owner, text }) => (
+						<p key={JSON.stringify([owner, text])} className="mt-2 wrap-anywhere whitespace-pre-wrap select-text">
+							{text}
+						</p>
+					))}
 				</details>
 			)}
 			{listFailed && !threadId && !notSetUp && <RetryCheck retry={listCheck.check} />}
@@ -543,7 +584,7 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 				<WithoutAi document={document} onSetUp={setUp.open} onClose={onClose} />
 			) : threadId ? (
 				<ConversationLoader
-					key={threadId}
+					key={JSON.stringify([threadId, composerKey])}
 					threadId={threadId}
 					document={document}
 					providerLabel={providerLabel}
@@ -557,11 +598,14 @@ function DocumentTab({ document, onClose, modelSlot }: DocumentTabProps) {
 					onMissing={forget}
 					firstSend={pending}
 					onContextChange={setContext}
-					onFirstFailed={() => {
-						if (!pending) return;
-						setFirstMessage(null);
-						if (edit || handoff) setPreviousDraft(pending.text);
-						else setEdit({ handoff: null, owner: pending.id, text: pending.text });
+					onFirstFailed={holdFirst}
+					expectedProviderId={summary?.aiProviderId ?? undefined}
+					onProviderConflict={(text) => {
+						// The server declined before saving. Re-read the transcript and unlinked files,
+						// dropping the SDK's optimistic message and any automatic continuation.
+						setRejected({ owner: threadId, text });
+						setComposerKey((key) => key + 1);
+						listCheck.check();
 					}}
 					prompt={firstMessage ? (pending?.text ?? null) : prompt}
 					promptAttachments={pending?.attachments ?? NO_ATTACHMENTS}
@@ -660,6 +704,7 @@ function EarlierConversation({ thread, document, headStart }: EarlierConversatio
 			<ConversationLoader
 				threadId={thread.id}
 				document={document}
+				expectedProviderId={thread.aiProviderId ?? undefined}
 				providerLabel={saved?.label ?? thread.providerLabel ?? t`your provider`}
 				prompt={null}
 				promptAttachments={NO_ATTACHMENTS}
@@ -684,6 +729,8 @@ type ConversationLoaderProps = {
 	onTextChange?: ChangeDraft;
 	onMissing?: (id: string) => void;
 	firstSend?: FirstSend | null;
+	expectedProviderId?: string | undefined;
+	onProviderConflict?: (text: string) => void;
 	onContextChange?: (context: MessageContext) => void;
 	onFirstFailed?: () => void;
 	threadId: string;
@@ -733,19 +780,22 @@ function ConversationLoader({
 	const [streaming, setStreaming] = useState(false);
 	const { refetch } = thread;
 	const { checking, check, result } = useReturnCheck(
-		useCallback(async () => {
-			const detail = await readCurrent(refetch);
-			return detail
-				? {
-						handoff,
-						thread: detail.thread,
-						snapshot:
-							!streaming && !fileActivity
-								? { messages: detail.messages, files: detail.attachments?.filter((file) => !file.messageId) ?? [] }
-								: null,
-					}
-				: null;
-		}, [refetch, streaming, fileActivity, handoff]),
+		useCallback(
+			async (isCurrent: () => boolean) => {
+				const detail = await readCurrent(refetch, isCurrent);
+				return detail
+					? {
+							handoff,
+							thread: detail.thread,
+							snapshot:
+								!streaming && !fileActivity
+									? { messages: detail.messages, files: detail.attachments?.filter((file) => !file.messageId) ?? [] }
+									: null,
+						}
+					: null;
+			},
+			[refetch, streaming, fileActivity, handoff],
+		),
 		{ handoff, enabled: liveOnly },
 	);
 	// The read may predate a file upload or removal. Check again when it settles.
@@ -757,8 +807,26 @@ function ConversationLoader({
 			check();
 		}
 	}, [check, checking, fileActivity]);
-	const blocked = checkingList || checking || thread.isError;
 	const summary = thread.data?.thread;
+	const mismatch =
+		liveOnly &&
+		!!summary &&
+		thread.isFetchedAfterMount &&
+		(summary.aiProviderId ?? undefined) !== props.expectedProviderId;
+	const blocked = checkingList || checking || thread.isError || mismatch;
+	// A switch can complete in another tab or overtake the detail read. Reconcile
+	// both sides once per disagreement, then leave a retry if they still differ.
+	const reconciling = useRef(false);
+	useEffect(() => {
+		if (!mismatch) {
+			reconciling.current = false;
+			return;
+		}
+		if (reconciling.current || thread.isFetching) return;
+		reconciling.current = true;
+		refreshOwner?.();
+		check();
+	}, [mismatch, thread.isFetching, refreshOwner, check]);
 	const missing = thread.isFetchedAfterMount && thread.error instanceof ORPCError && thread.error.code === "NOT_FOUND";
 	useEffect(() => {
 		if (missing && !handoff) onMissing?.(threadId);
@@ -775,20 +843,21 @@ function ConversationLoader({
 	const sharing = documentContext(props.initialContext, document.posting?.id, !!applicationId);
 	const retryDraft =
 		firstSend &&
-		thread.isFetchedAfterMount &&
-		(thread.isError ||
-			contradiction ||
-			listFailed ||
-			destinationUnavailable ||
-			thread.data?.isReadOnly ||
-			firstSend.context.document !== sharing.document ||
-			firstSend.context.posting !== sharing.posting ||
-			firstSend.context.memory !== sharing.memory ||
-			firstSend.context.applicationId !== sharing.applicationId ||
-			summary?.aiProviderId !== firstSend.providerId ||
-			props.promptAttachments.some(
-				(sent) => !thread.data?.attachments?.some((file) => file.id === sent.id && !file.messageId),
-			))
+		(firstSend.providerId !== props.expectedProviderId ||
+			(thread.isFetchedAfterMount &&
+				(thread.isError ||
+					contradiction ||
+					listFailed ||
+					destinationUnavailable ||
+					thread.data?.isReadOnly ||
+					firstSend.context.document !== sharing.document ||
+					firstSend.context.posting !== sharing.posting ||
+					firstSend.context.memory !== sharing.memory ||
+					firstSend.context.applicationId !== sharing.applicationId ||
+					summary?.aiProviderId !== firstSend.providerId ||
+					props.promptAttachments.some(
+						(sent) => !thread.data?.attachments?.some((file) => file.id === sent.id && !file.messageId),
+					))))
 			? props.prompt
 			: null;
 	useEffect(() => {
@@ -853,7 +922,7 @@ function ConversationLoader({
 
 	// List and detail can fail in one batched request. Offer one retry for both.
 	const retry = () => {
-		if (handoff || listFailed) refreshOwner?.();
+		if (handoff || listFailed || mismatch) refreshOwner?.();
 		check();
 	};
 	// A moved thread cannot supply this editor's proposals. Keep a failed first
@@ -899,7 +968,7 @@ function ConversationLoader({
 			localEditsLocked={blocked || document.locked || !thread.data.document || !isLive(thread.data.thread)}
 			{...props}
 			notice={
-				thread.isError || listFailed ? (
+				thread.isError || listFailed || mismatch ? (
 					<>
 						<RetryCheck retry={retry} />
 						{props.notice}
