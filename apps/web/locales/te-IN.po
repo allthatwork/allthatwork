@@ -2229,6 +2229,7 @@ msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and Histor
 msgstr "{rules, plural, =2 {రెండు నియమాలను తీసివేస్తుంది; రద్దు చేస్తే అవి తిరిగి వస్తాయి, చరిత్రలో ప్రతి సేవ్ చేసిన వెర్షన్ ఉంటుంది. డిజైన్ రీసెట్ మీ CSS ని ఎప్పుడూ తాకదు.} one {నియమాన్ని తీసివేస్తుంది; రద్దు చేస్తే అది తిరిగి వస్తుంది, చరిత్రలో ప్రతి సేవ్ చేసిన వెర్షన్ ఉంటుంది. డిజైన్ రీసెట్ మీ CSS ని ఎప్పుడూ తాకదు.} other {మొత్తం # నియమాలను తీసివేస్తుంది; రద్దు చేస్తే అవి తిరిగి వస్తాయి, చరిత్రలో ప్రతి సేవ్ చేసిన వెర్షన్ ఉంటుంది. డిజైన్ రీసెట్ మీ CSS ని ఎప్పుడూ తాకదు.}}"
 
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "{score}%"
 msgstr ""
 
@@ -7567,6 +7568,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Couldn't refresh Knowledge. Try again before saving."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Couldn't refresh this conversation. Retry to check the connection before sending."
 msgstr ""
 
 #: src/features/resume/editor/save-status.tsx

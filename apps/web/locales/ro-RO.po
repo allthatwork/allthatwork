@@ -2290,6 +2290,7 @@ msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and Histor
 msgstr "{rules, plural, =2 {Elimină ambele reguli; Anulare le readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.} one {Elimină regula; Anulare o readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.} few {Elimină toate cele # reguli; Anulare le readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.} other {Elimină toate cele # de reguli; Anulare le readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.}}"
 
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "{score}%"
 msgstr ""
 
@@ -7779,6 +7780,10 @@ msgstr "Corespondențele nu au putut fi verificate din nou. Selecția dvs. a ră
 #: src/features/career/knowledge/import.tsx
 msgid "Couldn't refresh Knowledge. Try again before saving."
 msgstr "Cunoștințele nu au putut fi reîncărcate. Încercați din nou înainte de a salva."
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Couldn't refresh this conversation. Retry to check the connection before sending."
+msgstr ""
 
 #: src/features/resume/editor/save-status.tsx
 msgid "Couldn't reload the resume. Your changes are still open."

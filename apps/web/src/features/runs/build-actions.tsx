@@ -7,6 +7,7 @@ import { createContext, use, useId, useLayoutEffect, useState, useRef } from "re
 import { createPortal } from "react-dom";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
+import { toast } from "@reactive-resume/ui/components/toast";
 import { announceBuild, refreshBuild } from "./build-updates";
 import { active, latestBuild, useBuildScope, useLatestBuild } from "./queries";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
@@ -77,6 +78,9 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 			mounted.current = false;
 		};
 	}, []);
+	const slot = use(RebuildSlot);
+	const showRefusalToast = (action: Action, error: unknown) =>
+		slot && action.kind === "rebuild" && error instanceof ChangedBuild;
 	const mutationKey = ["build-action", generation, id];
 	const mutation = useMutation({
 		mutationKey,
@@ -151,6 +155,11 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 				}
 			}
 			return true;
+		},
+		onError: (error, action) => {
+			// Refreshing the application can replace this section before it renders the refusal.
+			if (current() && showRefusalToast(action, error))
+				toast.add({ type: "error", description: actionError(error, action) });
 		},
 		onSettled: async (accepted, error) => {
 			if (!current() || (!accepted && !(error instanceof ChangedBuild))) return;
@@ -287,7 +296,7 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 					</Button>
 				</div>
 			)}
-			{mutation.isError && (
+			{mutation.isError && !showRefusalToast(mutation.variables, mutation.error) && (
 				<p role="alert" className="text-danger-text">
 					{actionError(mutation.error, mutation.variables)}
 				</p>

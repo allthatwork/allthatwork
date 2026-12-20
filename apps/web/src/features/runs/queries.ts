@@ -36,6 +36,9 @@ export function useLatestBuild(applicationId: string, status?: string | null) {
 	});
 }
 
+// The application and its conversation can observe the same cached run at different times.
+const providerChecks = new WeakMap<object, { until: number; readers: number; release: () => void }>();
+
 export function useBuild(id: string) {
 	const { accountId, generation } = useBuildScope();
 	const cache = useQueryClient();
@@ -59,9 +62,16 @@ export function useBuild(id: string) {
 		run?.status === "paused" && run.display.pause?.kind === "provider-limit"
 			? run.display.pause.until?.getTime()
 			: null;
-	const refetch = query.refetch;
 	useEffect(() => {
 		if (until == null || !Number.isFinite(until)) return;
+		const queryKey = detailKey(generation, id);
+		const detail = cache.getQueryCache().find<Build>({ queryKey });
+		if (!detail) return;
+		const shared = providerChecks.get(detail);
+		if (shared?.until === until) {
+			shared.readers++;
+			return shared.release;
+		}
 		let timer: ReturnType<typeof setTimeout>;
 		let stopped = false;
 		const start = Math.max(until, Date.now());
@@ -77,11 +87,12 @@ export function useBuild(id: string) {
 					if (Date.now() < due) return schedule(index);
 					if (document.visibilityState === "hidden") return;
 
-					const result = await refetch({ cancelRefetch: false });
+					await cache.refetchQueries({ queryKey, exact: true, type: "active" }, { cancelRefetch: false });
+					const result = detail.state;
 					const pause = result.data?.display.pause;
 					if (
-						result.isSuccess &&
-						result.data.status === "paused" &&
+						result.status === "success" &&
+						result.data?.status === "paused" &&
 						pause?.kind === "provider-limit" &&
 						pause.until?.getTime() === until
 					) {
@@ -99,12 +110,20 @@ export function useBuild(id: string) {
 		document.addEventListener("visibilitychange", visibility);
 		// An expired deadline has just been read. Allow one pickup window from now.
 		schedule(until <= Date.now() ? RESET_CHECKS_MS.length - 1 : 0);
-		return () => {
-			stopped = true;
-			document.removeEventListener("visibilitychange", visibility);
-			clearTimeout(timer);
+		const checks = {
+			until,
+			readers: 1,
+			release: () => {
+				if (--checks.readers) return;
+				if (providerChecks.get(detail) === checks) providerChecks.delete(detail);
+				stopped = true;
+				document.removeEventListener("visibilitychange", visibility);
+				clearTimeout(timer);
+			},
 		};
-	}, [accountId, generation, id, until, refetch]);
+		providerChecks.set(detail, checks);
+		return checks.release;
+	}, [accountId, generation, id, until, cache]);
 	const previous = useRef<Build | null>(null);
 	useEffect(() => {
 		const last = previous.current;

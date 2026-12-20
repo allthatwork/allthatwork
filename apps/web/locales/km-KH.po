@@ -2229,6 +2229,7 @@ msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and Histor
 msgstr "{rules, plural, =2 {ដកច្បាប់ទាំងពីរចេញ មិនធ្វើវិញ នឹងនាំវាមកវិញ ហើយប្រវត្តិរក្សាគ្រប់កំណែដែលបានរក្សាទុក។ កំណត់ការរចនាឡើងវិញ មិនប៉ះពាល់ CSS របស់អ្នកឡើយ។} one {ដកច្បាប់ចេញ មិនធ្វើវិញ នឹងនាំវាមកវិញ ហើយប្រវត្តិរក្សាគ្រប់កំណែដែលបានរក្សាទុក។ កំណត់ការរចនាឡើងវិញ មិនប៉ះពាល់ CSS របស់អ្នកឡើយ។} other {ដកច្បាប់ទាំង # ចេញ មិនធ្វើវិញ នឹងនាំវាមកវិញ ហើយប្រវត្តិរក្សាគ្រប់កំណែដែលបានរក្សាទុក។ កំណត់ការរចនាឡើងវិញ មិនប៉ះពាល់ CSS របស់អ្នកឡើយ។}}"
 
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "{score}%"
 msgstr ""
 
@@ -7567,6 +7568,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Couldn't refresh Knowledge. Try again before saving."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Couldn't refresh this conversation. Retry to check the connection before sending."
 msgstr ""
 
 #: src/features/resume/editor/save-status.tsx

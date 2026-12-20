@@ -2229,6 +2229,7 @@ msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and Histor
 msgstr "{rules, plural, =2 {Odstráni obe pravidlá; Späť ich vráti a História uchováva každú uloženú verziu. Obnovenie dizajnu sa nikdy nedotkne vášho CSS.} one {Odstráni pravidlo; Späť ho vráti a História uchováva každú uloženú verziu. Obnovenie dizajnu sa nikdy nedotkne vášho CSS.} few {Odstráni všetky # pravidlá; Späť ich vráti a História uchováva každú uloženú verziu. Obnovenie dizajnu sa nikdy nedotkne vášho CSS.} many {Odstráni všetky # pravidla; Späť ich vráti a História uchováva každú uloženú verziu. Obnovenie dizajnu sa nikdy nedotkne vášho CSS.} other {Odstráni všetkých # pravidiel; Späť ich vráti a História uchováva každú uloženú verziu. Obnovenie dizajnu sa nikdy nedotkne vášho CSS.}}"
 
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "{score}%"
 msgstr ""
 
@@ -7567,6 +7568,10 @@ msgstr ""
 
 #: src/features/career/knowledge/import.tsx
 msgid "Couldn't refresh Knowledge. Try again before saving."
+msgstr ""
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Couldn't refresh this conversation. Retry to check the connection before sending."
 msgstr ""
 
 #: src/features/resume/editor/save-status.tsx

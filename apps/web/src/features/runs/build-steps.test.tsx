@@ -12,6 +12,7 @@ import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope
 import { getQueryClient } from "@/libs/query/client";
 
 const api = vi.hoisted(() => ({
+	toast: vi.fn(),
 	threads: vi.fn(),
 	get: vi.fn(),
 	list: vi.fn(),
@@ -25,6 +26,7 @@ const api = vi.hoisted(() => ({
 	providers: vi.fn(),
 	enabled: true,
 }));
+vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: api.toast } }));
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => vi.fn(),
 	useRouteContext: () => ({ flags: { builtInBuilds: api.enabled }, session: { user: { timezone: "UTC" } } }),
@@ -690,6 +692,40 @@ it("guards a rebuild even if another window cancels a newer package during the c
 	expect(screen.queryByRole("button", { name: "Rebuild" })).toBeNull();
 });
 
+it("reports a refused application Rebuild after the section switches to the newer run", async () => {
+	mount(build("completed"));
+	api.update.mockImplementationOnce(async () => {
+		api.list.mockResolvedValue([{ id: "new", procedure: "resume-package" }]);
+		api.get.mockResolvedValue({ ...build("canceled"), id: "new" });
+		throw { code: "CONFLICT" };
+	});
+	fireEvent.click(await button("Rebuild"));
+	await screen.findByText("Canceled");
+	expect(screen.queryByRole("button", { name: "Rebuild" })).toBeNull();
+	expect(api.toast).toHaveBeenCalledWith(
+		expect.objectContaining({ type: "error", description: expect.stringContaining("The build changed") }),
+	);
+});
+
+it("shares overdue checks across staggered views until the last reader leaves", async () => {
+	vi.useFakeTimers();
+	const cache = getQueryClient();
+	const run = waiting(-1);
+	const first = mount(run, card, cache);
+	await tick(31000);
+	const second = mount(run, section, cache);
+	await tick(50);
+	const afterMount = api.get.mock.calls.length;
+	await tick(60000);
+	expect(api.get).toHaveBeenCalledTimes(afterMount + 1);
+	first.unmount();
+	await tick(120000);
+	expect(api.get).toHaveBeenCalledTimes(afterMount + 3);
+	second.unmount();
+	await tick(120000);
+	expect(api.get).toHaveBeenCalledTimes(afterMount + 3);
+});
+
 it("checks an overdue provider after a long lease and resumes normal polling", async () => {
 	vi.useFakeTimers();
 	mount(waiting(1000), card);
@@ -778,8 +814,17 @@ it("rechecks a paused snapshot when a matching signal arrived during the first r
 
 it("shows the final recorded reviewer scores on the closed card without inventing a missing score", async () => {
 	const run = build("completed");
+	const first = run.steps.at(-1);
+	if (!first?.display.members[0]) throw new Error("Missing review fixture");
+	const second = structuredClone(first);
+	first.display.members[0].score = 73;
+	second.position++;
+	second.display.label = "Review round 2";
+	run.steps.push(second);
+	run.display.kept.push(second.position);
 	mount(run, card);
-	const group = await screen.findByRole("group", { name: "Review round 1" });
+	const group = await screen.findByRole("group", { name: "Review round 2" });
+	expect(document.body).not.toHaveTextContent("73%");
 	expect(group).toHaveTextContent("A 88%");
 	expect(group).toHaveTextContent("B Not recorded");
 	expect(screen.queryByRole("list")).toBeNull();

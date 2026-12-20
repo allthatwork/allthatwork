@@ -2229,6 +2229,7 @@ msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and Histor
 msgstr "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/run-card.tsx
 msgid "{score}%"
 msgstr "{score}%"
 
@@ -7568,6 +7569,10 @@ msgstr "Couldn't recheck matches. Your review is still here; try again."
 #: src/features/career/knowledge/import.tsx
 msgid "Couldn't refresh Knowledge. Try again before saving."
 msgstr "Couldn't refresh Knowledge. Try again before saving."
+
+#: src/features/dorel/application-conversation.tsx
+msgid "Couldn't refresh this conversation. Retry to check the connection before sending."
+msgstr "Couldn't refresh this conversation. Retry to check the connection before sending."
 
 #: src/features/resume/editor/save-status.tsx
 msgid "Couldn't reload the resume. Your changes are still open."

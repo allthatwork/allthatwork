@@ -178,7 +178,7 @@ function Card({ id }: CardProps) {
 						{review.members.map(({ letter, score }) => (
 							<span key={letter}>
 								{letter}{" "}
-								<strong className="font-semibold text-ink">{score === null ? t`Not recorded` : `${score}%`}</strong>
+								<strong className="font-semibold text-ink">{score === null ? t`Not recorded` : t`${score}%`}</strong>
 							</span>
 						))}
 					</div>
