@@ -122,12 +122,15 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 		setStatus((current) => ({ ...current, saving: true, failed: false }));
 		const operation = saves.current.then(() => {
 			if (generation.current !== getAccountGeneration()) throw new Error("Account changed");
-			// A recovered Preferences draft must not restore an old Facts memory choice or Settings › AI build settings.
+			// A recovered Preferences draft must not restore an old Facts memory choice or Settings › AI build
+			// settings, and this page has no controls for the AI search's dealbreakers and lowest score.
 			return client.career.updateProfile({
 				...next,
 				memoryMode: undefined,
 				buildModels: undefined,
 				builtInBuilds: undefined,
+				dealbreakers: undefined,
+				minRoleScore: undefined,
 			});
 		});
 		saves.current = operation.catch(() => undefined);
@@ -139,6 +142,8 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 					memoryMode: current?.memoryMode ?? next.memoryMode,
 					buildModels: current?.buildModels ?? next.buildModels,
 					builtInBuilds: current?.builtInBuilds ?? next.builtInBuilds,
+					dealbreakers: current?.dealbreakers ?? next.dealbreakers,
+					minRoleScore: current?.minRoleScore ?? next.minRoleScore,
 				}));
 				setSaved(next);
 				kept.clear(next);

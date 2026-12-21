@@ -50,9 +50,9 @@ export const PARITY_TOOL_DESCRIPTIONS: Record<string, string> = {
 	"career.suggestTargetRoles":
 		"Requires recipientVersion from aiProviders.list, disclosed with provider/model/origin before explicit user approval. Changed configuration returns CONFLICT without transmission; refresh and reconfirm. Send explicitly selected resume and opted-in shared Knowledge to the named AI connection for unsaved editable target roles. Requires user context consent. Never uses suggestions in searches or schedules before review and save.",
 	"career.profile":
-		"Read the user's career preferences: target roles, locations, what matters, minimum base salary, office days, notice period, timezone and memory mode (ask, auto or off).",
+		"Read the user's career preferences: target roles, locations, what matters, minimum base salary, office days, notice period, timezone, memory mode (ask, auto or off), the AI search's dealbreakers (employment, seniority, round-the-clock on-call, travel, hiring systems to skip and clearance) and the lowest score it shows a role at (minRoleScore).",
 	"career.saveProfile":
-		"Replace the user's career profile. Read the existing profile first and provide all fields to preserve them; omitted fields reset to their defaults.",
+		"Replace the user's career profile. Read the existing profile first and provide all fields to preserve them; omitted fields reset to their defaults, except memoryMode, searchRegions, buildModels, builtInBuilds, dealbreakers and minRoleScore, which keep their stored values. Dealbreakers are replaced as a whole, so send every one to keep.",
 	"career.facts":
 		"List career facts with their source and status. A null applicationId selects shared career memory; an applicationId selects that application's available memory. Optionally filter by query.",
 	"career.saveFact":

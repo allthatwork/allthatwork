@@ -1031,4 +1031,39 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(settings.added).toMatchObject({ profile: 1 });
 		expect((await careerService.profile(userId)).builtInBuilds).toBe(true);
 	});
+
+	it("carries the AI search's dealbreakers and lowest score through export and import", async () => {
+		const { careerService } = await import("../career/service");
+		const { dealbreakersSchema } = await import("@reactive-resume/schema/role-search");
+		const saved = {
+			dealbreakers: {
+				employment: ["full-time" as const],
+				seniority: ["senior" as const, "staff" as const],
+				noRoundTheClockOnCall: true,
+				maxTravelPercent: 10,
+				skipHiringSystems: ["iCIMS"],
+				skipClearanceRequired: true,
+			},
+			minRoleScore: 65,
+		};
+		expect(await careerService.profile(userId)).toMatchObject({
+			dealbreakers: dealbreakersSchema.parse({}),
+			minRoleScore: 80,
+		});
+		await careerService.saveProfile(otherId, saved);
+		const exported = JSON.parse(JSON.stringify(await careerService.exportData(otherId))) as {
+			profile: Record<string, unknown>;
+		};
+		expect(exported.profile).toMatchObject(saved);
+		const settings = await service.run(userId, {
+			area: "settings",
+			ids: {},
+			preferences: null,
+			aiLimits: null,
+			resumeRules: null,
+			profile: exported.profile,
+		});
+		expect(settings.added).toMatchObject({ profile: 1 });
+		expect(await careerService.profile(userId)).toMatchObject(saved);
+	});
 });

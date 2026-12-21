@@ -135,6 +135,7 @@ vi.mock("@/features/applications/use-application-lanes", async () => {
 });
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn() } }));
 
+import { dealbreakersSchema } from "@reactive-resume/schema/role-search";
 import { isolate } from "@reactive-resume/utils/string";
 import { OfferEntry } from "../offer-entry";
 import { OffersPage } from "../offers";
@@ -156,6 +157,8 @@ const profile = (): CareerProfileData => ({
 	memoryMode: "auto",
 	buildModels: { mode: "auto" },
 	builtInBuilds: false,
+	dealbreakers: dealbreakersSchema.parse({}),
+	minRoleScore: 80,
 });
 const clients: QueryClient[] = [];
 const mount = (children: ReactNode) => {
@@ -614,6 +617,9 @@ it("rejects salary shorthand without autosaving a different number, and accepts 
 	expect(api.saveProfile.mock.calls.at(-1)?.[0].buildModels).toBeUndefined();
 	// Nor whether built-in builds are on.
 	expect(api.saveProfile.mock.calls.at(-1)?.[0].builtInBuilds).toBeUndefined();
+	// Nor the AI search's dealbreakers and lowest score, which this page doesn't show.
+	expect(api.saveProfile.mock.calls.at(-1)?.[0].dealbreakers).toBeUndefined();
+	expect(api.saveProfile.mock.calls.at(-1)?.[0].minRoleScore).toBeUndefined();
 });
 
 it("saves words to leave out of found role titles", async () => {
@@ -973,6 +979,8 @@ it("publishes target roles to search consumers only after a successful preferenc
 			memoryMode: "off",
 			buildModels: { mode: "one", one: "gemini" },
 			builtInBuilds: true,
+			dealbreakers: dealbreakersSchema.parse({ employment: ["full-time"] }),
+			minRoleScore: 70,
 		}),
 	);
 	fireEvent.change(field, { target: { value: "Reviewed platform engineer" } });
@@ -987,6 +995,8 @@ it("publishes target roles to search consumers only after a successful preferenc
 			memoryMode: "off",
 			buildModels: { mode: "one", one: "gemini" },
 			builtInBuilds: true,
+			dealbreakers: dealbreakersSchema.parse({ employment: ["full-time"] }),
+			minRoleScore: 70,
 		}),
 	);
 });

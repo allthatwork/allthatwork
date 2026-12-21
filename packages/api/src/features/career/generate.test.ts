@@ -123,11 +123,16 @@ describe("application action sizes", () => {
 	it("sends the user's preferences without the models that build resumes", async () => {
 		mocks.context = {
 			...contextWith({}),
-			profile: { priorities: "Calm teams", buildModels: { mode: "one", one: "connection-1" } },
+			profile: {
+				priorities: "Calm teams",
+				buildModels: { mode: "one", one: "connection-1" },
+				dealbreakers: { skipHiringSystems: ["iCIMS"] },
+				minRoleScore: 70,
+			},
 		};
 		await generateCareer({ userId: "u1", applicationId: "a1", locale: "en-US", task: { task: "fit" } });
 		expect(lastPrompt()).toContain("Calm teams");
-		expect(lastPrompt()).not.toMatch(/buildModels|connection-1/);
+		expect(lastPrompt()).not.toMatch(/buildModels|connection-1|dealbreakers|iCIMS|minRoleScore/);
 	});
 
 	it("cuts the targeting note at 6,000 characters by default, and sends a 40,000-character note whole at 50,000", async () => {

@@ -67983,6 +67983,89 @@
 														"builtInBuilds": {
 															"type": "boolean",
 															"default": false
+														},
+														"dealbreakers": {
+															"type": "object",
+															"properties": {
+																"employment": {
+																	"type": "array",
+																	"maxItems": 5,
+																	"items": {
+																		"enum": [
+																			"full-time",
+																			"part-time",
+																			"contract",
+																			"temporary",
+																			"internship"
+																		],
+																		"type": "string"
+																	},
+																	"default": []
+																},
+																"seniority": {
+																	"type": "array",
+																	"maxItems": 8,
+																	"items": {
+																		"enum": [
+																			"intern",
+																			"junior",
+																			"mid",
+																			"senior",
+																			"staff",
+																			"principal",
+																			"manager",
+																			"executive"
+																		],
+																		"type": "string"
+																	},
+																	"default": []
+																},
+																"noRoundTheClockOnCall": {
+																	"type": "boolean",
+																	"default": false
+																},
+																"maxTravelPercent": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 100
+																		},
+																		{
+																			"type": "null"
+																		}
+																	],
+																	"default": null
+																},
+																"skipHiringSystems": {
+																	"type": "array",
+																	"maxItems": 50,
+																	"items": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 100
+																	},
+																	"default": []
+																},
+																"skipClearanceRequired": {
+																	"type": "boolean",
+																	"default": false
+																}
+															},
+															"default": {
+																"employment": [],
+																"seniority": [],
+																"noRoundTheClockOnCall": false,
+																"maxTravelPercent": null,
+																"skipHiringSystems": [],
+																"skipClearanceRequired": false
+															}
+														},
+														"minRoleScore": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100,
+															"default": 80
 														}
 													},
 													"required": [
@@ -67996,7 +68079,9 @@
 														"noticeWeeks",
 														"memoryMode",
 														"buildModels",
-														"builtInBuilds"
+														"builtInBuilds",
+														"dealbreakers",
+														"minRoleScore"
 													]
 												},
 												"aiLimits": {
@@ -77928,6 +78013,89 @@
 										"builtInBuilds": {
 											"type": "boolean",
 											"default": false
+										},
+										"dealbreakers": {
+											"type": "object",
+											"properties": {
+												"employment": {
+													"type": "array",
+													"maxItems": 5,
+													"items": {
+														"enum": [
+															"full-time",
+															"part-time",
+															"contract",
+															"temporary",
+															"internship"
+														],
+														"type": "string"
+													},
+													"default": []
+												},
+												"seniority": {
+													"type": "array",
+													"maxItems": 8,
+													"items": {
+														"enum": [
+															"intern",
+															"junior",
+															"mid",
+															"senior",
+															"staff",
+															"principal",
+															"manager",
+															"executive"
+														],
+														"type": "string"
+													},
+													"default": []
+												},
+												"noRoundTheClockOnCall": {
+													"type": "boolean",
+													"default": false
+												},
+												"maxTravelPercent": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														{
+															"type": "null"
+														}
+													],
+													"default": null
+												},
+												"skipHiringSystems": {
+													"type": "array",
+													"maxItems": 50,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 100
+													},
+													"default": []
+												},
+												"skipClearanceRequired": {
+													"type": "boolean",
+													"default": false
+												}
+											},
+											"default": {
+												"employment": [],
+												"seniority": [],
+												"noRoundTheClockOnCall": false,
+												"maxTravelPercent": null,
+												"skipHiringSystems": [],
+												"skipClearanceRequired": false
+											}
+										},
+										"minRoleScore": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 100,
+											"default": 80
 										}
 									},
 									"required": [
@@ -77941,7 +78109,9 @@
 										"noticeWeeks",
 										"memoryMode",
 										"buildModels",
-										"builtInBuilds"
+										"builtInBuilds",
+										"dealbreakers",
+										"minRoleScore"
 									]
 								}
 							}
@@ -78001,7 +78171,7 @@
 			"put": {
 				"operationId": "saveCareerProfile",
 				"summary": "Save career preferences",
-				"description": "Legacy full save: omitted memoryMode, searchRegions, buildModels and builtInBuilds retain stored values; other omitted fields use their defaults.",
+				"description": "Legacy full save: omitted memoryMode, searchRegions, buildModels, builtInBuilds, dealbreakers and minRoleScore retain stored values; other omitted fields use their defaults.",
 				"tags": [
 					"Career"
 				],
@@ -78205,6 +78375,80 @@
 									},
 									"builtInBuilds": {
 										"type": "boolean"
+									},
+									"dealbreakers": {
+										"type": "object",
+										"properties": {
+											"employment": {
+												"type": "array",
+												"maxItems": 5,
+												"items": {
+													"enum": [
+														"full-time",
+														"part-time",
+														"contract",
+														"temporary",
+														"internship"
+													],
+													"type": "string"
+												},
+												"default": []
+											},
+											"seniority": {
+												"type": "array",
+												"maxItems": 8,
+												"items": {
+													"enum": [
+														"intern",
+														"junior",
+														"mid",
+														"senior",
+														"staff",
+														"principal",
+														"manager",
+														"executive"
+													],
+													"type": "string"
+												},
+												"default": []
+											},
+											"noRoundTheClockOnCall": {
+												"type": "boolean",
+												"default": false
+											},
+											"maxTravelPercent": {
+												"anyOf": [
+													{
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 100
+													},
+													{
+														"type": "null"
+													}
+												],
+												"default": null
+											},
+											"skipHiringSystems": {
+												"type": "array",
+												"maxItems": 50,
+												"items": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 100
+												},
+												"default": []
+											},
+											"skipClearanceRequired": {
+												"type": "boolean",
+												"default": false
+											}
+										}
+									},
+									"minRoleScore": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100
 									}
 								}
 							}
@@ -78419,6 +78663,89 @@
 										"builtInBuilds": {
 											"type": "boolean",
 											"default": false
+										},
+										"dealbreakers": {
+											"type": "object",
+											"properties": {
+												"employment": {
+													"type": "array",
+													"maxItems": 5,
+													"items": {
+														"enum": [
+															"full-time",
+															"part-time",
+															"contract",
+															"temporary",
+															"internship"
+														],
+														"type": "string"
+													},
+													"default": []
+												},
+												"seniority": {
+													"type": "array",
+													"maxItems": 8,
+													"items": {
+														"enum": [
+															"intern",
+															"junior",
+															"mid",
+															"senior",
+															"staff",
+															"principal",
+															"manager",
+															"executive"
+														],
+														"type": "string"
+													},
+													"default": []
+												},
+												"noRoundTheClockOnCall": {
+													"type": "boolean",
+													"default": false
+												},
+												"maxTravelPercent": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														{
+															"type": "null"
+														}
+													],
+													"default": null
+												},
+												"skipHiringSystems": {
+													"type": "array",
+													"maxItems": 50,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 100
+													},
+													"default": []
+												},
+												"skipClearanceRequired": {
+													"type": "boolean",
+													"default": false
+												}
+											},
+											"default": {
+												"employment": [],
+												"seniority": [],
+												"noRoundTheClockOnCall": false,
+												"maxTravelPercent": null,
+												"skipHiringSystems": [],
+												"skipClearanceRequired": false
+											}
+										},
+										"minRoleScore": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 100,
+											"default": 80
 										}
 									},
 									"required": [
@@ -78432,7 +78759,9 @@
 										"noticeWeeks",
 										"memoryMode",
 										"buildModels",
-										"builtInBuilds"
+										"builtInBuilds",
+										"dealbreakers",
+										"minRoleScore"
 									]
 								}
 							}
@@ -78684,6 +79013,80 @@
 									},
 									"builtInBuilds": {
 										"type": "boolean"
+									},
+									"dealbreakers": {
+										"type": "object",
+										"properties": {
+											"employment": {
+												"type": "array",
+												"maxItems": 5,
+												"items": {
+													"enum": [
+														"full-time",
+														"part-time",
+														"contract",
+														"temporary",
+														"internship"
+													],
+													"type": "string"
+												},
+												"default": []
+											},
+											"seniority": {
+												"type": "array",
+												"maxItems": 8,
+												"items": {
+													"enum": [
+														"intern",
+														"junior",
+														"mid",
+														"senior",
+														"staff",
+														"principal",
+														"manager",
+														"executive"
+													],
+													"type": "string"
+												},
+												"default": []
+											},
+											"noRoundTheClockOnCall": {
+												"type": "boolean",
+												"default": false
+											},
+											"maxTravelPercent": {
+												"anyOf": [
+													{
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 100
+													},
+													{
+														"type": "null"
+													}
+												],
+												"default": null
+											},
+											"skipHiringSystems": {
+												"type": "array",
+												"maxItems": 50,
+												"items": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 100
+												},
+												"default": []
+											},
+											"skipClearanceRequired": {
+												"type": "boolean",
+												"default": false
+											}
+										}
+									},
+									"minRoleScore": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100
 									}
 								}
 							}
@@ -78898,6 +79301,89 @@
 										"builtInBuilds": {
 											"type": "boolean",
 											"default": false
+										},
+										"dealbreakers": {
+											"type": "object",
+											"properties": {
+												"employment": {
+													"type": "array",
+													"maxItems": 5,
+													"items": {
+														"enum": [
+															"full-time",
+															"part-time",
+															"contract",
+															"temporary",
+															"internship"
+														],
+														"type": "string"
+													},
+													"default": []
+												},
+												"seniority": {
+													"type": "array",
+													"maxItems": 8,
+													"items": {
+														"enum": [
+															"intern",
+															"junior",
+															"mid",
+															"senior",
+															"staff",
+															"principal",
+															"manager",
+															"executive"
+														],
+														"type": "string"
+													},
+													"default": []
+												},
+												"noRoundTheClockOnCall": {
+													"type": "boolean",
+													"default": false
+												},
+												"maxTravelPercent": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														{
+															"type": "null"
+														}
+													],
+													"default": null
+												},
+												"skipHiringSystems": {
+													"type": "array",
+													"maxItems": 50,
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 100
+													},
+													"default": []
+												},
+												"skipClearanceRequired": {
+													"type": "boolean",
+													"default": false
+												}
+											},
+											"default": {
+												"employment": [],
+												"seniority": [],
+												"noRoundTheClockOnCall": false,
+												"maxTravelPercent": null,
+												"skipHiringSystems": [],
+												"skipClearanceRequired": false
+											}
+										},
+										"minRoleScore": {
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 100,
+											"default": 80
 										}
 									},
 									"required": [
@@ -78911,7 +79397,9 @@
 										"noticeWeeks",
 										"memoryMode",
 										"buildModels",
-										"builtInBuilds"
+										"builtInBuilds",
+										"dealbreakers",
+										"minRoleScore"
 									]
 								}
 							}

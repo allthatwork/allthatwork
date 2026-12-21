@@ -229,13 +229,15 @@ export const careerRouter = {
 			operationId: "saveCareerProfile",
 			summary: "Save career preferences",
 			description:
-				"Legacy full save: omitted memoryMode, searchRegions, buildModels and builtInBuilds retain stored values; other omitted fields use their defaults.",
+				"Legacy full save: omitted memoryMode, searchRegions, buildModels, builtInBuilds, dealbreakers and minRoleScore retain stored values; other omitted fields use their defaults.",
 		})
 		.input(
 			careerProfileDataSchema.extend({
 				memoryMode: memoryModeSchema.optional(),
 				buildModels: careerProfileUpdateSchema.shape.buildModels,
 				builtInBuilds: careerProfileUpdateSchema.shape.builtInBuilds,
+				dealbreakers: careerProfileUpdateSchema.shape.dealbreakers,
+				minRoleScore: careerProfileUpdateSchema.shape.minRoleScore,
 			}),
 		)
 		.output(careerProfileDataSchema)

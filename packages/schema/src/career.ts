@@ -3,6 +3,7 @@ import { searchRegionsSchema } from "@reactive-resume/utils/region";
 import { timezoneSchema } from "@reactive-resume/utils/timezone";
 import { aiOperationIdsSchema } from "./ai-usage";
 import { applicationClosedReasonSchema, applicationStatusSchema } from "./applications/data";
+import { dealbreakersSchema } from "./role-search";
 
 /** The workspace tabs of one application, in the order a search happens. */
 export const WORKSPACE_TABS = [
@@ -126,6 +127,10 @@ export const careerProfileUpdateSchema = z
 		 * agent can't claim it; off, a queued job waits for an outside agent as before. Off until the user turns it on.
 		 */
 		builtInBuilds: z.boolean(),
+		/** What rules a role out of the AI search, beside `minBase` and `maxOfficeDays`. Saved as a whole. */
+		dealbreakers: dealbreakersSchema,
+		/** The lowest score the AI search shows a role at. */
+		minRoleScore: z.number().int().min(0).max(100),
 	})
 	.partial();
 export type CareerProfileUpdate = z.infer<typeof careerProfileUpdateSchema>;
@@ -143,13 +148,20 @@ export const careerProfileDataSchema = careerProfileUpdateSchema.extend({
 	memoryMode: careerProfileUpdateSchema.shape.memoryMode.default("ask"),
 	buildModels: careerProfileUpdateSchema.shape.buildModels.default({ mode: "auto" }),
 	builtInBuilds: careerProfileUpdateSchema.shape.builtInBuilds.default(false),
+	dealbreakers: careerProfileUpdateSchema.shape.dealbreakers.default(dealbreakersSchema.parse({})),
+	minRoleScore: careerProfileUpdateSchema.shape.minRoleScore.default(80),
 });
 export type CareerProfileData = z.infer<typeof careerProfileDataSchema>;
 
-/** The preferences the AI reads: who builds resumes and with which models are settings for the runner, not about the person. */
+/**
+ * The preferences the AI reads. Who builds resumes and with which models are settings for the runner, and code checks
+ * the AI search's dealbreakers and lowest score, so no prompt needs them.
+ */
 export const preferencesForAi = <T extends CareerProfileData>({
 	buildModels: _models,
 	builtInBuilds: _builds,
+	dealbreakers: _dealbreakers,
+	minRoleScore: _score,
 	...preferences
 }: T) => preferences;
 

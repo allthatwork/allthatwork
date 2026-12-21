@@ -108,6 +108,8 @@ describe("generateOpenApiSpec", () => {
 								"memoryMode",
 								"buildModels",
 								"builtInBuilds",
+								"dealbreakers",
+								"minRoleScore",
 							],
 						},
 					},
@@ -132,6 +134,9 @@ describe("generateOpenApiSpec", () => {
 		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.buildModels.default");
 		// So does one that leaves out who builds the jobs queued for a build.
 		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.builtInBuilds.default");
+		// And one that leaves out the AI search's dealbreakers and lowest score.
+		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.dealbreakers.default");
+		expect(getRequestSchema(view, "/career/profile", "put")).not.toHaveProperty("properties.minRoleScore.default");
 		for (const field of ["targetRoles", "locations"]) {
 			expect(input).toHaveProperty(
 				`properties.${field}.items.description`,

@@ -1,0 +1,50 @@
+import z from "zod";
+import { boardPaySchema } from "./boards";
+
+export const employmentSchema = z.enum(["full-time", "part-time", "contract", "temporary", "internship"]);
+
+export const senioritySchema = z.enum([
+	"intern",
+	"junior",
+	"mid",
+	"senior",
+	"staff",
+	"principal",
+	"manager",
+	"executive",
+]);
+
+/**
+ * What rules a posting out of the AI search, beside the minimum base salary and office days in the career profile.
+ * Everything starts off. A saved value replaces the whole object, so a field left out goes back to its default.
+ */
+export const dealbreakersSchema = z.object({
+	/** The kinds of employment to accept. Empty accepts any. */
+	employment: z.array(employmentSchema).max(employmentSchema.options.length).default([]),
+	/** The levels to accept. Empty accepts any. */
+	seniority: z.array(senioritySchema).max(senioritySchema.options.length).default([]),
+	noRoundTheClockOnCall: z.boolean().default(false),
+	/** Null accepts any amount of travel. */
+	maxTravelPercent: z.number().int().min(0).max(100).nullable().default(null),
+	/** Hiring systems to skip by name, such as iCIMS. Names outside the ones the app knows are kept too. */
+	skipHiringSystems: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
+	skipClearanceRequired: z.boolean().default(false),
+});
+export type Dealbreakers = z.infer<typeof dealbreakersSchema>;
+
+/** A term as a posting states it, with the words it was read from. Null when the posting doesn't say. */
+const stated = <T extends z.ZodType>(value: T) =>
+	z.object({ value, quote: z.string().trim().min(1).max(4000) }).nullable();
+
+/** The terms the AI reads out of a posting. It only reads them: code decides what they mean for the user. */
+export const roleTermsSchema = z.object({
+	pay: stated(z.array(boardPaySchema)),
+	employment: stated(employmentSchema),
+	/** Days a week in the office. 0 is fully remote. */
+	officeDays: stated(z.number().int().min(0).max(5)),
+	onCall: stated(z.enum(["none", "shared", "round-the-clock"])),
+	travelPercent: stated(z.number().min(0).max(100)),
+	clearance: stated(z.enum(["not-needed", "preferred", "required"])),
+	seniority: stated(senioritySchema),
+});
+export type RoleTerms = z.infer<typeof roleTermsSchema>;

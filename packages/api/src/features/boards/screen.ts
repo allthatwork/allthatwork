@@ -28,13 +28,21 @@ export function passesTitleAndPlace(posting: ScreenedPosting, preferences: Scree
 	return matchOpportunity(place, preferences.locations).matches.length > 0;
 }
 
-export function payReaches(pay: BoardPay[], minBase: ScreenPreferences["minBase"]) {
-	if (minBase.amount === null || minBase.amount <= 0) return true;
-	const comparable = pay.filter((range) => range.currency === minBase.currency && (range.max ?? range.min) !== null);
-	if (!comparable.length) return true;
+/** Whether posted pay reaches the minimum. Unknown when no amount is posted, or none in the minimum's currency. */
+export function payAgainst(pay: BoardPay[], minBase: ScreenPreferences["minBase"]) {
+	const stated = pay.filter((range) => (range.max ?? range.min) !== null);
+	if (!stated.length) return "unknown";
+	if (minBase.amount === null || minBase.amount <= 0) return "pass";
+	const comparable = stated.filter((range) => range.currency === minBase.currency);
+	if (!comparable.length) return "unknown";
 	const floor = minBase.amount * PERIODS_PER_YEAR[minBase.period];
-	return comparable.some((range) => (range.max ?? range.min ?? 0) * PERIODS_PER_YEAR[range.period] >= floor);
+	return comparable.some((range) => (range.max ?? range.min ?? 0) * PERIODS_PER_YEAR[range.period] >= floor)
+		? "pass"
+		: "fail";
 }
+
+export const payReaches = (pay: BoardPay[], minBase: ScreenPreferences["minBase"]) =>
+	payAgainst(pay, minBase) !== "fail";
 
 const DAYS = String.raw`([1-5]|one|two|three|four|five)`;
 const OFFICE_DAYS = [
