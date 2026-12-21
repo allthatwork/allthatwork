@@ -21,6 +21,7 @@ beforeEach(() => {
 		"STORAGE_HEALTHCHECK_TIMEOUT_MS",
 		"AI_AGENT_STEP_TIMEOUT_MS",
 		"AI_AGENT_RUN_TIMEOUT_MS",
+		"RUN_WORKERS",
 		"VERCEL",
 	])
 		vi.stubEnv(name, undefined);
@@ -184,6 +185,24 @@ describe("storage health check timeout", () => {
 
 	it.each(["0", "-1", "1.5", "not-a-number", "2147483648"])("rejects invalid timer duration %s", async (value) => {
 		vi.stubEnv("STORAGE_HEALTHCHECK_TIMEOUT_MS", value);
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await expect(import("./server")).rejects.toThrow("Invalid environment variables");
+	});
+});
+
+describe("builds at once", () => {
+	it.each([
+		[undefined, 3],
+		["", 3],
+		["1", 1],
+		["20", 20],
+	])("reads RUN_WORKERS=%s as %i", async (value, builds) => {
+		vi.stubEnv("RUN_WORKERS", value);
+		expect((await import("./server")).env.RUN_WORKERS).toBe(builds);
+	});
+
+	it.each(["0", "21", "-1", "2.5", "many"])("rejects RUN_WORKERS=%s", async (value) => {
+		vi.stubEnv("RUN_WORKERS", value);
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		await expect(import("./server")).rejects.toThrow("Invalid environment variables");
 	});

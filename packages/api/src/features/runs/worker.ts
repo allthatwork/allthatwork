@@ -3,7 +3,7 @@ import type { ProcedureRegistry } from "./procedures";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ORPCError } from "@orpc/client";
-import { and, asc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, getColumns, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
@@ -47,18 +47,34 @@ const dbNow = sql`clock_timestamp()`;
 const newLeaseEnd = sql`clock_timestamp() + ${RUN_LEASE_MS}::float8 * interval '1 millisecond'`;
 
 /**
- * Claims the oldest waiting run whose owner has no other run working, the way `career/jobs.ts` claims a job: waiting
- * rows are skipped when locked, the owner is locked without waiting, and the owner's other runs are checked again
- * under that lock. A worker writing for one of the owner's runs holds the owner's lock (see `whileHeld`), so the
- * claim skips the owner then. A run whose lease expired (its worker died) is waiting again. Runs of banned accounts
- * are canceled.
+ * Claims a waiting run whose owner has no other run working. The account whose last step started longest ago goes
+ * first (one that never had a step before all others), and within an account its oldest run. Claims go one at a time,
+ * for every loop and server: a claim locks more waiting rows than it takes, and another one skipping those would take
+ * a run out of turn. Otherwise it works the way `career/jobs.ts` claims a job: waiting rows are skipped when locked,
+ * the owner is locked without waiting, and the owner's other runs are checked again under that lock. A worker writing
+ * for one of the owner's runs holds the owner's lock (see `whileHeld`), so the claim skips the owner then. A run whose
+ * lease expired (its worker died) is waiting again. Runs of banned accounts are canceled.
  */
 export function claimRun() {
 	return db.transaction(async (tx) => {
+		await tx.execute(sql`select pg_advisory_xact_lock('career_run'::regclass::oid::bigint)`);
 		const now = new Date();
+		// Joined, not a subquery in the order, so PostgreSQL looks an account up once however many runs it has waiting.
+		// The steps are read per run, so it uses their index and never the whole table.
+		const lastWork = tx
+			.select({
+				startedAt:
+					sql`max((select max(step.started_at) from career_run_step as step where step.run_id = worked.id))`.as(
+						"started_at",
+					),
+			})
+			.from(sql`career_run as worked`)
+			.where(sql`worked.user_id = ${tables.careerRun.userId}`)
+			.as("last_work");
 		const candidates = await tx
-			.select()
+			.select(getColumns(tables.careerRun))
 			.from(tables.careerRun)
+			.crossJoinLateral(lastWork)
 			.where(
 				and(
 					or(
@@ -76,9 +92,9 @@ export function claimRun() {
 					sql`not exists (select 1 from career_run as working where working.user_id = ${tables.careerRun.userId} and working.status = 'running' and working.id <> ${tables.careerRun.id} and working.lease_until > clock_timestamp())`,
 				),
 			)
-			.orderBy(asc(tables.careerRun.createdAt))
+			.orderBy(sql`${lastWork.startedAt} asc nulls first`, asc(tables.careerRun.createdAt))
 			.limit(RUN_CLAIM_CANDIDATES)
-			.for("update", { skipLocked: true });
+			.for("update", { of: tables.careerRun, skipLocked: true });
 		for (const run of candidates) {
 			// Account writers take the user lock before a run's; never wait for that lock in reverse order.
 			const [owner] = await tx
@@ -471,8 +487,8 @@ export async function workNextRun(registry: ProcedureRegistry = procedures, stop
 }
 
 /**
- * The worker's loop: one run at a time, a pause when there's nothing to do. It ends after the current claim once
- * `stop` is aborted; a step still working sees the abort on its signal.
+ * One worker loop: one run at a time, a pause when there's nothing to do. A server starts several. It ends after the
+ * current claim once `stop` is aborted; a step still working sees the abort on its signal.
  */
 export async function runWorker(stop: AbortSignal, registry: ProcedureRegistry = procedures) {
 	while (!stop.aborted) {

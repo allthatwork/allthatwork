@@ -229,6 +229,9 @@ export const env = createEnv({
 		AI_AGENT_STEP_TIMEOUT_MS: z.coerce.number().int().positive().max(300_000).default(120_000),
 		AI_AGENT_RUN_TIMEOUT_MS: z.coerce.number().int().positive().max(MAX_AGENT_RUN_TIMEOUT_MS).default(240_000),
 
+		// Resume builds this server works on at once, each for a different account. More take more memory and AI traffic.
+		RUN_WORKERS: z.coerce.number().int().min(1).max(20).default(3),
+
 		// How MCP clients see the api_* tools: listed one by one, behind api_search + api_execute, or not at all.
 		MCP_API_TOOLS: z.enum(["all", "search", "none"]).default("all"),
 
