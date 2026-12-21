@@ -78,7 +78,7 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 		service.getBySlug({ username, slug, requestHeaders: new Headers(), requirePublic: true });
 
 	it("gives new resumes a random address, unless one is given", async () => {
-		const plain = await row(await create("Alexandru Stefan Iordanescu"));
+		const plain = await row(await create("Jordan Avery Kim"));
 		expect(isRandomSlug(plain.slug)).toBe(true);
 		expect(plain.slugChosen).toBe(false);
 		const chosen = await row(await create("Portfolio", "my-portfolio"));
@@ -87,20 +87,20 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 
 	it("swaps a name-made address for a random one on going public, leaving nothing that finds it", async () => {
 		const id = await create("Old resume");
-		await getDb().update(tables.resume).set({ slug: "alexandru-stefan-iordanescu-80" }).where(eq(tables.resume.id, id));
+		await getDb().update(tables.resume).set({ slug: "jordan-avery-kim-80" }).where(eq(tables.resume.id, id));
 		await getDb()
 			.insert(tables.resumeSlugRedirect)
 			.values({
 				userId: "alice",
 				resumeId: id,
-				slug: "alexandru-stefan-iordanescu-79",
+				slug: "jordan-avery-kim-79",
 				expiresAt: new Date(Date.now() + 86_400_000),
 			});
 
 		const updated = await service.update({ id, userId: "alice", isPublic: true });
 		expect(isRandomSlug(updated.slug)).toBe(true);
 		await expect(visit("alice", updated.slug)).resolves.toMatchObject({ id, username: "alice" });
-		for (const old of ["alexandru-stefan-iordanescu-80", "alexandru-stefan-iordanescu-79"])
+		for (const old of ["jordan-avery-kim-80", "jordan-avery-kim-79"])
 			await expect(visit("alice", old)).rejects.toMatchObject({ code: "NOT_FOUND" });
 
 		await service.update({ id, userId: "alice", isPublic: false });
@@ -139,10 +139,10 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 		const id = await create("Resume");
 		const { slug } = await service.update({ id, userId: "alice", isPublic: true });
 		// Upstream's trigger records the old name in released_username on every rename.
-		await getDb().update(tables.user).set({ username: "alexandru" }).where(eq(tables.user.id, "alice"));
+		await getDb().update(tables.user).set({ username: "jordan" }).where(eq(tables.user.id, "alice"));
 
-		await expect(visit("alice", slug)).resolves.toMatchObject({ id, username: "alexandru" });
-		await expect(visit("alexandru", slug)).resolves.toMatchObject({ id, username: "alexandru" });
+		await expect(visit("alice", slug)).resolves.toMatchObject({ id, username: "jordan" });
+		await expect(visit("jordan", slug)).resolves.toMatchObject({ id, username: "jordan" });
 		const [released] = await getDb().select().from(tables.releasedUsername);
 		expect(released).toMatchObject({ username: "alice", userId: "alice" });
 
@@ -156,7 +156,7 @@ describe.skipIf(!databaseUrl)("public addresses and old usernames", () => {
 		await getDb()
 			.update(tables.releasedUsername)
 			.set({ releasedAt: new Date(Date.now() - 31 * 86_400_000) })
-			.where(eq(tables.releasedUsername.username, "alexandru"));
-		await expect(visit("alexandru", slug)).rejects.toMatchObject({ code: "NOT_FOUND" });
+			.where(eq(tables.releasedUsername.username, "jordan"));
+		await expect(visit("jordan", slug)).rejects.toMatchObject({ code: "NOT_FOUND" });
 	});
 });
