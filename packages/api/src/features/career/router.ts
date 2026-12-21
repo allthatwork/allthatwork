@@ -249,7 +249,8 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "updateCareerProfile",
 			summary: "Update career preferences",
-			description: "Saves the supplied fields. Omitted fields keep their stored values.",
+			description:
+				"Saves the supplied fields. Omitted fields keep their stored values. Dealbreakers are replaced as a whole: a dealbreaker left out of the object goes back to its default.",
 		})
 		.input(careerProfileUpdateSchema)
 		.output(careerProfileDataSchema)

@@ -8,6 +8,7 @@ import { auth, linkAnonymousAccount, setAccountLinkHook } from "@reactive-resume
 import { db, withDatabasePool } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
+import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { authRouter } from "./router";
 
 // Like the OAuth CI checks, this uses a disposable, migrated database, with isolated fixture tables.
@@ -200,6 +201,27 @@ describe.skipIf(!process.env.OAUTH_TEST_DATABASE_URL)("account wrapper ownership
 			expect((await pool.query("SELECT data FROM career_profile WHERE user_id='link-owner'")).rows[0].data).toEqual(
 				data,
 			);
+		} finally {
+			await pool.query("DELETE FROM career_profile");
+		}
+	});
+
+	it("links profiles that differ only by a preference one was saved without, and not by its value", async () => {
+		const link = () =>
+			withDatabasePool(pool, () => linkAnonymousAccount({ fromUserId: "link-guest", toUserId: "link-owner" }));
+		const save = (guest: object, owner: object) =>
+			pool.query(`INSERT INTO career_profile (user_id,data) VALUES ('link-guest',$1),('link-owner',$2)`, [
+				JSON.stringify(guest),
+				JSON.stringify(owner),
+			]);
+		const older = { priorities: "Calm teams" };
+		const saved = careerProfileDataSchema.parse(older);
+		try {
+			await save(saved, older);
+			await link();
+			await pool.query("DELETE FROM career_profile");
+			await save({ ...saved, minRoleScore: 70 }, older);
+			await expect(link()).rejects.toThrow("Career preferences differ");
 		} finally {
 			await pool.query("DELETE FROM career_profile");
 		}

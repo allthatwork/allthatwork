@@ -147,7 +147,13 @@ const anyTerms: fc.Arbitrary<RoleTerms> = fc.record({
 	clearance: term(fc.constantFrom("not-needed" as const, "preferred" as const, "required" as const)),
 	seniority: term(fc.constantFrom(...senioritySchema.options)),
 });
-const anyUrl = fc.constantFrom(OWN_SITE, "https://jobs.lever.co/acme/1", "https://acme.icims.com/jobs/1", "not a link");
+const anyUrl = fc.constantFrom(
+	OWN_SITE,
+	"https://jobs.lever.co/acme/1",
+	"https://acme.icims.com/jobs/1",
+	`${OWN_SITE}?gh_jid=1`,
+	"not a link",
+);
 const anySettings = fc.record({
 	minBase: fc.record({ amount, currency, period }),
 	maxOfficeDays: fc.option(fc.integer({ min: 0, max: 5 }), { nil: null }),
@@ -245,6 +251,11 @@ describe("hiringSystemOf", () => {
 	])("reads %s from %s", (name, url) => {
 		expect(hiringSystemOf(url)).toBe(name);
 		expect(hiringSystemOf(url.toUpperCase())).toBe(name);
+	});
+
+	it("reads Greenhouse from a posting on the company's own site by its job id", () => {
+		expect(hiringSystemOf("https://harborlabs.example/jobs?gh_jid=8771512002")).toBe("Greenhouse");
+		expect(hiringSystemOf("https://harborlabs.example/jobs?gh_jid=")).toBeNull();
 	});
 
 	it("says nothing for a company's own site, a lookalike address or text that isn't a link", () => {

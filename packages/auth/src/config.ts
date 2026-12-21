@@ -41,6 +41,7 @@ import {
 import { sendEmail } from "@reactive-resume/email/transport";
 import { env } from "@reactive-resume/env/server";
 import { applicationsLayoutSchema } from "@reactive-resume/schema/applications/layout";
+import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { defaultLocale, isLocale, localeSchema } from "@reactive-resume/utils/locale";
 import { rateLimitConfig } from "@reactive-resume/utils/rate-limit";
@@ -354,11 +355,15 @@ export async function linkAnonymousAccount({
 			.where(inArray(schema.careerProfile.userId, [fromUserId, toUserId]));
 		const guestCareerProfile = careerProfiles.find((profile) => profile.userId === fromUserId);
 		const accountCareerProfile = careerProfiles.find((profile) => profile.userId === toUserId);
-		// Neither authored preferences nor memory consent can be silently replaced during sign-in.
+		// Neither authored preferences nor memory consent can be silently replaced during sign-in. A profile saved before
+		// a preference existed counts as holding its default.
 		if (
 			guestCareerProfile &&
 			accountCareerProfile &&
-			!isDeepStrictEqual(guestCareerProfile.data, accountCareerProfile.data)
+			!isDeepStrictEqual(
+				careerProfileDataSchema.parse(guestCareerProfile.data),
+				careerProfileDataSchema.parse(accountCareerProfile.data),
+			)
 		)
 			throw new APIError("CONFLICT", {
 				message:

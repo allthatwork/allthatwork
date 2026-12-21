@@ -22,10 +22,14 @@ const HIRING_SYSTEMS: [name: string, domains: string[]][] = [
 
 /** The hiring system a posting's address belongs to, or null when the address doesn't tell. */
 export function hiringSystemOf(url: string) {
-	const host = URL.parse(url)?.hostname;
-	if (!host) return null;
+	const parsed = URL.parse(url);
+	if (!parsed) return null;
+	const host = parsed.hostname;
 	const onDomain = (domain: string) => host === domain || host.endsWith(`.${domain}`);
-	return HIRING_SYSTEMS.find(([, domains]) => domains.some(onDomain))?.[0] ?? null;
+	const byHost = HIRING_SYSTEMS.find(([, domains]) => domains.some(onDomain))?.[0];
+	if (byHost) return byHost;
+	// A Greenhouse posting shown on the company's own site carries its Greenhouse job id.
+	return /^\d+$/.test(parsed.searchParams.get("gh_jid") ?? "") ? BOARD_ATS_NAMES.greenhouse : null;
 }
 
 export type Dealbreaker = keyof RoleTerms | "hiringSystem";
