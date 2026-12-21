@@ -1,0 +1,312 @@
+{
+	"id": 4001001,
+	"title": "Tide Gauge Engineer",
+	"absolute_url": "https://job-boards.greenhouse.io/harborlabs/jobs/4001001",
+	"questions": [
+		{
+			"description": null,
+			"label": "First Name",
+			"required": true,
+			"fields": [
+				{
+					"name": "first_name",
+					"type": "input_text",
+					"values": []
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "Resume/CV",
+			"required": true,
+			"fields": [
+				{
+					"name": "resume",
+					"type": "input_file",
+					"values": []
+				},
+				{
+					"name": "resume_text",
+					"type": "textarea",
+					"values": []
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "Cover Letter",
+			"required": false,
+			"fields": [
+				{
+					"name": "cover_letter",
+					"type": "input_file",
+					"values": []
+				},
+				{
+					"name": "cover_letter_text",
+					"type": "textarea",
+					"values": []
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "  Why do you want to work at Harbor Labs?  ",
+			"required": true,
+			"fields": [
+				{
+					"name": "question_1",
+					"type": "textarea",
+					"values": []
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "Do you need visa sponsorship?",
+			"required": true,
+			"fields": [
+				{
+					"name": "question_2",
+					"type": "multi_value_single_select",
+					"values": [
+						{
+							"label": "Yes",
+							"value": 1
+						},
+						{
+							"label": "No",
+							"value": 2
+						}
+					]
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "Which harbors have you worked in?",
+			"required": false,
+			"fields": [
+				{
+					"name": "question_3[]",
+					"type": "multi_value_multi_select",
+					"values": [
+						{
+							"label": "North",
+							"value": 1
+						},
+						{
+							"label": "South",
+							"value": 2
+						},
+						{
+							"label": "Neither",
+							"value": 3
+						}
+					]
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "Campaign",
+			"required": false,
+			"fields": [
+				{
+					"name": "question_4",
+					"type": "input_hidden",
+					"values": []
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "   ",
+			"required": false,
+			"fields": [
+				{
+					"name": "question_5",
+					"type": "input_text",
+					"values": []
+				}
+			]
+		}
+	],
+	"location_questions": [
+		{
+			"description": null,
+			"label": "Longitude",
+			"required": false,
+			"fields": [
+				{
+					"name": "longitude",
+					"type": "input_hidden",
+					"values": []
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "Latitude",
+			"required": false,
+			"fields": [
+				{
+					"name": "latitude",
+					"type": "input_hidden",
+					"values": []
+				}
+			]
+		},
+		{
+			"description": null,
+			"label": "Location (City)",
+			"required": true,
+			"fields": [
+				{
+					"name": "location",
+					"type": "input_text",
+					"values": []
+				}
+			]
+		}
+	],
+	"compliance": [
+		{
+			"type": "eeoc",
+			"description": "&lt;p&gt;Voluntary.&lt;/p&gt;",
+			"questions": [
+				{
+					"description": null,
+					"label": "VeteranStatus",
+					"required": false,
+					"fields": [
+						{
+							"name": "veteran_status",
+							"type": "multi_value_single_select",
+							"values": [
+								{
+									"label": "I don't wish to answer",
+									"value": 1
+								},
+								{
+									"label": "I am not a protected veteran",
+									"value": 2
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			"type": "eeoc",
+			"description": null,
+			"questions": [
+				{
+					"description": null,
+					"label": "Race",
+					"required": false,
+					"fields": [
+						{
+							"name": "race",
+							"type": "multi_value_single_select",
+							"values": [
+								{
+									"label": "Decline To Self Identify",
+									"value": 1
+								},
+								{
+									"label": "Two or More Races",
+									"value": 2
+								}
+							]
+						}
+					]
+				},
+				{
+					"description": null,
+					"label": "Gender",
+					"required": false,
+					"fields": [
+						{
+							"name": "gender",
+							"type": "multi_value_single_select",
+							"values": [
+								{
+									"label": "Decline To Self Identify",
+									"value": 1
+								},
+								{
+									"label": "Female",
+									"value": 2
+								},
+								{
+									"label": "Male",
+									"value": 3
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"demographic_questions": {
+		"header": "Harbor Labs demographic survey",
+		"description": "",
+		"questions": [
+			{
+				"id": 501,
+				"label": "How do you describe your age group?",
+				"required": false,
+				"type": "multi_value_single_select",
+				"answer_options": [
+					{
+						"id": 5010,
+						"label": "Under 40",
+						"free_form": false,
+						"decline_to_answer": false
+					},
+					{
+						"id": 5011,
+						"label": "40 or over",
+						"free_form": false,
+						"decline_to_answer": false
+					},
+					{
+						"id": 5012,
+						"label": "I don't wish to answer",
+						"free_form": false,
+						"decline_to_answer": true
+					}
+				]
+			},
+			{
+				"id": 502,
+				"label": "Which communities do you belong to?",
+				"required": false,
+				"type": "multi_value_multi_select",
+				"answer_options": [
+					{
+						"id": 5020,
+						"label": "Veterans",
+						"free_form": false,
+						"decline_to_answer": false
+					},
+					{
+						"id": 5021,
+						"label": "Caregivers",
+						"free_form": false,
+						"decline_to_answer": false
+					},
+					{
+						"id": 5022,
+						"label": "I don't wish to answer",
+						"free_form": false,
+						"decline_to_answer": true
+					}
+				]
+			}
+		]
+	}
+}

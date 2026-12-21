@@ -1,0 +1,89 @@
+{
+	"id": 4001002,
+	"title": "Dock Planner",
+	"questions": {
+		"question_sections": [
+			{
+				"title": "About you",
+				"questions": [
+					{
+						"description": null,
+						"label": "First Name",
+						"required": true,
+						"fields": [
+							{
+								"name": "first_name",
+								"type": "input_text",
+								"values": []
+							}
+						]
+					},
+					{
+						"description": null,
+						"label": "Portfolio file",
+						"required": false,
+						"fields": [
+							{
+								"name": "portfolio",
+								"type": "input_file",
+								"values": []
+							}
+						]
+					}
+				]
+			},
+			{
+				"title": "The role",
+				"questions": [
+					{
+						"description": null,
+						"label": "What is your notice period?",
+						"required": true,
+						"fields": [
+							{
+								"name": "question_9",
+								"type": "input_text",
+								"values": []
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+	"location_questions": [],
+	"compliance": null,
+	"demographic_questions": [
+		{
+			"header": "Survey",
+			"questions": [
+				{
+					"id": 601,
+					"label": "What is your gender?",
+					"required": false,
+					"type": "multi_value_single_select",
+					"answer_options": [
+						{
+							"id": 6010,
+							"label": "Woman",
+							"free_form": false,
+							"decline_to_answer": false
+						},
+						{
+							"id": 6011,
+							"label": "Man",
+							"free_form": false,
+							"decline_to_answer": false
+						},
+						{
+							"id": 6012,
+							"label": "I don't wish to answer",
+							"free_form": false,
+							"decline_to_answer": true
+						}
+					]
+				}
+			]
+		}
+	]
+}

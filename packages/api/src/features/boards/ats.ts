@@ -26,10 +26,10 @@ export class BoardError extends Error {
 	}
 }
 
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const record = (value: unknown): Record<string, unknown> =>
+export const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+export const record = (value: unknown): Record<string, unknown> =>
 	value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const date = (value: unknown) => {
 	const parsed = typeof value === "number" || typeof value === "string" ? new Date(value) : null;
 	return parsed && Number.isFinite(parsed.getTime()) ? parsed : null;
@@ -62,10 +62,16 @@ function apiBase({ ats, region, slug }: BoardRef) {
 	}[ats];
 }
 
-async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
+/** A GET, or a POST when there is a JSON body to send. */
+export async function getJson(url: string, signal: AbortSignal, body?: unknown): Promise<unknown> {
+	const accept = { accept: "application/json" };
+	const request =
+		body === undefined
+			? { headers: accept }
+			: { method: "POST", headers: { ...accept, "content-type": "application/json" }, body: JSON.stringify(body) };
 	let response: Response;
 	try {
-		response = await fetch(url, { headers: { accept: "application/json" }, signal, redirect: "error" });
+		response = await fetch(url, { ...request, signal, redirect: "error" });
 	} catch {
 		throw new BoardError("unreachable");
 	}
