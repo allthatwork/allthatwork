@@ -53,14 +53,19 @@ const newLeaseEnd = sql`clock_timestamp() + ${RUN_LEASE_MS}::float8 * interval '
  * a run out of turn. Otherwise it works the way `career/jobs.ts` claims a job: waiting rows are skipped when locked,
  * the owner is locked without waiting, and the owner's other runs are checked again under that lock. A worker writing
  * for one of the owner's runs holds the owner's lock (see `whileHeld`), so the claim skips the owner then. A run whose
- * lease expired (its worker died) is waiting again. Runs of banned accounts are canceled.
+ * lease expired (its worker died) is waiting again. A canceled run counts as working until its worker let go of it.
+ * Runs of banned accounts are canceled. Nothing is claimed once `stop` is aborted.
  */
-export function claimRun() {
+export function claimRun(stop?: AbortSignal) {
 	return db.transaction(async (tx) => {
+		// A server lost in the middle of a claim can leave its lock behind for a while: fail and try again, so the waiting
+		// loops don't keep their connections.
+		await tx.execute(sql`set local lock_timeout = '5s'`);
 		await tx.execute(sql`select pg_advisory_xact_lock('career_run'::regclass::oid::bigint)`);
+		if (stop?.aborted) return null;
 		const now = new Date();
 		// Joined, not a subquery in the order, so PostgreSQL looks an account up once however many runs it has waiting.
-		// The steps are read per run, so it uses their index and never the whole table.
+		// The steps are read per run, through their index: only those of accounts with a waiting run.
 		const lastWork = tx
 			.select({
 				startedAt:
@@ -89,7 +94,7 @@ export function claimRun() {
 						),
 						and(eq(tables.careerRun.status, "running"), lte(tables.careerRun.leaseUntil, dbNow)),
 					),
-					sql`not exists (select 1 from career_run as working where working.user_id = ${tables.careerRun.userId} and working.status = 'running' and working.id <> ${tables.careerRun.id} and working.lease_until > clock_timestamp())`,
+					sql`not exists (select 1 from career_run as working where working.user_id = ${tables.careerRun.userId} and working.status in ('running', 'canceled') and working.id <> ${tables.careerRun.id} and working.lease_until > clock_timestamp())`,
 				),
 			)
 			.orderBy(sql`${lastWork.startedAt} asc nulls first`, asc(tables.careerRun.createdAt))
@@ -117,7 +122,7 @@ export function claimRun() {
 				.where(
 					and(
 						eq(tables.careerRun.userId, run.userId),
-						eq(tables.careerRun.status, "running"),
+						inArray(tables.careerRun.status, ["running", "canceled"]),
 						sql`${tables.careerRun.id} <> ${run.id}`,
 						// Read after the owner's lock is held, so no write for that run can renew it meanwhile.
 						sql`${tables.careerRun.leaseUntil} > clock_timestamp()`,
@@ -257,6 +262,7 @@ const release = async (
  * paused, completed or failed.
  */
 export async function workRun(run: Run, registry: ProcedureRegistry = procedures, stop?: AbortSignal) {
+	const claimedAt = performance.now();
 	const procedure = registry[run.procedure];
 	if (!procedure) return release(run, { status: "failed", error: "This run's procedure no longer exists." });
 	const steps = await stepsOf(db, run.id);
@@ -271,14 +277,23 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 
 	const lost = new AbortController();
 	const signal = stop ? AbortSignal.any([lost.signal, stop]) : lost.signal;
+	// Once the lease ran out without a renewal (the database was out of reach), another worker may have the run.
+	let lapse: NodeJS.Timeout | undefined;
+	const heldFrom = (at: number) => {
+		clearTimeout(lapse);
+		lapse = setTimeout(() => lost.abort(), at + RUN_LEASE_MS - performance.now()).unref();
+	};
+	heldFrom(claimedAt);
 	// One beat at a time: a beat waiting on a lock doesn't pile more up behind it.
 	let beating = false;
 	const heartbeat = setInterval(() => {
 		if (beating) return;
 		beating = true;
+		const sentAt = performance.now();
 		void renewLease(run)
 			.then((held) => {
-				if (!held) lost.abort();
+				if (held) heldFrom(sentAt);
+				else lost.abort();
 			})
 			// A missed beat is retried on the next one; the lease outlasts several.
 			.catch(() => {})
@@ -298,6 +313,7 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 		);
 	} finally {
 		clearInterval(heartbeat);
+		clearTimeout(lapse);
 	}
 	const broken = settled.find((result) => result.status === "rejected");
 	// The run keeps its lease until it runs out; the next claim starts the unsaved step again.
@@ -480,9 +496,17 @@ const waitingKeys = (steps: readonly Step[], now = new Date()) =>
 
 /** Claims and works one run. False when there was nothing to claim. */
 export async function workNextRun(registry: ProcedureRegistry = procedures, stop?: AbortSignal) {
-	const run = await claimRun();
+	const run = await claimRun(stop);
 	if (!run) return false;
-	await workRun(run, registry, stop);
+	try {
+		await workRun(run, registry, stop);
+	} finally {
+		// Canceled meanwhile: the run kept its lease so no other run of the account started beside it. Nothing works it now.
+		await db
+			.update(tables.careerRun)
+			.set({ lease: null, leaseUntil: null })
+			.where(and(eq(tables.careerRun.id, run.id), eq(tables.careerRun.status, "canceled")));
+	}
 	return true;
 }
 

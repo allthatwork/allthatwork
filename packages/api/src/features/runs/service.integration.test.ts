@@ -1995,6 +1995,108 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			);
 		}, 60_000);
 
+		it("starts nothing else of an account until the worker of its canceled run let go", async () => {
+			const gate = Promise.withResolvers<void>();
+			const started: string[] = [];
+			const holdFirst = defineProcedure({
+				name: "hold-first",
+				steps: [
+					{
+						key: "only",
+						run: async ({ run }) => {
+							started.push(run.id);
+							if (run.id === started[0]) await gate.promise;
+							return { output: 1 };
+						},
+					},
+				],
+			});
+			const registry = { "hold-first": holdFirst };
+			const canceled = await queue("alice", registry);
+			const next = await queue("alice", registry);
+			const loops = startLoops(3, registry);
+			try {
+				await until(() => started.length === 1);
+				await service.cancelRun("alice", canceled.id);
+				const bobs = await queue("bob", registry);
+				await until(async () => (await runOf(bobs.id)).status === "completed");
+				await queue("bob", registry);
+				await until(() => started.length === 3);
+				expect(started).not.toContain(next.id);
+				expect((await runOf(next.id)).status).toBe("queued");
+				gate.resolve();
+				await until(async () => (await runOf(next.id)).status === "completed");
+				expect(await runOf(canceled.id)).toMatchObject({ status: "canceled", lease: null, leaseUntil: null });
+			} finally {
+				gate.resolve();
+				await loops.stop();
+			}
+		});
+
+		it("stops a step whose lease ran out because the database was out of reach", async () => {
+			const held: { signal?: AbortSignal } = {};
+			const waiting = defineProcedure({
+				name: "waiting",
+				steps: [
+					{
+						key: "wait",
+						run: async ({ signal }) => {
+							held.signal = signal;
+							await sleep(60_000, undefined, { signal });
+							return { output: 1 };
+						},
+					},
+				],
+			});
+			const { id } = await queue("alice", { waiting });
+			const client = getDb();
+			const transaction = client.transaction.bind(client);
+			const spy = vi
+				.spyOn(client, "transaction")
+				.mockImplementation(((...args: Parameters<typeof transaction>) =>
+					isHeartbeat() ? Promise.reject(new Error("connection lost")) : transaction(...args)) as typeof transaction);
+			try {
+				await worker.workNextRun({ waiting });
+				expect(held.signal?.aborted).toBe(true);
+				// Nothing was saved: the run is left for the next claim, which starts the step again.
+				expect(await step(id, "wait")).toMatchObject({ status: "running", output: null });
+				expect((await claimWhenFree())?.id).toBe(id);
+			} finally {
+				spy.mockRestore();
+			}
+		}, 15_000);
+
+		/** Holds the lock that lets one claim run at a time, as a claim that hasn't finished does. */
+		async function holdClaims() {
+			const client = await pool.connect();
+			await client.query("begin");
+			await client.query("select pg_advisory_xact_lock('career_run'::regclass::oid::bigint)");
+			return async () => {
+				await client.query("rollback");
+				client.release();
+			};
+		}
+
+		it("claims nothing once stopped, even when it was waiting for another claim", async () => {
+			const { id } = await queue("alice");
+			const letGo = await holdClaims();
+			const stop = new AbortController();
+			const claim = worker.claimRun(stop.signal);
+			stop.abort();
+			await letGo();
+			expect(await claim).toBeNull();
+			expect((await runOf(id)).status).toBe("queued");
+		});
+
+		it("gives up on a claim that waits too long for another one, and claims later", async () => {
+			const { id } = await queue("alice");
+			const letGo = await holdClaims();
+			// PostgreSQL: lock_not_available.
+			await expect(worker.claimRun()).rejects.toMatchObject({ cause: { code: "55P03" } });
+			await letGo();
+			expect((await worker.claimRun())?.id).toBe(id);
+		}, 15_000);
+
 		it("ends every loop on stop, and leaves no run marked running", async () => {
 			const started: string[] = [];
 			const slow = defineProcedure({
