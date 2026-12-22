@@ -1455,6 +1455,10 @@ msgstr "{answerCount, plural, one {# răspuns scris} few {# răspunsuri scrise} 
 msgid "{answerCount} of {0} written"
 msgstr "{answerCount} din {0} scrise"
 
+#: src/features/runs/words.ts
+msgid "{answered} of {total} recorded reviewers answered."
+msgstr ""
+
 # machine-translated
 #: src/features/settings/root.tsx
 #: src/routes/dashboard/settings/route.tsx
@@ -1623,6 +1627,14 @@ msgstr "{characters} din {shownLimit} caractere"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {Numără fiecare candidatură care a ajuns în fiecare etapă, inclusiv cea # închisă acum.} few {Numără fiecare candidatură care a ajuns în fiecare etapă, inclusiv cele # închise acum.} other {Numără fiecare candidatură care a ajuns în fiecare etapă, inclusiv cele # închise acum.}}"
+
+#: src/features/runs/words.ts
+msgid "{closed} closed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{companies, plural, one {{companies} company couldn't be read} other {{companies} companies couldn't be read}}"
+msgstr ""
 
 #: src/features/dorel/window.tsx
 msgid "{company} application"
@@ -1918,6 +1930,14 @@ msgstr ""
 msgid "{doneMinutes} of {total} min done"
 msgstr "{doneMinutes} din {total} min finalizate"
 
+#: src/features/runs/words.ts
+msgid "{drafted, plural, one {{drafted} answer drafted.} other {{drafted} answers drafted.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{dropped} dropped on pay or office days"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{dueCompany} needs an answer by {dueDay}."
 msgstr "{dueCompany} așteaptă un răspuns până pe {dueDay}."
@@ -1955,6 +1975,14 @@ msgstr "{factCount, plural, one {# fapt din Cunoștințe} few {# fapte din Cuno�
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {# fapt} few {# fapte} other {# de fapte}}"
 
+#: src/features/runs/words.ts
+msgid "{failed, plural, one {{failed} web search failed.} other {{failed} web searches failed.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{failed} failed"
+msgstr ""
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{failing, plural, one {# to review} other {# to review}}"
 msgstr "{failing, plural, one {# de revizuit} other {# de revizuit}}"
@@ -1985,6 +2013,10 @@ msgstr "cu {gap} sub"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # lipsă} few {· # lipsuri} other {· # de lipsuri}}"
+
+#: src/features/runs/words.ts
+msgid "{good} at or above your lowest score"
+msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "{hours} h {rest} min"
@@ -2038,6 +2070,10 @@ msgstr "{item} a fost plasat la locul inițial. Nimic nu a fost mutat."
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# candidatură s-a modificat între timp, așa că își păstrează etapa mai nouă} few {# candidaturi s-au modificat între timp, așa că își păstrează etapa mai nouă} other {# de candidaturi s-au modificat între timp, așa că își păstrează etapa mai nouă}}"
 
+#: src/features/runs/words.ts
+msgid "{kept} read before"
+msgstr ""
+
 #: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
@@ -2050,6 +2086,10 @@ msgstr ""
 #: src/features/career/schedules.tsx
 msgid "{kind} interview"
 msgstr "{kind} interviu"
+
+#: src/features/runs/words.ts
+msgid "{known} already known"
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "{label} — Letter already sent"
@@ -2074,6 +2114,14 @@ msgstr "{label} mutat pe poziția {position} din {total}"
 #: src/features/applications/components/calendar-view.tsx
 msgid "{lateDays, plural, one {# day overdue} other {# days overdue}}"
 msgstr "{lateDays, plural, one {# zi de întârziere} few {# zile de întârziere} other {# de zile de întârziere}}"
+
+#: src/features/runs/words.ts
+msgid "{left} left for the next search"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{leftOut} left out by a dealbreaker"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "{length}m"
@@ -2104,6 +2152,10 @@ msgstr "{made, plural, one {# făcut public} few {# făcute publice} other {# f�
 msgid "{match}% match"
 msgstr "Potrivire {match}%"
 
+#: src/features/runs/words.ts
+msgid "{matched} of {total} terms matched."
+msgstr ""
+
 # machine-translated
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "{matching, plural, one {Show # application} other {Show # applications}}"
@@ -2132,6 +2184,10 @@ msgstr "{minutes, plural, one {Începe în # minut} few {Începe în # minute} o
 
 #: src/features/runs/build-steps.tsx
 msgid "{minutes} min"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{missed} not looked at"
 msgstr ""
 
 #: src/features/career/workspace/fit.tsx
@@ -2223,14 +2279,30 @@ msgstr "{note} · scadent astăzi"
 msgid "{notes, plural, one {# note} other {# notes}}"
 msgstr "{notes, plural, one {# notiță} few {# notițe} other {# de notițe}}"
 
+#: src/features/runs/words.ts
+msgid "{notOne} not a posting"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "{now} · typed"
 msgstr "{now} · scris"
+
+#: src/features/runs/words.ts
+msgid "{now} to read now"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{open} open"
+msgstr ""
 
 # machine-translated
 #: src/features/career/workspace/overview.tsx
 msgid "{openQuestions, plural, one {# open question from targeting} other {# open questions from targeting}}"
 msgstr "{openQuestions, plural, one {# întrebare fără răspuns din adaptarea CV-ului} few {# întrebări fără răspuns din adaptarea CV-ului} other {# de întrebări fără răspuns din adaptarea CV-ului}}"
+
+#: src/features/runs/words.ts
+msgid "{over} past the limit"
+msgstr ""
 
 #: src/features/feedback/review-page.tsx
 msgid "{owner} asked for your feedback"
@@ -2302,11 +2374,23 @@ msgstr "{percent} din salariul de bază"
 msgid "{percent} of base ({value})"
 msgstr "{percent} din salariul de bază ({value})"
 
+#: src/features/runs/words.ts
+msgid "{picked} picked"
+msgstr ""
+
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/write/outline.tsx
 #: src/features/resume/editor/write/section-view.tsx
 msgid "{proposed, plural, one {# proposed} other {# proposed}}"
 msgstr "{proposed, plural, one {# propus} other {# propus}}"
+
+#: src/features/dorel/attention.tsx
+msgid "{provider} hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{read} read"
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "{relevant, plural, one {# relevant reviewed answer} other {# relevant reviewed answers}}"
@@ -2328,13 +2412,26 @@ msgstr "{resumes, plural, =0 {Scrisorile nu au link public.} one {Se aplică CV-
 msgid "{resumes, plural, one {Applies to the # resume selected.} other {Applies to the # resumes selected.}}"
 msgstr "{resumes, plural, one {Se aplică CV-ului selectat (#).} few {Se aplică celor # CV-uri selectate.} other {Se aplică celor # de CV-uri selectate.}}"
 
+#: src/features/runs/words.ts
+msgid "{roles, plural, one {Chose {roles} role.} other {Chose {roles} roles.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{roles, plural, one {Looking for {roles} target role.} other {Looking for {roles} target roles.}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {Elimină ambele reguli; Anulare le readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.} one {Elimină regula; Anulare o readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.} few {Elimină toate cele # reguli; Anulare le readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.} other {Elimină toate cele # de reguli; Anulare le readuce, iar Istoricul păstrează fiecare versiune salvată. Resetarea designului nu atinge niciodată CSS-ul dvs.}}"
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
 msgid "{score}%"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{scored} scored"
 msgstr ""
 
 # machine-translated
@@ -2441,6 +2538,10 @@ msgstr "{supported} din {count} cerințe au dovezi"
 msgid "{templateCount} free resume templates."
 msgstr "{templateCount} șabloane gratuite de CV."
 
+#: src/features/runs/words.ts
+msgid "{terms} with terms"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "{time} · Video call · 45 min"
 msgstr "{time} · Apel video · 45 min"
@@ -2486,6 +2587,10 @@ msgstr "{title} în pauză"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "{title}, entry {0} of {1}"
 msgstr "{title}, intrarea {0} din {1}"
+
+#: src/features/runs/words.ts
+msgid "{titles, plural, one {{titles} new title} other {{titles} new titles}}"
+msgstr ""
 
 #: src/features/resume/editor/write/write-panel.tsx
 msgid "{toCheck, plural, one {# field needs a look.} other {# fields need a look.}}"
@@ -2540,6 +2645,10 @@ msgstr "{trashCount, plural, one {# element · fiecare păstrat 30 de zile} few 
 #: src/features/documents/documents-page.tsx
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, one {Coșul de gunoi conține # document.} few {Coșul de gunoi conține # documente.} other {Coșul de gunoi conține # de documente.}}"
+
+#: src/features/runs/words.ts
+msgid "{unchecked} couldn't be checked"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
@@ -2599,6 +2708,10 @@ msgstr "{visible} secțiuni afișate, {hidden} ascunse"
 
 #: src/features/dorel/button.tsx
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{waiting} waiting for the next search"
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -3163,6 +3276,10 @@ msgstr "Un plan cronometrat, deschiderea dvs., poveștile de pregătit și într
 msgid "A to Z"
 msgstr "A–Z"
 
+#: src/features/runs/words.ts
+msgid "A triage edit failed the claim check. Retry asks triage again. After changing facts or rules, choose Start over."
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "A video link, an office address or a phone number."
 msgstr "Un link video, adresa unui birou sau un număr de telefon."
@@ -3523,6 +3640,10 @@ msgstr "Adăugați un @ și domeniul, cum ar fi name@example.com"
 msgid "Add an address."
 msgstr "Adăugați o adresă."
 
+#: src/features/runs/words.ts
+msgid "Add an AI connection and test it, then retry the build."
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/schedule-sheet.tsx
 msgid "Add an application first"
@@ -3600,6 +3721,10 @@ msgstr "Adăugați fapte"
 #: src/features/career/today.tsx
 msgid "Add facts about your work"
 msgstr "Adăugați fapte despre munca dvs."
+
+#: src/features/runs/words.ts
+msgid "Add facts to Knowledge first, so roles can be scored."
+msgstr ""
 
 #: src/features/resume/editor/write/basics-card.tsx
 msgid "Add field"
@@ -3685,6 +3810,10 @@ msgstr "Adăugați etapa"
 #: src/features/career/schedule-sheet.tsx
 msgid "Add target roles in Preferences first: watched companies only bring roles whose title matches one."
 msgstr "Adăugați mai întâi posturile vizate în Preferințe. Pentru companiile urmărite apar doar posturile al căror titlu corespunde unuia dintre ele."
+
+#: src/features/runs/words.ts
+msgid "Add target roles in Preferences first."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "Add the date when you have it"
@@ -4443,6 +4572,10 @@ msgstr "Candidatură adăugată"
 #: src/features/homepage/remember.tsx
 msgid "Application answer"
 msgstr "Răspuns din candidatură"
+
+#: src/features/runs/words.ts
+msgid "Application answers"
+msgstr ""
 
 #: src/features/applications/use-application-actions.ts
 msgid "Application closed"
@@ -5496,11 +5629,16 @@ msgid "Browse free resume templates, compare one-column and two-column layouts, 
 msgstr "Răsfoiți șabloane gratuite de CV, comparați machetele cu o coloană și două coloane și descărcați exemple de fișiere PDF. Personalizați-vă CV-ul și exportați-l în PDF sau Microsoft Word."
 
 # machine-translated
-#: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
+msgid "Build"
+msgstr "Generați"
+
+# machine-translated
+#: src/features/applications/components/build-status.tsx
+msgctxt "Checkbox that queues a job for a resume build"
 msgid "Build"
 msgstr "Generați"
 
@@ -5544,6 +5682,10 @@ msgstr "Construiește-ți CV-ul"
 #: src/features/runs/build-steps.tsx
 msgid "Building"
 msgstr "În curs de generare"
+
+#: src/features/dorel/attention.tsx
+msgid "Building the package"
+msgstr ""
 
 #: src/features/dorel/conversation-list.tsx
 msgid "Builds"
@@ -5788,6 +5930,7 @@ msgstr ""
 msgid "Cancel this run?"
 msgstr ""
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Canceled"
 msgstr ""
@@ -6071,6 +6214,14 @@ msgstr "Verificați că ați copiat întregul link sau cereți persoanei care l-
 msgid "Check the details"
 msgstr "Verificați detaliile"
 
+#: src/features/runs/words.ts
+msgid "Check the draft"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Check the edited resume"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Check the exported file contains everything you expect, and that all of it is selectable text."
 msgstr "Verificați dacă fișierul exportat conține tot ce vă așteptați și dacă întregul conținut este text selectabil."
@@ -6078,6 +6229,14 @@ msgstr "Verificați dacă fișierul exportat conține tot ce vă așteptați și
 #: src/features/career/workspace/overview.tsx
 msgid "Check the posting against your experience"
 msgstr "Verificați anunțul față de experiența dvs."
+
+#: src/features/runs/words.ts
+msgid "Check the revised resume"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Check they're open"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 msgid "Check this role against your evidence"
@@ -6109,6 +6268,10 @@ msgstr "Verificați conexiunea și încercați din nou."
 #: src/features/auth/pages/register.tsx
 msgid "Check your email"
 msgstr "Verifică-ți e-mailul"
+
+#: src/features/runs/words.ts
+msgid "Check your preferences"
+msgstr ""
 
 #: src/features/homepage/check.tsx
 msgid "Check your resume’s ATS readability"
@@ -7326,6 +7489,10 @@ msgstr "Copiați textul din fișierul exportat și citiți-l în întregime; cor
 #: src/features/assistant/conversation.tsx
 msgid "Copy transcript"
 msgstr "Copiați transcrierea"
+
+#: src/features/runs/words.ts
+msgid "Core fit."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -8563,6 +8730,10 @@ msgstr "Creează"
 msgid "Create a new resume"
 msgstr "Creați un nou CV"
 
+#: src/features/runs/words.ts
+msgid "Create a resume for the build to start from."
+msgstr ""
+
 #: src/features/command-palette/pages/ask.tsx
 msgid "Create a resume or letter first."
 msgstr "Creați mai întâi un CV sau o scrisoare."
@@ -9591,6 +9762,11 @@ msgstr "ciornă"
 msgid "Draft"
 msgstr "Proiect de document"
 
+#: src/features/runs/words.ts
+msgctxt "Step of a resume build"
+msgid "Draft"
+msgstr ""
+
 #: src/routes/builder/letter/-components/letter-page.tsx
 msgid "Draft · not kept yet"
 msgstr "Ciornă · încă nepăstrată"
@@ -10044,6 +10220,11 @@ msgstr "Sesiune de editare"
 #: src/features/resume/editor/chrome/shell.tsx
 msgid "Editor"
 msgstr "Editor"
+
+#: src/features/runs/words.ts
+msgctxt "Step of a resume build"
+msgid "Editor"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
@@ -10731,7 +10912,7 @@ msgstr "A eșuat"
 msgid "Failed · {0} · open to check it"
 msgstr "Eșuat · {0} · deschideți pentru a verifica"
 
-#. placeholder {0}: run.step
+#. placeholder {0}: stoppedStep(run)
 #: src/features/dorel/attention.tsx
 msgid "failed at {0}."
 msgstr ""
@@ -10964,6 +11145,10 @@ msgstr "Găsirea secțiunilor"
 msgid "Finding what works"
 msgstr "Se caută ce funcționează"
 
+#: src/features/runs/words.ts
+msgid "Finish"
+msgstr ""
+
 # machine-translated
 #: src/features/career/knowledge/import.tsx
 msgid "Finish review"
@@ -11036,6 +11221,18 @@ msgstr "Încadrați pagina în lățime"
 #: src/features/resume/editor/chrome.tsx
 msgid "Fit page to window"
 msgstr "Încadrați pagina în fereastră"
+
+#: src/features/runs/words.ts
+msgid "Fit the draft"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Fit the edited resume"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Fit the revised resume"
+msgstr ""
 
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
@@ -12701,6 +12898,10 @@ msgctxt "Template style tag"
 msgid "Internship"
 msgstr "Stagiu"
 
+#: src/features/runs/words.ts
+msgid "Intersection."
+msgstr ""
+
 #: src/features/applications/stages.ts
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/overview.tsx
@@ -12964,6 +13165,10 @@ msgstr "Contactele și candidaturile se păstrează după eliminarea asocierii c
 #: src/features/homepage/footer.tsx
 msgid "Its documentation"
 msgstr "Documentația sa"
+
+#: src/features/runs/words.ts
+msgid "Its layout has {layoutPages} pages: Design → Page → Pages and sections merges them."
+msgstr ""
 
 # machine-translated
 #: src/features/directory/watch.tsx
@@ -14405,6 +14610,10 @@ msgstr "Durata maximă a înregistrării"
 msgid "Look for"
 msgstr "Căutați"
 
+#: src/features/runs/words.ts
+msgid "Look for new roles"
+msgstr ""
+
 # machine-translated
 #: src/features/career/knowledge/budget.tsx
 msgid "Look it up instead"
@@ -15790,6 +15999,10 @@ msgstr "Nicio încercare de solicitare AI înregistrată în această săptămâ
 msgid "No amount stated · value uncertain"
 msgstr "Nicio sumă precizată · valoare incertă"
 
+#: src/features/runs/words.ts
+msgid "No answers drafted."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No application"
 msgstr "Nicio cerere de angajare"
@@ -15851,6 +16064,10 @@ msgstr "Nu s-au găsit fapte de carieră. Încercați alt fișier sau adăugați
 #: src/features/career/workspace/messages.tsx
 msgid "No change needed. It's already at {stage}."
 msgstr "Nu e nevoie de nicio modificare. Este deja în {stage}."
+
+#: src/features/runs/words.ts
+msgid "No changes to the draft."
+msgstr ""
 
 #. Empty-state message when no command palette results match the search query
 #: src/features/command-palette/content.tsx
@@ -16248,6 +16465,14 @@ msgstr "Încă nu există CV-uri"
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "Încă nu există CV-uri."
+
+#: src/features/runs/words.ts
+msgid "No review was recorded."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "No roles to read."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
@@ -17908,6 +18133,10 @@ msgstr "pagini"
 msgid "Pages per resume"
 msgstr "Pagini per CV"
 
+#: src/features/runs/words.ts
+msgid "Pages: {pages} of {target} targeted."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "Pagination"
 msgstr "Paginare"
@@ -18059,6 +18288,10 @@ msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "Paste the posting here"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Paste the posting text or a public HTTPS link that opens without signing in."
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -18303,6 +18536,10 @@ msgstr "Alegeți culoarea textului"
 msgid "Pick two examples"
 msgstr "Alegeți două exemple"
 
+#: src/features/runs/words.ts
+msgid "Pick which to read"
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "{item} a fost preluat."
@@ -18488,6 +18725,10 @@ msgstr "Anunț în fiecare acțiune"
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Posting in each build call"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Posting saved."
 msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -18698,6 +18939,10 @@ msgstr "Pregătește-mă pentru interviu"
 #: src/features/career/schedule-sheet.tsx
 msgid "Prepare the briefing"
 msgstr "Pregătiți briefingul"
+
+#: src/features/runs/words.ts
+msgid "Prepared the targeting note."
+msgstr ""
 
 #: src/features/resume/share/download-tab.tsx
 msgid "Preparing {label} file…"
@@ -19191,6 +19436,7 @@ msgstr "Puneți CV-ul în coada de generare"
 
 # machine-translated
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Queued"
 msgstr "În coadă"
@@ -19375,6 +19621,10 @@ msgstr "Citiți ghidul de auto-găzduire"
 #: src/features/applications/components/detail/assessments.tsx
 msgid "Read the targeting note"
 msgstr "Citiți nota de adaptare"
+
+#: src/features/runs/words.ts
+msgid "Read the terms"
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "Read with AI"
@@ -20493,10 +20743,14 @@ msgstr "relua"
 #: src/features/documents/document-card.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/feedback/review-page.tsx
-#: src/features/runs/build-actions.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Resume"
 msgstr "CV"
+
+#: src/features/runs/build-actions.tsx
+msgctxt "Button that goes on with a paused run"
+msgid "Resume"
+msgstr ""
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Resume · current version"
@@ -20627,6 +20881,10 @@ msgstr ""
 #: src/features/career/workspace/preparation.tsx
 msgid "Resume options"
 msgstr "Opțiuni CV"
+
+#: src/features/dorel/attention.tsx
+msgid "Resume package"
+msgstr ""
 
 # machine-translated
 #: src/features/applications/components/build-status.tsx
@@ -20876,6 +21134,14 @@ msgstr "Revizuiți starea de pregătire și înregistrați trimiterea"
 msgid "Review reads your switched-on facts in batches and looks for contradictions."
 msgstr "Revizuirea parcurge în loturi faptele active și caută contradicții."
 
+#: src/features/runs/words.ts
+msgid "Review round 1"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Review round 2"
+msgstr ""
+
 #: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
@@ -20938,9 +21204,17 @@ msgstr ""
 msgid "Reviewers · round {round}"
 msgstr "Evaluatori · runda {round}"
 
+#: src/features/dorel/attention.tsx
+msgid "Reviewers {reviewers}"
+msgstr ""
+
 #. placeholder {0}: scores.join(", ")
 #: src/features/career/workspace/saved.tsx
 msgid "Reviewers: {0}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Revised the draft."
 msgstr ""
 
 #: src/features/settings/ai/api-keys.tsx
@@ -21386,6 +21660,10 @@ msgstr "Salvați filtrele, ordinea de sortare și coloanele folosite des într-o
 msgid "Save the job posting"
 msgstr "Salvați anunțul de angajare"
 
+#: src/features/runs/words.ts
+msgid "Save the posting"
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Save these offer terms to compare"
 msgstr "Salvați aceste condiții ale ofertei pentru comparare"
@@ -21726,6 +22004,10 @@ msgstr "Programările au fost importate dezactivate. Activați-le pe cele dorite
 #: src/features/resume/editor/write/entries.tsx
 msgid "School"
 msgstr "Școală"
+
+#: src/features/runs/words.ts
+msgid "Score against Knowledge"
+msgstr ""
 
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
@@ -22583,6 +22865,10 @@ msgstr "Distribuie prin..."
 msgid "Share…"
 msgstr "Distribuiți…"
 
+#: src/features/runs/words.ts
+msgid "Shares a model with another contributor."
+msgstr ""
+
 #: src/features/documents/documents-page.tsx
 #: src/libs/resume/section.tsx
 #: src/routes/builder/$resumeId/-components/document-details.tsx
@@ -23125,6 +23411,10 @@ msgstr "omis"
 msgid "Skipped"
 msgstr "Omisă"
 
+#: src/features/runs/words.ts
+msgid "Skipped."
+msgstr ""
+
 #: src/features/applications/components/lane-icon.tsx
 msgid "Slate"
 msgstr ""
@@ -23607,6 +23897,10 @@ msgstr "Județ sau regiune"
 msgid "Statistics"
 msgstr "Statistici"
 
+#: src/features/runs/words.ts
+msgid "Status {status}."
+msgstr ""
+
 #: src/features/documents/import/import-page.tsx
 msgid "Stay here"
 msgstr "Stai aici"
@@ -23624,6 +23918,10 @@ msgstr "Pasul {0} din 3"
 #: src/features/career/workspace/apply.tsx
 msgid "Step {0} of 6"
 msgstr "Pasul {0} din 6"
+
+#: src/features/runs/words.ts
+msgid "Step {number}"
+msgstr ""
 
 #: src/features/runs/run-card.tsx
 msgid "Steps"
@@ -23820,6 +24118,10 @@ msgstr "stradă neadăugată"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "Consolidați"
+
+#: src/features/runs/words.ts
+msgid "Stretch."
+msgstr ""
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Strikethrough"
@@ -24529,6 +24831,14 @@ msgstr "Creșterea de 13 puncte a activării. Cunoștințele au valorile dinaint
 msgid "The address must contain only Latin letters a–z and numbers, separated by single dashes."
 msgstr "Adresa trebuie să conțină doar litere latine a–z și cifre, separate prin liniuțe simple."
 
+#: src/features/runs/words.ts
+msgid "The AI connection changed since this search started. Start a new search."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgstr ""
+
 #: src/libs/error-message.ts
 msgid "The AI provider couldn't finish this reply. Try again, or change the connection."
 msgstr "Furnizorul AI nu a putut finaliza acest răspuns. Încercați din nou sau schimbați conexiunea."
@@ -24549,16 +24859,36 @@ msgstr "Furnizorul AI nu este disponibil momentan. Încercați din nou peste pu�
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "Furnizorul AI a respins cheia salvată. Verificați cheia în Setări sau schimbați conexiunea."
 
+#: src/features/runs/words.ts
+msgid "The AI request failed. Check your connection and retry the build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step."
+msgstr ""
+
 #: src/features/dorel/actions.ts
 msgid "The AI search already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI search changed since this one started. Start a new search."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "The AI search changed since. Check its steps before trying again."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The AI search couldn't finish. Try again."
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI's replies couldn't be read. Choose another model, then start a new search."
 msgstr ""
 
 #: src/features/career/workspace/apply.tsx
@@ -24569,6 +24899,10 @@ msgstr "Răspunsul s-a modificat între timp, așa că nu a fost restaurat."
 #: src/features/homepage/faq.tsx
 msgid "The app is translated into {languages} languages by volunteers, and a resume can be written in any language, including right-to-left scripts like Arabic and Hebrew."
 msgstr "Aplicația este tradusă în limbile {languages} de către voluntari, iar un CV poate fi scris în orice limbă, inclusiv scripturi de la dreapta la stânga, cum ar fi arabă și ebraică."
+
+#: src/features/runs/words.ts
+msgid "The application is gone."
+msgstr ""
 
 #: src/features/auth/pages/error.tsx
 msgid "The application that sent you here made an invalid authorization request."
@@ -24674,9 +25008,25 @@ msgstr "Arhiva de date trimisă de LinkedIn. Citită pe acest dispozitiv."
 msgid "The details"
 msgstr "Detaliile"
 
+#: src/features/runs/words.ts
+msgid "The draft failed the claim check."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "The draft sits on the page with a green wash. Nothing is kept until you accept, and it never replaces text you typed."
 msgstr "Ciorna apare pe pagină cu fundal verde. Nimic nu este păstrat până nu acceptați și nu înlocuiește niciodată textul scris de dvs."
+
+#: src/features/runs/words.ts
+msgid "The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The editor made a change that failed the claim check."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The editor's reply couldn't be read. Retry to ask the editor for a new reply."
+msgstr ""
 
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
@@ -24746,10 +25096,18 @@ msgstr "Tipurile de posturi pentru care vă adaptați CV-urile, de exemplu Platf
 msgid "The label prints in place of the address. Empty prints the address."
 msgstr "Eticheta se tipărește în locul adresei. Gol tipărește adresa."
 
+#: src/features/runs/words.ts
+msgid "The lanes changed during the build. Check the application's lanes and your preferences before retrying."
+msgstr ""
+
 # machine-translated
 #: src/features/directory/boards.tsx
 msgid "The last check failed. Its last postings are kept, and the next check tries again."
 msgstr "Ultima verificare a eșuat. Anunțurile găsite anterior se păstrează și se va încerca din nou la următoarea verificare."
+
+#: src/features/runs/words.ts
+msgid "The layout still fails after three tries. The targeting note says which check. Retry asks again."
+msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
 msgid "The letter as it is"
@@ -24819,6 +25177,14 @@ msgstr "Mesajul nu indică o oră. Confirmați una, apoi programați apelul."
 #: src/features/settings/ai/test-error.ts
 msgid "The model wasn't available or couldn't complete the test. Check its name or try another model."
 msgstr "Modelul nu a fost disponibil sau nu a putut finaliza testul. Verificați-i numele sau încercați alt model."
+
+#: src/features/runs/words.ts
+msgid "The model's answer couldn't be read. Retry to ask again. If it keeps failing, choose another model for the writer in Settings and start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The models chosen for this run can't be read. Start the build over."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
@@ -24897,6 +25263,10 @@ msgstr "Originalul rămâne neschimbat. Conținutul ascuns rămâne netradus."
 msgid "The other window closed with unsaved letter edits. Finish your changes here, then reopen the letter to recover those edits."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "PDF paginii nu a putut fi citit. Editați orice pentru a-l reda din nou."
@@ -24916,6 +25286,10 @@ msgstr "Anunțul de locuri de muncă solicită „{label}”. Dacă este adevăr
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "The posting couldn't be read. Fill in the role and company."
 msgstr "Anunțul de muncă nu a putut fi citit. Completați rolul și compania."
+
+#: src/features/runs/words.ts
+msgid "The posting is closed."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
@@ -24939,9 +25313,21 @@ msgstr "Termenii anunțului, CV-ul și Cunoștințele funcționează fără el."
 msgid "The preview took too long to update, so Fit stopped. Check the pages, and use Undo to take its changes back."
 msgstr "Previzualizarea a durat prea mult să se actualizeze, așa că Încadrarea s-a oprit. Verificați paginile și folosiți Anulare pentru a-i anula modificările."
 
+#: src/features/runs/words.ts
+msgid "The procedure changed since this run started."
+msgstr ""
+
 #: src/features/auth/pages/error.tsx
 msgid "The provider didn't share an email address, and an account needs one."
 msgstr "Furnizorul nu a partajat o adresă de e-mail, iar un cont are nevoie de una."
+
+#: src/features/dorel/attention.tsx
+msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider limit prevented a review."
+msgstr ""
 
 #: src/features/settings/ai/test-error.ts
 msgid "The provider limited this request. Wait and try again; check your account quota."
@@ -24989,13 +25375,33 @@ msgstr "CV-ul „{0}”"
 msgid "The resume as it is"
 msgstr "CV-ul așa cum este"
 
+#: src/features/runs/words.ts
+msgid "The resume did not fit after layout adjustments."
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 msgid "The resume editor."
 msgstr "Editorul de CV."
 
+#: src/features/runs/words.ts
+msgid "The resume is still too short after three tries: {pages, plural, one {{pages} page} other {{pages} pages}} for a length of {target}, the last page {lastPage}% full. Retry asks again. Or add facts in Career → Knowledge or lower Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, then choose Start over."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume linked to this job"
 msgstr "CV-ul asociat acestui job"
+
+#: src/features/runs/words.ts
+msgid "The resume runs to {pages, plural, one {{pages} page} other {{pages} pages}} with nothing left this build may remove, and its length is set to {target}. Raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The resume still runs to {pages, plural, one {{pages} page} other {{pages} pages}} after three tries, and its length is set to {target}. Retry asks again. Or raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}} and choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
+msgstr ""
 
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume you sent {sent}"
@@ -25018,6 +25424,10 @@ msgstr "Revizuirea nu s-a încheiat."
 msgid "The review round counts once {answered} of the {total} reviewers have answered."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The reviewed resume changed. Start a new build."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "Evaluatorul vede etapa și datele fiecăreia. Notițele, contactele și salariul rămân private."
@@ -25026,6 +25436,10 @@ msgstr "Evaluatorul vede etapa și datele fiecăreia. Notițele, contactele și 
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "the reviewers' median, after a build"
 msgstr "mediana scorurilor evaluatorilor, după generare"
+
+#: src/features/runs/words.ts
+msgid "The run could not finish."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "The same line repeats on every page."
@@ -25122,6 +25536,10 @@ msgstr "Versiunea trimisă pe {sentOn} · nu se schimbă niciodată"
 #: src/features/resume/share/history-tab.tsx
 msgid "The version sent to {company} on {sentOn} · it never changes"
 msgstr "Versiunea trimisă către {company} pe {sentOn} · nu se schimbă niciodată"
+
+#: src/features/runs/words.ts
+msgid "The worker stopped while running this step."
+msgstr ""
 
 # machine-translated
 #: src/features/directory/page.tsx
@@ -25290,6 +25708,18 @@ msgstr "Acest browser nu a putut păstra o copie de recuperare. Așteptați fina
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build has no facts to write from. Add or import some in Career → Knowledge, or switch on the ones you have, then choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build's resume copy is locked. Unlock it, then retry the build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build."
 msgstr ""
 
 #: src/features/auth/email-text.ts
@@ -25624,6 +26054,10 @@ msgstr "Acest link de resetare a expirat sau a fost deja folosit. Trimiteți-vă
 msgid "This resume"
 msgstr "Acest CV"
 
+#: src/features/runs/words.ts
+msgid "This resume copy is public. The build can continue only on a private copy."
+msgstr ""
+
 #: src/features/resume/builder/draft.ts
 msgid "This resume is locked. Unlock it from its menu to edit."
 msgstr "Acest CV este blocat. Deblochează-l din meniul său pentru a-l edita."
@@ -25671,6 +26105,10 @@ msgstr "Setările de partajare ale acestui CV s-au modificat în altă parte."
 
 #: src/features/career/coach-chat.tsx
 msgid "This run"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This run's procedure no longer exists."
 msgstr ""
 
 #: src/features/applications/components/posting-dialog.tsx
@@ -25729,6 +26167,14 @@ msgstr "Această acțiune vă deconectează peste tot și elimină cheile de acc
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "This source was already imported. Edit the fact in Knowledge to correct it."
 msgstr "Această sursă a fost deja importată. Pentru a corecta faptul, editați-l în Cunoștințe."
+
+#: src/features/runs/words.ts
+msgid "This step needs input to continue."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This step's AI connection is no longer available. Choose another model, or fix the connection in Settings → AI and retry."
+msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "This stops the build for this application."
@@ -25824,9 +26270,14 @@ msgstr "Rânduri de titlu mai strânse"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/offer-entry.tsx
-#: src/features/runs/build-steps.tsx
 msgid "Time"
 msgstr "Ora"
+
+# machine-translated
+#: src/features/runs/build-steps.tsx
+msgctxt "How long a build step took"
+msgid "Time"
+msgstr "Durată"
 
 #. placeholder {0}: timeZoneName(draft.timezone)
 #: src/features/applications/components/interview-dialog.tsx
@@ -26027,6 +26478,14 @@ msgstr "tokenuri"
 msgid "Too close to the interview to schedule a refresh."
 msgstr "Prea aproape de interviu pentru a programa o reîmprospătare."
 
+#: src/features/runs/words.ts
+msgid "Too few reviewers answered."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Too few reviews came in after 24 hours. Check your provider limits before retrying."
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Too light for headings on white. It may be hard to read and print faintly."
 msgstr "Prea deschis pentru titluri pe alb. Poate fi greu de citit și de tipărit slab."
@@ -26137,6 +26596,14 @@ msgstr "Coșul de gunoi este gol"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "Coșul de gunoi era deja gol"
+
+#: src/features/runs/words.ts
+msgid "Triage"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Triage's reply couldn't be read. Retry to ask for a new triage reply."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is labelled not independent."
@@ -26332,6 +26799,10 @@ msgstr "Două coloane sub o bandă de antet colorată. Păstrați experiența î
 #: src/features/homepage/check.tsx
 msgid "Two date formats found"
 msgstr "S-au găsit două formate de dată"
+
+#: src/features/runs/words.ts
+msgid "Two entries of the base resume share an id, so the build can't tell them apart. Re-create one of them in the resume, then choose Start over."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Two offers, each in its own currency and pay period."
@@ -27323,6 +27794,10 @@ msgstr "Se așteaptă feedback după interviu"
 msgid "Waiting for the provider"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Waiting for the provider limit to reset."
+msgstr ""
+
 #: src/features/applications/next-step.ts
 msgid "Waiting to hear back"
 msgstr "Asteptam un raspuns"
@@ -27483,6 +27958,14 @@ msgstr "Căutarea pe web nu s-a terminat."
 #: src/features/assistant/conversation.tsx
 msgid "Web search failed: {0}"
 msgstr "Căutarea pe web a eșuat: {0}"
+
+#: src/features/runs/words.ts
+msgid "Web search was cut short."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Web search was skipped."
+msgstr ""
 
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx

@@ -1412,6 +1412,10 @@ msgstr "{answerCount, plural, one {# ಬರೆದ ಉತ್ತರ} other {# ಬ�
 msgid "{answerCount} of {0} written"
 msgstr "{0} ರಲ್ಲಿ {answerCount} ಬರೆಯಲಾಗಿದೆ"
 
+#: src/features/runs/words.ts
+msgid "{answered} of {total} recorded reviewers answered."
+msgstr ""
+
 #: src/features/settings/root.tsx
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
@@ -1576,6 +1580,14 @@ msgstr "ಅಕ್ಷರಗಳು: {characters} / {shownLimit}"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {ಈಗ ಮುಚ್ಚಿರುವ # ಸೇರಿದಂತೆ, ಪ್ರತಿ ಹಂತ ತಲುಪಿದ ಪ್ರತಿಯೊಂದು ಅರ್ಜಿಯನ್ನು ಎಣಿಸುತ್ತದೆ.} other {ಈಗ ಮುಚ್ಚಿರುವ # ಸೇರಿದಂತೆ, ಪ್ರತಿ ಹಂತ ತಲುಪಿದ ಪ್ರತಿಯೊಂದು ಅರ್ಜಿಯನ್ನು ಎಣಿಸುತ್ತದೆ.}}"
+
+#: src/features/runs/words.ts
+msgid "{closed} closed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{companies, plural, one {{companies} company couldn't be read} other {{companies} companies couldn't be read}}"
+msgstr ""
 
 #: src/features/dorel/window.tsx
 msgid "{company} application"
@@ -1865,6 +1877,14 @@ msgstr ""
 msgid "{doneMinutes} of {total} min done"
 msgstr "{total} ರಲ್ಲಿ {doneMinutes} ನಿಮಿಷ ಮುಗಿದಿದೆ"
 
+#: src/features/runs/words.ts
+msgid "{drafted, plural, one {{drafted} answer drafted.} other {{drafted} answers drafted.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{dropped} dropped on pay or office days"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{dueCompany} needs an answer by {dueDay}."
 msgstr "{dueCompany} ಗೆ {dueDay} ಒಳಗೆ ಉತ್ತರ ಬೇಕು."
@@ -1902,6 +1922,14 @@ msgstr "{factCount, plural, one {# ಜ್ಞಾನ ಸಂಗತಿ} other {# ಜ
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {# ಸಂಗತಿ} other {# ಸಂಗತಿಗಳು}}"
 
+#: src/features/runs/words.ts
+msgid "{failed, plural, one {{failed} web search failed.} other {{failed} web searches failed.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{failed} failed"
+msgstr ""
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{failing, plural, one {# to review} other {# to review}}"
 msgstr "{failing, plural, one {ಪರಿಶೀಲಿಸಲು #} other {ಪರಿಶೀಲಿಸಲು #}}"
@@ -1931,6 +1959,10 @@ msgstr "ಅದರ ಕೆಳಗೆ {gap}"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # ಅಂತರ} other {· # ಅಂತರ}}"
+
+#: src/features/runs/words.ts
+msgid "{good} at or above your lowest score"
+msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "{hours} h {rest} min"
@@ -1984,6 +2016,10 @@ msgstr "{item} ಅನ್ನು ಆರಂಭದ ಸ್ಥಳದಲ್ಲೇ ಇ�
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {ಈ ನಡುವೆ # ಅರ್ಜಿ ಬದಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಅದು ತನ್ನ ಹೊಸ ಹಂತವನ್ನೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ} other {ಈ ನಡುವೆ # ಅರ್ಜಿ ಬದಲಾಗಿದೆ, ಆದ್ದರಿಂದ ಅವು ತಮ್ಮ ಹೊಸ ಹಂತವನ್ನೇ ಇಟ್ಟುಕೊಳ್ಳುತ್ತವೆ}}"
 
+#: src/features/runs/words.ts
+msgid "{kept} read before"
+msgstr ""
+
 #: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
@@ -1996,6 +2032,10 @@ msgstr ""
 #: src/features/career/schedules.tsx
 msgid "{kind} interview"
 msgstr "{kind} ಸಂದರ್ಶನ"
+
+#: src/features/runs/words.ts
+msgid "{known} already known"
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "{label} — Letter already sent"
@@ -2020,6 +2060,14 @@ msgstr "{label} ಅನ್ನು {total} ರಲ್ಲಿ {position} ನೇ ಸ್
 #: src/features/applications/components/calendar-view.tsx
 msgid "{lateDays, plural, one {# day overdue} other {# days overdue}}"
 msgstr "{lateDays, plural, one {# ದಿನ ತಡವಾಗಿದೆ} other {# ದಿನಗಳು ತಡವಾಗಿದೆ}}"
+
+#: src/features/runs/words.ts
+msgid "{left} left for the next search"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{leftOut} left out by a dealbreaker"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "{length}m"
@@ -2049,6 +2097,10 @@ msgstr "{made, plural, one {# ಸಾರ್ವಜನಿಕ ಮಾಡಲಾಗಿ�
 msgid "{match}% match"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "{matched} of {total} terms matched."
+msgstr ""
+
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "{matching, plural, one {Show # application} other {Show # applications}}"
 msgstr ""
@@ -2075,6 +2127,10 @@ msgstr "{minutes, plural, one {# ನಿಮಿಷದಲ್ಲಿ ಪ್ರಾರ�
 
 #: src/features/runs/build-steps.tsx
 msgid "{minutes} min"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{missed} not looked at"
 msgstr ""
 
 #: src/features/career/workspace/fit.tsx
@@ -2163,12 +2219,28 @@ msgstr "{note} · ಇಂದು ಬಾಕಿ"
 msgid "{notes, plural, one {# note} other {# notes}}"
 msgstr "{notes, plural, one {# ಟಿಪ್ಪಣಿ} other {# ಟಿಪ್ಪಣಿಗಳು}}"
 
+#: src/features/runs/words.ts
+msgid "{notOne} not a posting"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "{now} · typed"
 msgstr "{now} · ಟೈಪ್ ಮಾಡಿದ್ದು"
 
+#: src/features/runs/words.ts
+msgid "{now} to read now"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{open} open"
+msgstr ""
+
 #: src/features/career/workspace/overview.tsx
 msgid "{openQuestions, plural, one {# open question from targeting} other {# open questions from targeting}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{over} past the limit"
 msgstr ""
 
 #: src/features/feedback/review-page.tsx
@@ -2241,11 +2313,23 @@ msgstr "ಮೂಲ ವೇತನದ {percent}"
 msgid "{percent} of base ({value})"
 msgstr "ಮೂಲ ವೇತನದ {percent} ({value})"
 
+#: src/features/runs/words.ts
+msgid "{picked} picked"
+msgstr ""
+
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/write/outline.tsx
 #: src/features/resume/editor/write/section-view.tsx
 msgid "{proposed, plural, one {# proposed} other {# proposed}}"
 msgstr "{proposed, plural, one {# ಪ್ರಸ್ತಾಪಿಸಲಾಗಿದೆ} other {# ಪ್ರಸ್ತಾಪಿಸಲಾಗಿದೆ}}"
+
+#: src/features/dorel/attention.tsx
+msgid "{provider} hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{read} read"
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "{relevant, plural, one {# relevant reviewed answer} other {# relevant reviewed answers}}"
@@ -2267,13 +2351,26 @@ msgstr "{resumes, plural, =0 {ಪತ್ರಗಳಿಗೆ ಸಾರ್ವಜನ�
 msgid "{resumes, plural, one {Applies to the # resume selected.} other {Applies to the # resumes selected.}}"
 msgstr "{resumes, plural, one {ಆಯ್ಕೆ ಮಾಡಿದ # ರೆಸ್ಯೂಮ್‌ಗೆ ಅನ್ವಯಿಸುತ್ತದೆ.} other {ಆಯ್ಕೆ ಮಾಡಿದ # ರೆಸ್ಯೂಮ್‌ಗಳಿಗೆ ಅನ್ವಯಿಸುತ್ತದೆ.}}"
 
+#: src/features/runs/words.ts
+msgid "{roles, plural, one {Chose {roles} role.} other {Chose {roles} roles.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{roles, plural, one {Looking for {roles} target role.} other {Looking for {roles} target roles.}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {ಎರಡೂ ನಿಯಮಗಳನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ; ರದ್ದುಗೊಳಿಸಿ ಅವುಗಳನ್ನು ಮರಳಿ ತರುತ್ತದೆ, ಮತ್ತು ಇತಿಹಾಸ ಪ್ರತಿ ಉಳಿಸಿದ ಆವೃತ್ತಿಯನ್ನು ಇರಿಸುತ್ತದೆ. ವಿನ್ಯಾಸ ಮರುಹೊಂದಿಸುವಿಕೆ ನಿಮ್ಮ CSS ಅನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.} one {ನಿಯಮವನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ; ರದ್ದುಗೊಳಿಸಿ ಅದನ್ನು ಮರಳಿ ತರುತ್ತದೆ, ಮತ್ತು ಇತಿಹಾಸ ಪ್ರತಿ ಉಳಿಸಿದ ಆವೃತ್ತಿಯನ್ನು ಇರಿಸುತ್ತದೆ. ವಿನ್ಯಾಸ ಮರುಹೊಂದಿಸುವಿಕೆ ನಿಮ್ಮ CSS ಅನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.} other {ಎಲ್ಲಾ # ನಿಯಮಗಳನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ; ರದ್ದುಗೊಳಿಸಿ ಅವುಗಳನ್ನು ಮರಳಿ ತರುತ್ತದೆ, ಮತ್ತು ಇತಿಹಾಸ ಪ್ರತಿ ಉಳಿಸಿದ ಆವೃತ್ತಿಯನ್ನು ಇರಿಸುತ್ತದೆ. ವಿನ್ಯಾಸ ಮರುಹೊಂದಿಸುವಿಕೆ ನಿಮ್ಮ CSS ಅನ್ನು ಎಂದಿಗೂ ಮುಟ್ಟುವುದಿಲ್ಲ.}}"
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
 msgid "{score}%"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{scored} scored"
 msgstr ""
 
 #: src/features/career/workspace/practise.tsx
@@ -2378,6 +2475,10 @@ msgstr "{count} ರಲ್ಲಿ {supported} ಅವಶ್ಯಕತೆಗಳಿಗ
 msgid "{templateCount} free resume templates."
 msgstr "{templateCount} ಉಚಿತ CV ಟೆಂಪ್ಲೇಟ್‌ಗಳು."
 
+#: src/features/runs/words.ts
+msgid "{terms} with terms"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "{time} · Video call · 45 min"
 msgstr "{time} · ವೀಡಿಯೊ ಕರೆ · 45 ನಿಮಿಷ"
@@ -2423,6 +2524,10 @@ msgstr "{title} ವಿರಾಮಗೊಂಡಿದೆ"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "{title}, entry {0} of {1}"
 msgstr "{title}, {1} ರಲ್ಲಿ {0} ನೇ ಐಟಂ"
+
+#: src/features/runs/words.ts
+msgid "{titles, plural, one {{titles} new title} other {{titles} new titles}}"
+msgstr ""
 
 #: src/features/resume/editor/write/write-panel.tsx
 msgid "{toCheck, plural, one {# field needs a look.} other {# fields need a look.}}"
@@ -2474,6 +2579,10 @@ msgstr "{trashCount, plural, one {# ಐಟಂ · ಪ್ರತಿಯೊಂದನ�
 #: src/features/documents/documents-page.tsx
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, one {ಟ್ರಾಶ್‌ನಲ್ಲಿ # ಡಾಕ್ಯುಮೆಂಟ್ ಇದೆ.} other {ಟ್ರಾಶ್‌ನಲ್ಲಿ # ಡಾಕ್ಯುಮೆಂಟ್ ಇದೆ.}}"
+
+#: src/features/runs/words.ts
+msgid "{unchecked} couldn't be checked"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
@@ -2529,6 +2638,10 @@ msgstr "{visible} ವಿಭಾಗಗಳು ತೋರಿಸಲಾಗಿದೆ, {h
 
 #: src/features/dorel/button.tsx
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{waiting} waiting for the next search"
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -3073,6 +3186,10 @@ msgstr "ಸಮಯ ನಿಗದಿತ ಯೋಜನೆ, ನಿಮ್ಮ ಆರಂ�
 msgid "A to Z"
 msgstr "A ಯಿಂದ Z"
 
+#: src/features/runs/words.ts
+msgid "A triage edit failed the claim check. Retry asks triage again. After changing facts or rules, choose Start over."
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "A video link, an office address or a phone number."
 msgstr "ವೀಡಿಯೊ ಲಿಂಕ್, ಕಚೇರಿ ವಿಳಾಸ ಅಥವಾ ಫೋನ್ ಸಂಖ್ಯೆ."
@@ -3425,6 +3542,10 @@ msgstr "name@example.com ನಂತಹ @ ಮತ್ತು ಡೊಮೇನ್ ಅ�
 msgid "Add an address."
 msgstr "ವಿಳಾಸವನ್ನು ಸೇರಿಸಿ."
 
+#: src/features/runs/words.ts
+msgid "Add an AI connection and test it, then retry the build."
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/schedule-sheet.tsx
 msgid "Add an application first"
@@ -3501,6 +3622,10 @@ msgstr "ಸಂಗತಿಗಳನ್ನು ಸೇರಿಸಿ"
 #: src/features/career/today.tsx
 msgid "Add facts about your work"
 msgstr "ನಿಮ್ಮ ಕೆಲಸದ ಕುರಿತು ಸಂಗತಿಗಳನ್ನು ಸೇರಿಸಿ"
+
+#: src/features/runs/words.ts
+msgid "Add facts to Knowledge first, so roles can be scored."
+msgstr ""
 
 #: src/features/resume/editor/write/basics-card.tsx
 msgid "Add field"
@@ -3583,6 +3708,10 @@ msgstr "ಹಂತ ಸೇರಿಸಿ"
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Add target roles in Preferences first: watched companies only bring roles whose title matches one."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Add target roles in Preferences first."
 msgstr ""
 
 #: src/features/applications/next-step.ts
@@ -4317,6 +4446,10 @@ msgstr "ಅರ್ಜಿಯನ್ನು ಸೇರಿಸಲಾಗಿದೆ"
 #: src/features/homepage/remember.tsx
 msgid "Application answer"
 msgstr "ಅರ್ಜಿಯ ಉತ್ತರ"
+
+#: src/features/runs/words.ts
+msgid "Application answers"
+msgstr ""
 
 #: src/features/applications/use-application-actions.ts
 msgid "Application closed"
@@ -5347,11 +5480,15 @@ msgstr "ಈ ಫೈಲ್ ಅನ್ನು ಉಚಿತ ರೆಸ್ಯೂಮ್�
 msgid "Browse free resume templates, compare one-column and two-column layouts, and download sample PDFs. Customize your resume and export to PDF or Word."
 msgstr "ಉಚಿತ CV ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಬ್ರೌಸ್ ಮಾಡಿ, ಒಂದು-ಕಾಲಮ್ ಮತ್ತು ಎರಡು-ಕಾಲಮ್ ಲೇಔಟ್‌ಗಳನ್ನು ಹೋಲಿಕೆ ಮಾಡಿ ಮತ್ತು ಮಾದರಿ PDF ಫೈಲ್‌ಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ. ನಿಮ್ಮ CV ಅನ್ನು ಕಸ್ಟಮೈಸ್ ಮಾಡಿ ಮತ್ತು PDF ಅಥವಾ Microsoft Word ಗೆ ರಫ್ತು ಮಾಡಿ."
 
-#: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
+msgid "Build"
+msgstr ""
+
+#: src/features/applications/components/build-status.tsx
+msgctxt "Checkbox that queues a job for a resume build"
 msgid "Build"
 msgstr ""
 
@@ -5391,6 +5528,10 @@ msgstr "ನಿಮ್ಮ ರೆಸ್ಯೂಮೆಯನ್ನು ನಿರ್ಮ�
 #: src/features/applications/filter.ts
 #: src/features/runs/build-steps.tsx
 msgid "Building"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "Building the package"
 msgstr ""
 
 #: src/features/dorel/conversation-list.tsx
@@ -5631,6 +5772,7 @@ msgstr ""
 msgid "Cancel this run?"
 msgstr ""
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Canceled"
 msgstr ""
@@ -5911,6 +6053,14 @@ msgstr "ಇಡೀ ಲಿಂಕ್ ಅನ್ನು ನಕಲಿಸಿದ್ದೀ
 msgid "Check the details"
 msgstr "ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ"
 
+#: src/features/runs/words.ts
+msgid "Check the draft"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Check the edited resume"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Check the exported file contains everything you expect, and that all of it is selectable text."
 msgstr "ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿದ ಫೈಲ್‌ನಲ್ಲಿ ನೀವು ನಿರೀಕ್ಷಿಸುವ ಎಲ್ಲವೂ ಇದೆಯೇ ಎಂದೂ, ಎಲ್ಲವೂ ಆಯ್ಕೆಮಾಡಬಹುದಾದ ಪಠ್ಯವಾಗಿದೆಯೇ ಎಂದೂ ಪರಿಶೀಲಿಸಿ."
@@ -5918,6 +6068,14 @@ msgstr "ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿದ ಫೈಲ್‌ನ�
 #: src/features/career/workspace/overview.tsx
 msgid "Check the posting against your experience"
 msgstr "ಪೋಸ್ಟಿಂಗ್ ಅನ್ನು ನಿಮ್ಮ ಅನುಭವದೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ"
+
+#: src/features/runs/words.ts
+msgid "Check the revised resume"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Check they're open"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 msgid "Check this role against your evidence"
@@ -5948,6 +6106,10 @@ msgstr "ನಿಮ್ಮ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿ�
 #: src/features/auth/pages/register.tsx
 msgid "Check your email"
 msgstr "ನಿಮ್ಮ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ"
+
+#: src/features/runs/words.ts
+msgid "Check your preferences"
+msgstr ""
 
 #: src/features/homepage/check.tsx
 msgid "Check your resume’s ATS readability"
@@ -7132,6 +7294,10 @@ msgstr "ಎಕ್ಸ್‌ಪೋರ್ಟ್ ಮಾಡಿದ ಫೈಲ್‌ನ�
 #: src/features/assistant/conversation.tsx
 msgid "Copy transcript"
 msgstr "ಪ್ರತಿಲೇಖನವನ್ನು ನಕಲಿಸಿ"
+
+#: src/features/runs/words.ts
+msgid "Core fit."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -8332,6 +8498,10 @@ msgstr "ರಚಿಸಿ"
 msgid "Create a new resume"
 msgstr "ಹೊಸ ರೆಸ್ಯೂಮ್ ಅನ್ನು ರಚಿಸಿ"
 
+#: src/features/runs/words.ts
+msgid "Create a resume for the build to start from."
+msgstr ""
+
 #: src/features/command-palette/pages/ask.tsx
 msgid "Create a resume or letter first."
 msgstr "ಮೊದಲು ಒಂದು ರೆಸ್ಯೂಮ್ ಅಥವಾ ಲೆಟರ್ ರಚಿಸಿ."
@@ -9342,6 +9512,11 @@ msgstr "ಡ್ರಾಫ್ಟ್"
 msgid "Draft"
 msgstr "ಡಾಕ್ಯುಮೆಂಟ್ ಡ್ರಾಫ್ಟ್"
 
+#: src/features/runs/words.ts
+msgctxt "Step of a resume build"
+msgid "Draft"
+msgstr ""
+
 #: src/routes/builder/letter/-components/letter-page.tsx
 msgid "Draft · not kept yet"
 msgstr "ಡ್ರಾಫ್ಟ್ · ಇನ್ನೂ ಇರಿಸಿಲ್ಲ"
@@ -9785,6 +9960,11 @@ msgstr "ಎಡಿಟಿಂಗ್ ಸೆಷನ್"
 #: src/features/resume/editor/chrome/shell.tsx
 msgid "Editor"
 msgstr "ಎಡಿಟರ್"
+
+#: src/features/runs/words.ts
+msgctxt "Step of a resume build"
+msgid "Editor"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
@@ -10451,7 +10631,7 @@ msgstr "ವಿಫಲವಾಗಿದೆ"
 msgid "Failed · {0} · open to check it"
 msgstr "ವಿಫಲ · {0} · ಪರಿಶೀಲಿಸಲು ತೆರೆಯಿರಿ"
 
-#. placeholder {0}: run.step
+#. placeholder {0}: stoppedStep(run)
 #: src/features/dorel/attention.tsx
 msgid "failed at {0}."
 msgstr ""
@@ -10679,6 +10859,10 @@ msgstr "ವಿಭಾಗಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತ�
 msgid "Finding what works"
 msgstr "ಯಾವುದು ಕೆಲಸ ಮಾಡುತ್ತದೆ ಎಂದು ಹುಡುಕಲಾಗುತ್ತಿದೆ"
 
+#: src/features/runs/words.ts
+msgid "Finish"
+msgstr ""
+
 #: src/features/career/knowledge/import.tsx
 msgid "Finish review"
 msgstr ""
@@ -10748,6 +10932,18 @@ msgstr "ಪುಟವನ್ನು ಅಗಲಕ್ಕೆ ಹೊಂದಿಸಿ"
 #: src/features/resume/editor/chrome.tsx
 msgid "Fit page to window"
 msgstr "ಪುಟವನ್ನು ವಿಂಡೋಗೆ ಹೊಂದಿಸಿ"
+
+#: src/features/runs/words.ts
+msgid "Fit the draft"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Fit the edited resume"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Fit the revised resume"
+msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Fit, Apply, Prepare, Practise, Debrief and Messages. Facts that best match the posting go in first."
@@ -12348,6 +12544,10 @@ msgctxt "Template style tag"
 msgid "Internship"
 msgstr "ಇಂಟರ್ನ್‌ಶಿಪ್"
 
+#: src/features/runs/words.ts
+msgid "Intersection."
+msgstr ""
+
 #: src/features/applications/stages.ts
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/overview.tsx
@@ -12604,6 +12804,10 @@ msgstr ""
 
 #: src/features/homepage/footer.tsx
 msgid "Its documentation"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Its layout has {layoutPages} pages: Design → Page → Pages and sections merges them."
 msgstr ""
 
 #: src/features/directory/watch.tsx
@@ -14004,6 +14208,10 @@ msgstr ""
 msgid "Look for"
 msgstr "ಹುಡುಕಬೇಕಾದ್ದು"
 
+#: src/features/runs/words.ts
+msgid "Look for new roles"
+msgstr ""
+
 #: src/features/career/knowledge/budget.tsx
 msgid "Look it up instead"
 msgstr ""
@@ -15347,6 +15555,10 @@ msgstr "ಈ ವಾರ ಯಾವುದೇ AI ವಿನಂತಿ ಪ್ರಯತ�
 msgid "No amount stated · value uncertain"
 msgstr "ಮೊತ್ತ ಹೇಳಿಲ್ಲ · ಮೌಲ್ಯ ಅನಿಶ್ಚಿತ"
 
+#: src/features/runs/words.ts
+msgid "No answers drafted."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No application"
 msgstr "ಉದ್ಯೋಗ ಅರ್ಜಿ ಇಲ್ಲ"
@@ -15403,6 +15615,10 @@ msgstr ""
 #: src/features/career/workspace/messages.tsx
 msgid "No change needed. It's already at {stage}."
 msgstr "ಯಾವುದೇ ಬದಲಾವಣೆ ಅಗತ್ಯವಿಲ್ಲ. ಇದು ಈಗಾಗಲೇ {stage} ನಲ್ಲಿದೆ."
+
+#: src/features/runs/words.ts
+msgid "No changes to the draft."
+msgstr ""
 
 #. Empty-state message when no command palette results match the search query
 #: src/features/command-palette/content.tsx
@@ -15781,6 +15997,14 @@ msgstr "ಇನ್ನೂ ಯಾವುದೇ ರೆಸ್ಯೂಮೆಗಳಿಲ�
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "ಇನ್ನೂ ರೆಸ್ಯೂಮೆಗಳು ಇಲ್ಲ."
+
+#: src/features/runs/words.ts
+msgid "No review was recorded."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "No roles to read."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
@@ -17402,6 +17626,10 @@ msgstr ""
 msgid "Pages per resume"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Pages: {pages} of {target} targeted."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "Pagination"
 msgstr "ಪುಟ ನ್ಯಾವಿಗೇಷನ್"
@@ -17550,6 +17778,10 @@ msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "Paste the posting here"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Paste the posting text or a public HTTPS link that opens without signing in."
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -17790,6 +18022,10 @@ msgstr "ಪಠ್ಯದ ಬಣ್ಣ ಆರಿಸಿ"
 msgid "Pick two examples"
 msgstr "ಎರಡು ಉದಾಹರಣೆಗಳನ್ನು ಆರಿಸಿ"
 
+#: src/features/runs/words.ts
+msgid "Pick which to read"
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "{item} ಅನ್ನು ಎತ್ತಲಾಗಿದೆ."
@@ -17969,6 +18205,10 @@ msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Posting in each build call"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Posting saved."
 msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -18178,6 +18418,10 @@ msgstr "ಸಂದರ್ಶನಕ್ಕೆ ನನ್ನನ್ನು ಸಿದ್�
 #: src/features/career/schedule-sheet.tsx
 msgid "Prepare the briefing"
 msgstr "ಬ್ರೀಫಿಂಗ್ ಸಿದ್ಧಪಡಿಸಿ"
+
+#: src/features/runs/words.ts
+msgid "Prepared the targeting note."
+msgstr ""
 
 #: src/features/resume/share/download-tab.tsx
 msgid "Preparing {label} file…"
@@ -18656,6 +18900,7 @@ msgid "Queue for resume build"
 msgstr ""
 
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Queued"
 msgstr ""
@@ -18835,6 +19080,10 @@ msgstr "ಸ್ವಯಂ ಹೋಸ್ಟಿಂಗ್ ಮಾರ್ಗದರ್ಶ�
 
 #: src/features/applications/components/detail/assessments.tsx
 msgid "Read the targeting note"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Read the terms"
 msgstr ""
 
 #: src/features/documents/import/import-page.tsx
@@ -19925,10 +20174,14 @@ msgstr "ರೆಸ್ಯೂಮೆ"
 #: src/features/documents/document-card.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/feedback/review-page.tsx
-#: src/features/runs/build-actions.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Resume"
 msgstr "ರೆಸ್ಯೂಮ್"
+
+#: src/features/runs/build-actions.tsx
+msgctxt "Button that goes on with a paused run"
+msgid "Resume"
+msgstr ""
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Resume · current version"
@@ -20051,6 +20304,10 @@ msgstr ""
 #: src/features/career/workspace/preparation.tsx
 msgid "Resume options"
 msgstr "ರೆಸ್ಯೂಮ್ ಆಯ್ಕೆಗಳು"
+
+#: src/features/dorel/attention.tsx
+msgid "Resume package"
+msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/career/today.tsx
@@ -20292,6 +20549,14 @@ msgstr "ಸಿದ್ಧತೆಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ�
 msgid "Review reads your switched-on facts in batches and looks for contradictions."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Review round 1"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Review round 2"
+msgstr ""
+
 #: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
@@ -20353,9 +20618,17 @@ msgstr ""
 msgid "Reviewers · round {round}"
 msgstr ""
 
+#: src/features/dorel/attention.tsx
+msgid "Reviewers {reviewers}"
+msgstr ""
+
 #. placeholder {0}: scores.join(", ")
 #: src/features/career/workspace/saved.tsx
 msgid "Reviewers: {0}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Revised the draft."
 msgstr ""
 
 #: src/features/settings/ai/api-keys.tsx
@@ -20791,6 +21064,10 @@ msgstr ""
 msgid "Save the job posting"
 msgstr "ಹುದ್ದೆ ಪೋಸ್ಟಿಂಗ್ ಅನ್ನು ಉಳಿಸಿ"
 
+#: src/features/runs/words.ts
+msgid "Save the posting"
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Save these offer terms to compare"
 msgstr "ಹೋಲಿಸಲು ಈ ಆಫರ್ ನಿಯಮಗಳನ್ನು ಉಳಿಸಿ"
@@ -21123,6 +21400,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "School"
 msgstr "ಶಾಲೆ"
+
+#: src/features/runs/words.ts
+msgid "Score against Knowledge"
+msgstr ""
 
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
@@ -21954,6 +22235,10 @@ msgstr "ಇದರ ಮೂಲಕ ಹಂಚಿಕೊಳ್ಳಿ..."
 msgid "Share…"
 msgstr "ಹಂಚಿ…"
 
+#: src/features/runs/words.ts
+msgid "Shares a model with another contributor."
+msgstr ""
+
 #: src/features/documents/documents-page.tsx
 #: src/libs/resume/section.tsx
 #: src/routes/builder/$resumeId/-components/document-details.tsx
@@ -22483,6 +22768,10 @@ msgstr ""
 msgid "Skipped"
 msgstr "ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ"
 
+#: src/features/runs/words.ts
+msgid "Skipped."
+msgstr ""
+
 #: src/features/applications/components/lane-icon.tsx
 msgid "Slate"
 msgstr ""
@@ -22961,6 +23250,10 @@ msgstr "ರಾಜ್ಯ ಅಥವಾ ಪ್ರಾಂತ್ಯ"
 msgid "Statistics"
 msgstr "ಅಂಕಿಅಂಶಗಳು"
 
+#: src/features/runs/words.ts
+msgid "Status {status}."
+msgstr ""
+
 #: src/features/documents/import/import-page.tsx
 msgid "Stay here"
 msgstr "ಇಲ್ಲೇ ಇರು"
@@ -22978,6 +23271,10 @@ msgstr "3 ರಲ್ಲಿ ಹಂತ {0}"
 #: src/features/career/workspace/apply.tsx
 msgid "Step {0} of 6"
 msgstr "6 ರಲ್ಲಿ ಹಂತ {0}"
+
+#: src/features/runs/words.ts
+msgid "Step {number}"
+msgstr ""
 
 #: src/features/runs/run-card.tsx
 msgid "Steps"
@@ -23163,6 +23460,10 @@ msgstr "ಬೀದಿ ಸೇರಿಸಿಲ್ಲ"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "ಬಲಪಡಿಸಬೇಕಾದ್ದು"
+
+#: src/features/runs/words.ts
+msgid "Stretch."
+msgstr ""
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Strikethrough"
@@ -23854,6 +24155,14 @@ msgstr "13-ಪಾಯಿಂಟ್ ಸಕ್ರಿಯಗೊಳಿಸುವಿಕ�
 msgid "The address must contain only Latin letters a–z and numbers, separated by single dashes."
 msgstr "ವಿಳಾಸವು ಕೇವಲ ಲ್ಯಾಟಿನ್ ಅಕ್ಷರಗಳು a–z ಮತ್ತು ಸಂಖ್ಯೆಗಳನ್ನು ಹೊಂದಿರಬೇಕು, ಏಕ ಡ್ಯಾಶ್‌ಗಳಿಂದ ಪ್ರತ್ಯೇಕಿಸಲ್ಪಟ್ಟಿರಬೇಕು."
 
+#: src/features/runs/words.ts
+msgid "The AI connection changed since this search started. Start a new search."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgstr ""
+
 #: src/libs/error-message.ts
 msgid "The AI provider couldn't finish this reply. Try again, or change the connection."
 msgstr "AI ಪ್ರೊವೈಡರ್ ಈ ಉತ್ತರವನ್ನು ಪೂರ್ಣಗೊಳಿಸಲಿಲ್ಲ. ಮರುಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಕನೆಕ್ಷನ್ ಬದಲಾಯಿಸಿ."
@@ -23874,16 +24183,36 @@ msgstr "AI ಪ್ರೊವೈಡರ್ ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವ�
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "AI ಪ್ರೊವೈಡರ್ ಉಳಿಸಿದ ಕೀಯನ್ನು ತಿರಸ್ಕರಿಸಿದೆ. ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಕೀಯನ್ನು ಪರಿಶೀಲಿಸಿ, ಅಥವಾ ಕನೆಕ್ಷನ್ ಬದಲಾಯಿಸಿ."
 
+#: src/features/runs/words.ts
+msgid "The AI request failed. Check your connection and retry the build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step."
+msgstr ""
+
 #: src/features/dorel/actions.ts
 msgid "The AI search already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI search changed since this one started. Start a new search."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "The AI search changed since. Check its steps before trying again."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The AI search couldn't finish. Try again."
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI's replies couldn't be read. Choose another model, then start a new search."
 msgstr ""
 
 #: src/features/career/workspace/apply.tsx
@@ -23894,6 +24223,10 @@ msgstr "ಆದ ನಂತರ ಉತ್ತರ ಬದಲಾಯಿತು, ಆದ್�
 #: src/features/homepage/faq.tsx
 msgid "The app is translated into {languages} languages by volunteers, and a resume can be written in any language, including right-to-left scripts like Arabic and Hebrew."
 msgstr "ಅಪ್ಲಿಕೇಶನ್ ಅನ್ನು ಸ್ವಯಂಸೇವಕರು {languages} ಭಾಷೆಗಳಿಗೆ ಅನುವಾದಿಸಿದ್ದಾರೆ ಮತ್ತು ಅರೇಬಿಕ್ ಮತ್ತು ಹೀಬ್ರೂಗಳಂತಹ ಬಲದಿಂದ ಎಡಕ್ಕೆ ಲಿಪಿಗಳನ್ನು ಒಳಗೊಂಡಂತೆ ಯಾವುದೇ ಭಾಷೆಯಲ್ಲಿ ರೆಸ್ಯೂಮ್ ಅನ್ನು ಬರೆಯಬಹುದು."
+
+#: src/features/runs/words.ts
+msgid "The application is gone."
+msgstr ""
 
 #: src/features/auth/pages/error.tsx
 msgid "The application that sent you here made an invalid authorization request."
@@ -23996,9 +24329,25 @@ msgstr "LinkedIn ನಿಮಗೆ ಕಳುಹಿಸುವ ಡೇಟಾ ಆರ್
 msgid "The details"
 msgstr "ವಿವರಗಳು"
 
+#: src/features/runs/words.ts
+msgid "The draft failed the claim check."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "The draft sits on the page with a green wash. Nothing is kept until you accept, and it never replaces text you typed."
 msgstr "ಡ್ರಾಫ್ಟ್ ಹಸಿರು ಛಾಯೆಯೊಂದಿಗೆ ಪುಟದಲ್ಲಿರುತ್ತದೆ. ನೀವು ಸ್ವೀಕರಿಸುವವರೆಗೆ ಏನೂ ಇರಿಸಲಾಗುವುದಿಲ್ಲ, ಮತ್ತು ಅದು ನೀವು ಟೈಪ್ ಮಾಡಿದ ಪಠ್ಯವನ್ನು ಎಂದಿಗೂ ಬದಲಾಯಿಸುವುದಿಲ್ಲ."
+
+#: src/features/runs/words.ts
+msgid "The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The editor made a change that failed the claim check."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The editor's reply couldn't be read. Retry to ask the editor for a new reply."
+msgstr ""
 
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
@@ -24065,8 +24414,16 @@ msgstr ""
 msgid "The label prints in place of the address. Empty prints the address."
 msgstr "ವಿಳಾಸದ ಬದಲು ಲೇಬಲ್ ಮುದ್ರಣಗೊಳ್ಳುತ್ತದೆ. ಖಾಲಿ ಇದ್ದರೆ ವಿಳಾಸ ಮುದ್ರಣಗೊಳ್ಳುತ್ತದೆ."
 
+#: src/features/runs/words.ts
+msgid "The lanes changed during the build. Check the application's lanes and your preferences before retrying."
+msgstr ""
+
 #: src/features/directory/boards.tsx
 msgid "The last check failed. Its last postings are kept, and the next check tries again."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The layout still fails after three tries. The targeting note says which check. Retry asks again."
 msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
@@ -24136,6 +24493,14 @@ msgstr "ಸಂದೇಶದಲ್ಲಿ ಸಮಯವಿಲ್ಲ. ಒಂದನ್
 #: src/features/settings/ai/test-error.ts
 msgid "The model wasn't available or couldn't complete the test. Check its name or try another model."
 msgstr "ಮಾಡೆಲ್ ಲಭ್ಯವಿರಲಿಲ್ಲ ಅಥವಾ ಟೆಸ್ಟ್ ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ. ಅದರ ಹೆಸರನ್ನು ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಬೇರೆ ಮಾಡೆಲ್ ಪ್ರಯತ್ನಿಸಿ."
+
+#: src/features/runs/words.ts
+msgid "The model's answer couldn't be read. Retry to ask again. If it keeps failing, choose another model for the writer in Settings and start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The models chosen for this run can't be read. Start the build over."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
@@ -24213,6 +24578,10 @@ msgstr "ಮೂಲ ಬದಲಾಗದೆ ಉಳಿಯುತ್ತದೆ. ಮರ�
 msgid "The other window closed with unsaved letter edits. Finish your changes here, then reopen the letter to recover those edits."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "ಪುಟದ PDF ಅನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ಅದನ್ನು ಮತ್ತೆ ನಿರೂಪಿಸಲು ಏನನ್ನಾದರೂ ಸಂಪಾದಿಸಿ."
@@ -24232,6 +24601,10 @@ msgstr "ಉದ್ಯೋಗ ಪೋಸ್ಟ್ ಮಾಡುವಿಕೆಯು \"{
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "The posting couldn't be read. Fill in the role and company."
 msgstr "ಉದ್ಯೋಗ ಪೋಸ್ಟ್ ಅನ್ನು ಓದಲಾಗಲಿಲ್ಲ. ಪಾತ್ರ ಮತ್ತು ಕಂಪನಿಯನ್ನು ಭರ್ತಿ ಮಾಡಿ."
+
+#: src/features/runs/words.ts
+msgid "The posting is closed."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
@@ -24255,9 +24628,21 @@ msgstr "ಪೋಸ್ಟಿಂಗ್‌ನ ಪದಗಳು, ನಿಮ್ಮ ರ�
 msgid "The preview took too long to update, so Fit stopped. Check the pages, and use Undo to take its changes back."
 msgstr "ಪ್ರಿವ್ಯೂ ಅಪ್‌ಡೇಟ್ ಆಗಲು ಬಹಳ ಸಮಯ ತೆಗೆದುಕೊಂಡಿದ್ದರಿಂದ ಹೊಂದಾಣಿಕೆ ನಿಂತಿದೆ. ಪುಟಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಮತ್ತು ಅದರ ಬದಲಾವಣೆಗಳನ್ನು ಹಿಂದಿರುಗಿಸಲು ರದ್ದು ಬಳಸಿ."
 
+#: src/features/runs/words.ts
+msgid "The procedure changed since this run started."
+msgstr ""
+
 #: src/features/auth/pages/error.tsx
 msgid "The provider didn't share an email address, and an account needs one."
 msgstr "ಪೂರೈಕೆದಾರರು ಇಮೇಲ್ ವಿಳಾಸ ಹಂಚಿಕೊಳ್ಳಲಿಲ್ಲ, ಮತ್ತು ಖಾತೆಗೆ ಒಂದು ಬೇಕು."
+
+#: src/features/dorel/attention.tsx
+msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider limit prevented a review."
+msgstr ""
 
 #: src/features/settings/ai/test-error.ts
 msgid "The provider limited this request. Wait and try again; check your account quota."
@@ -24305,13 +24690,33 @@ msgstr "ರೆಸ್ಯೂಮ್ “{0}”"
 msgid "The resume as it is"
 msgstr "ರೆಸ್ಯೂಮೆ ಇದ್ದ ಹಾಗೆ"
 
+#: src/features/runs/words.ts
+msgid "The resume did not fit after layout adjustments."
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 msgid "The resume editor."
 msgstr "ರೆಸ್ಯೂಮ್ ಎಡಿಟರ್."
 
+#: src/features/runs/words.ts
+msgid "The resume is still too short after three tries: {pages, plural, one {{pages} page} other {{pages} pages}} for a length of {target}, the last page {lastPage}% full. Retry asks again. Or add facts in Career → Knowledge or lower Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, then choose Start over."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume linked to this job"
 msgstr "ಈ ಉದ್ಯೋಗಕ್ಕೆ ಲಿಂಕ್ ಮಾಡಿದ ರೆಸ್ಯೂಮ್"
+
+#: src/features/runs/words.ts
+msgid "The resume runs to {pages, plural, one {{pages} page} other {{pages} pages}} with nothing left this build may remove, and its length is set to {target}. Raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The resume still runs to {pages, plural, one {{pages} page} other {{pages} pages}} after three tries, and its length is set to {target}. Retry asks again. Or raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}} and choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
+msgstr ""
 
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume you sent {sent}"
@@ -24333,12 +24738,20 @@ msgstr ""
 msgid "The review round counts once {answered} of the {total} reviewers have answered."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The reviewed resume changed. Start a new build."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "ವೀಕ್ಷಕರು ಪ್ರತಿಯೊಂದರ ಹಂತ ಮತ್ತು ದಿನಾಂಕಗಳನ್ನು ನೋಡುತ್ತಾರೆ. ಟಿಪ್ಪಣಿಗಳು, ಸಂಪರ್ಕಗಳು ಮತ್ತು ವೇತನ ಖಾಸಗಿಯಾಗಿಯೇ ಇರುತ್ತವೆ."
 
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "the reviewers' median, after a build"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The run could not finish."
 msgstr ""
 
 #: src/features/ats-checker/messages.ts
@@ -24435,6 +24848,10 @@ msgstr "{sentOn} ರಂದು ಕಳುಹಿಸಿದ ಆವೃತ್ತಿ · 
 #: src/features/resume/share/history-tab.tsx
 msgid "The version sent to {company} on {sentOn} · it never changes"
 msgstr "{sentOn} ರಂದು {company} ಗೆ ಕಳುಹಿಸಿದ ಆವೃತ್ತಿ · ಇದು ಎಂದಿಗೂ ಬದಲಾಗುವುದಿಲ್ಲ"
+
+#: src/features/runs/words.ts
+msgid "The worker stopped while running this step."
+msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Their notes and company history go with them, and they are removed from the applications and interviews they are linked to."
@@ -24596,6 +25013,18 @@ msgstr "ಈ ಬ್ರೌಸರ್ ಚೇತರಿಸಿಕೊಳ್ಳುವ ನ
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build has no facts to write from. Add or import some in Career → Knowledge, or switch on the ones you have, then choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build's resume copy is locked. Unlock it, then retry the build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build."
 msgstr ""
 
 #: src/features/auth/email-text.ts
@@ -24921,6 +25350,10 @@ msgstr "ಈ ಮರುಹೊಂದಿಸುವ ಲಿಂಕ್ ಅವಧಿ ಮ�
 msgid "This resume"
 msgstr "ಈ ರೆಸ್ಯೂಮ್"
 
+#: src/features/runs/words.ts
+msgid "This resume copy is public. The build can continue only on a private copy."
+msgstr ""
+
 #: src/features/resume/builder/draft.ts
 msgid "This resume is locked. Unlock it from its menu to edit."
 msgstr "ಈ ರೆಸ್ಯೂಮ್ ಲಾಕ್ ಆಗಿದೆ. ಸಂಪಾದಿಸಲು ಅದರ ಮೆನುವಿನಿಂದ ಅನ್‌ಲಾಕ್ ಮಾಡಿ."
@@ -24968,6 +25401,10 @@ msgstr "ಈ ರೆಸ್ಯೂಮ್‌ನ ಹಂಚಿಕೆ ಸೆಟ್ಟಿ
 
 #: src/features/career/coach-chat.tsx
 msgid "This run"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This run's procedure no longer exists."
 msgstr ""
 
 #: src/features/applications/components/posting-dialog.tsx
@@ -25024,6 +25461,14 @@ msgstr "ಇದು ನಿಮ್ಮನ್ನು ಎಲ್ಲೆಡೆಯಿಂದ 
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "This source was already imported. Edit the fact in Knowledge to correct it."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This step needs input to continue."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This step's AI connection is no longer available. Choose another model, or fix the connection in Settings → AI and retry."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -25117,9 +25562,14 @@ msgstr "ಬಿಗಿಯಾದ ಶೀರ್ಷಿಕೆ ಸಾಲುಗಳು"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/offer-entry.tsx
-#: src/features/runs/build-steps.tsx
 msgid "Time"
 msgstr "ಸಮಯ"
+
+# machine-translated
+#: src/features/runs/build-steps.tsx
+msgctxt "How long a build step took"
+msgid "Time"
+msgstr "ಅವಧಿ"
 
 #. placeholder {0}: timeZoneName(draft.timezone)
 #: src/features/applications/components/interview-dialog.tsx
@@ -25313,6 +25763,14 @@ msgstr ""
 msgid "Too close to the interview to schedule a refresh."
 msgstr "ರಿಫ್ರೆಶ್ ಶೆಡ್ಯೂಲ್ ಮಾಡಲು ಸಂದರ್ಶನಕ್ಕೆ ಬಹಳ ಹತ್ತಿರವಾಗಿದೆ."
 
+#: src/features/runs/words.ts
+msgid "Too few reviewers answered."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Too few reviews came in after 24 hours. Check your provider limits before retrying."
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Too light for headings on white. It may be hard to read and print faintly."
 msgstr "ಬಿಳಿಯ ಶೀರ್ಷಿಕೆಗಳಿಗೆ ತುಂಬಾ ಹಗುರವಾಗಿದೆ. ಓದಲು ಮತ್ತು ಮಸುಕಾಗಿ ಮುದ್ರಿಸಲು ಕಷ್ಟವಾಗಬಹುದು."
@@ -25421,6 +25879,14 @@ msgstr "ಕಸ ಖಾಲಿಯಾಗಿದೆ"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "ಟ್ರಾಶ್ ಈಗಾಗಲೇ ಖಾಲಿಯಾಗಿತ್ತು"
+
+#: src/features/runs/words.ts
+msgid "Triage"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Triage's reply couldn't be read. Retry to ask for a new triage reply."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is labelled not independent."
@@ -25616,6 +26082,10 @@ msgstr "ಬಣ್ಣದ ಹೆಡರ್ ಬ್ಯಾಂಡ್‌ನ ಕೆಳಗ
 #: src/features/homepage/check.tsx
 msgid "Two date formats found"
 msgstr "ಎರಡು ದಿನಾಂಕ ಸ್ವರೂಪಗಳು ಕಂಡುಬಂದಿವೆ"
+
+#: src/features/runs/words.ts
+msgid "Two entries of the base resume share an id, so the build can't tell them apart. Re-create one of them in the resume, then choose Start over."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Two offers, each in its own currency and pay period."
@@ -26586,6 +27056,10 @@ msgstr "ಸಂದರ್ಶನ ಪ್ರತಿಕ್ರಿಯೆಗಾಗಿ ಕ�
 msgid "Waiting for the provider"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Waiting for the provider limit to reset."
+msgstr ""
+
 #: src/features/applications/next-step.ts
 msgid "Waiting to hear back"
 msgstr "ಮತ್ತೆ ಕೇಳಲು ಕಾಯುತ್ತಿದ್ದೇನೆ"
@@ -26735,6 +27209,14 @@ msgstr "ವೆಬ್ ಹುಡುಕಾಟ ಮುಗಿದಿಲ್ಲ."
 #: src/features/assistant/conversation.tsx
 msgid "Web search failed: {0}"
 msgstr "ವೆಬ್ ಹುಡುಕಾಟ ವಿಫಲವಾಗಿದೆ: {0}"
+
+#: src/features/runs/words.ts
+msgid "Web search was cut short."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Web search was skipped."
+msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Web searches and page reads in one reply"

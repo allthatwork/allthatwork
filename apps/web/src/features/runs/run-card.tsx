@@ -8,6 +8,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { RebuildSlot } from "./build-actions";
 import { BuildProgress, BuildSteps } from "./build-steps";
 import { isSearch, useBuild, useBuildScope, useLatestBuild } from "./queries";
+import { stepNameOf } from "./words";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { useCareerTime } from "@/features/career/shared";
 
@@ -178,8 +179,7 @@ function Card({ id }: CardProps) {
 	if (isPending) return <Loading />;
 	if (!run) return <Unavailable retry={() => void refetch()} />;
 	const subject = run.display.subject;
-	const review =
-		run.status === "completed" ? run.steps.findLast((step) => step.display.members.length > 0)?.display : null;
+	const review = run.status === "completed" ? run.steps.findLast((step) => step.display.members.length > 0) : null;
 	const matches =
 		beside && beside === run.applicationId
 			? elements.filter(
@@ -213,10 +213,10 @@ function Card({ id }: CardProps) {
 				{review && (
 					<div
 						role="group"
-						aria-label={review.label}
+						aria-label={stepNameOf(run, review)}
 						className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-ink-2 tabular-nums"
 					>
-						{review.members.map(({ letter, score }) => (
+						{review.display.members.map(({ letter, score }) => (
 							<span key={letter}>
 								{letter}{" "}
 								<strong className="font-semibold text-ink">{score === null ? t`Not recorded` : t`${score}%`}</strong>

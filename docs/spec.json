@@ -14878,6 +14878,10 @@
 															"id": {
 																"type": "string"
 															},
+															"procedure": {
+																"type": "string",
+																"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
+															},
 															"status": {
 																"enum": [
 																	"queued",
@@ -14979,6 +14983,131 @@
 																],
 																"description": "Display name of the stopped step, when known."
 															},
+															"stepKey": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "The stopped step's key, when known."
+															},
+															"failureCode": {
+																"anyOf": [
+																	{
+																		"enum": [
+																			"unknown",
+																			"status",
+																			"request-failed",
+																			"timed-out",
+																			"connection-unavailable",
+																			"no-connection",
+																			"models-unreadable",
+																			"lanes-changed",
+																			"copy-unavailable",
+																			"copy-public",
+																			"copy-locked",
+																			"copy-changed",
+																			"posting-closed",
+																			"application-gone",
+																			"no-resume",
+																			"worker-stopped",
+																			"procedure-changed",
+																			"procedure-gone",
+																			"package-too-large",
+																			"shared-id",
+																			"draft-unreadable",
+																			"draft-refused",
+																			"draft-unsupported",
+																			"editor-unreadable",
+																			"editor-refused",
+																			"triage-unreadable",
+																			"triage-refused",
+																			"review-timeout",
+																			"few-reviewers",
+																			"no-facts",
+																			"layout-fails",
+																			"layout-failed",
+																			"base-too-long",
+																			"nothing-to-remove",
+																			"still-too-long",
+																			"still-too-short",
+																			"search-connection-changed",
+																			"search-no-knowledge",
+																			"search-no-target-roles",
+																			"search-replies-unreadable",
+																			"search-timed-out",
+																			"search-changed",
+																			"search-failed"
+																		],
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Which failure `failure` says, for showing it in another language; null unless the run failed."
+															},
+															"failureValues": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"status": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "The AI provider's HTTP status."
+																			},
+																			"pages": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "Pages the resume has."
+																			},
+																			"target": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "Pages it should have."
+																			},
+																			"layoutPages": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "Pages the base resume's layout has, when that is more than the target."
+																			},
+																			"lastPage": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "How full the last page is, in percent."
+																			},
+																			"lengthFrom": {
+																				"enum": [
+																					"resume",
+																					"account"
+																				],
+																				"type": "string",
+																				"description": "Whose Resume length the build read."
+																			}
+																		}
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "The numbers and fixed words in `failure`; null when it has none."
+															},
+															"scores": {
+																"type": "array",
+																"items": {
+																	"type": "number"
+																},
+																"description": "The last review round's scores in percent, in order, once a build is done."
+															},
 															"summary": {
 																"type": "string",
 																"description": "A one-line description of the latest package build, or of the AI search that stopped."
@@ -14986,10 +15115,15 @@
 														},
 														"required": [
 															"id",
+															"procedure",
 															"status",
 															"pause",
 															"stoppedAt",
 															"step",
+															"stepKey",
+															"failureCode",
+															"failureValues",
+															"scores",
 															"summary"
 														]
 													},
@@ -15351,6 +15485,10 @@
 														"id": {
 															"type": "string"
 														},
+														"procedure": {
+															"type": "string",
+															"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
+														},
 														"status": {
 															"enum": [
 																"queued",
@@ -15452,6 +15590,131 @@
 															],
 															"description": "Display name of the stopped step, when known."
 														},
+														"stepKey": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "The stopped step's key, when known."
+														},
+														"failureCode": {
+															"anyOf": [
+																{
+																	"enum": [
+																		"unknown",
+																		"status",
+																		"request-failed",
+																		"timed-out",
+																		"connection-unavailable",
+																		"no-connection",
+																		"models-unreadable",
+																		"lanes-changed",
+																		"copy-unavailable",
+																		"copy-public",
+																		"copy-locked",
+																		"copy-changed",
+																		"posting-closed",
+																		"application-gone",
+																		"no-resume",
+																		"worker-stopped",
+																		"procedure-changed",
+																		"procedure-gone",
+																		"package-too-large",
+																		"shared-id",
+																		"draft-unreadable",
+																		"draft-refused",
+																		"draft-unsupported",
+																		"editor-unreadable",
+																		"editor-refused",
+																		"triage-unreadable",
+																		"triage-refused",
+																		"review-timeout",
+																		"few-reviewers",
+																		"no-facts",
+																		"layout-fails",
+																		"layout-failed",
+																		"base-too-long",
+																		"nothing-to-remove",
+																		"still-too-long",
+																		"still-too-short",
+																		"search-connection-changed",
+																		"search-no-knowledge",
+																		"search-no-target-roles",
+																		"search-replies-unreadable",
+																		"search-timed-out",
+																		"search-changed",
+																		"search-failed"
+																	],
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Which failure `failure` says, for showing it in another language; null unless the run failed."
+														},
+														"failureValues": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"status": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "The AI provider's HTTP status."
+																		},
+																		"pages": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "Pages the resume has."
+																		},
+																		"target": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "Pages it should have."
+																		},
+																		"layoutPages": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "Pages the base resume's layout has, when that is more than the target."
+																		},
+																		"lastPage": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "How full the last page is, in percent."
+																		},
+																		"lengthFrom": {
+																			"enum": [
+																				"resume",
+																				"account"
+																			],
+																			"type": "string",
+																			"description": "Whose Resume length the build read."
+																		}
+																	}
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "The numbers and fixed words in `failure`; null when it has none."
+														},
+														"scores": {
+															"type": "array",
+															"items": {
+																"type": "number"
+															},
+															"description": "The last review round's scores in percent, in order, once a build is done."
+														},
 														"summary": {
 															"type": "string",
 															"description": "A one-line description of the latest package build, or of the AI search that stopped."
@@ -15459,10 +15722,15 @@
 													},
 													"required": [
 														"id",
+														"procedure",
 														"status",
 														"pause",
 														"stoppedAt",
 														"step",
+														"stepKey",
+														"failureCode",
+														"failureValues",
+														"scores",
 														"summary"
 													]
 												},
@@ -15631,6 +15899,10 @@
 															"id": {
 																"type": "string"
 															},
+															"procedure": {
+																"type": "string",
+																"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
+															},
 															"status": {
 																"enum": [
 																	"queued",
@@ -15732,6 +16004,131 @@
 																],
 																"description": "Display name of the stopped step, when known."
 															},
+															"stepKey": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "The stopped step's key, when known."
+															},
+															"failureCode": {
+																"anyOf": [
+																	{
+																		"enum": [
+																			"unknown",
+																			"status",
+																			"request-failed",
+																			"timed-out",
+																			"connection-unavailable",
+																			"no-connection",
+																			"models-unreadable",
+																			"lanes-changed",
+																			"copy-unavailable",
+																			"copy-public",
+																			"copy-locked",
+																			"copy-changed",
+																			"posting-closed",
+																			"application-gone",
+																			"no-resume",
+																			"worker-stopped",
+																			"procedure-changed",
+																			"procedure-gone",
+																			"package-too-large",
+																			"shared-id",
+																			"draft-unreadable",
+																			"draft-refused",
+																			"draft-unsupported",
+																			"editor-unreadable",
+																			"editor-refused",
+																			"triage-unreadable",
+																			"triage-refused",
+																			"review-timeout",
+																			"few-reviewers",
+																			"no-facts",
+																			"layout-fails",
+																			"layout-failed",
+																			"base-too-long",
+																			"nothing-to-remove",
+																			"still-too-long",
+																			"still-too-short",
+																			"search-connection-changed",
+																			"search-no-knowledge",
+																			"search-no-target-roles",
+																			"search-replies-unreadable",
+																			"search-timed-out",
+																			"search-changed",
+																			"search-failed"
+																		],
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Which failure `failure` says, for showing it in another language; null unless the run failed."
+															},
+															"failureValues": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"status": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "The AI provider's HTTP status."
+																			},
+																			"pages": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "Pages the resume has."
+																			},
+																			"target": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "Pages it should have."
+																			},
+																			"layoutPages": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "Pages the base resume's layout has, when that is more than the target."
+																			},
+																			"lastPage": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991,
+																				"description": "How full the last page is, in percent."
+																			},
+																			"lengthFrom": {
+																				"enum": [
+																					"resume",
+																					"account"
+																				],
+																				"type": "string",
+																				"description": "Whose Resume length the build read."
+																			}
+																		}
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "The numbers and fixed words in `failure`; null when it has none."
+															},
+															"scores": {
+																"type": "array",
+																"items": {
+																	"type": "number"
+																},
+																"description": "The last review round's scores in percent, in order, once a build is done."
+															},
 															"summary": {
 																"type": "string",
 																"description": "A one-line description of the latest package build, or of the AI search that stopped."
@@ -15739,10 +16136,15 @@
 														},
 														"required": [
 															"id",
+															"procedure",
 															"status",
 															"pause",
 															"stoppedAt",
 															"step",
+															"stepKey",
+															"failureCode",
+															"failureValues",
+															"scores",
 															"summary"
 														]
 													}
@@ -81082,6 +81484,113 @@
 														}
 													]
 												},
+												"failureCode": {
+													"anyOf": [
+														{
+															"enum": [
+																"unknown",
+																"status",
+																"request-failed",
+																"timed-out",
+																"connection-unavailable",
+																"no-connection",
+																"models-unreadable",
+																"lanes-changed",
+																"copy-unavailable",
+																"copy-public",
+																"copy-locked",
+																"copy-changed",
+																"posting-closed",
+																"application-gone",
+																"no-resume",
+																"worker-stopped",
+																"procedure-changed",
+																"procedure-gone",
+																"package-too-large",
+																"shared-id",
+																"draft-unreadable",
+																"draft-refused",
+																"draft-unsupported",
+																"editor-unreadable",
+																"editor-refused",
+																"triage-unreadable",
+																"triage-refused",
+																"review-timeout",
+																"few-reviewers",
+																"no-facts",
+																"layout-fails",
+																"layout-failed",
+																"base-too-long",
+																"nothing-to-remove",
+																"still-too-long",
+																"still-too-short",
+																"search-connection-changed",
+																"search-no-knowledge",
+																"search-no-target-roles",
+																"search-replies-unreadable",
+																"search-timed-out",
+																"search-changed",
+																"search-failed"
+															],
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Which failure `failure` says, for showing it in another language; null unless the run failed."
+												},
+												"failureValues": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"status": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "The AI provider's HTTP status."
+																},
+																"pages": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "Pages the resume has."
+																},
+																"target": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "Pages it should have."
+																},
+																"layoutPages": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "Pages the base resume's layout has, when that is more than the target."
+																},
+																"lastPage": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "How full the last page is, in percent."
+																},
+																"lengthFrom": {
+																	"enum": [
+																		"resume",
+																		"account"
+																	],
+																	"type": "string",
+																	"description": "Whose Resume length the build read."
+																}
+															}
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "The numbers and fixed words in `failure`; null when it has none."
+												},
 												"retryable": {
 													"type": "boolean",
 													"description": "False on a failed AI search that needs a new search instead: a newer one ran, or its connection changed."
@@ -81283,6 +81792,8 @@
 												"stoppedAt",
 												"kept",
 												"failure",
+												"failureCode",
+												"failureValues",
 												"pause",
 												"switch",
 												"delivered"
@@ -81308,6 +81819,468 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"summaryCode": {
+																"anyOf": [
+																	{
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "skipped"
+																					}
+																				},
+																				"required": [
+																					"code"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "posting-saved"
+																					}
+																				},
+																				"required": [
+																					"code"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "draft"
+																					},
+																					"classification": {
+																						"enum": [
+																							"core-fit",
+																							"intersection",
+																							"stretch"
+																						],
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"classification"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "pages"
+																					},
+																					"pages": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"pages",
+																					"target"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "terms"
+																					},
+																					"matched": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"total": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"matched",
+																					"total"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "edited"
+																					},
+																					"changed": {
+																						"type": "boolean"
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"changed"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "reviewers"
+																					},
+																					"answered": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"total": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"answered",
+																					"total"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "answers"
+																					},
+																					"drafted": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"drafted"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "note-prepared"
+																					}
+																				},
+																				"required": [
+																					"code"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "targets"
+																					},
+																					"roles": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"roles"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "chosen"
+																					},
+																					"roles": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"roles"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "titles"
+																					},
+																					"titles": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"over": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"dropped": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"companies": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991,
+																						"description": "Companies that couldn't be read."
+																					},
+																					"web": {
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {
+																									"failed": {
+																										"type": "integer",
+																										"minimum": 0,
+																										"maximum": 9007199254740991
+																									},
+																									"cutShort": {
+																										"type": "boolean"
+																									}
+																								},
+																								"required": [
+																									"failed",
+																									"cutShort"
+																								]
+																							},
+																							{
+																								"type": "null"
+																							}
+																						],
+																						"description": "The web searches that failed; null when web search was skipped."
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"titles",
+																					"over",
+																					"dropped",
+																					"companies",
+																					"web"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "shortlist"
+																					},
+																					"picked": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"now": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"waiting": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"missed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"picked",
+																					"now",
+																					"waiting",
+																					"missed"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "opened"
+																					},
+																					"open": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"closed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"unchecked": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"notOne": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991,
+																						"description": "Pages that weren't a posting."
+																					},
+																					"known": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"open",
+																					"closed",
+																					"unchecked",
+																					"notOne",
+																					"known"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "terms-read"
+																					},
+																					"read": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"kept": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"failed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"left": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"read",
+																					"kept",
+																					"failed",
+																					"left"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "scored"
+																					},
+																					"scored": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"leftOut": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"failed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"left": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"scored",
+																					"leftOut",
+																					"failed",
+																					"left"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "found"
+																					},
+																					"terms": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"scored": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"good": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"leftOut": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"closed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"failed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"left": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"terms",
+																					"scored",
+																					"good",
+																					"leftOut",
+																					"closed",
+																					"failed",
+																					"left"
+																				]
+																			}
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "What `summary` says, as a code and its values, for showing it in another language."
 															},
 															"model": {
 																"anyOf": [
@@ -81390,6 +82363,23 @@
 																					"type": "null"
 																				}
 																			]
+																		},
+																		"noteCode": {
+																			"anyOf": [
+																				{
+																					"enum": [
+																						"waiting",
+																						"provider-limit",
+																						"no-review",
+																						"shared-model"
+																					],
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			],
+																			"description": "Which note `note` is, for showing it in another language."
 																		}
 																	},
 																	"required": [
@@ -81398,7 +82388,8 @@
 																		"score",
 																		"verdict",
 																		"model",
-																		"note"
+																		"note",
+																		"noteCode"
 																	]
 																}
 															}
@@ -81406,6 +82397,7 @@
 														"required": [
 															"label",
 															"summary",
+															"summaryCode",
 															"model",
 															"durationMs",
 															"members"
@@ -81863,6 +82855,113 @@
 																}
 															]
 														},
+														"failureCode": {
+															"anyOf": [
+																{
+																	"enum": [
+																		"unknown",
+																		"status",
+																		"request-failed",
+																		"timed-out",
+																		"connection-unavailable",
+																		"no-connection",
+																		"models-unreadable",
+																		"lanes-changed",
+																		"copy-unavailable",
+																		"copy-public",
+																		"copy-locked",
+																		"copy-changed",
+																		"posting-closed",
+																		"application-gone",
+																		"no-resume",
+																		"worker-stopped",
+																		"procedure-changed",
+																		"procedure-gone",
+																		"package-too-large",
+																		"shared-id",
+																		"draft-unreadable",
+																		"draft-refused",
+																		"draft-unsupported",
+																		"editor-unreadable",
+																		"editor-refused",
+																		"triage-unreadable",
+																		"triage-refused",
+																		"review-timeout",
+																		"few-reviewers",
+																		"no-facts",
+																		"layout-fails",
+																		"layout-failed",
+																		"base-too-long",
+																		"nothing-to-remove",
+																		"still-too-long",
+																		"still-too-short",
+																		"search-connection-changed",
+																		"search-no-knowledge",
+																		"search-no-target-roles",
+																		"search-replies-unreadable",
+																		"search-timed-out",
+																		"search-changed",
+																		"search-failed"
+																	],
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Which failure `failure` says, for showing it in another language; null unless the run failed."
+														},
+														"failureValues": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"status": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "The AI provider's HTTP status."
+																		},
+																		"pages": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "Pages the resume has."
+																		},
+																		"target": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "Pages it should have."
+																		},
+																		"layoutPages": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "Pages the base resume's layout has, when that is more than the target."
+																		},
+																		"lastPage": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991,
+																			"description": "How full the last page is, in percent."
+																		},
+																		"lengthFrom": {
+																			"enum": [
+																				"resume",
+																				"account"
+																			],
+																			"type": "string",
+																			"description": "Whose Resume length the build read."
+																		}
+																	}
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "The numbers and fixed words in `failure`; null when it has none."
+														},
 														"retryable": {
 															"type": "boolean",
 															"description": "False on a failed AI search that needs a new search instead: a newer one ran, or its connection changed."
@@ -82064,6 +83163,8 @@
 														"stoppedAt",
 														"kept",
 														"failure",
+														"failureCode",
+														"failureValues",
 														"pause",
 														"switch",
 														"delivered"
@@ -82089,6 +83190,468 @@
 																				"type": "null"
 																			}
 																		]
+																	},
+																	"summaryCode": {
+																		"anyOf": [
+																			{
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "skipped"
+																							}
+																						},
+																						"required": [
+																							"code"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "posting-saved"
+																							}
+																						},
+																						"required": [
+																							"code"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "draft"
+																							},
+																							"classification": {
+																								"enum": [
+																									"core-fit",
+																									"intersection",
+																									"stretch"
+																								],
+																								"type": "string"
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"classification"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "pages"
+																							},
+																							"pages": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"target": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"pages",
+																							"target"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "terms"
+																							},
+																							"matched": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"total": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"matched",
+																							"total"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "edited"
+																							},
+																							"changed": {
+																								"type": "boolean"
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"changed"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "reviewers"
+																							},
+																							"answered": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"total": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"answered",
+																							"total"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "answers"
+																							},
+																							"drafted": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"drafted"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "note-prepared"
+																							}
+																						},
+																						"required": [
+																							"code"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "targets"
+																							},
+																							"roles": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"roles"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "chosen"
+																							},
+																							"roles": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"roles"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "titles"
+																							},
+																							"titles": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"over": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"dropped": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"companies": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991,
+																								"description": "Companies that couldn't be read."
+																							},
+																							"web": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"failed": {
+																												"type": "integer",
+																												"minimum": 0,
+																												"maximum": 9007199254740991
+																											},
+																											"cutShort": {
+																												"type": "boolean"
+																											}
+																										},
+																										"required": [
+																											"failed",
+																											"cutShort"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								],
+																								"description": "The web searches that failed; null when web search was skipped."
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"titles",
+																							"over",
+																							"dropped",
+																							"companies",
+																							"web"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "shortlist"
+																							},
+																							"picked": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"now": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"waiting": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"missed": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"picked",
+																							"now",
+																							"waiting",
+																							"missed"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "opened"
+																							},
+																							"open": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"closed": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"unchecked": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"notOne": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991,
+																								"description": "Pages that weren't a posting."
+																							},
+																							"known": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"open",
+																							"closed",
+																							"unchecked",
+																							"notOne",
+																							"known"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "terms-read"
+																							},
+																							"read": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"kept": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"failed": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"left": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"read",
+																							"kept",
+																							"failed",
+																							"left"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "scored"
+																							},
+																							"scored": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"leftOut": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"failed": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"left": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"scored",
+																							"leftOut",
+																							"failed",
+																							"left"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "found"
+																							},
+																							"terms": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"scored": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"good": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"leftOut": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"closed": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"failed": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"left": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"terms",
+																							"scored",
+																							"good",
+																							"leftOut",
+																							"closed",
+																							"failed",
+																							"left"
+																						]
+																					}
+																				]
+																			},
+																			{
+																				"type": "null"
+																			}
+																		],
+																		"description": "What `summary` says, as a code and its values, for showing it in another language."
 																	},
 																	"model": {
 																		"anyOf": [
@@ -82171,6 +83734,23 @@
 																							"type": "null"
 																						}
 																					]
+																				},
+																				"noteCode": {
+																					"anyOf": [
+																						{
+																							"enum": [
+																								"waiting",
+																								"provider-limit",
+																								"no-review",
+																								"shared-model"
+																							],
+																							"type": "string"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					],
+																					"description": "Which note `note` is, for showing it in another language."
 																				}
 																			},
 																			"required": [
@@ -82179,7 +83759,8 @@
 																				"score",
 																				"verdict",
 																				"model",
-																				"note"
+																				"note",
+																				"noteCode"
 																			]
 																		}
 																	}
@@ -82187,6 +83768,7 @@
 																"required": [
 																	"label",
 																	"summary",
+																	"summaryCode",
 																	"model",
 																	"durationMs",
 																	"members"
@@ -179697,6 +181279,113 @@
 														}
 													]
 												},
+												"failureCode": {
+													"anyOf": [
+														{
+															"enum": [
+																"unknown",
+																"status",
+																"request-failed",
+																"timed-out",
+																"connection-unavailable",
+																"no-connection",
+																"models-unreadable",
+																"lanes-changed",
+																"copy-unavailable",
+																"copy-public",
+																"copy-locked",
+																"copy-changed",
+																"posting-closed",
+																"application-gone",
+																"no-resume",
+																"worker-stopped",
+																"procedure-changed",
+																"procedure-gone",
+																"package-too-large",
+																"shared-id",
+																"draft-unreadable",
+																"draft-refused",
+																"draft-unsupported",
+																"editor-unreadable",
+																"editor-refused",
+																"triage-unreadable",
+																"triage-refused",
+																"review-timeout",
+																"few-reviewers",
+																"no-facts",
+																"layout-fails",
+																"layout-failed",
+																"base-too-long",
+																"nothing-to-remove",
+																"still-too-long",
+																"still-too-short",
+																"search-connection-changed",
+																"search-no-knowledge",
+																"search-no-target-roles",
+																"search-replies-unreadable",
+																"search-timed-out",
+																"search-changed",
+																"search-failed"
+															],
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Which failure `failure` says, for showing it in another language; null unless the run failed."
+												},
+												"failureValues": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"status": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "The AI provider's HTTP status."
+																},
+																"pages": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "Pages the resume has."
+																},
+																"target": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "Pages it should have."
+																},
+																"layoutPages": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "Pages the base resume's layout has, when that is more than the target."
+																},
+																"lastPage": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991,
+																	"description": "How full the last page is, in percent."
+																},
+																"lengthFrom": {
+																	"enum": [
+																		"resume",
+																		"account"
+																	],
+																	"type": "string",
+																	"description": "Whose Resume length the build read."
+																}
+															}
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "The numbers and fixed words in `failure`; null when it has none."
+												},
 												"retryable": {
 													"type": "boolean",
 													"description": "False on a failed AI search that needs a new search instead: a newer one ran, or its connection changed."
@@ -179898,6 +181587,8 @@
 												"stoppedAt",
 												"kept",
 												"failure",
+												"failureCode",
+												"failureValues",
 												"pause",
 												"switch",
 												"delivered"
@@ -179923,6 +181614,468 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"summaryCode": {
+																"anyOf": [
+																	{
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "skipped"
+																					}
+																				},
+																				"required": [
+																					"code"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "posting-saved"
+																					}
+																				},
+																				"required": [
+																					"code"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "draft"
+																					},
+																					"classification": {
+																						"enum": [
+																							"core-fit",
+																							"intersection",
+																							"stretch"
+																						],
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"classification"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "pages"
+																					},
+																					"pages": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"target": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"pages",
+																					"target"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "terms"
+																					},
+																					"matched": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"total": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"matched",
+																					"total"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "edited"
+																					},
+																					"changed": {
+																						"type": "boolean"
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"changed"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "reviewers"
+																					},
+																					"answered": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"total": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"answered",
+																					"total"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "answers"
+																					},
+																					"drafted": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"drafted"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "note-prepared"
+																					}
+																				},
+																				"required": [
+																					"code"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "targets"
+																					},
+																					"roles": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"roles"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "chosen"
+																					},
+																					"roles": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"roles"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "titles"
+																					},
+																					"titles": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"over": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"dropped": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"companies": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991,
+																						"description": "Companies that couldn't be read."
+																					},
+																					"web": {
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {
+																									"failed": {
+																										"type": "integer",
+																										"minimum": 0,
+																										"maximum": 9007199254740991
+																									},
+																									"cutShort": {
+																										"type": "boolean"
+																									}
+																								},
+																								"required": [
+																									"failed",
+																									"cutShort"
+																								]
+																							},
+																							{
+																								"type": "null"
+																							}
+																						],
+																						"description": "The web searches that failed; null when web search was skipped."
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"titles",
+																					"over",
+																					"dropped",
+																					"companies",
+																					"web"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "shortlist"
+																					},
+																					"picked": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"now": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"waiting": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"missed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"picked",
+																					"now",
+																					"waiting",
+																					"missed"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "opened"
+																					},
+																					"open": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"closed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"unchecked": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"notOne": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991,
+																						"description": "Pages that weren't a posting."
+																					},
+																					"known": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"open",
+																					"closed",
+																					"unchecked",
+																					"notOne",
+																					"known"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "terms-read"
+																					},
+																					"read": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"kept": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"failed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"left": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"read",
+																					"kept",
+																					"failed",
+																					"left"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "scored"
+																					},
+																					"scored": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"leftOut": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"failed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"left": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"scored",
+																					"leftOut",
+																					"failed",
+																					"left"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "found"
+																					},
+																					"terms": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"scored": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"good": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"leftOut": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"closed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"failed": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"left": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"terms",
+																					"scored",
+																					"good",
+																					"leftOut",
+																					"closed",
+																					"failed",
+																					"left"
+																				]
+																			}
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "What `summary` says, as a code and its values, for showing it in another language."
 															},
 															"model": {
 																"anyOf": [
@@ -180005,6 +182158,23 @@
 																					"type": "null"
 																				}
 																			]
+																		},
+																		"noteCode": {
+																			"anyOf": [
+																				{
+																					"enum": [
+																						"waiting",
+																						"provider-limit",
+																						"no-review",
+																						"shared-model"
+																					],
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			],
+																			"description": "Which note `note` is, for showing it in another language."
 																		}
 																	},
 																	"required": [
@@ -180013,7 +182183,8 @@
 																		"score",
 																		"verdict",
 																		"model",
-																		"note"
+																		"note",
+																		"noteCode"
 																	]
 																}
 															}
@@ -180021,6 +182192,7 @@
 														"required": [
 															"label",
 															"summary",
+															"summaryCode",
 															"model",
 															"durationMs",
 															"members"

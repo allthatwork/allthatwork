@@ -63,7 +63,7 @@ const { draft, gateFailure, GATE_REFUSED_TWICE, withinBudget } = await import(".
 const { DRAFT_UNREADABLE, SUPPORT_REFUSED } = await import("./errors");
 const { RUN_ERROR_CHARS } = await import("../runs/limits");
 const { composeTargetingNote } = await import("./note");
-const { failure } = await import("../runs/display");
+const { failure } = await import("../runs/words");
 
 describe("withinBudget", () => {
 	it("keeps fitting facts in order and skips an oversized match without losing smaller facts", () => {
@@ -395,7 +395,7 @@ describe("the draft step", () => {
 					`${DRAFT_UNREADABLE} The reply must be one JSON object with targeting and draft, in the shape asked for.`,
 				);
 			else expect(failed.message.startsWith(GATE_REFUSED_TWICE)).toBe(true);
-			expect(failure(failed.message)).toMatch(
+			expect(failure(failed.message).text).toMatch(
 				unread ? /^The model's answer couldn't be read\./ : /failed the claim check/,
 			);
 			expect(writer.prompts).toHaveLength(2);

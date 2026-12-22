@@ -12,9 +12,13 @@ import {
 	stillTooShort,
 } from "../build/errors";
 import { CallTimedOut } from "../build/model";
+import { resumePackage } from "../build/procedure";
 import * as searchErrors from "../search/errors";
-import { failure } from "./display";
+import { roleSearch } from "../search/procedure";
 import { OVERRIDES_UNREADABLE, StepFailed } from "./procedure";
+import { failure as why, STEP_LABELS } from "./words";
+
+const failure = (error: string | null) => why(error).text;
 
 const names = 'the id "e1": "Lead at Cascade" and "Associate at Cascade", so the build can\'t tell them apart.';
 
@@ -164,4 +168,8 @@ it("ends every failure with a full stop, so what follows it on the job reads as 
 		SHARED_ID,
 	])
 		expect(failure(`${start} something without an end`)).toMatch(/\.$/);
+});
+
+it.each([resumePackage, roleSearch])("names every step of $name", ({ name, steps }) => {
+	expect(Object.keys(STEP_LABELS[name] ?? {}).sort()).toEqual(steps.map(({ key }) => key).sort());
 });

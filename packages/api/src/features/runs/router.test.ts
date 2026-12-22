@@ -50,6 +50,8 @@ const run = {
 		stoppedAt: null,
 		kept: [],
 		failure: null,
+		failureCode: null,
+		failureValues: null,
 		pause: null,
 		switch: null,
 		delivered: { resumeId: null, targetingNote: false },

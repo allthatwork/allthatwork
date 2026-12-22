@@ -1412,6 +1412,10 @@ msgstr "{answerCount, plural, one {# resposta escrita} other {# respostas escrit
 msgid "{answerCount} of {0} written"
 msgstr "{answerCount} de {0} escritas"
 
+#: src/features/runs/words.ts
+msgid "{answered} of {total} recorded reviewers answered."
+msgstr ""
+
 #: src/features/settings/root.tsx
 #: src/routes/dashboard/settings/route.tsx
 msgid "{APP_NAME} {appVersionLabel} · MIT"
@@ -1576,6 +1580,14 @@ msgstr "{characters} de {shownLimit} caracteres"
 #: src/features/applications/components/insights-view.tsx
 msgid "{closed, plural, one {Counts every application that reached each stage, including the # now closed.} other {Counts every application that reached each stage, including the # now closed.}}"
 msgstr "{closed, plural, one {Conta todas as candidaturas que chegaram a cada fase, incluindo # agora fechada.} other {Conta todas as candidaturas que chegaram a cada fase, incluindo as # agora fechadas.}}"
+
+#: src/features/runs/words.ts
+msgid "{closed} closed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{companies, plural, one {{companies} company couldn't be read} other {{companies} companies couldn't be read}}"
+msgstr ""
 
 #: src/features/dorel/window.tsx
 msgid "{company} application"
@@ -1865,6 +1877,14 @@ msgstr ""
 msgid "{doneMinutes} of {total} min done"
 msgstr "{doneMinutes} de {total} min concluídos"
 
+#: src/features/runs/words.ts
+msgid "{drafted, plural, one {{drafted} answer drafted.} other {{drafted} answers drafted.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{dropped} dropped on pay or office days"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{dueCompany} needs an answer by {dueDay}."
 msgstr "{dueCompany} precisa de uma resposta até {dueDay}."
@@ -1902,6 +1922,14 @@ msgstr "{factCount, plural, one {# facto do Conhecimento} other {# factos do Con
 msgid "{facts, plural, one {# fact} other {# facts}}"
 msgstr "{facts, plural, one {# facto} other {# factos}}"
 
+#: src/features/runs/words.ts
+msgid "{failed, plural, one {{failed} web search failed.} other {{failed} web searches failed.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{failed} failed"
+msgstr ""
+
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{failing, plural, one {# to review} other {# to review}}"
 msgstr "{failing, plural, one {# para rever} other {# para rever}}"
@@ -1931,6 +1959,10 @@ msgstr "{gap} abaixo"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{gaps, plural, one {· # gap} other {· # gaps}}"
 msgstr "{gaps, plural, one {· # lacuna} other {· # lacunas}}"
+
+#: src/features/runs/words.ts
+msgid "{good} at or above your lowest score"
+msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "{hours} h {rest} min"
@@ -1984,6 +2016,10 @@ msgstr "{item} foi largado na posição inicial. Nada foi movido."
 msgid "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 msgstr "{kept, plural, one {# candidatura foi alterada entretanto, por isso mantém a fase mais recente} other {# candidaturas foram alteradas entretanto, por isso mantêm a fase mais recente}}"
 
+#: src/features/runs/words.ts
+msgid "{kept} read before"
+msgstr ""
+
 #: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
@@ -1996,6 +2032,10 @@ msgstr ""
 #: src/features/career/schedules.tsx
 msgid "{kind} interview"
 msgstr "Entrevista {kind}"
+
+#: src/features/runs/words.ts
+msgid "{known} already known"
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "{label} — Letter already sent"
@@ -2020,6 +2060,14 @@ msgstr "{label} movido para a posição {position} de {total}"
 #: src/features/applications/components/calendar-view.tsx
 msgid "{lateDays, plural, one {# day overdue} other {# days overdue}}"
 msgstr "{lateDays, plural, one {# dia em atraso} other {# dias em atraso}}"
+
+#: src/features/runs/words.ts
+msgid "{left} left for the next search"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{leftOut} left out by a dealbreaker"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "{length}m"
@@ -2049,6 +2097,10 @@ msgstr "{made, plural, one {# tornado público} other {# tornados públicos}}"
 msgid "{match}% match"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "{matched} of {total} terms matched."
+msgstr ""
+
 #: src/features/applications/components/filters/filter-sheet.tsx
 msgid "{matching, plural, one {Show # application} other {Show # applications}}"
 msgstr ""
@@ -2075,6 +2127,10 @@ msgstr "{minutes, plural, one {Começa dentro de # minuto} other {Começa dentro
 
 #: src/features/runs/build-steps.tsx
 msgid "{minutes} min"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{missed} not looked at"
 msgstr ""
 
 #: src/features/career/workspace/fit.tsx
@@ -2163,12 +2219,28 @@ msgstr "{note} · para hoje"
 msgid "{notes, plural, one {# note} other {# notes}}"
 msgstr "{notes, plural, one {# nota} other {# notas}}"
 
+#: src/features/runs/words.ts
+msgid "{notOne} not a posting"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "{now} · typed"
 msgstr "{now} · escrito"
 
+#: src/features/runs/words.ts
+msgid "{now} to read now"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{open} open"
+msgstr ""
+
 #: src/features/career/workspace/overview.tsx
 msgid "{openQuestions, plural, one {# open question from targeting} other {# open questions from targeting}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{over} past the limit"
 msgstr ""
 
 #: src/features/feedback/review-page.tsx
@@ -2241,11 +2313,23 @@ msgstr "{percent} do salário base"
 msgid "{percent} of base ({value})"
 msgstr "{percent} do salário base ({value})"
 
+#: src/features/runs/words.ts
+msgid "{picked} picked"
+msgstr ""
+
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/write/outline.tsx
 #: src/features/resume/editor/write/section-view.tsx
 msgid "{proposed, plural, one {# proposed} other {# proposed}}"
 msgstr "{proposed, plural, one {# proposto} other {# proposto}}"
+
+#: src/features/dorel/attention.tsx
+msgid "{provider} hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{read} read"
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "{relevant, plural, one {# relevant reviewed answer} other {# relevant reviewed answers}}"
@@ -2267,13 +2351,26 @@ msgstr "{resumes, plural, =0 {As cartas não têm link público.} one {Aplica-se
 msgid "{resumes, plural, one {Applies to the # resume selected.} other {Applies to the # resumes selected.}}"
 msgstr "{resumes, plural, one {Aplica-se ao # currículo selecionado.} other {Aplica-se aos # currículos selecionados.}}"
 
+#: src/features/runs/words.ts
+msgid "{roles, plural, one {Chose {roles} role.} other {Chose {roles} roles.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{roles, plural, one {Looking for {roles} target role.} other {Looking for {roles} target roles.}}"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {Remove as duas regras; Desfazer recupera-as e o Histórico mantém todas as versões guardadas. Repor design nunca altera o seu CSS.} one {Remove a regra; Desfazer recupera-a e o Histórico mantém todas as versões guardadas. Repor design nunca altera o seu CSS.} other {Remove todas as # regras; Desfazer recupera-as e o Histórico mantém todas as versões guardadas. Repor design nunca altera o seu CSS.}}"
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
 msgid "{score}%"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{scored} scored"
 msgstr ""
 
 #: src/features/career/workspace/practise.tsx
@@ -2378,6 +2475,10 @@ msgstr "{supported} de {count} requisitos têm evidência"
 msgid "{templateCount} free resume templates."
 msgstr "{templateCount} modelos de currículo gratuitos."
 
+#: src/features/runs/words.ts
+msgid "{terms} with terms"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "{time} · Video call · 45 min"
 msgstr "{time} · Videochamada · 45 min"
@@ -2423,6 +2524,10 @@ msgstr "{title} em pausa"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "{title}, entry {0} of {1}"
 msgstr "{title}, entrada {0} de {1}"
+
+#: src/features/runs/words.ts
+msgid "{titles, plural, one {{titles} new title} other {{titles} new titles}}"
+msgstr ""
 
 #: src/features/resume/editor/write/write-panel.tsx
 msgid "{toCheck, plural, one {# field needs a look.} other {# fields need a look.}}"
@@ -2474,6 +2579,10 @@ msgstr "{trashCount, plural, one {# item · cada um guardado 30 dias} other {# i
 #: src/features/documents/documents-page.tsx
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, one {A Lixeira tem # documento.} other {A Lixeira tem # documentos.}}"
+
+#: src/features/runs/words.ts
+msgid "{unchecked} couldn't be checked"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "{unmatched, plural, one {Choose where # stage goes before importing.} other {Choose where # stages go before importing.}}"
@@ -2529,6 +2638,10 @@ msgstr "{visible} secções visíveis, {hidden} ocultas"
 
 #: src/features/dorel/button.tsx
 msgid "{waiting, plural, one {# needs you} other {# need you}}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{waiting} waiting for the next search"
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -3073,6 +3186,10 @@ msgstr "Um plano cronometrado, a sua abertura, as histórias a levar e as pergun
 msgid "A to Z"
 msgstr "A a Z"
 
+#: src/features/runs/words.ts
+msgid "A triage edit failed the claim check. Retry asks triage again. After changing facts or rules, choose Start over."
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "A video link, an office address or a phone number."
 msgstr "Um link de vídeo, a morada de um escritório ou um número de telefone."
@@ -3425,6 +3542,10 @@ msgstr "Adicione um @ e o domínio, como por exemplo name@example.com"
 msgid "Add an address."
 msgstr "Adicione um endereço."
 
+#: src/features/runs/words.ts
+msgid "Add an AI connection and test it, then retry the build."
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/schedule-sheet.tsx
 msgid "Add an application first"
@@ -3501,6 +3622,10 @@ msgstr "Adicionar factos"
 #: src/features/career/today.tsx
 msgid "Add facts about your work"
 msgstr "Adicionar factos sobre o seu trabalho"
+
+#: src/features/runs/words.ts
+msgid "Add facts to Knowledge first, so roles can be scored."
+msgstr ""
 
 #: src/features/resume/editor/write/basics-card.tsx
 msgid "Add field"
@@ -3583,6 +3708,10 @@ msgstr "Adicionar fase"
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Add target roles in Preferences first: watched companies only bring roles whose title matches one."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Add target roles in Preferences first."
 msgstr ""
 
 #: src/features/applications/next-step.ts
@@ -4317,6 +4446,10 @@ msgstr "Candidatura adicionada"
 #: src/features/homepage/remember.tsx
 msgid "Application answer"
 msgstr "Resposta da candidatura"
+
+#: src/features/runs/words.ts
+msgid "Application answers"
+msgstr ""
 
 #: src/features/applications/use-application-actions.ts
 msgid "Application closed"
@@ -5347,11 +5480,15 @@ msgstr "Importa este ficheiro para um currículo gratuito e abre a Verificação
 msgid "Browse free resume templates, compare one-column and two-column layouts, and download sample PDFs. Customize your resume and export to PDF or Word."
 msgstr "Navegue por modelos de currículos gratuitos, compare layouts de uma e duas colunas e descarregue exemplos de ficheiros PDF. Personalize o seu currículo e exporte para PDF ou Microsoft Word."
 
-#: src/features/applications/components/build-status.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/coach-chat.tsx
 #: src/features/runs/run-card.tsx
+msgid "Build"
+msgstr ""
+
+#: src/features/applications/components/build-status.tsx
+msgctxt "Checkbox that queues a job for a resume build"
 msgid "Build"
 msgstr ""
 
@@ -5391,6 +5528,10 @@ msgstr "Monte o seu currículo"
 #: src/features/applications/filter.ts
 #: src/features/runs/build-steps.tsx
 msgid "Building"
+msgstr ""
+
+#: src/features/dorel/attention.tsx
+msgid "Building the package"
 msgstr ""
 
 #: src/features/dorel/conversation-list.tsx
@@ -5631,6 +5772,7 @@ msgstr ""
 msgid "Cancel this run?"
 msgstr ""
 
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Canceled"
 msgstr ""
@@ -5911,6 +6053,14 @@ msgstr "Verifique se copiou o link completo ou peça um novo à pessoa que o env
 msgid "Check the details"
 msgstr "Verificar os detalhes"
 
+#: src/features/runs/words.ts
+msgid "Check the draft"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Check the edited resume"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Check the exported file contains everything you expect, and that all of it is selectable text."
 msgstr "Verifique se o ficheiro exportado contém tudo o que espera e se todo o conteúdo é texto selecionável."
@@ -5918,6 +6068,14 @@ msgstr "Verifique se o ficheiro exportado contém tudo o que espera e se todo o 
 #: src/features/career/workspace/overview.tsx
 msgid "Check the posting against your experience"
 msgstr "Compare o anúncio com a sua experiência"
+
+#: src/features/runs/words.ts
+msgid "Check the revised resume"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Check they're open"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 msgid "Check this role against your evidence"
@@ -5948,6 +6106,10 @@ msgstr "Verifique a sua ligação e tente novamente."
 #: src/features/auth/pages/register.tsx
 msgid "Check your email"
 msgstr "Verifique o seu email"
+
+#: src/features/runs/words.ts
+msgid "Check your preferences"
+msgstr ""
 
 #: src/features/homepage/check.tsx
 msgid "Check your resume’s ATS readability"
@@ -7132,6 +7294,10 @@ msgstr "Copie o texto do ficheiro exportado e leia-o na íntegra; corrija tudo o
 #: src/features/assistant/conversation.tsx
 msgid "Copy transcript"
 msgstr "Copiar transcrição"
+
+#: src/features/runs/words.ts
+msgid "Core fit."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -8332,6 +8498,10 @@ msgstr "Criar"
 msgid "Create a new resume"
 msgstr "Criar um currículo"
 
+#: src/features/runs/words.ts
+msgid "Create a resume for the build to start from."
+msgstr ""
+
 #: src/features/command-palette/pages/ask.tsx
 msgid "Create a resume or letter first."
 msgstr "Crie primeiro um currículo ou uma carta."
@@ -9342,6 +9512,11 @@ msgstr "rascunho"
 msgid "Draft"
 msgstr "Rascunho do documento"
 
+#: src/features/runs/words.ts
+msgctxt "Step of a resume build"
+msgid "Draft"
+msgstr ""
+
 #: src/routes/builder/letter/-components/letter-page.tsx
 msgid "Draft · not kept yet"
 msgstr "Rascunho · ainda não guardado"
@@ -9785,6 +9960,11 @@ msgstr "Sessão de edição"
 #: src/features/resume/editor/chrome/shell.tsx
 msgid "Editor"
 msgstr "Editor"
+
+#: src/features/runs/words.ts
+msgctxt "Step of a resume build"
+msgid "Editor"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/editor-bar.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
@@ -10451,7 +10631,7 @@ msgstr "Falhou"
 msgid "Failed · {0} · open to check it"
 msgstr "Falhou · {0} · abra para verificar"
 
-#. placeholder {0}: run.step
+#. placeholder {0}: stoppedStep(run)
 #: src/features/dorel/attention.tsx
 msgid "failed at {0}."
 msgstr ""
@@ -10679,6 +10859,10 @@ msgstr "Encontrando secções"
 msgid "Finding what works"
 msgstr "A descobrir o que funciona"
 
+#: src/features/runs/words.ts
+msgid "Finish"
+msgstr ""
+
 #: src/features/career/knowledge/import.tsx
 msgid "Finish review"
 msgstr ""
@@ -10748,6 +10932,18 @@ msgstr "Ajustar a página à largura"
 #: src/features/resume/editor/chrome.tsx
 msgid "Fit page to window"
 msgstr "Ajustar a página à janela"
+
+#: src/features/runs/words.ts
+msgid "Fit the draft"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Fit the edited resume"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Fit the revised resume"
+msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Fit, Apply, Prepare, Practise, Debrief and Messages. Facts that best match the posting go in first."
@@ -12348,6 +12544,10 @@ msgctxt "Template style tag"
 msgid "Internship"
 msgstr "Estágio"
 
+#: src/features/runs/words.ts
+msgid "Intersection."
+msgstr ""
+
 #: src/features/applications/stages.ts
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/overview.tsx
@@ -12604,6 +12804,10 @@ msgstr ""
 
 #: src/features/homepage/footer.tsx
 msgid "Its documentation"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Its layout has {layoutPages} pages: Design → Page → Pages and sections merges them."
 msgstr ""
 
 #: src/features/directory/watch.tsx
@@ -14004,6 +14208,10 @@ msgstr ""
 msgid "Look for"
 msgstr "Procurar"
 
+#: src/features/runs/words.ts
+msgid "Look for new roles"
+msgstr ""
+
 #: src/features/career/knowledge/budget.tsx
 msgid "Look it up instead"
 msgstr ""
@@ -15347,6 +15555,10 @@ msgstr "Nenhuma tentativa de pedido de IA registada esta semana."
 msgid "No amount stated · value uncertain"
 msgstr "Nenhum valor indicado · valor incerto"
 
+#: src/features/runs/words.ts
+msgid "No answers drafted."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No application"
 msgstr "Sem pedido de emprego"
@@ -15403,6 +15615,10 @@ msgstr ""
 #: src/features/career/workspace/messages.tsx
 msgid "No change needed. It's already at {stage}."
 msgstr "Não é necessária nenhuma alteração. Já está em {stage}."
+
+#: src/features/runs/words.ts
+msgid "No changes to the draft."
+msgstr ""
 
 #. Empty-state message when no command palette results match the search query
 #: src/features/command-palette/content.tsx
@@ -15781,6 +15997,14 @@ msgstr "Ainda não há currículos"
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "No resumes yet."
 msgstr "Ainda não há currículos."
+
+#: src/features/runs/words.ts
+msgid "No review was recorded."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "No roles to read."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
@@ -17402,6 +17626,10 @@ msgstr ""
 msgid "Pages per resume"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Pages: {pages} of {target} targeted."
+msgstr ""
+
 #: src/features/documents/page-navigation.tsx
 msgid "Pagination"
 msgstr "Paginação"
@@ -17550,6 +17778,10 @@ msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "Paste the posting here"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Paste the posting text or a public HTTPS link that opens without signing in."
 msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
@@ -17790,6 +18022,10 @@ msgstr "Escolher a cor do texto"
 msgid "Pick two examples"
 msgstr "Escolha dois exemplos"
 
+#: src/features/runs/words.ts
+msgid "Pick which to read"
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "Picked up {item}."
 msgstr "{item} selecionado."
@@ -17969,6 +18205,10 @@ msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Posting in each build call"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Posting saved."
 msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -18178,6 +18418,10 @@ msgstr "Prepare-me para a entrevista"
 #: src/features/career/schedule-sheet.tsx
 msgid "Prepare the briefing"
 msgstr "Preparar o briefing"
+
+#: src/features/runs/words.ts
+msgid "Prepared the targeting note."
+msgstr ""
 
 #: src/features/resume/share/download-tab.tsx
 msgid "Preparing {label} file…"
@@ -18656,6 +18900,7 @@ msgid "Queue for resume build"
 msgstr ""
 
 #: src/features/applications/filter.ts
+#: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Queued"
 msgstr ""
@@ -18835,6 +19080,10 @@ msgstr "Leia o guia de auto-hospedagem"
 
 #: src/features/applications/components/detail/assessments.tsx
 msgid "Read the targeting note"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Read the terms"
 msgstr ""
 
 #: src/features/documents/import/import-page.tsx
@@ -19925,10 +20174,14 @@ msgstr "retomar"
 #: src/features/documents/document-card.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/feedback/review-page.tsx
-#: src/features/runs/build-actions.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Resume"
 msgstr "Currículo"
+
+#: src/features/runs/build-actions.tsx
+msgctxt "Button that goes on with a paused run"
+msgid "Resume"
+msgstr ""
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Resume · current version"
@@ -20051,6 +20304,10 @@ msgstr ""
 #: src/features/career/workspace/preparation.tsx
 msgid "Resume options"
 msgstr "Opções do currículo"
+
+#: src/features/dorel/attention.tsx
+msgid "Resume package"
+msgstr ""
 
 #: src/features/applications/components/build-status.tsx
 #: src/features/career/today.tsx
@@ -20292,6 +20549,14 @@ msgstr "Rever se está tudo pronto e registar a sua submissão"
 msgid "Review reads your switched-on facts in batches and looks for contradictions."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Review round 1"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Review round 2"
+msgstr ""
+
 #: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
@@ -20353,9 +20618,17 @@ msgstr ""
 msgid "Reviewers · round {round}"
 msgstr ""
 
+#: src/features/dorel/attention.tsx
+msgid "Reviewers {reviewers}"
+msgstr ""
+
 #. placeholder {0}: scores.join(", ")
 #: src/features/career/workspace/saved.tsx
 msgid "Reviewers: {0}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Revised the draft."
 msgstr ""
 
 #: src/features/settings/ai/api-keys.tsx
@@ -20791,6 +21064,10 @@ msgstr ""
 msgid "Save the job posting"
 msgstr "Guardar o anúncio de emprego"
 
+#: src/features/runs/words.ts
+msgid "Save the posting"
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Save these offer terms to compare"
 msgstr "Guardar estas condições da oferta para comparar"
@@ -21123,6 +21400,10 @@ msgstr ""
 #: src/features/resume/editor/write/entries.tsx
 msgid "School"
 msgstr "Escola"
+
+#: src/features/runs/words.ts
+msgid "Score against Knowledge"
+msgstr ""
 
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
@@ -21954,6 +22235,10 @@ msgstr "Partilhe por…"
 msgid "Share…"
 msgstr "Partilhar…"
 
+#: src/features/runs/words.ts
+msgid "Shares a model with another contributor."
+msgstr ""
+
 #: src/features/documents/documents-page.tsx
 #: src/libs/resume/section.tsx
 #: src/routes/builder/$resumeId/-components/document-details.tsx
@@ -22483,6 +22768,10 @@ msgstr ""
 msgid "Skipped"
 msgstr "Ignorada"
 
+#: src/features/runs/words.ts
+msgid "Skipped."
+msgstr ""
+
 #: src/features/applications/components/lane-icon.tsx
 msgid "Slate"
 msgstr ""
@@ -22961,6 +23250,10 @@ msgstr "Distrito ou região"
 msgid "Statistics"
 msgstr "Estatísticas"
 
+#: src/features/runs/words.ts
+msgid "Status {status}."
+msgstr ""
+
 #: src/features/documents/import/import-page.tsx
 msgid "Stay here"
 msgstr "Fique aqui"
@@ -22978,6 +23271,10 @@ msgstr "Passo {0} de 3"
 #: src/features/career/workspace/apply.tsx
 msgid "Step {0} of 6"
 msgstr "Passo {0} de 6"
+
+#: src/features/runs/words.ts
+msgid "Step {number}"
+msgstr ""
 
 #: src/features/runs/run-card.tsx
 msgid "Steps"
@@ -23163,6 +23460,10 @@ msgstr "rua não adicionada"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "Reforçar"
+
+#: src/features/runs/words.ts
+msgid "Stretch."
+msgstr ""
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 msgid "Strikethrough"
@@ -23854,6 +24155,14 @@ msgstr "O aumento de 13 pontos na ativação. O Conhecimento tem o antes e o dep
 msgid "The address must contain only Latin letters a–z and numbers, separated by single dashes."
 msgstr "O endereço deve conter apenas letras latinas a–z e números, separados por hífens simples."
 
+#: src/features/runs/words.ts
+msgid "The AI connection changed since this search started. Start a new search."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgstr ""
+
 #: src/libs/error-message.ts
 msgid "The AI provider couldn't finish this reply. Try again, or change the connection."
 msgstr "O fornecedor de IA não conseguiu terminar esta resposta. Tente novamente ou mude a ligação."
@@ -23874,16 +24183,36 @@ msgstr "O fornecedor de IA não está disponível de momento. Tente novamente da
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "O fornecedor de IA rejeitou a chave guardada. Verifique a chave nas Definições ou mude a ligação."
 
+#: src/features/runs/words.ts
+msgid "The AI request failed. Check your connection and retry the build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step."
+msgstr ""
+
 #: src/features/dorel/actions.ts
 msgid "The AI search already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI search changed since this one started. Start a new search."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "The AI search changed since. Check its steps before trying again."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The AI search couldn't finish. Try again."
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The AI's replies couldn't be read. Choose another model, then start a new search."
 msgstr ""
 
 #: src/features/career/workspace/apply.tsx
@@ -23894,6 +24223,10 @@ msgstr "A resposta mudou entretanto, por isso não foi restaurada."
 #: src/features/homepage/faq.tsx
 msgid "The app is translated into {languages} languages by volunteers, and a resume can be written in any language, including right-to-left scripts like Arabic and Hebrew."
 msgstr "A aplicação é traduzida para as línguas {languages} por voluntários, e um currículo pode ser escrito em qualquer língua, incluindo guiões da direita para a esquerda, como árabe e hebraico."
+
+#: src/features/runs/words.ts
+msgid "The application is gone."
+msgstr ""
 
 #: src/features/auth/pages/error.tsx
 msgid "The application that sent you here made an invalid authorization request."
@@ -23996,9 +24329,25 @@ msgstr "O arquivo de dados que o LinkedIn lhe envia. Lido neste dispositivo."
 msgid "The details"
 msgstr "Os detalhes"
 
+#: src/features/runs/words.ts
+msgid "The draft failed the claim check."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "The draft sits on the page with a green wash. Nothing is kept until you accept, and it never replaces text you typed."
 msgstr "O rascunho fica na página com um fundo verde. Nada é guardado até aceitar, e nunca substitui o texto que escreveu."
+
+#: src/features/runs/words.ts
+msgid "The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The editor made a change that failed the claim check."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The editor's reply couldn't be read. Retry to ask the editor for a new reply."
+msgstr ""
 
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
@@ -24065,8 +24414,16 @@ msgstr ""
 msgid "The label prints in place of the address. Empty prints the address."
 msgstr "A etiqueta é impressa em vez do endereço. Vazia, imprime o endereço."
 
+#: src/features/runs/words.ts
+msgid "The lanes changed during the build. Check the application's lanes and your preferences before retrying."
+msgstr ""
+
 #: src/features/directory/boards.tsx
 msgid "The last check failed. Its last postings are kept, and the next check tries again."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The layout still fails after three tries. The targeting note says which check. Retry asks again."
 msgstr ""
 
 #: src/routes/builder/letter/-components/download-sheet.tsx
@@ -24136,6 +24493,14 @@ msgstr "A mensagem não indica hora. Confirme uma e depois agende a chamada."
 #: src/features/settings/ai/test-error.ts
 msgid "The model wasn't available or couldn't complete the test. Check its name or try another model."
 msgstr "O modelo não estava disponível ou não conseguiu concluir o teste. Verifique o nome ou experimente outro modelo."
+
+#: src/features/runs/words.ts
+msgid "The model's answer couldn't be read. Retry to ask again. If it keeps failing, choose another model for the writer in Settings and start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The models chosen for this run can't be read. Start the build over."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
@@ -24213,6 +24578,10 @@ msgstr "O original fica inalterado. O conteúdo oculto fica por traduzir."
 msgid "The other window closed with unsaved letter edits. Finish your changes here, then reopen the letter to recover those edits."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "Não foi possível ler o PDF da página. Edite qualquer coisa para a renderizar novamente."
@@ -24232,6 +24601,10 @@ msgstr "O anúncio de emprego pede “{label}”. Se for verdade para mim, inclu
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "The posting couldn't be read. Fill in the role and company."
 msgstr "O anúncio de emprego não pôde ser lido. Preencha a função e a empresa."
+
+#: src/features/runs/words.ts
+msgid "The posting is closed."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
@@ -24255,9 +24628,21 @@ msgstr "Os termos do anúncio, o seu currículo e o seu Conhecimento funcionam s
 msgid "The preview took too long to update, so Fit stopped. Check the pages, and use Undo to take its changes back."
 msgstr "A pré-visualização demorou demasiado a atualizar, por isso o Ajuste parou. Verifique as páginas e use Desfazer para reverter as alterações."
 
+#: src/features/runs/words.ts
+msgid "The procedure changed since this run started."
+msgstr ""
+
 #: src/features/auth/pages/error.tsx
 msgid "The provider didn't share an email address, and an account needs one."
 msgstr "O fornecedor não partilhou um endereço de email, e uma conta precisa de um."
+
+#: src/features/dorel/attention.tsx
+msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider limit prevented a review."
+msgstr ""
 
 #: src/features/settings/ai/test-error.ts
 msgid "The provider limited this request. Wait and try again; check your account quota."
@@ -24305,13 +24690,33 @@ msgstr "O currículo “{0}”"
 msgid "The resume as it is"
 msgstr "O currículo tal como ele é"
 
+#: src/features/runs/words.ts
+msgid "The resume did not fit after layout adjustments."
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 msgid "The resume editor."
 msgstr "O editor de currículos."
 
+#: src/features/runs/words.ts
+msgid "The resume is still too short after three tries: {pages, plural, one {{pages} page} other {{pages} pages}} for a length of {target}, the last page {lastPage}% full. Retry asks again. Or add facts in Career → Knowledge or lower Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, then choose Start over."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume linked to this job"
 msgstr "O currículo associado a esta vaga"
+
+#: src/features/runs/words.ts
+msgid "The resume runs to {pages, plural, one {{pages} page} other {{pages} pages}} with nothing left this build may remove, and its length is set to {target}. Raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The resume still runs to {pages, plural, one {{pages} page} other {{pages} pages}} after three tries, and its length is set to {target}. Retry asks again. Or raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}} and choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
+msgstr ""
 
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume you sent {sent}"
@@ -24333,12 +24738,20 @@ msgstr ""
 msgid "The review round counts once {answered} of the {total} reviewers have answered."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The reviewed resume changed. Start a new build."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "O revisor vê a fase e as datas de cada uma. Notas, contactos e remuneração ficam privados."
 
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "the reviewers' median, after a build"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The run could not finish."
 msgstr ""
 
 #: src/features/ats-checker/messages.ts
@@ -24435,6 +24848,10 @@ msgstr "A versão enviada a {sentOn} · nunca muda"
 #: src/features/resume/share/history-tab.tsx
 msgid "The version sent to {company} on {sentOn} · it never changes"
 msgstr "A versão enviada para {company} a {sentOn} · nunca muda"
+
+#: src/features/runs/words.ts
+msgid "The worker stopped while running this step."
+msgstr ""
 
 #: src/features/directory/page.tsx
 msgid "Their notes and company history go with them, and they are removed from the applications and interviews they are linked to."
@@ -24596,6 +25013,18 @@ msgstr "Este navegador não conseguiu guardar uma cópia de recuperação. Aguar
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "This browser couldn't save your pins, so they last until you leave the page."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build has no facts to write from. Add or import some in Career → Knowledge, or switch on the ones you have, then choose Start over."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build's resume copy is locked. Unlock it, then retry the build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build."
 msgstr ""
 
 #: src/features/auth/email-text.ts
@@ -24921,6 +25350,10 @@ msgstr "Este link de reposição expirou ou já foi usado. Envie a si próprio u
 msgid "This resume"
 msgstr "Este currículo"
 
+#: src/features/runs/words.ts
+msgid "This resume copy is public. The build can continue only on a private copy."
+msgstr ""
+
 #: src/features/resume/builder/draft.ts
 msgid "This resume is locked. Unlock it from its menu to edit."
 msgstr "Este currículo está bloqueado. Desbloqueie-o no respetivo menu para editar."
@@ -24968,6 +25401,10 @@ msgstr "As definições de partilha deste currículo foram alteradas noutro loca
 
 #: src/features/career/coach-chat.tsx
 msgid "This run"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This run's procedure no longer exists."
 msgstr ""
 
 #: src/features/applications/components/posting-dialog.tsx
@@ -25024,6 +25461,14 @@ msgstr "Isto termina a sessão em todo o lado e remove as suas chaves de acesso,
 
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "This source was already imported. Edit the fact in Knowledge to correct it."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This step needs input to continue."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "This step's AI connection is no longer available. Choose another model, or fix the connection in Settings → AI and retry."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -25117,9 +25562,14 @@ msgstr "Linhas dos títulos mais juntas"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/offer-entry.tsx
-#: src/features/runs/build-steps.tsx
 msgid "Time"
 msgstr "Hora"
+
+# machine-translated
+#: src/features/runs/build-steps.tsx
+msgctxt "How long a build step took"
+msgid "Time"
+msgstr "Duração"
 
 #. placeholder {0}: timeZoneName(draft.timezone)
 #: src/features/applications/components/interview-dialog.tsx
@@ -25313,6 +25763,14 @@ msgstr ""
 msgid "Too close to the interview to schedule a refresh."
 msgstr "Demasiado perto da entrevista para agendar uma atualização."
 
+#: src/features/runs/words.ts
+msgid "Too few reviewers answered."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Too few reviews came in after 24 hours. Check your provider limits before retrying."
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Too light for headings on white. It may be hard to read and print faintly."
 msgstr "Muito claro para títulos em branco. Pode ser difícil de ler e imprimir com pouca nitidez."
@@ -25421,6 +25879,14 @@ msgstr "A papeleira está vazia"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "A Lixeira já estava vazia"
+
+#: src/features/runs/words.ts
+msgid "Triage"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Triage's reply couldn't be read. Retry to ask for a new triage reply."
+msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is labelled not independent."
@@ -25616,6 +26082,10 @@ msgstr "Duas colunas abaixo de uma faixa de cabeçalho colorida. Mantenha a expe
 #: src/features/homepage/check.tsx
 msgid "Two date formats found"
 msgstr "Dois formatos de data encontrados"
+
+#: src/features/runs/words.ts
+msgid "Two entries of the base resume share an id, so the build can't tell them apart. Re-create one of them in the resume, then choose Start over."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Two offers, each in its own currency and pay period."
@@ -26586,6 +27056,10 @@ msgstr "À espera de feedback da entrevista"
 msgid "Waiting for the provider"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Waiting for the provider limit to reset."
+msgstr ""
+
 #: src/features/applications/next-step.ts
 msgid "Waiting to hear back"
 msgstr "Esperando uma resposta"
@@ -26735,6 +27209,14 @@ msgstr "A pesquisa na Web não terminou."
 #: src/features/assistant/conversation.tsx
 msgid "Web search failed: {0}"
 msgstr "Falha na pesquisa na Web: {0}"
+
+#: src/features/runs/words.ts
+msgid "Web search was cut short."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Web search was skipped."
+msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Web searches and page reads in one reply"

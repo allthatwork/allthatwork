@@ -1,5 +1,6 @@
 import type { StepContext, StepResult } from "./procedure";
 import type { ProcedureRegistry } from "./procedures";
+import type { RunFailureCode, RunFailureValues, RunSummary } from "@reactive-resume/schema/runs";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
@@ -11,12 +12,13 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import fc from "fast-check";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
+import { RUN_FAILURE_CODES, runSummarySchema } from "@reactive-resume/schema/runs";
 import { runsDto } from "../../dto/runs";
 import { truncateCascade } from "../../test-database";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import { ROLE_SEARCH } from "../search/procedure";
-import { defineProcedure, needsInput, providerLimit, StepFailed } from "./procedure";
+import { defineProcedure, needsInput, OVERRIDES_UNREADABLE, providerLimit, StepFailed } from "./procedure";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -3069,6 +3071,244 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				expect(ran).toHaveLength(count);
 			},
 		);
+	});
+
+	describe("what a run says, as codes and in English", () => {
+		/** The run as `runs.get` sends it, saved with no more than what it takes to say it. */
+		async function shown(
+			run: Partial<typeof tables.careerRun.$inferInsert>,
+			steps: Partial<typeof tables.careerRunStep.$inferInsert>[] = [],
+		) {
+			const id = randomUUID();
+			await getDb()
+				.insert(tables.careerRun)
+				.values({ id, userId: "alice", procedure: RESUME_PACKAGE, ...run });
+			if (steps.length)
+				await getDb()
+					.insert(tables.careerRunStep)
+					.values(steps.map((step, position) => ({ runId: id, key: "setup", position, ...step })));
+			return runsDto.get.output.parse(await service.getRun("alice", id));
+		}
+		const failedWith = async (error: string | null) => {
+			const { failure, failureCode, failureValues } = (await shown({ status: "failed", error })).display;
+			return [failureCode, failureValues, failure];
+		};
+
+		it("sends each failure's code and values beside its sentence", async () => {
+			const { CallTimedOut } = await import("../build/model");
+			const { SHORT_ROUND } = await import("../build/reviews");
+			const build = await import("../build/errors");
+			const { COPY_GONE, COPY_PUBLIC } = await import("../build/procedure");
+			const search = await import("../search/errors");
+			const { failureText } = await import("./words");
+			const facts = { pages: 3, target: 1 };
+			const account = { ...facts, lengthFrom: "account" as const };
+			const resume = { ...facts, lengthFrom: "resume" as const };
+			const cases: [RunFailureCode, string | null, RunFailureValues?][] = [
+				["unknown", null],
+				["unknown", "private provider words"],
+				["status", "Status 429", { status: 429 }],
+				["request-failed", "The AI request failed. Check your connection and retry the build."],
+				["timed-out", new CallTimedOut(120).message],
+				["timed-out", `${SHORT_ROUND} 0 answered and 1 must; reviewer A: ${new CallTimedOut(60).message}`],
+				["connection-unavailable", build.CONNECTION_UNAVAILABLE],
+				["no-connection", "Add an AI connection and test it, then retry the build."],
+				["models-unreadable", OVERRIDES_UNREADABLE],
+				["lanes-changed", build.LANES_CHANGED],
+				["copy-unavailable", COPY_GONE],
+				["copy-public", COPY_PUBLIC],
+				["copy-locked", "This build's resume copy is locked. Unlock it, then retry the build."],
+				["copy-changed", build.PDF_CHANGED],
+				["posting-closed", "The posting is closed."],
+				["application-gone", "The application is gone."],
+				["no-resume", "Create a resume for the build to start from."],
+				["worker-stopped", "The worker stopped while running this step."],
+				["procedure-changed", "The procedure changed since this run started."],
+				["procedure-gone", "This run's procedure no longer exists."],
+				[
+					"package-too-large",
+					"The package and earlier results do not fit on this application. Check the targeting note and reviews.",
+				],
+				["shared-id", `${build.SHARED_ID} the id "e1": "Lead at Cascade" and "Associate at Cascade".`],
+				["draft-unreadable", `${build.DRAFT_UNREADABLE} private`],
+				["draft-refused", "The claim gate refused the draft twice: private"],
+				["draft-unsupported", `${build.SUPPORT_REFUSED} private`],
+				["editor-unreadable", `${build.EDITOR_UNREADABLE} private`],
+				["editor-refused", `${build.EDITOR_BROKE_RULE} private`],
+				["triage-unreadable", `${build.TRIAGE_UNREADABLE} private`],
+				["triage-refused", `${build.TRIAGE_BROKE_RULE} private`],
+				["review-timeout", `reviewer A (Local) ${build.REVIEW_TIMEOUT}`],
+				["few-reviewers", `${SHORT_ROUND} 0 answered and 1 must; reviewer A (Local): Status 500`],
+				["no-facts", build.NO_FACTS],
+				["layout-fails", `${build.LAYOUT_FAILS} bold bullets ("private")`],
+				["base-too-long", build.baseTooLong({ ...facts, from: "resume", layoutPages: 1 }), resume],
+				[
+					"base-too-long",
+					`${build.baseTooLong({ ...facts, from: "account", layoutPages: 4 })} base resume "private"`,
+					{ ...account, layoutPages: 4 },
+				],
+				["nothing-to-remove", build.nothingToRemove({ ...facts, from: "resume" }), resume],
+				["still-too-long", `${build.stillTooLong({ ...facts, from: "account" })} private`, account],
+				[
+					"still-too-short",
+					build.stillTooShort({ pages: 1, target: 2, from: "resume", lastPageFill: 0.354 }),
+					{ pages: 1, target: 2, lastPage: 35, lengthFrom: "resume" },
+				],
+				["search-connection-changed", search.CONNECTION_CHANGED],
+				["search-no-knowledge", search.NO_KNOWLEDGE],
+				["search-no-target-roles", search.NO_TARGET_ROLES],
+				["search-replies-unreadable", search.REPLIES_UNREADABLE],
+				["search-timed-out", search.SEARCH_TIMED_OUT],
+				["search-changed", search.SEARCH_CHANGED],
+				["search-failed", search.SEARCH_FAILED],
+				// What runs from before today's messages saved.
+				["layout-failed", 'The layout still fails after three fixes: bold bullets ("private")'],
+				[
+					"draft-unreadable",
+					"The claim gate refused the draft twice: The reply must be one JSON object with targeting",
+				],
+				["base-too-long", build.baseTooLong({ ...facts, from: undefined, layoutPages: 0 }), account],
+			];
+			for (const [code, error, values] of cases)
+				expect(await failedWith(error)).toEqual([code, values ?? null, failureText(code, values)]);
+			expect([...new Set(cases.map(([code]) => code))].sort()).toEqual([...RUN_FAILURE_CODES].sort());
+			// Only a failed run has one.
+			const { display } = await shown({ status: "canceled", error: "Status 429" });
+			expect(display).toMatchObject({ failure: null, failureCode: null, failureValues: null });
+		});
+
+		it("sends each step summary's code and values beside its sentence, and each reviewer's note", async () => {
+			const fit = (pageCount: number, targetPages: number) => ({
+				measure: { checks: { length: { pageCount, targetPages } } },
+			});
+			const review = (letter: string, status: string, extra = {}) => ({ letter, status, fit: 80, ...extra });
+			const cases: [string, string, unknown, RunSummary | null, string | null][] = [
+				[RESUME_PACKAGE, "setup", { posting: { text: "private" } }, { code: "posting-saved" }, "Posting saved."],
+				[
+					RESUME_PACKAGE,
+					"draft",
+					{ classification: "core-fit" },
+					{ code: "draft", classification: "core-fit" },
+					"Core fit.",
+				],
+				[RESUME_PACKAGE, "fit_draft", fit(3, 2), { code: "pages", pages: 3, target: 2 }, "Pages: 3 of 2 targeted."],
+				[
+					RESUME_PACKAGE,
+					"mechanical_draft",
+					{ jobMatch: { matched: 7, total: 9 } },
+					{ code: "terms", matched: 7, total: 9 },
+					"7 of 9 terms matched.",
+				],
+				[RESUME_PACKAGE, "editor", { changed: true }, { code: "edited", changed: true }, "Revised the draft."],
+				[
+					RESUME_PACKAGE,
+					"review_1",
+					{ reviewers: [review("A", "ran"), review("B", "failed")] },
+					{ code: "reviewers", answered: 1, total: 2 },
+					"1 of 2 recorded reviewers answered.",
+				],
+				[
+					RESUME_PACKAGE,
+					"triage_1",
+					{ changed: false },
+					{ code: "edited", changed: false },
+					"No changes to the draft.",
+				],
+				[RESUME_PACKAGE, "review_2", { skipped: "private" }, { code: "skipped" }, "Skipped."],
+				[RESUME_PACKAGE, "answers", { answers: ["private"] }, { code: "answers", drafted: 1 }, "1 answer drafted."],
+				[
+					RESUME_PACKAGE,
+					"finish",
+					{ targetingNotes: "private" },
+					{ code: "note-prepared" },
+					"Prepared the targeting note.",
+				],
+				[RESUME_PACKAGE, "editor", { other: "private" }, null, null],
+				[
+					ROLE_SEARCH,
+					"setup",
+					{ targetRoles: ["private", "private"] },
+					{ code: "targets", roles: 2 },
+					"Looking for 2 target roles.",
+				],
+				[
+					ROLE_SEARCH,
+					"find",
+					{
+						batches: [["private"], ["private", "private"]],
+						over: 1,
+						dropped: [{ count: 2 }, { count: 3 }],
+						failed: ["private"],
+						web: { failed: 1, cutShort: true },
+					},
+					{ code: "titles", titles: 3, over: 1, dropped: 5, companies: 1, web: { failed: 1, cutShort: true } },
+					"3 new titles, 1 past the limit, 5 dropped on pay or office days, 1 company couldn't be read. 1 web search failed. Web search was cut short.",
+				],
+				[
+					ROLE_SEARCH,
+					"shortlist",
+					{ picked: 5, missed: 0, waiting: 3, roles: ["private", "private"] },
+					{ code: "shortlist", picked: 5, now: 2, waiting: 3, missed: 0 },
+					"5 picked, 2 to read now, 3 waiting for the next search.",
+				],
+				[
+					ROLE_SEARCH,
+					"score",
+					{ scored: 1, leftOut: 0, failed: 0, left: 1 },
+					{ code: "scored", scored: 1, leftOut: 0, failed: 0, left: 1 },
+					"1 scored, 1 left for the next search.",
+				],
+				// Searches from before today's counts.
+				[ROLE_SEARCH, "setup", { roles: ["private"] }, { code: "chosen", roles: 1 }, "Chose 1 role."],
+				[
+					ROLE_SEARCH,
+					"read",
+					{ roles: [{ openChecked: true }, { openChecked: false }], closed: 2 },
+					{ code: "opened", open: 1, closed: 2, unchecked: 1, notOne: 0, known: 0 },
+					"1 open, 2 closed, 1 couldn't be checked.",
+				],
+				[
+					ROLE_SEARCH,
+					"terms",
+					{ read: 0, failed: 1, left: 2 },
+					{ code: "terms-read", read: 0, kept: 0, failed: 1, left: 2 },
+					"0 read, 1 failed, 2 left for the next search.",
+				],
+				[
+					ROLE_SEARCH,
+					"finish",
+					{ closed: 1, terms: 4, leftOut: 0, failed: 0, left: 0 },
+					{ code: "found", terms: 4, scored: 0, good: 0, leftOut: 0, closed: 1, failed: 0, left: 0 },
+					"4 with terms, 1 closed.",
+				],
+			];
+			for (const [procedure, key, output, code, english] of cases) {
+				const { steps } = await shown({ procedure, status: "completed" }, [{ key, status: "done", output }]);
+				expect([steps[0]?.display.summaryCode, steps[0]?.display.summary]).toEqual([code, english]);
+			}
+			expect([...new Set(cases.flatMap(([, , , code]) => code?.code ?? []))].sort()).toEqual(
+				runSummarySchema.options.map((option) => option.shape.code.value).sort(),
+			);
+
+			const round = [
+				review("A", "ran", { independent: true }),
+				review("B", "ran", { independent: false }),
+				review("C", "limited"),
+				review("D", "failed"),
+				// From before reviews said whether they were independent.
+				review("E", "ran"),
+			];
+			const { steps } = await shown({ status: "completed" }, [
+				{ key: "review_1", status: "done", output: { reviewers: round } },
+			]);
+			expect(steps[0]?.display.members.map(({ letter, noteCode, note }) => [letter, noteCode, note])).toEqual([
+				["A", null, null],
+				["B", "shared-model", "Shares a model with another contributor."],
+				["C", "provider-limit", "The provider limit prevented a review."],
+				["D", "no-review", "No review was recorded."],
+				["E", null, null],
+			]);
+		});
 	});
 
 	it("fails a run whose procedure is gone, and refuses to start an unknown one", async () => {

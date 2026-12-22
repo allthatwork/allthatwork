@@ -1,5 +1,13 @@
 import z from "zod";
-import { RUN_STATUSES, RUN_STEP_STATUSES, runConnectionSchema } from "@reactive-resume/schema/runs";
+import {
+	RUN_FAILURE_CODES,
+	RUN_NOTE_CODES,
+	RUN_STATUSES,
+	RUN_STEP_STATUSES,
+	runConnectionSchema,
+	runFailureValuesSchema,
+	runSummarySchema,
+} from "@reactive-resume/schema/runs";
 
 const runId = z.string().min(1).describe("The run's ID.");
 
@@ -58,6 +66,13 @@ export const runDisplay = z.object({
 	stoppedAt: z.number().int().nullable().describe("Zero-based position of the paused or failed step, when known."),
 	kept: z.array(z.number().int()).describe("Zero-based positions of steps with current results."),
 	failure: z.string().nullable(),
+	failureCode: z
+		.enum(RUN_FAILURE_CODES)
+		.nullable()
+		.describe("Which failure `failure` says, for showing it in another language; null unless the run failed."),
+	failureValues: runFailureValuesSchema
+		.nullable()
+		.describe("The numbers and fixed words in `failure`; null when it has none."),
 	retryable: z
 		.boolean()
 		.optional()
@@ -101,12 +116,16 @@ export const runMemberSchema = z.object({
 	verdict: z.enum(["yes", "no", "maybe"]).nullable(),
 	model: z.string().nullable(),
 	note: z.string().nullable(),
+	noteCode: z.enum(RUN_NOTE_CODES).nullable().describe("Which note `note` is, for showing it in another language."),
 });
 
 const runStepSchema = z.object({
 	display: z.object({
 		label: z.string(),
 		summary: z.string().nullable(),
+		summaryCode: runSummarySchema
+			.nullable()
+			.describe("What `summary` says, as a code and its values, for showing it in another language."),
 		model: z.string().nullable(),
 		durationMs: z.number().nullable().describe("Time of the recorded attempt, when known."),
 		members: z.array(runMemberSchema),

@@ -42,12 +42,20 @@ export const agentThreadSchema = z.object({
 	createdAt: z.date(),
 	updatedAt: z.date(),
 });
-const conversationRunSchema = runsDto.forApplication.output.element.pick({ id: true, status: true }).extend({
-	pause: runDisplay.shape.pause,
-	stoppedAt: runDisplay.shape.stoppedAt,
-	step: z.string().nullable().describe("Display name of the stopped step, when known."),
-	summary: z.string().describe("A one-line description of the latest package build, or of the AI search that stopped."),
-});
+const conversationRunSchema = runsDto.forApplication.output.element
+	.pick({ id: true, procedure: true, status: true })
+	.extend({
+		pause: runDisplay.shape.pause,
+		stoppedAt: runDisplay.shape.stoppedAt,
+		step: z.string().nullable().describe("Display name of the stopped step, when known."),
+		stepKey: z.string().nullable().describe("The stopped step's key, when known."),
+		failureCode: runDisplay.shape.failureCode,
+		failureValues: runDisplay.shape.failureValues,
+		scores: z.array(z.number()).describe("The last review round's scores in percent, in order, once a build is done."),
+		summary: z
+			.string()
+			.describe("A one-line description of the latest package build, or of the AI search that stopped."),
+	});
 export const threadListRowSchema = agentThreadSchema.extend({
 	unread: z.boolean(),
 	run: conversationRunSchema.nullable(),
