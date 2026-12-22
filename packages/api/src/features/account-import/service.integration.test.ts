@@ -1270,6 +1270,57 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			expect({ versions: await versionsOf(other), applications: await applicationsOf(other) }).toEqual(before);
 		});
 
+		it("keeps a fact on the sent version it came from, so a fact switched off still holds it back from the coach", async () => {
+			const { careerService } = await import("../career/service");
+			const target = await addUser("versions-facts");
+			const documentIds = await importDocumentsAndJob(target);
+			const versions = await service.run(target, {
+				area: "versions",
+				ids: documentIds,
+				resumeVersions: [resumeVersion("sent", { kind: "sent" })],
+				letterVersions: [letterVersion("sent-letter", { kind: "sent" })],
+				sentLinks: [{ applicationId: "old-application", resumeVersionId: "sent", coverLetterVersionId: "sent-letter" }],
+			});
+			const ids = { ...documentIds, ...versions.ids };
+			const applicationId = documentIds.application?.["old-application"] ?? "";
+			const context = () => careerService.context({ userId: target, applicationId });
+			expect((await context()).resume?.version).toBe(versions.ids.resumeVersion?.sent);
+			expect((await context()).letter?.version).toBe(versions.ids.letterVersion?.["sent-letter"]);
+
+			const fact = (id: string, source: Record<string, string>) => ({
+				id,
+				applicationId: null,
+				text: `Claim ${id}.`,
+				category: "experience",
+				source: { quote: "Claim.", ...source },
+				sourceKey: id,
+				status: "excluded",
+			});
+			await service.run(target, {
+				area: "knowledge",
+				mode: "append",
+				ids,
+				facts: [
+					fact("from-resume", { kind: "resume-version", id: "sent" }),
+					fact("from-letter", { kind: "letter-version", id: "sent-letter" }),
+					fact("not-imported", { kind: "resume-version", id: "gone" }),
+				],
+				groups: [],
+				overrides: [],
+				stories: [],
+				artifacts: [],
+			});
+			const facts = await getDb().select().from(tables.careerFact).where(eq(tables.careerFact.userId, target));
+			expect(new Map(facts.map((row) => [row.sourceKey, row.source.id]))).toEqual(
+				new Map([
+					["from-resume", versions.ids.resumeVersion?.sent],
+					["from-letter", versions.ids.letterVersion?.["sent-letter"]],
+					["not-imported", "gone"],
+				]),
+			);
+			expect(await context()).toMatchObject({ resume: null, letter: null });
+		});
+
 		it("skips and counts what it can't read or already has, and brings in the rest", async () => {
 			const target = await addUser("versions-unreadable");
 			const ids = await importDocumentsAndJob(target);

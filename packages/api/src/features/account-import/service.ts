@@ -677,9 +677,21 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 			}
 		}
 
-		const verified = await verifiedIds(tx, userId, input.ids, ["resume", "letter", "application"]);
+		const verified = await verifiedIds(tx, userId, input.ids, [
+			"resume",
+			"letter",
+			"application",
+			"resumeVersion",
+			"letterVersion",
+		]);
 		const applications = flattenIds({ application: verified.application ?? {} });
-		const documents = flattenIds({ resume: verified.resume ?? {}, letter: verified.letter ?? {} });
+		// A fact keeps the document or sent version it came from: switched off, it keeps that one from the coach.
+		const sources = new Map([
+			["resume", flattenIds({ resume: verified.resume })],
+			["letter", flattenIds({ letter: verified.letter })],
+			["resume-version", flattenIds({ resumeVersion: verified.resumeVersion })],
+			["letter-version", flattenIds({ letterVersion: verified.letterVersion })],
+		]);
 		const scope = (kind: string, applicationId: string | null) => {
 			if (!applicationId) return null;
 			const mapped = applications.get(applicationId);
@@ -690,7 +702,7 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 		const factRows = facts.flatMap(({ id: oldId, applicationId, source, ...fact }) => {
 			const scoped = scope("facts", applicationId);
 			if (scoped === undefined) return [];
-			const sourceId = source.kind === "resume" || source.kind === "letter" ? documents.get(source.id) : undefined;
+			const sourceId = sources.get(source.kind)?.get(source.id);
 			return [
 				{
 					oldId,
