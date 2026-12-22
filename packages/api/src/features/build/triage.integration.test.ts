@@ -1265,6 +1265,11 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect((steps.get("triage_1") as TriageOutput).changed).toBe(true);
 		const second = steps.get("review_2") as ReviewOutput;
 		expect(second).toMatchObject({ round: 2, reviewOnly: true });
+		// Rendered again, each fitted draft is still the PDF its fit step measured: everyone gets its page images.
+		expect(steps.get("editor")).toMatchObject({ seenImages: true });
+		expect(steps.get("triage_1")).toMatchObject({ seenImages: true });
+		for (const key of ["review_1", "review_2"])
+			expect((steps.get(key) as ReviewOutput).reviewers.map((reviewer) => reviewer.seenImages)).toEqual([true, true]);
 		// Round 2 read the PDF fit_triage measured, the one the copy is now.
 		expect(second.sha256).toBe((steps.get("fit_triage") as { sha256: string }).sha256);
 		expect(second.sha256).not.toBe((steps.get("review_1") as ReviewOutput).sha256);
@@ -2191,7 +2196,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			async (mode) => {
 				let prior =
 					mode === "a long history"
-						? "x".repeat(197_900)
+						? "x".repeat(197_800)
 						: "Earlier note\n\n---\n\n## Reviews (round 9)\nFrom another run.";
 				await db().update(tables.application).set({ targetingNotes: prior, jobDescription: "Gameplay" });
 				write([], { classification: "stretch" });

@@ -9,6 +9,23 @@ export const WRITER_TRANSIENT_RETRIES = 1;
 /** What a provider answers when a connection is at its limit: 402 (out of credit) and 429 (too many requests). */
 export const PROVIDER_LIMIT_STATUSES: readonly number[] = [402, 429];
 
+/**
+ * What a failed call's status says about its images, since each provider words a refusal its own way. After any 4xx but
+ * the `never` ones the call is made once more with the text alone: the key (401, 403), a limit (402, 429) and a timeout (408)
+ * fail the same without images, while a 404 can be OpenRouter's answer for a text-only model. So it is after a 500,
+ * llama.cpp's answer without its image projector, and a 501. Any other 5xx says the server is busy or down.
+ */
+export const IMAGE_REFUSAL_STATUSES = {
+	client: { first: 400, last: 499, never: [401, 402, 403, 408, 429] as readonly number[] },
+	server: [500, 501] as readonly number[],
+};
+
+/** How large a page is drawn for a model: about 920 by 1,190 pixels for a Letter page, enough to read its body text. */
+export const PAGE_IMAGE_SCALE = 1.5;
+
+/** The most pages sent as images. A longer resume goes as text only: each image makes every call of the round larger. */
+export const PAGE_IMAGES_MAX = 5;
+
 /** HTTP defines client and server errors in the 4xx and 5xx ranges. */
 export const HTTP_ERROR_STATUS = { first: 400, last: 599 } as const;
 

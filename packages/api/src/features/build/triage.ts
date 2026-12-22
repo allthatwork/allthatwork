@@ -25,6 +25,7 @@ import { SHARED_FINDING_MODELS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
 import { addUsage, callWriter } from "./model";
 import { applyEditorChanges, draftView, sameWords } from "./moves";
+import { fittedPageImages, withPageImages } from "./page-images";
 import { reviewModels } from "./review-models";
 import { PDF_CHANGED, publishReviewedCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { fittedData, isSkipped } from "./reviewed-data";
@@ -54,6 +55,8 @@ export type TriageOutput = {
 	writing?: Writing;
 	/** The support check of the edits, as they read after that pass. */
 	support?: Support;
+	/** Whether triage saw the pages as images; left out when none were sent. */
+	seenImages?: boolean;
 	operationIds: string[];
 	writtenBy: WrittenBy;
 };
@@ -189,9 +192,8 @@ async function triageFrom(
 				? { letter: reviewer.letter, model: modelOf(reviewer), fit: reviewer.fit, interview: reviewer.verdict }
 				: { letter: reviewer.letter, model: reviewer.model, noReview: reviewer.status, why: reviewer.reason },
 		),
-		// No page images yet: the pages go as text, each page's start marked, as the editor reads them.
+		// The text of the pages, each page's start marked, as the editor reads them; their images follow the message.
 		pages: markedPages(fit.pageText),
-		images: false,
 		posting: { title: setup.role, company: setup.company, text: posting },
 		draft: draftView(fit.draft, setup.base),
 		facts: pageFacts(setup, fit.draft, limits.buildFactChars, posting),
@@ -205,7 +207,9 @@ async function triageFrom(
 	const reply = await callWriter({
 		userId: run.userId,
 		system: buildTriageSystemPrompt,
-		content: [{ type: "text", text: JSON.stringify(message) }],
+		...withPageImages(await fittedPageImages({ run, signal }, setup, fit), (images) =>
+			JSON.stringify({ ...message, images }),
+		),
 		signal,
 		lineup: setup.lineup,
 	});
@@ -322,6 +326,7 @@ async function triageFrom(
 		dropped,
 		...(fixed.writing ? { writing: fixed.writing } : {}),
 		...(sentences.length ? { support: { ...withCheck(sentences.length, check), dropped: notMade } } : {}),
+		...(reply.seenImages === undefined ? {} : { seenImages: reply.seenImages }),
 		operationIds: [reply.operationId, ...fixed.operationIds],
 		writtenBy: reply.writtenBy,
 	};

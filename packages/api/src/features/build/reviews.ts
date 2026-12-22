@@ -24,6 +24,7 @@ import { listFailure } from "./draft";
 import { buildError, REVIEW_TIMEOUT } from "./errors";
 import { PROVIDER_LIMIT_WAIT_MS, REVIEW_FORMAT_RETRIES, REVIEW_ROUND_RERUNS, REVIEW_WAIT_MAX_MS } from "./limits";
 import { addUsage, callModel, ProviderLimited } from "./model";
+import { pageImages, withPageImages } from "./page-images";
 import { reviewModels, type ReviewIdentity } from "./review-models";
 import {
 	type CopySetup,
@@ -53,6 +54,8 @@ export type ReviewerResult = {
 	fit: number | null;
 	verdict: ReviewVerdict | null;
 	reason: string | null;
+	/** Whether the answer came from a call with the page images; left out when none were sent. */
+	seenImages?: boolean;
 };
 
 export type ReviewOutput = {
@@ -118,7 +121,7 @@ async function readCopy(input: ReviewRoundInput) {
 	const text = document.pages
 		.map((page) => `--- PAGE ${page.pageNumber} ---\n${page.lines.map((line) => line.text).join("\n")}`)
 		.join("\n\n");
-	return { sha256: rendered.sha256, text, data, visibleBulletIds };
+	return { sha256: rendered.sha256, pdf: rendered.pdf, text, data, visibleBulletIds };
 }
 
 export type ReviewRoundInput = {
@@ -154,11 +157,12 @@ const hasCandidate = (input: ReviewRoundInput): input is ReviewRoundInput & { fi
 	input.fit.candidate !== undefined;
 
 /**
- * One blind review round. Each reviewer gets only the reviewer prompt (the posting and the rendered resume's text),
- * with no system prompt, side by side, and its row is saved as it lands; a reviewer with a `ran` row for this round
- * and this PDF is never asked again. The round counts once #187's quorum ran. A limited reviewer is asked again only
- * once its own limit has passed. A short round that its limited reviewers can fill pauses until enough of them may be
- * asked; any other short round asks its failed reviewers once more (`REVIEW_ROUND_RERUNS`) and then fails.
+ * One blind review round. Each reviewer gets only the reviewer prompt (the posting and the rendered resume's text) and
+ * the page images, with no system prompt, side by side, and its row is saved as it lands; a reviewer with a `ran` row
+ * for this round and this PDF is never asked again. The round counts once #187's quorum ran. A limited reviewer is
+ * asked again only once its own limit has passed. A short round that its limited reviewers can fill pauses until
+ * enough of them may be asked; any other short round asks its failed reviewers once more (`REVIEW_ROUND_RERUNS`) and
+ * then fails.
  *
  * One life of a round runs from its start, or from a retry of the failed run, across every pause, resume and dead
  * worker: its counts are saved with the rows. In it a failed reviewer is asked at most twice, and a reviewer's first
@@ -178,18 +182,18 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			return { pause: { kind: "provider-limit", until, detail: { limited: limit ? [limit] : [] } } };
 	}
 
-	const [{ sha256, text, data, visibleBulletIds }, limits, [owner]] = await Promise.all([
+	const [{ sha256, pdf, text, data, visibleBulletIds }, limits, [owner]] = await Promise.all([
 		readCopy(input),
 		careerService.aiLimits(run.userId),
 		db.select({ timezone: tables.user.timezone }).from(tables.user).where(eq(tables.user.id, run.userId)),
 	]);
 	if (sha256 !== input.fit.sha256) throw new StepFailed(PDF_CHANGED);
-	const prompt = buildReviewerPrompt({
-		date: dayKey(new Date(), owner?.timezone ?? "UTC"),
-		posting: setup.posting.text.slice(0, limits.buildPostingChars),
-		resume: text,
-		images: false,
-	});
+	const date = dayKey(new Date(), owner?.timezone ?? "UTC");
+	const posting = setup.posting.text.slice(0, limits.buildPostingChars);
+	// Drawn once, from the PDF just checked, for every reviewer of the round.
+	const request = withPageImages(await pageImages(pdf, signal), (images) =>
+		buildReviewerPrompt({ date, posting, resume: text, images }),
+	);
 
 	const table = tables.careerBuildReview;
 	const saved = await db
@@ -227,7 +231,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	};
 
 	type Landed = Pick<ReviewRow, "status"> &
-		Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict" | "limitedUntil">>;
+		Partial<Pick<ReviewRow, "reason" | "answer" | "fit" | "verdict" | "limitedUntil" | "seenImages">>;
 	const save = async (
 		reviewer: BuildReviewer,
 		landed: Landed & Pick<ReviewRow, "model" | "answeredModel" | "usage">,
@@ -248,6 +252,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			fit: null,
 			verdict: null,
 			limitedUntil: null,
+			seenImages: null,
 			...landed,
 			// Marked against what is known as it lands; the finished round marks every row again.
 			independent: !sameModels(
@@ -278,7 +283,8 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 	/** Asks one reviewer, once more when its answer lacks the format lines, and saves its row. */
 	const ask = async (reviewer: BuildReviewer) => {
 		let own: RunUsage = {};
-		type Answer = { text: string; model: string; answeredModel: string };
+		type Answer = { text: string; model: string; answeredModel: string; seenImages: boolean | null };
+		let sent = request;
 		let kept: (Answer & { score: ReturnType<typeof readReviewScore> }) | null = null;
 		let last: Answer | null = null;
 		let failure: unknown = null;
@@ -286,14 +292,22 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			try {
 				const reply = await callModel({
 					userId: run.userId,
-					content: [{ type: "text", text: prompt }],
+					...sent,
 					signal,
 					connectionId: reviewer.connection.id,
 					kind: input.kind,
 				});
 				own = addUsage(own, reply.usage);
 				usage = addUsage(usage, reply.usage);
-				last = { text: reply.text, model: reply.connection.model, answeredModel: reply.answeredModel };
+				last = {
+					text: reply.text,
+					model: reply.connection.model,
+					answeredModel: reply.answeredModel,
+					// Images there to send that this reply didn't get were refused, by this call or by the one before.
+					seenImages: request.withoutImages ? (reply.seenImages ?? false) : null,
+				};
+				// A connection that refused the images isn't sent them again.
+				if (reply.seenImages === false && request.withoutImages) sent = { content: request.withoutImages };
 				const score = readReviewScore(reply.text);
 				// The latest answer with a fit and a verdict counts; the format lines end the asking.
 				if (score.fit !== null && score.verdict) kept = { ...last, score };
@@ -312,6 +326,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 				answeredModel: kept.answeredModel,
 				fit: kept.score.fit,
 				verdict: kept.score.verdict,
+				seenImages: kept.seenImages,
 				usage: own,
 			});
 		if (failure instanceof ProviderLimited)
@@ -328,6 +343,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			status: "failed",
 			reason: gone ? CONNECTION_GONE : failure ? buildError(failure) : NO_SCORE,
 			answer: last?.text ?? null,
+			seenImages: last?.seenImages ?? null,
 			model: last?.model ?? reviewer.connection.model,
 			answeredModel: last?.answeredModel ?? null,
 			usage: own,
@@ -441,6 +457,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			fit: row.fit,
 			verdict: row.verdict,
 			reason: row.reason,
+			...(row.seenImages === null ? {} : { seenImages: row.seenImages }),
 		});
 	}
 	const output: ReviewOutput = {

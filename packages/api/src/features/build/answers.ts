@@ -261,6 +261,8 @@ async function askWriter({
 				continue;
 			}
 			refused.delete(number);
+			// The second reply can answer what the first one left.
+			left.delete(number);
 			kept.set(number, {
 				id: generateId(),
 				field,

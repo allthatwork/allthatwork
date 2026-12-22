@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { APICallError, RetryError } from "ai";
+import { APICallError, RetryError, UnsupportedFunctionalityError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
@@ -299,6 +299,127 @@ describe("callModel", () => {
 				}),
 			]),
 		);
+	});
+
+	describe("with page images", () => {
+		const images = [
+			{ type: "text" as const, text: "With images." },
+			{ type: "file" as const, data: new Uint8Array([1]), mediaType: "image/png" },
+			{ type: "file" as const, data: new Uint8Array([2]), mediaType: "image/png" },
+		];
+		const request = (signal = new AbortController().signal, kind?: Parameters<typeof callModel>[0]["kind"]) =>
+			callModel({
+				userId: "user-1",
+				connectionId: "w",
+				content: images,
+				withoutImages: [{ type: "text", text: "Text only." }],
+				signal,
+				kind,
+			});
+		/** Fails every call that carries an image with `failure` and answers the others; the parts of each call. */
+		const refusing = (failure: () => unknown, then: () => unknown = answer("Read.")) => {
+			const sent: string[][] = [];
+			behave.set("w", (options) => {
+				const [{ content }] = (options as { prompt: [{ content: { type: string; text?: string }[] }] }).prompt;
+				sent.push(content.map((part) => part.text ?? part.type));
+				return content.some((part) => part.type === "file") ? failure() : then();
+			});
+			return sent;
+		};
+
+		it("answers from the call that carried them, in one call, and says so", async () => {
+			const sent = refusing(answer("Seen."));
+			expect(await request()).toMatchObject({ text: "Seen.", seenImages: true });
+			expect(sent).toEqual([["With images.", "file", "file"]]);
+		});
+
+		it("says nothing about images when there were none to send", async () => {
+			behave.set("w", answer("Read."));
+			const reply = await callModel({
+				userId: "user-1",
+				connectionId: "w",
+				content: [{ type: "text", text: "Text only." }],
+				signal: new AbortController().signal,
+			});
+			expect(reply).not.toHaveProperty("seenImages");
+		});
+
+		it.each([400, 404, 413, 415, 422, 500, 501])(
+			"asks the same connection once more with the text alone after a %i",
+			async (status) => {
+				const timeout = vi.spyOn(AbortSignal, "timeout");
+				const sent = refusing(failing(status));
+				expect(await request()).toMatchObject({ text: "Read.", seenImages: false });
+				expect(sent).toEqual([["With images.", "file", "file"], ["Text only."]]);
+				// One operation in AI usage, and a time limit of its own for each call.
+				expect(usages).toHaveLength(1);
+				expect(timeout.mock.calls).toEqual([[30_000], [30_000]]);
+				timeout.mockRestore();
+			},
+		);
+
+		it("does so when the SDK can't send an image to the provider at all", async () => {
+			refusing(() => {
+				throw new UnsupportedFunctionalityError({ functionality: "image/png" });
+			});
+			expect(await request()).toMatchObject({ seenImages: false });
+			expect(calls).toEqual(["w", "w"]);
+		});
+
+		it.each([401, 402, 403, 408, 429, 502, 503, 504, 529])(
+			"takes a %i for what it is without images",
+			async (status) => {
+				refusing(failing(status));
+				await expect(request()).rejects.toMatchObject(
+					status === 402 || status === 429 ? { until: expect.any(Date) } : { statusCode: status },
+				);
+				expect(calls).toEqual(["w"]);
+			},
+		);
+
+		it("doesn't ask again after a time limit or a stop", async () => {
+			behave.set(
+				"w",
+				(options) =>
+					new Promise((_, reject) => {
+						const { abortSignal } = options as { abortSignal: AbortSignal };
+						// Even when the provider answers the closed request with what would be a refusal.
+						abortSignal.addEventListener("abort", () => {
+							try {
+								failing(400)();
+							} catch (error) {
+								reject(error);
+							}
+						});
+					}),
+			);
+			await expect(
+				request(new AbortController().signal, { action: "interview-review", timeoutSeconds: 0.01 }),
+			).rejects.toThrow(/within the 0.01-second/);
+			expect(calls).toEqual(["w"]);
+			const stop = new AbortController();
+			refusing(() => {
+				stop.abort(new Error("Stopped."));
+				return failing(400)();
+			});
+			await expect(request(stop.signal)).rejects.toBeDefined();
+			expect(calls).toEqual(["w", "w"]);
+		});
+
+		it("throws the second call's failure, a limit included", async () => {
+			refusing(failing(400), failing(422));
+			await expect(request()).rejects.toMatchObject({ statusCode: 422 });
+			refusing(failing(400), failing(429));
+			await expect(request()).rejects.toBeInstanceOf(ProviderLimited);
+			expect(calls).toHaveLength(4);
+		});
+
+		it("reaches the fallback with the images again when the writer is at its limit", async () => {
+			behave.set("w", failing(429));
+			behave.set("f1", answer("Seen by the fallback."));
+			const reply = await call({ content: images, withoutImages: [{ type: "text", text: "Text only." }] });
+			expect(reply).toMatchObject({ text: "Seen by the fallback.", seenImages: true });
+		});
 	});
 
 	it("sends no system prompt at all, not even the safety rules, when the call gives none", async () => {

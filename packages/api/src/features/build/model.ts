@@ -5,7 +5,7 @@ import type { AiAction } from "@reactive-resume/schema/ai-usage";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { FilePart, TextPart } from "ai";
 import type { z } from "zod";
-import { APICallError, generateText, RetryError } from "ai";
+import { APICallError, generateText, RetryError, UnsupportedFunctionalityError } from "ai";
 import { safetySystemPrompt } from "@reactive-resume/ai/prompts";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { secondsToMs } from "@reactive-resume/utils/time";
@@ -17,7 +17,12 @@ import { tolerant } from "../ai/tolerant";
 import { createAiUsage } from "../ai/usage";
 import { careerService } from "../career/service";
 import { CALL_TIMEOUT_PREFIX, RetryBuildError } from "./errors";
-import { PROVIDER_LIMIT_STATUSES, PROVIDER_LIMIT_WAIT_MS, WRITER_TRANSIENT_RETRIES } from "./limits";
+import {
+	IMAGE_REFUSAL_STATUSES,
+	PROVIDER_LIMIT_STATUSES,
+	PROVIDER_LIMIT_WAIT_MS,
+	WRITER_TRANSIENT_RETRIES,
+} from "./limits";
 
 /** The provider said the connection is at its limit (402 or 429); it may be called again from `until`. */
 export class ProviderLimited extends Error {
@@ -41,6 +46,8 @@ export type ModelCall = {
 	system?: string;
 	/** Text, and page images as image files when the step sends them. */
 	content: (TextPart | FilePart)[];
+	/** The same content as text only, when `content` holds page images: sent once if the connection refuses them. */
+	withoutImages?: ModelCall["content"] | undefined;
 	signal: AbortSignal;
 	/** What the call is for, when it isn't a resume build's. */
 	kind?: CallKind | undefined;
@@ -66,6 +73,8 @@ export type ModelReply = {
 	answeredModel: string;
 	/** The AI request's operation id, which a resume written from the reply records as its source. */
 	operationId: string;
+	/** Whether this reply came from the call with the page images. Left out when there were none to send. */
+	seenImages?: boolean;
 };
 
 export const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
@@ -87,9 +96,19 @@ export function limitedUntil(error: APICallError, now = Date.now()) {
 	return new Date(at > now ? at : now + PROVIDER_LIMIT_WAIT_MS);
 }
 
+/** Whether a call with images failed because the connection doesn't take them, as far as its status tells. */
+function refusesImages(error: unknown) {
+	const cause = providerError(error);
+	if (UnsupportedFunctionalityError.isInstance(cause)) return true;
+	const status = APICallError.isInstance(cause) ? (cause.statusCode ?? 0) : 0;
+	const { client, server } = IMAGE_REFUSAL_STATUSES;
+	return server.includes(status) || (status >= client.first && status <= client.last && !client.never.includes(status));
+}
+
 /**
  * One call to one connection. Without a `kind` it is a resume build's: recorded under "resume-build", on the
- * connection's own model, within the build's limits. Throws `ProviderLimited` on 402 and 429.
+ * connection's own model, within the build's limits. Throws `ProviderLimited` on 402 and 429. A connection that refuses
+ * the page images is asked once more with `withoutImages`, under a time limit of its own.
  */
 export async function callModel({
 	kind,
@@ -111,35 +130,44 @@ export async function callModel({
 		reasoning: provider.reasoning,
 		contextTokens: provider.contextTokens,
 	});
-	const deadline = AbortSignal.timeout(secondsToMs(timeoutSeconds));
+	const send = async (content: ModelCall["content"]): Promise<ModelReply> => {
+		const deadline = AbortSignal.timeout(secondsToMs(timeoutSeconds));
+		try {
+			const result = await generateText({
+				model,
+				// No SDK retries: `callWriter` decides what a failure means (wait, fall back or try once more).
+				...sdkCallSettings({
+					signal: AbortSignal.any([input.signal, deadline]),
+					maxRetries: 0,
+					maxOutputTokens: kind?.maxOutputTokens === undefined ? limits.buildOutputTokens : kind.maxOutputTokens,
+				}),
+				...(input.system === undefined ? {} : { system: `${safetySystemPrompt}\n\n${input.system}` }),
+				messages: [{ role: "user", content }],
+			});
+			const { inputTokens, outputTokens, totalTokens } = result.usage;
+			return {
+				text: result.text,
+				usage: Object.fromEntries(
+					Object.entries({ inputTokens, outputTokens, totalTokens }).filter(([, tokens]) => tokens !== undefined),
+				),
+				connection: { id: provider.id, label: provider.label, model: modelId },
+				answeredModel: result.response.modelId || modelId,
+				operationId: usage.operationId,
+			};
+		} catch (error) {
+			const cause = providerError(error);
+			if (APICallError.isInstance(cause) && PROVIDER_LIMIT_STATUSES.includes(cause.statusCode ?? 0))
+				throw new ProviderLimited(limitedUntil(cause));
+			if (deadline.aborted && !input.signal.aborted) throw new CallTimedOut(timeoutSeconds);
+			throw error;
+		}
+	};
+	if (!input.withoutImages) return send(input.content);
 	try {
-		const result = await generateText({
-			model,
-			// No SDK retries: `callWriter` decides what a failure means (wait, fall back or try once more).
-			...sdkCallSettings({
-				signal: AbortSignal.any([input.signal, deadline]),
-				maxRetries: 0,
-				maxOutputTokens: kind?.maxOutputTokens === undefined ? limits.buildOutputTokens : kind.maxOutputTokens,
-			}),
-			...(input.system === undefined ? {} : { system: `${safetySystemPrompt}\n\n${input.system}` }),
-			messages: [{ role: "user", content: input.content }],
-		});
-		const { inputTokens, outputTokens, totalTokens } = result.usage;
-		return {
-			text: result.text,
-			usage: Object.fromEntries(
-				Object.entries({ inputTokens, outputTokens, totalTokens }).filter(([, tokens]) => tokens !== undefined),
-			),
-			connection: { id: provider.id, label: provider.label, model: modelId },
-			answeredModel: result.response.modelId || modelId,
-			operationId: usage.operationId,
-		};
+		return { ...(await send(input.content)), seenImages: true };
 	} catch (error) {
-		const cause = providerError(error);
-		if (APICallError.isInstance(cause) && PROVIDER_LIMIT_STATUSES.includes(cause.statusCode ?? 0))
-			throw new ProviderLimited(limitedUntil(cause));
-		if (deadline.aborted && !input.signal.aborted) throw new CallTimedOut(timeoutSeconds);
-		throw error;
+		if (input.signal.aborted || !refusesImages(error)) throw error;
+		return { ...(await send(input.withoutImages)), seenImages: false };
 	}
 }
 
