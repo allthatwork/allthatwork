@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "התכונה בדיקה קוראת את קורות החיים שלך כפי שעושה תוכנת גיוס ומסבירה מה לתקן במילים פשוטות. הוא פועל בדפדפן שלך, כך שהקובץ שלך נשאר במכשיר שלך: 0 העלאות."
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "ודא ששום דבר שכתבת בעצמך לא אבד."
@@ -16540,6 +16544,10 @@ msgstr "סיפור תהליך הקליטה"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "כשייקבע סבב, „הכנה לראיון” תבנה תוכנית מתוזמנת, את הפתיחה שלך ואת השאלות שכדאי לשאול."
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "לאחר השמירה"
@@ -17849,6 +17857,14 @@ msgstr "מודעה"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "מודעת דרושים"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Функция Проверка читает ваше резюме так же, как это делает программное обеспечение для подбора персонала, и простыми словами объясняет, что нужно исправить. Он запускается в вашем браузере, поэтому ваш файл остается на вашем устройстве: 0 загрузок."
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "Убедитесь, что ничего из написанного вами не потеряно."
@@ -16540,6 +16544,10 @@ msgstr "История об онбординге"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "Когда этап собеседования запланирован, «Подготовка к собеседованиям» составит план по времени, ваше вступление и вопросы, которые стоит задать."
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "После сохранения"
@@ -17849,6 +17857,14 @@ msgstr "вакансия"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "Вакансия"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

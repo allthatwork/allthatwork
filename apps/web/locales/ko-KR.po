@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "검토 기능은 채용 소프트웨어와 같은 방식으로 이력서를 읽고 수정 사항을 간단한 단어로 설명합니다. 브라우저에서 실행되므로 파일이 기기에 유지됩니다. 업로드 횟수는 0회입니다."
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "직접 쓴 내용이 사라지지 않았는지 확인하세요."
@@ -16540,6 +16544,10 @@ msgstr "온보딩 스토리"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "면접 일정이 잡히면 면접 준비에서 시간별 계획, 첫인사, 물어볼 질문을 만들어 줍니다."
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "저장하면"
@@ -17849,6 +17857,14 @@ msgstr "채용 공고"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "채용 공고"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

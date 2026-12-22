@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Tính năng Kiểm tra đọc sơ yếu lý lịch của bạn theo cách mà phần mềm tuyển dụng thực hiện và giải thích những điều cần khắc phục bằng những từ ngữ đơn giản. Nó chạy trong trình duyệt của bạn, vì vậy tệp của bạn vẫn ở trên thiết bị của bạn: 0 lượt tải lên."
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "Hãy kiểm tra để chắc chắn không mất nội dung nào bạn tự viết."
@@ -16540,6 +16544,10 @@ msgstr "Câu chuyện onboarding"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "Khi một vòng phỏng vấn được lên lịch, Chuẩn bị phỏng vấn sẽ tạo kế hoạch theo thời gian, phần mở đầu của bạn và các câu hỏi nên hỏi."
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "Sau khi lưu"
@@ -17849,6 +17857,14 @@ msgstr "tin tuyển dụng"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "Tin tuyển dụng"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

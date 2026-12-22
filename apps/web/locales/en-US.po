@@ -5856,6 +5856,10 @@ msgstr "check on {0}"
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr "Check saved postings"
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "Check that nothing you wrote yourself is lost."
@@ -16540,6 +16544,10 @@ msgstr "Onboarding story"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "Once saved"
@@ -17849,6 +17857,14 @@ msgstr "posting"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "Posting"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr "Posting checks"
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr "Posting closed"
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

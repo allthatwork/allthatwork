@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "La funció Revisió llegeix el vostre currículum com ho fa el programari de contractació i explica què cal solucionar amb paraules senzilles. S'executa al vostre navegador, de manera que el vostre fitxer roman al vostre dispositiu: 0 càrregues."
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "Comprova que no es perdi res del que has escrit tu."
@@ -16540,6 +16544,10 @@ msgstr "Història d'incorporació d'usuaris"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "Un cop programada una ronda, la Preparació d'entrevistes construeix un pla amb temps, la teva presentació i les preguntes a fer."
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "Un cop desat"
@@ -17849,6 +17857,14 @@ msgstr "l'anunci"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "Anunci"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"
