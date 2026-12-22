@@ -9352,6 +9352,10 @@ msgstr "آیا از هوش مصنوعی استفاده می کند؟"
 msgid "Does this offer meet what I want?"
 msgstr "آیا این پیشنهاد با خواسته‌هایم جور است؟"
 
+#: src/features/career/workspace/debrief.tsx
+msgid "Doesn't match"
+msgstr ""
+
 #: src/features/applications/components/application-card.tsx
 msgid "Doesn't match the filters now"
 msgstr ""

@@ -777,6 +777,26 @@ it("opens a saved practice attempt read-only without offering another feedback s
 	expect(api.generate).not.toHaveBeenCalled();
 });
 
+it("lists what doesn't match first in a debrief, and keeps the order of the rest", () => {
+	const review = debrief();
+	if (review.data.kind !== "debrief") throw new Error("Expected a debrief");
+	review.data.verdicts = [
+		{ tag: "supported", text: "You ran the made-up workshop." },
+		{ tag: "contradicted", text: "You said 12 people. Your resume says 6." },
+		{ tag: "observation", text: "They asked about a fictional deadline." },
+		{ tag: "contradicted", text: "You said nine months. Knowledge says 14." },
+	];
+	mount(<DebriefTab {...props} version={review} />);
+	const rows = within(screen.getByRole("region", { name: "Review" })).getAllByRole("listitem");
+	expect(rows.map((row) => row.textContent)).toEqual([
+		"Doesn't matchYou said 12 people. Your resume says 6.",
+		"Doesn't matchYou said nine months. Knowledge says 14.",
+		"SupportedYou ran the made-up workshop.",
+		"ObservationThey asked about a fictional deadline.",
+	]);
+	expect(screen.getAllByText("Doesn't match")[0]).toHaveClass("bg-danger-soft", "text-danger-text");
+});
+
 it("keeps one editable Debrief form after returning from a read-only saved review", () => {
 	const review = debrief();
 	review.evidence.factIds = ["fact-123"];

@@ -1,15 +1,15 @@
 import type { ReviewOutput } from "../build/reviews";
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { SetupOutput } from "./setup";
-import type { InterviewReview } from "@reactive-resume/schema/career";
+import type { InterviewReview, SavedItemData } from "@reactive-resume/schema/career";
 import type { RunUsage } from "@reactive-resume/schema/runs";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import z from "zod";
 import { interviewReviewSystemPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { numberKey, numbersIn } from "@reactive-resume/resume/claim-gate";
-import { interviewReviewSchema } from "@reactive-resume/schema/career";
+import { interviewReviewSchema, preferencesForAi } from "@reactive-resume/schema/career";
 import { promptFact, promptStory } from "@reactive-resume/utils/knowledge";
 import { storyText } from "@reactive-resume/utils/relevance";
 import { unreadable, withinBudget } from "../build/draft";
@@ -17,7 +17,7 @@ import { addUsage, callJson, callWriter } from "../build/model";
 import { careerService } from "../career/service";
 import { StepFailed } from "../runs/procedure";
 import { changedSince, type FactChange } from "./changes";
-import { BRIEF_RERUNS } from "./limits";
+import { BRIEF_RERUNS, EARLIER_ROUNDS_MAX } from "./limits";
 import { readKnowledge, REVIEW_ROUND } from "./setup";
 
 const saved = interviewReviewSchema.shape;
@@ -52,10 +52,19 @@ const plain = (text: string) =>
 		.toLowerCase();
 const numberKeys = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn).map(numberKey));
 
+/** English numbers a text spells out; one and two are left out, since they rarely count anything. */
+const SPELLED = ["", "", "", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const spelled = new RegExp(`\\b(?:${SPELLED.filter(Boolean).join("|")})\\b`, "giu");
+/** The numbers of a debrief and of what may repeat it: "eight seconds" and "8 seconds" are one. */
+const spokenNumbers = (texts: readonly string[]) =>
+	numberKeys(texts.map((text) => text.replace(spelled, (word) => String(SPELLED.indexOf(word.toLowerCase())))));
+
 /**
  * The model's reply held to what the call sent and what the resume says. Facts it didn't send are dropped, every
  * change it left out is added at the end, and nothing is kept on the model's word alone: a change is on the resume only
  * with a quote found there, a gap is closed only with a fact, and a talking point states only its facts' numbers.
+ * A number that only an earlier round's debrief has is kept in a gap's text alone, where a claim to correct or the
+ * interviewer's limit is named: anywhere else it would pass for something the person's record says.
  */
 export function checkedBrief(
 	reply: BriefReply,
@@ -63,13 +72,27 @@ export function checkedBrief(
 		sent,
 		changes,
 		resume,
+		earlier = [],
+		elsewhere = [],
 	}: {
 		sent: ReadonlyMap<string, string>;
 		/** Every change with the fact's text today, the ones that didn't fit in the call included. */
 		changes: readonly (FactChange & { text: string })[];
 		resume: string;
+		/** What the debriefs of earlier rounds say. */
+		earlier?: readonly string[];
+		/** The other texts the call sent beside the facts and the resume: the posting, the notes and the reviews. */
+		elsewhere?: readonly string[];
 	},
 ) {
+	const heard = spokenNumbers(earlier);
+	/** Whether a text has a number from an earlier round that none of `sources` has. */
+	const onlyHeard = (text: string, sources: readonly string[]) => {
+		const stated = spokenNumbers(sources);
+		return [...spokenNumbers([text])].some((number) => heard.has(number) && !stated.has(number));
+	};
+	const documents = [resume, ...elsewhere];
+	const everything = [...sent.values(), ...documents];
 	const page = plain(resume);
 	const byId = new Map(changes.map((change) => [change.factId, change]));
 	const known = (ids: readonly string[]) => [...new Set(ids)].filter((id) => sent.has(id));
@@ -89,7 +112,9 @@ export function checkedBrief(
 	for (const { factId, reason, quote } of reply.changes) {
 		const change = byId.get(factId);
 		if (!change || !sent.has(factId) || ranked.has(factId)) continue;
-		ranked.set(factId, { factId, change: change.change, reason, quote: carried(change, quote) });
+		const was = change.change === "changed" ? [change.was] : [];
+		const kept = onlyHeard(reason, [...everything, ...was]) ? "" : reason;
+		ranked.set(factId, { factId, change: change.change, reason: kept, quote: carried(change, quote) });
 	}
 	for (const change of changes) {
 		const { factId } = change;
@@ -99,24 +124,88 @@ export function checkedBrief(
 		ranked.set(factId, { factId, change: change.change, reason: "", quote: carried(change, quote) });
 	}
 	return {
-		headline: reply.headline,
-		doubts: reply.doubts.filter(Boolean),
+		headline: onlyHeard(reply.headline, everything) ? "" : reply.headline,
+		doubts: reply.doubts.filter((doubt) => doubt && !onlyHeard(doubt, everything)),
 		changes: [...ranked.values()],
 		gaps: reply.gaps.map((gap) => {
 			const factIds = known(gap.factIds);
-			// Without a fact it is open, and the answer that called it closed goes too.
-			return factIds.length || gap.status === "open"
+			// Without a fact it is open, and the answer that called it closed goes too. So does an answer with a number
+			// from an earlier round that its facts don't state, and a closed gap that names one: nothing backs it.
+			const stated = factIds.map((id) => sent.get(id) ?? "");
+			const backed = gap.status !== "closed" || !onlyHeard(gap.text, everything);
+			return (factIds.length || gap.status === "open") && backed && !onlyHeard(gap.answer, stated)
 				? { ...gap, factIds }
 				: { ...gap, status: "open" as const, answer: "", factIds };
 		}),
 		talkingPoints: reply.talkingPoints
 			.map((point) => ({ ...point, factIds: known(point.factIds) }))
 			.filter(({ text, factIds }) => {
-				const stated = numberKeys(factIds.map((id) => sent.get(id) ?? ""));
-				return factIds.length > 0 && [...numberKeys([text])].every((number) => stated.has(number));
+				const texts = factIds.map((id) => sent.get(id) ?? "");
+				const stated = numberKeys(texts);
+				const numbersStated = [...numberKeys([text])].every((number) => stated.has(number));
+				return factIds.length > 0 && numbersStated && !onlyHeard(text, texts);
 			}),
-		missingFacts: reply.missingFacts.filter(Boolean),
+		missingFacts: reply.missingFacts.filter((claim) => claim && !onlyHeard(claim, documents)),
 	};
+}
+
+type Debrief = Extract<SavedItemData, { kind: "debrief" }>;
+type SavedDebrief = Pick<typeof tables.careerArtifact.$inferSelect, "interviewId" | "createdAt" | "evidence"> & {
+	data: SavedItemData;
+};
+
+/**
+ * The debriefs of the rounds before this interview, as they came, without what was asked or answered. One of this
+ * interview, a later one or one no longer on the application is left out, and so is one that used a fact the AI may
+ * no longer read.
+ */
+export function earlierRounds(
+	debriefs: readonly SavedDebrief[],
+	{
+		interview,
+		interviews,
+		reachesAi,
+	}: {
+		interview: { id: string; at: Date };
+		interviews: readonly { id: string; at: Date }[];
+		reachesAi: (factId: string) => boolean;
+	},
+) {
+	const before = new Date(interview.at);
+	const dates = new Map(interviews.map(({ id, at }) => [id, new Date(at)]));
+	return debriefs
+		.flatMap(({ interviewId, createdAt, evidence, data }) => {
+			const at = interviewId ? dates.get(interviewId) : createdAt;
+			if (data.kind !== "debrief" || interviewId === interview.id || !at) return [];
+			if (at >= before || createdAt >= before || !evidence.factIds.every(reachesAi)) return [];
+			const { round, verdicts, nextRound, priority, remember }: Debrief = data;
+			return [{ round, date: at.toISOString(), verdicts, nextRound, priority, remember }];
+		})
+		.slice(0, EARLIER_ROUNDS_MAX);
+}
+
+/** This application's debriefs, the newest first. One that may repeat a fact switched off since is never read. */
+async function savedDebriefs(userId: string, applicationId: string, since: Date) {
+	const table = tables.careerArtifact;
+	const cutoff = await careerService.memoryCutoff(userId, { applicationId, since });
+	return db
+		.select({
+			interviewId: table.interviewId,
+			createdAt: table.createdAt,
+			evidence: table.evidence,
+			data: table.data,
+		})
+		.from(table)
+		.where(
+			and(
+				eq(table.userId, userId),
+				eq(table.applicationId, applicationId),
+				sql`${table.data}->>'kind' = 'debrief'`,
+				// The cutoff has milliseconds and created_at has microseconds, as for the Coach's interview history.
+				cutoff ? gte(table.createdAt, new Date(cutoff.getTime() + 1)) : undefined,
+			),
+		)
+		.orderBy(desc(table.createdAt), desc(table.id));
 }
 
 /** What each reviewer that ran wrote about the PDF of this round. */
@@ -150,6 +239,15 @@ export async function brief({ run, signal, inputs }: StepContext): Promise<StepR
 		storyRows.filter((story) => usableStories.has(story.id)),
 		new Date(setup.since),
 	);
+
+	const preferences = preferencesForAi(context.profile);
+	const rounds = setup.readsEarlierRounds
+		? earlierRounds(await savedDebriefs(run.userId, application.id, new Date(setup.since)), {
+				interview,
+				interviews: application.activity.filter((entry) => entry.type === "interview"),
+				reachesAi: (factId) => active.has(factId),
+			})
+		: [];
 
 	const posting = setup.posting.text.slice(0, limits.buildPostingChars);
 	const changeOf = new Map(changed.facts.map((change) => [change.factId, change]));
@@ -209,6 +307,7 @@ export async function brief({ run, signal, inputs }: StepContext): Promise<StepR
 				.filter((question) => question.status === "open")
 				.map(({ question, boundary }) => ({ question, boundary })),
 		},
+		...(setup.readsEarlierRounds ? { preferences, earlierRounds: rounds } : {}),
 	};
 	const sent = new Map([...changes.kept, ...facts.kept].map((fact) => [fact.id, fact.text]));
 
@@ -230,6 +329,26 @@ export async function brief({ run, signal, inputs }: StepContext): Promise<StepR
 				sent,
 				changes: changed.facts.map((change) => ({ ...change, text: active.get(change.factId)?.text ?? "" })),
 				resume: setup.resume.text,
+				earlier: rounds.flatMap(({ verdicts, nextRound, priority, remember }) => [
+					...verdicts.map((verdict) => verdict.text),
+					nextRound,
+					priority,
+					remember ?? "",
+				]),
+				// No dates or ids: their digits would count as stated.
+				elsewhere: [
+					posting,
+					application.role,
+					application.company,
+					String(interview.durationMinutes),
+					interview.notes,
+					...interview.participants.flatMap(({ name, role }) => [name, role]),
+					JSON.stringify(preferences),
+					...stories.kept.map(storyText),
+					message.targeting.notes,
+					...message.targeting.openQuestions.flatMap(({ question, boundary }) => [question, boundary]),
+					...answers.map(({ answer }) => answer ?? ""),
+				],
 			});
 			return {
 				output: { ...checked, storyIds: changed.storyIds, operationId: reply.operationId } satisfies BriefOutput,

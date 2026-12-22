@@ -305,6 +305,19 @@ describe("model output past a cap", () => {
 		if (name === "reply") expect(saved.data.asks).toHaveLength(5);
 	});
 
+	it("asks Debrief for the three tags, one claim in each verdict, and saves them as given", async () => {
+		const verdicts = [
+			{ tag: "contradicted", text: "You said 12 people. Your resume says 6." },
+			{ tag: "supported", text: "You ran the made-up workshop." },
+			{ tag: "observation", text: "They asked about a deadline." },
+		];
+		const { saved } = await run(overCap.debrief.task, { ...overCap.debrief.reply, verdicts } as never);
+		expect(saved.data.verdicts).toEqual(verdicts);
+		const asked = JSON.stringify(mocks.generate.mock.calls[0]?.[1]);
+		for (const text of ["contradicted", "supported", "observation", "each about one claim", "Split a claim"])
+			expect(asked).toContain(text);
+	});
+
 	it("keeps the first 20 of 25 cited facts", async () => {
 		const { saved } = await run(overCap.practice.task, {
 			...overCap.practice.reply,

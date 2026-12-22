@@ -2305,6 +2305,57 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			expect(await placesOf(owner)).toEqual({ Lumen: "offer" });
 		});
 
+		it("carries a debrief with every verdict tag, and one from before a claim could be marked wrong", async () => {
+			const { applicationService } = await import("../applications/service");
+			const { authService } = await import("../auth/service");
+			const owner = await addUser("debrief-source");
+			const target = await addUser("debrief-target");
+			const applicationId = await applicationService.create({ userId: owner, company: "Lumen", role: "Lead" } as never);
+			const debrief = (tags: string[]) =>
+				savedItemDataSchema.parse({
+					kind: "debrief",
+					round: "Screening",
+					question: "How big was the made-up team?",
+					answer: "Twelve.",
+					landed: "mixed",
+					title: "One claim to correct",
+					verdicts: tags.map((tag) => ({ tag, text: `A ${tag} claim.` })),
+					nextRound: "",
+					priority: "",
+					plan: [],
+				});
+			const saved = [debrief(["supported", "observation"]), debrief(["contradicted", "supported", "observation"])];
+			await getDb()
+				.insert(tables.careerArtifact)
+				.values(
+					saved.map((data) => ({
+						userId: owner,
+						applicationId,
+						title: "Debrief",
+						data,
+						evidence: { factIds: [], storyIds: [] },
+						inputVersion: "v1",
+					})),
+				);
+			const { applicationPipeline, applications, career } = JSON.parse(
+				JSON.stringify(await authService.exportData({ userId: owner })),
+			);
+			const { ids } = await importApplications(target, "append", applicationPipeline.lanes, applications);
+			await service.run(target, {
+				area: "knowledge",
+				mode: "append",
+				ids,
+				facts: [],
+				groups: [],
+				overrides: [],
+				stories: [],
+				artifacts: career.artifacts,
+			});
+			const rows = await getDb().select().from(tables.careerArtifact).where(eq(tables.careerArtifact.userId, target));
+			expect(rows).toHaveLength(2);
+			expect(rows.map((row) => row.data)).toEqual(expect.arrayContaining(saved));
+		});
+
 		it("adds only the missing stages, and leaves the account's own ones and their order alone", async () => {
 			const owner = await addUser("stage-merge");
 			const own = await addStage(owner, "Second interview", { color: "#111111" });

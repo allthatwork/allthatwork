@@ -9352,6 +9352,10 @@ msgstr "Vai tas izmanto AI?"
 msgid "Does this offer meet what I want?"
 msgstr "Vai šis piedāvājums atbilst tam, ko es vēlos?"
 
+#: src/features/career/workspace/debrief.tsx
+msgid "Doesn't match"
+msgstr ""
+
 #: src/features/applications/components/application-card.tsx
 msgid "Doesn't match the filters now"
 msgstr ""

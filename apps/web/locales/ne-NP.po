@@ -9352,6 +9352,10 @@ msgstr "के यसले AI प्रयोग गर्छ?"
 msgid "Does this offer meet what I want?"
 msgstr "यो प्रस्तावले म चाहेको कुरा पूरा गर्छ?"
 
+#: src/features/career/workspace/debrief.tsx
+msgid "Doesn't match"
+msgstr ""
+
 #: src/features/applications/components/application-card.tsx
 msgid "Doesn't match the filters now"
 msgstr ""
