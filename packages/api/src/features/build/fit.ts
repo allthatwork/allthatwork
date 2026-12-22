@@ -2,6 +2,7 @@ import type { StepContext, StepResult } from "../runs/procedure";
 import type { DraftOutput, SetupOutput } from "./draft";
 import type { EditorOutput } from "./editor";
 import type { WrittenBy } from "./model";
+import type { Writing } from "./writing";
 import type { ResumeMeasure } from "@reactive-resume/pdf/measure";
 import type { Refusal, TitleLine } from "@reactive-resume/resume/claim-gate";
 import type { Draft, FitMove } from "@reactive-resume/schema/build";
@@ -21,9 +22,10 @@ import { lockCopy } from "./copy-link";
 import { addUsage, listFailure, unreadable, withinBudget } from "./draft";
 import { FIT_MOVES_MAX, FIT_TRIES } from "./limits";
 import { callJson, callWriter } from "./model";
-import { applyMoves, citedFacts, draftView, withUniqueBulletIds } from "./moves";
+import { addedBullets, applyMoves, citedFacts, draftView, withUniqueBulletIds } from "./moves";
 import { COPY_GONE } from "./procedure";
 import { fittedData } from "./reviewed-data";
+import { savedWriting, scoreOnly } from "./writing";
 
 /** A fit step's saved output. */
 export type FitOutput = {
@@ -49,6 +51,8 @@ export type FitOutput = {
 	writtenBy: WrittenBy[];
 	/** The copy's own metadata as written and measured: its template, design, page settings, ignores and hidden terms. */
 	metadata: ResumeData["metadata"];
+	/** How the bullets this step added read, when `fit_editor` or `fit_triage` added some. */
+	writing?: Writing;
 };
 
 export const LAYOUT_STILL_FAILS = "The layout still fails after three fixes:";
@@ -266,6 +270,16 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 				writtenBy,
 				metadata: checked.data.metadata,
 				contributors,
+				// The editor's writing pass reads what `fit_draft` added. Nothing rewrites a bullet added after that: the pages
+				// are fitted, and new words would need another fit.
+				...(input.passed
+					? savedWriting(
+							scoreOnly(addedBullets(input.latest, draft), {
+								posting: setup.posting.text,
+								rules: setup.resumeRules,
+							}),
+						)
+					: {}),
 				...(input.stageWith ? { candidate: checked.data } : {}),
 			};
 			return { output, model: writtenBy.at(-1)?.model ?? null, usage };

@@ -44,7 +44,7 @@ const allBullets = (draft: Draft) => bulletLists(draft).flatMap((list) => list.b
 export const citedFacts = (draft: Draft) => new Set(allBullets(draft).flatMap((bullet) => bullet.factIds));
 
 /** A new id from `stem`, unused by any bullet in `used`, which it joins. */
-function freshId(stem: string, used: Set<string>) {
+export function freshId(stem: string, used: Set<string>) {
 	let id = stem;
 	for (let n = 1; used.has(id);) id = `${stem}-${++n}`;
 	used.add(id);
@@ -60,6 +60,12 @@ export function withUniqueBulletIds(draft: Draft): Draft {
 	const used = new Set<string>();
 	for (const list of bulletLists(next)) for (const bullet of list.bullets) bullet.id = freshId(bullet.id, used);
 	return next;
+}
+
+/** The bullets of `after` that `before` doesn't have, by id: the ones a step added. */
+export function addedBullets(before: Draft, after: Draft) {
+	const known = new Set(allBullets(withUniqueBulletIds(before)).map((bullet) => bullet.id));
+	return allBullets(after).filter((bullet) => !known.has(bullet.id));
 }
 
 const shown = (value: unknown) => JSON.stringify(value).slice(0, UNREADABLE_REPLY_ERROR_CHARS);

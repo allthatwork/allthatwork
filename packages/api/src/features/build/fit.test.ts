@@ -725,4 +725,38 @@ describe("fit_editor", () => {
 		expect(copy.writes).toHaveLength(1);
 		expect(JSON.stringify(copy.writes)).not.toContain("Rebuilt a made-up pipeline faster.");
 	}, 60_000);
+
+	it("scores the bullets it added without rewriting them, and none when it added none", async () => {
+		const { setup, draftStep, draft } = fixture(3);
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+		expect(fitted).not.toHaveProperty("writing");
+		const editor = editorOutput({ draft: fitted.draft, visual: "fail", problems: ["page 2: a made-up gap"] });
+		const text = "Mentored two made-up junior developers, a pivotal role.";
+		const add = { itemId: draft.projects.at(-1)?.id, roleId: null, after: null, text, factIds: ["f-spare"] };
+		writer.next = [answer({ moves: [{ add }] })];
+
+		const again = await output(fitEditor(context({ setup, draft: draftStep, fit_draft: fitted, editor })));
+
+		expect(writer.prompts).toHaveLength(1);
+		expect(JSON.stringify(again.draft)).toContain(text);
+		expect(again.writing).toEqual({
+			error: null,
+			texts: [
+				{
+					id: "fit-1",
+					text,
+					before: { score: 20, label: "some patterns" },
+					after: { score: 20, label: "some patterns" },
+					flagged: true,
+					changed: false,
+					left: "added to fit the pages, so it was scored and not rewritten",
+					refusal: null,
+				},
+			],
+		});
+
+		writer.next = [answer({ moves: [] })];
+		const same = await output(fitEditor(context({ setup, draft: draftStep, fit_draft: fitted, editor })));
+		expect(same).not.toHaveProperty("writing");
+	}, 60_000);
 });

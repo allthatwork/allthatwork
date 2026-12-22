@@ -53,6 +53,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 
 const { draft, gateFailure, GATE_REFUSED_TWICE, withinBudget } = await import("./draft");
 const { RUN_ERROR_CHARS } = await import("../runs/limits");
+const { composeTargetingNote } = await import("./note");
 
 describe("withinBudget", () => {
 	it("keeps fitting facts in order and skips an oversized match without losing smaller facts", () => {
@@ -536,5 +537,109 @@ describe("the draft step", () => {
 				dates,
 			})),
 		);
+	});
+});
+
+describe("the draft step's AI-writing pass", () => {
+	const stock = reply({
+		summary: "Passionate engineer who builds combat systems.",
+		experience: [
+			{
+				id: cascade.id,
+				bullets: [
+					bullet(["f-combat"], "Spearheaded and leveraged the combat system for 15+ enemy types."),
+					// The writer reused an id: each bullet still gets its own fix.
+					bullet(["f-tools"], "Leveraged editor tools that cut level iteration time by 40%."),
+				],
+			},
+		],
+	});
+	const fix = (texts: Record<string, string>) =>
+		answer(JSON.stringify({ texts: Object.entries(texts).map(([id, text]) => ({ id, text, left: "" })) }));
+	const run = async () => {
+		const result = await draft(context());
+		if (!("output" in result)) throw new Error("Expected an output");
+		return { ...result, output: result.output as DraftOutput };
+	};
+	const texts = (output: DraftOutput) => [
+		output.draft.summary,
+		...(output.draft.experience[0]?.bullets.map((entry) => entry.text) ?? []),
+	];
+
+	it("puts the kept fixes in the draft, counts the call, and shows the scores before and after in the note", async () => {
+		writer.next = [
+			answer(stock),
+			fix({
+				summary: "Engineer who builds combat systems.",
+				b1: "Led work on the combat system for 15+ enemy types.",
+				"b1-2": "Built editor tools that cut level iteration time by about half.",
+			}),
+		];
+		const { output, usage } = await run();
+		expect(writer.prompts).toHaveLength(2);
+		expect(texts(output)).toEqual([
+			"Engineer who builds combat systems.",
+			"Led work on the combat system for 15+ enemy types.",
+			"Leveraged editor tools that cut level iteration time by 40%.",
+		]);
+		expect(output.draft.headline).toBe("Gameplay engineer");
+		expect(output.operationIds).toHaveLength(2);
+		expect(usage).toMatchObject({ totalTokens: 30 });
+		expect(composeTargetingNote({ setup: setupOutput(), draft: output })).toContain(
+			[
+				"## AI-writing pass",
+				"",
+				"- Draft: 3 texts read, 3 flagged, 2 rewritten. Highest score 40 before, 20 after.",
+				'- Left as written: "Leveraged editor tools that cut level iteration time by 40%." (the fix changed a number).',
+			].join("\n"),
+		);
+	});
+
+	it("goes on with the draft that had passed when the gate refuses it after the fixes", async () => {
+		writer.next = [
+			answer(stock),
+			fix({ summary: "Game director of combat systems.", b1: "Led work on the combat system for 15+ enemy types." }),
+		];
+		const { output } = await run();
+		expect(texts(output)[0]).toBe("Passionate engineer who builds combat systems.");
+		expect(texts(output)[1]).toBe("Spearheaded and leveraged the combat system for 15+ enemy types.");
+		expect(output.gateReruns).toBe(0);
+		expect(output.writing?.texts.map((text) => text.changed)).toEqual([false, false, false]);
+		expect(output.writing?.texts[0]?.refusal).toMatch(
+			/^the claim gate refused the step's fixes: The user rejected the claim "game director"/,
+		);
+		expect(output.operationIds).toHaveLength(2);
+	});
+
+	it.each([
+		["the provider's limit", failing(429), "the AI provider is at its limit"],
+		["another provider error", failing(401), "the AI request failed"],
+		["an unreadable reply", answer("Not JSON."), "the writer's reply couldn't be read"],
+	])("keeps the draft and never pauses or fails on %s", async (_name, next, error) => {
+		writer.next = [answer(stock), next];
+		const { output } = await run();
+		expect(texts(output)[0]).toBe("Passionate engineer who builds combat systems.");
+		expect(output.writing?.error).toBe(error);
+		expect(composeTargetingNote({ setup: setupOutput(), draft: output })).toContain(
+			`## AI-writing pass\n\n- Draft: the pass could not run (${error}).\n`,
+		);
+	});
+
+	it("calls the writer once when nothing is flagged, and leaves the headline and the skills unread", async () => {
+		writer.next = [answer(reply({ headline: "Passionate gameplay engineer" }))];
+		const { output } = await run();
+		expect(writer.prompts).toHaveLength(1);
+		expect(output.writing).toMatchObject({ error: null, texts: [{ id: "summary" }, { id: "b1" }] });
+	});
+
+	it("asks the fallback that wrote the draft, not the first writer", async () => {
+		const setup = setupOutput();
+		setup.lineup.fallbacks = [{ id: "f", label: "Connection f", model: "model-f" }];
+		writer.next = [failing(429), answer(stock), failing(429)];
+		const { getModel } = await import("../ai/service");
+		vi.mocked(getModel).mockClear();
+		const result = await draft(context(setup));
+		expect(vi.mocked(getModel).mock.calls.map(([input]) => input.model)).toEqual(["model-w", "model-f", "model-f"]);
+		expect(result).toMatchObject({ output: { writing: { error: "the AI provider is at its limit" } } });
 	});
 });

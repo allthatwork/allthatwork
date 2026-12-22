@@ -41,12 +41,12 @@ function asciiDigit(digit: string) {
 const plainDigits = (text: string) => text.normalize("NFKC").replace(/\p{Nd}/gu, asciiDigit);
 
 /** The numbers in a text, in any script. */
-const numbersIn = (text: string) => plainDigits(text).match(NUMBER) ?? [];
+export const numbersIn = (text: string) => plainDigits(text).match(NUMBER) ?? [];
 /**
  * How two numbers are compared: their leading digits once thousands separators are dropped, the suffix or unit set
  * aside; a word that goes on in more digits (`2e9`, `5x5`) is compared whole, so `2e9` isn't the fact's `2`.
  */
-function numberKey(number: string) {
+export function numberKey(number: string) {
 	const lead = /^\d+(?:[.,]\d+)*/.exec(number)?.[0] ?? "";
 	const rest = number.slice(lead.length).replace(/^[%+]/, "");
 	const digits = lead.replaceAll(",", "");
@@ -56,7 +56,7 @@ const numberSet = (texts: readonly string[]) => new Set(texts.flatMap(numbersIn)
 
 /** A link as the gate reads one, and how two are compared: lower case, without trailing punctuation or slash. */
 const LINK = /(?:https?:\/\/|www\.)[^\s<>()"']+/giu;
-const linksIn = (text: string) =>
+export const linksIn = (text: string) =>
 	(text.match(LINK) ?? []).map((link) =>
 		link
 			.replace(/[.,;:!?]+$/, "")
@@ -88,7 +88,12 @@ const wholeWords = (term: string) =>
 
 // A tag-like `<company>` or `<...>` starts with a letter, a dot or an underscore, so a range such as "<200 ms" isn't
 // one; TBD and TODO are in capitals.
-const PLACEHOLDERS = [/\[[^\]\n]*\]/u, /<[\p{L}._\u2026][^<>\n]*>/u, /\b(?:TBD|TODO)\b/u, /lorem ipsum/iu];
+export const PLACEHOLDERS: readonly RegExp[] = [
+	/\[[^\]\n]*\]/u,
+	/<[\p{L}._\u2026][^<>\n]*>/u,
+	/\b(?:TBD|TODO)\b/u,
+	/lorem ipsum/iu,
+];
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 function escapeRegex(text: string) {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -4,6 +4,7 @@ import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewerResult, ReviewOutput } from "./reviews";
+import type { Writing } from "./writing";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
 import type { DraftBullet, TriageDone, TriageEdit, TriageFinding } from "@reactive-resume/schema/build";
 import { and, eq } from "drizzle-orm";
@@ -11,11 +12,11 @@ import { buildTriageSystemPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
-import { buildTriageReplySchema, triageEditSchema } from "@reactive-resume/schema/build";
+import { buildTriageReplySchema, DRAFT_TEXT_MAX, triageEditSchema } from "@reactive-resume/schema/build";
 import { parseJsonReply } from "../ai/generate-json";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { gateFailure } from "./draft";
+import { addUsage, gateFailure } from "./draft";
 import { markedPages, pageFacts } from "./editor";
 import { TRIAGE_UNREADABLE, RetryBuildError, TRIAGE_BROKE_RULE } from "./errors";
 import { fitFrom } from "./fit";
@@ -28,6 +29,7 @@ import { PDF_CHANGED, publishReviewedCopy, verifyReviewedCopy } from "./reviewed
 import { fittedData, isSkipped } from "./reviewed-data";
 import { runReviewRound } from "./reviews";
 import { reviewBullets, UNSEEN } from "./visible-bullets";
+import { withFixes, writingPass } from "./writing";
 
 /** A step after round 1 that had nothing to do, and why: the reason the reviews stopped. */
 export type Skipped = { skipped: string };
@@ -46,6 +48,8 @@ export type TriageOutput = {
 	/** The edits applied, each with its change line. */
 	edits: TriageEdit[];
 	dropped: DroppedEdit[];
+	/** The AI-writing pass over the edits applied. */
+	writing?: Writing;
 	operationIds: string[];
 	writtenBy: WrittenBy;
 };
@@ -225,22 +229,46 @@ async function triageFrom(
 		draftStep.writtenBy,
 		...(fit.contributors ?? []),
 	]);
-	const applied = applyEditorChanges(fit.draft, {
-		rewrites: kept.map(({ bulletId, text, factIds }) => ({ bulletId, text, factIds })),
-		swap: null,
+	const apply = (edits: TriageEdit[]) => {
+		const applied = applyEditorChanges(fit.draft, {
+			rewrites: edits.map(({ bulletId, text, factIds }) => ({ bulletId, text, factIds })),
+			swap: null,
+		});
+		const refused = [...refusals, ...applied.refusals];
+		if (!refused.length && edits.length)
+			refused.push(
+				...claimGate(applied.draft, {
+					base: setup.base,
+					facts: setup.facts,
+					rules: setup.resumeRules,
+					title: setup.role,
+					lane: draftStep.targeting.primaryLane,
+				}),
+			);
+		return { result: { draft: applied.draft, edits }, refusals: refused };
+	};
+	const applied = apply(kept);
+	if (applied.refusals.length) throw new StepFailed(gateFailure(applied.refusals, TRIAGE_BROKE_RULE));
+
+	const texts = kept.map(({ bulletId, text }) => ({
+		id: bulletId,
+		text,
+		max: DRAFT_TEXT_MAX.bullet,
+		was: bullets.get(bulletId)?.text,
+	}));
+	const pass = await writingPass({
+		texts,
+		posting: setup.posting.text,
+		rules: setup.resumeRules,
+		writtenBy: reply.writtenBy,
+		userId: run.userId,
+		signal,
 	});
-	const refused = [...refusals, ...applied.refusals];
-	if (!refused.length && kept.length)
-		refused.push(
-			...claimGate(applied.draft, {
-				base: setup.base,
-				facts: setup.facts,
-				rules: setup.resumeRules,
-				title: setup.role,
-				lane: draftStep.targeting.primaryLane,
-			}),
-		);
-	if (refused.length) throw new StepFailed(gateFailure(refused, TRIAGE_BROKE_RULE));
+	// The saved edits hold the fixed words too: the last check compares each one with its bullet on the page.
+	const fixed = withFixes(pass, texts, applied.result, (textOf) =>
+		apply(kept.map((edit) => ({ ...edit, text: textOf(edit.bulletId, edit.text) }))),
+	);
+	const { draft, edits } = fixed.result;
 
 	// What was done is what the build did: "fixed" only with an edit applied, and a dropped edit's reason otherwise.
 	const findings = parsed.findings.map((finding): TriagedFinding => {
@@ -256,21 +284,23 @@ async function triageFrom(
 	});
 	const output: TriageOutput = {
 		round: review.round,
-		draft: applied.draft,
-		changed: !sameOutput(applied.draft, fit.draft),
+		draft,
+		changed: !sameOutput(draft, fit.draft),
 		findings,
-		edits: kept,
+		edits,
 		dropped,
-		operationIds: [reply.operationId],
+		...(fixed.writing ? { writing: fixed.writing } : {}),
+		operationIds: [reply.operationId, ...fixed.operationIds],
 		writtenBy: reply.writtenBy,
 	};
-	return { output, model: reply.writtenBy.model, usage: reply.usage };
+	return { output, model: reply.writtenBy.model, usage: addUsage(reply.usage, fixed.usage) };
 }
 
 /**
  * The one triage, after round 1: the writer reads the round's answers once, sorts every finding and edits whole
  * bullets for the ones that earn an edit; the build keeps an edit only for a rule break or a finding reviewers on
- * different models raised, and fails the run when an edit breaks a rule. A stretch has no triage.
+ * different models raised, and fails the run when an edit breaks a rule. The edits kept go through the AI-writing pass.
+ * A stretch has no triage.
  */
 export const triage = (context: StepContext): Promise<StepResult> =>
 	triageFrom(context, {

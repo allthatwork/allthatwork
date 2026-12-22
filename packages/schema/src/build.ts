@@ -66,9 +66,12 @@ export const targetingSchema = z.object({
 });
 export type Targeting = z.infer<typeof targetingSchema>;
 
+/** The most characters a bullet and the summary hold. */
+export const DRAFT_TEXT_MAX = { bullet: 1000, summary: 3000 } as const;
+
 export const draftBulletSchema = z.object({
 	id: text(100),
-	text: text(1000),
+	text: text(DRAFT_TEXT_MAX.bullet),
 	/** The facts the bullet states. The claim gate refuses a bullet without one. */
 	factIds,
 });
@@ -129,7 +132,7 @@ export type DraftProject = z.infer<typeof draftProjectSchema>;
 
 export const draftSchema = z.object({
 	headline: text(300),
-	summary: text(3000),
+	summary: text(DRAFT_TEXT_MAX.summary),
 	/** The experience items shown, by the base's ids: an item left out is hidden. */
 	experience: z.array(draftExperienceSchema).max(40),
 	/** The project items shown: base items by id, new ones from facts. An item left out is hidden. */
@@ -258,4 +261,17 @@ export type TriageEdit = z.infer<typeof triageEditSchema>;
 export const buildTriageReplySchema = z.object({
 	findings: z.array(triageFindingSchema).max(60),
 	edits: z.array(z.unknown()).max(60),
+});
+
+/** The AI-writing pass's reply: each text it was sent, by its id, with the wording fixed. */
+export const buildWritingReplySchema = z.object({
+	texts: z.array(
+		z.object({
+			id: text(100),
+			// No maximum: the build cuts an over-long field to fit, and a text cut short must be refused instead.
+			text: z.string().trim(),
+			/** Why a pattern stays, when one does. */
+			left: text(500).nullable().default(null),
+		}),
+	),
 });

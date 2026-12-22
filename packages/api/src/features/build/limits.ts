@@ -30,6 +30,12 @@ export const FIT_TRIES = 3;
  */
 export const FIT_MOVES_MAX = 8;
 
+/**
+ * The score from which the AI-writing pass sends a text to be fixed: one strong tell or two weak ones in a bullet. A
+ * single weak one is normal English.
+ */
+export const WRITING_PASS_SCORE = 20;
+
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
 
