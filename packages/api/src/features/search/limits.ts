@@ -49,6 +49,9 @@ export const SCORE_NOTE_CHARS = 400;
 export const SCORE_STRENGTHS_MAX = 6;
 export const SCORE_GAPS_MAX = 6;
 
+/** Jobs of the user's resume sent with a role, the newest first: a whole career, for the years a posting asks for. */
+export const SCORE_JOBS_MAX = 20;
+
 /** One strength or gap: a sentence or two. */
 export const SCORE_LINE_CHARS = 300;
 

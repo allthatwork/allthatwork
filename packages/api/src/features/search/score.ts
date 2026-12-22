@@ -1,10 +1,13 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { RoleStep } from "./ask";
+import type { Job } from "./jobs";
 import type { ScoreReply } from "./prompts";
 import type { ReadOutput, Role, ScoreOutput } from "./roles";
 import { eq } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
+import { preferencesForAi } from "@reactive-resume/schema/career";
 import { promptFact, promptStory, take } from "@reactive-resume/utils/knowledge";
 import { defaultLocale } from "@reactive-resume/utils/locale";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
@@ -14,6 +17,7 @@ import { careerService, hasFitEvidence } from "../career/service";
 import { StepFailed } from "../runs/procedure";
 import { askRoles } from "./ask";
 import { NO_KNOWLEDGE } from "./errors";
+import { resumeJobs } from "./jobs";
 import { SCORE_GAPS_MAX, SCORE_STRENGTHS_MAX } from "./limits";
 import { SCORE_SYSTEM, scoreReplySchema } from "./prompts";
 import { knownTerms, leftOut, pickedRoles } from "./roles";
@@ -34,11 +38,15 @@ export function checkedScore(reply: ScoreReply, sent: ReadonlySet<string>) {
 type Knowledge = Pick<Awaited<ReturnType<typeof careerService.context>>, "profile" | "limits" | "facts" | "stories">;
 
 /**
- * What the AI is sent about a role: the posting, its terms, what the user looks for, and the facts and stories closest
- * to it, within the limits of the application actions. Null for a role a dealbreaker leaves out, so there is no
+ * What the AI is sent about a role: the posting, its terms, the user's preferences and jobs, and the facts and stories
+ * closest to it, within the limits of the application actions. Null for a role a dealbreaker leaves out, so there is no
  * request that holds a fact for one.
  */
-export function scoreMessage(role: Role, { profile, limits, facts, stories }: Knowledge, language: string) {
+export function scoreMessage(
+	role: Role,
+	{ profile, limits, facts, stories }: Knowledge,
+	{ language, jobs, at }: { language: string; jobs: Job[]; at: Date },
+) {
 	const known = knownTerms(role);
 	if (!known || leftOut(role, profile)) return null;
 	const posting = cutText(role.description, limits.actionPostingChars);
@@ -49,11 +57,13 @@ export function scoreMessage(role: Role, { profile, limits, facts, stories }: Kn
 	const told = stories.filter((story) => story.data.factIds.every((id) => sent.has(id)));
 	const message = {
 		language,
+		today: dayKey(at, profile.timezone),
 		posting: { title: role.role, company: role.company, text: posting },
 		// The values alone: their quotes are in the posting.
 		terms: Object.fromEntries(Object.entries(known.terms).map(([name, term]) => [name, term?.value ?? null])),
-		targetRoles: profile.targetRoles,
-		priorities: profile.priorities,
+		// Of the dealbreakers only the travel limit goes: the AI can't tell that travel is fine without it.
+		preferences: { ...preferencesForAi(profile), maxTravelPercent: profile.dealbreakers.maxTravelPercent },
+		jobs,
 		facts: promptFacts,
 		stories: take(
 			rankByRelevance(told, (story) => storyText(story.data), query).map(promptStory),
@@ -67,9 +77,10 @@ export function scoreMessage(role: Role, { profile, limits, facts, stories }: Kn
 export async function score(context: StepContext): Promise<StepResult> {
 	const { run } = context;
 	const { userId } = run;
-	const [preferences, [owner], roles] = await Promise.all([
+	const [preferences, [owner], jobs, roles] = await Promise.all([
 		careerService.profile(userId),
 		db.select({ locale: tables.user.locale }).from(tables.user).where(eq(tables.user.id, userId)),
+		resumeJobs(userId),
 		pickedRoles(
 			userId,
 			(context.inputs.read as ReadOutput).roles.map((role) => role.id),
@@ -93,7 +104,11 @@ export async function score(context: StepContext): Promise<StepResult> {
 		if (!assessment || !knownTerms(role)) return null;
 		// Read for every call: the dealbreakers and Knowledge are the ones of this moment, not of the search's start.
 		const knowledge = await careerService.context({ userId });
-		const message = scoreMessage(role, knowledge, owner?.locale ?? defaultLocale);
+		const message = scoreMessage(role, knowledge, {
+			language: owner?.locale ?? defaultLocale,
+			jobs,
+			at: new Date(),
+		});
 		if (!message) {
 			out++;
 			return null;

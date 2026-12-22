@@ -35,7 +35,7 @@ describe("what a finished search says", () => {
 	});
 
 	it.each([
-		[[[low]], " 1 was left out, for a score below your lowest."],
+		[[[low]], " 1 was left out, for a score below your minimum."],
 		[[[broke("hiringSystem")], [broke("hiringSystem")]], " 2 were left out, most often for the hiring system."],
 		// As common as each other: always the same one.
 		[[[low], [broke("officeDays")]], " 2 were left out, most often for office days."],
