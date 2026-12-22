@@ -17,7 +17,8 @@ const env = vi.hoisted(() => ({
 }));
 vi.mock("@reactive-resume/env/server", () => ({ env }));
 
-const { configureStorageService, migrateUserStorage, processImageForUpload } = await import("./service");
+const { configureStorageService, migrateUserStorage, processImageForUpload, readStoredType } =
+	await import("./service");
 
 beforeEach(() => {
 	mocks.list.mockReset();
@@ -190,6 +191,37 @@ describe("processImageForUpload", () => {
 			await expect(processImageForUpload(new File([html], "a.png", { type: "image/png" }))).rejects.toMatchObject({
 				code: "BAD_REQUEST",
 			});
+		} finally {
+			env.FLAG_DISABLE_IMAGE_PROCESSING = false;
+		}
+	});
+});
+
+describe("readStoredType", () => {
+	const image = (width: number, height: number) =>
+		sharp({ create: { width, height, channels: 3, background: "#fff" } });
+
+	it("tells pictures and PDFs from their bytes, and refuses anything else", async () => {
+		for (const format of ["png", "jpeg", "webp", "gif"] as const)
+			await expect(readStoredType(await image(2, 2).toFormat(format).toBuffer())).resolves.toBe(`image/${format}`);
+		await expect(readStoredType(new TextEncoder().encode("%PDF-1.7"))).resolves.toBe("application/pdf");
+		await expect(readStoredType(new TextEncoder().encode("<html>%PDF-1.7</html>"))).resolves.toBeNull();
+		await expect(readStoredType(await image(2, 2).tiff().toBuffer())).resolves.toBeNull();
+	});
+
+	it("refuses a picture that doesn't open or is over the pixel limit", async () => {
+		const jpeg = await image(64, 64).jpeg().toBuffer();
+		await expect(readStoredType(jpeg.subarray(0, 20))).resolves.toBeNull();
+		await expect(readStoredType(await image(5000, 5000).png().toBuffer())).resolves.toBe("image/png");
+		await expect(readStoredType(await image(5001, 5000).png().toBuffer())).resolves.toBeNull();
+	});
+
+	it("goes by the bytes alone where pictures aren't processed, as uploads do", async () => {
+		env.FLAG_DISABLE_IMAGE_PROCESSING = true;
+		try {
+			const jpeg = await image(64, 64).jpeg().toBuffer();
+			await expect(readStoredType(jpeg.subarray(0, 20))).resolves.toBe("image/jpeg");
+			await expect(readStoredType(new TextEncoder().encode("<html></html>"))).resolves.toBeNull();
 		} finally {
 			env.FLAG_DISABLE_IMAGE_PROCESSING = false;
 		}

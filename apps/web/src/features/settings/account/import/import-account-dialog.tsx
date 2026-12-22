@@ -1,5 +1,6 @@
 import type { AccountArchive, ImportListArea, ImportSetting } from "./archive";
 import type { ImportChoices, ImportMode, ImportStep, ImportSummary } from "./run";
+import type { AccountImportKind } from "@reactive-resume/utils/account-import";
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
@@ -31,7 +32,14 @@ import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { SwitchRow } from "@reactive-resume/ui/components/switch";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
-import { ArchiveError, archiveCounts, archiveSettings, IMPORT_AREAS, readAccountArchive } from "./archive";
+import {
+	ArchiveError,
+	archiveCounts,
+	archivePicture,
+	archiveSettings,
+	IMPORT_AREAS,
+	readAccountArchive,
+} from "./archive";
 import { importSteps, runAccountImport } from "./run";
 import { getReadableErrorMessage } from "@/libs/error-message";
 import { ENTER_CLASS, POP_CLASS } from "@/libs/motion";
@@ -47,6 +55,7 @@ type Stage =
 type AreaChoice = { on: boolean; mode: ImportMode };
 
 const STEP_LABELS = (): Record<ImportStep, string> => ({
+	files: t`Files`,
 	documents: t`Documents`,
 	applications: t`Applications`,
 	versions: t`Version history`,
@@ -240,7 +249,7 @@ export function ImportAccountDialog({ open, onOpenChange }: ImportAccountDialogP
 									{stage.message}
 								</p>
 								<p className="t-small text-ink-2">
-									<Trans>The steps marked done were imported. Nothing from the failed step was saved.</Trans>
+									<Trans>Some of this import may already be in your account, so check before you import again.</Trans>
 								</p>
 								<DialogFooter showCloseButton closeLabel={t`Close`} />
 							</>
@@ -322,7 +331,9 @@ function ImportOptions({
 	const settingLabels: Record<ImportSetting, { label: string; description: string }> = {
 		preferences: {
 			label: t`Preferences`,
-			description: t`Resume length, reminders and the Applications layout. Off keeps yours.`,
+			description: archivePicture(archive)
+				? t`Resume length, reminders, the Applications layout, and your account picture if you have none. Off keeps yours.`
+				: t`Resume length, reminders and the Applications layout. Off keeps yours.`,
 		},
 		aiLimits: {
 			label: t`AI limits`,
@@ -521,16 +532,22 @@ function ReplaceConfirmation({ open, onOpenChange, areas, onConfirm }: ReplaceCo
 	);
 }
 
-const KIND_LABELS = (): Record<string, string> => ({
+export const KIND_LABELS = (): Record<AccountImportKind, string> => ({
+	files: t`Files`,
+	picture: t`Account picture`,
 	resumes: t`Resumes`,
 	letters: t`Letters`,
 	resumeVersions: t`Resume versions`,
 	letterVersions: t`Letter versions`,
 	applications: t`Applications`,
-	directory: t`Directory`,
+	companies: t`Companies`,
+	contacts: t`Contacts`,
+	employment: t`Past positions`,
+	contactNotes: t`Contact notes`,
 	workspaces: t`Application workspaces`,
 	views: t`Saved views`,
 	letterLinks: t`Letter links`,
+	resumeLinks: t`Resume links`,
 	facts: t`Facts`,
 	groups: t`Fact groups`,
 	overrides: t`Knowledge choices for applications`,
@@ -582,10 +599,12 @@ function ImportReport({ summary }: ImportReportProps) {
 		unreadable: t`couldn't be read`,
 		unlinked: t`belonged to something that wasn't imported`,
 		exists: t`were already in your account`,
-		files: t`only their names are in the export`,
+		files: t`attachments aren't imported`,
 		limit: t`were over the limit of 50`,
 	};
-	const added = Object.entries(summary.added).filter(([kind]) => kind !== "messages");
+	const added = (Object.entries(summary.added) as Array<[AccountImportKind, number]>).filter(
+		([kind]) => kind !== "messages",
+	);
 
 	return (
 		<div key="done" className={cn(ENTER_CLASS, "grid gap-4")}>
@@ -597,7 +616,7 @@ function ImportReport({ summary }: ImportReportProps) {
 				<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
 					{added.map(([kind, count]) => (
 						<div key={kind} className="contents">
-							<dt className="text-ink-2">{labels[kind] ?? kind}</dt>
+							<dt className="text-ink-2">{labels[kind]}</dt>
 							<dd className="text-end tabular-nums">{count}</dd>
 						</div>
 					))}
@@ -606,19 +625,19 @@ function ImportReport({ summary }: ImportReportProps) {
 			<ul className="grid gap-1.5 t-small text-ink-2">
 				{summary.skipped.map((skip) => (
 					<li key={`${skip.kind}-${skip.reason}`}>
-						{labels[skip.kind] ?? skip.kind}: {skip.count} {reasons[skip.reason]}
+						{labels[skip.kind]}: {skip.count} {reasons[skip.reason]}
 					</li>
 				))}
 				{summary.shortened.map((cut) => (
 					<li key={`${cut.kind}-${cut.field}`}>
-						{labels[cut.kind] ?? cut.kind}: {shortenedLine(cut, i18n.locale)}
+						{labels[cut.kind]}: {shortenedLine(cut, i18n.locale)}
 					</li>
 				))}
 				{summary.attachments > 0 && (
 					<li>
 						{plural(summary.attachments, {
-							one: "# conversation attachment wasn't imported: only its name is in the export.",
-							other: "# conversation attachments weren't imported: only their names are in the export.",
+							one: "# conversation attachment stays out: attachments aren't imported.",
+							other: "# conversation attachments stay out: attachments aren't imported.",
 						})}
 					</li>
 				)}

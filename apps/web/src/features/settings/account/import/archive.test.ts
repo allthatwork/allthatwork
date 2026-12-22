@@ -4,7 +4,7 @@ import fc from "fast-check";
 import { strToU8, zipSync } from "fflate";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { buildAccountZip } from "@reactive-resume/utils/account-zip";
+import { accountBackupLimits, buildAccountZip } from "@reactive-resume/utils/account-zip";
 import { archiveCounts, archiveSettings, readAccountArchive } from "./archive";
 
 beforeAll(() => i18n.loadAndActivate({ locale: "en-US", messages: {} }));
@@ -203,5 +203,124 @@ describe("readAccountArchive", () => {
 		expect(() => readAccountArchive(zipSync({ "account.json": strToU8("{"), "career.json": strToU8("{}") }))).toThrow(
 			"isn't valid JSON",
 		);
+	});
+});
+
+describe("uploaded files in the zip", () => {
+	const photo = "uploads/u1/pictures/photo.png";
+	const bytes = strToU8("photo");
+	const json = (value: unknown) => strToU8(JSON.stringify(value));
+	const entry = (key: string, path = key) => ({ key, path, bytes: 5 });
+	const zip = (included: unknown, files: Record<string, Uint8Array>, user: unknown = { id: "u1" }) =>
+		zipSync(
+			{
+				...files,
+				"account.json": json({ user }),
+				"career.json": json({}),
+				"upload-manifest.json": json({ format: 1, included, skipped: [] }),
+			},
+			{ level: 0 },
+		);
+	const read = (archive: Uint8Array) => {
+		const { files, listedFiles } = readAccountArchive(archive);
+		return { keys: files.map((file) => file.key), listedFiles };
+	};
+
+	it("come back from an export byte for byte", () => {
+		const every = Uint8Array.from({ length: 256 }, (_, i) => i);
+		const archive = readAccountArchive(
+			buildAccountZip({
+				exportedAt: "2026-10-20T00:00:00.000Z",
+				user: { id: "u1" },
+				resumes: [],
+				coverLetters: [],
+				applications: [],
+				career,
+				uploads: { files: [{ key: photo, base64: Buffer.from(every).toString("base64") }], skipped: [] },
+				aiContentReports: [],
+			}),
+		);
+		expect(archive.files).toEqual([{ key: photo, bytes: every }]);
+		expect(archive.listedFiles).toEqual([photo]);
+	});
+
+	it("are none for an older zip, and only those the manifest lists", () => {
+		const old = readAccountArchive(zipSync({ "account.json": json({}), "career.json": json({}), [photo]: bytes }));
+		expect(old).toMatchObject({ files: [], listedFiles: null });
+		const other = "uploads/u1/pictures/unlisted.png";
+		expect(read(zip([entry(photo)], { [photo]: bytes, [other]: bytes }))).toEqual({
+			keys: [photo],
+			listedFiles: [photo],
+		});
+		expect(read(zip("no", { [photo]: bytes }))).toEqual({ keys: [], listedFiles: [] });
+	});
+
+	it.each([
+		["another account's", "uploads/u2/pictures/photo.png"],
+		["one that climbs out", "uploads/u1/../u2/pictures/photo.png"],
+		["one outside uploads", "account.json"],
+		["an absolute one", "/uploads/u1/pictures/photo.png"],
+		["one longer than the API takes", `uploads/u1/pictures/${"a".repeat(500)}.png`],
+	])("leave out a path that isn't the account's: %s", (_case, path) => {
+		const files = path === "account.json" ? {} : { [path]: bytes };
+		expect(read(zip([entry(path), entry(photo)], { ...files, [photo]: bytes }))).toEqual({
+			keys: [photo],
+			listedFiles: [path, photo],
+		});
+	});
+
+	it("leave out an entry whose path and key differ, and every file without an account id", () => {
+		const changed = "uploads/u2/pictures/photo.png";
+		const files = { [photo]: bytes, [changed]: bytes };
+		expect(read(zip([entry(photo, changed)], files)).keys).toEqual([]);
+		expect(read(zip([entry(changed, photo)], files)).keys).toEqual([]);
+		expect(read(zip([entry(photo)], files, {})).keys).toEqual([]);
+	});
+
+	it("list a file that's missing, damaged or over the limits, and read the others", () => {
+		const name = (n: string) => `uploads/u1/pictures/${n}.bin`;
+		const large = new Uint8Array(accountBackupLimits.fileBytes);
+		const over = new Uint8Array(accountBackupLimits.fileBytes + 1);
+		const listed = [name("missing"), name("over"), name("large"), photo];
+		expect(
+			read(
+				zip(
+					listed.map((path) => entry(path)),
+					{ [name("over")]: over, [name("large")]: large, [photo]: bytes },
+				),
+			),
+		).toEqual({ keys: [name("large"), photo], listedFiles: listed });
+
+		const many = Array.from({ length: accountBackupLimits.files + 1 }, (_, i) => name(`${i}`));
+		const all = Object.fromEntries(many.map((path) => [path, bytes]));
+		expect(
+			read(
+				zip(
+					many.map((path) => entry(path)),
+					all,
+				),
+			).keys,
+		).toHaveLength(accountBackupLimits.files);
+
+		const text = strToU8("compress me ".repeat(200));
+		const packed = zipSync({
+			[name("damaged")]: text,
+			[photo]: text,
+			"account.json": json({ user: { id: "u1" } }),
+			"career.json": json({}),
+			"upload-manifest.json": json({ included: [entry(name("damaged")), entry(photo)] }),
+		});
+		// The first entry's data starts after its 30 byte header and its name; 0xff opens no valid block.
+		packed.fill(0xff, 30 + name("damaged").length, 30 + name("damaged").length + 8);
+		expect(read(packed)).toEqual({ keys: [photo], listedFiles: [name("damaged"), photo] });
+	});
+
+	it("offer Preferences for the account picture only when it can come in", () => {
+		const preferences = (image: unknown, files: Record<string, Uint8Array>) =>
+			archiveSettings(readAccountArchive(zip([entry(photo)], files, { id: "u1", image }))).preferences;
+		expect(preferences(`https://old.test/api/${photo}`, { [photo]: bytes })).toBe(true);
+		expect(preferences("https://photos.test/me.jpg", {})).toBe(true);
+		expect(preferences(`https://old.test/api/${photo}`, {})).toBe(false);
+		expect(preferences(null, { [photo]: bytes })).toBe(false);
 	});
 });

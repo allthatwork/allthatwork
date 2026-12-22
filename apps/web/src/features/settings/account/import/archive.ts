@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { strFromU8, unzipSync } from "fflate";
-import { accountBackupLimits } from "@reactive-resume/utils/account-zip";
+import { replaceUploadAddress } from "@reactive-resume/utils/account-import";
+import { accountBackupLimits, isAccountUploadKey } from "@reactive-resume/utils/account-zip";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 
 type Rows = Record<string, unknown>[];
@@ -9,6 +10,10 @@ export type AccountArchive = {
 	source: "allthatwork" | "reactive-resume";
 	exportedAt: string | null;
 	user: Record<string, unknown>;
+	/** The uploaded files that came along and can be read, by their old storage path. */
+	files: { key: string; bytes: Uint8Array }[];
+	/** Every path the manifest lists as included, readable or not; null for an older export, which has no files. */
+	listedFiles: string[] | null;
 	resumes: Rows;
 	letters: Rows;
 	versions: { resumes: Rows; letters: Rows };
@@ -44,6 +49,7 @@ const wanted = (name: string) =>
 	name === "career.json" ||
 	name === "directory.json" ||
 	name === "document-versions.json" ||
+	name === "upload-manifest.json" ||
 	/^(resumes|letters)\/[^/]+\.json$/.test(name);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -56,6 +62,53 @@ const versionRows = (value: unknown): Rows =>
 	Array.isArray(value) ? value.map((item) => (isRecord(item) ? item : {})) : [];
 
 export class ArchiveError extends Error {}
+
+/** The files the manifest lists, from the exported account's own folder only and within the export's limits. */
+function readUploads(
+	zip: Uint8Array,
+	manifest: unknown,
+	userId: unknown,
+): Pick<AccountArchive, "files" | "listedFiles"> {
+	if (!isRecord(manifest)) return { files: [], listedFiles: null };
+	const listed = new Set<string>();
+	const own = new Set<string>();
+	for (const { key, path } of rows(manifest.included)) {
+		if (typeof key !== "string") continue;
+		listed.add(key);
+		// The API takes paths up to 512 characters.
+		if (key === path && key.length <= 512 && typeof userId === "string" && isAccountUploadKey(key, userId))
+			own.add(key);
+	}
+
+	const keys = new Set<string>();
+	let total = 0;
+	unzipSync(zip, {
+		filter: ({ name, originalSize }) => {
+			const fits =
+				originalSize <= accountBackupLimits.fileBytes &&
+				total + originalSize <= accountBackupLimits.uploadBytes &&
+				keys.size < accountBackupLimits.files;
+			if (own.has(name) && !keys.has(name) && fits) {
+				keys.add(name);
+				total += originalSize;
+			}
+			return false;
+		},
+	});
+	const read = (wantedKeys: ReadonlySet<string>) => unzipSync(zip, { filter: ({ name }) => wantedKeys.has(name) });
+	let files: Record<string, Uint8Array> = {};
+	try {
+		files = read(keys);
+	} catch {
+		// One damaged file fails them all, so read them one by one and leave that one out.
+		for (const key of keys) {
+			try {
+				Object.assign(files, read(new Set([key])));
+			} catch {}
+		}
+	}
+	return { files: Object.entries(files).map(([key, bytes]) => ({ key, bytes })), listedFiles: [...listed] };
+}
 
 export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 	let files: Record<string, Uint8Array>;
@@ -102,6 +155,7 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 		);
 	}
 
+	const user = isRecord(account.user) ? account.user : {};
 	const documents = (folder: string) =>
 		Object.keys(files)
 			.filter((name) => name.startsWith(`${folder}/`))
@@ -113,7 +167,8 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 		source:
 			"factGroups" in career || "factOverrides" in career || "review" in career ? "allthatwork" : "reactive-resume",
 		exportedAt: typeof account.exportedAt === "string" ? account.exportedAt : null,
-		user: isRecord(account.user) ? account.user : {},
+		user,
+		...readUploads(bytes, json("upload-manifest.json"), user.id),
 		resumes: documents("resumes"),
 		letters: documents("letters"),
 		versions: {
@@ -174,9 +229,15 @@ export function archiveCounts(archive: AccountArchive) {
 
 const PREFERENCE_KEYS = ["resumePages", "noReplyDays", "stalledDays", "interviewReminders", "applicationsLayout"];
 
+/** The account picture, when it can come in: its file is in the zip, or it isn't one the app stored. */
+export function archivePicture({ user, files }: AccountArchive): string | null {
+	if (typeof user.image !== "string") return null;
+	return replaceUploadAddress(user.image, (key) => (files.some((file) => file.key === key) ? key : "")) || null;
+}
+
 export function archiveSettings(archive: AccountArchive) {
 	return {
-		preferences: PREFERENCE_KEYS.some((key) => key in archive.user),
+		preferences: PREFERENCE_KEYS.some((key) => key in archive.user) || archivePicture(archive) !== null,
 		aiLimits: archive.career.aiLimits !== null,
 		resumeRules: archive.career.resumeRules !== null,
 		profile: archive.career.profile !== null,

@@ -79,7 +79,7 @@ function buildFileKey(userId: string, contentType: string): string {
 	return `uploads/${userId}/pictures/${randomUUID()}.${extension}`;
 }
 
-function buildPublicUrl(path: string): string {
+export function buildPublicUrl(path: string): string {
 	const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 	const apiPath = normalizedPath.startsWith("/api/") ? normalizedPath : `/api${normalizedPath}`;
 	return new URL(apiPath, env.APP_URL).toString();
@@ -120,6 +120,23 @@ export async function processImageForUpload(file: File): Promise<ProcessedImage>
 
 	if (env.FLAG_DISABLE_IMAGE_PROCESSING) return { data, contentType };
 
+	return { data: await shrinkImage(data), contentType: "image/jpeg" };
+}
+
+/** The type of a file that comes in as it is, from its bytes: a picture that opens, or a PDF. Null for anything else. */
+export async function readStoredType(data: Uint8Array): Promise<string | null> {
+	if (Buffer.from(data.subarray(0, 5)).toString("latin1") === "%PDF-") return "application/pdf";
+	const contentType = detectImageType(data);
+	if (!contentType) return null;
+	if (env.FLAG_DISABLE_IMAGE_PROCESSING) return contentType;
+	const opens = await shrinkImage(data).then(
+		() => true,
+		() => false,
+	);
+	return opens ? contentType : null;
+}
+
+async function shrinkImage(data: Uint8Array): Promise<Uint8Array> {
 	// The pixel cap stops a small file from decoding into a huge bitmap.
 	const image = sharp(data, { limitInputPixels: 25_000_000 });
 	const { format } = await image.metadata().catch(() => ({ format: undefined }));
@@ -133,10 +150,7 @@ export async function processImageForUpload(file: File): Promise<ProcessedImage>
 			throw invalidImage();
 		});
 
-	return {
-		data: new Uint8Array(processedBuffer),
-		contentType: "image/jpeg",
-	};
+	return new Uint8Array(processedBuffer);
 }
 
 /** Public pictures stop serving once their owner is banned or gone. */

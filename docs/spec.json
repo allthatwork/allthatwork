@@ -72254,7 +72254,7 @@
 			"post": {
 				"operationId": "importAccountData",
 				"summary": "Import one area of an account export",
-				"description": "Imports one area (documents, directory, applications, versions, knowledge, jobSearch, coach or settings) of an \"Export everything\" archive from Reactive Resume or All That Work into the authenticated account. Send the areas in that order and pass the ids each one returns to the next. Records get new ids; public resumes come in private; schedules come in switched off. In replace mode the area's existing records are deleted first, in the same transaction. Requires authentication.",
+				"description": "Imports one area (files, documents, directory, applications, versions, knowledge, jobSearch, coach or settings) of an \"Export everything\" archive from Reactive Resume or All That Work into the authenticated account. Send the areas in that order and pass the ids each one returns to the next. Records get new ids; public resumes come in private; schedules come in switched off. In replace mode the area's existing records are deleted first, in the same transaction. Requires authentication.",
 				"tags": [
 					"Authentication"
 				],
@@ -72264,6 +72264,42 @@
 						"application/json": {
 							"schema": {
 								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"area": {
+												"const": "files"
+											},
+											"files": {
+												"type": "array",
+												"maxItems": 50,
+												"items": {
+													"type": "object",
+													"properties": {
+														"key": {
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 512,
+															"description": "The file's path in the archive, from upload-manifest.json."
+														},
+														"base64": {
+															"type": "string",
+															"maxLength": 11184812
+														}
+													},
+													"required": [
+														"key",
+														"base64"
+													]
+												},
+												"description": "Uploaded files the other areas use: pictures and PDFs, up to 8 MiB each. Send them first, in several requests if needed, and pass on the ids of each one."
+											}
+										},
+										"required": [
+											"area",
+											"files"
+										]
+									},
 									{
 										"type": "object",
 										"properties": {
@@ -72278,6 +72314,157 @@
 												"type": "string",
 												"default": "append",
 												"description": "append adds everything as new records; replace first deletes everything the account has in this area."
+											},
+											"ids": {
+												"type": "object",
+												"properties": {
+													"resume": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"company": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"contact": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letter": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"application": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"fact": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"story": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"artifact": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"schedule": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"thread": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"resumeVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letterVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"file": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"description": "Old storage path → new storage path."
+													}
+												},
+												"default": {},
+												"description": "Old id → new id, per kind, as returned by earlier areas of the same import. New ids the user doesn't own are ignored."
 											},
 											"resumes": {
 												"type": "array",
@@ -72531,6 +72718,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"file": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"description": "Old storage path → new storage path."
 													}
 												},
 												"default": {},
@@ -72766,6 +72965,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"file": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"description": "Old storage path → new storage path."
 													}
 												},
 												"default": {},
@@ -72993,6 +73204,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"file": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"description": "Old storage path → new storage path."
 													}
 												},
 												"default": {},
@@ -73217,6 +73440,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"file": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"description": "Old storage path → new storage path."
 													}
 												},
 												"default": {},
@@ -73402,6 +73637,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"file": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"description": "Old storage path → new storage path."
 													}
 												},
 												"default": {},
@@ -73591,6 +73838,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"file": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 512
+														},
+														"description": "Old storage path → new storage path."
 													}
 												},
 												"default": {},
@@ -73812,6 +74071,18 @@
 														"type": "string",
 														"maxLength": 64
 													}
+												},
+												"file": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string",
+														"maxLength": 512
+													},
+													"additionalProperties": {
+														"type": "string",
+														"maxLength": 512
+													},
+													"description": "Old storage path → new storage path."
 												}
 											},
 											"default": {},
@@ -73820,6 +74091,37 @@
 										"added": {
 											"type": "object",
 											"propertyNames": {
+												"enum": [
+													"files",
+													"picture",
+													"resumes",
+													"letters",
+													"resumeVersions",
+													"letterVersions",
+													"companies",
+													"contacts",
+													"employment",
+													"contactNotes",
+													"applications",
+													"workspaces",
+													"letterLinks",
+													"resumeLinks",
+													"views",
+													"facts",
+													"groups",
+													"overrides",
+													"stories",
+													"artifacts",
+													"opportunities",
+													"schedules",
+													"threads",
+													"messages",
+													"transcripts",
+													"preferences",
+													"aiLimits",
+													"resumeRules",
+													"profile"
+												],
 												"type": "string"
 											},
 											"additionalProperties": {
@@ -73835,6 +74137,37 @@
 												"type": "object",
 												"properties": {
 													"kind": {
+														"enum": [
+															"files",
+															"picture",
+															"resumes",
+															"letters",
+															"resumeVersions",
+															"letterVersions",
+															"companies",
+															"contacts",
+															"employment",
+															"contactNotes",
+															"applications",
+															"workspaces",
+															"letterLinks",
+															"resumeLinks",
+															"views",
+															"facts",
+															"groups",
+															"overrides",
+															"stories",
+															"artifacts",
+															"opportunities",
+															"schedules",
+															"threads",
+															"messages",
+															"transcripts",
+															"preferences",
+															"aiLimits",
+															"resumeRules",
+															"profile"
+														],
 														"type": "string"
 													},
 													"reason": {
@@ -73875,6 +74208,37 @@
 												"type": "object",
 												"properties": {
 													"kind": {
+														"enum": [
+															"files",
+															"picture",
+															"resumes",
+															"letters",
+															"resumeVersions",
+															"letterVersions",
+															"companies",
+															"contacts",
+															"employment",
+															"contactNotes",
+															"applications",
+															"workspaces",
+															"letterLinks",
+															"resumeLinks",
+															"views",
+															"facts",
+															"groups",
+															"overrides",
+															"stories",
+															"artifacts",
+															"opportunities",
+															"schedules",
+															"threads",
+															"messages",
+															"transcripts",
+															"preferences",
+															"aiLimits",
+															"resumeRules",
+															"profile"
+														],
 														"type": "string"
 													},
 													"field": {
@@ -73957,7 +74321,7 @@
 					{
 						"lang": "bash",
 						"label": "cURL",
-						"source": "curl --request POST \"https://allthat.work/api/openapi/auth/account/imports\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"area\": \"documents\"\n}'"
+						"source": "curl --request POST \"https://allthat.work/api/openapi/auth/account/imports\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"area\": \"files\",\n  \"files\": [\n    {\n      \"key\": \"<string>\",\n      \"base64\": \"<string>\"\n    }\n  ]\n}'"
 					}
 				]
 			}

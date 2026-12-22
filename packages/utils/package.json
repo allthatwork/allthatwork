@@ -4,6 +4,7 @@
 	"type": "module",
 	"private": true,
 	"exports": {
+		"./account-import": "./src/account-import.ts",
 		"./account-zip": "./src/account-zip.ts",
 		"./amount": "./src/amount.ts",
 		"./app-paths": "./src/app-paths.ts",
@@ -52,6 +53,7 @@
 	"devDependencies": {
 		"@reactive-resume/config": "workspace:*",
 		"@types/node": "catalog:",
+		"fast-check": "^4.11.0",
 		"tsrs": "catalog:",
 		"typescript": "catalog:",
 		"vite-plus": "catalog:"

@@ -43,7 +43,7 @@ const exactStamp = z.iso
 const shelfStamp = exactStamp.nullable().catch(null).default(null);
 const nullableText = (max: number) => z.string().max(max).nullable().catch(null).default(null);
 const cappedText = z.string().nullable().catch(null).default(null);
-const fileUrl = z
+export const fileUrl = z
 	.string()
 	.refine((value) => /^(https?:\/\/|\/)/.test(value))
 	.nullable()
@@ -131,6 +131,8 @@ export const applicationRecord = z.object({
 	source: nullableText(500),
 	tags,
 	sourceUrl: fileUrl,
+	postingFileUrl: fileUrl,
+	postingFileName: nullableText(500),
 	jobDescription: cappedText,
 	postingSource: postingSourceSchema.nullable().catch(null).default(null),
 	closesAt: nullableStamp,
