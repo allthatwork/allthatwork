@@ -9,6 +9,10 @@ const setupFile = fileURLToPath(new URL("./vitest.setup.ts", import.meta.url));
 // All That Work: runs first, so no unit test reads the shell's real database URLs or secrets.
 const testEnvFile = fileURLToPath(new URL("./tooling/test-env.ts", import.meta.url));
 
+// All That Work: tests run on UTC, as in the pipeline, so one that leans on this machine's timezone fails here first.
+// `TZ=Asia/Tokyo pnpm --filter web test` still picks another.
+process.env.TZ ??= "UTC";
+
 // Real-database suites skip without their URLs. CI and `pnpm test:db exec` set REQUIRE_DB_TESTS=1 so a
 // missing URL fails the run instead of passing with skipped suites.
 if (process.env.REQUIRE_DB_TESTS === "1") {

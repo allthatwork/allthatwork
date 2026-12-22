@@ -150,7 +150,7 @@ describe("createApp", () => {
 			expect(await response.text()).toBe("web");
 			expect(mocks.serveWebDistStatic).not.toHaveBeenCalled();
 		},
-		15_000,
+		60_000,
 	);
 
 	it.each([

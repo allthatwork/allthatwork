@@ -32,4 +32,9 @@ describe("tests don't read the shell's real environment", () => {
 		expect(read("vitest.shared.mts")).toContain("setupFiles: [testEnvFile, setupFile],");
 		expect(process.env.ENCRYPTION_SECRET).toBeUndefined();
 	});
+
+	it("runs every package on UTC unless the shell picks a timezone", () => {
+		expect(read("vitest.shared.mts")).toContain('process.env.TZ ??= "UTC";');
+		expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(process.env.TZ);
+	});
 });

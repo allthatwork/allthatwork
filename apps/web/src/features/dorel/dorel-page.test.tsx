@@ -68,6 +68,10 @@ vi.mock("@tanstack/react-router", () => ({
 		api.go(options.to, options.params),
 	useRouteContext: () => ({ session: { user: { id: "account-1", timezone: "America/Los_Angeles" } } }),
 }));
+vi.mock("@/features/settings/use-save-timezone", () => ({
+	// The device sits in the account's timezone, so clock times carry no zone wherever the tests run.
+	deviceTimeZone: () => "America/Los_Angeles",
+}));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({
 	toast: { add: (toast: (typeof api.toasts)[number]) => api.toasts.push(toast) },
