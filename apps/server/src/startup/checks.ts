@@ -125,8 +125,23 @@ function warnAboutDisabledRateLimits() {
 	);
 }
 
+function warnAboutUnsafeFlags() {
+	if (process.env.NODE_ENV !== "production") return;
+	if (env.FLAG_ALLOW_UNSAFE_AI_BASE_URL) {
+		console.warn(
+			"FLAG_ALLOW_UNSAFE_AI_BASE_URL is on: users can make this server call private addresses. Turn it off on a public server.",
+		);
+	}
+	if (env.FLAG_ALLOW_UNSAFE_OAUTH_REDIRECT_URI) {
+		console.warn(
+			"FLAG_ALLOW_UNSAFE_OAUTH_REDIRECT_URI is on: sign-in codes can be sent to unsafe addresses. Turn it off on a public server.",
+		);
+	}
+}
+
 export async function runStartupChecks() {
 	warnAboutDisabledRateLimits();
+	warnAboutUnsafeFlags();
 	await runDatabaseMigrations();
 	await validateLocalStoragePath();
 	await reapStaleAgentRuns();
