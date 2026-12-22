@@ -267,6 +267,11 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note.match(/Not stated in the posting/g)).toHaveLength(1);
 	});
 
+	it("cuts the name of a fact written without spaces", () => {
+		const facts = [{ id: "f1", text: "架空".repeat(200) }] as NoteOutputs["setup"]["facts"];
+		expect(readable("f1", { facts })).toBe(`"${"架空".repeat(50)}\u2026"`);
+	});
+
 	it("leaves a text without a known id or a raw time unchanged, whatever it holds", () => {
 		const facts = [{ id: "f1", text: "One." }] as NoteOutputs["setup"]["facts"];
 		fc.assert(

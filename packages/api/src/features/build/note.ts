@@ -13,7 +13,7 @@ import { escapeRegex } from "@reactive-resume/utils/string";
 import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
 import { percent } from "./errors";
-import { NOTE_FACT_WORDS, NOTE_QUESTION_CHARS } from "./limits";
+import { NOTE_FACT_CHARS, NOTE_FACT_WORDS, NOTE_QUESTION_CHARS } from "./limits";
 
 /**
  * The saved outputs the note is written from, by step key. Later steps add theirs; a step that hasn't run yet adds
@@ -75,8 +75,9 @@ const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
 function factName(id: string, { facts }: Pick<SetupOutput, "facts">) {
 	const fact = facts.find((entry) => entry.id === id);
 	if (!fact) return "a fact no longer listed";
-	const words = fact.text.trim().split(/\s+/);
-	return `"${words.slice(0, NOTE_FACT_WORDS).join(" ")}${words.length > NOTE_FACT_WORDS ? "\u2026" : ""}"`;
+	const text = fact.text.trim().replace(/\s+/g, " ");
+	const name = cutText(text.split(" ", NOTE_FACT_WORDS).join(" "), NOTE_FACT_CHARS);
+	return `"${name}${name === text ? "" : "\u2026"}"`;
 }
 const evidence = (factIds: readonly string[], setup: SetupOutput) =>
 	factIds.map((id) => factName(id, setup)).join("; ") || "none";
