@@ -27,13 +27,55 @@ export const roleSearchInput = z.object({
 		.min(1)
 		.max(SEARCH_POSTINGS.max)
 		.default(SEARCH_POSTINGS.default)
-		.describe("The most roles to read, newest first."),
+		.describe("The most roles to read: the ones left waiting by earlier searches first, then the new finds."),
 });
 export type RoleSearchInput = z.infer<typeof roleSearchInput>;
 
 /** The outputs handed from step to step. */
-export type SetupOutput = { roles: string[] };
-export type ReadOutput = { roles: { id: string; openChecked: boolean }[]; closed: number };
+export type SetupOutput = {
+	targetRoles: string[];
+	locations: string[];
+	excludeTitles: string[];
+	/** Countries web searches target. */
+	regions: string[];
+	/** Board postings first seen after this are new. */
+	lookedFrom: string;
+};
+/** A new title, from a watched company's board (with its posting and company) or a web search (with its query). */
+export type FoundTitle = {
+	id: string;
+	url: string;
+	title: string;
+	company: string;
+	place: string;
+	from: { postingId: string; companyId: string } | { query: string; snippet: string };
+};
+export type FindOutput = {
+	/** When it looked at the boards: where the next search starts once this one completes. */
+	lookedAt: string;
+	/** The new titles in the parts the AI is sent, cut here so a step that starts again sends the same ones. */
+	batches: FoundTitle[][];
+	/** New titles past the limit of one search. */
+	over: number;
+	/** Board roles dropped on their posted pay or office days. */
+	dropped: { company: string; count: number }[];
+	/** Companies whose board couldn't be read. */
+	failed: string[];
+	/** Null when web search isn't set up. */
+	web: { failed: number; cutShort: boolean } | null;
+};
+/** `missed` counts the titles the AI wasn't asked about or gave no answer for; the next search looks at them again. */
+export type ShortlistOutput = { picked: number; missed: number; waiting: number; roles: string[] };
+export type ReadOutput = {
+	roles: { id: string; openChecked: boolean; employerPage?: boolean | undefined }[];
+	closed: number;
+	/** Web results that weren't one posting. */
+	notOne: number;
+	/** Roles whose employer's own page was a role already known. */
+	known: number;
+	/** New finds without a text yet, because their page couldn't be read. */
+	unread: number;
+};
 /** `kept` counts the roles whose terms an earlier search had read. A run from before roles were scored lacks it. */
 export type TermsOutput = { read: number; kept?: number; failed: number; left: number };
 export type ScoreOutput = { scored: number; leftOut: number; failed: number; left: number };
@@ -57,6 +99,16 @@ export function knownTerms({ assessment, description, pay }: Pick<Role, "assessm
 		? { ...assessment, terms: withBoardPay(assessment.terms, pay) }
 		: null;
 }
+
+/** Whether an AI search found the role and hasn't scored it: New roles waits for the score. */
+export const isPending = (assessment: RoleAssessment | null) =>
+	!!assessment?.foundBySearch && assessment.status !== "scored";
+
+/** What a schedule makes of the assessment of a role it brings: one still pending is the schedule's find from now on. */
+export const broughtBySchedule = () => {
+	const saved = tables.careerOpportunity.assessment;
+	return sql`case when ${saved}->>'status' = 'scored' then ${saved} else ${saved} - 'foundBySearch' end`;
+};
 
 /** Whether the role's terms break one of the dealbreakers, as they are set in `preferences`. */
 export function leftOut(

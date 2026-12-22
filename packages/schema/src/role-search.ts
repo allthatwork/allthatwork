@@ -52,6 +52,10 @@ export type RoleTerms = z.infer<typeof roleTermsSchema>;
 export const dealbreakerSchema = z.enum([...roleTermsSchema.keyof().options, "hiringSystem"]);
 export type Dealbreaker = z.infer<typeof dealbreakerSchema>;
 
+/** What a role's posting leaves open: a term it doesn't state, or that the employer's own page wasn't found. */
+export const notStatedSchema = z.enum([...dealbreakerSchema.options, "employerPage"]);
+export type NotStated = z.infer<typeof notStatedSchema>;
+
 /** Why a role the AI search read isn't in New roles. */
 export const leftOutReasonSchema = z.discriminatedUnion("kind", [
 	/** A dealbreaker the posting breaks, with what it states: its own words, or the hiring system's name. */
@@ -66,13 +70,17 @@ const strengthSchema = z.object({ text: z.string(), factIds: z.array(z.string())
 /** What the last AI search made of a found role. Saved on `career_opportunity.assessment`; null until one read it. */
 export const roleAssessmentSchema = z.object({
 	/**
-	 * `terms`: the posting's terms were read. `scored`: the role was scored too. `failed`: the AI gave no usable answer; a
+	 * `waiting`: an AI search found the role and picked it, and nobody has read its posting yet. `terms`: the posting's terms were read. `scored`: the role was scored too. `failed`: the AI gave no usable answer; a
 	 * later search tries again. A role whose terms were read keeps them when its score failed.
 	 */
-	status: z.enum(["terms", "scored", "failed"]),
+	status: z.enum(["waiting", "terms", "scored", "failed"]),
 	terms: roleTermsSchema.nullable(),
 	/** False when the posting's page couldn't be read, so the role may have closed since it was found. */
 	openChecked: z.boolean(),
+	/** Set when an AI search found the role itself, not a schedule. New roles shows it once it is scored. */
+	foundBySearch: z.boolean().optional(),
+	/** False when the role is on a general job site and the employer's own page for it wasn't found. */
+	employerPage: z.boolean().optional(),
 	/** The model that read the terms; null when none did. */
 	termsModel: z.string().nullable(),
 	/** How well the role fits the user's Knowledge, out of 100. This and the next five are set once a role is scored. */

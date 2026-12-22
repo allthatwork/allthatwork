@@ -1,31 +1,21 @@
 import type { StepContext } from "../runs/procedure";
-import type { WebAccessConnection } from "../web-access/contracts";
-import type { ReadOutput, SetupOutput } from "./roles";
-import { setTimeout as sleep } from "node:timers/promises";
-import { and, inArray, isNotNull } from "drizzle-orm";
+import type { ReadOutput, Role, ShortlistOutput } from "./roles";
+import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
-import { readPostingPage } from "../applications/posting";
-import { WebAccessError } from "../web-access/contracts";
+import { findTrackedPosting } from "../applications/duplicates";
+import { OPPORTUNITY_FIELD_CHARS } from "../boards/limits";
+import { readPostings } from "../boards/service";
+import { plainSnippet } from "../career/scheduling";
 import { webAccessService } from "../web-access/credentials";
-import { PAGE_REUSE_MS, PAGE_ROOM_WAIT_MS, PAGE_ROOM_WAITS } from "./limits";
-import { pickedRoles, saveRoles } from "./roles";
+import { findEmployerPage, onGeneralJobSite } from "./employer-page";
+import { PAGE_REUSE_MS } from "./limits";
+import { openPage } from "./pages";
+import { pickedRoles, saveAssessment, saveRoles, textHash, whileHeld } from "./roles";
 
-type Reader = { userId: string; connection: WebAccessConnection | null; signal: AbortSignal };
-
-/** What the page at `url` says about its role, undefined when it couldn't be read. */
-async function openPage(url: string, reader: Reader) {
-	for (let waits = 0; ; waits++) {
-		try {
-			return await readPostingPage(url, reader);
-		} catch (error) {
-			reader.signal.throwIfAborted();
-			if (!(error instanceof WebAccessError && error.reason === "rate-limit") || waits >= PAGE_ROOM_WAITS)
-				return undefined;
-			await sleep(PAGE_ROOM_WAIT_MS, undefined, { signal: reader.signal });
-		}
-	}
-}
+type Changes = PgUpdateSetSource<typeof tables.careerOpportunity>;
+type EmployerPage = NonNullable<Awaited<ReturnType<typeof findEmployerPage>>>;
 
 /** Which of the board roles' postings their boards no longer list. */
 async function closedOnBoard(postingIds: string[]) {
@@ -38,56 +28,156 @@ async function closedOnBoard(postingIds: string[]) {
 }
 
 /**
+ * Gives the role the employer's own link and text, unless the account already has that posting: then this copy of it is
+ * dismissed. The old link is remembered either way, so no search brings it back.
+ */
+async function moveToEmployer(context: StepContext, role: Role, { url, posting }: EmployerPage) {
+	const { userId } = context.run;
+	const o = tables.careerOpportunity;
+	const own = and(eq(o.id, role.id), eq(o.userId, userId));
+	let moved = false;
+	await whileHeld(context, async (tx) => {
+		const [other] = await tx
+			.select({ id: o.id })
+			.from(o)
+			.where(and(eq(o.userId, userId), eq(o.url, url)));
+		if (other || (await findTrackedPosting(tx, userId, url))) {
+			await tx.update(o).set({ dismissedAt: new Date() }).where(own);
+			return;
+		}
+		await tx
+			.update(o)
+			.set({
+				url,
+				location: role.location || (posting.page?.location ?? "").slice(0, OPPORTUNITY_FIELD_CHARS),
+				snippet: role.snippet || plainSnippet(posting.text),
+				description: posting.text,
+				closesAt: posting.closesAt,
+				discoverySource: role.discoverySource && { ...role.discoverySource, checkedAt: new Date().toISOString() },
+			})
+			.where(own);
+		await tx
+			.insert(o)
+			.values({ userId, url: role.url, role: role.role, company: role.company, snippet: "", dismissedAt: new Date() })
+			.onConflictDoNothing();
+		moved = true;
+	});
+	return moved;
+}
+
+/**
  * Checks that each picked role is still open: a board's role by its board, any other by its page, read as discovery
- * reads it. A closed one is marked and goes no further. A page that can't be read keeps the role with its saved text.
+ * reads it. A closed one is marked and goes no further. A page that can't be read keeps the role with its saved text; a
+ * new find without one is tried again by a later search. A role on a general job site is looked for on the employer's
+ * own page.
  */
 export async function read(context: StepContext): Promise<{ output: ReadOutput }> {
 	const { run, signal } = context;
-	const picked = await pickedRoles(run.userId, (context.inputs.setup as SetupOutput).roles);
-	const offBoard = await closedOnBoard(picked.flatMap((role) => role.postingId ?? []));
-	const connection = await webAccessService.resolve(run.userId);
+	const { userId } = run;
+	const picked = await pickedRoles(userId, (context.inputs.shortlist as ShortlistOutput).roles);
+	const isNewFind = (role: Role) => !!role.assessment?.foundBySearch && !role.description.trim();
+	const [offBoard, postings, connection] = await Promise.all([
+		closedOnBoard(picked.flatMap((role) => role.postingId ?? [])),
+		readPostings(
+			userId,
+			picked.filter(isNewFind).flatMap((role) => role.postingId ?? []),
+		),
+		webAccessService.resolve(userId),
+	]);
+	const reader = { userId, connection, signal };
 	const roles: ReadOutput["roles"] = [];
-	let closed = 0;
-	for (const role of picked) {
+	const output: ReadOutput = { roles, closed: 0, notOne: 0, known: 0, unread: 0 };
+	const close = async (role: Role) => {
+		await saveRoles(context, [role.id], { closedAt: new Date() });
+		output.closed++;
+	};
+	/** Counts against the role once for each search, however often this step starts again. */
+	const leaveUnread = async ({ id, description, assessment }: Role, lookedForEmployer = false) => {
+		if (!assessment) return;
+		const again = assessment.runId === run.id && assessment.status === "failed";
+		await saveAssessment(context, [id], {
+			...assessment,
+			status: "failed",
+			runId: run.id,
+			textHash: textHash(description),
+			tries: assessment.tries + (again ? 0 : 1),
+			at: new Date().toISOString(),
+			...(lookedForEmployer ? { employerPage: false } : {}),
+		});
+		output.unread++;
+	};
+
+	for (let role of picked) {
 		signal.throwIfAborted();
+		const change = async (values: Changes & Partial<Role>) => {
+			await saveRoles(context, [role.id], values);
+			role = { ...role, ...values };
+		};
 		// Already closed: by this step before it started over, or by a board check since the roles were picked.
 		if (role.closedAt) {
-			closed++;
+			output.closed++;
 			continue;
 		}
 		if (role.postingId) {
 			if (offBoard.has(role.postingId)) {
-				await saveRoles(context, [role.id], { closedAt: new Date() });
-				closed++;
-			} else roles.push({ id: role.id, openChecked: true });
-			continue;
-		}
-		const source = role.discoverySource;
-		if (source && Date.now() - Date.parse(source.checkedAt) < PAGE_REUSE_MS) {
+				await close(role);
+				continue;
+			}
+			if (isNewFind(role)) {
+				const posting = postings.get(role.postingId);
+				if (!posting?.description.trim()) {
+					await leaveUnread(role);
+					continue;
+				}
+				const { description, pay } = posting;
+				await change({ description, pay, snippet: plainSnippet(description) });
+			}
 			roles.push({ id: role.id, openChecked: true });
 			continue;
 		}
-		const builtin = await openPage(role.url, { userId: run.userId, connection: null, signal });
-		const last =
-			typeof builtin === "object" || !connection
-				? builtin
-				: await openPage(role.url, { userId: run.userId, connection, signal });
-		const answers = [builtin, last];
-		// Closed when a page says so. A page that isn't recognized as a posting counts as closed too, unless a reader
-		// failed: some connections don't give the HTML, and without it a company's own open posting isn't recognized.
-		if (typeof last !== "object" && (answers.includes("closed") || !answers.includes(undefined))) {
-			await saveRoles(context, [role.id], { closedAt: new Date() });
-			closed++;
-			continue;
+		const source = role.discoverySource;
+		let readable = true;
+		let openChecked = !!source && Date.now() - Date.parse(source.checkedAt) < PAGE_REUSE_MS;
+		if (!openChecked) {
+			const { posting, closed, failed } = await openPage(role.url, reader);
+			// Closed when a page says so. A page that isn't recognized as a posting counts as closed too, unless a reader
+			// failed: some connections don't give the HTML, and without it a company's own open posting isn't recognized.
+			if (!posting && (closed || !failed)) {
+				if (closed || !isNewFind(role)) await close(role);
+				else {
+					// Never was a posting: remembered by its link, as discovery does.
+					await change({ dismissedAt: new Date(), discoverySource: null });
+					output.notOne++;
+				}
+				continue;
+			}
+			if (isNewFind(role) && !posting?.text.trim()) readable = false;
+			else if (posting) {
+				const { page, text } = posting;
+				// A search result's title is all a new find has; its page names the role.
+				const named = isNewFind(role) && {
+					role: (page?.role || role.role).slice(0, OPPORTUNITY_FIELD_CHARS),
+					company: (page?.company || posting.company || role.company).slice(0, OPPORTUNITY_FIELD_CHARS),
+					location: (page?.location ?? "").slice(0, OPPORTUNITY_FIELD_CHARS),
+					snippet: role.snippet || plainSnippet(text),
+				};
+				await change({
+					...named,
+					description: text || role.description,
+					closesAt: posting.closesAt,
+					discoverySource: source && { ...source, checkedAt: new Date().toISOString() },
+				});
+			}
+			openChecked = posting !== null;
 		}
-		const posting = typeof last === "object" ? last : null;
-		if (posting)
-			await saveRoles(context, [role.id], {
-				description: posting.text || role.description,
-				closesAt: posting.closesAt,
-				discoverySource: source && { ...source, checkedAt: new Date().toISOString() },
-			});
-		roles.push({ id: role.id, openChecked: posting !== null });
+		// Looked for once: a role that stayed without the employer's page isn't searched for again.
+		const general = onGeneralJobSite(role.url);
+		const employer = general && role.assessment?.employerPage !== false ? await findEmployerPage(role, reader) : null;
+		if (employer) {
+			if (await moveToEmployer(context, role, employer)) roles.push({ id: role.id, openChecked: true });
+			else output.known++;
+		} else if (!readable) await leaveUnread(role, general);
+		else roles.push({ id: role.id, openChecked, ...(general ? { employerPage: false } : {}) });
 	}
-	return { output: { roles, closed } };
+	return { output };
 }

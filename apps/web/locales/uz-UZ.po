@@ -15156,6 +15156,10 @@ msgstr "Yangi bosqich rangi"
 msgid "New teams at Northwind were stalling in setup; most never got through."
 msgstr "Northwind kompaniyasidagi yangi jamoalar sozlashda to'xtab qolardi; ko'pchiligi oxiriga yetmasdi."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "New titles an AI search looks at"
+msgstr ""
+
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/saved.tsx
 msgid "Newest first"
@@ -25062,6 +25066,10 @@ msgstr "Maslahat"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Title"
 msgstr "Sarlavha"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "titles"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"

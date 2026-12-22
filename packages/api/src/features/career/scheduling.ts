@@ -69,6 +69,15 @@ export function parseListingTitle(title: string): { role: string; company: strin
 	return { role: parts[0] ?? title.trim(), company: parts[1] ?? "" };
 }
 
+/** The role and company in a search result's title. It keeps its separators for parsing; only markup goes. */
+export const readResultTitle = (title: string) =>
+	parseListingTitle(
+		title
+			.replace(/[*_`#\\]+/g, "")
+			.replace(/\s+/g, " ")
+			.trim(),
+	);
+
 /**
  * Search results arrive as page excerpts, sometimes whole pages of markdown. Today shows a short plain summary:
  * links and images reduced to their text, markup and escapes dropped, cut at a word near 320 characters.

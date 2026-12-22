@@ -132,9 +132,20 @@ Roles from watched companies say where they were found, such as **From Greenhous
 
 **Preference phrase matches** means the posting contains the significant words of a target role or location; **Keyword overlap** shows individual target-role words. Neither is an AI fit assessment, salary/workplace verification or eligibility check. **Salary not detected** and **Workplace arrangement unknown** flag details not established by conservative text checks. Search snippets alone never establish these details. Unknowns are questions to resolve, not confirmation that a preference is met.
 
-### Roles an AI search scored
+### Roles an AI search finds and scores
 
-An AI search reads the terms of the roles waiting in **New roles** and scores them out of 100 against your Knowledge. For now you start one, and set the dealbreakers and lowest score below that Preferences doesn't show, through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list.
+An AI search looks for new roles itself, then reads the terms of the best ones and scores them out of 100 against your Knowledge. For now you start one, and set the dealbreakers and lowest score below that Preferences doesn't show, through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list. It also names the watched companies whose jobs page couldn't be read.
+
+It needs shared facts in Knowledge and at least one target role in Preferences, and looks in two places:
+
+- the jobs pages of the companies you watch. It looks at every posting that appeared since your last finished AI search, or in the last 7 days for the first one, whatever its title says. A company you started watching since then comes with all its open postings.
+- web search, once for each of your first 10 target roles, in your search countries. Without web search, the AI search uses the watched companies only.
+
+Roles you already have, dismissed or applied to, titles with your left-out words, and postings that list pay or office days outside your Preferences are dropped first. Your AI then picks which postings to open from their titles, companies and places. Titles it passes over aren't saved. One search looks at 300 new titles unless you change **New titles an AI search looks at** in **Settings → AI → AI limits**; past that, the ones closest to your target roles go first.
+
+A search reads up to 20 roles unless you ask for another number: the ones earlier searches left waiting, then the new picks, then the roles already in **New roles**. Picks past that number wait for your next search. A role the search found appears in **New roles** once it has a score.
+
+When a role was found on LinkedIn, Indeed, Glassdoor, ZipRecruiter, Dice, Wellfound or Welcome to the Jungle, the search looks once for the same posting on the employer's own site and uses that link and text instead. If it finds none, the role stays, with the employer's own page listed among what isn't confirmed.
 
 After a search, these roles are left out of **New roles**:
 
@@ -165,6 +176,6 @@ Untracked postings found again are rechecked after a week. Changed descriptions 
 
 Changing your preferences updates how role details are matched. Review the schedule's **Look for** text separately when your search direction changes; it was copied from preferences when you created the schedule.
 
-Each run has a time limit for its search and for reading the postings it finds: 90 seconds by default, and each web search or page read within it 20 seconds. Reading one watched job board's list of roles, or one of its job pages, has 30 seconds. Raise them in **Settings → AI → Web access → Time limits** when runs stop before reading every posting or your search service is slow. **Web access → Sizes** sets how much text is kept from one page (20,000 characters) and how many results one search keeps (5).
+Each run has a time limit for its search and for reading the postings it finds, which an AI search uses for finding roles too: 90 seconds by default, and each web search or page read within it 20 seconds. Reading one watched job board's list of roles, or one of its job pages, has 30 seconds. Raise them in **Settings → AI → Web access → Time limits** when runs stop before reading every posting or your search service is slow. **Web access → Sizes** sets how much text is kept from one page (20,000 characters) and how many results one search keeps (5).
 
 If nothing new appears, check that the schedule is on and when it last ran. A completed search can have no new usable postings. For a failure notice, check the web connection and [troubleshooting](/guides/career-workspace-reference#when-something-does-not-work).

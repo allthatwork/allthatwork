@@ -1,5 +1,5 @@
 import type { StepContext } from "../runs/procedure";
-import type { ReadOutput, ScoreOutput, TermsOutput } from "./roles";
+import type { FindOutput, ReadOutput, ScoreOutput, SetupOutput, ShortlistOutput, TermsOutput } from "./roles";
 import * as tables from "@reactive-resume/db/schema";
 import { CAREER_URL, readOlderRoleNotices, shownRoles } from "../career/jobs";
 import { careerService } from "../career/service";
@@ -7,7 +7,7 @@ import { ROLE_SEARCH } from "./procedure";
 import { knownTerms, leftOut, pickedRoles, whileHeld } from "./roles";
 
 /** Tells the user what the search found, once however often this step starts again. Nothing shown, nothing to say. */
-async function notify(context: StepContext, ids: string[]) {
+async function notify(context: StepContext, ids: string[], failed: string[]) {
 	const { userId, id: runId } = context.run;
 	const picked = new Set(ids);
 	const found = await shownRoles(userId);
@@ -17,6 +17,7 @@ async function notify(context: StepContext, ids: string[]) {
 	}).length;
 	if (!count) return;
 	const out = found.leftOut.filter(({ row }) => picked.has(row.id)).length;
+	const more = { ...(failed.length ? { failed } : {}), ...(out ? { leftOut: out } : {}) };
 	const key = `${ROLE_SEARCH}:${runId}`;
 	await whileHeld(context, async (tx) => {
 		const [written] = await tx
@@ -24,7 +25,7 @@ async function notify(context: StepContext, ids: string[]) {
 			.values({
 				userId,
 				key,
-				notice: { type: "opportunities", count, query: "", source: ROLE_SEARCH, ...(out ? { leftOut: out } : {}) },
+				notice: { type: "opportunities", count, query: "", source: ROLE_SEARCH, ...more },
 				url: CAREER_URL,
 			})
 			.onConflictDoNothing()
@@ -36,26 +37,31 @@ async function notify(context: StepContext, ids: string[]) {
 /** Counts what the search did. The dealbreakers are the ones set now; changing them later needs no new search. */
 export async function finish(context: StepContext) {
 	const { run, inputs } = context;
-	const { roles, closed } = inputs.read as ReadOutput;
+	const { lookedFrom } = inputs.setup as SetupOutput;
+	const { lookedAt, failed } = inputs.find as FindOutput;
+	const { missed } = inputs.shortlist as ShortlistOutput;
+	const { roles, closed, notOne, known, unread } = inputs.read as ReadOutput;
 	const terms = inputs.terms as TermsOutput;
 	const score = inputs.score as ScoreOutput;
 	const ids = roles.map((role) => role.id);
 	const [preferences, rows] = await Promise.all([careerService.profile(run.userId), pickedRoles(run.userId, ids)]);
 	const good = rows.filter((role) => {
-		const known = knownTerms(role);
-		return known?.runId === run.id && known.score !== undefined && known.score >= preferences.minRoleScore;
+		const own = knownTerms(role);
+		return own?.runId === run.id && own.score !== undefined && own.score >= preferences.minRoleScore;
 	});
-	await notify(context, ids);
+	await notify(context, ids, failed);
 	return {
 		output: {
-			read: roles.length + closed,
+			/** Where the next search starts. With titles nobody looked at, it starts where this one did. */
+			lookedFrom: missed ? lookedFrom : lookedAt,
+			read: roles.length + closed + notOne + known + unread,
 			closed,
 			terms: terms.read + (terms.kept ?? 0),
 			leftOut: rows.filter((role) => leftOut(role, preferences)).length,
 			scored: score.scored,
 			/** Scored at `minRoleScore` or above. */
 			good: good.length,
-			failed: terms.failed + score.failed,
+			failed: unread + terms.failed + score.failed,
 			/** Not asked before the search ended at its provider's limit. */
 			left: terms.left + score.left,
 		},

@@ -260,6 +260,34 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 		expect(await jobs.notifications("alice")).toHaveLength(1);
 	});
 
+	it("brings a role an AI search found and hasn't scored as its own", async () => {
+		await watchLinear("alice");
+		const o = tables.careerOpportunity;
+		const [kept, waiting] = await getDb().select().from(o).orderBy(o.url);
+		const assessment = {
+			terms: null,
+			openChecked: false,
+			foundBySearch: true,
+			termsModel: null,
+			textHash: "",
+			tries: 0,
+			at: new Date().toISOString(),
+		};
+		for (const [row, status] of [
+			[kept, "scored"],
+			[waiting, "waiting"],
+		] as const)
+			await getDb()
+				.update(o)
+				.set({ assessment: { ...assessment, status } })
+				.where(eq(o.id, row?.id ?? ""));
+		expect(await jobs.opportunities("alice")).toHaveLength(2);
+		await expect(watchLinear("alice")).resolves.toMatchObject({ added: 1 });
+		expect(await jobs.opportunities("alice")).toHaveLength(3);
+		const rows = await getDb().select().from(o).orderBy(o.url);
+		expect(rows.slice(0, 2).map((row) => row.assessment?.foundBySearch)).toEqual([true, undefined]);
+	});
+
 	it("keeps a failing board's postings and names it in the run's notice", async () => {
 		await watchLinear("alice");
 		const saved = await schedule();

@@ -13,7 +13,7 @@ import {
 	overrideModeSchema,
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
-import { dealbreakerSchema, leftOutReasonSchema, roleAssessmentSchema } from "@reactive-resume/schema/role-search";
+import { leftOutReasonSchema, notStatedSchema, roleAssessmentSchema } from "@reactive-resume/schema/role-search";
 
 export const careerFactSchema = createSelectSchema(tables.careerFact, {
 	source: careerSourceSchema,
@@ -64,11 +64,11 @@ export const careerOpportunitySchema = createSelectSchema(tables.careerOpportuni
 		keywordOverlap: z.array(z.string()).optional(),
 		/** What the posting doesn't say. */
 		unknowns: z.array(z.enum(["salary", "office"])),
-		/** Terms the AI search didn't find in the posting. Set once it has read the posting's current text. */
-		notStated: z.array(dealbreakerSchema).optional(),
+		/** Terms the AI search didn't find in the posting, and `employerPage` when it didn't find the employer's own page. Set once it has read the posting's current text. */
+		notStated: z.array(notStatedSchema).optional(),
 	});
 /** A company with the roles New roles leaves out, the last read first. */
-export const leftOutCompanySchema = z.object({
+const leftOutCompanySchema = z.object({
 	company: z.string(),
 	count: z.number().int(),
 	roles: z.array(
@@ -82,6 +82,11 @@ export const leftOutCompanySchema = z.object({
 			readAt: z.iso.datetime(),
 		}),
 	),
+});
+export const leftOutRolesSchema = z.object({
+	companies: z.array(leftOutCompanySchema),
+	/** Roles an AI search found that aren't scored yet, so they are in neither list. */
+	pending: z.number().int().nonnegative(),
 });
 
 export const reviewedAnswerSchema = createSelectSchema(tables.careerAnswer, {

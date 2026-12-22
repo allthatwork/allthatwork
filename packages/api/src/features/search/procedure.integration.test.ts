@@ -9,12 +9,14 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
+import { FOUND_BY_IN_APP_SEARCH } from "@reactive-resume/schema/applications/data";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { roleAssessmentSchema } from "@reactive-resume/schema/role-search";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
 import { WebAccessError } from "../web-access/contracts";
-import { CONNECTION_CHANGED, NO_KNOWLEDGE, REPLIES_UNREADABLE, SEARCH_TIMED_OUT } from "./errors";
+import { CONNECTION_CHANGED, NO_KNOWLEDGE, NO_TARGET_ROLES, REPLIES_UNREADABLE, SEARCH_TIMED_OUT } from "./errors";
 import { SCORE_SYSTEM, TERMS_SYSTEM } from "./prompts";
 import { knownTerms, textHash } from "./roles";
 
@@ -45,23 +47,50 @@ vi.mock("@reactive-resume/env/server", async (original) => {
 	};
 });
 // No test opens a page or asks a provider: pages and replies are whatever the test says.
-const web = vi.hoisted(() => ({ read: vi.fn(), connection: null as { provider: "firecrawl" } | null }));
+const web = vi.hoisted(() => ({
+	read: vi.fn(),
+	search: vi.fn(),
+	searches: false,
+	connection: null as { provider: "firecrawl" } | null,
+}));
 vi.mock("../applications/posting", async (original) => ({
 	...(await original<typeof import("../applications/posting")>()),
 	readPostingPage: web.read,
+	searchJobPostings: web.search,
 }));
 vi.mock("../web-access/credentials", async (original) => {
 	const actual = await original<typeof import("../web-access/credentials")>();
-	return { webAccessService: { ...actual.webAccessService, resolve: async () => web.connection } };
+	return {
+		webAccessService: {
+			...actual.webAccessService,
+			resolve: async () => web.connection,
+			canSearch: async () => web.searches,
+			usesBuiltInSearch: async () => false,
+		},
+	};
 });
+const boardFetch = vi.hoisted(() => vi.fn());
+vi.mock("../boards/ats", async (original) => ({
+	...(await original<typeof import("../boards/ats")>()),
+	fetchBoard: boardFetch,
+}));
 type Asked = { text: string; prompt: unknown; model: string; action: string; maxOutputTokens: number | undefined };
 type ScoreSent = { posting: { text: string }; facts: { id: string }[]; stories: { id: string }[] };
+type TitlesSent = {
+	targetRoles: string[];
+	places: string[];
+	priorities: string;
+	titles: { id: string; title: string; company: string; place: string }[];
+};
 const ai = vi.hoisted(() => ({
 	asked: [] as Asked[],
 	reply: (_text: string, _signal?: AbortSignal): string | Promise<string> => "",
 	/** Requests to score a role, apart from the ones above, which read terms. */
 	scoring: [] as (Asked & { sent: ScoreSent })[],
 	score: (_sent: ScoreSent, _signal?: AbortSignal): string | Promise<string> => "",
+	/** Requests to pick from new titles, apart from both. */
+	picking: [] as (Asked & { sent: TitlesSent })[],
+	pick: (_sent: TitlesSent, _signal?: AbortSignal): string | Promise<string> => "",
 }));
 vi.mock("../ai/service", async (original) => ({
 	...(await original<typeof import("../ai/service")>()),
@@ -77,6 +106,10 @@ vi.mock("../ai/service", async (original) => ({
 					const sent = JSON.parse(text);
 					ai.scoring.push({ ...asked, sent });
 					reply = ai.score(sent, abortSignal);
+				} else if (JSON.stringify(prompt[0]).includes("which new job postings are worth opening")) {
+					const sent = JSON.parse(text);
+					ai.picking.push({ ...asked, sent });
+					reply = ai.pick(sent, abortSignal);
 				} else {
 					ai.asked.push(asked);
 					reply = ai.reply(text, abortSignal);
@@ -119,6 +152,7 @@ const scoring = (values: object = {}) =>
 		score: 84,
 		...values,
 	});
+const picking = (ids: string[]) => JSON.stringify({ ids });
 const refuses = (statusCode: number, headers: Record<string, string> = {}) =>
 	new APICallError({
 		message: "made-up refusal echoing the posting",
@@ -181,6 +215,13 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		ai.reply = () => saying();
 		ai.scoring.length = 0;
 		ai.score = () => scoring();
+		ai.picking.length = 0;
+		ai.pick = ({ titles }) => picking(titles.map(({ id }) => id));
+		web.searches = false;
+		web.search.mockReset();
+		web.search.mockResolvedValue([]);
+		boardFetch.mockReset();
+		boardFetch.mockRejectedValue(new Error("unreachable"));
 		await truncateCascade(pool, ["user", "job_board"]);
 		const suffix = randomUUID().slice(0, 8);
 		for (const id of ["alice", "bob"]) {
@@ -210,6 +251,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 				});
 		}
 		await addFact("kubernetes", { text: "Ran Kubernetes clusters" });
+		await prefer({});
 	});
 
 	afterEach(() => {
@@ -230,12 +272,13 @@ describe.skipIf(!databaseUrl)("role search", () => {
 				...values,
 			});
 	};
+	/** Saves Preferences, with the target role a search needs. */
 	const prefer = async (values: object, aiLimits: object = {}) => {
-		const data = careerProfileDataSchema.parse(values);
+		const data = careerProfileDataSchema.parse({ targetRoles: ["Platform engineer"], ...values });
 		await getDb()
 			.insert(tables.careerProfile)
 			.values({ userId: "alice", data, aiLimits: aiLimits as never })
-			.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data } });
+			.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data, aiLimits: aiLimits as never } });
 	};
 	/** Which roles' postings were sent to be scored, in order. */
 	const scoredTexts = () => ai.scoring.map(({ sent }) => sent.posting.text);
@@ -303,12 +346,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 	const askedFor = (text: string) => ai.asked.filter((call) => call.text === text).length;
 
 	it("checks each waiting role, reads the open ones' terms and counts the rest", async () => {
-		await getDb()
-			.insert(tables.careerProfile)
-			.values({
-				userId: "alice",
-				data: careerProfileDataSchema.parse({ targetRoles: ["Platform engineer"], maxOfficeDays: 2 }),
-			});
+		await prefer({ targetRoles: ["Platform engineer"], maxOfficeDays: 2 });
 		await getDb()
 			.insert(tables.jobBoard)
 			.values({ id: "board", ats: "ashby", host: "api.ashbyhq.com", slug: "made-up" });
@@ -349,13 +387,15 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			finish: { read: 6, closed: 2, terms: 4, leftOut: 1, scored: 3, good: 3, failed: 0, left: 0 },
 		});
 		expect(run.steps.map(({ display }) => [display.label, display.summary])).toEqual([
-			["Choose the roles", "Chose 6 roles."],
+			["Check your preferences", "Looking for 1 target role."],
+			["Look for new roles", "0 new titles. Web search was skipped."],
+			["Pick which to read", "0 picked, 6 to read now."],
 			["Check they're open", "3 open, 2 closed, 1 couldn't be checked."],
 			["Read the terms", "4 read."],
 			["Score against Knowledge", "3 scored, 1 left out by a dealbreaker."],
 			["Finish", "4 with terms, 3 scored, 3 at or above your lowest score, 1 left out by a dealbreaker, 2 closed."],
 		]);
-		expect(run.steps[2]).toMatchObject({ model: "made-up-fast", usage: { inputTokens: 40, outputTokens: 20 } });
+		expect(run.steps[4]).toMatchObject({ model: "made-up-fast", usage: { inputTokens: 40, outputTokens: 20 } });
 
 		// Only the pages whose last reading is over a day old, or unknown, were opened.
 		expect(web.read.mock.calls.map(([url]) => String(url).split("/").at(-1)).sort()).toEqual([
@@ -397,13 +437,10 @@ describe.skipIf(!databaseUrl)("role search", () => {
 	});
 
 	it("sends the posting's text and the instructions, and nothing about the user", async () => {
-		await getDb()
-			.insert(tables.careerProfile)
-			.values({
-				userId: "alice",
-				data: careerProfileDataSchema.parse({ targetRoles: ["SECRET target"], priorities: "SECRET priority" }),
-				aiLimits: { actionPostingChars: 500, jsonOutputTokens: 2048 } as never,
-			});
+		await prefer(
+			{ targetRoles: ["SECRET target"], priorities: "SECRET priority" },
+			{ actionPostingChars: 500, jsonOutputTokens: 2048 },
+		);
 		await getDb()
 			.insert(tables.careerFact)
 			.values({
@@ -428,12 +465,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 	});
 
 	it("picks what New roles shows and still needs reading, newest find first, up to the number asked for", async () => {
-		await getDb()
-			.insert(tables.careerProfile)
-			.values({
-				userId: "alice",
-				data: careerProfileDataSchema.parse({ excludeTitles: ["intern"], maxOfficeDays: 2 }),
-			});
+		await prefer({ excludeTitles: ["intern"], maxOfficeDays: 2 });
 		await getDb()
 			.insert(tables.application)
 			.values({ id: "app", userId: "alice", company: "Fictional", role: "Engineer" });
@@ -456,12 +488,12 @@ describe.skipIf(!databaseUrl)("role search", () => {
 
 		const shown = (await jobs.opportunities("alice")).map((row) => row.id).sort();
 		expect(shown).toEqual(["given-up", "middle", "newest", "no-text", "oldest", "tracked"]);
-		const [left] = await jobs.leftOutRoles("alice");
+		const [left] = (await jobs.leftOutRoles("alice")).companies;
 		expect(left?.roles.map((row) => row.id).sort()).toEqual(["blocked", "scored"]);
 		const first = await drive((await start(2)).id);
-		expect(outputs(first)["setup"]).toEqual({ roles: ["newest", "middle"] });
+		expect(outputs(first)["shortlist"]).toMatchObject({ roles: ["newest", "middle"] });
 		const second = await drive((await start()).id);
-		expect(outputs(second)["setup"]).toEqual({ roles: ["oldest"] });
+		expect(outputs(second)["shortlist"]).toMatchObject({ roles: ["oldest"] });
 		expect((await jobs.opportunities("alice")).map((row) => row.id).sort()).toEqual(shown);
 	});
 
@@ -469,6 +501,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		const run = await drive((await start()).id);
 		expect(run.status).toBe("completed");
 		expect(outputs(run)["finish"]).toEqual({
+			lookedFrom: expect.any(String),
 			read: 0,
 			closed: 0,
 			terms: 0,
@@ -478,8 +511,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			failed: 0,
 			left: 0,
 		});
-		expect(run.steps[0]?.display.summary).toBe("No roles to read.");
-		expect([...ai.asked, ...ai.scoring]).toEqual([]);
+		expect([...ai.picking, ...ai.asked, ...ai.scoring]).toEqual([]);
 	});
 
 	it("reads a page through the web connection when the built-in reader gives nothing", async () => {
@@ -612,12 +644,12 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		const run = await drive(id);
 		expect(run.status).toBe("completed");
 		expect(outputs(run)["finish"]).toMatchObject({ terms: 1, failed: 0, left: 2 });
-		expect(run.steps[2]?.display.summary).toBe("1 read, 2 left for the next search.");
+		expect(run.steps[4]?.display.summary).toBe("1 read, 2 left for the next search.");
 		expect((await roleOf("two")).assessment).toBeNull();
 
 		ai.reply = () => saying();
 		const next = await drive((await start()).id);
-		expect(outputs(next)["setup"]).toEqual({ roles: ["two", "three"] });
+		expect(outputs(next)["shortlist"]).toMatchObject({ roles: ["two", "three"] });
 	});
 
 	it("tries a role again after a transient error or an unreadable reply, then leaves it as failed and goes on", async () => {
@@ -667,13 +699,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 	});
 
 	it("names the time limit a search uses when every call times out", async () => {
-		await getDb()
-			.insert(tables.careerProfile)
-			.values({
-				userId: "alice",
-				data: careerProfileDataSchema.parse({}),
-				aiLimits: { actionTimeoutSeconds: 31, buildCallTimeoutSeconds: 900 } as never,
-			});
+		await prefer({}, { actionTimeoutSeconds: 31, buildCallTimeoutSeconds: 900 });
 		await role("slow");
 		// Only the search's own limit runs out, and at once.
 		const timeout = AbortSignal.timeout.bind(AbortSignal);
@@ -786,7 +812,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			score: { scored: 2, leftOut: 1, failed: 0, left: 0 },
 			finish: { terms: 3, leftOut: 1, scored: 2, good: 1 },
 		});
-		expect(run.steps[3]).toMatchObject({ key: "score", model: "made-up-capable", usage: { inputTokens: 20 } });
+		expect(run.steps[5]).toMatchObject({ key: "score", model: "made-up-capable", usage: { inputTokens: 20 } });
 
 		expect(scoredTexts()).toEqual(["Text of good", "Text of weak"]);
 		expect(ai.scoring[0]).toMatchObject({
@@ -834,7 +860,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		ai.reply = () => saying(inOffice);
 		await drive((await start()).id);
 		expect(ai.scoring).toEqual([]);
-		expect(outputs(await drive((await start()).id))["setup"]).toEqual({ roles: [] });
+		expect(outputs(await drive((await start()).id))["shortlist"]).toMatchObject({ roles: [] });
 
 		await prefer({});
 		// A day later its page is opened again, and that one says the other role has closed.
@@ -852,7 +878,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			terms: { read: 0, kept: 1, failed: 0 },
 			finish: { terms: 1, scored: 1, leftOut: 0, closed: 1 },
 		});
-		expect(run.steps[2]?.display.summary).toBe("0 read, 1 read before.");
+		expect(run.steps[4]?.display.summary).toBe("0 read, 1 read before.");
 		expect(ai.asked).toEqual([]);
 		expect(scoredTexts()).toEqual(["Text of office"]);
 		expect((await roleOf("office")).assessment).toMatchObject({
@@ -1000,12 +1026,12 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			.where(eq(tables.careerRun.id, id));
 		const run = await drive(id);
 		expect(run.status).toBe("completed");
-		expect(run.steps[3]?.display.summary).toBe("1 scored, 1 left for the next search.");
+		expect(run.steps[5]?.display.summary).toBe("1 scored, 1 left for the next search.");
 		expect(outputs(run)["finish"]).toMatchObject({ terms: 2, scored: 1, left: 1 });
 
 		ai.score = () => scoring();
 		const next = await drive((await start()).id);
-		expect(outputs(next)).toMatchObject({ setup: { roles: ["two"] }, terms: { kept: 1 }, score: { scored: 1 } });
+		expect(outputs(next)).toMatchObject({ shortlist: { roles: ["two"] }, terms: { kept: 1 }, score: { scored: 1 } });
 		expect(ai.asked).toHaveLength(2);
 	});
 
@@ -1029,7 +1055,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			expect(outputs(await drive((await start()).id))["terms"]).toMatchObject({ read: 1, kept: 1 });
 			expect((await roleOf("mute")).assessment).toMatchObject({ status: "failed", terms: silent, tries });
 		}
-		expect(outputs(await drive((await start()).id))["setup"]).toEqual({ roles: [] });
+		expect(outputs(await drive((await start()).id))["shortlist"]).toMatchObject({ roles: [] });
 		expect(askedFor("Text of mute")).toBe(1);
 	});
 
@@ -1120,7 +1146,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			});
 			const shown = (await jobs.opportunities("alice")).map((row) => row.id).sort();
 			expect(shown).toEqual(["broken", "earlier", "good", "strong"]);
-			const [company] = await jobs.leftOutRoles("alice");
+			const [company] = (await jobs.leftOutRoles("alice")).companies;
 			expect(company?.roles.map((row) => row.id).sort()).toEqual(["earlier-weak", "office", "weak"]);
 		});
 
@@ -1194,7 +1220,10 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		};
 		expect(outputs(await drive((await start()).id))["score"]).toMatchObject({ scored: 1, failed: 0 });
 		expect(scoredTexts()).toEqual(["Text of one"]);
-		expect(outputs(await drive((await start()).id))).toMatchObject({ setup: { roles: ["two"] }, terms: { read: 1 } });
+		expect(outputs(await drive((await start()).id))).toMatchObject({
+			shortlist: { roles: ["two"] },
+			terms: { read: 1 },
+		});
 		expect(scoredTexts()).toEqual(["Text of one", "A new text"]);
 	});
 
@@ -1255,6 +1284,402 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			expect(ai.scoring).toEqual([]);
 		},
 	);
+
+	describe("finding new roles", () => {
+		const url = (id: string) => `https://jobs.example.test/${id}`;
+		const posted = (id: string, title: string, values: Partial<typeof tables.jobBoardPosting.$inferInsert> = {}) => ({
+			id,
+			externalId: id,
+			title,
+			url: url(id),
+			description: `Text of ${id}`,
+			firstSeenAt: ago(24),
+			...values,
+		});
+		/** Watches a board read just now, or one that is due when `checkedAt` is null. */
+		const watch = async (
+			name: string,
+			postings: ReturnType<typeof posted>[],
+			{ confirmedAt = ago(24 * 30), checkedAt = new Date() as Date | null } = {},
+		) => {
+			const id = name.toLowerCase();
+			await getDb().insert(tables.company).values({ id, userId: "alice", name, normalizedKey: id });
+			await getDb()
+				.insert(tables.jobBoard)
+				.values({ id, ats: "ashby", host: "api.ashbyhq.com", slug: id, checkedAt, fetchedAt: checkedAt });
+			await getDb()
+				.insert(tables.companyBoard)
+				.values({ userId: "alice", companyId: id, boardId: id, source: "link", confirmedAt });
+			if (postings.length) await list(name, postings);
+		};
+		const list = (name: string, postings: ReturnType<typeof posted>[]) =>
+			getDb()
+				.insert(tables.jobBoardPosting)
+				.values(postings.map((posting) => ({ ...posting, boardId: name.toLowerCase() })));
+		const atUrl = async (id: string) => {
+			const rows = await getDb()
+				.select()
+				.from(tables.careerOpportunity)
+				.where(eq(tables.careerOpportunity.url, id.startsWith("https:") ? id : url(id)));
+			expect(rows.length).toBeLessThan(2);
+			return rows[0];
+		};
+		const pickedIn = (call: number) => ai.picking[call]?.sent.titles.map(({ title }) => title);
+		/** Picks the titles that name one of these, in this order. */
+		const picks =
+			(...wanted: string[]) =>
+			({ titles }: TitlesSent) =>
+				picking(wanted.flatMap((want) => titles.filter(({ title }) => title === want).map(({ id }) => id)));
+		const hit = (id: string, title: string) => ({ url: id, title, description: `About ${title}` });
+		const onePage = (role: string, company: string, text: string) => ({
+			text,
+			closesAt: null,
+			page: { role, company, location: "Lisbon" },
+		});
+		const finished = async (postings?: number) => {
+			const run = await drive((await start(postings)).id);
+			expect(run.status).toBe("completed");
+			return run;
+		};
+		const statuses = async (ids: string[]) => Promise.all(ids.map(async (id) => (await atUrl(id))?.assessment?.status));
+
+		it("reads what the AI picks from the watched boards and the web, and names the board it couldn't read", async () => {
+			await prefer({
+				targetRoles: ["Platform engineer"],
+				locations: ["Lisbon"],
+				priorities: "Calm teams",
+				maxOfficeDays: 2,
+			});
+			await watch("Harbor", [], { checkedAt: null });
+			await watch("Quarry", [posted("old-quarry", "Kept by the board", { firstSeenAt: ago(24 * 20) })], {
+				checkedAt: null,
+			});
+			boardFetch.mockImplementation(async ({ slug }: { slug: string }) => {
+				if (slug === "quarry") throw new Error("unreachable");
+				const job = { location: "Lisbon", remote: false, workplace: null, pay: [], postedAt: null };
+				return {
+					name: null,
+					postings: [
+						{
+							...job,
+							externalId: "1",
+							title: "Keeper of the lights",
+							url: url("lights"),
+							description: "Text of lights",
+						},
+						{ ...job, externalId: "2", title: "Chef", url: url("chef"), description: "Text of chef" },
+						{ ...job, externalId: "3", title: "Desk job", url: url("desk"), description: "", workplace: "onsite" },
+					],
+				};
+			});
+			web.searches = true;
+			const general = "https://www.linkedin.com/jobs/view/1";
+			const alone = "https://www.linkedin.com/jobs/view/2";
+			web.search.mockImplementation(async (query: string) => {
+				if (query === "Platform engineer")
+					return [
+						hit(general, "Platform Engineer - Marlow"),
+						hit(alone, "Infra Engineer - Tern"),
+						hit(url("list"), "Platform jobs in Lisbon"),
+						hit(url("shut"), "Platform Lead - Shut"),
+					];
+				return query.includes("Marlow") ? [hit("https://marlow.example/careers/7", "Platform Engineer - Marlow")] : [];
+			});
+			web.read.mockImplementation(async (page: string) => {
+				if (page === url("list")) return "not-one";
+				if (page === url("shut")) return "closed";
+				if (page === alone) return onePage("Infra Engineer", "Tern", "Text of tern");
+				return onePage("Platform Engineer", "Marlow", page === general ? "A copy" : "Text of marlow");
+			});
+			ai.pick = ({ titles }) =>
+				picking(["made-up-id", ...titles.filter(({ title }) => title !== "Chef").map(({ id }) => id)]);
+
+			const run = await finished();
+			expect(run.steps.slice(0, 4).map(({ display }) => [display.label, display.summary])).toEqual([
+				["Check your preferences", "Looking for 1 target role."],
+				["Look for new roles", "6 new titles, 1 dropped on pay or office days, 1 company couldn't be read."],
+				["Pick which to read", "5 picked, 5 to read now."],
+				["Check they're open", "3 open, 1 closed, 1 not a posting."],
+			]);
+			expect(outputs(run)).toMatchObject({
+				find: { dropped: [{ company: "Harbor", count: 1 }], failed: ["Quarry"], web: { failed: 0, cutShort: false } },
+				finish: { read: 5, closed: 1, scored: 3, good: 3 },
+			});
+
+			// What the AI picked from: titles, companies and places, and what the user looks for.
+			expect(ai.picking).toHaveLength(1);
+			expect(ai.picking[0]).toMatchObject({ model: "made-up-fast", action: "role-search" });
+			expect(ai.picking[0]?.sent).toEqual({
+				targetRoles: ["Platform engineer"],
+				places: ["Lisbon"],
+				priorities: "Calm teams",
+				titles: expect.arrayContaining([
+					{ id: expect.any(String), title: "Keeper of the lights", company: "Harbor", place: "Lisbon" },
+					{ id: expect.any(String), title: "Platform Engineer", company: "Marlow", place: "" },
+				]),
+			});
+			expect(JSON.stringify([ai.picking[0]?.prompt, web.search.mock.calls])).not.toMatch(/Kubernetes/i);
+
+			const lights = await atUrl("lights");
+			expect(lights).toMatchObject({
+				source: "board",
+				companyId: "harbor",
+				role: "Keeper of the lights",
+				assessment: { status: "scored", foundBySearch: true, score: 84 },
+			});
+			expect(roleAssessmentSchema.parse(lights?.assessment)).toEqual(lights?.assessment);
+			// The employer's own page took the place of the copy, which stays known.
+			expect(await atUrl("https://marlow.example/careers/7")).toMatchObject({
+				role: "Platform Engineer",
+				company: "Marlow",
+				location: "Lisbon",
+				description: "Text of marlow",
+				assessment: { status: "scored", openChecked: true, foundBySearch: true },
+			});
+			expect(await atUrl(general)).toMatchObject({ dismissedAt: expect.any(Date), assessment: null });
+			expect(await atUrl(alone)).toMatchObject({ assessment: { status: "scored", employerPage: false } });
+			expect(await atUrl("list")).toMatchObject({ dismissedAt: expect.any(Date), discoverySource: null });
+			expect(await atUrl("shut")).toMatchObject({ closedAt: expect.any(Date), dismissedAt: null });
+			// Passed over, and dropped on its office days: neither is stored.
+			expect([await atUrl("chef"), await atUrl("desk")]).toEqual([undefined, undefined]);
+
+			const shown = await jobs.opportunities("alice");
+			expect(shown.map((row) => row.role).sort()).toEqual([
+				"Infra Engineer",
+				"Keeper of the lights",
+				"Platform Engineer",
+			]);
+			expect(shown.find((row) => row.company === "Tern")?.notStated).toContain("employerPage");
+			const [notice] = await getDb().select().from(tables.careerNotification);
+			expect(notice?.notice).toMatchObject({ source: "role-search", count: 3, failed: ["Quarry"] });
+
+			// Nothing is new right after, so nothing is asked of the AI.
+			const calls = () => ai.picking.length + ai.asked.length + ai.scoring.length;
+			const before = calls();
+			web.search.mockResolvedValue([]);
+			expect(outputs(await finished())["shortlist"]).toEqual({ picked: 0, missed: 0, waiting: 0, roles: [] });
+			expect(calls()).toBe(before);
+		});
+
+		it("completes from the watched boards without web search, and says it was skipped", async () => {
+			await watch("Harbor", [posted("lights", "Keeper of the lights")]);
+			const run = await finished();
+			expect(run.steps[1]?.display.summary).toBe("1 new title. Web search was skipped.");
+			expect(await statuses(["lights"])).toEqual(["scored"]);
+			expect(web.search).not.toHaveBeenCalled();
+			const calls = ai.picking.length + ai.asked.length + ai.scoring.length;
+			expect(outputs(await finished())["find"]).toMatchObject({ batches: [] });
+			expect(ai.picking.length + ai.asked.length + ai.scoring.length).toBe(calls);
+		});
+
+		it("looks back a week at first, then from where the last completed search looked", async () => {
+			await watch("Harbor", [
+				posted("week", "Six days old", { firstSeenAt: ago(24 * 6) }),
+				posted("older", "Eight days old", { firstSeenAt: ago(24 * 8) }),
+				posted("gone", "Closed", { closedAt: new Date() }),
+			]);
+			// Watched since: every open posting is new to the account.
+			await watch("Quarry", [posted("kept", "On the board for months", { firstSeenAt: ago(24 * 90) })], {
+				confirmedAt: ago(1),
+			});
+			ai.pick = () => picking([]);
+			await finished();
+			expect(pickedIn(0)?.sort()).toEqual(["On the board for months", "Six days old"]);
+
+			await list("Harbor", [posted("fresh", "Fresh", { firstSeenAt: new Date() })]);
+			// A search that fails or is canceled leaves the mark, so its titles are looked at again.
+			ai.pick = () => {
+				throw refuses(401);
+			};
+			expect((await drive((await start()).id)).status).toBe("failed");
+			const { id } = await start();
+			ai.pick = async () => {
+				await runs.cancelRun("alice", id);
+				return picking([]);
+			};
+			expect((await drive(id)).status).toBe("canceled");
+			ai.pick = () => picking([]);
+			await finished();
+			expect([1, 2, 3].map(pickedIn)).toEqual([["Fresh"], ["Fresh"], ["Fresh"]]);
+			await finished();
+			expect(ai.picking).toHaveLength(4);
+		});
+
+		it("reads the cap, and leaves the rest of the picks to the next searches, the oldest first", async () => {
+			const ids = ["one", "two", "three", "four", "five"];
+			await watch(
+				"Harbor",
+				ids.map((id) => posted(id, id)),
+			);
+			await role("keyword-find", { firstSeenAt: new Date() });
+			ai.pick = picks("three", "one", "five", "two", "four");
+			const first = await finished(2);
+			expect(first.steps[2]?.display.summary).toBe("5 picked, 2 to read now, 3 waiting for the next search.");
+			expect(await statuses(ids)).toEqual(["scored", "waiting", "scored", "waiting", "waiting"]);
+			expect(await jobs.leftOutRoles("alice")).toEqual({ companies: [], pending: 3 });
+			expect((await jobs.opportunities("alice")).map((row) => row.role).sort()).toEqual([
+				"Platform engineer",
+				"one",
+				"three",
+			]);
+
+			// The ones that wait go before what a later search picks, and that before what the schedules brought.
+			await list("Harbor", [posted("six", "six", { firstSeenAt: new Date() })]);
+			ai.pick = picks("six");
+			await finished(2);
+			expect(await statuses([...ids, "six"])).toEqual(["scored", "scored", "scored", "waiting", "scored", "waiting"]);
+			await finished(2);
+			expect(await statuses([...ids, "six"])).toEqual(Array(6).fill("scored"));
+			expect(scoredTexts()).toEqual(["three", "one", "five", "two", "four", "six"].map((id) => `Text of ${id}`));
+			await finished(2);
+			expect(scoredTexts().at(-1)).toBe("Text of keyword-find");
+			expect((await jobs.leftOutRoles("alice")).pending).toBe(0);
+		});
+
+		it("doesn't add a role the account dismissed, tracked or was scored on again", async () => {
+			await getDb()
+				.insert(tables.application)
+				.values({ id: "app", userId: "alice", company: "Tern", role: "Sent", sourceUrl: url("sent") });
+			await role("dismissed", { dismissedAt: new Date(), role: "Other", company: "Other" });
+			await role("tracked", { trackedApplicationId: "app", role: "Other", company: "Other" });
+			await role("scored", { assessment: assessed("scored", { status: "scored", score: 40 }), role: "Other" });
+			await role("elsewhere", { role: "Copied", company: "Harbor", dismissedAt: new Date() });
+			const ids = ["dismissed", "tracked", "scored", "sent", "copied", "new"];
+			await watch(
+				"Harbor",
+				ids.map((id) => posted(id, id === "copied" ? "Copied" : id)),
+			);
+			web.searches = true;
+			web.search.mockResolvedValue(ids.map((id) => hit(url(id), id)));
+			await finished();
+			expect(ai.picking.map((_call, at) => pickedIn(at))).toEqual([["new"]]);
+			expect((await roleOf("dismissed")).dismissedAt).not.toBeNull();
+			expect((await roleOf("scored")).assessment?.score).toBe(40);
+		});
+
+		it("asks for each part once and leaves one row for each link when the step starts again", async () => {
+			await prefer({}, { actionPostingChars: 500 });
+			const ids = Array.from({ length: 9 }, (_, index) => `role-${index}`);
+			await watch(
+				"Harbor",
+				ids.map((id) => posted(id, id)),
+			);
+			const { id } = await start();
+			const stop = new AbortController();
+			ai.pick = ({ titles }, signal) => {
+				if (ai.picking.length !== 2) return picking(titles.map((title) => title.id));
+				stop.abort();
+				return never(signal);
+			};
+			while (!stop.signal.aborted) await worker.workNextRun(undefined, stop.signal);
+			const saved = () => getDb().select().from(tables.careerOpportunity);
+			expect((await saved()).every((row) => row.assessment?.status === "waiting")).toBe(true);
+			const first = (await saved()).length;
+			expect(first).toBe(ai.picking[0]?.sent.titles.length);
+
+			const run = await drive(id);
+			expect(run.status).toBe("completed");
+			expect(outputs(run)["shortlist"]).toMatchObject({ picked: 9, missed: 0 });
+			expect(await saved()).toHaveLength(9);
+			// Only the part that was cut off went twice.
+			const sent = ai.picking.flatMap((call) => call.sent.titles.map(({ title }) => title));
+			expect(ai.picking[2]?.sent).toEqual(ai.picking[1]?.sent);
+			expect(new Set(sent).size).toBe(9);
+			expect(sent).toHaveLength(9 + (ai.picking[1]?.sent.titles.length ?? 0));
+			// The best of every part are read before the second best of any.
+			const firsts = [0, 2, 3].flatMap((call) => ai.picking[call]?.sent.titles[0]?.title ?? []);
+			expect(ai.asked.slice(0, firsts.length).map((call) => call.text)).toEqual(firsts.map((id) => `Text of ${id}`));
+		});
+
+		it("pauses at the provider's limit, and after 24 hours leaves the titles to the next search", async () => {
+			await watch("Harbor", [posted("lights", "Keeper of the lights")]);
+			ai.pick = () => {
+				throw refuses(402);
+			};
+			const { id } = await start();
+			expect(await drive(id)).toMatchObject({ status: "paused", display: { pause: { provider: "Made-up alice" } } });
+			expect((await runOf(id)).pauseReason).toMatchObject({ step: "shortlist" });
+			await getDb()
+				.update(tables.careerRun)
+				.set({ createdAt: ago(25) })
+				.where(eq(tables.careerRun.id, id));
+			await runs.resumeRun("alice", id);
+			const run = await drive(id);
+			expect(run.status).toBe("completed");
+			expect(run.steps[2]?.display.summary).toBe("0 picked, 1 not looked at.");
+
+			ai.pick = ({ titles }) => picking(titles.map((title) => title.id));
+			await finished();
+			expect(await statuses(["lights"])).toEqual(["scored"]);
+		});
+
+		it("fails when the AI gives no usable answer for any title, and looks at them again on Retry", async () => {
+			await watch("Harbor", [posted("lights", "Keeper of the lights")]);
+			ai.pick = () => "I'd pick them all.";
+			const { id } = await start();
+			expect(await drive(id)).toMatchObject({ status: "failed", display: { failure: REPLIES_UNREADABLE } });
+			ai.pick = ({ titles }) => picking(titles.map((title) => title.id));
+			await runs.retryRun("alice", id);
+			expect(outputs(await drive(id))["finish"]).toMatchObject({ scored: 1 });
+		});
+
+		it("keeps a find whose page can't be read out of both lists, for three searches at most", async () => {
+			web.searches = true;
+			web.search.mockResolvedValueOnce([hit(url("walled"), "Platform Engineer - Tern")]);
+			web.read.mockRejectedValue(new WebAccessError("unreachable"));
+			for (const tries of [1, 2, 3]) {
+				const run = await finished();
+				expect(outputs(run)).toMatchObject({ read: { unread: 1, roles: [] }, finish: { failed: 1, scored: 0 } });
+				expect((await atUrl("walled"))?.assessment).toMatchObject({ status: "failed", tries, foundBySearch: true });
+			}
+			expect(outputs(await finished())["shortlist"]).toMatchObject({ roles: [] });
+			expect(await jobs.opportunities("alice")).toEqual([]);
+			expect(await jobs.leftOutRoles("alice")).toEqual({ companies: [], pending: 1 });
+			expect(ai.asked).toEqual([]);
+		});
+
+		it("dismisses the copy of a role whose employer's page the account already has", async () => {
+			const copy = "https://www.indeed.com/viewjob?jk=1";
+			await role("own", { role: "Platform Engineer II", company: "Tern", dismissedAt: new Date() });
+			web.searches = true;
+			web.search.mockImplementation(async (query: string) =>
+				query.includes("Tern")
+					? [hit(url("own"), "Platform Engineer - Tern")]
+					: [hit(copy, "Platform Engineer - Tern")],
+			);
+			web.read.mockResolvedValue(onePage("Platform Engineer", "Tern", "Text of tern"));
+			expect(outputs(await finished())["read"]).toMatchObject({ known: 1, roles: [] });
+			expect((await atUrl(copy))?.dismissedAt).toEqual(expect.any(Date));
+			expect(ai.asked).toEqual([]);
+		});
+
+		it("asks for target roles first", async () => {
+			await prefer({ targetRoles: [] });
+			await role("one");
+			expect(await drive((await start()).id)).toMatchObject({
+				status: "failed",
+				error: NO_TARGET_ROLES,
+				display: { failure: "Add target roles in Preferences first." },
+			});
+		});
+
+		it("says on Track who found the role", async () => {
+			await watch("Harbor", [posted("lights", "Keeper of the lights")]);
+			await finished();
+			await role("keyword-find", { company: "Tern" });
+			const { careerService } = await import("../career/service");
+			const foundBy = async (id: string) => {
+				const { applicationId } = await careerService.trackOpportunity("alice", id);
+				const [row] = await getDb()
+					.select({ foundBy: tables.application.foundBy })
+					.from(tables.application)
+					.where(eq(tables.application.id, applicationId));
+				return row?.foundBy;
+			};
+			expect(await foundBy((await atUrl("lights"))?.id ?? "")).toBe(ASSISTANT_NAME);
+			expect(await foundBy("keyword-find")).toBe(FOUND_BY_IN_APP_SEARCH);
+		});
+	});
 
 	it("runs one search at a time for each account", async () => {
 		await role("one");

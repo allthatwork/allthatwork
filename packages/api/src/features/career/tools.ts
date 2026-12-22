@@ -192,7 +192,7 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 			inputSchema: z.object({ company: z.string().optional() }),
 			execute: async ({ company = "" }) => {
 				const { careerJobs } = await import("./jobs");
-				const [found, companies] = await Promise.all([
+				const [found, { companies }] = await Promise.all([
 					careerJobs.opportunities(input.userId),
 					careerJobs.leftOutRoles(input.userId),
 				]);

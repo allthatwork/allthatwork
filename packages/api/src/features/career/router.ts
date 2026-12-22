@@ -35,7 +35,7 @@ import {
 	careerFactSchema,
 	careerNotificationSchema,
 	careerOpportunitySchema,
-	leftOutCompanySchema,
+	leftOutRolesSchema,
 	careerScheduleListItemSchema,
 	careerScheduleSchema,
 	careerStorySchema,
@@ -191,7 +191,7 @@ export const careerRouter = {
 			operationId: "listCareerOpportunities",
 			summary: "List discovered opportunities",
 			description:
-				"Returns the roles New roles shows, last seen first. A role an AI search read has its assessment (terms, score out of 100, note, strengths and gaps) and notStated, the terms its posting doesn't state. One that breaks a dealbreaker or scored below minRoleScore is in listLeftOutRoles instead, worked out from the settings as they are now. A role no search has read is listed without either.",
+				"Returns the roles New roles shows, last seen first. A role an AI search read has its assessment (terms, score out of 100, note, strengths and gaps) and notStated, the terms its posting doesn't state, with employerPage when it was found on a general job site and the employer's own page wasn't. One that breaks a dealbreaker or scored below minRoleScore is in listLeftOutRoles instead, worked out from the settings as they are now. A role no search has read is listed without either.",
 		})
 		.input(z.object({}))
 		.output(z.array(careerOpportunitySchema))
@@ -203,10 +203,10 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "listLeftOutRoles",
 			summary: "List the roles left out of New roles",
-			description: `Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states, or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last ${LEFT_OUT_DAYS} days that aren't dismissed, tracked or closed, ${LEFT_OUT_MAX} at most, the last read first. Dismiss or track one by its id, as any found role.`,
+			description: `Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states, or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last ${LEFT_OUT_DAYS} days that aren't dismissed, tracked or closed, ${LEFT_OUT_MAX} at most, the last read first. Dismiss or track one by its id, as any found role. pending counts the roles an AI search found that it hasn't scored yet: they are in neither list until a later search reads them.`,
 		})
 		.input(z.object({}))
-		.output(z.array(leftOutCompanySchema))
+		.output(leftOutRolesSchema)
 		.handler(({ context }) => careerJobs.leftOutRoles(context.user.id)),
 	dismissOpportunity: protectedProcedure
 		.route({
@@ -241,7 +241,7 @@ export const careerRouter = {
 			operationId: "startRoleSearch",
 			summary: "Start an AI search",
 			description:
-				"Queues a run that takes the roles waiting in New roles, newest first, checks that each is still open, reads its terms (pay, employment, office days, on-call, travel, clearance and seniority) with the connection's fast model, and scores it from 0 to 100 with the capable model. Reading the terms sends only the posting's text. Scoring sends shared career facts to the chosen connection, with stories, target roles and what matters to the user, and only for a role that passes the dealbreakers; facts in private groups, switched off or archived are never sent. Fails when Knowledge has no shared facts. Requires recipientVersion from the disclosed aiProviders.list configuration; changed settings return CONFLICT before anything is sent. One search runs at a time per account.",
+				"Queues a run that looks for new roles, on the watched companies' jobs pages since the last completed search and with one web search for each target role, and picks which to read with the connection's fast model. It then takes up to the given number of roles (the ones earlier searches left waiting first, then this one's picks, then the ones in New roles), checks that each is still open, reads its terms (pay, employment, office days, on-call, travel, clearance and seniority) with the connection's fast model, and scores it from 0 to 100 with the capable model. Picking sends the new titles with their companies and places, the target roles, places and what matters to the user, and no career facts. Reading the terms sends only the posting's text. Scoring sends shared career facts to the chosen connection, with stories, target roles and what matters to the user, and only for a role that passes the dealbreakers; facts in private groups, switched off or archived are never sent. Fails when Knowledge has no shared facts or Preferences no target roles. Requires recipientVersion from the disclosed aiProviders.list configuration; changed settings return CONFLICT before anything is sent. One search runs at a time per account.",
 		})
 		.input(roleSearchInput)
 		.output(runsDto.get.output)

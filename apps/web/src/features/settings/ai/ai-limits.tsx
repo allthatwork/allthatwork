@@ -153,6 +153,7 @@ export function AiLimitsSection() {
 								label: <Trans>Time limit for Fit, Apply and other actions</Trans>,
 								unit: seconds,
 							},
+							{ name: "searchTitles", label: <Trans>New titles an AI search looks at</Trans>, unit: t`titles` },
 						],
 					},
 					{

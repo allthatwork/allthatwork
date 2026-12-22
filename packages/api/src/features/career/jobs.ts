@@ -26,7 +26,7 @@ import { checkBoards, saveFoundRoles } from "../boards/service";
 import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
 import { startScheduledReview } from "../interview-prep/start";
-import { knownTerms } from "../search/roles";
+import { broughtBySchedule, isPending, knownTerms } from "../search/roles";
 import { leftOutByCompany, notStated, roleVerdict } from "../search/visible";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
@@ -39,9 +39,9 @@ import { assertScheduleCapacity } from "./schedule-limit";
 import {
 	canonicalOpportunityUrl,
 	nextFutureCareerRun,
-	parseListingTitle,
 	plainSnippet,
 	prepareRunAt,
+	readResultTitle,
 } from "./scheduling";
 import { careerService, requireCareerApplication } from "./service";
 
@@ -67,9 +67,9 @@ const runStatus = (status: string): (typeof RUN_STATUSES)[number] =>
 
 /**
  * The found roles New roles shows, last seen first, with the Preferences they passed, and beside them the ones the AI
- * search read that the dealbreakers or the lowest score leave out now. Titles with a left-out word are in neither, and
- * nor are board finds nobody has read that no longer pass the screen after a Preferences change. The AI search picks
- * from the roles shown.
+ * search read that the dealbreakers or the lowest score leave out now, and the ones it found that wait to be scored.
+ * Titles with a left-out word are in none of them, and nor are board finds nobody has read that no longer pass the
+ * screen after a Preferences change. The AI search picks from the roles shown and the ones that wait.
  */
 export async function shownRoles(userId: string) {
 	const [rows, profile] = await Promise.all([
@@ -100,16 +100,17 @@ export async function shownRoles(userId: string) {
 		);
 	const roles: typeof rows = [];
 	const leftOut: { row: (typeof rows)[number]; reasons: LeftOutReason[] }[] = [];
+	const pending: typeof rows = [];
 	for (const row of rows) {
 		if (hasExcludedWord(row.role, profile.excludeTitles)) continue;
 		// The AI read an assessed role, so its terms and score decide instead of the screen's word matching.
 		if (row.source === "board" && !row.assessment && row.trackedApplicationId === null && !passes(row)) continue;
 		const judged = roleVerdict(row, profile);
-		if (judged.verdict === "left-out" && row.trackedApplicationId === null)
-			leftOut.push({ row, reasons: judged.reasons });
-		else roles.push(row);
+		if (judged.verdict === "shown" || row.trackedApplicationId !== null) roles.push(row);
+		else if (judged.verdict === "pending") pending.push(row);
+		else leftOut.push({ row, reasons: judged.reasons });
 	}
-	return { roles, leftOut, profile };
+	return { roles, leftOut, pending, profile };
 }
 
 /** New roles all wait in one list, so the newest "new roles" notice, the one with `key`, replaces older unread ones. */
@@ -488,8 +489,11 @@ export const careerJobs = {
 			contacts: contactsOf(row.companyId ?? companyByKey.get(directoryKey(row.company)) ?? null),
 		}));
 	},
-	/** The roles the AI search read that New roles leaves out now, by company, with why. */
-	leftOutRoles: async (userId: string) => leftOutByCompany((await shownRoles(userId)).leftOut),
+	/** The roles the AI search read that New roles leaves out now, by company, with why, and how many wait for a score. */
+	leftOutRoles: async (userId: string) => {
+		const { leftOut, pending } = await shownRoles(userId);
+		return { companies: leftOutByCompany(leftOut), pending: pending.length };
+	},
 	dismissOpportunity: async (userId: string, id: string) => {
 		await db.transaction(async (tx) => {
 			await lockUser(tx, userId);
@@ -531,6 +535,7 @@ async function discover(userId: string, query: string) {
 					updatedAt: tables.careerOpportunity.updatedAt,
 					dismissedAt: tables.careerOpportunity.dismissedAt,
 					trackedApplicationId: tables.careerOpportunity.trackedApplicationId,
+					assessment: tables.careerOpportunity.assessment,
 				})
 				.from(tables.careerOpportunity)
 				.where(
@@ -541,17 +546,17 @@ async function discover(userId: string, query: string) {
 	return Promise.all(
 		[...found].map(async ([url, hit]) => {
 			const prior = seen.get(url);
-			if (
-				prior &&
-				(prior.dismissedAt || prior.trackedApplicationId || prior.updatedAt.getTime() > Date.now() - 7 * 86_400_000)
-			)
+			// One that waits for an AI search's score isn't in New roles yet, so this search still brings it.
+			const pending = !!prior && isPending(prior.assessment);
+			const recent = !!prior && prior.updatedAt.getTime() > Date.now() - 7 * 86_400_000;
+			if (prior && (prior.dismissedAt || prior.trackedApplicationId || (recent && !pending)))
 				return { url, hit, posting: undefined, existing: true };
 			// A failed read is undefined: skipped this run and tried again on the next, never taken for "not a posting".
 			const read = (via: typeof connection) =>
 				readOpenPosting(url, { userId, connection: via, signal }).catch((): Posting | undefined => undefined);
 			const builtin = await read(null);
 			const posting = builtin || !connection ? builtin : await read(connection);
-			return { url, hit, posting, existing: Boolean(prior) };
+			return { url, hit, posting, existing: Boolean(prior) && !pending };
 		}),
 	);
 }
@@ -853,13 +858,7 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 					.where(and(eq(tables.careerOpportunity.userId, job.userId), eq(tables.careerOpportunity.url, url)));
 				continue;
 			}
-			// Titles keep their separators ("Role - Company | Board") for parsing; only markup goes.
-			const title = parseListingTitle(
-				hit.title
-					.replace(/[*_`#\\]+/g, "")
-					.replace(/\s+/g, " ")
-					.trim(),
-			);
+			const title = readResultTitle(hit.title);
 			const values = {
 				userId: job.userId,
 				url,
@@ -887,6 +886,7 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 						closesAt: values.closesAt,
 						discoverySource: values.discoverySource,
 						lastSeenAt: new Date(),
+						assessment: broughtBySchedule(),
 						// Open again after a search closed it. A board's role is closed and reopened by its board alone.
 						...(posting
 							? {

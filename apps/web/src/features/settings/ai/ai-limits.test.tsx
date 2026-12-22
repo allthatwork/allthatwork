@@ -86,6 +86,7 @@ describe("AI limits", () => {
 			"Requirements Fit scores",
 			"Requirements read from a posting",
 			"Time limit for Fit, Apply and other actions",
+			"New titles an AI search looks at",
 		]);
 		expect(group?.textContent).toContain("Default 6,000. From 500 to 1,000,000.");
 		expect(screen.getByLabelText("Requirements Fit scores").closest("div")?.textContent).toContain("requirements");

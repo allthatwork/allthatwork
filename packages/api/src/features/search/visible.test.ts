@@ -105,6 +105,20 @@ describe("roleVerdict", () => {
 		["whose text changed since", row({ score: 10, terms: office }, { description: "Another text" })],
 	])("shows a role %s", (_name, role) => expect(roleVerdict(role, strict)).toEqual(shown));
 
+	it("keeps a role the search found itself pending until it is scored, unless its terms leave it out", () => {
+		const found = { foundBySearch: true };
+		const pending = { verdict: "pending" };
+		expect(roleVerdict(row({ ...found, status: "waiting", terms: null }), strict)).toEqual(pending);
+		expect(roleVerdict(row({ ...found, status: "failed", terms: null }), strict)).toEqual(pending);
+		expect(roleVerdict(row({ ...found, status: "failed", terms: office }), strict)).toEqual(pending);
+		expect(roleVerdict(row({ ...found, status: "terms" }), strict)).toEqual(pending);
+		expect(roleVerdict(row({ ...found, status: "terms", terms: office }), strict)).toMatchObject({
+			verdict: "left-out",
+		});
+		expect(roleVerdict(row({ ...found, score: 100 }), strict)).toEqual(shown);
+		expect(roleVerdict(row({ ...found, score: 10 }), strict)).toMatchObject({ verdict: "left-out" });
+	});
+
 	it("goes by the pay the job board posts now", () => {
 		const profile = settings({ minBase: { amount: 100_000, currency: "EUR", period: "year" } });
 		const role = row({ score: 90, terms: { ...silent, pay: says(euros(120_000)) } }, { pay: euros(80_000) });
@@ -181,6 +195,13 @@ describe("notStated", () => {
 		expect(notStated(row(null), settings())).toBeUndefined();
 		expect(notStated(row({ status: "failed", terms: null }), settings())).toBeUndefined();
 	});
+
+	it("lists the employer's own page when it wasn't found, on Track's note too", () => {
+		const terms = { ...silent, pay: says(euros(1)), officeDays: says(0), onCall: says("none"), travelPercent: says(0) };
+		const role = row({ score: 84, note: "Close.", terms: terms as RoleTerms, employerPage: false });
+		expect(notStated(role, settings())).toEqual(["employerPage"]);
+		expect(searchAssessment(role, settings())?.searchNotes).toBe("Close.\nNot stated: the employer's own page");
+	});
 });
 
 describe("searchAssessment", () => {
@@ -225,6 +246,11 @@ describe("leftOutByCompany", () => {
 			url: `https://www.${id}.example/jobs/1`,
 		},
 		reasons,
+	});
+
+	it("names a role without a company by its link when that is no web address", () => {
+		const { row, reasons } = left("imported", "", 1);
+		expect(leftOutByCompany([{ row: { ...row, url: "not a link" }, reasons }], now)[0]?.company).toBe("not a link");
 	});
 
 	it("groups by company from A to Z, the last read first in each", () => {

@@ -15156,6 +15156,10 @@ msgstr "Цвет нового этапа"
 msgid "New teams at Northwind were stalling in setup; most never got through."
 msgstr "Новые команды в Northwind застревали на настройке; большинство так ее и не проходили."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "New titles an AI search looks at"
+msgstr ""
+
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/saved.tsx
 msgid "Newest first"
@@ -25062,6 +25066,10 @@ msgstr "Совет"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Title"
 msgstr "Название"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "titles"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"

@@ -43,6 +43,17 @@ describe("AI limits", () => {
 		expect(aiLimitsSchema.parse({})).toMatchObject(actionSizes);
 	});
 
+	it("lets an AI search look at 20 to 1000 new titles, 300 unless it's changed", () => {
+		expect(aiLimitsSchema.parse({}).searchTitles).toBe(300);
+		for (const [searchTitles, allowed] of [
+			[19, false],
+			[20, true],
+			[1000, true],
+			[1001, false],
+		] as const)
+			expect(aiLimitsSchema.safeParse({ searchTitles }).success).toBe(allowed);
+	});
+
 	it("reads limits saved before the action sizes existed, keeping what was saved", () => {
 		const saved = { coachFacts: 50, actionFactChars: 20_000, actionTimeoutSeconds: 300 };
 		expect(aiLimitsSchema.parse(saved)).toMatchObject({ ...saved, ...actionSizes });
