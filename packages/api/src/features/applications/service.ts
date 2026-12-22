@@ -25,6 +25,7 @@ import { careerWorkspaceDataSchema, EMPTY_WORKSPACE } from "@reactive-resume/sch
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { generateId } from "@reactive-resume/utils/string";
 import { requestRunCancellation } from "../agent/cancellation";
+import { protectedResumeId } from "../build/copy-link";
 import { prepareRunAt } from "../career/scheduling";
 import { coverLetterService, linkLetterToApplication } from "../cover-letters/service";
 import { writeLetterVersion } from "../cover-letters/versions";
@@ -829,25 +830,27 @@ const applicationSummarySelect = {
 	postingClosedAt: schema.application.postingClosedAt,
 };
 
+async function clearResumeChecks(tx: DbOrTx, { id, userId }: ApplicationRow) {
+	const [workspace] = await tx
+		.select()
+		.from(schema.careerWorkspace)
+		.where(and(eq(schema.careerWorkspace.applicationId, id), eq(schema.careerWorkspace.userId, userId)));
+	if (workspace)
+		await tx
+			.update(schema.careerWorkspace)
+			.set({
+				data: {
+					...workspace.data,
+					checklist: workspace.data.checklist.filter((index) => index !== 0 && index !== 1),
+				},
+				updatedAt: new Date(),
+			})
+			.where(eq(schema.careerWorkspace.applicationId, id));
+}
+
 async function resetResumeChecklist(tx: DbOrTx, current: ApplicationRow, resumeId: string | null) {
-	const { id, userId } = current;
-	if (current.status === "saved" && !hasSubmitted(current) && resumeId !== current.resumeId) {
-		const [workspace] = await tx
-			.select()
-			.from(schema.careerWorkspace)
-			.where(and(eq(schema.careerWorkspace.applicationId, id), eq(schema.careerWorkspace.userId, userId)));
-		if (workspace)
-			await tx
-				.update(schema.careerWorkspace)
-				.set({
-					data: {
-						...workspace.data,
-						checklist: workspace.data.checklist.filter((index) => index !== 0 && index !== 1),
-					},
-					updatedAt: new Date(),
-				})
-				.where(eq(schema.careerWorkspace.applicationId, id));
-	}
+	if (current.status === "saved" && !hasSubmitted(current) && resumeId !== current.resumeId)
+		await clearResumeChecks(tx, current);
 }
 
 export const applicationService = {
@@ -859,14 +862,16 @@ export const applicationService = {
 			.where(and(eq(schema.application.id, id), activeApplications(userId)))
 			.for("no key update");
 		if (!current) throw new ORPCError("NOT_FOUND");
-		if (current.sentResumeVersionId || (current.resumeId && current.status !== "saved")) return;
+		if (current.sentResumeVersionId || (await protectedResumeId(tx, userId, current))) return;
 		const [updated] = await tx
 			.update(schema.application)
 			.set({ resumeId })
 			.where(and(eq(schema.application.id, id), activeApplications(userId)))
 			.returning();
 		if (!updated) throw new ORPCError("NOT_FOUND");
-		await resetResumeChecklist(tx, current, resumeId);
+		// Past Saved, the build replaced the copy an unfinished one left, so the checks made on that copy go too.
+		if (current.status !== "saved" && current.resumeId) await clearResumeChecks(tx, current);
+		else await resetResumeChecklist(tx, current, resumeId);
 		await linkApplicationDirectory(tx, updated);
 	},
 

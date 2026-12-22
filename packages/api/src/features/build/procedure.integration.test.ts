@@ -931,6 +931,170 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		);
 	});
 
+	describe("a job past Saved whose build didn't finish", () => {
+		const update = async (values: Record<string, unknown>) => {
+			const { applicationService } = await import("../applications/service");
+			await applicationService.update({ userId: "alice", id: "app", ...values });
+		};
+		const document = async (id: string) =>
+			(await getDb().select().from(tables.resume).where(eq(tables.resume.id, id)))[0];
+		const checklist = async () => (await getDb().select().from(tables.careerWorkspace))[0]?.data.checklist;
+		const failing = () =>
+			wrapped(() => {
+				throw new StepFailed("Stopped on purpose.");
+			});
+		/** One build to its end, and the copy it made. */
+		async function buildOnce(end: "completed" | "failed" | "canceled") {
+			const before = new Set((await copiesFor("app")).map((copy) => copy.id));
+			const { id } = await start();
+			if (end === "canceled") {
+				const stop = new AbortController();
+				const stopping = wrapped(() => {
+					stop.abort();
+					throw new Error("The worker stopped.");
+				});
+				await worker.workNextRun(stopping, stop.signal);
+				await runs.cancelRun("alice", id);
+			} else await drive(id, end === "failed" ? failing() : setupOnly());
+			expect((await runOf(id)).status).toBe(end);
+			const made = (await copiesFor("app")).filter((copy) => !before.has(copy.id));
+			expect(made).toHaveLength(1);
+			return { id, copyId: made[0]?.id ?? "" };
+		}
+		beforeEach(async () => {
+			await resume("base", 10);
+			await resume("hand", 20);
+		});
+
+		it.each(["failed", "canceled"] as const)(
+			"links the finished copy in place of the one a %s build left, which stays as it was",
+			async (end) => {
+				await update({ status: "applied" });
+				await getDb()
+					.insert(tables.careerWorkspace)
+					.values({ userId: "alice", applicationId: "app", data: { ...EMPTY_WORKSPACE, checklist: [0, 1, 2] } })
+					.onConflictDoUpdate({
+						target: tables.careerWorkspace.applicationId,
+						set: { data: { ...EMPTY_WORKSPACE, checklist: [0, 1, 2] } },
+					});
+				const left = await buildOnce(end);
+				expect(await card()).toMatchObject({ status: "applied", resumeId: left.copyId, sentResumeVersionId: null });
+				const before = await document(left.copyId);
+
+				const next = await buildOnce("completed");
+				expect(next.copyId).not.toBe(left.copyId);
+				expect(await card()).toMatchObject({ status: "applied", resumeId: next.copyId, sentResumeVersionId: null });
+				expect(await setupOf(next.id)).toMatchObject({ baseId: "base", copyId: next.copyId, submittedId: null });
+				expect(await document(left.copyId)).toEqual(before);
+				expect(await checklist()).toEqual([2]);
+			},
+		);
+
+		it("links the newest leftover when the next build fails too, and the third build's copy after that", async () => {
+			await update({ status: "applied" });
+			for (const end of ["failed", "failed", "canceled", "completed"] as const) {
+				const { copyId } = await buildOnce(end);
+				expect((await card()).resumeId).toBe(copyId);
+			}
+			expect(await copiesFor("app")).toHaveLength(4);
+		});
+
+		it.each([
+			["a sent resume", { status: "applied", resumeId: "hand" }, null],
+			["a leftover that was sent", null, { status: "applied" }],
+			["a resume linked by hand before the builds", { status: "applied" }, null],
+			["a resume linked by hand after the failure", { status: "applied" }, { resumeId: "hand" }],
+		] as const)("keeps %s linked", async (name, first, afterFailure) => {
+			if (first) await update(first);
+			if (name.endsWith("before the builds")) await update({ resumeId: "hand" });
+			await buildOnce("failed");
+			if (afterFailure) await update(afterFailure);
+			const original = await card();
+			expect(Boolean(original.sentResumeVersionId)).toBe(name.includes("sent"));
+			if (name !== "a leftover that was sent") expect(original.resumeId).toBe("hand");
+
+			const next = await buildOnce("completed");
+			expect(await card()).toMatchObject({
+				resumeId: original.resumeId,
+				sentResumeVersionId: original.sentResumeVersionId,
+			});
+			expect(await setupOf(next.id)).toMatchObject({ copyId: next.copyId, submittedId: original.resumeId });
+		});
+
+		it("keeps the copy a completed build made, even when a later build failed", async () => {
+			await update({ status: "applied" });
+			const done = await buildOnce("completed");
+			await buildOnce("failed");
+			expect((await card()).resumeId).toBe(done.copyId);
+			await buildOnce("completed");
+			expect((await card()).resumeId).toBe(done.copyId);
+		});
+
+		it("keeps a copy that another job's failed build left, once linked here by hand", async () => {
+			await application("other", { jobDescription: POSTING });
+			const { id } = await start("other");
+			expect((await drive(id, failing())).status).toBe("failed");
+			const [left] = await copiesFor("other");
+			await update({ status: "applied" });
+			await update({ resumeId: left?.id });
+			await buildOnce("completed");
+			expect((await card()).resumeId).toBe(left?.id);
+		});
+
+		it("links the finished copy in place of a leftover in Trash, made from the same base", async () => {
+			await update({ status: "applied" });
+			const left = await buildOnce("failed");
+			await resume("newer", 0);
+			await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, left.copyId));
+			const next = await buildOnce("completed");
+			expect((await setupOf(next.id)).baseId).toBe("base");
+			expect((await card()).resumeId).toBe(next.copyId);
+		});
+
+		it("links the copy once when setup is interrupted after making it and retried", async () => {
+			await update({ status: "applied" });
+			await buildOnce("failed");
+			const { id, copyId } = await buildOnce("failed");
+			await runs.retryRun("alice", id, setupOnly());
+			expect((await drive(id)).status).toBe("completed");
+			expect(await setupOf(id)).toMatchObject({ baseId: "base", copyId, submittedId: null });
+			expect((await card()).resumeId).toBe(copyId);
+			expect(await copiesFor("app")).toHaveLength(2);
+		});
+
+		it.each(["link", "leftover"])("checks the %s again once the job is locked", async (changed) => {
+			await update({ status: "applied" });
+			const left = await buildOnce("failed");
+			const { id } = await start();
+			const { resumeService } = await import("../resume/service");
+			const create = resumeService.create;
+			const spy = vi.spyOn(resumeService, "create").mockImplementationOnce(async (input) => {
+				if (changed === "link") await update({ resumeId: "hand" });
+				else await pool.query("update career_run set status='completed' where id=$1", [left.id]);
+				return create(input);
+			});
+			try {
+				expect(await drive(id)).toMatchObject({ status: "failed", error: build.COPY_GONE });
+				expect(spy).toHaveBeenCalledOnce();
+				expect((await card()).resumeId).toBe(changed === "link" ? "hand" : left.copyId);
+				expect(await copiesFor("app")).toHaveLength(1);
+			} finally {
+				spy.mockRestore();
+			}
+		});
+
+		it("doesn't finish beside a leftover that a build saved as protected before the rule changed", async () => {
+			await update({ status: "applied" });
+			const left = await buildOnce("failed");
+			const { matchesCopy } = await import("./copy-link");
+			const { db } = await import("@reactive-resume/db/client");
+			const beside = { copyId: "second-copy", submittedId: left.copyId };
+			expect(await matchesCopy(db, "alice", await card(), beside)).toBe(false);
+			await update({ resumeId: "hand" });
+			expect(await matchesCopy(db, "alice", await card(), { ...beside, submittedId: "hand" })).toBe(true);
+		});
+	});
+
 	it.each(["create", "unlock"])("blocks a canceled setup before its %s write", async (mode) => {
 		await resume("base", 10);
 		if (mode === "unlock") {
@@ -1446,6 +1610,35 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				expect(review.sha256).toBe((fitEditor as unknown as { sha256: string }).sha256);
 				expect(review.reviewers.map((reviewer) => reviewer.fit)).toEqual([70]);
 				expect(note).toContain("## Reviews (round 1)");
+			} finally {
+				stand.close();
+			}
+		}, 120_000);
+
+		it("delivers the second build on an applied job after the first failed, linked to the second copy", async () => {
+			const made = await seed(5);
+			const [, , , fourth, fifth] = made.long;
+			let moves: { remove: string | undefined }[] = [];
+			const stand = await standIn({
+				draft: draftReply(made),
+				fit: () => ({ moves }),
+				editor: { visual: "pass", seen: "text", rewrites: [], swap: null, changed: false },
+			});
+			try {
+				const { applicationService } = await import("../applications/service");
+				await applicationService.update({ userId: "alice", id: "app", status: "applied" });
+				const { procedures } = await import("../runs/procedures");
+				const first = await start("app", procedures);
+				expect((await drive(first.id, procedures)).status).toBe("failed");
+				const left = (await setupOf(first.id)).copyId;
+				expect((await card()).resumeId).toBe(left);
+
+				moves = [{ remove: fifth?.id }, { remove: fourth?.id }];
+				const second = await start("app", procedures);
+				expect(await drive(second.id, procedures)).toMatchObject({ status: "completed", error: null });
+				const { copyId } = await setupOf(second.id);
+				expect(copyId).not.toBe(left);
+				expect(await card()).toMatchObject({ status: "applied", resumeId: copyId });
 			} finally {
 				stand.close();
 			}
