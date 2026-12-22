@@ -329,26 +329,32 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			refusals = [unreadable(error, UNREADABLE_MOVES)];
 			continue;
 		}
-		const applied = applyMoves(draft, raw, `fit-${tries + 1}`, removed, removedIds);
-		// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the gate
-		// refuse what the draft already passed with.
-		refusals = applied.refusals.length
-			? applied.refusals
-			: claimGate(applied.draft, {
+		const applied = applyMoves(
+			draft,
+			raw,
+			`fit-${tries + 1}`,
+			// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the
+			// gate refuse what the draft already passed with.
+			(candidate) =>
+				claimGate(candidate, {
 					base,
 					facts: setup.facts,
 					rules: setup.resumeRules,
 					title: setup.role,
 					lane: targeting.primaryLane,
-				});
-		// Nothing refused reaches the copy: the try is used up, and the draft and the copy stay as they were.
-		if (refusals.length) continue;
+				}),
+			removed,
+			removedIds,
+		);
+		refusals = applied.refusals;
+		// Nothing refused reaches the copy. When every move was, the try is used up and the draft and the copy stay as
+		// they were; otherwise the kept moves are written and measured, and the next ask says which ones were refused.
+		if (!applied.moves.length) continue;
 		moves.push(...applied.moves);
 		for (const bullet of applied.removed) {
 			removedIds.add(bullet.id);
 			for (const id of bullet.factIds) removed.set(id, [...(removed.get(id) ?? []), bullet.text]);
 		}
-		if (!applied.moves.length) continue;
 		contributors.push(reply.writtenBy);
 		draft = applied.draft;
 		checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);

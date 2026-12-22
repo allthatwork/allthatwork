@@ -146,7 +146,7 @@ export const buildDraftReplySchema = z.object({ targeting: targetingSchema, draf
 export type BuildDraftReply = z.infer<typeof buildDraftReplySchema>;
 
 // A fit step's reply: whole-bullet moves that bring the draft to the page target. Each move is read on its own
-// (`fitMoveSchema`), so a reply with one bad move is refused with that move's reason.
+// (`fitMoveSchema`), so a bad move is refused with its reason and the reply's other moves still apply.
 
 /** Takes one whole bullet off the page, by its id. */
 export const fitRemoveMoveSchema = z.strictObject({ remove: text(100) });
