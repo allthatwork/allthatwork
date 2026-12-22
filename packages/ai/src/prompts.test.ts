@@ -83,11 +83,18 @@ describe("buildTriageSystemPrompt", () => {
 			"a unique, nonempty id",
 			"Send an edit only for a finding marked `fixed`, and only if the bullet text changes.",
 			"Reply with the JSON object and nothing else.",
+			"Never quote an id in a finding's `finding` or `why`, or in an edit's `change`: name the fact by its words.",
 		])
 			expect(buildTriageSystemPrompt).toContain(rule);
 		// General: nothing dated. (A guard can't name what it guards against, so it names no person, employer or model.)
 		expect(buildTriageSystemPrompt).not.toMatch(/\b(?:19|20)\d{2}\b/);
 	});
+});
+
+it("tells the assistant, in every conversation, to write without em dashes", () => {
+	const rule = "Use commas, colons or periods, never em dashes.";
+	expect(prompts.dorelSystemPrompt).toContain(rule);
+	expect(prompts.careerSystemPromptTemplate).toContain(rule);
 });
 
 type Def = { type: string; shape?: Record<string, z.ZodType>; element?: z.ZodType; innerType?: z.ZodType };

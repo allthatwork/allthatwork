@@ -544,6 +544,44 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		]);
 	}, 120_000);
 
+	it("asks a limited reviewer at once each time the person resumes, and keeps its first limit, its failures and the 24 hours", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [
+			failing(503),
+			failing(429, { "retry-after": "600" }),
+			failing(429, { "retry-after": "1200" }),
+			failing(429, { "retry-after": String(3 * 24 * 60 * 60) }),
+			scored(55, "maybe"),
+		]);
+		const using = registry();
+		const { id } = await start(using);
+		const untilOf = (run: Awaited<ReturnType<typeof drive>>) =>
+			Date.parse((run.pauseReason as { until: string }).until);
+		const first = untilOf(await drive(id, using));
+		const [, limited] = await rowsOf(id);
+		expect(limited).toMatchObject({ status: "limited", failures: 1, limitedSince: expect.any(Date) });
+		const kept = { failures: 1, limitedSince: limited?.limitedSince };
+		expect(asks("made-up-b")).toBe(2);
+
+		// Still limited: a new pause, until the provider's new time.
+		await runs.resumeRun("alice", id);
+		const again = await drive(id, using);
+		expect(again).toMatchObject({ status: "paused", pauseReason: { kind: "provider-limit", step: "review_1" } });
+		expect(untilOf(again)).toBeGreaterThan(first);
+		expect(asks("made-up-b")).toBe(3);
+		expect((await rowsOf(id))[1]).toMatchObject({ status: "limited", ...kept });
+
+		// The wait still ends 24 hours after the first limit, not after this one.
+		await runs.resumeRun("alice", id);
+		expect(untilOf(await drive(id, using))).toBe((limited?.limitedSince?.getTime() ?? 0) + 24 * 60 * 60_000);
+		expect((await rowsOf(id))[1]).toMatchObject({ status: "limited", ...kept });
+
+		await runs.resumeRun("alice", id);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([1, 5]);
+	}, 120_000);
+
 	it("stops showing a provider wait when a paused review is canceled", async () => {
 		await connect(["w", "a", "b"], ["a", "b"]);
 		models.behave.set("made-up-a", [scored(70, "yes")]);
@@ -1190,7 +1228,7 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		// Auto with two models: the fallback wrote, so only the first writer can review, once its limit passes.
 		await connect(["w", "f"]);
 		models.behave.set("made-up-w", [scored(61, "yes")]);
-		const until = new Date(Date.now() + 1_500).toISOString();
+		const until = new Date(Date.now() + 5_000).toISOString();
 		const using = registry({
 			writtenBy: (setup) => ({
 				connection: setup.lineup.fallbacks[0] ?? setup.lineup.writer,
@@ -1202,6 +1240,11 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		const paused = await drive(id, using);
 		expect(paused.status).toBe("paused");
 		expect(paused.pauseReason).toMatchObject({ kind: "provider-limit", until, step: "review_1" });
+		expect(models.asked).toEqual([]);
+
+		// Resumed by hand it keeps waiting: no one else can review.
+		await runs.resumeRun("alice", id);
+		expect(await drive(id, using)).toMatchObject({ status: "paused", pauseReason: { until, step: "review_1" } });
 		expect(models.asked).toEqual([]);
 
 		await new Promise((resolve) => setTimeout(resolve, Date.parse(until) - Date.now() + 50));

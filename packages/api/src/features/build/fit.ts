@@ -12,6 +12,7 @@ import type { RunUsage } from "@reactive-resume/schema/runs";
 import { ORPCError } from "@orpc/client";
 import { buildFitSystemPrompt } from "@reactive-resume/ai/prompts";
 import { env } from "@reactive-resume/env/server";
+import { findSection } from "@reactive-resume/pdf/section-title";
 import { claimGate, requiredTitleLines } from "@reactive-resume/resume/claim-gate";
 import { buildFitReplySchema } from "@reactive-resume/schema/build";
 import { escapeRegex } from "@reactive-resume/utils/string";
@@ -104,12 +105,14 @@ export function missingTitleLines(lines: readonly TitleLine[], pageText: readonl
 
 /** An item's name for a message: its company or project name, else its id. */
 function itemName(data: ResumeData, sectionId: string, itemId: string) {
-	const items = (
-		data.sections as Record<string, { items: { id: string; company?: string; name?: string }[] } | undefined>
-	)[sectionId]?.items;
-	const item = items?.find((entry) => entry.id === itemId);
+	const section = findSection(data, sectionId);
+	const items: { id: string; company?: string; name?: string }[] = section && "items" in section ? section.items : [];
+	const item = items.find((entry) => entry.id === itemId);
 	return item?.company || item?.name || itemId;
 }
+
+/** A section's title for a message, else its id. */
+const sectionName = (data: ResumeData, sectionId: string) => findSection(data, sectionId)?.title.trim() || sectionId;
 
 type Checked = { measure: ResumeMeasure; missing: TitleLine[]; data: ResumeData };
 
@@ -130,7 +133,8 @@ export function failingChecks({ measure, missing, data }: Checked): string[] {
 						`a role of "${itemName(data, role.sectionId, role.itemId)}" has its title on page ${role.headerPage} and its first bullet on page ${role.bulletPage}`,
 				),
 				...pageBreaks.headings.map(
-					(heading) => `the "${heading.sectionId}" heading is alone at the foot of page ${heading.page}`,
+					(heading) =>
+						`the "${sectionName(data, heading.sectionId)}" heading is alone at the foot of page ${heading.page}`,
 				),
 			].join("; ")})`,
 		);

@@ -8,10 +8,12 @@ import type { ReviewOutput } from "./reviews";
 import type { Support } from "./support";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
+import { escapeRegex } from "@reactive-resume/utils/string";
 import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
 import { percent } from "./errors";
-import { NOTE_QUESTION_CHARS } from "./limits";
+import { NOTE_FACT_WORDS, NOTE_QUESTION_CHARS } from "./limits";
 
 /**
  * The saved outputs the note is written from, by step key. Later steps add theirs; a step that hasn't run yet adds
@@ -68,7 +70,34 @@ const cell = (text: string) => text.replace(/\s*\n\s*/g, " ").replaceAll("|", "\
 const row = (cells: readonly string[]) => `| ${cells.map(cell).join(" | ")} |`;
 const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
 	[row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
-const ids = (factIds: readonly string[]) => factIds.join(", ") || "none";
+
+/** A fact in the note: its first words in quotes, never its id. */
+function factName(id: string, { facts }: Pick<SetupOutput, "facts">) {
+	const fact = facts.find((entry) => entry.id === id);
+	if (!fact) return "a fact no longer listed";
+	const words = fact.text.trim().split(/\s+/);
+	return `"${words.slice(0, NOTE_FACT_WORDS).join(" ")}${words.length > NOTE_FACT_WORDS ? "\u2026" : ""}"`;
+}
+const evidence = (factIds: readonly string[], setup: SetupOutput) =>
+	factIds.map((id) => factName(id, setup)).join("; ") || "none";
+
+/** The day a moment fell on for the person, on the clock setup saved: the note is written twice and must read the same. */
+const dayOf = (at: string, setup: Pick<SetupOutput, "timezone">) => dayKey(at, setup.timezone ?? "UTC");
+
+/** Text a model or a step wrote, for a person to read: each known fact id as the fact's first words, each raw time as its day. */
+export function readable(text: string, setup: Pick<SetupOutput, "facts" | "timezone">) {
+	const known = setup.facts.map((fact) => escapeRegex(fact.id)).join("|");
+	const named = known
+		? text.replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:${known})(?![\\p{L}\\p{N}])`, "gu"), (id) =>
+				// It can land in a table cell.
+				factName(id, setup).replaceAll("|", "\\|"),
+			)
+		: text;
+	return named.replace(/\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/g, (at) =>
+		Number.isNaN(Date.parse(at)) ? at : dayOf(at, setup),
+	);
+}
+
 const STATUS = { met: "met", "not-met": "not met", unknown: "unknown" } as const;
 const list = (items: readonly string[]) => items.join(", ") || "none";
 /** A count with its noun, singular for one. */
@@ -345,11 +374,13 @@ function formLine(answers: AnswersOutput | Skipped | null | undefined) {
 }
 
 /** The questions drafted, with their facts, and those left for the user. The answers themselves are on the Apply tab. */
-function answersSection({ answers, left }: AnswersOutput) {
+function answersSection({ answers, left }: AnswersOutput, setup: SetupOutput) {
 	if (!answers.length && !left.length) return null;
 	return [
 		"## Application answers",
-		answers.map(({ question, factIds }) => `- "${shortQuestion(question)}" (facts: ${ids(factIds)})`).join("\n"),
+		answers
+			.map(({ question, factIds }) => `- "${shortQuestion(question)}" (facts: ${evidence(factIds, setup)})`)
+			.join("\n"),
 		answers.length ? "An answer you already had for the same question was kept." : "",
 		left.length
 			? [
@@ -377,12 +408,13 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 	// The editor's look at the page updates the requirement table's "on the page" column.
 	const onPageNow = new Map(editor?.requirements.map((row) => [row.n, row.onPage]));
 	const checks = targeting.preferenceChecks;
-	const flagged = checks.filter((check) => check.status !== "met");
+	const unknown = checks.filter((check) => check.status === "unknown").map((check) => check.check);
+	const { savedAt, readAt } = setup.posting;
+	const posting = `# Targeting note: ${setup.role} at ${setup.company}
+
+- **Posting:** ${setup.sourceUrl ?? "pasted into the application"}`;
 	const header = [
-		`# Targeting note: ${setup.role} at ${setup.company}`,
-		"",
-		`- **Posting:** ${setup.sourceUrl ?? "pasted into the application"}`,
-		`- **Posting saved:** ${setup.posting.savedAt ?? `read ${setup.posting.readAt}`}`,
+		`- **Posting saved:** ${savedAt ? dayOf(savedAt, setup) : `read ${dayOf(readAt, setup)}`}`,
 		...(setup.card.source || setup.card.foundBy
 			? [
 					`- **Source:** ${[setup.card.source, setup.card.foundBy && `found by ${setup.card.foundBy}`].filter(Boolean).join(", ")}`,
@@ -394,9 +426,10 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		...(targeting.secondaryLane ? [`- **Secondary lane:** ${targeting.secondaryLane}`] : []),
 		...shortLine(outputs),
 		...targeting.postingConcerns.map((concern) => `- Hey, note this: ${concern}`),
-		...flagged.map(
-			(check) => `- Hey, note this: ${check.check} is ${STATUS[check.status]}${check.note ? `. ${check.note}` : "."}`,
-		),
+		...checks
+			.filter((check) => check.status === "not-met")
+			.map((check) => `- Hey, note this: ${check.check} is not met${check.note ? `. ${check.note}` : "."}`),
+		...(unknown.length ? [`- Not stated in the posting: ${list(unknown)}.`] : []),
 	];
 
 	const recruiter = `**Worth asking the recruiter:** ${targeting.recruiterQuestion ?? "nothing for now."}`;
@@ -409,7 +442,7 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 				["Requirement", "Evidence", "Scope", "Coverage"],
 				targeting.centralRequirements.map((entry) => [
 					entry.requirement,
-					ids(entry.factIds),
+					evidence(entry.factIds, setup),
 					entry.scope,
 					entry.coverage,
 				]),
@@ -423,7 +456,7 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 					entry.requirement,
 					entry.origin,
 					entry.knowledge,
-					ids(entry.factIds),
+					evidence(entry.factIds, setup),
 					entry.wording,
 					onPageNow.get(n) ?? entry.onPage,
 				]),
@@ -499,12 +532,14 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 	}
 
 	const drafted = ran(outputs.answers);
-	const application = drafted && answersSection(drafted);
+	const application = drafted && answersSection(drafted, setup);
 	if (application) summary.push(application);
 
 	const authors = credits(outputs);
 	if (authors.length) summary.push(["## Written by", authors.join("\n")]);
 	if (outputs.review_2) summary.push([recruiter]);
 	sections.unshift(...summary);
-	return `${[header.join("\n"), ...sections.map((blocks) => blocks.filter(Boolean).join("\n\n"))].join("\n\n")}\n`;
+	const rest = [header.join("\n"), ...sections.map((blocks) => blocks.filter(Boolean).join("\n\n"))].join("\n\n");
+	// The posting's link stays as the application has it.
+	return `${posting}\n${readable(rest, setup)}\n`;
 }

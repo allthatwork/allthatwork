@@ -85,10 +85,12 @@ const textOf = (message: UIMessage) =>
 const outputsOf = (message: UIMessage, tool: string) =>
 	partsOf(message).filter((part) => part.type === `tool-${tool}` && part.state === "output-available");
 
+const runsIn = (message: UIMessage) =>
+	message.role === "assistant"
+		? message.parts.flatMap((part) => reportSchema.safeParse(part).data?.data.runId ?? [])
+		: [];
 const hasReport = (message: UIMessage, reportId: string, runId: string) =>
-	message.id === reportId &&
-	message.role === "assistant" &&
-	message.parts.some((part) => part.type === "data-run" && reportSchema.safeParse(part).data?.data.runId === runId);
+	message.id === reportId && runsIn(message).includes(runId);
 
 // A new user turn can arrive before the report. Look back to the last successful resume, not just the last message.
 function pendingResume(messages: readonly UIMessage[]) {
@@ -394,6 +396,8 @@ export function ChatView(props: ChatViewProps) {
 	);
 
 	const repeats = repeatsSent(messages);
+	// The card shows its run as it is now, so only the last message about a run carries it.
+	const latestReport = new Map(messages.flatMap((message) => runsIn(message).map((runId) => [runId, message.id])));
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			{props.header(messages)}
@@ -416,6 +420,7 @@ export function ChatView(props: ChatViewProps) {
 											message={message}
 											question={questionBefore(messages, index)}
 											sentRepeats={repeats[index] ?? false}
+											superseded={runsIn(message).some((runId) => latestReport.get(runId) !== message.id)}
 											streaming={busy && index === messages.length - 1}
 											enter={!initialIds.has(message.id)}
 											knowledge={knowledge}
@@ -500,6 +505,8 @@ type MessageViewProps = {
 	question: UIMessage | undefined;
 	/** It sent the same as the answer before: the Sent row moves behind a button in the Copy row. */
 	sentRepeats: boolean;
+	/** A report with a later one of the same run below it, which has the run card. */
+	superseded: boolean;
 	streaming: boolean;
 	enter: boolean;
 	knowledge: Knowledge;
@@ -517,6 +524,7 @@ const MessageView = memo(function MessageView({
 	message,
 	question,
 	sentRepeats,
+	superseded,
 	streaming,
 	enter,
 	knowledge,
@@ -589,6 +597,7 @@ const MessageView = memo(function MessageView({
 				</div>
 			)}
 			{message.role === "assistant" &&
+				!superseded &&
 				message.parts.map((part, index) =>
 					part.type === "data-run" ? <RunCard key={index} data={part.data} /> : null,
 				)}
@@ -707,7 +716,9 @@ const MessageView = memo(function MessageView({
 									<Trans>What was sent</Trans>
 								</Button>
 							)}
-							<AddToResume text={text} applicationId={applicationId} company={company} iconOnly={compact} />
+							{!isReport(message) && (
+								<AddToResume text={text} applicationId={applicationId} company={company} iconOnly={compact} />
+							)}
 						</div>
 					)}
 				</div>

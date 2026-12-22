@@ -18,7 +18,7 @@ import { careerService } from "../career/service";
 import { resumeService } from "../resume/service";
 import { RUN_ERROR_CHARS } from "../runs/limits";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { baseTooLong, NO_FACTS, SHARED_ID, SUPPORT_REFUSED } from "./errors";
+import { baseTooLong, DRAFT_UNREADABLE, NO_FACTS, SHARED_ID, SUPPORT_REFUSED } from "./errors";
 import { baseNamed, lengthOf, lengthText, smallestDraft } from "./length";
 import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
@@ -501,7 +501,7 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 			}
 		}
 		if (reruns >= DRAFT_GATE_RERUNS)
-			throw new StepFailed(parsed ? gateFailure(refusals) : GATE_REFUSED_TWICE + " " + UNREADABLE_DRAFT);
+			throw new StepFailed(parsed ? gateFailure(refusals) : `${DRAFT_UNREADABLE} ${UNREADABLE_DRAFT}`);
 	}
 }
 

@@ -890,6 +890,82 @@ function historyAt(at: number, messages: UIMessage[]) {
 	};
 }
 
+const runCards = () => screen.findAllByRole("button", { name: "Steps" });
+/** The message a run card sits in, by its text. */
+const cardMessages = async () =>
+	(await runCards()).map((card) => card.closest("[data-message-id]")?.getAttribute("data-message-id"));
+function shownRuns(procedure = "resume-package") {
+	mocks.getRun.mockImplementation(async ({ id }: { id: string }) => ({
+		id,
+		procedure,
+		status: "canceled",
+		updatedAt: new Date(),
+		display: {
+			kept: [],
+			stoppedAt: null,
+			subject: procedure === "role-search" ? null : { company: `Company of ${id}`, role: "Engineer" },
+		},
+		steps: [],
+	}));
+}
+function reportOf(runId: string, id: string) {
+	const message = textMessage(`Text of ${id}`, id);
+	message.parts.push({ type: "data-run", data: { runId } });
+	return message;
+}
+
+it("shows one card for a run's three reports, under the latest, and each report's own text", async () => {
+	shownRuns();
+	const reports = ["first", "second", "third"].map((id) => reportOf("run", id));
+	mount([...reports, userMessage("Thanks."), textMessage("Any time.", "answer")]);
+	expect(await cardMessages()).toEqual(["third"]);
+	for (const id of ["first", "second", "third"]) expect(screen.getByText(`Text of ${id}`)).toBeVisible();
+	// Nothing stands where the card was: the text, then the row with Copy.
+	const parts = (id: string) => screen.getByText(`Text of ${id}`).closest(".grid")?.childElementCount;
+	expect([parts("first"), parts("second"), parts("third")]).toEqual([2, 2, 3]);
+});
+
+it("shows a card for each of two runs, under each one's latest report", async () => {
+	shownRuns();
+	mount([reportOf("one", "one-a"), reportOf("two", "two-a"), reportOf("one", "one-b"), reportOf("two", "two-b")]);
+	await waitFor(async () => expect(await cardMessages()).toEqual(["one-b", "two-b"]));
+	expect(screen.getByText("Company of one")).toBeVisible();
+	expect(screen.getByText("Company of two")).toBeVisible();
+});
+
+it("shows one card for each AI search in their shared conversation, and no Add to resume", async () => {
+	shownRuns("role-search");
+	mocks.documents = [{ id: "resume-1", type: "resume", name: "Main", isLocked: false, application: null }];
+	mount([reportOf("monday", "failed"), reportOf("monday", "retried"), reportOf("tuesday", "found")], null);
+	await waitFor(async () => expect(await cardMessages()).toEqual(["retried", "found"]));
+	expect(screen.getByText("Text of failed")).toBeVisible();
+	expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(3);
+	expect(screen.queryByRole("button", { name: "Add to resume" })).toBeNull();
+});
+
+it("moves the card to a report that arrives while the conversation is open", async () => {
+	shownRuns();
+	const first = reportOf("run", "first");
+	mocks.thread.mockResolvedValueOnce(historyAt(100, [first]));
+	const view = mount([first], "application", false, knowledge, 100, 100, false);
+	expect(await cardMessages()).toEqual(["first"]);
+	mocks.thread.mockResolvedValueOnce(historyAt(300, [first, reportOf("run", "late")]));
+	view.reportArrived(300);
+	expect(await screen.findByText("Text of late")).toBeVisible();
+	await waitFor(async () => expect(await cardMessages()).toEqual(["late"]));
+	expect(screen.getByText("Text of first")).toBeVisible();
+});
+
+it.each(["page", "sheet"] as const)("offers Copy but no Add to resume under a build report (%s)", async (variant) => {
+	shownRuns();
+	mocks.documents = [{ id: "resume-1", type: "resume", name: "Main", isLocked: false, application: null }];
+	const messages = [reportOf("run", "first"), reportOf("run", "second"), textMessage("An ordinary answer.", "answer")];
+	mount(messages, null, false, knowledge, undefined, undefined, true, variant);
+	const add = await screen.findAllByRole("button", { name: "Add to resume" });
+	expect(add.map((button) => button.closest("[data-message-id]")?.getAttribute("data-message-id"))).toEqual(["answer"]);
+	expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(3);
+});
+
 it.each([
 	{ separate: true, later: true },
 	{ separate: true, later: false },

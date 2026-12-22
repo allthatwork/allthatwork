@@ -34,6 +34,18 @@ it("says what Retry and Start over do after a triage edit failed the claim check
 	expect(shown).not.toContain("game director");
 });
 
+it.each([
+	["now", "The draft's reply couldn't be read."],
+	["in runs that failed before", "The claim gate refused the draft twice:"],
+])("says a draft reply couldn't be read, not that it failed the claim check, as saved %s", (_when, lead) => {
+	expect(failure(`${lead} The reply must be one JSON object with targeting and draft, in the shape asked for.`)).toBe(
+		"The model's answer couldn't be read. Retry to ask again. If it keeps failing, choose another model for the writer in Settings and start over.",
+	);
+	expect(failure('The claim gate refused the draft twice: The user rejected the claim "game director".')).toBe(
+		"The draft failed the claim check.",
+	);
+});
+
 it("keeps the fixed messages of runs that failed before, and hides any other error", () => {
 	const lanes =
 		"The lanes changed during the build. Check the application's lanes and your preferences before retrying.";
@@ -138,6 +150,7 @@ it("ends every failure with a full stop, so what follows it on the job reads as 
 		"The AI didn't finish within the ",
 		"The editor broke a rule:",
 		"The claim gate refused the draft twice:",
+		"The draft's reply couldn't be read.",
 		"Fewer reviewers answered",
 		"The resume copy is no longer",
 		SHARED_ID,

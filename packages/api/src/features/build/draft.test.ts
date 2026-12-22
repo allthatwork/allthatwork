@@ -59,9 +59,10 @@ vi.mock("@reactive-resume/db/client", () => ({
 }));
 
 const { draft, gateFailure, GATE_REFUSED_TWICE, withinBudget } = await import("./draft");
-const { SUPPORT_REFUSED } = await import("./errors");
+const { DRAFT_UNREADABLE, SUPPORT_REFUSED } = await import("./errors");
 const { RUN_ERROR_CHARS } = await import("../runs/limits");
 const { composeTargetingNote } = await import("./note");
+const { failure } = await import("../runs/display");
 
 describe("withinBudget", () => {
 	it("keeps fitting facts in order and skips an oversized match without losing smaller facts", () => {
@@ -359,15 +360,27 @@ describe("the draft step", () => {
 	});
 
 	it.each([
-		["two unreadable replies", "not JSON", "{ also not JSON"],
-		["a refusal, then an unreadable reply", refusedClaim, "not JSON"],
-		["an unreadable reply, then a refusal", "not JSON", refusedClaim],
-		["a reply missing the targeting, then a refusal", JSON.stringify({ draft: {} }), unknownFact],
-	])("fails after two asks, never three, on %s", async (_name, first, second) => {
-		writer.next = [answer(first), answer(second), answer(reply())];
-		await expect(draft(context())).rejects.toThrow(GATE_REFUSED_TWICE);
-		expect(writer.prompts).toHaveLength(2);
-	});
+		["two unreadable replies", "not JSON", "{ also not JSON", true],
+		["a refusal, then an unreadable reply", refusedClaim, "not JSON", true],
+		["an unreadable reply, then a refusal", "not JSON", refusedClaim, false],
+		["a reply missing the targeting, then a refusal", JSON.stringify({ draft: {} }), unknownFact, false],
+	])(
+		"fails after two asks, never three, on %s, with what was wrong with the last",
+		async (_name, first, second, unread) => {
+			writer.next = [answer(first), answer(second), answer(reply())];
+			const failed = (await draft(context()).catch((error: unknown) => error)) as Error;
+			expect(failed).toBeInstanceOf(StepFailed);
+			if (unread)
+				expect(failed.message).toBe(
+					`${DRAFT_UNREADABLE} The reply must be one JSON object with targeting and draft, in the shape asked for.`,
+				);
+			else expect(failed.message.startsWith(GATE_REFUSED_TWICE)).toBe(true);
+			expect(failure(failed.message)).toMatch(
+				unread ? /^The model's answer couldn't be read\./ : /failed the claim check/,
+			);
+			expect(writer.prompts).toHaveLength(2);
+		},
+	);
 
 	it("doesn't count the writer's own retry after a transient failure as an ask", async () => {
 		writer.next = [failing(500), answer(refusedClaim), answer(refusedClaim), answer(reply())];

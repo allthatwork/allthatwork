@@ -11,7 +11,7 @@ import { applicationService } from "../applications/service";
 import { careerService } from "../career/service";
 import { documentsService } from "../documents/service";
 import { sameOutput } from "../runs/procedure";
-import { composeTargetingNote } from "./note";
+import { composeTargetingNote, readable } from "./note";
 import { isSkipped } from "./reviewed-data";
 import { unchanged } from "./triage";
 
@@ -146,7 +146,7 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 	try {
 		await tx.transaction(async (savepoint) => {
 			const warning = "The resume made for this job holds the build's last try and wasn't reviewed in full.";
-			const header = `${reason}\n${warning}`;
+			const header = `${outputs.setup ? readable(reason, outputs.setup) : reason}\n${warning}`;
 			const note = outputs.setup && outputs.draft ? `${header}\n\n${composeTargetingNote(outputs)}` : header;
 			const prefix =
 				withHistory(note, job.targetingNotes).length <= MAX_APPLICATION_TARGETING_NOTES_CHARS ? note : header;

@@ -13,6 +13,7 @@ import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { activeApplications } from "../applications/access";
 import {
 	CALL_TIMEOUT_PREFIX,
+	DRAFT_UNREADABLE,
 	EDITOR_BROKE_RULE,
 	EDITOR_UNREADABLE,
 	LANES_CHANGED,
@@ -120,16 +121,21 @@ export function membersOf(rows: unknown[], waiting = false): Member[] {
 const roundResult = z.object({ reviewers: z.array(z.unknown()) });
 const hash = z.object({ sha256: z.string().min(1) });
 const firstRound = z.object({ firstReviewRound: targetingReviewSchema.shape.round });
+/** The round a review step saves its rows under, from setup's output; null for another step or an unreadable setup. */
+export function reviewRound(key: string, setup: unknown) {
+	const first = firstRound.safeParse(setup).data?.firstReviewRound;
+	if (first === undefined || (key !== "review_1" && key !== "review_2")) return null;
+	return first + Number(key === "review_2");
+}
 
 async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: ReadonlyMap<string, unknown>) {
 	if (step.key !== "review_1" && step.key !== "review_2") return [];
 	if (step.status === "done") return membersOf(roundResult.safeParse(step.output).data?.reviewers ?? []);
 	if (!step.startedAt || step.status === "stale" || (step.status === "pending" && !step.pauseReason)) return [];
 	// The round can pause before it produces an output. Count only rows for the PDF this round actually read.
-	const first = firstRound.safeParse(current.get("setup")).data;
-	const second = step.key === "review_2";
-	const fit = hash.safeParse(current.get(second ? "fit_triage" : "fit_editor")).data;
-	if (!first || !fit) return [];
+	const round = reviewRound(step.key, current.get("setup"));
+	const fit = hash.safeParse(current.get(step.key === "review_2" ? "fit_triage" : "fit_editor")).data;
+	if (round === null || !fit) return [];
 	const r = careerBuildReview;
 	const rows = await tx
 		.select({
@@ -143,14 +149,7 @@ async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: Readonly
 			limitedUntil: r.limitedUntil,
 		})
 		.from(r)
-		.where(
-			and(
-				eq(r.runId, run.id),
-				eq(r.userId, run.userId),
-				eq(r.round, first.firstReviewRound + Number(second)),
-				eq(r.pdfSha256, fit.sha256),
-			),
-		)
+		.where(and(eq(r.runId, run.id), eq(r.userId, run.userId), eq(r.round, round), eq(r.pdfSha256, fit.sha256)))
 		.orderBy(sql`length(${r.letter})`, r.letter);
 	const waiting =
 		run.status === "paused" &&
@@ -430,6 +429,12 @@ export function failure(error: string | null) {
 	if (error?.startsWith(EDITOR_BROKE_RULE)) return "The editor made a change that failed the claim check.";
 	if (error?.startsWith(SHARED_ID))
 		return `${SHARED_ID} an id, so the build can't tell them apart. Re-create one of them in the resume, then choose Start over.`;
+	if (
+		error?.startsWith(DRAFT_UNREADABLE) ||
+		// How runs that failed before said it.
+		error?.startsWith("The claim gate refused the draft twice: The reply must be one JSON object")
+	)
+		return "The model's answer couldn't be read. Retry to ask again. If it keeps failing, choose another model for the writer in Settings and start over.";
 	if (error?.startsWith("The claim gate refused")) return "The draft failed the claim check.";
 	if (error?.startsWith(SUPPORT_REFUSED))
 		return "The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over.";
