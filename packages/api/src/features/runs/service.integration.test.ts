@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { ORPCError } from "@orpc/client";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
+import fc from "fast-check";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { runsDto } from "../../dto/runs";
@@ -1813,6 +1814,314 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect((await worker.claimRun())?.id).toBe(first.id);
 		expect((await worker.claimRun())?.id).toBe(bobs.id);
 		expect(await worker.claimRun()).toBeNull();
+	});
+
+	describe("several loops at once", () => {
+		const one = defineProcedure({ name: "one", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });
+		const queue = (userId: string, registry: ProcedureRegistry = { one }) =>
+			service.startRun({ userId, procedure: Object.keys(registry)[0] ?? "" }, registry);
+		/** Starts `count` worker loops; `stop` aborts them and waits until every one has ended. */
+		function startLoops(count: number, registry: ProcedureRegistry) {
+			const stop = new AbortController();
+			const loops = Array.from({ length: count }, () => worker.runWorker(stop.signal, registry));
+			return {
+				stop: async () => {
+					stop.abort();
+					await Promise.all(loops);
+				},
+			};
+		}
+		/** One step that reports its account and holds until `open`. */
+		function gated() {
+			const started: string[] = [];
+			const working = new Map<string, number>();
+			const most = new Map<string, number>();
+			const gate = Promise.withResolvers<void>();
+			const procedure = defineProcedure({
+				name: "gated",
+				steps: ["first", "second"].map((key) => ({
+					key,
+					run: async ({ run }: StepContext) => {
+						started.push(run.userId);
+						const now = (working.get(run.userId) ?? 0) + 1;
+						working.set(run.userId, now);
+						most.set(run.userId, Math.max(now, most.get(run.userId) ?? 0));
+						await gate.promise;
+						working.set(run.userId, now - 1);
+						return { output: key };
+					},
+				})),
+			});
+			return { registry: { gated: procedure }, started, most, open: () => gate.resolve() };
+		}
+
+		it("works two accounts at the same time", async () => {
+			const { registry, started, open } = gated();
+			const alices = await queue("alice", registry);
+			const bobs = await queue("bob", registry);
+			const loops = startLoops(3, registry);
+			try {
+				await until(() => started.length === 2);
+				expect([...started].sort()).toEqual(["alice", "bob"]);
+				expect(await liveRunIds()).toEqual([alices.id, bobs.id].sort());
+				open();
+				await until(async () => (await runOf(alices.id)).status === "completed");
+				await until(async () => (await runOf(bobs.id)).status === "completed");
+			} finally {
+				open();
+				await loops.stop();
+			}
+		});
+
+		it("works one account's two queued runs one at a time, however many loops are free", async () => {
+			const { registry, started, most, open } = gated();
+			const first = await queue("alice", registry);
+			const second = await queue("alice", registry);
+			const loops = startLoops(4, registry);
+			try {
+				await until(() => started.length === 1);
+				// Bob's build passes through the free loops meanwhile, so they did look for work.
+				await queue("bob", registry);
+				await until(() => started.includes("bob"));
+				expect(started.filter((userId) => userId === "alice")).toHaveLength(1);
+				expect((await runOf(second.id)).status).toBe("queued");
+				open();
+				await until(async () => (await runOf(second.id)).status === "completed");
+				expect((await runOf(first.id)).status).toBe("completed");
+				expect(most.get("alice")).toBe(1);
+			} finally {
+				open();
+				await loops.stop();
+			}
+		});
+
+		it("claims account B's first run before account A's second", async () => {
+			await queue("alice");
+			const second = await queue("alice");
+			const bobs = await queue("bob");
+			await worker.workNextRun({ one });
+			expect((await worker.claimRun())?.id).toBe(bobs.id);
+			expect((await worker.claimRun())?.id).toBe(second.id);
+		});
+
+		it("starts another account's build after one step of an account that queued five, with a single loop", async () => {
+			const { registry, started, open } = gated();
+			open();
+			for (let i = 0; i < 5; i++) await queue("alice", registry);
+			const bobs = await queue("bob", registry);
+			const loops = startLoops(1, registry);
+			try {
+				await until(async () => (await runOf(bobs.id)).status === "completed");
+			} finally {
+				await loops.stop();
+			}
+			// Turns alternate by step until Bob's two steps are done.
+			expect(started.slice(0, 4)).toEqual(["alice", "bob", "alice", "bob"]);
+		});
+
+		it("never gives two claims at once the same run or the same account", async () => {
+			const alices = await queue("alice");
+			await queue("alice");
+			const bobs = await queue("bob");
+			for (let round = 0; round < 10; round++) {
+				const claims = (await Promise.all(Array.from({ length: 6 }, () => worker.claimRun()))).filter((run) => !!run);
+				expect(claims.map((run) => run.id).sort()).toEqual([alices.id, bobs.id].sort());
+				// Both workers die: the next claims all go for the same expired runs.
+				await expire(alices.id);
+				await expire(bobs.id);
+			}
+		});
+
+		it("gives any number of claims at once to the accounts that waited longest, each with its oldest run", async () => {
+			const minutes = (from: number) => new Date(Date.UTC(2026, 0, 1) + from * 60_000);
+			// An account: when its earlier build steps started (none: it never built), and when its waiting runs were queued.
+			const account = fc.record({
+				steps: fc.array(fc.integer({ min: 0, max: 10_000 }), { maxLength: 3 }),
+				queued: fc.uniqueArray(fc.integer({ min: 0, max: 10_000 }), { minLength: 1, maxLength: 4 }),
+			});
+			await fc.assert(
+				fc.asyncProperty(
+					fc
+						.array(account, { minLength: 1, maxLength: 5 })
+						// Two accounts with the same last step and queue time have no defined order.
+						.filter((accounts) => {
+							const keys = accounts.map(({ steps, queued }) => `${Math.max(-1, ...steps)}/${Math.min(...queued)}`);
+							return new Set(keys).size === keys.length;
+						}),
+					fc.integer({ min: 1, max: 6 }),
+					async (accounts, claimers) => {
+						await truncateCascade(pool, ["user"]);
+						await getDb()
+							.insert(tables.user)
+							.values(
+								accounts.map((_, i) => {
+									const name = `turn-${i}-${randomUUID().slice(0, 8)}`;
+									return {
+										id: `u${i}`,
+										name,
+										email: `${name}@example.test`,
+										username: name,
+										displayUsername: name,
+									};
+								}),
+							);
+						const runs = accounts.flatMap(({ steps, queued }, i) => [
+							...steps.map((at, n) => ({ id: `u${i}-done${n}`, userId: `u${i}`, status: "completed" as const, at })),
+							...queued.map((at) => ({ id: `u${i}-at${at}`, userId: `u${i}`, status: "queued" as const, at })),
+						]);
+						await getDb()
+							.insert(tables.careerRun)
+							.values(runs.map(({ at, ...run }) => ({ ...run, procedure: "one", createdAt: minutes(at) })));
+						await getDb()
+							.insert(tables.careerRunStep)
+							.values(
+								runs.map((run) => ({
+									runId: run.id,
+									key: "only",
+									position: 0,
+									startedAt: run.status === "completed" ? minutes(run.at) : null,
+								})),
+							);
+						const expected = accounts
+							.map(({ steps, queued }, i) => ({ i, last: Math.max(-1, ...steps), oldest: Math.min(...queued) }))
+							.sort((a, b) => a.last - b.last || a.oldest - b.oldest)
+							.slice(0, claimers)
+							.map(({ i, oldest }) => `u${i}-at${oldest}`);
+						const claims = await Promise.all(Array.from({ length: claimers }, () => worker.claimRun()));
+						expect(claims.flatMap((run) => run?.id ?? []).sort()).toEqual(expected.sort());
+					},
+				),
+				{ numRuns: 25 },
+			);
+		}, 60_000);
+
+		it("starts nothing else of an account until the worker of its canceled run let go", async () => {
+			const gate = Promise.withResolvers<void>();
+			const started: string[] = [];
+			const holdFirst = defineProcedure({
+				name: "hold-first",
+				steps: [
+					{
+						key: "only",
+						run: async ({ run }) => {
+							started.push(run.id);
+							if (run.id === started[0]) await gate.promise;
+							return { output: 1 };
+						},
+					},
+				],
+			});
+			const registry = { "hold-first": holdFirst };
+			const canceled = await queue("alice", registry);
+			const next = await queue("alice", registry);
+			const loops = startLoops(3, registry);
+			try {
+				await until(() => started.length === 1);
+				await service.cancelRun("alice", canceled.id);
+				const bobs = await queue("bob", registry);
+				await until(async () => (await runOf(bobs.id)).status === "completed");
+				await queue("bob", registry);
+				await until(() => started.length === 3);
+				expect(started).not.toContain(next.id);
+				expect((await runOf(next.id)).status).toBe("queued");
+				gate.resolve();
+				await until(async () => (await runOf(next.id)).status === "completed");
+				expect(await runOf(canceled.id)).toMatchObject({ status: "canceled", lease: null, leaseUntil: null });
+			} finally {
+				gate.resolve();
+				await loops.stop();
+			}
+		});
+
+		it("stops a step whose lease ran out because the database was out of reach", async () => {
+			const held: { signal?: AbortSignal } = {};
+			const waiting = defineProcedure({
+				name: "waiting",
+				steps: [
+					{
+						key: "wait",
+						run: async ({ signal }) => {
+							held.signal = signal;
+							await sleep(60_000, undefined, { signal });
+							return { output: 1 };
+						},
+					},
+				],
+			});
+			const { id } = await queue("alice", { waiting });
+			const client = getDb();
+			const transaction = client.transaction.bind(client);
+			const spy = vi
+				.spyOn(client, "transaction")
+				.mockImplementation(((...args: Parameters<typeof transaction>) =>
+					isHeartbeat() ? Promise.reject(new Error("connection lost")) : transaction(...args)) as typeof transaction);
+			try {
+				await worker.workNextRun({ waiting });
+				expect(held.signal?.aborted).toBe(true);
+				// Nothing was saved: the run is left for the next claim, which starts the step again.
+				expect(await step(id, "wait")).toMatchObject({ status: "running", output: null });
+				expect((await claimWhenFree())?.id).toBe(id);
+			} finally {
+				spy.mockRestore();
+			}
+		}, 15_000);
+
+		/** Holds the lock that lets one claim run at a time, as a claim that hasn't finished does. */
+		async function holdClaims() {
+			const client = await pool.connect();
+			await client.query("begin");
+			await client.query("select pg_advisory_xact_lock('career_run'::regclass::oid::bigint)");
+			return async () => {
+				await client.query("rollback");
+				client.release();
+			};
+		}
+
+		it("claims nothing once stopped, even when it was waiting for another claim", async () => {
+			const { id } = await queue("alice");
+			const letGo = await holdClaims();
+			const stop = new AbortController();
+			const claim = worker.claimRun(stop.signal);
+			stop.abort();
+			await letGo();
+			expect(await claim).toBeNull();
+			expect((await runOf(id)).status).toBe("queued");
+		});
+
+		it("gives up on a claim that waits too long for another one, and claims later", async () => {
+			const { id } = await queue("alice");
+			const letGo = await holdClaims();
+			// PostgreSQL: lock_not_available.
+			await expect(worker.claimRun()).rejects.toMatchObject({ cause: { code: "55P03" } });
+			await letGo();
+			expect((await worker.claimRun())?.id).toBe(id);
+		}, 15_000);
+
+		it("ends every loop on stop, and leaves no run marked running", async () => {
+			const started: string[] = [];
+			const slow = defineProcedure({
+				name: "slow",
+				steps: [
+					{
+						key: "wait",
+						run: async ({ run, signal }) => {
+							started.push(run.userId);
+							await sleep(60_000, undefined, { signal });
+							return { output: 1 };
+						},
+					},
+				],
+			});
+			const runs = [await queue("alice", { slow }), await queue("bob", { slow }), await queue("alice", { slow })];
+			const loops = startLoops(4, { slow });
+			await until(() => started.length === 2);
+			await loops.stop();
+			expect(started).toHaveLength(2);
+			for (const { id } of runs) {
+				expect(await runOf(id)).toMatchObject({ status: "queued", lease: null, leaseUntil: null });
+				expect(await step(id, "wait")).toMatchObject({ status: "pending", attempts: 0 });
+			}
+		});
 	});
 
 	it("drops a canceled run's late results, and checks the account on every call", async () => {

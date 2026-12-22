@@ -130,9 +130,10 @@ export async function cancelRunIn(tx: DbOrTx, userId: string, runId: string) {
 		.update(tables.careerRunStep)
 		.set({ status: "pending" })
 		.where(and(eq(tables.careerRunStep.runId, run.id), eq(tables.careerRunStep.status, "running")));
+	// A run being worked keeps its lease until its worker lets go, so the account's next run doesn't start beside it.
 	await tx
 		.update(tables.careerRun)
-		.set({ status: "canceled", lease: null, leaseUntil: null, runAfter: null, pauseReason: null })
+		.set({ status: "canceled", runAfter: null, pauseReason: null })
 		.where(eq(tables.careerRun.id, run.id));
 	await cardFollowsRun(tx, run, "canceled");
 }
