@@ -1559,6 +1559,99 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await list(200)).toHaveLength(72);
 	});
 
+	describe("saved postings when comparing applications", () => {
+		// 1,080 characters: past the start, with a word across character 600.
+		const words = "Remote. Pay: $210,000 to $245,000. " + "Kubernetes ".repeat(95);
+		const about = { userId: "alice", role: "Platform engineer" };
+		const filled = { salary: "$200,000", location: "Remote", requirements: ["Go"] };
+		const save = (...rows: Omit<typeof tables.application.$inferInsert, "userId" | "role">[]) =>
+			getDb()
+				.insert(tables.application)
+				.values(rows.map((row) => ({ ...about, ...row })));
+		const toolsFor = async (userId: string, limits: { actionPostingChars?: number } = {}) => {
+			const { buildCareerTools } = await import("./tools");
+			const context = await service.context({ userId, applicationId: null });
+			return buildCareerTools({
+				userId,
+				context: { ...context, limits: { ...context.limits, ...limits } },
+				shareApplication: true,
+				shareMemory: false,
+				tab: undefined,
+				sourceMessageId: undefined,
+			});
+		};
+		const options = { toolCallId: "call", messages: [], context: {} };
+		const list = async (userId = "alice") => {
+			const rows = await (await toolsFor(userId)).list_opportunities?.execute?.({}, options);
+			return new Map((rows as { id: string; postingStart?: string }[]).map((row) => [row.id, row]));
+		};
+		const read = async (id: string, userId = "alice", limits = {}) =>
+			(await toolsFor(userId, limits)).read_posting?.execute?.({ id }, options);
+
+		it("lists whether a posting is saved, and its start only while a field is empty", async () => {
+			await save(
+				{ id: "empty", company: "Harbor", jobDescription: `\n${words}` },
+				{ id: "short", company: "Quarry", jobDescription: "Remote, $180,000." },
+				{ id: "filled", company: "Marlow", jobDescription: words, ...filled },
+				{ id: "none", company: "Vellum" },
+				{ id: "blank", company: "Tern", jobDescription: " \n " },
+			);
+			const rows = await list();
+
+			expect(rows.get("empty")).toMatchObject({ company: "Harbor", salary: null, hasPosting: true });
+			const start = rows.get("empty")?.postingStart ?? "";
+			expect(start.length).toBeLessThanOrEqual(600);
+			expect(start.length).toBeGreaterThan(580);
+			expect(words.startsWith(`${start} `)).toBe(true);
+			expect(rows.get("short")).toMatchObject({ hasPosting: true, postingStart: "Remote, $180,000." });
+			expect(rows.get("filled")).toMatchObject({ ...filled, hasPosting: true });
+			for (const id of ["none", "blank"]) expect(rows.get(id)).toMatchObject({ hasPosting: false });
+			for (const id of ["filled", "none", "blank"]) expect(rows.get(id)).not.toHaveProperty("postingStart");
+			// The whole posting never comes with the list.
+			for (const row of rows.values()) expect(row).not.toHaveProperty("jobDescription");
+		});
+
+		it.each([
+			["salary", { salary: null }],
+			["salary, saved blank", { salary: " " }],
+			["location", { location: null }],
+			["requirements", { requirements: [] }],
+		])("gives the start when only the %s is empty", async (_name, empty) => {
+			await save({ id: "partial", company: "Harbor", jobDescription: "Remote, $180,000.", ...filled, ...empty });
+			expect((await list()).get("partial")).toMatchObject({ postingStart: "Remote, $180,000." });
+		});
+
+		it("reads one application's whole posting, up to the user's limit", async () => {
+			await save({ id: "saved", company: "Harbor", jobDescription: words }, { id: "none", company: "Vellum" });
+			const saved = { id: "saved", company: "Harbor", role: "Platform engineer" };
+
+			expect(await read("saved")).toEqual({ ...saved, posting: words.trim(), truncated: false });
+			const cut = (await read("saved", "alice", { actionPostingChars: 500 })) as { posting: string };
+			expect(cut).toMatchObject({ ...saved, truncated: true });
+			expect(cut.posting.length).toBeLessThanOrEqual(500);
+			expect(words.startsWith(`${cut.posting} `)).toBe(true);
+			expect(await read("none")).toMatchObject({ company: "Vellum", posting: null, truncated: false });
+		});
+
+		it("never lists or reads another account's application, or one in Trash", async () => {
+			await save(
+				{ id: "saved", company: "Harbor", jobDescription: words },
+				{ id: "trashed", company: "Quarry", jobDescription: words, trashedAt: new Date() },
+			);
+
+			expect([...(await list("bob")).keys()]).toEqual(["bob-app"]);
+			await expect(read("saved", "bob")).rejects.toThrow("isn't available");
+			expect((await list()).has("saved")).toBe(true);
+			expect((await list()).has("trashed")).toBe(false);
+			await expect(read("trashed")).rejects.toThrow("isn't available");
+			await expect(read("no-such-application")).rejects.toThrow("isn't available");
+
+			// Moved to Trash after it was listed.
+			await getDb().update(tables.application).set({ trashedAt: new Date() }).where(eq(tables.application.id, "saved"));
+			await expect(read("saved")).rejects.toThrow("isn't available");
+		});
+	});
+
 	it.each(["corrected", "excluded", "forgotten"] as const)(
 		"keeps debriefs containing %s facts out of subsequent coaching without deleting saved work",
 		async (change) => {

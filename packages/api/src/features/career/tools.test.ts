@@ -183,6 +183,29 @@ it("requires Knowledge for run tools and only offers resume for the current appl
 	}
 });
 
+it("offers the applications and their postings only across the search, with applications shared", () => {
+	const offered = (application: { id: string } | null, shareApplication: boolean) => {
+		const context = { application, profile: { memoryMode: "off" } } as unknown as Parameters<
+			typeof buildCareerTools
+		>[0]["context"];
+		const tools = buildCareerTools({
+			userId: "alice",
+			context,
+			shareApplication,
+			shareMemory: true,
+			tab: undefined,
+			sourceMessageId: undefined,
+		});
+		return Object.keys(tools).filter((name) => ["list_opportunities", "read_posting"].includes(name));
+	};
+
+	expect(offered(null, true)).toEqual(["list_opportunities", "read_posting"]);
+	expect(offered(null, false)).toEqual([]);
+	// This conversation has its application's posting already.
+	expect(offered({ id: "job" }, true)).toEqual([]);
+	expect(offered({ id: "job" }, false)).toEqual([]);
+});
+
 describe("read_found_roles", () => {
 	const readRoles = (input: { company?: string } = {}) => {
 		const context = { application: null, profile: { memoryMode: "off" } } as unknown as Parameters<

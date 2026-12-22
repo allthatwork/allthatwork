@@ -39,6 +39,12 @@ export const POSTING_LINK_LABEL_MAX = 40;
 export const FOUND_ROLES_MAX = 50;
 export const FOUND_ROLES_CHARS = 20_000;
 
+/**
+ * The start of a saved posting that `list_opportunities` gives for an application with empty fields: enough to show
+ * what it covers, short enough to come with every application in the list. `read_posting` gives the rest.
+ */
+export const POSTING_START_CHARS = 600;
+
 /** Facts a reach-out message may use: a stranger reads two at most before the request. */
 export const OUTREACH_FACTS = 2;
 /** A message to someone already connected: about 100 words, one phone screen. LinkedIn itself allows 8,000. */
