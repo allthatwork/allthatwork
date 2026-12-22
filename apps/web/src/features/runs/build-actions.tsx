@@ -1,6 +1,7 @@
 import type { Build } from "./queries";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { ORPCError } from "@orpc/client";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { createContext, use, useId, useLayoutEffect, useState, useRef } from "react";
@@ -8,13 +9,14 @@ import { createPortal } from "react-dom";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
-import { announceBuild, refreshBuild } from "./build-updates";
-import { active, latestBuild, useBuildScope, useLatestBuild } from "./queries";
+import { announceBuild, detailKey, refreshBuild, refreshReports } from "./build-updates";
+import { active, isSearch, latestBuild, useBuildScope, useLatestBuild } from "./queries";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { useCareerTime } from "@/features/career/shared";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { useConfirm } from "@/hooks/use-confirm";
+import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
 type Action = { kind: "retry" | "cancel" | "rebuild" | "start-over" } | { kind: "resume"; input?: string };
@@ -46,8 +48,49 @@ function actionError(error: unknown, action?: Action) {
 type BuildActionsProps = { run: Build; stale: boolean; inline: boolean };
 
 export function BuildActions({ run, stale, inline }: BuildActionsProps) {
+	if (isSearch(run)) return <SearchActions run={run} stale={stale} />;
 	if (!run.applicationId || !run.display.subject || run.status === "canceled") return null;
 	return <JobActions run={run} stale={stale} inline={inline} applicationId={run.applicationId} />;
+}
+
+type SearchActionsProps = Pick<BuildActionsProps, "run" | "stale">;
+
+/** Retry for a failed AI search and Resume now for a paused one. The report above the steps says what happened. */
+function SearchActions({ run: { id, status, display }, stale }: SearchActionsProps) {
+	const cache = useQueryClient();
+	const { accountId, generation, current } = useBuildScope();
+	const mutation = useMutation({
+		meta: { noInvalidate: true },
+		networkMode: "always",
+		retry: false,
+		mutationFn: () => client.runs[status === "failed" ? "retry" : "resume"]({ id }, { context: { accountId } }),
+		onError: (error) => {
+			if (!current()) return;
+			const reason = error instanceof ORPCError ? error.data?.reason : undefined;
+			toastError(error, t`Couldn't update the AI search. Try again.`, {
+				byCode: {
+					CONFLICT:
+						reason === "run-active"
+							? t`An AI search is already running.`
+							: reason === "run-superseded"
+								? t`A newer AI search has run since this one.`
+								: t`The AI search changed since. Check its steps before trying again.`,
+				},
+			});
+		},
+		onSettled: async () => {
+			if (!current()) return;
+			await Promise.all([cache.invalidateQueries({ queryKey: detailKey(generation, id) }), refreshReports(cache)]);
+		},
+	});
+	if (status !== "paused" && (status !== "failed" || display.retryable === false)) return null;
+	return (
+		<div>
+			<Button size="sm" disabled={stale || mutation.isPending} onClick={() => mutation.mutate()}>
+				{status === "failed" ? <Trans>Retry</Trans> : <Trans>Resume now</Trans>}
+			</Button>
+		</div>
+	);
 }
 
 type JobActionsProps = BuildActionsProps & { applicationId: string };

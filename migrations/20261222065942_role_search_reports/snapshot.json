@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "72caf6f8-1183-4d0a-967a-79806f58d4cd",
+  "prevIds": [
+    "d4785eeb-f1be-4930-9e92-51007ad402ba"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "agent_threads",
+        "procedure"
+      ],
+      "writes": [
+        "s|col|public.agent_threads.procedure",
+        "n|col|public.agent_threads.procedure",
+        "e|col|public.agent_threads.procedure"
+      ],
+      "reads": [
+        "n|tbl|public.agent_threads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "career_run_report",
+        "application_id"
+      ],
+      "writes": [
+        "s|colprop|public.career_run_report.application_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public",
+        "n|col|public.career_run_report.application_id"
+      ],
+      "sqlHash": "5ec2b913724a27b2"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "agent_threads",
+        "agent_threads_live_role_search_index"
+      ],
+      "writes": [
+        "s|idx|public.agent_threads_live_role_search_index",
+        "n|idx|public.agent_threads_live_role_search_index",
+        "e|idx|public.agent_threads_live_role_search_index",
+        "n|rel|public.agent_threads_live_role_search_index"
+      ],
+      "reads": [
+        "n|tbl|public.agent_threads",
+        "n|sch|public",
+        "n|col|public.agent_threads.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_threads",
+        "name": "procedure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_threads",
+        "name": "agent_threads_live_role_search_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"procedure\" = 'role-search' and \"archived_at\" is null and \"deleted_at\" is null and \"review\" is not true",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"career_run_report\",\"application_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

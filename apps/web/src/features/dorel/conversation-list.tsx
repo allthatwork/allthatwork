@@ -397,7 +397,7 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 					)}
 					leading={
 						<Icon
-							name={thread.run ? "package" : KIND_ICON[thread.scope]}
+							name={thread.run && thread.scope === "application" ? "package" : KIND_ICON[thread.scope]}
 							size={20}
 							className={cn("self-start pt-0.5", current ? "text-accent-text" : "text-ink-3")}
 						/>

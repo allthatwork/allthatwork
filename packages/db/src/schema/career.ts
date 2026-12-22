@@ -489,7 +489,7 @@ export const careerAnswer = pg.pgTable(
 	],
 );
 
-// One durable receipt per build transition. Delivery clears the text, leaving the key so deleting
+// One durable receipt per reported transition of a run. Delivery clears the text, leaving the key so deleting
 // a conversation cannot make a retried event recreate it. Never exported with account history.
 export const careerRunReport = pg.pgTable(
 	"career_run_report",
@@ -500,7 +500,8 @@ export const careerRunReport = pg.pgTable(
 			.text("user_id")
 			.notNull()
 			.references(() => user.id, { onDelete: "cascade" }),
-		applicationId: applicationId().notNull(),
+		/** Null for an AI search, which reports in its own conversation. */
+		applicationId: applicationId(),
 		runId: pg
 			.text("run_id")
 			.notNull()

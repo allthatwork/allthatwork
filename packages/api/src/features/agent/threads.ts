@@ -56,7 +56,7 @@ export const threadsRouter = {
 			path: "/agent/threads/attention",
 			tags: ["Agent"],
 			operationId: "agentThreadAttention",
-			description: `Returns the count of conversations with unread replies other than provider waits, total builds needing the user and up to ${ATTENTION_RUNS_MAX} builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.`,
+			description: `Returns the count of conversations with unread replies other than provider waits, total builds needing the user and up to ${ATTENTION_RUNS_MAX} builds waiting for input or a retry, newest conversation first. A failed AI search comes after them. Provider limits do not need a reply.`,
 			summary: "Count unread conversations and list builds waiting for input or a retry",
 		})
 		.input(
@@ -125,7 +125,7 @@ export const threadsRouter = {
 			operationId: "updateAgentThread",
 			summary: "Switch a conversation's model, rename it, archive it, or move it to a copy",
 			description:
-				"`workingResumeId` moves a resume conversation once, from the resume it started on to a copy of it: another of your resumes, not in Trash, with the same content and no live conversation of its own. Its edits are then accepted on the copy and the original stays unchanged. `archived: true` stops any reply and makes the conversation read-only; its pending edits can still be accepted or rejected. `archived: false` brings it back, unless its application, resume or letter has another live conversation.",
+				"`workingResumeId` moves a resume conversation once, from the resume it started on to a copy of it: another of your resumes, not in Trash, with the same content and no live conversation of its own. Its edits are then accepted on the copy and the original stays unchanged. `archived: true` stops any reply and makes the conversation read-only; its pending edits can still be accepted or rejected. `archived: false` brings it back, unless its application, resume, letter or the AI search has another live conversation.",
 		})
 		.input(
 			z

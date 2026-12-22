@@ -812,6 +812,15 @@ it.each<[string | null, string]>([
 	expect(screen.getByText(label)).toBeDefined();
 });
 
+it("shows the AI searches an answer read as one source, apart from the builds", () => {
+	const searches = ["one", "two"].map((id) => ({ id, applicationId: null, company: null, procedure: "role-search" }));
+	const runs = [{ id: "run", applicationId: "job", company: "Tessel Grid" }, ...searches];
+	const message = { ...textMessage("Two searches ran this week."), metadata: { context: { runs } } };
+	mount([{ ...userMessage("What did the searches find?"), metadata: { context: {} } }, message], null);
+	expect(screen.getAllByRole("button", { name: "AI search" })).toHaveLength(1);
+	expect(screen.getAllByText(/ build$/)).toHaveLength(1);
+});
+
 const resumeEvent = "build:run:2:resume";
 it("finishes a streamed resume without sending the confirmation back as a question answer", async () => {
 	const confirmation = "I resumed the build from step 1.";

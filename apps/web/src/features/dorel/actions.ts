@@ -46,14 +46,16 @@ export function useConversationActions({ onDeleted }: ActionsOptions = {}) {
 		} catch (error) {
 			// Undo of an archive brings the row as it was before that archive.
 			patch(thread.id, { archivedAt: thread.archivedAt ?? new Date() });
-			// The server refuses (CONFLICT) when its application, resume or letter has another live conversation: trying
-			// again can't help, so say which one to archive first.
+			// The server refuses (CONFLICT) when its application, resume, letter or the AI search has another live
+			// conversation: trying again can't help, so say which one to archive first.
 			toastError(error, t`Couldn't unarchive this conversation. Try again.`, {
 				byCode: {
 					CONFLICT:
 						thread.scope === "application"
 							? t`This application already has a conversation. Archive that one first, then unarchive this one.`
-							: t`This document already has a conversation. Archive that one first, then unarchive this one.`,
+							: thread.scope === "career"
+								? t`The AI search already has a conversation. Archive that one first, then unarchive this one.`
+								: t`This document already has a conversation. Archive that one first, then unarchive this one.`,
 				},
 			});
 		}

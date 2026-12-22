@@ -1985,6 +1985,10 @@ msgid "{kept, plural, one {# application changed in the meantime, so it keeps it
 msgstr "{kept, plural, one {మధ్యలో # దరఖాస్తు మారింది, కాబట్టి అది తన కొత్త దశనే ఉంచుకుంటుంది} other {మధ్యలో # దరఖాస్తులు మారాయి, కాబట్టి అవి తమ కొత్త దశలనే ఉంచుకుంటాయి}}"
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · {ASSISTANT_NAME} started it {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -2951,6 +2955,10 @@ msgstr ""
 msgid "A new version of the whole letter, as edits to accept"
 msgstr "పూర్తి లెటర్‌కు కొత్త వెర్షన్, ఆమోదించాల్సిన సవరణల రూపంలో"
 
+#: src/features/runs/build-actions.tsx
+msgid "A newer AI search has run since this one."
+msgstr ""
+
 #: src/features/career/knowledge/review.tsx
 msgid "A newer fact replaces an older one"
 msgstr ""
@@ -3849,8 +3857,11 @@ msgid "AI request history unavailable for this result."
 msgstr "ఈ ఫలితానికి AI అభ్యర్థన చరిత్ర అందుబాటులో లేదు."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/runs/run-card.tsx
 msgid "AI search"
 msgstr ""
 
@@ -4059,6 +4070,10 @@ msgstr "అంహారిక్"
 #. placeholder {1}: n(budget.tokens.budget)
 #: src/features/career/knowledge/budget.tsx
 msgid "An action sends about {0} tokens with this Knowledge, and up to {1} with full budgets, counting about four characters a token and the posting, notes and documents."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "An AI search is already running."
 msgstr ""
 
 #: src/features/career/workspace/practise.tsx
@@ -8108,6 +8123,10 @@ msgstr "సేవ్ చేసిన జవాబులను నవీకరి
 msgid "Couldn't update sharing. Try again."
 msgstr "షేరింగ్‌ను నవీకరించడం సాధ్యపడలేదు. మళ్ళీ ప్రయత్నించండి."
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the AI search. Try again."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Couldn't update the application. Nothing was changed. Try again."
 msgstr "దరఖాస్తును నవీకరించడం సాధ్యపడలేదు. ఏదీ మార్చబడలేదు. మళ్ళీ ప్రయత్నించండి."
@@ -10648,6 +10667,10 @@ msgid "Finish review"
 msgstr ""
 
 #: src/features/runs/build-steps.tsx
+msgid "Finished"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
 msgid "finished {finished}"
 msgstr ""
 
@@ -12573,6 +12596,10 @@ msgstr "దాని స్వంత డిజైన్ ({summary})."
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Its own details"
 msgstr "దాని సొంత వివరాలు"
+
+#: src/features/career/coach-chat.tsx
+msgid "Its recent searches: their steps, results and problems"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "Its saved key is deleted. Conversations that used it need another connection before you can continue them."
@@ -21231,6 +21258,10 @@ msgstr ""
 msgid "Search saved answers"
 msgstr "సేవ్ చేసిన జవాబులను వెతకండి"
 
+#: src/features/runs/build-steps.tsx
+msgid "Search steps"
+msgstr ""
+
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "Search tags"
 msgstr ""
@@ -21308,6 +21339,10 @@ msgstr "మీ సర్వర్ శోధనతో శోధిస్తుం
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads pages with {connectedProvider}, whichever AI provider you use."
 msgstr "మీ సర్వర్ శోధనతో శోధిస్తుంది మరియు {connectedProvider}తో పేజీలను చదువుతుంది, మీరు ఏ AI ప్రొవైడర్‌ని ఉపయోగిస్తారో అది."
+
+#: src/features/runs/build-steps.tsx
+msgid "Searching"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Searching job postings…"
@@ -23773,6 +23808,14 @@ msgstr "AI ప్రొవైడర్ ప్రస్తుతం అందు�
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "AI ప్రొవైడర్ సేవ్ చేసిన కీని తిరస్కరించింది. Settings‌లో కీని తనిఖీ చేయండి, లేదా కనెక్షన్ మార్చండి."
+
+#: src/features/dorel/actions.ts
+msgid "The AI search already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The AI search changed since. Check its steps before trying again."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"

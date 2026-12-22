@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { BuildActions, resetTime } from "./build-actions";
+import { isSearch } from "./queries";
 import { List } from "@/components/calm/list-row";
 import { useCareerTime } from "@/features/career/shared";
 
@@ -20,10 +21,11 @@ function duration(ms: number | null) {
 	return ms < 1000 ? t`Under 1 s` : t`${seconds} s`;
 }
 
-function stateOf() {
+function stateOf(run: Build) {
+	const search = isSearch(run);
 	return {
-		completed: [t`Built`, "check-circle", "text-success-text"],
-		running: [t`Building`, "circle-notch", "text-accent-text"],
+		completed: [search ? t`Finished` : t`Built`, "check-circle", "text-success-text"],
+		running: [search ? t`Searching` : t`Building`, "circle-notch", "text-accent-text"],
 		paused: [t`Paused`, "pause-circle", "text-warn-text"],
 		failed: [t`Failed`, "x-circle", "text-danger-text"],
 		canceled: [t`Canceled`, "x-circle", "text-ink-3"],
@@ -36,7 +38,7 @@ type BuildProgressProps = { run: Build; card?: boolean };
 export function BuildProgress({ run, card }: BuildProgressProps) {
 	const time = useCareerTime();
 	const { durationMs, finishedAt, stoppedAt, kept } = run.display;
-	const [label, icon, color] = stateOf()[run.status];
+	const [label, icon, color] = stateOf(run)[run.status];
 	const total = run.steps.length;
 	const done = kept.length;
 	const current = stoppedAt ?? run.steps.find((s) => s.status === "running")?.position;
@@ -89,7 +91,7 @@ function StepRow({ step, run }: StepRowProps) {
 			: step.status === "pending" || step.status === "stale"
 				? "queued"
 				: step.status;
-	const [word, icon, color] = stateOf()[state];
+	const [word, icon, color] = stateOf(run)[state];
 	const title = (
 		<>
 			<Icon name={icon} size={16} className={cn("mt-0.5 shrink-0", color)} />
@@ -193,7 +195,7 @@ export function BuildSteps({ run, inline = false, stale = false }: BuildStepsPro
 						<Trans>Time</Trans>
 					</span>
 				</div>
-				<List role="list" aria-label={t`Build steps`} tight>
+				<List role="list" aria-label={isSearch(run) ? t`Search steps` : t`Build steps`} tight>
 					{run.steps
 						.filter((s) => !pending.includes(s))
 						.map((s) => (

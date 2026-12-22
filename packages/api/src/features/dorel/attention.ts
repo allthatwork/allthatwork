@@ -1,3 +1,4 @@
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import {
@@ -8,9 +9,31 @@ import {
 } from "@reactive-resume/db/schema";
 import { BUILD_MODELS_LIST_MAX, THREAD_LIST_MAX } from "@reactive-resume/schema/career";
 import { ATTENTION_RUNS_MAX } from "../agent/limits";
+import { liveSearchThread } from "../agent/live";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { failure, membersOf, pauseInfo, stepLabel } from "../runs/display";
+import { ROLE_SEARCH } from "../search/procedure";
+
+// The step a paused or failed run stopped at.
+const stoppedStep = (id: AnyPgColumn, status: AnyPgColumn, pause: AnyPgColumn) =>
+	db
+		.select({ key: step.key, position: step.position })
+		.from(step)
+		.where(
+			and(
+				eq(step.runId, id),
+				sql`(
+					(${status} = 'paused' and ${step.key} = ${pause}->>'step')
+					or (${status} = 'failed' and (
+						${step.status} = 'failed' or (${step.key} = 'finish' and ${step.status} = 'done')
+					))
+				)`,
+			),
+		)
+		.orderBy(step.position)
+		.limit(1)
+		.as("stopped");
 
 // Pick the newest package before testing its status. An earlier failure stops counting on rebuild.
 // Select just the stopped step and the last round's scores, never entire outputs or provider replies.
@@ -34,23 +57,7 @@ function latest(userId: string, ids?: string[], offset = 0) {
 		)
 		.orderBy(run.applicationId, desc(run.createdAt), desc(run.id))
 		.as("builds");
-	const stopped = db
-		.select({ key: step.key, position: step.position })
-		.from(step)
-		.where(
-			and(
-				eq(step.runId, builds.id),
-				sql`(
-					(${builds.status} = 'paused' and ${step.key} = ${builds.pause}->>'step')
-					or (${builds.status} = 'failed' and (
-						${step.status} = 'failed' or (${step.key} = 'finish' and ${step.status} = 'done')
-					))
-				)`,
-			),
-		)
-		.orderBy(step.position)
-		.limit(1)
-		.as("stopped");
+	const stopped = stoppedStep(builds.id, builds.status, builds.pause);
 	const conversation = db
 		.select({ id: thread.id, at: thread.lastMessageAt })
 		.from(thread)
@@ -108,10 +115,13 @@ function latest(userId: string, ids?: string[], offset = 0) {
 		.offset(offset);
 }
 
-function project({ build, stopped, reviews }: Awaited<ReturnType<typeof latest>>[number]) {
+type Row = Awaited<ReturnType<typeof latest>>[number];
+type Stopped = { build: Pick<Row["build"], "id" | "status" | "pause" | "error">; stopped: Row["stopped"] };
+
+function project({ build, stopped, reviews }: Stopped & Partial<Pick<Row, "reviews">>, procedure = RESUME_PACKAGE) {
 	const { id, status } = build;
-	const pause = status === "paused" && build.pause ? pauseInfo(build.pause, true) : null;
-	const step = stopped ? stepLabel(stopped.key, stopped.position) : null;
+	const pause = status === "paused" && build.pause ? pauseInfo(build.pause, procedure === RESUME_PACKAGE) : null;
+	const step = stopped ? stepLabel(stopped.key, stopped.position, procedure) : null;
 	const stoppedAt = stopped?.position ?? null;
 	const summary = () => {
 		switch (status) {
@@ -145,17 +155,47 @@ export async function conversationRuns(userId: string, ids: string[]) {
 	return new Map(rows.map((row) => [row.build.applicationId, project(row)]));
 }
 
+/**
+ * The account's newest AI search while it is paused or failed, with the live conversation it reports in. A search has no
+ * other place in the app to act on it, so archiving or deleting that conversation puts it away.
+ */
+export async function stoppedSearch(userId: string) {
+	const newest = db
+		.select({ id: run.id, status: run.status, pause: run.pauseReason, error: run.error })
+		.from(run)
+		.where(and(eq(run.userId, userId), eq(run.procedure, ROLE_SEARCH)))
+		.orderBy(desc(run.createdAt), desc(run.id))
+		.limit(1)
+		.as("newest");
+	const stopped = stoppedStep(newest.id, newest.status, newest.pause);
+	const [row] = await db
+		.select({
+			build: { id: newest.id, status: newest.status, pause: newest.pause, error: newest.error },
+			stopped: { key: stopped.key, position: stopped.position },
+			threadId: thread.id,
+		})
+		.from(newest)
+		.innerJoin(thread, liveSearchThread(userId))
+		.leftJoinLateral(stopped, sql`true`)
+		.where(inArray(newest.status, ["paused", "failed"]));
+	return row ? { threadId: row.threadId, run: project(row, ROLE_SEARCH) } : null;
+}
+
+/** The builds that need the user, a page at a time, then a failed AI search. */
 export async function waitingRuns(userId: string, offset = 0) {
-	const rows = await latest(userId, undefined, offset);
-	const total = rows[0]?.total ?? (offset ? (await latest(userId))[0]?.total : 0) ?? 0;
+	const [rows, search] = await Promise.all([latest(userId, undefined, offset), stoppedSearch(userId)]);
+	const builds = rows[0]?.total ?? (offset ? (await latest(userId))[0]?.total : 0) ?? 0;
+	const failed = search?.run.status === "failed" ? search : null;
+	const runs = rows.map((row) => ({
+		applicationId: row.applicationId,
+		threadId: row.threadId,
+		company: row.company,
+		role: row.role,
+		run: project(row),
+	}));
+	const last = offset + rows.length === builds && rows.length < ATTENTION_RUNS_MAX;
 	return {
-		total,
-		runs: rows.map((row) => ({
-			applicationId: row.applicationId,
-			threadId: row.threadId,
-			company: row.company,
-			role: row.role,
-			run: project(row),
-		})),
+		total: builds + (failed ? 1 : 0),
+		runs: failed && last ? [...runs, { applicationId: null, company: "", role: "", ...failed }] : runs,
 	};
 }

@@ -2039,6 +2039,10 @@ msgid "{kept, plural, one {# application changed in the meantime, so it keeps it
 msgstr "{kept, plural, one {# candidatură s-a modificat între timp, așa că își păstrează etapa mai nouă} few {# candidaturi s-au modificat între timp, așa că își păstrează etapa mai nouă} other {# de candidaturi s-au modificat între timp, așa că își păstrează etapa mai nouă}}"
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · {ASSISTANT_NAME} started it {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -3037,6 +3041,10 @@ msgstr "Filele noi se deschid cu această vizualizare. Faceți clic pentru a eli
 msgid "A new version of the whole letter, as edits to accept"
 msgstr "O versiune nouă a întregii scrisori, ca editări de acceptat"
 
+#: src/features/runs/build-actions.tsx
+msgid "A newer AI search has run since this one."
+msgstr ""
+
 # machine-translated
 #: src/features/career/knowledge/review.tsx
 msgid "A newer fact replaces an older one"
@@ -3957,8 +3965,11 @@ msgid "AI request history unavailable for this result."
 msgstr "Istoricul solicitărilor AI nu este disponibil pentru acest rezultat."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/runs/run-card.tsx
 msgid "AI search"
 msgstr ""
 
@@ -4178,6 +4189,10 @@ msgstr "Amharică"
 #: src/features/career/knowledge/budget.tsx
 msgid "An action sends about {0} tokens with this Knowledge, and up to {1} with full budgets, counting about four characters a token and the posting, notes and documents."
 msgstr "O acțiune trimite aproximativ {0} tokenuri cu aceste Cunoștințe și până la {1} dacă se folosesc integral bugetele. Estimarea include aproximativ patru caractere pe token, precum și anunțul, notele și documentele."
+
+#: src/features/runs/build-actions.tsx
+msgid "An AI search is already running."
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "An answer you keep is saved to this application's notes, with its question."
@@ -8337,6 +8352,10 @@ msgstr "Răspunsurile salvate nu au putut fi actualizate. Încercați din nou."
 msgid "Couldn't update sharing. Try again."
 msgstr "Nu s-a putut actualiza partajarea. Încearcă din nou."
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the AI search. Try again."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Couldn't update the application. Nothing was changed. Try again."
 msgstr "Nu s-a putut actualiza candidatura. Nu s-a modificat nimic. Încearcă din nou."
@@ -10934,6 +10953,10 @@ msgid "Finish review"
 msgstr "Încheiați verificarea"
 
 #: src/features/runs/build-steps.tsx
+msgid "Finished"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
 msgid "finished {finished}"
 msgstr ""
 
@@ -12933,6 +12956,10 @@ msgstr "Design propriu ({summary})."
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Its own details"
 msgstr "Detalii proprii"
+
+#: src/features/career/coach-chat.tsx
+msgid "Its recent searches: their steps, results and problems"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "Its saved key is deleted. Conversations that used it need another connection before you can continue them."
@@ -21844,6 +21871,10 @@ msgstr "Căutați un post, o companie sau un contact"
 msgid "Search saved answers"
 msgstr "Căutați în răspunsurile salvate"
 
+#: src/features/runs/build-steps.tsx
+msgid "Search steps"
+msgstr ""
+
 # machine-translated
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "Search tags"
@@ -21925,6 +21956,10 @@ msgstr "Caută cu căutarea serverului dvs. și citește link-uri cu cititorul �
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads pages with {connectedProvider}, whichever AI provider you use."
 msgstr "Caută cu căutarea serverului dvs. și citește pagini cu {connectedProvider}, indiferent de furnizorul de AI pe care îl utilizați."
+
+#: src/features/runs/build-steps.tsx
+msgid "Searching"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Searching job postings…"
@@ -24448,6 +24483,14 @@ msgstr "Furnizorul AI nu este disponibil momentan. Încercați din nou peste pu�
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "Furnizorul AI a respins cheia salvată. Verificați cheia în Setări sau schimbați conexiunea."
+
+#: src/features/dorel/actions.ts
+msgid "The AI search already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The AI search changed since. Check its steps before trying again."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"

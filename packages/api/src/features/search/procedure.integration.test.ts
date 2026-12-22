@@ -1192,6 +1192,49 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		});
 	});
 
+	describe("what the assistant says about a search", () => {
+		const said = async () =>
+			(
+				await getDb()
+					.select({ message: tables.agentMessage.uiMessage, title: tables.agentThread.title })
+					.from(tables.agentMessage)
+					.innerJoin(tables.agentThread, eq(tables.agentThread.id, tables.agentMessage.threadId))
+					.orderBy(tables.agentMessage.createdAt)
+			).map(({ message, title }) => [title, (message["parts"] as { text?: string }[])[0]?.text]);
+
+		it("names the roles it kept, best first, and what left out most of the others, as the notice counts them", async () => {
+			await prefer({ maxOfficeDays: 2, minRoleScore: 80 });
+			for (const id of ["strong", "good", "weak", "office", "remote", "broken"])
+				await role(id, { role: `Role ${id}`, ...(id === "good" ? { company: "" } : {}) });
+			await role("earlier", { assessment: assessed("earlier", { status: "scored", score: 95 }) });
+			ai.reply = (text) =>
+				text === "Text of broken"
+					? "no terms"
+					: saying(["Text of office", "Text of remote"].includes(text) ? inOffice : {});
+			ai.score = ({ posting }) => scoring({ score: { "Text of strong": 91, "Text of weak": 41 }[posting.text] ?? 84 });
+			expect((await drive((await start()).id)).status).toBe("completed");
+			expect(await said()).toEqual([
+				[
+					"AI search",
+					"I read 5 roles and kept 2: Role strong at Fictional Robotics (91), Role good at jobs.example.test (84). 3 were left out, most often for office days.",
+				],
+			]);
+			// Nothing new since: no second message.
+			await jobs.dismissOpportunity("alice", "broken");
+			expect((await drive((await start()).id)).status).toBe("completed");
+			expect(await said()).toHaveLength(1);
+		});
+
+		it("says why it failed with the message the app shows", async () => {
+			await role("one");
+			ai.reply = () => "no terms";
+			const run = await drive((await start()).id);
+			expect(run.status).toBe("failed");
+			expect(run.display.failure).toBeTruthy();
+			expect(await said()).toEqual([["AI search", `The AI search failed. ${run.display.failure}`]]);
+		});
+	});
+
 	it("finishes a search whose terms were read before roles were scored", async () => {
 		await role("one");
 		ai.score = () => {

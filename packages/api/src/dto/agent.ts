@@ -20,6 +20,8 @@ export const agentThreadSchema = z.object({
 	messageCount: z.number().optional(),
 	/** A Prepare resume review, which has a conversation of its own each time; older servers omit it. */
 	review: z.boolean().optional(),
+	/** `role-search` for the conversation the assistant reports AI searches in; older servers omit it. */
+	procedure: z.string().nullable().optional(),
 	status: z.string(),
 	scope: z.enum(["document", "application", "career"]),
 	applicationId: z.string().nullable(),
@@ -44,7 +46,7 @@ const conversationRunSchema = runsDto.forApplication.output.element.pick({ id: t
 	pause: runDisplay.shape.pause,
 	stoppedAt: runDisplay.shape.stoppedAt,
 	step: z.string().nullable().describe("Display name of the stopped step, when known."),
-	summary: z.string().describe("A one-line description of the latest package build."),
+	summary: z.string().describe("A one-line description of the latest package build, or of the AI search that stopped."),
 });
 export const threadListRowSchema = agentThreadSchema.extend({
 	unread: z.boolean(),
@@ -52,10 +54,13 @@ export const threadListRowSchema = agentThreadSchema.extend({
 });
 export const threadAttentionSchema = z.object({
 	unread: z.number().int(),
-	total: z.number().int().describe("Number of builds needing the user across all pages."),
+	total: z.number().int().describe("Number of builds, and the AI search, needing the user across all pages."),
 	runs: z.array(
 		z.object({
-			applicationId: z.string(),
+			applicationId: z
+				.string()
+				.nullable()
+				.describe("The build's application; null for a failed AI search, whose company and role are empty."),
 			threadId: z.string().nullable(),
 			company: z.string(),
 			role: z.string(),

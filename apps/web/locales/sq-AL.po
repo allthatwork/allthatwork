@@ -1985,6 +1985,10 @@ msgid "{kept, plural, one {# application changed in the meantime, so it keeps it
 msgstr "{kept, plural, one {# aplikim ka ndryshuar në ndërkohë, prandaj mban fazën e vet më të re} other {# aplikime kanë ndryshuar në ndërkohë, prandaj mbajnë fazat e tyre më të reja}}"
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · {ASSISTANT_NAME} started it {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -2951,6 +2955,10 @@ msgstr ""
 msgid "A new version of the whole letter, as edits to accept"
 msgstr "Një version i ri i letrës së plotë, si redaktime për t'i pranuar"
 
+#: src/features/runs/build-actions.tsx
+msgid "A newer AI search has run since this one."
+msgstr ""
+
 #: src/features/career/knowledge/review.tsx
 msgid "A newer fact replaces an older one"
 msgstr ""
@@ -3849,8 +3857,11 @@ msgid "AI request history unavailable for this result."
 msgstr "Historiku i kërkesave AI nuk ofrohet për këtë rezultat."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/runs/run-card.tsx
 msgid "AI search"
 msgstr ""
 
@@ -4059,6 +4070,10 @@ msgstr "Amharisht"
 #. placeholder {1}: n(budget.tokens.budget)
 #: src/features/career/knowledge/budget.tsx
 msgid "An action sends about {0} tokens with this Knowledge, and up to {1} with full budgets, counting about four characters a token and the posting, notes and documents."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "An AI search is already running."
 msgstr ""
 
 #: src/features/career/workspace/practise.tsx
@@ -8108,6 +8123,10 @@ msgstr "Përgjigjet e ruajtura nuk u përditësuan dot. Provo përsëri."
 msgid "Couldn't update sharing. Try again."
 msgstr "Ndarja nuk mund të përditësohej. Provoni përsëri."
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the AI search. Try again."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "Couldn't update the application. Nothing was changed. Try again."
 msgstr "Aplikimi nuk mund të përditësohej. Asgjë nuk u ndryshua. Provoni përsëri."
@@ -10648,6 +10667,10 @@ msgid "Finish review"
 msgstr ""
 
 #: src/features/runs/build-steps.tsx
+msgid "Finished"
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
 msgid "finished {finished}"
 msgstr ""
 
@@ -12573,6 +12596,10 @@ msgstr "Dizajni i tij ({summary})."
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Its own details"
 msgstr "Detajet e veta"
+
+#: src/features/career/coach-chat.tsx
+msgid "Its recent searches: their steps, results and problems"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "Its saved key is deleted. Conversations that used it need another connection before you can continue them."
@@ -21231,6 +21258,10 @@ msgstr ""
 msgid "Search saved answers"
 msgstr "Kërko mes përgjigjeve të ruajtura"
 
+#: src/features/runs/build-steps.tsx
+msgid "Search steps"
+msgstr ""
+
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "Search tags"
 msgstr ""
@@ -21308,6 +21339,10 @@ msgstr "Kërkon me kërkimin e serverit tuaj dhe lexon lidhjet me lexuesin e int
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads pages with {connectedProvider}, whichever AI provider you use."
 msgstr "Kërkon me kërkimin e serverit tuaj dhe lexon faqet me {connectedProvider}, cilido ofrues i AI që përdorni."
+
+#: src/features/runs/build-steps.tsx
+msgid "Searching"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Searching job postings…"
@@ -23773,6 +23808,14 @@ msgstr "Ofruesi i IA-së nuk është i disponueshëm tani për tani. Provo përs
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "Ofruesi i IA-së refuzoi çelësin e ruajtur. Kontrollo çelësin te Parametrat, ose ndrysho lidhjen."
+
+#: src/features/dorel/actions.ts
+msgid "The AI search already has a conversation. Archive that one first, then unarchive this one."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The AI search changed since. Check its steps before trying again."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"

@@ -1069,12 +1069,14 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 					sourceResumeId: relink(thread.sourceResumeId),
 					workingResumeId: relink(thread.workingResumeId),
 					coverLetterId: relink(thread.coverLetterId),
+					procedure: thread.scope === "career" ? thread.procedure : null,
 					aiProviderId: null,
 				}),
 			];
 		});
-		// One live conversation per application, resume and letter. The insert keeps it even against a start running at the
-		// same time: a live row the indexes refuse comes in archived, so the account's own and then the newest stay live.
+		// One live conversation per application, resume and letter, and one for the AI search. The insert keeps it even
+		// against a start running at the same time: a live row the indexes refuse comes in archived, so the account's own
+		// and then the newest stay live.
 		const newestFirst = threadRows.toSorted(
 			(a, b) => (b.lastMessageAt?.getTime() ?? 0) - (a.lastMessageAt?.getTime() ?? 0),
 		);

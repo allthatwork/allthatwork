@@ -33,6 +33,7 @@ import {
 import { coverLetterContentSchema } from "@reactive-resume/schema/cover-letter/data";
 import { importedRoleAssessmentSchema, ROLE_SEARCH_POSTINGS_MAX } from "@reactive-resume/schema/role-search";
 import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
+import { ROLE_SEARCH } from "../search/procedure";
 
 // One record of an "Export everything" archive, read leniently: exports come from older versions and from upstream
 // Reactive Resume, so a field that's missing or no longer valid falls back to its default, and a record that still
@@ -330,6 +331,7 @@ export const threadRecord = z.object({
 	applicationId: optionalId,
 	title: z.string().max(500).catch("").default(""),
 	review: z.boolean().nullable().catch(null).default(null),
+	procedure: z.literal(ROLE_SEARCH).nullable().catch(null).default(null),
 	editsProposed: z.number().int().min(0).catch(0).default(0),
 	editsAccepted: z.number().int().min(0).catch(0).default(0),
 	status: z.string().max(40).catch("active").default("active"),

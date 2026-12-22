@@ -92,6 +92,8 @@ export const agentThread = pg.pgTable(
 		title: pg.text("title").notNull(),
 		// True on a Prepare resume review, which keeps its own conversation each time, outside one-per-subject.
 		review: pg.boolean("review"),
+		// The procedure whose runs all report in this standing career conversation, such as `role-search`; null for any other.
+		procedure: pg.text("procedure"),
 		// Outcomes for past conversations: "3 of 4 edits accepted".
 		editsProposed: pg.integer("edits_proposed").notNull().default(0),
 		editsAccepted: pg.integer("edits_accepted").notNull().default(0),
@@ -138,6 +140,13 @@ export const agentThread = pg.pgTable(
 			.on(t.coverLetterId)
 			.where(
 				sql`${t.scope} = 'document' and ${t.archivedAt} is null and ${t.deletedAt} is null and ${t.review} is not true`,
+			),
+		// One live conversation for an account's AI searches.
+		pg
+			.uniqueIndex("agent_threads_live_role_search_index")
+			.on(t.userId)
+			.where(
+				sql`${t.procedure} = 'role-search' and ${t.archivedAt} is null and ${t.deletedAt} is null and ${t.review} is not true`,
 			),
 	],
 );
