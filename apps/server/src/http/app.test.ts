@@ -1,8 +1,9 @@
 import { gunzipSync } from "node:zlib";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
 	trustedProxies: [] as string[],
+	limitsOff: false,
 	handleAuth: vi.fn(),
 	handleOAuth: vi.fn(),
 	handleRpc: vi.fn(),
@@ -32,7 +33,15 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@reactive-resume/env/server", async (original) => {
 	const { env } = await original<typeof import("@reactive-resume/env/server")>();
-	return { env: { ...env, TRUSTED_PROXIES: mocks.trustedProxies } };
+	return {
+		env: {
+			...env,
+			TRUSTED_PROXIES: mocks.trustedProxies,
+			get FLAG_DISABLE_API_RATE_LIMIT() {
+				return mocks.limitsOff;
+			},
+		},
+	};
 });
 
 vi.mock("./auth", () => ({
@@ -295,6 +304,52 @@ it.each([
 	expect(await response.json()).toMatchObject({ code: "PAYLOAD_TOO_LARGE", status: 413 });
 	expect(response.headers.get("cache-control")).toBe("no-store");
 	expect(handler).not.toHaveBeenCalled();
+});
+
+describe("the proxy warning", () => {
+	const text =
+		"Requests arrive through a proxy but TRUSTED_PROXIES is empty, so every visitor shares one sign-in limit. Set it to the proxy's address.";
+	const forwarded = { "x-forwarded-for": "198.51.100.1" };
+
+	type Server = { nodeEnv?: string; proxy?: string; limitsOff?: boolean; trustedClient?: () => string };
+
+	/** Starts a server, sends it one request per headers entry and returns everything it logged as a warning. */
+	async function warningsOf(server: Server, requests: Record<string, string>[], path = "/api/auth/sign-in/email") {
+		vi.stubEnv("NODE_ENV", server.nodeEnv ?? "production");
+		if (server.proxy) mocks.trustedProxies.push(server.proxy);
+		mocks.limitsOff = server.limitsOff ?? false;
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const { createApp } = await import("./app");
+		const app = createApp(server.trustedClient ? { trustedClient: server.trustedClient } : {});
+		for (const headers of requests)
+			await app.fetch(new Request(`http://localhost${path}`, { headers }), transportEnv("203.0.113.9"));
+		return warn.mock.calls;
+	}
+
+	afterEach(() => {
+		vi.unstubAllEnvs();
+		vi.restoreAllMocks();
+		mocks.limitsOff = false;
+	});
+
+	it("is logged once per server start, without an address, however many requests come through the proxy", async () => {
+		const requests = [{}, forwarded, forwarded, { "x-forwarded-for": "198.51.100.2" }];
+		expect(await warningsOf({}, requests)).toEqual([[text]]);
+	});
+
+	it("is logged for a page as well as for sign-in", async () => {
+		expect(await warningsOf({}, [forwarded], "/")).toEqual([[text]]);
+	});
+
+	it.each<[string, Server, Record<string, string>]>([
+		["a trusted proxy", { proxy: "203.0.113.9" }, forwarded],
+		["no X-Forwarded-For header", {}, {}],
+		["the limits off", { limitsOff: true }, forwarded],
+		["a server outside production", { nodeEnv: "development" }, forwarded],
+		["a host that passes its own client address", { trustedClient: () => "198.51.100.1" }, forwarded],
+	])("isn't logged with %s", async (_name, server, headers) => {
+		expect(await warningsOf(server, [headers, headers])).toEqual([]);
+	});
 });
 
 describe("sign-in addresses", () => {

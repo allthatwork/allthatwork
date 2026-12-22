@@ -1,5 +1,6 @@
 import { protectedProcedure } from "../../context";
 import { runsDto } from "../../dto/runs";
+import { aiRequestRateLimit } from "../../middleware/rate-limit";
 import { runnableProcedures } from "./resume-build";
 import { runsService } from "./service";
 
@@ -35,6 +36,7 @@ export const runsRouter = {
 		.output(runsDto.forApplication.output)
 		.handler(({ context, input }) => runsService.forApplication(context.user.id, input.applicationId)),
 	resume: protectedProcedure
+		.use(aiRequestRateLimit)
 		.route({
 			method: "POST",
 			path: "/runs/{id}/resume",
@@ -48,6 +50,7 @@ export const runsRouter = {
 		.output(runsDto.resume.output)
 		.handler(({ context, input }) => runsService.resumeRun(context.user.id, input.id, input.input)),
 	retry: protectedProcedure
+		.use(aiRequestRateLimit)
 		.route({
 			method: "POST",
 			path: "/runs/{id}/retry",

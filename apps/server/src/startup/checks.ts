@@ -118,7 +118,15 @@ async function reapStaleAgentRuns() {
 	}
 }
 
+function warnAboutDisabledRateLimits() {
+	if (process.env.NODE_ENV !== "production" || !env.FLAG_DISABLE_API_RATE_LIMIT) return;
+	console.warn(
+		"FLAG_DISABLE_API_RATE_LIMIT is on: sign-in, API and AI limits are off. Turn it off on a public server.",
+	);
+}
+
 export async function runStartupChecks() {
+	warnAboutDisabledRateLimits();
 	await runDatabaseMigrations();
 	await validateLocalStoragePath();
 	await reapStaleAgentRuns();
