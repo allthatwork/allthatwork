@@ -69,7 +69,9 @@ export const PARITY_TOOL_DESCRIPTIONS: Record<string, string> = {
 		"Create a STARR story, or replace an existing story by providing its id. Provide situation, task, action, result, reflection, and supporting fact IDs. Shared stories can only reference shared facts; the service validates ownership and scope.",
 	"career.deleteStory": "Delete an owned STARR story. Its supporting facts remain available.",
 	"career.savedItems":
-		"Read what the coach saved for an application (fit checks, briefings, practice feedback, debriefs, answers, employer replies and offers), or one kind across applications. Outdated items were written before Knowledge or the application changed.",
+		"Read what the coach saved for an application (fit checks, briefings, resume reviews before an interview, practice feedback, debriefs, answers, employer replies and offers), or one kind across applications. Outdated items were written before Knowledge or the application changed.",
+	"career.startInterviewReview":
+		"Start a review of the resume that was sent for an application, before its interview: the user's reviewers read it again, and the result lists what changed in Knowledge since it was sent, the gaps and what to say. Runs in the background and returns the run: follow it with `api_runs_get`, then read the result with `api_career_saved_items` (kind `interview-review`). Without `interviewId` it takes the next interview; `resumeId` reviews that resume instead of the sent version, and is needed when no sent version is saved. Sends the resume, posting and Knowledge to the user's AI connections.",
 	"career.deleteSavedItem": "Delete an owned saved item.",
 	"career.applyReply":
 		"Apply the chosen changes (by index) of a read employer message to its application: stage, follow-up, next-step note, or saving offer terms. This changes the application; it does not send an email.",

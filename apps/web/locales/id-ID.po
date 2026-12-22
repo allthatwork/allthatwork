@@ -16862,6 +16862,10 @@ msgstr "Pertanyaan terbuka"
 msgid "Open resume"
 msgstr "Buka CV"
 
+#: src/features/career/today.tsx
+msgid "Open review"
+msgstr ""
+
 #: src/features/directory/boards.tsx
 msgid "Open roles"
 msgstr ""
@@ -19947,6 +19951,15 @@ msgstr "Usulan resume"
 msgid "Resume recorded as sent"
 msgstr "CV tercatat sebagai terkirim"
 
+#: src/features/career/workspace/saved.tsx
+msgid "Resume review"
+msgstr ""
+
+#. placeholder {0}: isolate(notice.company)
+#: src/features/career/today.tsx
+msgid "Resume review ready for {0}"
+msgstr ""
+
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Resume rules"
 msgstr ""
@@ -20209,6 +20222,11 @@ msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 msgid "Reviewers · round {round}"
+msgstr ""
+
+#. placeholder {0}: scores.join(", ")
+#: src/features/career/workspace/saved.tsx
+msgid "Reviewers: {0}."
 msgstr ""
 
 #: src/features/settings/ai/api-keys.tsx
@@ -22808,6 +22826,11 @@ msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "Steps 1 to {last} are kept."
+msgstr ""
+
+#. placeholder {0}: open.join(" · ")
+#: src/features/career/workspace/saved.tsx
+msgid "Still open: {0}"
 msgstr ""
 
 #: src/features/resume/builder/draft.ts

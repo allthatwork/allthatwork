@@ -172,6 +172,14 @@ Draft a cover letter for Northwind Games. Show me the returned text first. Keep 
 
 Read anything the AI writes before you use it. You can also tailor resumes and write letters from the app; see [Tailoring a resume for a job](/guides/tailoring-a-resume-for-a-job).
 
+### Review the resume before an interview
+
+```text
+My Northwind Games interview is on Thursday. Review the resume I sent them, tell me what changed in my Knowledge since, and which gaps are still open.
+```
+
+`api_career_start_interview_review` starts the review in the background and returns its run. It takes the next interview unless the client names one, and the sent version of the resume unless the client passes a `resumeId`. The client follows the run with `api_runs_get` and reads the result with `api_career_saved_items`, kind `interview-review`. It uses your AI connections and changes neither the resume nor the application. If a sent resume was never saved, it says so and asks for the resume to review.
+
 ## Clean up
 
 ```text

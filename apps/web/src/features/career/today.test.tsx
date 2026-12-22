@@ -511,6 +511,20 @@ const role = (id: string, title: string, firstSeenAt: string, matches: string[])
 	contacts: [],
 });
 
+it("shows a finished resume review with its company and role, and opens it", async () => {
+	api.notifications = [
+		{
+			...notification("review", null),
+			url: "/dashboard/applications/northstar/saved",
+			notice: { type: "interview-review", company: "Northstar", role: "Platform Engineer" },
+		},
+	];
+	show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+	expect(await screen.findByText(/Resume review ready for .*Northstar/)).toBeTruthy();
+	expect(screen.getByText(/^Interview preparation · .*Platform Engineer$/)).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Open review" })).toBeTruthy();
+});
+
 describe("Reviewing roles from schedule results", () => {
 	const notice = (query: string) => ({
 		...notification(query, null),

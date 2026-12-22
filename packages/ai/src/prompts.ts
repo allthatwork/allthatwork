@@ -71,6 +71,8 @@ const buildSupportSystemPrompt = readPrompt("build-support.md");
 const buildSupportFixSystemPrompt = readPrompt("build-support-fix.md");
 // The answers to the application form's questions, which the user pastes from the Apply tab.
 const buildAnswersSystemPrompt = readWriterPrompt("build-answers.md");
+// The brief of an interview review: what changed since the resume was sent, and what to say.
+const interviewReviewSystemPrompt = readPrompt("interview-review.md");
 const buildReviewerTemplate = readPrompt("build-reviewer.md");
 
 /** How the reviewer reads the resume: its extracted text alone, or the page images with the text for reference. */
@@ -119,6 +121,7 @@ export {
 	followUpSystemPrompt,
 	improveSystemPrompt,
 	improveUserPromptTemplate,
+	interviewReviewSystemPrompt,
 	letterDraftSystemPrompt,
 	pdfParserSystemPrompt,
 	pdfParserUserPrompt,

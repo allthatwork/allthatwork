@@ -8,13 +8,13 @@ import { measureRenderedResume } from "../resume/measure";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { lockCopy } from "./copy-link";
+import { PDF_CHANGED } from "./errors";
 import { COPY_LOCKED } from "./fit";
 import { COPY_GONE, COPY_PUBLIC } from "./procedure";
 import { fittedData } from "./reviewed-data";
 
 type Context = Pick<StepContext, "run" | "signal">;
-export const PDF_CHANGED =
-	"The resume copy is no longer the one the build fitted: it was changed after the fit step, so the reviewers would read another PDF. Start a new build to review the copy as it is now.";
+export { PDF_CHANGED };
 
 function copyError(error: unknown): never {
 	if (error instanceof ORPCError) {
@@ -25,14 +25,22 @@ function copyError(error: unknown): never {
 	throw error;
 }
 
-export async function readLinkedCopy({ run }: Context, setup: SetupOutput) {
+/** What reading the linked copy needs of a setup. */
+export type CopySetup = Pick<SetupOutput, "copyId">;
+
+export async function readLinkedCopy({ run }: Context, setup: CopySetup) {
 	const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId, liveOnly: true }).catch(copyError);
 	if (copy.applicationId !== run.applicationId) throw new StepFailed(COPY_GONE);
 	if (copy.isPublic) throw new StepFailed(COPY_PUBLIC);
 	return copy;
 }
 
-export function renderCopy({ signal }: Context, setup: SetupOutput, data: ResumeData) {
+/** What rendering reads of a setup. */
+export type RenderSetup = Pick<SetupOutput, "pageTarget"> & {
+	resumeRules: Pick<SetupOutput["resumeRules"], "lastPageFill">;
+};
+
+export function renderCopy({ signal }: Pick<Context, "signal">, setup: RenderSetup, data: ResumeData) {
 	return measureRenderedResume({
 		data,
 		targetPages: setup.pageTarget,
@@ -43,7 +51,12 @@ export function renderCopy({ signal }: Context, setup: SetupOutput, data: Resume
 }
 
 /** Check the stored document through the same renderer, including on both paths that skip round two. */
-export async function verifyReviewedCopy(context: Context, setup: SetupOutput, expected: ResumeData, sha256: string) {
+export async function verifyReviewedCopy(
+	context: Context,
+	setup: RenderSetup & CopySetup,
+	expected: ResumeData,
+	sha256: string,
+) {
 	const copy = await readLinkedCopy(context, setup);
 	if (!sameOutput(copy.data, expected) || (await renderCopy(context, setup, copy.data)).sha256 !== sha256)
 		throw new StepFailed(PDF_CHANGED);

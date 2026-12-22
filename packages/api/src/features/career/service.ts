@@ -262,7 +262,8 @@ const factUsage = {
 	savedItems: sql<number>`(select count(*)::int from ${tables.careerArtifact} a where a.user_id = ${tables.careerFact.userId} and a.evidence->'factIds' ? ${tables.careerFact.id})`,
 };
 
-async function requireFacts(input: Owned, ids: string[], reader: DbOrTx = db) {
+/** The facts among these that the AI may read for this application now. */
+export async function reachableFacts(input: Owned, ids: string[], reader: DbOrTx = db) {
 	if (!ids.length) return [];
 	const [found, rules] = await Promise.all([
 		reader
@@ -278,7 +279,11 @@ async function requireFacts(input: Owned, ids: string[], reader: DbOrTx = db) {
 			),
 		knowledgeRules(input.userId, input.applicationId, reader),
 	]);
-	const rows = found.filter((row) => reachesAi(row, rules));
+	return found.filter((row) => reachesAi(row, rules));
+}
+
+async function requireFacts(input: Owned, ids: string[], reader: DbOrTx = db) {
+	const rows = await reachableFacts(input, ids, reader);
 	if (new Set(rows.map((row) => row.id)).size !== new Set(ids).size)
 		throw new ORPCError("BAD_REQUEST", {
 			message: "Some supporting facts aren't available here. Remove them and try again.",

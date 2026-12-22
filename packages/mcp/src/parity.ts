@@ -151,6 +151,7 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"career.saveStory": [router.career.saveStory, WRITE_DESTRUCTIVE],
 	"career.deleteStory": [router.career.deleteStory, WRITE_DESTRUCTIVE],
 	"career.savedItems": [router.career.savedItems, READ_IDEMPOTENT],
+	"career.startInterviewReview": [router.career.startInterviewReview, WRITE_EXTERNAL],
 	"career.deleteSavedItem": [router.career.deleteSavedItem, WRITE_DESTRUCTIVE],
 	"career.applyReply": [router.career.applyReply, WRITE_DESTRUCTIVE],
 	"career.workspace": [router.career.workspace, READ_IDEMPOTENT],

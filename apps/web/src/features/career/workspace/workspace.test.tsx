@@ -1326,6 +1326,38 @@ it("opens a saved Fit summary once without adding a second counts sentence", () 
 	expect(screen.queryByText(/0 supported/)).not.toBeInTheDocument();
 });
 
+it("opens a saved resume review as one paragraph, with no link to another screen", async () => {
+	api.data.savedItems = [
+		item("Strong on delivery", {
+			kind: "interview-review",
+			headline: "Strong on delivery",
+			resume: { source: "sent", name: "Resume", date: "2026-10-01T12:00:00Z" },
+			reviewers: [
+				{ model: "Reviewer A", fit: 72, verdict: "maybe", independent: true },
+				{ model: "Reviewer B", fit: null, verdict: null, independent: true },
+			],
+			doubts: [],
+			changes: [],
+			changesNotShown: 0,
+			storyIds: [],
+			gaps: [
+				{ text: "Team size", status: "closed", answer: "Say eight.", factIds: ["f1"] },
+				{ text: "On-call", status: "open", answer: "Say it honestly.", factIds: [] },
+			],
+			talkingPoints: [{ text: "Lead with the migration.", factIds: ["f1"] }],
+			missingFacts: [],
+			emptyFields: [],
+		}),
+		reply(),
+	];
+	mount(<SavedTab {...props} />);
+	fireEvent.click(screen.getByRole("button", { name: "Resume review" }));
+	fireEvent.click(screen.getByRole("button", { name: "Strong on delivery" }));
+	expect(screen.getByText("Reviewers: Reviewer A 72%. Lead with the migration. Still open: On-call")).toBeVisible();
+	expect(screen.queryByRole("link")).toBeNull();
+	expect(screen.queryByRole("button", { name: /^Open in/ })).toBeNull();
+});
+
 it("requires the current packet review and resets approval when its destination changes", async () => {
 	const selection = {
 		applicationId: application.id,

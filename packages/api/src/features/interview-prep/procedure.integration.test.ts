@@ -1,0 +1,586 @@
+import type { BriefReply } from "./brief";
+import type { InterviewReview } from "@reactive-resume/schema/career";
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { APICallError } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import { and, eq, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as tables from "@reactive-resume/db/schema";
+import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { fixtureBase } from "../../test-build";
+import { truncateCascade } from "../../test-database";
+import { encryptCredential } from "../ai/credentials";
+
+const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
+vi.mock("@reactive-resume/db/client", () => ({
+	get db() {
+		return fixture.db;
+	},
+}));
+vi.mock("../runs/limits", async (original) => ({
+	...(await original<typeof import("../runs/limits")>()),
+	RUN_RETRY_DELAY_MS: 0,
+}));
+vi.mock("@reactive-resume/env/server", async (original) => {
+	const actual = await original<typeof import("@reactive-resume/env/server")>();
+	return { env: { ...actual.env, AI_PROVIDER: undefined, AI_MODEL: undefined, AI_API_KEY: undefined } };
+});
+
+type Generate = () => Promise<unknown> | unknown;
+/** What each made-up model does when it's asked, and every request it got: no test calls a provider. */
+const models = vi.hoisted(() => ({
+	behave: new Map<string, Generate[]>(),
+	asked: [] as { model: string; action: string; prompt: string }[],
+}));
+vi.mock("../ai/service", () => ({
+	getModel: vi.fn(
+		(input: { model: string; usage: { action: string } }) =>
+			new MockLanguageModelV4({
+				modelId: input.model,
+				doGenerate: async (options) => {
+					models.asked.push({
+						model: input.model,
+						action: input.usage.action,
+						prompt: JSON.stringify(options.prompt),
+					});
+					const queue = models.behave.get(input.model) ?? [];
+					// The last behaviour repeats.
+					const next = queue.length > 1 ? queue.shift() : queue[0];
+					if (!next) throw new Error(`No behaviour for ${input.model}`);
+					return (await next()) as never;
+				},
+			}),
+	),
+}));
+
+const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
+const HOUR_MS = 60 * 60_000;
+const SENT = new Date("2026-11-10T12:00:00.000Z");
+const BEFORE = new Date("2026-11-01T12:00:00.000Z");
+const AFTER = new Date("2026-11-20T12:00:00.000Z");
+
+const answer = (text: string) => () => ({
+	content: [{ type: "text", text }],
+	finishReason: { unified: "stop", raw: "stop" },
+	usage: {
+		inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+		outputTokens: { total: 5, text: 5, reasoning: 0 },
+	},
+	warnings: [],
+});
+const scored = (fit: number, verdict: string) =>
+	answer(`Solid made-up candidate.\n\nFIT: ${fit}%\nINTERVIEW: ${verdict}`);
+const limited = () => {
+	throw new APICallError({
+		message: "Status 429",
+		url: "https://provider.example.test/v1/chat",
+		requestBodyValues: {},
+		statusCode: 429,
+		responseHeaders: { "retry-after": "3600" },
+		isRetryable: false,
+	});
+};
+const REPLY: BriefReply = {
+	headline: "Lead with the build farm.",
+	doubts: ["No made-up cloud work."],
+	changes: [{ factId: "corrected", reason: "The farm is the job.", quote: "a build farm of 600 imaginary machines" }],
+	gaps: [{ text: "No Rust", status: "closed", answer: "I use it now.", factIds: ["added"] }],
+	talkingPoints: [
+		{ text: "You ran 600 machines.", factIds: ["corrected"] },
+		{ text: "You learned Rust.", factIds: ["added"] },
+	],
+	missingFacts: ["The made-up award isn't in Knowledge."],
+};
+const briefed = (reply: Partial<BriefReply> = {}) => answer(JSON.stringify({ ...REPLY, ...reply }));
+
+describe.skipIf(!databaseUrl)("the interview review", () => {
+	let runs: typeof import("../runs/service").runsService;
+	let worker: typeof import("../runs/worker");
+	let career: typeof import("../career/service").careerService;
+	let applications: typeof import("../applications/service").applicationService;
+	let start: typeof import("./start").startInterviewReview;
+	let resumeBuild: typeof import("../runs/resume-build");
+	let admin: Pool;
+	let pool: Pool;
+	const schemaName = `atw_interview_${randomUUID().replaceAll("-", "")}`;
+
+	beforeAll(async () => {
+		admin = new Pool({ connectionString: databaseUrl });
+		await admin.query(`CREATE SCHEMA ${schemaName}`);
+		pool = new Pool({
+			connectionString: databaseUrl,
+			options: `-c search_path=${schemaName} -c statement_timeout=10000`,
+		});
+		fixture.db = drizzle({ client: pool });
+		const migrations = new URL("../../../../../migrations/", import.meta.url);
+		const directories = (await readdir(migrations, { withFileTypes: true }))
+			.filter((entry) => entry.isDirectory() && /^\d+_/.test(entry.name))
+			.map((entry) => entry.name)
+			.sort();
+		for (const directory of directories) {
+			const file = new URL(`${directory}/migration.sql`, migrations);
+			if (existsSync(file)) await pool.query((await readFile(file, "utf8")).replaceAll('"public".', ""));
+		}
+		({ runsService: runs } = await import("../runs/service"));
+		worker = await import("../runs/worker");
+		({ careerService: career } = await import("../career/service"));
+		({ applicationService: applications } = await import("../applications/service"));
+		({ startInterviewReview: start } = await import("./start"));
+		resumeBuild = await import("../runs/resume-build");
+		resumeBuild.enableResumeBuild();
+		// The first render starts the PDF renderer and reader: on a busy machine that alone can pass a test's time limit.
+		const { measureRenderedResume } = await import("../resume/measure");
+		await measureRenderedResume({ data: fixtureBase(), targetPages: 1 });
+	}, 60_000);
+
+	afterAll(async () => {
+		resumeBuild?.markResumeBuild(null);
+		await pool?.end();
+		await admin?.query(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`);
+		await admin?.end();
+	});
+
+	function db() {
+		if (!fixture.db) throw new Error("Database unavailable");
+		return fixture.db;
+	}
+	const interview = (id: string, at: Date) => ({
+		id,
+		type: "interview" as const,
+		at,
+		kind: "technical" as const,
+		durationMinutes: 60,
+		location: "",
+		notes: "Bring the made-up diagram.",
+		participants: [],
+		audience: "other" as const,
+		timezone: "UTC",
+	});
+	const fact = (id: string, text: string, values: Partial<typeof tables.careerFact.$inferInsert> = {}) => ({
+		id,
+		userId: "alice",
+		text,
+		category: "accomplishment" as const,
+		source: { kind: "manual" as const, id, quote: text },
+		sourceKey: id,
+		createdAt: BEFORE,
+		...values,
+	});
+
+	beforeEach(async () => {
+		models.behave.clear();
+		models.behave.set("made-up-w", [briefed()]);
+		models.behave.set("made-up-a", [scored(72, "yes")]);
+		models.behave.set("made-up-b", [scored(64, "maybe")]);
+		models.asked.length = 0;
+		await truncateCascade(pool, ["user"]);
+		const suffix = randomUUID().slice(0, 8);
+		const user = (id: string) => ({
+			id,
+			name: `${id} Example`,
+			email: `${id}@example.test`,
+			username: `${id}-${suffix}`,
+			displayUsername: `${id}-${suffix}`,
+			resumePages: 2,
+		});
+		await db()
+			.insert(tables.user)
+			.values([user("alice"), user("bob")]);
+		// The resume as it is now differs from the version that was sent.
+		const current = fixtureBase();
+		current.basics.headline = "Made-up headline written after sending";
+		const sent = fixtureBase();
+		sent.basics.headline = "Runs a build farm of 400 imaginary machines";
+		await db()
+			.insert(tables.resume)
+			.values([
+				{ id: "resume", userId: "alice", name: "Fictional resume", slug: `resume-${suffix}`, data: current },
+				{ id: "bobs", userId: "bob", name: "Bob's", slug: `bobs-${suffix}`, data: fixtureBase() },
+			]);
+		await db()
+			.insert(tables.resumeVersion)
+			.values({ id: "sent", resumeId: "resume", userId: "alice", kind: "sent", data: sent, createdAt: SENT });
+		await db()
+			.insert(tables.application)
+			.values({
+				id: "app",
+				userId: "alice",
+				company: "Fictional Robotics",
+				role: "Platform Engineer",
+				status: "interview",
+				jobDescription: "Fictional Robotics is hiring a platform engineer to run its made-up build farm.",
+				resumeId: "resume",
+				sentResumeVersionId: "sent",
+				targetingNotes: "Gap: no Rust.",
+				activity: [
+					interview("past", new Date(Date.now() - 48 * HOUR_MS)),
+					interview("later", new Date(Date.now() + 72 * HOUR_MS)),
+					interview("next", new Date(Date.now() + 24 * HOUR_MS)),
+				],
+			});
+		await db()
+			.insert(tables.careerFact)
+			.values([
+				// It came from the sent version, which the coach's context leaves out for that reason.
+				fact("corrected", "Ran a build farm of 600 imaginary machines.", {
+					source: { kind: "resume-version", id: "sent", quote: "Ran a build farm" },
+					revisions: [
+						{
+							text: "Ran a build farm of 400 imaginary machines.",
+							at: AFTER.toISOString(),
+							category: "accomplishment",
+							applicationId: null,
+						},
+					],
+				}),
+				fact("added", "Writes made-up Rust.", { createdAt: AFTER }),
+				fact("old", "Speaks an invented language."),
+				fact("off", "A switched-off secret.", { createdAt: AFTER, status: "excluded" }),
+			]);
+		await db()
+			.insert(tables.careerStory)
+			.values({
+				id: "story",
+				userId: "alice",
+				createdAt: AFTER,
+				updatedAt: new Date(),
+				data: {
+					applicationId: null,
+					title: "The made-up outage",
+					situation: "S",
+					task: "T",
+					action: "A",
+					result: "",
+					reflection: "",
+					factIds: ["old"],
+					tags: [],
+				},
+			});
+		await connect(["w", "a", "b"]);
+	});
+
+	async function connect(ids: string[]) {
+		await db()
+			.insert(tables.aiProvider)
+			.values(
+				ids.map((id) => ({
+					id,
+					userId: "alice",
+					label: `Made-up ${id}`,
+					provider: "openai" as const,
+					model: `made-up-${id}`,
+					enabled: true,
+					isDefault: id === "w",
+					testStatus: "success" as const,
+					...encryptCredential(`made-up-key-${id}`),
+				})),
+			);
+		const data = careerProfileDataSchema.parse({
+			builtInBuilds: true,
+			buildModels: { mode: "manual", writer: "w", reviewers: ["a", "b"] },
+		});
+		await db()
+			.insert(tables.careerProfile)
+			.values({ userId: "alice", data })
+			.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data } });
+	}
+	const begin = (input: { interviewId?: string; resumeId?: string } = {}) =>
+		start({ userId: "alice", applicationId: "app", locale: "en-US", ...input });
+	const runOf = async (id: string) => {
+		const [run] = await db().select().from(tables.careerRun).where(eq(tables.careerRun.id, id));
+		if (!run) throw new Error("No run");
+		return run;
+	};
+	/** Works the run until it stops waiting for a worker, or until `key` is done. */
+	async function drive(id: string, key?: string) {
+		for (let i = 0; i < 20; i++) {
+			const run = await runOf(id);
+			if (key) {
+				const steps = await db().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
+				if (steps.find((step) => step.key === key)?.status === "done") return run;
+			}
+			const due = run.status === "paused" && run.runAfter && run.runAfter <= new Date();
+			if (run.status !== "queued" && run.status !== "running" && !due) return run;
+			await worker.workNextRun();
+		}
+		throw new Error("The run didn't settle");
+	}
+	async function saved() {
+		const items = await career.savedItems({ userId: "alice", applicationId: "app", kind: "interview-review" });
+		const notices = await db()
+			.select()
+			.from(tables.careerNotification)
+			.where(sql`${tables.careerNotification.notice}->>'type' = 'interview-review'`);
+		return { items, notices };
+	}
+	/** The one review saved, with its one notice. */
+	async function onlyReview() {
+		const { items, notices } = await saved();
+		expect([items.length, notices.length]).toEqual([1, 1]);
+		return { item: items[0], data: items[0]?.data as InterviewReview, notice: notices[0] };
+	}
+	const setStep = (runId: string, key: string, values: Partial<typeof tables.careerRunStep.$inferInsert>) =>
+		db()
+			.update(tables.careerRunStep)
+			.set(values)
+			.where(and(eq(tables.careerRunStep.runId, runId), eq(tables.careerRunStep.key, key)));
+	const setRun = (id: string, values: Partial<typeof tables.careerRun.$inferInsert>) =>
+		db().update(tables.careerRun).set(values).where(eq(tables.careerRun.id, id));
+	const brief = () => models.asked.filter((call) => call.prompt.includes("changesLeftOut")).at(-1)?.prompt ?? "";
+
+	it("reviews the version that was sent and shows a corrected fact as changed and not on the resume", async () => {
+		const [before] = await db().select().from(tables.resume).where(eq(tables.resume.id, "resume"));
+		const run = await begin();
+		expect((await drive(run.id)).error).toBeNull();
+		expect((await runOf(run.id)).status).toBe("completed");
+
+		const { item, data, notice } = await onlyReview();
+		expect(data).toEqual({
+			kind: "interview-review",
+			headline: "Lead with the build farm.",
+			resume: { source: "sent", name: "Fictional resume", date: SENT.toISOString() },
+			reviewers: [
+				{ model: "made-up-a", fit: 72, verdict: "yes", independent: true },
+				{ model: "made-up-b", fit: 64, verdict: "maybe", independent: true },
+			],
+			doubts: REPLY.doubts,
+			changes: [
+				{ factId: "corrected", change: "changed", reason: "The farm is the job.", quote: null },
+				{ factId: "added", change: "added", reason: "", quote: null },
+			],
+			changesNotShown: 0,
+			storyIds: ["story"],
+			gaps: REPLY.gaps,
+			talkingPoints: REPLY.talkingPoints,
+			missingFacts: REPLY.missingFacts,
+			emptyFields: ["posting-link", "location", "salary", "interviewers"],
+		});
+		expect(item).toMatchObject({ title: data.headline, interviewId: "next", outdated: false });
+		expect(item?.evidence).toEqual({
+			factIds: expect.arrayContaining(["corrected", "added"]),
+			storyIds: ["story"],
+		});
+		expect(notice).toMatchObject({ applicationId: "app", url: "/dashboard/applications/app/saved" });
+
+		// The reviewers read the sent version, and only it and the posting.
+		const reviews = models.asked.filter((call) => call.model !== "made-up-w");
+		expect(reviews).toHaveLength(2);
+		for (const { prompt } of reviews) {
+			expect(prompt).toContain("400 imaginary machines");
+			expect(prompt).not.toContain("written after sending");
+			expect(prompt).not.toContain("600 imaginary");
+		}
+		// The brief gets today's text, the earlier one, the notes and the interview, and no switched-off fact.
+		for (const text of ["600 imaginary", "400 imaginary", "The made-up outage", "no Rust", "made-up diagram"])
+			expect(brief()).toContain(text);
+		expect(JSON.stringify(models.asked)).not.toContain("switched-off secret");
+		expect(models.asked.map((call) => call.action)).toEqual(models.asked.map(() => "interview-review"));
+
+		// No resume was made or changed, and the job isn't being built.
+		const resumes = await db().select().from(tables.resume).where(eq(tables.resume.userId, "alice"));
+		expect(resumes).toEqual([before]);
+		expect((await applications.getById({ id: "app", userId: "alice" })).targetingBuildStatus).toBeNull();
+
+		// A later change to Knowledge makes the review outdated.
+		await career.updateFact("alice", { id: "old", text: "Speaks two invented languages." });
+		expect((await saved()).items[0]?.outdated).toBe(true);
+	});
+
+	it("builds the job while its review waits at a provider limit, then saves the review once", async () => {
+		models.behave.set("made-up-a", [limited, scored(72, "yes")]);
+		models.behave.set("made-up-b", [limited, scored(64, "maybe")]);
+		const review = await begin();
+		expect(await drive(review.id)).toMatchObject({ status: "paused", pauseReason: { kind: "provider-limit" } });
+
+		const queue = () => applications.update({ id: "app", userId: "alice", targetingBuildStatus: "build" });
+		expect((await queue()).targetingBuildStatus).toBe("building");
+		const build = (await runs.forApplication("alice", "app")).find((run) => run.procedure === "resume-package");
+		expect((await worker.claimRun())?.id).toBe(build?.id);
+		// Canceling and queuing again leave the review alone.
+		await applications.update({ id: "app", userId: "alice", targetingBuildStatus: null });
+		await setRun(build?.id ?? "", { leaseUntil: null, lease: null });
+		expect((await queue()).targetingBuildStatus).toBe("building");
+		expect((await runOf(review.id)).status).toBe("paused");
+		await applications.update({ id: "app", userId: "alice", targetingBuildStatus: null });
+
+		// Two hours pass.
+		const by = sql`interval '2 hours'`;
+		const step = tables.careerRunStep;
+		const rows = tables.careerBuildReview;
+		await db()
+			.update(rows)
+			.set({ limitedUntil: sql`${rows.limitedUntil} - ${by}`, limitedSince: sql`${rows.limitedSince} - ${by}` });
+		await setRun(review.id, { runAfter: new Date(Date.now() - 1_000) });
+		await db()
+			.update(step)
+			.set({
+				pauseReason: sql`jsonb_set(${step.pauseReason}, '{until}', to_jsonb('2026-01-01T00:00:00.000Z'::text))`,
+			})
+			.where(and(eq(step.runId, review.id), sql`${step.pauseReason} is not null`));
+		expect(await drive(review.id)).toMatchObject({ status: "completed", error: null });
+		await onlyReview();
+	});
+
+	it.each([null, "queued", "running", "paused", "failed"] as const)(
+		"queues, cancels and retries a build the same way with a review that is %s",
+		async (status) => {
+			const review = status ? await begin() : null;
+			const lease = status === "running" ? { lease: "other", leaseUntil: new Date(Date.now() + HOUR_MS) } : {};
+			const runAfter = status === "paused" ? new Date(Date.now() + HOUR_MS) : null;
+			if (review && status) await setRun(review.id, { status, runAfter, ...lease });
+			const before = review && (await runOf(review.id));
+			const write = async (targetingBuildStatus: "build" | null) =>
+				(await applications.update({ id: "app", userId: "alice", targetingBuildStatus })).targetingBuildStatus;
+			const builds = async () =>
+				(await runs.forApplication("alice", "app")).filter((run) => run.procedure === "resume-package");
+
+			expect(await write("build")).toBe("building");
+			expect(await write(null)).toBeNull();
+			expect((await builds()).map((run) => run.status)).toEqual(["canceled"]);
+			expect(await write("build")).toBe("building");
+			const [build] = await builds();
+			// It fails, and Retry build goes on with the same run.
+			await setRun(build?.id ?? "", { status: "failed" });
+			await db()
+				.update(tables.application)
+				.set({ targetingBuildStatus: "failed" })
+				.where(eq(tables.application.id, "app"));
+			expect(await write("build")).toBe("building");
+			expect((await builds()).map((run) => [run.id === build?.id, run.status])).toEqual([
+				[true, "queued"],
+				[false, "canceled"],
+			]);
+			if (review) expect(await runOf(review.id)).toEqual(before);
+		},
+	);
+
+	it("saves one review and one notice however often it finishes", async () => {
+		const run = await begin();
+		await drive(run.id);
+		const first = await onlyReview();
+		// Its worker died after writing them, before the step was saved.
+		await setStep(run.id, "finish", { status: "running", output: null, finishedAt: null });
+		await setRun(run.id, { status: "running", lease: "gone", leaseUntil: new Date(Date.now() - HOUR_MS) });
+		expect((await drive(run.id)).status).toBe("completed");
+		expect((await onlyReview()).item?.id).toBe(first.item?.id);
+	});
+
+	it("asks once more when the reply can't be read, then fails, and a retry asks no reviewer again", async () => {
+		models.behave.set("made-up-w", [answer("Sorry."), answer('{"headline": 1}'), briefed()]);
+		const run = await begin();
+		expect(await drive(run.id)).toMatchObject({
+			status: "failed",
+			error: expect.stringMatching(/couldn't be read twice/),
+		});
+		expect(brief()).toContain("lastReplyRefused");
+		expect((await saved()).items).toEqual([]);
+		await runs.retryRun("alice", run.id);
+		expect((await drive(run.id)).status).toBe("completed");
+		await onlyReview();
+		expect(models.asked.filter((call) => call.model !== "made-up-w")).toHaveLength(2);
+	});
+
+	it("leaves out a fact that stopped reaching the AI before it was saved, and everything resting on it", async () => {
+		const run = await begin();
+		await drive(run.id, "brief");
+		await career.updateFact("alice", { id: "added", status: "excluded" });
+		expect((await drive(run.id)).status).toBe("completed");
+		const { item, data } = await onlyReview();
+		expect(data.changes.map((change) => change.factId)).toEqual(["corrected"]);
+		expect(data.talkingPoints).toEqual([REPLY.talkingPoints[0]]);
+		expect(data.gaps).toEqual([{ text: "No Rust", status: "open", answer: "", factIds: [] }]);
+		expect(JSON.stringify([item?.data, item?.evidence])).not.toContain('added"');
+		// The headline may have repeated it, so the job's name stands in.
+		const { company, role } = await applications.getById({ id: "app", userId: "alice" });
+		expect([data.headline, item?.title]).toEqual([`${company} · ${role}`, `${company} · ${role}`]);
+		expect(item?.outdated).toBe(true);
+	});
+
+	it("shows the most important changes and counts the rest", async () => {
+		await db()
+			.insert(tables.careerFact)
+			.values(
+				Array.from({ length: 15 }, (_, n) => fact(`extra-${n}`, `Made-up result number ${n}.`, { createdAt: AFTER })),
+			);
+		const run = await begin();
+		await drive(run.id);
+		const { data, item } = await onlyReview();
+		expect(data.changes).toHaveLength(12);
+		// Library counts only the facts the review shows, not the changes past the cap.
+		const cited = [...data.gaps, ...data.talkingPoints].flatMap((entry) => entry.factIds);
+		const shown = new Set([...data.changes.map((change) => change.factId), ...cited]);
+		expect(new Set(item?.evidence.factIds)).toEqual(shown);
+		expect(data.changes[0]?.factId).toBe("corrected");
+		expect(data.changesNotShown).toBe(5);
+	});
+
+	it("reviews the resume the user picks as it is now, still counting changes from the day one was sent", async () => {
+		const run = await begin({ interviewId: "later", resumeId: "resume" });
+		await drive(run.id);
+		const { item, data } = await onlyReview();
+		expect(data.resume).toMatchObject({ source: "picked", name: "Fictional resume" });
+		expect(data.changes).toHaveLength(2);
+		expect(item?.interviewId).toBe("later");
+		expect(models.asked[0]?.prompt).toContain("written after sending");
+
+		// Never sent: from the picked resume's own last save, which is after every change here.
+		await db().update(tables.application).set({ sentResumeVersionId: null }).where(eq(tables.application.id, "app"));
+		await drive((await begin({ resumeId: "resume" })).id);
+		const { items } = await saved();
+		expect(items[0]?.data).toMatchObject({ kind: "interview-review", changes: [] });
+	});
+
+	it("says what is missing, one thing at a time, and starts nothing", async () => {
+		const set = (values: Partial<typeof tables.application.$inferInsert>) =>
+			db().update(tables.application).set(values).where(eq(tables.application.id, "app"));
+		await db().update(tables.aiProvider).set({ testStatus: "failure" });
+		await set({ sentResumeVersionId: null, jobDescription: " ", activity: [interview("past", BEFORE)] });
+		const refuses = (message: string) => expect(begin()).rejects.toMatchObject({ message });
+		await refuses("No sent resume is saved for this application. Pick the resume you sent to review it.");
+		await set({ sentResumeVersionId: "sent" });
+		await refuses("Add the interview first, then start the review.");
+		await set({ activity: [interview("next", new Date(Date.now() + HOUR_MS))] });
+		await refuses("Add the job posting to this application first.");
+		await set({ jobDescription: "A made-up posting." });
+		await refuses("Connect an AI provider in Settings first.");
+		await expect(begin({ interviewId: "nope" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await expect(begin({ resumeId: "bobs" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+		await expect(start({ userId: "bob", applicationId: "app", locale: "en-US" })).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+		expect(await db().select().from(tables.careerRun)).toEqual([]);
+
+		await db().update(tables.aiProvider).set({ testStatus: "success" });
+		await begin();
+		await expect(begin()).rejects.toMatchObject({ code: "CONFLICT", data: { reason: "run-active" } });
+	});
+
+	it("stops when the job goes to Trash, and fails when its interview is gone", async () => {
+		const run = await begin();
+		await drive(run.id, "setup");
+		await applications.delete({ id: "app", userId: "alice" });
+		expect((await runOf(run.id)).status).toBe("canceled");
+		expect(models.asked).toEqual([]);
+
+		await db().update(tables.application).set({ trashedAt: null }).where(eq(tables.application.id, "app"));
+		const again = await begin();
+		await drive(again.id, "review");
+		await db().update(tables.application).set({ activity: [] }).where(eq(tables.application.id, "app"));
+		expect(await drive(again.id)).toMatchObject({
+			status: "failed",
+			error: expect.stringMatching(/interview is no longer on this application/),
+		});
+		expect((await saved()).items).toEqual([]);
+
+		// A failed review of a job in Trash isn't retried: nothing more is sent to a provider.
+		const asked = models.asked.length;
+		await applications.delete({ id: "app", userId: "alice" });
+		await expect(runs.retryRun("alice", again.id)).rejects.toMatchObject({ code: "CONFLICT" });
+		expect((await runOf(again.id)).status).toBe("failed");
+		expect(models.asked).toHaveLength(asked);
+	});
+});

@@ -1947,9 +1947,11 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 				createdAt: new Date(2100, 0, i + 1),
 			})),
 		);
-		await db
-			.insert(tables.careerRun)
-			.values({ ...base, id: "PRIVATE", userId: stranger, createdAt: new Date(2101, 0) });
+		await db.insert(tables.careerRun).values([
+			{ ...base, id: "PRIVATE", userId: stranger, createdAt: new Date(2101, 0) },
+			// Newer than every build, and not one: it isn't listed and takes no build's place.
+			{ ...base, id: "interview-review", procedure: "interview-prep", userId, createdAt: new Date(2101, 0) },
+		]);
 		const execute = runTools({ userId, applicationId: null }).read_runs.execute;
 		if (!execute) throw new Error("Missing run reader");
 		const options = { context: {}, toolCallId: "list", messages: [] };

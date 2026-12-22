@@ -462,6 +462,70 @@ const appliedFieldsSchema = z.object({
 	followUpDateOnly: z.boolean().default(false),
 });
 
+/** A storage bound on each list of a saved interview review: the review keeps far fewer (its own `limits.ts`). */
+const REVIEW_LIST_MAX = 100;
+
+/**
+ * The review of a sent resume before an interview. Changes name facts by id only, so forgetting a fact leaves no copy
+ * of it in the list.
+ */
+export const interviewReviewSchema = z.object({
+	kind: z.literal("interview-review"),
+	headline: text(200),
+	/** The resume reviewed: the version saved when it was sent, or one the user picked, with the day it was saved. */
+	resume: z.object({
+		source: z.enum(["sent", "picked"]),
+		name: z.string(),
+		date: z.iso.datetime({ offset: true }),
+	}),
+	/** Every reviewer of the round; fit and verdict are null for one that gave no answer. */
+	reviewers: z
+		.array(
+			z.object({
+				model: z.string(),
+				fit: z.number().int().min(0).max(100).nullable(),
+				verdict: z.enum(["yes", "no", "maybe"]).nullable(),
+				independent: z.boolean(),
+			}),
+		)
+		.max(REVIEW_LIST_MAX),
+	/** What the reviewers doubt most. */
+	doubts: z.array(text(300)).max(REVIEW_LIST_MAX),
+	/** Facts added or corrected since the resume was sent, the ones that matter most to this employer first. */
+	changes: z
+		.array(
+			z.object({
+				factId: z.string().min(1),
+				change: z.enum(["added", "changed"]),
+				reason: text(300),
+				/** Where the resume already says it, word for word; null when it doesn't. */
+				quote: text(500).nullable(),
+			}),
+		)
+		.max(REVIEW_LIST_MAX),
+	/** Changes left out of the list above. */
+	changesNotShown: z.number().int().nonnegative(),
+	/** Stories added since the resume was sent. */
+	storyIds: z.array(z.string()),
+	gaps: z
+		.array(
+			z.object({
+				text: text(300),
+				status: z.enum(["closed", "narrower", "open"]),
+				/** What to say when asked about it. */
+				answer: text(500),
+				factIds: z.array(z.string()),
+			}),
+		)
+		.max(REVIEW_LIST_MAX),
+	talkingPoints: z.array(z.object({ text: text(400), factIds: z.array(z.string()) })).max(REVIEW_LIST_MAX),
+	/** What the resume or the targeting notes state and Knowledge doesn't have. */
+	missingFacts: z.array(text(300)).max(REVIEW_LIST_MAX),
+	/** Empty fields on the application. */
+	emptyFields: z.array(z.enum(["posting-link", "location", "salary", "interviewers"])),
+});
+export type InterviewReview = z.infer<typeof interviewReviewSchema>;
+
 /**
  * What the coach wrote for an application, by kind. Each one is produced by `career.generate` from a fixed shape,
  * so tabs render it without parsing prose, and it still opens when the provider is down.
@@ -503,6 +567,7 @@ export const savedItemDataSchema = z.discriminatedUnion("kind", [
 		missingStory: text(300).nullable().default(null),
 		practiceQuestions: z.array(text(300)).max(5).default([]),
 	}),
+	interviewReviewSchema,
 	z.object({
 		kind: z.literal("practice"),
 		question: text(500),
@@ -704,6 +769,7 @@ export const careerNoticeSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("build-done"), company: z.string(), role: z.string() }),
 	z.object({ type: z.literal("build-failed"), company: z.string(), role: z.string(), reason: z.string() }),
 	z.object({ type: z.literal("briefing"), company: z.string(), role: z.string() }),
+	z.object({ type: z.literal("interview-review"), company: z.string(), role: z.string() }),
 	z.object({ type: z.literal("followup"), company: z.string(), role: z.string(), note: z.string().optional() }),
 	z.object({ type: z.literal("schedule-failed"), reason: z.enum(["stopped", "failed"]) }),
 	z.object({ type: z.literal("email-failed") }),

@@ -17360,6 +17360,10 @@ msgstr "Întrebări deschise"
 msgid "Open resume"
 msgstr "Deschideți CV-ul"
 
+#: src/features/career/today.tsx
+msgid "Open review"
+msgstr ""
+
 # machine-translated
 #: src/features/directory/boards.tsx
 msgid "Open roles"
@@ -20524,6 +20528,15 @@ msgstr "Propuneri pentru CV"
 msgid "Resume recorded as sent"
 msgstr "CV înregistrat ca trimis"
 
+#: src/features/career/workspace/saved.tsx
+msgid "Resume review"
+msgstr ""
+
+#. placeholder {0}: isolate(notice.company)
+#: src/features/career/today.tsx
+msgid "Resume review ready for {0}"
+msgstr ""
+
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Resume rules"
 msgstr ""
@@ -20795,6 +20808,11 @@ msgstr ""
 #: src/features/applications/components/detail/assessments.tsx
 msgid "Reviewers · round {round}"
 msgstr "Evaluatori · runda {round}"
+
+#. placeholder {0}: scores.join(", ")
+#: src/features/career/workspace/saved.tsx
+msgid "Reviewers: {0}."
+msgstr ""
 
 #: src/features/settings/ai/api-keys.tsx
 msgid "Revoke"
@@ -23454,6 +23472,11 @@ msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "Steps 1 to {last} are kept."
+msgstr ""
+
+#. placeholder {0}: open.join(" · ")
+#: src/features/career/workspace/saved.tsx
+msgid "Still open: {0}"
 msgstr ""
 
 #: src/features/resume/builder/draft.ts

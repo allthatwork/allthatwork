@@ -33,6 +33,7 @@ it("bounds both levels of a run and never passes through raw fields", async () =
 	};
 	getRun.mockResolvedValueOnce({
 		id: "build",
+		procedure: "resume-package",
 		applicationId: "job",
 		lease: "PRIVATE",
 		error: "PRIVATE",
@@ -50,6 +51,14 @@ it("bounds both levels of a run and never passes through raw fields", async () =
 	expect(result.steps).toHaveLength(RUN_STEPS_MAX);
 	expect(result.steps[0]?.members).toHaveLength(RUN_REVIEWERS_MAX);
 	expect(recorded).toHaveBeenCalledWith({ id: "build", applicationId: "job", company: "Grid" });
+});
+
+it("doesn't read an interview review as a build", async () => {
+	getRun.mockResolvedValueOnce({ id: "review", procedure: "interview-prep", display: {}, steps: [] });
+	const recorded = vi.fn();
+	const read = runTools({ ...input, recordRun: recorded }).read_runs?.execute?.({ runId: "review" }, options);
+	await expect(read).rejects.toMatchObject({ code: "NOT_FOUND" });
+	expect(recorded).not.toHaveBeenCalled();
 });
 
 it.each([

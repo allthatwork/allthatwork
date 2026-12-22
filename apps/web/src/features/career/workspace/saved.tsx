@@ -30,6 +30,7 @@ import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 const KINDS: { kind: SavedItemKind; icon: IconName; tab: WorkspaceTab | null }[] = [
 	{ kind: "fit", icon: "list-checks", tab: "fit" },
 	{ kind: "briefing", icon: "clipboard-text", tab: "prepare" },
+	{ kind: "interview-review", icon: "list-magnifying-glass", tab: null },
 	{ kind: "practice", icon: "user-sound", tab: "practise" },
 	{ kind: "debrief", icon: "chat-centered-text", tab: "debrief" },
 	{ kind: "answers", icon: "pencil-line", tab: "apply" },
@@ -41,6 +42,7 @@ const kindLabel = (kind: SavedItemKind) =>
 	({
 		fit: t({ message: "Fit", context: "Application workspace tab: how well a job fits your experience" }),
 		briefing: t`Briefing`,
+		"interview-review": t`Resume review`,
 		practice: t`Practice`,
 		debrief: t`Debrief`,
 		answers: t`Answers`,
@@ -271,9 +273,11 @@ function SavedRow({ item, applicationId, expanded, onToggle, onOpen, onDelete }:
 							onClick={() => meta.tab && onOpen(meta.tab)}
 						>{t`Open in ${tabLabel(meta.tab)}`}</Button>
 					) : (
-						<Link to="/dashboard/career/offers" search={{ a: item.id }} className="text-sm/5 text-accent-text">
-							<Trans>Open in Offers</Trans>
-						</Link>
+						item.data.kind === "offer" && (
+							<Link to="/dashboard/career/offers" search={{ a: item.id }} className="text-sm/5 text-accent-text">
+								<Trans>Open in Offers</Trans>
+							</Link>
+						)
 					)}
 				</div>
 			}
@@ -289,7 +293,7 @@ function sourcesOf(item: SavedItem) {
 	if (facts) parts.push(plural(facts, { one: "# fact", other: "# facts" }));
 	if (stories) parts.push(plural(stories, { one: "# story", other: "# stories" }));
 	const kind = item.data.kind;
-	if (kind === "fit" || kind === "briefing") parts.push(t`posting`);
+	if (kind === "fit" || kind === "briefing" || kind === "interview-review") parts.push(t`posting`);
 	if (kind === "debrief") parts.push(t`your notes`);
 	if (kind === "reply") parts.push(t`the message`);
 	return parts.join(", ");
@@ -303,6 +307,20 @@ function summaryOf(item: SavedItem, locale: string): string {
 			return data.summary;
 		case "briefing":
 			return [data.focus, data.honesty].filter(Boolean).join(" ");
+		case "interview-review": {
+			const percent = new Intl.NumberFormat(locale, { style: "percent" });
+			const scores = data.reviewers.flatMap(({ model, fit }) =>
+				fit === null ? [] : [`${model} ${percent.format(fit / 100)}`],
+			);
+			const open = data.gaps.filter((gap) => gap.status === "open").map((gap) => gap.text);
+			return [
+				scores.length ? t`Reviewers: ${scores.join(", ")}.` : null,
+				...data.talkingPoints.map((point) => point.text),
+				open.length ? t`Still open: ${open.join(" · ")}` : null,
+			]
+				.filter(Boolean)
+				.join(" ");
+		}
 		case "practice":
 			return [data.works, data.strengthen].filter(Boolean).join(" ");
 		case "debrief":
