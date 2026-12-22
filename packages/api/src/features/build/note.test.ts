@@ -133,6 +133,34 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 `);
 	});
 
+	describe("the line for a short length", () => {
+		const fit = (pageCount: number, lengthAccepted?: true) => ({
+			moves: [],
+			tries: 2,
+			measure: { checks: { length: { pageCount, targetPages: 3, lastPageFill: 0.764 } } },
+			...(lengthAccepted ? { lengthAccepted } : {}),
+		});
+		const noteOf = (fits: Record<string, unknown>) =>
+			composeTargetingNote({ ...outputs, ...fits } as unknown as NoteOutputs);
+
+		it("is in the header when the latest fit accepted it, with its pages and how full the last one is", () => {
+			const note = noteOf({ fit_draft: fit(1, true) });
+			expect(note.slice(0, note.indexOf("## The role"))).toContain(
+				"\n- **Short of its length:** 1 page for a target of 3, the last page 76% full. No other switched-on fact fits an entry on the page. Add facts in Knowledge and the next build has more to use.\n",
+			);
+			expect(noteOf({ fit_draft: fit(1, true), fit_editor: fit(2, true) })).toContain("2 pages for a target of 3");
+			expect(noteOf({ fit_draft: fit(3), fit_editor: fit(3), fit_triage: fit(2, true) })).toContain(
+				"**Short of its length:** 2 pages",
+			);
+		});
+
+		it("is left out when a later fit reached the length, or the outputs are from before it", () => {
+			expect(noteOf({ fit_draft: fit(1, true), fit_editor: fit(3) })).not.toContain("Short of its length");
+			expect(noteOf({ fit_draft: fit(1) })).not.toContain("Short of its length");
+			expect(noteOf({ fit_editor: fit(1, true), fit_triage: { skipped: "stretch" } })).toContain("Short of its length");
+		});
+	});
+
 	it("falls back to when setup read a pasted posting, and leaves out what's empty", () => {
 		const note = composeTargetingNote({
 			setup: {

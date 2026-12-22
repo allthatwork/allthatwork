@@ -1,4 +1,5 @@
 import type { LockRun, StepContext } from "../runs/procedure";
+import type { LengthFrom } from "./errors";
 import { ORPCError } from "@orpc/client";
 import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -352,7 +353,7 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 				),
 			),
 		db
-			.select({ id: tables.resume.id, data: tables.resume.data })
+			.select({ id: tables.resume.id, name: tables.resume.name, data: tables.resume.data })
 			.from(tables.resume)
 			.where(and(eq(tables.resume.userId, run.userId), inArray(tables.resume.id, [baseId ?? copyId, copyId]))),
 	]);
@@ -367,6 +368,12 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 		resumes.find((resume) => resume.id === copyId);
 	if (!source) throw new RetryBuildError("The resume copy is gone.");
 	const base = parseResumeData(source.data);
+	const baseName = resumes.find((resume) => resume.id === baseId)?.name;
+	// For the messages about a length the build can't reach. Optional: runs saved before these existed still read.
+	const length: { lengthFrom?: LengthFrom; baseName?: string } = {
+		lengthFrom: pages.copy === null ? "account" : "resume",
+		...(baseName ? { baseName } : {}),
+	};
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 
 	return {
@@ -386,6 +393,7 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 			copyId,
 			base,
 			pageTarget: pages.copy ?? pages.account,
+			...length,
 			facts: context.facts.map(({ id, text, category }) => ({ id, text, category, group: groupOf.get(id) ?? null })),
 			stories: context.stories,
 			preferences: preferencesForAi(context.profile),

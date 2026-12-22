@@ -1,6 +1,7 @@
 import { APICallError, RetryError } from "ai";
+import { escapeRegex } from "@reactive-resume/utils/string";
 import { StepFailed } from "../runs/procedure";
-import { HTTP_ERROR_STATUS } from "./limits";
+import { FIT_TRIES, HTTP_ERROR_STATUS } from "./limits";
 
 export const LANES_CHANGED =
 	"The lanes changed during the build. Check the application's lanes and your preferences before retrying.";
@@ -14,6 +15,64 @@ export const TRIAGE_BROKE_RULE = "Triage broke a rule:";
 export const SUPPORT_REFUSED = "The support check refused the draft twice:";
 export const CALL_TIMEOUT_PREFIX = "The AI didn't finish within the ";
 export const REVIEW_TIMEOUT = "still at the provider limit after 24 hours of waiting";
+
+/** Whose length the build read: the resume's own, or the account's. */
+export type LengthFrom = "resume" | "account";
+/** What a length message says: page counts and whose length it is, so no name or model text can be in one. */
+type LengthFacts = { pages: number; target: number; from: LengthFrom | undefined };
+
+export const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
+const pageCount = (n: number) => `${n} ${n === 1 ? "page" : "pages"}`;
+/** Where the person changes the length. Runs saved before setup recorded whose it was point at the account's. */
+const place = (from: LengthFrom | undefined) =>
+	from === "resume" ? "the base resume's Design → Page" : "Settings → Preferences";
+const AFTER_TRIES = `after ${["one", "two", "three", "four", "five"][FIT_TRIES - 1] ?? FIT_TRIES} tries`;
+
+export const NO_FACTS =
+	"This build has no facts to write from. Add or import some in Career → Knowledge, or switch on the ones you have, then choose Start over.";
+export const LAYOUT_FAILS = `The layout still fails ${AFTER_TRIES}. The targeting note says which check. Retry asks again.`;
+
+/** The base can't reach the length, whatever a draft leaves out. `layoutPages` is how many pages the build's layout has. */
+export const baseTooLong = ({ pages, target, from, layoutPages }: LengthFacts & { layoutPages: number }) =>
+	`The resume this build starts from can't get shorter than ${pageCount(pages)}, and its length is set to ${target}. Set Resume length to ${pages} in ${place(from)}, or shorten that resume, then choose Start over.${layoutPages > target ? ` Its layout has ${layoutPages} pages: Design → Page → Pages and sections merges them.` : ""}`;
+
+/** Too long with no bullet left to remove. */
+export const nothingToRemove = ({ pages, target, from }: LengthFacts) =>
+	`The resume runs to ${pageCount(pages)} with nothing left this build may remove, and its length is set to ${target}. Raise Resume length in ${place(from)}, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over.`;
+
+/** Too long after the last try. */
+export const stillTooLong = ({ pages, target, from }: LengthFacts) =>
+	`The resume still runs to ${pageCount(pages)} ${AFTER_TRIES}, and its length is set to ${target}. Retry asks again. Or raise Resume length in ${place(from)} and choose Start over.`;
+
+/** Too short after the last try. `lastPageFill` is 0 to 1. */
+export const stillTooShort = ({ pages, target, from, lastPageFill }: LengthFacts & { lastPageFill: number }) =>
+	`The resume is still too short ${AFTER_TRIES}: ${pageCount(pages)} for a length of ${target}, the last page ${percent.format(lastPageFill)} full. Retry asks again. Or add facts in Career → Knowledge or lower Resume length in ${place(from)}, then choose Start over.`;
+
+/** Every wording of the messages above (0 pages is the plural), any number in place of theirs. The one with the base's layout comes before the one without. */
+const lengthMessages = (["account", "resume"] as const)
+	.flatMap((from) =>
+		[0, 1].flatMap((pages) => {
+			const facts = { pages, target: 0, from };
+			return [
+				baseTooLong({ ...facts, layoutPages: 1 }),
+				baseTooLong({ ...facts, layoutPages: 0 }),
+				nothingToRemove(facts),
+				stillTooLong(facts),
+				stillTooShort({ ...facts, lastPageFill: 0 }),
+			];
+		}),
+	)
+	.concat(NO_FACTS, LAYOUT_FAILS)
+	.map((message) => new RegExp(`^${escapeRegex(message).replace(/\d+/g, "\\d+")}`));
+
+/** The length message a run's error starts with, without the name and the checks after it, or null. */
+export function lengthMessage(error: string) {
+	for (const message of lengthMessages) {
+		const found = message.exec(error);
+		if (found) return found[0];
+	}
+	return null;
+}
 
 /** Like StepFailed, carries a reason written for the user, but allows automatic retries. */
 export class RetryBuildError extends Error {}

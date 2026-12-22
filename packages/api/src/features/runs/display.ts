@@ -16,6 +16,7 @@ import {
 	EDITOR_BROKE_RULE,
 	EDITOR_UNREADABLE,
 	LANES_CHANGED,
+	lengthMessage,
 	REVIEW_TIMEOUT,
 	SHARED_ID,
 	SUPPORT_REFUSED,
@@ -409,7 +410,11 @@ const safeErrors = new Set([
 	SEARCH_FAILED,
 ]);
 export function failure(error: string | null) {
-	if (error && (safeErrors.has(error) || /^Status [45]\d\d$/.test(error))) return error;
+	if (error && safeErrors.has(error)) return error;
+	// Every failure is a sentence: more text follows it on the job and in the report.
+	if (error && /^Status [45]\d\d$/.test(error)) return `${error}.`;
+	const length = error && lengthMessage(error);
+	if (length) return length;
 	// A short round lists why each reviewer failed, so a reviewer that ran out of time names the limit too.
 	if (
 		error?.startsWith(CALL_TIMEOUT_PREFIX) ||
@@ -428,7 +433,9 @@ export function failure(error: string | null) {
 	if (error?.startsWith("The claim gate refused")) return "The draft failed the claim check.";
 	if (error?.startsWith(SUPPORT_REFUSED))
 		return "The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over.";
-	if (error?.startsWith("The layout still fails")) return "The resume did not fit after layout adjustments.";
+	// Runs that failed before the messages above.
+	if (error?.startsWith("The layout still fails after three fixes:"))
+		return "The resume did not fit after layout adjustments.";
 	if (error?.startsWith("Fewer reviewers answered")) return "Too few reviewers answered.";
 	if (error?.startsWith("The resume copy is no longer")) return "The reviewed resume changed. Start a new build.";
 	return "The run could not finish.";

@@ -41,6 +41,9 @@ export const GATE_REASONS_SHOWN = 10;
 /** Times a fit step asks the writer for moves before the run fails: three fixes, then stop (Alex's rule, #189). */
 export const FIT_TRIES = 3;
 
+/** Replies in a row with no moves that settle a fit: one can be lazy, so a short page isn't accepted on its word. */
+export const NO_MOVES_SETTLE = 2;
+
 /**
  * Whole bullets one fit try may move. More than Dorel's one per try, so a draft a page too long can fit within three
  * tries; a reply with more is cut to its first ones.

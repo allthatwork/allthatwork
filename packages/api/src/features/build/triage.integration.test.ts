@@ -1481,10 +1481,13 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		const { id } = await start();
 
 		const failed = await drive(id);
-		expect(asks("fit")).toBe(3);
+		// Two replies in a row without a move: nothing left to remove.
+		expect(asks("fit")).toBe(2);
 		expect(await copyText(id)).not.toContain(long);
 		expect(failed.status).toBe("failed");
-		expect(failed.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
+		expect(failed.error).toMatch(
+			/^The resume runs to 3 pages with nothing left this build may remove, .*; length \(3 pages/,
+		);
 		const steps = await db().select().from(tables.careerRunStep).where(eq(tables.careerRunStep.runId, id));
 		const status = new Map(steps.map((step) => [step.key, step.status]));
 		expect([status.get("fit_triage"), status.get("mechanical_triage"), status.get("review_2")]).toEqual([
