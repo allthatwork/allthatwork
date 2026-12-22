@@ -12,6 +12,8 @@ export const webAccessDto = {
 			testResult: z.object({ search: capabilityTest, read: capabilityTest }).nullable(),
 			lastTestedAt: z.date().nullable(),
 			provider: webAccessProviderSchema.nullable(),
+			/** The address of the account's own SearXNG. */
+			apiUrl: z.string().nullable(),
 			managed: z.boolean(),
 			canSave: z.boolean(),
 			search: z.boolean(),
@@ -23,7 +25,20 @@ export const webAccessDto = {
 		}),
 	},
 	save: {
-		input: z.object({ provider: webAccessProviderSchema, apiKey: z.string().trim().min(1).max(2_000) }),
+		input: z
+			.object({
+				provider: webAccessProviderSchema,
+				apiKey: z.string().trim().max(2_000).optional(),
+				apiUrl: z.string().trim().max(2_000).optional(),
+			})
+			.refine(({ provider, apiKey }) => provider === "searxng" || !!apiKey, {
+				message: "Enter an API key for this service.",
+				path: ["apiKey"],
+			})
+			.refine(({ provider, apiUrl }) => (provider === "searxng") === (apiUrl !== undefined), {
+				message: "SearXNG needs an address, and the other services don't take one.",
+				path: ["apiUrl"],
+			}),
 		output: z.void(),
 	},
 	delete: { output: z.void() },

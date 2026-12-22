@@ -1,6 +1,6 @@
 import z from "zod";
 
-export const webAccessProviderSchema = z.enum(["firecrawl", "tavily", "exa"]);
+export const webAccessProviderSchema = z.enum(["firecrawl", "tavily", "exa", "searxng"]);
 export type WebAccessProvider = z.infer<typeof webAccessProviderSchema>;
 
 /** Resolved on the server for each request; never accepted as a tool input. */
@@ -9,6 +9,13 @@ export type WebAccessConnection = {
 	apiKey?: string;
 	apiUrl?: string;
 };
+
+export type ReadingConnection = WebAccessConnection & { provider: Exclude<WebAccessProvider, "searxng"> };
+
+/** The connection when its service reads pages. SearXNG only searches, so the built-in reader reads beside it. */
+export function readingConnection(connection: WebAccessConnection | null): ReadingConnection | null {
+	return connection && connection.provider !== "searxng" ? { ...connection, provider: connection.provider } : null;
+}
 
 export type WebAccessContext = {
 	connection: WebAccessConnection | null;
@@ -36,7 +43,7 @@ export type ReadPageResult = {
 	/** Time received by this application, not necessarily an origin fetch. */
 	retrievedAt: string;
 	providerFetchedAt?: string;
-	method: "builtin" | WebAccessProvider;
+	method: "builtin" | ReadingConnection["provider"];
 	truncated: boolean;
 	completeness: "unknown" | "incomplete";
 	fallbackReason?: WebAccessFailure;

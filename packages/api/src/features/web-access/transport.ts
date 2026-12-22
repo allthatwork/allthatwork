@@ -18,13 +18,13 @@ export function postJson(url: string, headers: Record<string, string>, body: unk
 }
 
 /** The GET form of `postJson`, with the same response limits, redirect refusal and error mapping. */
-export function getJson(url: string, headers: Record<string, string>, signal: AbortSignal) {
-	return requestJson(url, { method: "GET", headers: { accept: "application/json", ...headers } }, signal);
+export function getJson(url: string, headers: Record<string, string>, signal: AbortSignal, send?: typeof fetch) {
+	return requestJson(url, { method: "GET", headers: { accept: "application/json", ...headers } }, signal, send);
 }
 
-async function requestJson(url: string, init: RequestInit, signal: AbortSignal) {
+async function requestJson(url: string, init: RequestInit, signal: AbortSignal, send = fetch) {
 	signal.throwIfAborted();
-	const response = await fetch(url, { ...init, signal, redirect: "error" });
+	const response = await send(url, { ...init, signal, redirect: "error" });
 	if (!response.ok) {
 		await response.body?.cancel();
 		throw new WebAccessError(
@@ -99,5 +99,6 @@ export function safeFailure(error: unknown, signal: AbortSignal) {
 		if ((signal.reason as { name?: string } | undefined)?.name === "TimeoutError") return new WebAccessError("timeout");
 		throw signal.reason;
 	}
-	return error instanceof WebAccessError ? error : new WebAccessError("unreachable");
+	if (error instanceof WebAccessError) return error;
+	return new WebAccessError(error instanceof Error && error.cause === "unsafe-url" ? "unsafe-url" : "unreachable");
 }

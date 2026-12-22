@@ -35,11 +35,15 @@ export const webAccessRouter = {
 			path: "/integrations/web-access",
 			operationId: "saveWebAccessKey",
 			summary: "Select a personal web connection",
+			description:
+				"Firecrawl, Tavily and Exa need apiKey and refuse apiUrl. SearXNG needs apiUrl, a public https address; its apiKey is an optional bearer token, and leaving it out keeps the token saved for the same address.",
 		})
 		.input(webAccessDto.save.input)
-		.errors(errors)
+		.errors({ ...errors, BAD_REQUEST: { message: "That web connection isn't valid.", status: 400 } })
 		.output(webAccessDto.save.output)
-		.handler(({ context, input }) => webAccessService.save(context.user.id, input.provider, input.apiKey)),
+		.handler(({ context, input }) =>
+			webAccessService.save(context.user.id, input.provider, input.apiKey, input.apiUrl),
+		),
 	delete: protectedProcedure
 		.route({
 			...route,
