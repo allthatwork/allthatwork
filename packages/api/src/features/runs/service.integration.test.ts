@@ -15,6 +15,7 @@ import { runsDto } from "../../dto/runs";
 import { truncateCascade } from "../../test-database";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { INTERVIEW_PREP } from "../interview-prep/procedure";
+import { ROLE_SEARCH } from "../search/procedure";
 import { defineProcedure, needsInput, providerLimit, StepFailed } from "./procedure";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
@@ -2343,6 +2344,552 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				expect(await step(id, "wait")).toMatchObject({ status: "pending", attempts: 0 });
 			}
 		});
+	});
+
+	describe("switching the model of a stopped run", () => {
+		const connection = (id: string) => ({ id, label: `Made-up ${id}`, model: `made-up-${id}` });
+		const usable = { enabled: true, testStatus: "success" as const };
+		const provider = (
+			id: string,
+			userId = "alice",
+			values: Partial<typeof tables.aiProvider.$inferInsert> = usable,
+		) => ({
+			...connection(id),
+			userId,
+			provider: "openai" as const,
+			encryptedApiKey: "x",
+			apiKeySalt: "x",
+			apiKeyHash: "x",
+			apiKeyPreview: "x",
+			...values,
+		});
+		const lineup = {
+			mode: "manual",
+			writer: connection("w"),
+			fallbacks: [connection("f")],
+			reviewers: ["a", "b", "c"].map((id) => ({
+				letter: id.toUpperCase(),
+				connection: connection(id),
+				sameModelAs: null,
+			})),
+			independent: true,
+			quorum: 2,
+		};
+		const KEYS =
+			"setup draft fit_draft mechanical_draft editor fit_editor review_1 triage_1 fit_triage mechanical_triage review_2 answers finish".split(
+				" ",
+			);
+		const WRITERS = ["draft", "fit_draft", "editor", "fit_editor", "triage_1", "fit_triage"];
+
+		beforeEach(async () => {
+			await getDb()
+				.insert(tables.aiProvider)
+				.values([
+					...["w", "f", "a", "b", "c", "new", "other"].map((id) => provider(id)),
+					provider("off", "alice", { ...usable, enabled: false }),
+					provider("untested", "alice", { enabled: true, testStatus: "untested" }),
+					provider("failing", "alice", { enabled: true, testStatus: "failure" }),
+					provider("bobs", "bob"),
+				]);
+		});
+
+		/** A resume build of steps that only answer; `stop` is what the named step does until `go` is set. */
+		function building(key: string, stop: (context: StepContext) => Promise<StepResult> = failing) {
+			const seen = recorder();
+			const state = { go: false };
+			const outputs: Record<string, unknown> = {
+				setup: { lineup, firstReviewRound: 1 },
+				draft: { writtenBy: { connection: connection("w"), model: "made-up-w", fellBackFrom: [] } },
+				fit_editor: { sha256: "pdf-1" },
+				fit_triage: { sha256: "pdf-2" },
+			};
+			const registry = {
+				[RESUME_PACKAGE]: defineProcedure({
+					name: RESUME_PACKAGE,
+					steps: KEYS.map((name) => ({
+						key: name,
+						run: async (context) => {
+							seen.track(name, context);
+							return name === key && !state.go ? stop(context) : { output: outputs[name] ?? { done: name } };
+						},
+					})),
+				}),
+			};
+			return { registry, seen, go: () => void (state.go = true) };
+		}
+		const failing = async (): Promise<StepResult> => {
+			throw new StepFailed("Status 401");
+		};
+		const limited = async () => providerLimit(new Date(Date.now() + 3_600_000));
+		/** A run stopped at `key`. */
+		async function stopped(key: string, stop = failing, app = "alice-app") {
+			const build = building(key, stop);
+			const { id } = await service.startRun(
+				{ userId: "alice", procedure: RESUME_PACKAGE, applicationId: app },
+				build.registry,
+			);
+			const run = await drive(id, build.registry);
+			expect(run.status).toBe(stop === failing ? "failed" : "paused");
+			return { id, attempts: run.attempts, ...build };
+		}
+		const reviewRow = (
+			runId: string,
+			letter: string,
+			values: Partial<typeof tables.careerBuildReview.$inferInsert> = {},
+		) => ({
+			userId: "alice",
+			runId,
+			round: 1,
+			letter,
+			connectionId: letter.toLowerCase(),
+			model: `made-up-${letter.toLowerCase()}`,
+			pdfSha256: "pdf-1",
+			independent: false,
+			status: "limited" as const,
+			limitedSince: new Date("2026-12-21T10:00:00Z"),
+			limitedUntil: new Date("2026-12-21T12:00:00Z"),
+			failures: 1,
+			...values,
+		});
+		const answered = {
+			status: "ran" as const,
+			answer: "A made-up review.",
+			fit: 70,
+			verdict: "yes" as const,
+			limitedSince: null,
+			limitedUntil: null,
+			failures: 0,
+		};
+		const reviewsOf = (runId: string) =>
+			getDb()
+				.select()
+				.from(tables.careerBuildReview)
+				.where(eq(tables.careerBuildReview.runId, runId))
+				.orderBy(tables.careerBuildReview.letter);
+		/** Everything a switch could touch, to compare before and after a refusal. */
+		const everything = async () => ({
+			runs: await getDb().select().from(tables.careerRun).orderBy(tables.careerRun.id),
+			steps: await getDb().select().from(tables.careerRunStep).orderBy(tables.careerRunStep.id),
+			reviews: await getDb().select().from(tables.careerBuildReview).orderBy(tables.careerBuildReview.id),
+			settings: await getDb().select().from(tables.careerProfile),
+		});
+		/** The run's display as `runs.get` sends it. */
+		const displayOf = async (id: string) => runsDto.get.output.parse(await service.getRun("alice", id)).display;
+		const refusal = (reason: string) =>
+			expect.objectContaining({
+				code: reason === "run-changed" ? "CONFLICT" : "BAD_REQUEST",
+				data: { reason },
+			});
+
+		it.each(WRITERS)(
+			"retries a run that failed at %s on the writer the user chose, and keeps it to the end",
+			async (key) => {
+				const other = await stopped(key, failing, "alice-other");
+				const { id, attempts, registry, seen, go } = await stopped(key);
+				const before = await stepsOf(id);
+				const settings = await getDb().select().from(tables.careerProfile);
+				const untouched = [await runOf(other.id), await stepsOf(other.id)];
+				expect((await displayOf(id)).switch).toEqual({ role: "writer", current: connection("w") });
+
+				await service.retryRun("alice", id, registry, { role: "writer", connectionId: "new", attempts });
+
+				expect(await runOf(id)).toMatchObject({ status: "queued", modelOverrides: { writer: connection("new") } });
+				// The steps already done, setup's saved lineup among them, stay as they were.
+				const at = KEYS.indexOf(key);
+				expect((await stepsOf(id)).slice(0, at)).toEqual(before.slice(0, at));
+				expect((await displayOf(id)).switch).toBeNull();
+
+				go();
+				expect((await drive(id, registry)).status).toBe("completed");
+				for (const name of KEYS.slice(at))
+					expect(seen.calls[name]?.at(-1)?.run.modelOverrides).toEqual({ writer: connection("new") });
+				for (const name of KEYS.slice(0, at)) expect(seen.count(name)).toBe(1);
+				expect(seen.calls.setup?.[0]?.run.modelOverrides).toBeNull();
+				// Only this run changed.
+				expect([await runOf(other.id), await stepsOf(other.id)]).toEqual(untouched);
+				expect(await getDb().select().from(tables.careerProfile)).toEqual(settings);
+			},
+		);
+
+		it("resumes a run that waits at a writer's limit on the writer the user chose", async () => {
+			const { id, attempts, registry, seen, go } = await stopped("editor", limited);
+			expect((await displayOf(id)).switch).toEqual({ role: "writer", current: connection("w") });
+			await service.resumeRun("alice", id, undefined, undefined, { role: "writer", connectionId: "new", attempts });
+			expect(await runOf(id)).toMatchObject({
+				status: "queued",
+				pauseReason: null,
+				runAfter: null,
+				modelOverrides: { writer: connection("new") },
+			});
+			go();
+			expect((await drive(id, registry)).status).toBe("completed");
+			expect(seen.calls.editor?.map(({ run }) => run.modelOverrides)).toEqual([null, { writer: connection("new") }]);
+		});
+
+		it("keeps the switch through a later plain retry, replaces it on another switch, and starts a new run without one", async () => {
+			const { id, attempts, registry, go } = await stopped("editor");
+			await service.retryRun("alice", id, registry, { role: "writer", connectionId: "new", attempts });
+			const again = await drive(id, registry);
+			expect(again).toMatchObject({ status: "failed", modelOverrides: { writer: connection("new") } });
+			expect((await displayOf(id)).switch).toEqual({ role: "writer", current: connection("new") });
+
+			await service.retryRun("alice", id, registry);
+			const kept = await drive(id, registry);
+			expect(kept).toMatchObject({ status: "failed", modelOverrides: { writer: connection("new") } });
+
+			await service.retryRun("alice", id, registry, {
+				role: "writer",
+				connectionId: "other",
+				attempts: kept.attempts,
+			});
+			expect((await runOf(id)).modelOverrides).toEqual({ writer: connection("other") });
+			go();
+			expect((await drive(id, registry)).status).toBe("completed");
+			const next = await service.startRun(
+				{ userId: "alice", procedure: RESUME_PACKAGE, applicationId: "alice-app" },
+				registry,
+			);
+			expect((await runOf(next.id)).modelOverrides).toBeNull();
+		});
+
+		it("saves the connection's name and model as they are when it is chosen", async () => {
+			const { id, attempts, registry } = await stopped("editor");
+			await getDb()
+				.update(tables.aiProvider)
+				.set({ label: "Renamed", model: "newer" })
+				.where(eq(tables.aiProvider.id, "f"));
+			await service.retryRun("alice", id, registry, { role: "writer", connectionId: "f", attempts });
+			expect((await runOf(id)).modelOverrides).toEqual({ writer: { id: "f", label: "Renamed", model: "newer" } });
+		});
+
+		it("switches one reviewer: its limit is cleared, the others keep theirs, and answered ones stay", async () => {
+			const { id, attempts, registry, go, seen } = await stopped("review_1", limited);
+			await getDb()
+				.insert(tables.careerBuildReview)
+				.values([reviewRow(id, "A", answered), reviewRow(id, "B"), reviewRow(id, "C")]);
+			const [a, b, c] = await reviewsOf(id);
+			expect((await displayOf(id)).switch).toEqual({
+				role: "reviewer",
+				letters: [
+					{ letter: "B", current: connection("b") },
+					{ letter: "C", current: connection("c") },
+				],
+				usedModels: ["made-up-w", "made-up-a"],
+			});
+
+			await service.resumeRun("alice", id, undefined, undefined, {
+				role: "reviewer",
+				letter: "C",
+				connectionId: "new",
+				attempts,
+			});
+
+			expect(await runOf(id)).toMatchObject({
+				status: "queued",
+				modelOverrides: { reviewers: { C: connection("new") } },
+			});
+			const after = await reviewsOf(id);
+			expect(after.slice(0, 2)).toEqual([a, b]);
+			expect(after[2]).toEqual({
+				...c,
+				limitedSince: null,
+				limitedUntil: null,
+				failures: 0,
+				updatedAt: expect.any(Date),
+			});
+			expect(await drive(id, registry)).toMatchObject({ status: "paused" });
+			expect((await displayOf(id)).switch).toMatchObject({
+				letters: [{ letter: "B" }, { letter: "C", current: connection("new") }],
+			});
+
+			// A second reviewer's switch joins the first.
+			await service.resumeRun("alice", id, undefined, undefined, {
+				role: "reviewer",
+				letter: "B",
+				connectionId: "other",
+				attempts: (await runOf(id)).attempts,
+			});
+			const both = { reviewers: { B: connection("other"), C: connection("new") } };
+			expect((await runOf(id)).modelOverrides).toEqual(both);
+			go();
+			await drive(id, registry);
+			expect(seen.calls.review_2?.at(-1)?.run.modelOverrides).toEqual(both);
+		});
+
+		it("keeps a reviewer's first limit when the request names the connection it already uses", async () => {
+			const { id, attempts } = await stopped("review_1", limited);
+			await getDb()
+				.insert(tables.careerBuildReview)
+				.values([reviewRow(id, "A", { limitedUntil: new Date("2030-01-01T00:00:00Z") }), reviewRow(id, "B")]);
+			const [a, b] = await reviewsOf(id);
+			await service.resumeRun("alice", id, undefined, undefined, {
+				role: "reviewer",
+				letter: "A",
+				connectionId: "a",
+				attempts,
+			});
+			const after = await reviewsOf(id);
+			expect(after[0]).toMatchObject({ limitedSince: a?.limitedSince, failures: a?.failures });
+			// Asked at once, as Resume now does.
+			expect(after[0]?.limitedUntil?.getTime()).toBeLessThanOrEqual(Date.now());
+			expect(after[1]).toEqual(b);
+		});
+
+		it("offers round 2's reviewers by the PDF that round reads, not the first round's answers", async () => {
+			const { id, attempts, registry } = await stopped("review_2");
+			await getDb()
+				.insert(tables.careerBuildReview)
+				.values([
+					...["A", "B", "C"].map((letter) => reviewRow(id, letter, answered)),
+					reviewRow(id, "A", { ...answered, round: 2, pdfSha256: "pdf-2", answeredModel: "made-up-router" }),
+					// An answer to an earlier render of this round doesn't count.
+					reviewRow(id, "B", { ...answered, round: 2, pdfSha256: "older" }),
+				]);
+			expect((await displayOf(id)).switch).toEqual({
+				role: "reviewer",
+				letters: [
+					{ letter: "B", current: connection("b") },
+					{ letter: "C", current: connection("c") },
+				],
+				usedModels: ["made-up-w", "made-up-a", "made-up-router"],
+			});
+			const before = await reviewsOf(id);
+			await service.retryRun("alice", id, registry, {
+				role: "reviewer",
+				letter: "B",
+				connectionId: "new",
+				attempts,
+			});
+			expect(await reviewsOf(id)).toEqual(before);
+			expect((await runOf(id)).modelOverrides).toEqual({ reviewers: { B: connection("new") } });
+		});
+
+		it.each(["missing", "bobs", "off", "untested", "failing"])(
+			"refuses a connection the account can't use (%s) with one answer, and changes nothing",
+			async (connectionId) => {
+				const { id, attempts, registry } = await stopped("editor");
+				const review = await stopped("review_1", limited, "alice-other");
+				await getDb().insert(tables.careerBuildReview).values(reviewRow(review.id, "A"));
+				const before = await everything();
+				const errors = await Promise.all([
+					service.retryRun("alice", id, registry, { role: "writer", connectionId, attempts }).catch((e) => e),
+					service
+						.resumeRun("alice", review.id, undefined, undefined, {
+							role: "reviewer",
+							letter: "A",
+							connectionId,
+							attempts: review.attempts,
+						})
+						.catch((e) => e),
+				]);
+				for (const error of errors) {
+					expect(error).toEqual(refusal("connection-unavailable"));
+					expect(error.message).toBe("That connection is no longer available. Choose another model.");
+				}
+				expect(await everything()).toEqual(before);
+			},
+		);
+
+		it("checks the connection again as it saves: one turned off in between is refused", async () => {
+			const { id, attempts, registry } = await stopped("editor");
+			const { aiProvidersService } = await import("../ai-providers/service");
+			const list = aiProvidersService.list;
+			const reading = vi.spyOn(aiProvidersService, "list").mockImplementationOnce(async (input) => {
+				const read = await list(input);
+				await getDb().update(tables.aiProvider).set({ enabled: false }).where(eq(tables.aiProvider.id, "new"));
+				return read;
+			});
+			const before = await everything();
+			await expect(
+				service.retryRun("alice", id, registry, { role: "writer", connectionId: "new", attempts }),
+			).rejects.toEqual(refusal("connection-unavailable"));
+			expect(reading).toHaveBeenCalled();
+			reading.mockRestore();
+			expect(await everything()).toEqual(before);
+		});
+
+		it("refuses a request made from an older read of the run", async () => {
+			const { id, attempts, registry } = await stopped("editor");
+			await service.retryRun("alice", id, registry);
+			const later = await drive(id, registry);
+			expect(later).toMatchObject({ status: "failed" });
+			expect(later.attempts).toBeGreaterThan(attempts);
+			const before = await everything();
+			await expect(
+				service.retryRun("alice", id, registry, { role: "writer", connectionId: "new", attempts }),
+			).rejects.toEqual(refusal("run-changed"));
+			expect(await everything()).toEqual(before);
+		});
+
+		it("lets the first of two switches at once win and refuses the other, whole", async () => {
+			const failed = await stopped("editor");
+			const paused = await stopped("review_1", limited, "alice-other");
+			await getDb()
+				.insert(tables.careerBuildReview)
+				.values([reviewRow(paused.id, "A"), reviewRow(paused.id, "B")]);
+			const retry = (connectionId: string) =>
+				service.retryRun("alice", failed.id, failed.registry, {
+					role: "writer",
+					connectionId,
+					attempts: failed.attempts,
+				});
+			const resume = (letter: string) =>
+				service.resumeRun("alice", paused.id, undefined, undefined, {
+					role: "reviewer",
+					letter,
+					connectionId: "new",
+					attempts: paused.attempts,
+				});
+			const retries = await Promise.allSettled([retry("new"), retry("other")]);
+			const resumes = await Promise.allSettled([resume("A"), resume("B")]);
+			for (const results of [retries, resumes])
+				expect(results.filter(({ status }) => status === "rejected")).toEqual([
+					{ status: "rejected", reason: expect.objectContaining({ code: "CONFLICT" }) },
+				]);
+			const won = retries[0]?.status === "fulfilled" ? "new" : "other";
+			expect((await runOf(failed.id)).modelOverrides).toEqual({ writer: connection(won) });
+			const letter = resumes[0]?.status === "fulfilled" ? "A" : "B";
+			expect((await runOf(paused.id)).modelOverrides).toEqual({ reviewers: { [letter]: connection("new") } });
+			// The loser's reviewer keeps its limit.
+			for (const row of await reviewsOf(paused.id)) expect(row.limitedUntil === null).toBe(row.letter === letter);
+		});
+
+		it.each(["setup", "mechanical_draft", "mechanical_triage", "answers", "finish"])(
+			"takes no model at %s, which has none to switch",
+			async (key) => {
+				const { id, attempts, registry } = await stopped(key);
+				expect((await displayOf(id)).switch).toBeNull();
+				const before = await everything();
+				for (const model of [
+					{ role: "writer" as const, connectionId: "new", attempts },
+					{ role: "reviewer" as const, letter: "A", connectionId: "new", attempts },
+				])
+					await expect(service.retryRun("alice", id, registry, model)).rejects.toEqual(refusal("role-unavailable"));
+				expect(await everything()).toEqual(before);
+				// The same request without a model goes on as before.
+				await service.retryRun("alice", id, registry);
+				expect((await runOf(id)).status).toBe("queued");
+			},
+		);
+
+		it("takes no model with a posting pause", async () => {
+			const { id, attempts } = await stopped("setup", async () => needsInput("Paste the posting."));
+			expect((await displayOf(id)).switch).toBeNull();
+			const before = await everything();
+			for (const input of [undefined, "A made-up posting."])
+				await expect(
+					service.resumeRun("alice", id, input, undefined, { role: "writer", connectionId: "new", attempts }),
+				).rejects.toEqual(refusal("role-unavailable"));
+			expect(await everything()).toEqual(before);
+		});
+
+		it("refuses the role the stopped step doesn't have, an answered reviewer and an unknown letter", async () => {
+			const writing = await stopped("editor");
+			const reviewing = await stopped("review_1", failing, "alice-other");
+			await getDb()
+				.insert(tables.careerBuildReview)
+				.values(reviewRow(reviewing.id, "A", answered));
+			const before = await everything();
+			const reviewer = (letter: string, attempts: number) => ({
+				role: "reviewer" as const,
+				letter,
+				connectionId: "new",
+				attempts,
+			});
+			for (const request of [
+				() => service.retryRun("alice", writing.id, writing.registry, reviewer("A", writing.attempts)),
+				() =>
+					service.retryRun("alice", reviewing.id, reviewing.registry, {
+						role: "writer",
+						connectionId: "new",
+						attempts: reviewing.attempts,
+					}),
+				() => service.retryRun("alice", reviewing.id, reviewing.registry, reviewer("A", reviewing.attempts)),
+				() => service.retryRun("alice", reviewing.id, reviewing.registry, reviewer("Z", reviewing.attempts)),
+			])
+				await expect(request()).rejects.toEqual(refusal("role-unavailable"));
+			expect(await everything()).toEqual(before);
+		});
+
+		it("makes the checks of a plain retry and resume first, and never touches another account's run", async () => {
+			const { id, attempts, registry } = await stopped("editor");
+			const paused = await stopped("draft", limited, "alice-other");
+			const model = { role: "writer" as const, connectionId: "new", attempts };
+			const before = await everything();
+			await expect(service.retryRun("bob", id, registry, { ...model, connectionId: "bobs" })).rejects.toMatchObject({
+				code: "NOT_FOUND",
+			});
+			await expect(
+				service.resumeRun("bob", paused.id, undefined, undefined, { ...model, connectionId: "bobs" }),
+			).rejects.toMatchObject({ code: "NOT_FOUND" });
+			await expect(service.resumeRun("alice", id, undefined, undefined, model)).rejects.toMatchObject({
+				code: "CONFLICT",
+			});
+			await expect(service.retryRun("alice", paused.id, paused.registry, model)).rejects.toEqual(
+				conflict(/Only a failed run/),
+			);
+			expect(await everything()).toEqual(before);
+		});
+
+		it("fails the step with a clear error when the saved choice can't be read, and offers no switch", async () => {
+			const { id, attempts, registry, seen } = await stopped("editor");
+			await getDb()
+				.update(tables.careerRun)
+				.set({ modelOverrides: { writer: "gone" } as never })
+				.where(eq(tables.careerRun.id, id));
+			expect((await displayOf(id)).switch).toBeNull();
+			await expect(
+				service.retryRun("alice", id, registry, { role: "writer", connectionId: "new", attempts }),
+			).rejects.toEqual(refusal("role-unavailable"));
+			await service.retryRun("alice", id, registry);
+			const message = "The models chosen for this run can't be read. Start the build over.";
+			expect(await drive(id, registry)).toMatchObject({ status: "failed", error: message });
+			expect((await displayOf(id)).failure).toBe(message);
+			// The step never ran on the old model.
+			expect(seen.count("editor")).toBe(1);
+		});
+
+		it("offers a switch only for a resume build that failed or waits for a limit", async () => {
+			const { id, registry, go } = await stopped("editor");
+			await service.retryRun("alice", id, registry);
+			expect((await displayOf(id)).switch).toBeNull();
+			go();
+			await drive(id, registry);
+			expect((await displayOf(id)).switch).toBeNull();
+		});
+
+		// `draft` is a writer step of a build, so only the procedure tells these runs apart.
+		it.each([ROLE_SEARCH, "another"])(
+			"neither offers nor takes a model on a %s run, failed or paused",
+			async (procedure) => {
+				const registry = (run: () => Promise<StepResult>) => ({
+					[procedure]: defineProcedure({ name: procedure, steps: [{ key: "draft", run }] }),
+				});
+				const model = { role: "writer" as const, connectionId: "new" };
+				const begin = async (run: () => Promise<StepResult>) => {
+					const using = registry(run);
+					const { id } = await service.startRun({ userId: "alice", procedure }, using);
+					const { status, attempts } = await drive(id, using);
+					expect((await displayOf(id)).switch).toBeNull();
+					return { id, using, status, attempts, before: await everything() };
+				};
+				const failed = await begin(failing);
+				expect(failed.status).toBe("failed");
+				await expect(
+					service.retryRun("alice", failed.id, failed.using, { ...model, attempts: failed.attempts }),
+				).rejects.toEqual(refusal("role-unavailable"));
+				expect(await everything()).toEqual(failed.before);
+				const paused = await begin(limited);
+				expect(paused.status).toBe("paused");
+				await expect(
+					service.resumeRun("alice", paused.id, undefined, undefined, { ...model, attempts: paused.attempts }),
+				).rejects.toEqual(refusal("role-unavailable"));
+				expect(await everything()).toEqual(paused.before);
+				// Without a model it goes on as before.
+				await service.resumeRun("alice", paused.id);
+				expect((await runOf(paused.id)).status).toBe("queued");
+			},
+		);
 	});
 
 	it("drops a canceled run's late results, and checks the account on every call", async () => {

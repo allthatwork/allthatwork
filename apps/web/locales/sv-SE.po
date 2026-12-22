@@ -7548,6 +7548,10 @@ msgstr ""
 msgid "Couldn't load your application profile. Your saved data hasn't changed."
 msgstr "Det gick inte att läsa in din ansökningsprofil. Dina sparade uppgifter har inte ändrats."
 
+#: src/features/runs/switch-model.tsx
+msgid "Couldn't load your connections."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't load your feedback links."
 msgstr "Kunde inte läsa in dina återkopplingslänkar."
@@ -10972,6 +10976,10 @@ msgstr ""
 #: src/features/career/workspace/debrief.tsx
 msgid "For the next round:"
 msgstr "Inför nästa omgång:"
+
+#: src/features/runs/switch-model.tsx
+msgid "For this run only."
+msgstr ""
 
 #: src/features/resume/editor/check/job-match.tsx
 msgid "For this visit only"
@@ -16044,6 +16052,7 @@ msgid "Not in your resume · add only if true"
 msgstr "Inte i ditt CV · lägg bara till om det är sant"
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr ""
@@ -20302,6 +20311,7 @@ msgstr "Granskat svar"
 msgid "Reviewed answer saved"
 msgstr "Granskat svar sparat"
 
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewer {letter}"
 msgstr ""
@@ -23251,6 +23261,7 @@ msgid "Switch it off"
 msgstr "Stäng av"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/runs/switch-model.tsx
 msgid "Switch model"
 msgstr "Byt modell"
 
@@ -23696,6 +23707,10 @@ msgstr "Det kontots lösenord ändrades och det är utloggat överallt. Den här
 #: src/features/auth/error.ts
 msgid "That code doesn't match. Check it and try again."
 msgstr "Koden stämmer inte. Kontrollera den och försök igen."
+
+#: src/features/runs/build-actions.tsx
+msgid "That connection is no longer available. Choose another model."
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -25155,6 +25170,14 @@ msgstr "Till"
 msgid "To {0}"
 msgstr "Till {0}"
 
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, give reviewer {waiting} another model."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, switch the model."
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "To pick it up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel."
 msgstr "Tryck på blanksteg eller Enter för att plocka upp det. Flytta det med piltangenterna, släpp det med blanksteg eller Enter eller avbryt med Escape."
@@ -25392,6 +25415,7 @@ msgstr "Prova ett prov"
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/runs/build-actions.tsx
 #: src/features/runs/run-card.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx

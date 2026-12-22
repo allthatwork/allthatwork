@@ -7548,6 +7548,10 @@ msgstr ""
 msgid "Couldn't load your application profile. Your saved data hasn't changed."
 msgstr "आपकी आवेदन प्रोफ़ाइल लोड नहीं हो सकी। आपका सहेजा डेटा नहीं बदला है।"
 
+#: src/features/runs/switch-model.tsx
+msgid "Couldn't load your connections."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't load your feedback links."
 msgstr "आपके फ़ीडबैक लिंक लोड नहीं हो सके।"
@@ -10972,6 +10976,10 @@ msgstr ""
 #: src/features/career/workspace/debrief.tsx
 msgid "For the next round:"
 msgstr "अगले राउंड के लिए:"
+
+#: src/features/runs/switch-model.tsx
+msgid "For this run only."
+msgstr ""
 
 #: src/features/resume/editor/check/job-match.tsx
 msgid "For this visit only"
@@ -16044,6 +16052,7 @@ msgid "Not in your resume · add only if true"
 msgstr "आपके बायोडाटा में नहीं · सत्य होने पर ही जोड़ें"
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr ""
@@ -20302,6 +20311,7 @@ msgstr "समीक्षा किया गया जवाब"
 msgid "Reviewed answer saved"
 msgstr "समीक्षित उत्तर सहेजा गया"
 
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewer {letter}"
 msgstr ""
@@ -23251,6 +23261,7 @@ msgid "Switch it off"
 msgstr "इसे बंद करें"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/runs/switch-model.tsx
 msgid "Switch model"
 msgstr "मॉडल स्विच करें"
 
@@ -23696,6 +23707,10 @@ msgstr "उस खाते का पासवर्ड बदल गया औ
 #: src/features/auth/error.ts
 msgid "That code doesn't match. Check it and try again."
 msgstr "कोड मेल नहीं खाता। जाँचकर दोबारा कोशिश करें।"
+
+#: src/features/runs/build-actions.tsx
+msgid "That connection is no longer available. Choose another model."
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -25155,6 +25170,14 @@ msgstr "को"
 msgid "To {0}"
 msgstr "{0} को"
 
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, give reviewer {waiting} another model."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, switch the model."
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "To pick it up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel."
 msgstr "इसे उठाने के लिए Space या Enter दबाएँ। इसे हिलाने के लिए तीर कुंजियों, छोड़ने के लिए Space या Enter, या रद्द करने के लिए Escape का उपयोग करें।"
@@ -25392,6 +25415,7 @@ msgstr "एक नमूना आज़माएँ"
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/runs/build-actions.tsx
 #: src/features/runs/run-card.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx

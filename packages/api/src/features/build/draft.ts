@@ -7,6 +7,7 @@ import type { Draft } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import z from "zod";
+import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildDraftSystemPrompt, buildSupportFixSystemPrompt } from "@reactive-resume/ai/prompts";
 import { claimGate, fixedHeadline } from "@reactive-resume/resume/claim-gate";
 import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
@@ -285,7 +286,7 @@ async function supportedDraft(
 		return next;
 	};
 	const read = (sentences: SupportSentence[]) =>
-		supportCheck({ sentences, facts, setup: setupOutput, writtenBy, userId: run.userId, signal });
+		supportCheck({ sentences, facts, setup: setupOutput, writtenBy, run, signal });
 
 	const all = sentencesOf(draft);
 	const first = await read(all);
@@ -424,7 +425,7 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 			system: buildDraftSystemPrompt,
 			content: [{ type: "text", text: JSON.stringify(reruns ? { ...message, refusal: refusals } : message) }],
 			signal,
-			lineup: setupOutput.lineup,
+			lineup: runWriters(setupOutput.lineup, run.modelOverrides),
 		});
 		if ("pause" in reply) return reply;
 		usage = addUsage(usage, reply.usage);

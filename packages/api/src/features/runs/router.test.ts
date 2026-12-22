@@ -51,6 +51,7 @@ const run = {
 		kept: [],
 		failure: null,
 		pause: null,
+		switch: null,
 		delivered: { resumeId: null, targetingNote: false },
 	},
 	steps: [],

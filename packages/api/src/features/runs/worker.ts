@@ -6,6 +6,7 @@ import { ORPCError } from "@orpc/client";
 import { and, asc, eq, getColumns, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
+import { modelOverridesSchema } from "@reactive-resume/schema/runs";
 import { generateId } from "@reactive-resume/utils/string";
 import { reportRun } from "../dorel/reports";
 import { INTERVIEW_PREP } from "../interview-prep/procedure";
@@ -26,6 +27,7 @@ import {
 	isPause,
 	missingSteps,
 	nextWork,
+	OVERRIDES_UNREADABLE,
 	runPauseOf,
 	StepFailed,
 	sameOutput,
@@ -394,9 +396,17 @@ async function workStep(
 	if (exhausted) return "failed";
 
 	try {
+		const overrides = modelOverridesSchema.nullable().safeParse(run.modelOverrides);
+		if (!overrides.success) throw new StepFailed(OVERRIDES_UNREADABLE);
 		const result = await definition.run({
 			lockRun: stepLock(run),
-			run: { id: run.id, userId: run.userId, applicationId: run.applicationId, input: run.input },
+			run: {
+				id: run.id,
+				userId: run.userId,
+				applicationId: run.applicationId,
+				input: run.input,
+				modelOverrides: overrides.data,
+			},
 			inputs,
 			input: step.input ?? null,
 			signal,

@@ -254,6 +254,144 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 		expect(step).toMatchObject({ key: "setup", pauseReason: null, input: { value: input }, output: checkpoint });
 	});
 
+	it("switches a stopped run's model through resume and retry, and refuses a connection it can't use or an old read", async () => {
+		const connection = (id: string) => ({ id, label: `Made-up ${id}`, model: `made-up-${id}` });
+		const provider = (id: string, userId = "alice", enabled = true) => ({
+			...connection(id),
+			userId,
+			provider: "openai-compatible" as const,
+			baseUrl: "http://127.0.0.1:9/v1",
+			encryptedApiKey: "x",
+			apiKeySalt: "x",
+			apiKeyHash: "x",
+			apiKeyPreview: "x",
+			testStatus: "success" as const,
+			enabled,
+		});
+		const lineup = {
+			mode: "manual",
+			writer: connection("w"),
+			fallbacks: [],
+			reviewers: [{ letter: "A", connection: connection("a"), sameModelAs: null }],
+			independent: true,
+			quorum: 1,
+		};
+		const pauseReason = {
+			kind: "provider-limit",
+			until: new Date(Date.now() + 3_600_000).toISOString(),
+			step: "review_1",
+		} as const;
+		const run = (id: string, values: { status: "paused" | "failed"; pauseReason?: typeof pauseReason }) => ({
+			id,
+			userId: "alice",
+			applicationId: `${id}-job`,
+			procedure: "resume-package",
+			attempts: 1,
+			...values,
+		});
+		await inDb(async () => {
+			await db.insert(tables.user).values({
+				id: "dan",
+				name: "Dan Example",
+				email: "dan@example.test",
+				username: schemaName + "-dan",
+				displayUsername: schemaName + "-dan",
+			});
+			await db
+				.insert(tables.aiProvider)
+				.values([provider("new"), provider("off", "alice", false), provider("dans", "dan")]);
+			await db.insert(tables.application).values(
+				["limited", "stopped"].map((id) => ({
+					id: `${id}-job`,
+					userId: "alice",
+					company: "Fictional",
+					role: "SRE",
+					targetingBuildStatus: id === "stopped" ? ("failed" as const) : ("building" as const),
+				})),
+			);
+			await db
+				.insert(tables.careerRun)
+				.values([run("limited", { status: "paused", pauseReason }), run("stopped", { status: "failed" })]);
+			const done = (runId: string, key: string, position: number, output: unknown) => ({
+				runId,
+				key,
+				position,
+				status: "done" as const,
+				output,
+			});
+			const writtenBy = { connection: connection("w"), model: "made-up-w", fellBackFrom: [] };
+			await db
+				.insert(tables.careerRunStep)
+				.values([
+					...["limited", "stopped"].map((id) => done(id, "setup", 0, { lineup, firstReviewRound: 1 })),
+					done("limited", "draft", 1, { writtenBy }),
+					done("limited", "fit_editor", 5, { sha256: "made-up-pdf" }),
+					{ runId: "limited", key: "review_1", position: 7, status: "pending", pauseReason },
+					{ runId: "stopped", key: "draft", position: 1, status: "failed", error: "Status 401" },
+				]);
+		});
+		const saved = () =>
+			inDb(async () => ({
+				runs: await db.select().from(tables.careerRun).orderBy(tables.careerRun.id),
+				steps: await db.select().from(tables.careerRunStep).orderBy(tables.careerRunStep.id),
+			}));
+		const overridesOf = async (id: string) => (await saved()).runs.find((row) => row.id === id)?.modelOverrides;
+		const read = async (id: string) => JSON.parse((await call("api_runs_get", { id })).text);
+		const reviewer = { role: "reviewer", letter: "A", attempts: 1 } as const;
+		const writer = { role: "writer", attempts: 1 } as const;
+		expect((await read("limited")).display.switch).toEqual({
+			role: "reviewer",
+			letters: [{ letter: "A", current: connection("a") }],
+			usedModels: ["made-up-w"],
+		});
+		expect((await read("stopped")).display.switch).toEqual({ role: "writer", current: connection("w") });
+
+		const before = await saved();
+		const unavailable = "That connection is no longer available. Choose another model.";
+		for (const connectionId of ["dans", "off", "no-such-connection"]) {
+			const resumed = await call("api_runs_resume", { id: "limited", model: { ...reviewer, connectionId } });
+			const retried = await call("api_runs_retry", { id: "stopped", model: { ...writer, connectionId } });
+			for (const refused of [resumed, retried]) {
+				expect(refused.isError).toBe(true);
+				expect(refused.text).toContain(unavailable);
+			}
+			const refusal = { code: "BAD_REQUEST", message: unavailable, data: { reason: "connection-unavailable" } };
+			await expect(
+				inDb(() => api.runs.resume({ id: "limited", model: { ...reviewer, connectionId } })),
+			).rejects.toMatchObject(refusal);
+			await expect(
+				inDb(() => api.runs.retry({ id: "stopped", model: { ...writer, connectionId } })),
+			).rejects.toMatchObject(refusal);
+		}
+		const stale = await call("api_runs_retry", {
+			id: "stopped",
+			model: { ...writer, connectionId: "new", attempts: 0 },
+		});
+		expect(stale).toMatchObject({
+			isError: true,
+			text: expect.stringContaining("This run changed since you read it."),
+		});
+		expect(await saved()).toEqual(before);
+
+		const switched = { id: "limited", model: { ...reviewer, connectionId: "new" } };
+		expect((await call("api_runs_resume", switched)).isError).toBe(false);
+		expect(await overridesOf("limited")).toEqual({ reviewers: { A: connection("new") } });
+		expect(await read("limited")).toMatchObject({ status: "queued", display: { switch: null, pause: null } });
+		expect((await call("api_runs_retry", { id: "stopped", model: { ...writer, connectionId: "new" } })).isError).toBe(
+			false,
+		);
+		expect(await overridesOf("stopped")).toEqual({ writer: connection("new") });
+		// The same press again, from another window: refused, and the first one stands.
+		const after = await saved();
+		expect((await call("api_runs_resume", switched)).isError).toBe(true);
+		await expect(
+			inDb(() => api.runs.retry({ id: "stopped", model: { ...writer, connectionId: "w" } })),
+		).rejects.toMatchObject({ code: "CONFLICT" });
+		expect(await saved()).toEqual(after);
+		// Nothing here runs a build: the queued runs go before the next test's worker looks for work.
+		await inDb(() => db.delete(tables.careerRun).where(eq(tables.careerRun.procedure, "resume-package")));
+	});
+
 	it("lists a job's runs through the runs tools and refuses another account's run", async () => {
 		const listed = await call("api_runs_for_application", { applicationId: "job" });
 		expect(listed).toMatchObject({ isError: false });

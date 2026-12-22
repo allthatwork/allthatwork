@@ -13,7 +13,11 @@ import { checker, checkerReply, fixture, unsupported } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
 import { checkReviewedBullets, hasRelocatedBullet, UNSEEN } from "./visible-bullets";
 
-const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as unknown[] }));
+const writer = vi.hoisted(() => ({
+	next: [] as (() => unknown)[],
+	prompts: [] as unknown[],
+	models: [] as string[],
+}));
 /** The round's saved answers, as the triage step reads them from `career_build_review`. */
 const saved = vi.hoisted(() => ({
 	rows: [] as { letter: string; answer: string; model?: string; answeredModel?: string | null }[],
@@ -45,6 +49,7 @@ vi.mock("../ai/service", () => ({
 					const check = checkerReply(input.model, options.prompt);
 					if (check) return check as never;
 					writer.prompts.push(options.prompt);
+					writer.models.push(input.model);
 					const next = writer.next.shift();
 					if (!next) throw new Error("The writer was asked more times than the test allows.");
 					return next() as never;
@@ -725,6 +730,41 @@ describe("the steps after triage", () => {
 		expect(writer.prompts).toEqual([]);
 		expect(saved.reads).toBe(0);
 	});
+
+	it("asks the writer the run was switched to first at triage and its fit, then the one it started with", async () => {
+		const limited = () => {
+			throw new APICallError({
+				message: "Status 429",
+				url: "https://provider.example.test/v1/chat",
+				requestBodyValues: {},
+				statusCode: 429,
+				responseHeaders: { "retry-after": "60" },
+				isRetryable: false,
+			});
+		};
+		const { setup, draftStep, draft, base } = fixture(6);
+		const fitting = after({ round: 1, changed: true, draft, operationIds: [] });
+		fitting.inputs = {
+			...fitting.inputs,
+			setup,
+			draft: draftStep,
+			fit_editor: { ...fit, draft: build.draft, metadata: base.metadata },
+		};
+		const reading = context(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
+		const chosen = { id: "c", label: "Connection c", model: "model-c" };
+		for (const [step, given] of [
+			[triage, reading],
+			[fitTriage, fitting],
+		] as const)
+			for (const modelOverrides of [{ writer: chosen }, null]) {
+				writer.models = [];
+				writer.next = [limited, limited];
+				expect(await step({ ...given, run: { ...given.run, modelOverrides } })).toEqual({
+					pause: expect.objectContaining({ kind: "provider-limit" }),
+				});
+				expect(writer.models).toEqual(modelOverrides ? ["model-c", "model-w"] : ["model-w"]);
+			}
+	}, 60_000);
 
 	it("fits triage's draft with the moves that pass, refusing the one that takes a skill's number away", async () => {
 		const { setup, draftStep, draft, base, long } = fixture(6);

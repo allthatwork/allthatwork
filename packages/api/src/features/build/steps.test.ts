@@ -1,7 +1,9 @@
 import type { StepResult } from "../runs/procedure";
 import type { NoteOutputs } from "./note";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import type { ModelOverrides } from "@reactive-resume/schema/runs";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
@@ -14,6 +16,7 @@ const writer = vi.hoisted(() => ({
 	next: [] as ((system: string) => unknown)[],
 	systems: [] as string[],
 	users: [] as string[],
+	models: [] as string[],
 }));
 /** Every write to the copy, and the copy as setup made it when that isn't the fixture's base. */
 const copy = vi.hoisted(() => ({ writes: [] as unknown[], made: null as unknown }));
@@ -43,6 +46,7 @@ vi.mock("../ai/service", () => ({
 					if (check) return check as never;
 					const system = (options.prompt.find((message) => message.role === "system")?.content ?? "") as string;
 					writer.systems.push(system);
+					writer.models.push(input.model);
 					const user = options.prompt.find((message) => message.role === "user")?.content[0];
 					writer.users.push(user?.type === "text" ? user.text : "");
 					const next = writer.next.shift();
@@ -122,6 +126,7 @@ beforeEach(() => {
 	writer.next = [];
 	writer.systems = [];
 	writer.users = [];
+	writer.models = [];
 	copy.writes = [];
 	copy.made = null;
 });
@@ -208,6 +213,65 @@ describe("the draft step, before it asks the writer", () => {
 		);
 		expect(writer.systems).toHaveLength(1);
 	}, 60_000);
+});
+
+describe("a run switched to another writer", () => {
+	const connection = (id: string) => ({ id, label: `Connection ${id}`, model: `model-${id}` });
+	const limited = () => {
+		throw new APICallError({
+			message: "Status 429",
+			url: "https://provider.example.test/v1/chat",
+			requestBodyValues: {},
+			statusCode: 429,
+			responseHeaders: { "retry-after": "60" },
+			isRetryable: false,
+		});
+	};
+
+	// Every connection is at its limit, so each step asks its whole list, in order, and then waits.
+	it.each(["draft", "fit_draft", "editor", "fit_editor"])(
+		"asks the chosen writer first at %s, then the ones the run started with",
+		async (key) => {
+			const { setup, draftStep } = fixture(key === "fit_draft" ? 5 : 3);
+			setup.lineup = { ...setup.lineup, fallbacks: [connection("f1"), connection("c")] };
+			const outputs = new Map<string, unknown>([["setup", setup]]);
+			const runStep = async (step: string, modelOverrides: ModelOverrides | null) => {
+				const definition = resumePackage.steps.find((entry) => entry.key === step);
+				if (!definition) throw new Error(`No ${step} step`);
+				return definition.run({
+					lockRun: async () => async () => {},
+					run: { id: "run-1", userId: "user-1", applicationId: "app-1", modelOverrides },
+					inputs: inputsFrom(definition, outputs),
+					input: null,
+					signal: new AbortController().signal,
+				});
+			};
+			if (key !== "draft") outputs.set("draft", draftStep);
+			const before = ["fit_draft", "mechanical_draft", "editor"];
+			for (const step of before.slice(0, { fit_editor: 3, editor: 2 }[key] ?? 0)) {
+				writer.next = [editorReply({ visual: "fail", problems: ["page 2: a made-up problem"] })];
+				const result = await runStep(step, null);
+				if (!("output" in result)) throw new Error(`${step} paused`);
+				outputs.set(step, result.output);
+			}
+			const asked = async (modelOverrides: ModelOverrides | null) => {
+				writer.models = [];
+				writer.next = [limited, limited, limited, limited];
+				expect(await runStep(key, modelOverrides)).toEqual({
+					pause: expect.objectContaining({ kind: "provider-limit" }),
+				});
+				return writer.models;
+			};
+			const lineup = structuredClone(setup.lineup);
+			expect(await asked({ writer: connection("c") })).toEqual(["model-c", "model-w", "model-f1"]);
+			expect(await asked({ writer: connection("x") })).toEqual(["model-x", "model-w", "model-f1", "model-c"]);
+			expect(await asked(null)).toEqual(["model-w", "model-f1", "model-c"]);
+			// A switched reviewer changes nothing for the writer, and setup's saved lineup never changes.
+			expect(await asked({ reviewers: { A: connection("x") } })).toEqual(["model-w", "model-f1", "model-c"]);
+			expect(setup.lineup).toEqual(lineup);
+		},
+		60_000,
+	);
 });
 
 describe("the steps after the draft", () => {

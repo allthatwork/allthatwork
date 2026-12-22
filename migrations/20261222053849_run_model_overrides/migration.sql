@@ -1,0 +1,1 @@
+ALTER TABLE "career_run" ADD COLUMN "model_overrides" jsonb;

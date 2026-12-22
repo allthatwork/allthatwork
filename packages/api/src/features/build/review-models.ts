@@ -4,8 +4,6 @@ import { modelKey } from "@reactive-resume/ai/build-models";
 
 export type ReviewIdentity = Pick<ReviewerResult, "model" | "answeredModel" | "status">;
 
-const keyOf = (model: string) => modelKey({ id: "", label: "", model });
-
 /** Resolve all aliases before deciding which seat was first. A later answer can link two earlier groups. */
 export function reviewModels(
 	reviewers: readonly (ReviewIdentity & { letter: string })[],
@@ -14,7 +12,7 @@ export function reviewModels(
 	const ran = reviewers.filter((row) => row.status === "ran");
 	const aliases = new Map<string, string>();
 	function group(model: string) {
-		let key = keyOf(model);
+		let key = modelKey({ model });
 		for (let next = aliases.get(key); next !== undefined; next = aliases.get(key)) key = next;
 		return key;
 	}

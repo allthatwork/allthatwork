@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { APICallError, RetryError, UnsupportedFunctionalityError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
@@ -46,6 +47,10 @@ vi.mock("../ai/service", () => ({
 	}),
 }));
 
+const { aiProvidersService } = await import("../ai-providers/service");
+const getRunnableById = vi.mocked(aiProvidersService.getRunnableById);
+const { StepFailed } = await import("../runs/procedure");
+const { CONNECTION_UNAVAILABLE } = await import("./errors");
 const { callJson, callModel, callWriter, limitedUntil, ProviderLimited } = await import("./model");
 
 const answer = (text: string, modelId?: string) => () => ({
@@ -100,6 +105,80 @@ describe("callWriter", () => {
 		expect(reply.writtenBy.fellBackFrom).toEqual([
 			{ connection: connection("w"), reason: "provider-limit", until: expect.any(String) },
 		]);
+	});
+
+	describe("with a writer the user chose for the run", () => {
+		// As `runWriters` lists them: the chosen one, then the lineup's writer and its fallbacks.
+		const switched = { writer: connection("c"), fallbacks: [connection("w"), connection("f1")], chosen: true };
+		const gone = (code: "NOT_FOUND" | "BAD_REQUEST") => {
+			getRunnableById.mockImplementationOnce(async () => {
+				throw new ORPCError(code, { message: "A made-up refusal." });
+			});
+		};
+
+		it("asks it first, and goes on to the lineup's writer only at a provider limit", async () => {
+			behave.set("c", answer("Draft."));
+			const reply = await call({ lineup: switched });
+			if ("pause" in reply) throw new Error("Expected a reply");
+			expect(reply.writtenBy).toMatchObject({ connection: connection("c"), fellBackFrom: [] });
+			expect(calls).toEqual(["c"]);
+
+			behave.set("c", failing(429, { "retry-after": "60" }));
+			behave.set("w", answer("Draft."));
+			const second = await call({ lineup: switched });
+			if ("pause" in second) throw new Error("Expected a reply");
+			expect(second.writtenBy).toMatchObject({
+				connection: connection("w"),
+				fellBackFrom: [{ connection: connection("c"), reason: "provider-limit" }],
+			});
+
+			behave.set("c", failing(401));
+			await expect(call({ lineup: switched })).rejects.toMatchObject({ statusCode: 401 });
+			expect(calls).toEqual(["c", "c", "w", "c"]);
+		});
+
+		it.each(["NOT_FOUND", "BAD_REQUEST"] as const)(
+			"fails with what to do when its connection is gone (%s), and never goes back to the old one",
+			async (code) => {
+				gone(code);
+				behave.set("w", answer("Never used."));
+				await expect(call({ lineup: switched })).rejects.toEqual(new StepFailed(CONNECTION_UNAVAILABLE));
+				expect(calls).toEqual([]);
+			},
+		);
+
+		it("passes over an old writer that is gone when the chosen one is at its limit, and waits when no one else is left", async () => {
+			const refuseOld = () =>
+				getRunnableById
+					.mockImplementationOnce(getRunnableById.getMockImplementation() as never)
+					.mockImplementationOnce(async () => {
+						throw new ORPCError("NOT_FOUND");
+					});
+			behave.set("c", failing(429, { "retry-after": "60" }));
+			behave.set("f1", answer("Draft."));
+			refuseOld();
+			const reply = await call({ lineup: switched });
+			if ("pause" in reply) throw new Error("Expected a reply");
+			expect(reply.writtenBy).toMatchObject({
+				connection: connection("f1"),
+				fellBackFrom: [{ connection: connection("c") }],
+			});
+			expect(calls).toEqual(["c", "f1"]);
+
+			refuseOld();
+			expect(await call({ lineup: { ...switched, fallbacks: [connection("w")] } })).toMatchObject({
+				pause: { kind: "provider-limit", detail: { limited: [{ connection: connection("c") }] } },
+			});
+		});
+
+		it("keeps the error of a run without a switch, and of any other failure, as it was", async () => {
+			gone("NOT_FOUND");
+			await expect(call()).rejects.toMatchObject({ code: "NOT_FOUND", message: "A made-up refusal." });
+			getRunnableById.mockImplementationOnce(async () => {
+				throw new Error("The database is away.");
+			});
+			await expect(call({ lineup: switched })).rejects.toThrow("The database is away.");
+		});
 	});
 
 	it("treats a 402 as a limit too", async () => {

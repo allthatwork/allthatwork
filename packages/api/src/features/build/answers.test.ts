@@ -1,7 +1,9 @@
 import type { ApplicationForm, FormField } from "../boards/forms";
 import type { AnswersOutput } from "./answers";
 import type { SetupOutput } from "./draft";
+import type { ModelOverrides } from "@reactive-resume/schema/runs";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import fc from "fast-check";
@@ -14,6 +16,7 @@ const writer = vi.hoisted(() => ({
 	next: [] as ((signal?: AbortSignal) => unknown)[],
 	asked: [] as { system: string; message: Record<string, unknown> }[],
 	actions: [] as string[],
+	models: [] as string[],
 }));
 const store = vi.hoisted(() => ({
 	application: {} as Record<string, unknown>,
@@ -58,6 +61,7 @@ vi.mock("../ai/service", () => ({
 				modelId: input.model,
 				doGenerate: async (options) => {
 					writer.actions.push(input.usage.action);
+					writer.models.push(input.model);
 					const messages = options.prompt as { role: string; content: string | { text: string }[] }[];
 					const said = (role: string) => {
 						const content = messages.find((message) => message.role === role)?.content ?? "";
@@ -117,11 +121,12 @@ type Values = {
 	fit_editor?: { pageText: string[] };
 	fit_triage?: unknown;
 	signal?: AbortSignal;
+	modelOverrides?: ModelOverrides;
 };
-const step = ({ setup, signal, ...inputs }: Values = {}) =>
+const step = ({ setup, signal, modelOverrides, ...inputs }: Values = {}) =>
 	answers({
 		lockRun: async () => async () => {},
-		run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
+		run: { id: "run-1", userId: "user-1", applicationId: "app-1", modelOverrides: modelOverrides ?? null },
 		inputs: {
 			setup: { ...made, facts: [{ ...FACT, group: null }], ...setup },
 			fit_editor: { pageText: ["The edited resume. 7 made-up games."] },
@@ -146,6 +151,7 @@ beforeEach(() => {
 	writer.next = [];
 	writer.asked = [];
 	writer.actions = [];
+	writer.models = [];
 	store.application = {
 		status: "saved",
 		activity: [],
@@ -594,6 +600,26 @@ describe("answers", () => {
 			const output = await run(formOf(choice()), [failing(500)]);
 			expect(output).toMatchObject({ answers: [], reason: expect.any(String) });
 			expect(output.reason).not.toContain("made-up echo");
+		});
+
+		it("goes to the writer the run was switched to first, then to the one it started with", async () => {
+			store.read = async () => formOf(essay());
+			writer.next = [failing(429), failing(429)];
+			const modelOverrides = { writer: { id: "c", label: "Connection c", model: "model-c" } };
+			expect(await step({ modelOverrides })).toEqual({ pause: expect.objectContaining({ kind: "provider-limit" }) });
+			expect(writer.models).toEqual(["model-c", "model-w"]);
+		});
+
+		it("says the chosen connection is gone, without naming buttons a finished build doesn't have", async () => {
+			const { aiProvidersService } = await import("../ai-providers/service");
+			vi.mocked(aiProvidersService.getRunnableById).mockRejectedValueOnce(new ORPCError("NOT_FOUND"));
+			const modelOverrides = { writer: { id: "c", label: "Connection c", model: "model-c" } };
+			const output = await run(formOf(essay()), [], { modelOverrides });
+			expect(output).toMatchObject({
+				answers: [],
+				reason: "the AI connection chosen for this build is no longer available",
+			});
+			expect(writer.models).toEqual([]);
 		});
 
 		it("that hits every connection's limit pauses the step", async () => {

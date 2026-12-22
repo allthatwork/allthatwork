@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { RESUME_PAGES } from "@reactive-resume/utils/resume-pages";
 import {
 	baseTooLong,
+	CONNECTION_UNAVAILABLE,
 	LAYOUT_FAILS,
 	NO_FACTS,
 	nothingToRemove,
@@ -13,7 +14,7 @@ import {
 import { CallTimedOut } from "../build/model";
 import * as searchErrors from "../search/errors";
 import { failure } from "./display";
-import { StepFailed } from "./procedure";
+import { OVERRIDES_UNREADABLE, StepFailed } from "./procedure";
 
 const names = 'the id "e1": "Lead at Cascade" and "Associate at Cascade", so the build can\'t tell them apart.';
 
@@ -44,6 +45,13 @@ it.each([
 	expect(failure('The claim gate refused the draft twice: The user rejected the claim "game director".')).toBe(
 		"The draft failed the claim check.",
 	);
+});
+
+it("shows what to do when a switched run's connection or saved choice can't be used", () => {
+	expect(failure(CONNECTION_UNAVAILABLE)).toBe(
+		"This step's AI connection is no longer available. Choose another model, or fix the connection in Settings → AI and retry.",
+	);
+	expect(failure(OVERRIDES_UNREADABLE)).toBe("The models chosen for this run can't be read. Start the build over.");
 });
 
 it("keeps the fixed messages of runs that failed before, and hides any other error", () => {

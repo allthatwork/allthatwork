@@ -14,7 +14,7 @@ import type {
 } from "@reactive-resume/schema/career";
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import type { RoleAssessment } from "@reactive-resume/schema/role-search";
-import type { RunPause, RunStatus, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
+import type { ModelOverrides, RunPause, RunStatus, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
 import { sql } from "drizzle-orm";
 import * as pg from "drizzle-orm/pg-core";
 import { generateId } from "@reactive-resume/utils/string";
@@ -234,6 +234,8 @@ export const careerRun = pg.pgTable(
 		procedure: pg.text("procedure").notNull(),
 		/** What the run was started with, such as the interview a review is for; null when it was started with nothing. */
 		input: pg.jsonb("input"),
+		/** The models the user switched to for this run only; null while they are the ones it started with. */
+		modelOverrides: pg.jsonb("model_overrides").$type<ModelOverrides>(),
 		status: pg.text("status").$type<RunStatus>().notNull().default("queued"),
 		/** The pause shown for the run: a step waiting for input first, else the provider limit that ends soonest. */
 		pauseReason: pg.jsonb("pause_reason").$type<RunPause>(),

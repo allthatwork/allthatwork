@@ -1,6 +1,7 @@
 import type { SetupOutput } from "./draft";
 import type { WrittenBy } from "./model";
 import type { SupportSentence } from "./support";
+import type { ModelOverrides } from "@reactive-resume/schema/runs";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
@@ -98,14 +99,20 @@ const bullets: SupportSentence[] = [
 const row = (id: string, supported = true, why = "") => ({ id, supported, why });
 const fine = { sentences: [row("b1"), row("b2")] };
 const run = (
-	values: { lineup?: SetupOutput["lineup"]; sentences?: SupportSentence[]; by?: WrittenBy; signal?: AbortSignal } = {},
+	values: {
+		lineup?: SetupOutput["lineup"];
+		sentences?: SupportSentence[];
+		by?: WrittenBy;
+		signal?: AbortSignal;
+		modelOverrides?: ModelOverrides;
+	} = {},
 ) =>
 	supportCheck({
 		sentences: values.sentences ?? bullets,
 		facts,
 		setup: { ...setup, lineup: values.lineup ?? lineup(["r"]) },
 		writtenBy: values.by ?? by("w"),
-		userId: "user-1",
+		run: { userId: "user-1", modelOverrides: values.modelOverrides ?? null },
 		signal: values.signal ?? new AbortController().signal,
 	});
 const asked = () => calls.map((call) => call.id);
@@ -121,6 +128,13 @@ beforeEach(() => {
 });
 
 describe("supportCheck", () => {
+	it("asks the connection a reviewer was switched to, not the one at its limit", async () => {
+		behave.set("n", [answer(fine)]);
+		const checked = await run({ modelOverrides: { reviewers: { A: connection("n") } } });
+		expect(checked).toMatchObject({ checkedBy: by("n"), independent: true, error: null });
+		expect(asked()).toEqual(["n"]);
+	});
+
 	it("says which sentences the facts don't support and why, who read them and what it cost", async () => {
 		behave.set("r", [answer({ sentences: [row("b1"), row("b2", false, "Quasar is a\n competitor's. ")] })]);
 		expect(await run()).toEqual({
