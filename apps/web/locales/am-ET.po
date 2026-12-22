@@ -3134,6 +3134,10 @@ msgstr "የመልስዎ ግምገማ AI ያስፈልገዋል።"
 msgid "A role has no description"
 msgstr "ሚና መግለጫ የለውም"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "የተቀመጠ የሥራ ቅናሽ"
@@ -3161,6 +3165,10 @@ msgstr ""
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "በእርስዎ የቃላት አገባብ ላይ ሁለተኛ አስተያየት"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3689,6 +3697,10 @@ msgstr "የሥራ አቅርቦት አክል"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "የተቀበሏቸውን ቅናሾች ጨምሮ የቅናሽ ውሎችን በእጅ ያስገቡ፤ ወይም የቅናሹን ኢሜይል በማመልከቻው «መልዕክቶች» ትር ውስጥ ለጥፈው AI ለመጠቀም «አንብብልኝ» ይምረጡ። ማመልከቻውን እንደተቀበሉት መዝጋት ውሎቹን አይመዘግብም።"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "ስራዎን የሚያሳይ አንድ አገናኝ ይጨምሩ።"
@@ -3696,6 +3708,10 @@ msgstr "ስራዎን የሚያሳይ አንድ አገናኝ ይጨምሩ።"
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "ከሀገር ኮዱ ጋር አንድ ይጨምሩ፤ አንዳንድ የማመልከቻ ቅጾች ከማስገባትዎ በፊት ይህን ይጠይቃሉ።"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7140,6 +7156,10 @@ msgstr "እንደ እንግዳ ይቀጥሉ"
 msgid "Continue with a passkey"
 msgstr "በፓስኪ ይቀጥሉ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "በነጭ ላይ ያለ ንፅፅር"
@@ -8871,6 +8891,10 @@ msgstr ""
 msgid "Days without a reply"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr ""
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "ውድ {name}"
@@ -10212,6 +10236,10 @@ msgstr "እንደ ምሳሌ.com ያለ የድር አድራሻ ያስገቡ"
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
@@ -10452,6 +10480,10 @@ msgstr ""
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "በትክክል ዝቅተኛው"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11555,6 +11587,10 @@ msgstr "ሙሉ ስፋት"
 msgid "Full width, no sidebar"
 msgstr "ሙሉ ስፋት፣ ያለ የጎን አሞሌ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "ሙሉ ስፋት ደረጃዎች"
@@ -11965,6 +12001,10 @@ msgstr "ቅጥር አስተዳዳሪ"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "የቅጥር ሶፍትዌር ማንም ከማንበቡ በፊት PDFን ወደ ተራ ጽሑፍ ይቀይራል። ይህ ተመሳሳዩን ያደርጋል እና የወጣውን ያሳይዎታል።"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr ""
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12610,6 +12650,14 @@ msgstr "ፍላጎቶች"
 msgid "Interface language"
 msgstr "የበይነገጽ ቋንቋ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13004,6 +13052,10 @@ msgstr ""
 msgid "Jump to a letter"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13292,6 +13344,10 @@ msgstr "ክህመርኛ"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "ዓይነት"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr ""
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -13788,6 +13844,7 @@ msgstr "የላኩት ደብዳቤ"
 msgid "Letters"
 msgstr "ደብዳቤዎች"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "ደረጃ"
@@ -14485,6 +14542,10 @@ msgstr "በአገልጋይ የሚተዳደር"
 msgid "Managed by your server"
 msgstr "በአገልጋይህ የሚተዳደር"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "ብዙ ነጥቦች በተመሳሳይ ሐረግ ይጀምራሉ።"
@@ -14732,6 +14793,10 @@ msgstr "ከላይ ያሉት መልዕክቶች ከእንግዲህ ወደ AI አ�
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "ማይክሮፎን ታግዷል። በአሳሽዎ ቅንብሮች ውስጥ ይፍቀዱት፣ ወይም መልስዎን ይተይቡ።"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16081,6 +16146,10 @@ msgstr ""
 msgid "No roles to read."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr ""
@@ -16739,6 +16808,10 @@ msgstr "ኦቸር"
 msgid "Odia"
 msgstr "ኦዲያ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr ""
+
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
 msgstr ""
@@ -17035,6 +17108,10 @@ msgstr "አንድ ክፍል የመጨረሻውን ገጽ ይሞላል፤ ስለ�
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "በስራ ልምድ ማስረጃው ላይ ላለው እያንዳንዱ ግቤት አንድ ቅንብር።"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -17748,6 +17825,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "የእያንዳንዱ ይፋዊ አገናኝ አካል ነው። ከለውጥ በኋላ የቀድሞ አገናኞች ለ30 ቀናት መሥራታቸውን ይቀጥላሉ።"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -18638,6 +18719,10 @@ msgstr ""
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "ዋና የስራ ልምድ ማስረጃ"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22082,6 +22167,10 @@ msgstr "ይህን ታሪክ እና የበሩትን እውነታዎች ወደ AI 
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22553,6 +22642,10 @@ msgstr "ፈቃዶችን አሳይ"
 msgid "Show photo"
 msgstr "ፎቶ አሳይ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr ""
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -22845,6 +22938,10 @@ msgstr ""
 msgid "Skip and upload"
 msgstr "ይዝለሉ እና ይስቀሉ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr ""
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "ወደ ይዘት ዝለል"
@@ -23104,6 +23201,10 @@ msgstr "በተደራራቢ ረድፎች"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "የተደራረቡ ርዕሶች"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24013,6 +24114,10 @@ msgstr "አብነት፣ አይነት እና ቀለሞች ሪሱሙን ይከተ�
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "አብነቶች"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25083,6 +25188,10 @@ msgstr "እነዚህ ስሪቶች እንደተላኩ ይቀመጣሉ እና በ�
 msgid "Thesis, honors, relevant courses."
 msgstr "የመመረቂያ ጽሑፍ፣ ክብር፣ ተዛማጅ ኮርሶች።"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "ከታሪካቸው እና የጊዜ ሰሌዳዎቻቸው ጋር አሁን እስከመጨረሻው ይሰረዛሉ። ማቆየት በመጣያ ውስጥ ያስቀራቸዋል። ይህ ሊቀለበስ አይችልም።"
@@ -26035,6 +26144,10 @@ msgstr "መጣያ ባዶ ነው።"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "መጣያው አስቀድሞ ባዶ ነበር"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Triage"

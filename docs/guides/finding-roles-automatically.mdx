@@ -37,10 +37,21 @@ Add words to **Leave out titles with**, such as **Intern** or **Sales**, to hide
 
 Enter salary as a full amount, such as **95000**, rather than **95k**. Invalid shorthand stays visible until corrected. Choose **Any** for maximum office days when you have no requirement; it clears a previous choice.
 
+**Dealbreakers for the AI search**, under **Requirements**, rule a role out of the [AI search](#roles-an-ai-search-finds-and-scores). Everything starts off, and each change saves on its own:
+
+- **Kind of employment** and **Level**: choose as many as you accept. **Any** clears the choice.
+- **Travel, at most**: a percent from 0 to 100. Leave it empty to accept any amount.
+- **Show roles scoring at least**: the lowest score to show, from 0 to 100. It starts at 80, and emptying the field returns to 80.
+- **Hiring systems to skip**: the systems companies take applications with, such as **iCIMS**. A posting's address tells which one it uses, and these are recognized: Greenhouse, Ashby, Lever, Workday, iCIMS, SmartRecruiters, Workable, Teamtailor, Recruitee, Personio, Taleo, SuccessFactors and BambooHR. You can add another name, but it leaves nothing out until the search recognizes that system.
+- **No round-the-clock on-call**: a shared rotation is still fine.
+- **Skip roles that require a clearance**: one that is only preferred is still fine.
+
+A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so. They apply to the AI search only, while minimum base salary and office days apply to every search. **New roles** follows a change once it is saved. A role that is no longer left out comes back without a new search if it already has a score; one the search left out before scoring it comes back after your next search.
+
 <Frame caption="Set the roles and conditions you want">
   <img
     src="/images/guides/career/preferences.png"
-    alt="Career Knowledge Preferences with target roles, locations and salary requirements"
+    alt="Career Knowledge Preferences with salary, office days and notice period, and the dealbreakers for the AI search: kind of employment, level, travel, lowest score, hiring systems to skip, on-call and clearance"
   />
 </Frame>
 
@@ -158,7 +169,7 @@ Roles from watched companies say where they were found, such as **From Greenhous
 
 ### Roles an AI search finds and scores
 
-An AI search looks for new roles itself, then reads the terms of the best ones and scores them out of 100 against your Knowledge. For now you start one or [put it on a schedule](#schedule-an-ai-search), and set the dealbreakers and lowest score below that Preferences doesn't show, through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list. It also names the watched companies whose jobs page couldn't be read.
+An AI search looks for new roles itself, then reads the terms of the best ones and scores them out of 100 against your Knowledge. For now you start one or [put it on a schedule](#schedule-an-ai-search) through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). Its dealbreakers and lowest score are in [Preferences](#set-what-you-are-looking-for). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list. It also names the watched companies whose jobs page couldn't be read.
 
 It needs shared facts in Knowledge and at least one target role in Preferences, and looks in two places:
 

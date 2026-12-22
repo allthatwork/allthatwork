@@ -3134,6 +3134,10 @@ msgstr "A review of your answer needs AI."
 msgid "A role has no description"
 msgstr "A role has no description"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "A saved offer"
@@ -3161,6 +3165,10 @@ msgstr "A second look by the same model, not an independent review. It carries t
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "A second opinion on your wording"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr "A shared rotation is fine."
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3689,6 +3697,10 @@ msgstr "Add offer"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr "Add one"
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "Add one link that shows your work."
@@ -3696,6 +3708,10 @@ msgstr "Add one link that shows your work."
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "Add one with its country code; some application forms require it before you can submit."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr "Add one, such as iCIMS"
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7140,6 +7156,10 @@ msgstr "Continue as guest"
 msgid "Continue with a passkey"
 msgstr "Continue with a passkey"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr "Contract"
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "Contrast on white"
@@ -8871,6 +8891,10 @@ msgstr "Days until stalled"
 msgid "Days without a reply"
 msgstr "Days without a reply"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr "Dealbreakers for the AI search"
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "Dear {name},"
@@ -10212,6 +10236,10 @@ msgstr "Enter a web address, like example.com"
 msgid "Enter a whole number from {0} to {1}."
 msgstr "Enter a whole number from {0} to {1}."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr "Enter a whole number from 0 to 100."
+
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
@@ -10452,6 +10480,10 @@ msgstr "Evolved from Reactive Resume"
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "Exactly the minimum"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr "Executive"
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11555,6 +11587,10 @@ msgstr "Full width"
 msgid "Full width, no sidebar"
 msgstr "Full width, no sidebar"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr "Full-time"
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "full-width levels"
@@ -11965,6 +12001,10 @@ msgstr "Hiring manager"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr "Hiring systems to skip"
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12610,6 +12650,14 @@ msgstr "Interests"
 msgid "Interface language"
 msgstr "Interface language"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr "Intern"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr "Internship"
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13004,6 +13052,10 @@ msgstr "Jump to {letter}"
 msgid "Jump to a letter"
 msgstr "Jump to a letter"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr "Junior"
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13292,6 +13344,10 @@ msgstr "Khmer"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "Kind"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr "Kind of employment"
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -13788,6 +13844,7 @@ msgstr "Letter you sent"
 msgid "Letters"
 msgstr "Letters"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "Level"
@@ -14485,6 +14542,10 @@ msgstr "Managed by server"
 msgid "Managed by your server"
 msgstr "Managed by your server"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr "Manager"
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "Many bullets start with the same phrase."
@@ -14732,6 +14793,10 @@ msgstr "Messages above aren't sent to the AI anymore, so it won't remember them.
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "Microphone blocked. Allow it in your browser settings, or type your answer."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr "Mid"
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16081,6 +16146,10 @@ msgstr "No review was recorded."
 msgid "No roles to read."
 msgstr "No roles to read."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr "No round-the-clock on-call"
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
@@ -16739,6 +16808,10 @@ msgstr "Ochre"
 msgid "Odia"
 msgstr "Odia"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr "of 100"
+
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
 msgstr "off"
@@ -17035,6 +17108,10 @@ msgstr "One section fills the last page, so there's nothing to move onto a new o
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "One setting for every entry on the CV."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr "One that is only preferred is fine."
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -17748,6 +17825,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "Part of every public link. Old links keep working for 30 days after a change."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr "Part-time"
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -18638,6 +18719,10 @@ msgstr "Primary only"
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "Primary resume"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr "Principal"
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22082,6 +22167,10 @@ msgstr "Sends this story and the facts switched on to your AI connection. Withou
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr "Senior"
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22553,6 +22642,10 @@ msgstr "Show permissions"
 msgid "Show photo"
 msgstr "Show photo"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr "Show roles scoring at least"
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -22845,6 +22938,10 @@ msgstr "Skip all contacts"
 msgid "Skip and upload"
 msgstr "Skip and upload"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr "Skip roles that require a clearance"
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "Skip to content"
@@ -23104,6 +23201,10 @@ msgstr "Stacked"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "Stacked headers"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr "Staff"
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24013,6 +24114,10 @@ msgstr "Template, type and colours follow the resume, so the pair always matches
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "Templates"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr "Temporary"
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25083,6 +25188,10 @@ msgstr "These versions are kept as sent and never change. Your drafts stay edita
 msgid "Thesis, honors, relevant courses."
 msgstr "Thesis, honors, relevant courses."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr "They apply to the AI search only. Minimum base salary and office days apply to every search."
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
@@ -26034,6 +26143,10 @@ msgstr "Trash is empty"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "Trash was already empty"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr "Travel, at most"
 
 #: src/features/runs/words.ts
 msgid "Triage"

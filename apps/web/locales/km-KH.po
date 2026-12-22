@@ -3134,6 +3134,10 @@ msgstr "ការពិនិត្យចម្លើយរបស់អ្នក
 msgid "A role has no description"
 msgstr "តួនាទីមិនមានការពិពណ៌នាទេ។"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "ការផ្តល់ការងារដែលបានរក្សាទុក"
@@ -3161,6 +3165,10 @@ msgstr ""
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "មតិទីពីរលើពាក្យរបស់អ្នក។"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3689,6 +3697,10 @@ msgstr "បន្ថែមសំណើការងារ"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "បញ្ចូលលក្ខខណ្ឌសំណើការងារដោយដៃ រួមទាំងសំណើដែលបានទទួលយក ឬបិទភ្ជាប់អ៊ីមែលសំណើក្នុងផ្ទាំង «សារ» នៃពាក្យសុំការងារ ហើយជ្រើស «អានឱ្យខ្ញុំ» ដើម្បីប្រើ AI។ ការបិទពាក្យសុំថាបានទទួលយក មិនកត់ត្រាលក្ខខណ្ឌទេ។"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "បន្ថែមតំណមួយដែលបង្ហាញការងាររបស់អ្នក។"
@@ -3696,6 +3708,10 @@ msgstr "បន្ថែមតំណមួយដែលបង្ហាញការ
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "បន្ថែមមួយជាមួយលេខកូដប្រទេស; ទម្រង់ដាក់ពាក្យខ្លះទាមទារវាមុនពេលអ្នកអាចដាក់ស្នើ។"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7140,6 +7156,10 @@ msgstr "បន្តជាភ្ញៀវ"
 msgid "Continue with a passkey"
 msgstr "បន្តជាមួយកូនសោកំណត់អត្តសញ្ញាណ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "កម្រិតពណ៌ផ្ទុយលើផ្ទៃស"
@@ -8871,6 +8891,10 @@ msgstr ""
 msgid "Days without a reply"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr ""
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "សូមគោរព {name}"
@@ -10212,6 +10236,10 @@ msgstr "បញ្ចូលអាសយដ្ឋានគេហទំព័រ �
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
@@ -10452,6 +10480,10 @@ msgstr ""
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "ស្មើនឹងអប្បបរមា"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11555,6 +11587,10 @@ msgstr "ទទឹងពេញ"
 msgid "Full width, no sidebar"
 msgstr "ទទឹងពេញ គ្មានរបារចំហៀង"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "កម្រិតទទឹងពេញ"
@@ -11965,6 +12001,10 @@ msgstr "អ្នកគ្រប់គ្រងជួល"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "កម្មវិធីជ្រើសរើសបុគ្គលិកបំប្លែង PDF ទៅជាអត្ថបទធម្មតា មុនពេលនរណាម្នាក់អានវា។ ឧបករណ៍នេះធ្វើដូចគ្នា ហើយបង្ហាញអ្នកនូវអ្វីដែលចេញមក។"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr ""
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12610,6 +12650,14 @@ msgstr "ចំណាប់អារម្មណ៍"
 msgid "Interface language"
 msgstr "ភាសាចំណុចប្រទាក់"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13004,6 +13052,10 @@ msgstr ""
 msgid "Jump to a letter"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13292,6 +13344,10 @@ msgstr "Khmer"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "ប្រភេទ"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr ""
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -13788,6 +13844,7 @@ msgstr "លិខិតដែលអ្នកបានផ្ញើ"
 msgid "Letters"
 msgstr "លិខិត"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "កម្រិត"
@@ -14485,6 +14542,10 @@ msgstr "គ្រប់គ្រងដោយម៉ាស៊ីនមេ"
 msgid "Managed by your server"
 msgstr "គ្រប់គ្រងដោយម៉ាស៊ីនមេរបស់អ្នក។"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "ចំណុចគ្រាប់ជាច្រើនចាប់ផ្តើមដោយឃ្លាដូចគ្នា។"
@@ -14732,6 +14793,10 @@ msgstr "សារខាងលើលែងត្រូវបានផ្ញើទ
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "មីក្រូហ្វូនត្រូវបានរារាំង។ សូមអនុញ្ញាតវាក្នុងការកំណត់កម្មវិធីរុករករបស់អ្នក ឬវាយបញ្ចូលចម្លើយរបស់អ្នក។"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16081,6 +16146,10 @@ msgstr ""
 msgid "No roles to read."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr ""
@@ -16739,6 +16808,10 @@ msgstr "អូច"
 msgid "Odia"
 msgstr "Odia"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr ""
+
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
 msgstr ""
@@ -17035,6 +17108,10 @@ msgstr "ផ្នែកមួយពេញទំព័រចុងក្រោយ
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "ការកំណត់តែមួយសម្រាប់គ្រប់ធាតុនៅលើប្រវត្តិរូបសង្ខេប។"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -17748,6 +17825,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "ជាផ្នែកមួយនៃតំណសាធារណៈនីមួយៗ។ តំណចាស់នៅតែដំណើរការរយៈពេល 30 ថ្ងៃបន្ទាប់ពីការផ្លាស់ប្តូរ។"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -18638,6 +18719,10 @@ msgstr ""
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "ប្រវត្តិរូបសង្ខេបចម្បង"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22082,6 +22167,10 @@ msgstr "ផ្ញើរឿងនេះ និងការពិតដែលប�
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22553,6 +22642,10 @@ msgstr "បង្ហាញសិទ្ធិ"
 msgid "Show photo"
 msgstr "បង្ហាញរូបថត"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr ""
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -22845,6 +22938,10 @@ msgstr ""
 msgid "Skip and upload"
 msgstr "រំលង និងអាប់ឡូដ"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr ""
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "រំលងទៅមាតិកា"
@@ -23104,6 +23201,10 @@ msgstr "តម្រៀបពីលើចុះក្រោម"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "ក្បាលជាជង់"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24013,6 +24114,10 @@ msgstr "គំរូ ប្រភេទ និងពណ៌ធ្វើតាម�
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "ពុម្ព"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25083,6 +25188,10 @@ msgstr "កំណែទាំងនេះត្រូវបានរក្សា
 msgid "Thesis, honors, relevant courses."
 msgstr "និក្ខេបបទ កិត្តិយស មុខវិជ្ជាពាក់ព័ន្ធ។"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "វាត្រូវបានលុបជាអចិន្ត្រៃយ៍ឥឡូវនេះ រួមទាំងប្រវត្តិ និងបន្ទាត់ពេលវេលា។ ការរក្សាវាទុកវានៅក្នុងធុងសំរាម។ សកម្មភាពនេះមិនអាចត្រឡប់វិញបានទេ។"
@@ -26035,6 +26144,10 @@ msgstr "ធុងសំរាមគឺទទេ"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "ធុងសំរាមទទេរួចហើយ"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Triage"
