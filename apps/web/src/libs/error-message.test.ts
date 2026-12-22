@@ -10,6 +10,7 @@ import {
 	getResumeErrorMessage,
 	isProviderFailure,
 } from "./error-message";
+import { getLocaleMessages } from "@/libs/locale";
 
 beforeEach(() => {
 	i18n.load("en", {});
@@ -96,6 +97,21 @@ describe("the server's monthly AI budget", () => {
 			"You've used this month's AI budget on this server. It starts again next month.",
 		);
 		expect(isProviderFailure(error)).toBe(false);
+	});
+});
+
+describe("a saved provider key that can't be decrypted", () => {
+	const shown = () =>
+		getOrpcErrorMessage(new ORPCError("AI_CREDENTIAL_DECRYPTION_FAILED", { message: "The server's words" }), {
+			fallback: "x",
+		});
+
+	it("sends the user to the AI page of Settings, in their language", async () => {
+		expect(shown()).toBe("The saved provider key can't be decrypted. Enter the key again in Settings → AI.");
+		i18n.loadAndActivate(await getLocaleMessages("de-DE"));
+		expect(shown()).toBe(
+			"Der gespeicherte Anbieterschlüssel kann nicht entschlüsselt werden. Geben Sie den Schlüssel erneut unter Einstellungen → KI ein.",
+		);
 	});
 });
 

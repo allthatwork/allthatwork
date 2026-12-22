@@ -3166,6 +3166,10 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				// What runs from before today's messages saved.
 				["layout-failed", 'The layout still fails after three fixes: bold bullets ("private")'],
 				[
+					"search-timed-out",
+					'The AI didn\'t finish within the time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI & developer → AI limits, or use a faster model, then start a new search.',
+				],
+				[
 					"draft-unreadable",
 					"The claim gate refused the draft twice: The reply must be one JSON object with targeting",
 				],
@@ -3177,6 +3181,24 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			// Only a failed run has one.
 			const { display } = await shown({ status: "canceled", error: "Status 429" });
 			expect(display).toMatchObject({ failure: null, failureCode: null, failureValues: null });
+		});
+
+		it("gives a search that timed out before the settings page was renamed today's words in every field", async () => {
+			const { SEARCH_TIMED_OUT } = await import("../search/errors");
+			const old = SEARCH_TIMED_OUT.replace("Settings → AI →", "Settings → AI & developer →");
+			expect(old).not.toBe(SEARCH_TIMED_OUT);
+			const run = await shown({ procedure: ROLE_SEARCH, status: "failed", error: old }, [
+				{ key: "terms", status: "failed", error: old },
+				{ key: "score", status: "pending" },
+			]);
+			expect(run).toMatchObject({
+				error: SEARCH_TIMED_OUT,
+				display: { failure: SEARCH_TIMED_OUT, failureCode: "search-timed-out" },
+				steps: [{ error: SEARCH_TIMED_OUT }, { error: null }],
+			});
+			expect(JSON.stringify(run)).not.toContain("developer");
+			// Any other error stays as it was saved.
+			expect((await shown({ status: "failed", error: "Status 429" })).error).toBe("Status 429");
 		});
 
 		it("sends each step summary's code and values beside its sentence, and each reviewer's note", async () => {

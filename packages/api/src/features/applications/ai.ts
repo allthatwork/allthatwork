@@ -63,7 +63,7 @@ async function resolveModel(userId: string, action: AiAction, task?: AiTask, che
 	const provider = await aiProvidersService.getDefaultRunnable({ userId });
 	if (!provider) {
 		throw new ORPCError("BAD_REQUEST", {
-			message: "No AI provider is set up. Add one in Settings → AI & developer to use AI features.",
+			message: "No AI provider is set up. Add one in Settings → AI to use AI features.",
 		});
 	}
 	const usage = createAiUsage(userId, action, provider, check);

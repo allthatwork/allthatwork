@@ -71,7 +71,7 @@ export const webAccessRouter = {
 			summary: "Test provider search and reading independently",
 		})
 		.errors({
-			PRECONDITION_FAILED: { message: "Set up web access in Settings → AI & developer first.", status: 412 },
+			PRECONDITION_FAILED: { message: "Set up web access in Settings → AI first.", status: 412 },
 			RATE_LIMIT_EXCEEDED: { message: "Too many web requests. Try again later.", status: 429 },
 		})
 		.input(z.object({}).optional())
@@ -84,7 +84,7 @@ export const webAccessRouter = {
 			// The server's SearXNG can be tested without a connection; reading then reports the built-in reader only.
 			if (!webAccessService.hasSearchService(connection !== null))
 				throw new ORPCError("PRECONDITION_FAILED", {
-					message: "Set up web access in Settings → AI & developer first.",
+					message: "Set up web access in Settings → AI first.",
 				});
 			try {
 				const result = await probeWebAccess(connection, {

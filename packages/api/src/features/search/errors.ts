@@ -8,7 +8,7 @@ export const SEARCH_CHANGED = "The AI search changed since this one started. Sta
 export const REPLIES_UNREADABLE = "The AI's replies couldn't be read. Choose another model, then start a new search.";
 /** Names the limit a search uses, by its label in Settings; a build's calls have their own. */
 export const SEARCH_TIMED_OUT =
-	'The AI didn\'t finish within the time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI & developer → AI limits, or use a faster model, then start a new search.';
+	'The AI didn\'t finish within the time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI → AI limits, or use a faster model, then start a new search.';
 export const SEARCH_FAILED = "The AI search couldn't finish. Try again.";
 
 /** No reply in every try could be read as what was asked for. */

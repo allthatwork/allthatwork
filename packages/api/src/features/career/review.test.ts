@@ -166,7 +166,12 @@ describe("Knowledge review", () => {
 
 	it("explains a review that reaches the time limit", async () => {
 		mocks.generate.mockRejectedValue(new DOMException("timed out", "TimeoutError"));
-		await expect(knowledgeReview.run({ userId: "alice" })).rejects.toMatchObject({ code: "GATEWAY_TIMEOUT" });
+		await expect(knowledgeReview.run({ userId: "alice" })).rejects.toMatchObject({
+			code: "GATEWAY_TIMEOUT",
+			message: expect.stringContaining(
+				'Raise "Time limit for Fit, Apply and other actions" in Settings → AI → AI limits',
+			),
+		});
 		expect(mocks.stored).toEqual([]);
 	});
 });

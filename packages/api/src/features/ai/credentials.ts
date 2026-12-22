@@ -66,7 +66,7 @@ export function encryptCredential(apiKey: string): StoredCredentialFields {
 const unreadableCredential = () =>
 	new ORPCError("AI_CREDENTIAL_DECRYPTION_FAILED", {
 		status: 412,
-		message: "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer.",
+		message: "The saved provider key can't be decrypted. Enter the key again in Settings → AI.",
 	});
 
 export function decryptCredential(payload: string) {

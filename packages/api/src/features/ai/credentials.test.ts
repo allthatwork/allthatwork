@@ -23,7 +23,7 @@ describe("AI credential encryption", () => {
 				expect.objectContaining({
 					code: "AI_CREDENTIAL_DECRYPTION_FAILED",
 					status: 412,
-					message: expect.stringContaining("again"),
+					message: "The saved provider key can't be decrypted. Enter the key again in Settings → AI.",
 				}),
 			);
 		} finally {

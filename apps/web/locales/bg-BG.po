@@ -23614,8 +23614,8 @@ msgid "Suggests cuts, never deletes on its own"
 msgstr "Предлага съкращения, никога не се изтрива от само себе си"
 
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
-msgstr "Обобщения на отворените ви кандидатури"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
+msgstr ""
 
 #: src/features/career/knowledge/import-fact-row.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
@@ -24245,7 +24245,7 @@ msgid "The AI connection changed since this search started. Start a new search."
 msgstr ""
 
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 msgstr ""
 
 #: src/libs/error-message.ts
@@ -24864,8 +24864,8 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr "Запазеният ключ не се изпраща до нов основен URL адрес. Въведете ключа отново."
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
-msgstr "Запазеният ключ на доставчика не може да бъде декриптиран. Въведете ключа отново в Настройки → AI & разработчик."
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
+msgstr "Запазеният ключ на доставчика не може да бъде декриптиран. Въведете ключа отново в Настройки → AI."
 
 #. placeholder {0}: getPdfFindingMessage(cap).title
 #: src/features/ats-checker/report/score-header.tsx

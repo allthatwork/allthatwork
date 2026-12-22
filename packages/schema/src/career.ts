@@ -168,7 +168,7 @@ export const preferencesForAi = <T extends CareerProfileData>({
 }: T) => preferences;
 
 /**
- * How much Knowledge each AI request may carry and how long it may run (Settings → AI & developer → AI limits). The
+ * How much Knowledge each AI request may carry and how long it may run (Settings → AI → AI limits). The
  * defaults keep a whole prompt within small-context providers and suit fast hosted models; larger or slower models can
  * be given more. Budgets are JSON characters, counts are items, times are seconds.
  */

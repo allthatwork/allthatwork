@@ -23614,8 +23614,8 @@ msgid "Suggests cuts, never deletes on its own"
 msgstr "Suggests cuts, never deletes on its own"
 
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
-msgstr "Summaries of your open applications"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
+msgstr "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
 
 #: src/features/career/knowledge/import-fact-row.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
@@ -24245,8 +24245,8 @@ msgid "The AI connection changed since this search started. Start a new search."
 msgstr "The AI connection changed since this search started. Start a new search."
 
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
-msgstr "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
+msgstr "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 
 #: src/libs/error-message.ts
 msgid "The AI provider couldn't finish this reply. Try again, or change the connection."
@@ -24864,8 +24864,8 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr "The saved key isn't sent to a new base URL. Enter it again."
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
-msgstr "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
+msgstr "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
 
 #. placeholder {0}: getPdfFindingMessage(cap).title
 #: src/features/ats-checker/report/score-header.tsx

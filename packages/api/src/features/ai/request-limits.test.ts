@@ -10,7 +10,7 @@ describe("All AI requests limits", () => {
 	it("stops a request at the time limit with a message naming the setting", async () => {
 		await expect(withRequestLimits(limits, ({ signal }) => untilAborted(signal))).rejects.toMatchObject({
 			code: "GATEWAY_TIMEOUT",
-			message: expect.stringContaining('Raise "Time limit for other AI requests"'),
+			message: expect.stringContaining('Raise "Time limit for other AI requests" in Settings → AI → AI limits'),
 		});
 	});
 

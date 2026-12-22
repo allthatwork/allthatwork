@@ -16,7 +16,7 @@ import { isLive } from "../documents/live";
 import { ROLE_SEARCH } from "../search/procedure";
 import { canRetrySearch } from "../search/retry";
 import { modelSwitch, reviewRound } from "./model-switch";
-import { failure, NOTES, stepLabel, summaryText } from "./words";
+import { failure, NOTES, savedError, stepLabel, summaryText } from "./words";
 
 type Run = typeof careerRun.$inferSelect;
 type Step = typeof careerRunStep.$inferSelect;
@@ -395,6 +395,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 							: null;
 			return {
 				...step,
+				error: savedError(step.error),
 				output: search ? searchOutput(step.key, output) : output,
 				display: {
 					label: stepLabel(step.key, step.position, run.procedure),
@@ -407,5 +408,5 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 			};
 		}),
 	);
-	return { ...run, display, steps: projected };
+	return { ...run, error: savedError(run.error), display, steps: projected };
 }
