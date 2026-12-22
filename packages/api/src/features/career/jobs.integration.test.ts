@@ -25,6 +25,7 @@ const fixture = vi.hoisted(() => ({
 	smtp: false,
 	/** What the connection's settings hash to now, or null once it can't be used. */
 	revision: "fixture-revision" as string | null,
+	webProvider: "tavily" as "tavily" | "searxng",
 	env: { CRON_SECRET: undefined as string | undefined },
 }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -64,7 +65,7 @@ vi.mock("../applications/posting-check", () => ({ recheckPostings: fixture.reche
 vi.mock("../web-access/credentials", () => ({
 	webAccessService: {
 		canSearch: () => true,
-		resolve: async () => ({ provider: "tavily", apiKey: "synthetic-web-key" }),
+		resolve: async () => ({ provider: fixture.webProvider, apiKey: "synthetic-web-key" }),
 	},
 }));
 vi.mock("@reactive-resume/email/transport", () => ({ sendCareerNotification: fixture.email }));
@@ -151,6 +152,7 @@ describe.skipIf(!databaseUrl)("durable career scheduling", () => {
 		fixture.revision = "fixture-revision";
 		fixture.search.mockReset().mockResolvedValue(results);
 		fixture.read.mockReset().mockResolvedValue(posting);
+		fixture.webProvider = "tavily";
 		fixture.recheck.mockReset().mockResolvedValue(undefined);
 		fixture.email.mockReset().mockResolvedValue(true);
 		fixture.generate.mockReset().mockResolvedValue({ item: null, answer: null });
@@ -1677,6 +1679,21 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 		expect(await getDb().select().from(tables.application)).toEqual([]);
 		expect(await getDb().select().from(tables.careerArtifact)).toEqual([]);
 	});
+
+	it.each([
+		["tavily", 2],
+		["searxng", 1],
+	] as const)(
+		"tries a page the built-in reader can't use again only with a service that reads: %s",
+		async (provider, reads) => {
+			fixture.webProvider = provider;
+			fixture.search.mockResolvedValue(results.slice(0, 1));
+			fixture.read.mockResolvedValue(null);
+			await schedule();
+			await run();
+			expect(fixture.read).toHaveBeenCalledTimes(reads);
+		},
+	);
 
 	it("keeps only postings as roles, and reads each page it finds once", async () => {
 		fixture.search.mockResolvedValue([

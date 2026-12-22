@@ -3000,6 +3000,10 @@ msgstr "Roolilla ei ole kuvausta"
 msgid "A saved offer"
 msgstr "Tallennettu tarjous"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "A schedule never switches to another connection on its own."
 msgstr "Ajastus ei koskaan vaihda toiseen yhteyteen itsestään."
@@ -3161,6 +3165,10 @@ msgstr "Pääsy"
 #: src/features/auth/pages/consent.tsx
 msgid "Access is sent to <0>{destination}</0>"
 msgstr "Pääsy on myönnetty <0>{destination}</0>"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Access token (optional)"
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "Access your account through the API, including reading, changing and deleting your documents and applications."
@@ -5091,6 +5099,7 @@ msgid "Base URL"
 msgstr "Perus-URL"
 
 #: src/features/settings/ai/provider-fields.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Base URL (required)"
 msgstr "Perus-URL (pakollinen)"
 
@@ -9956,6 +9965,10 @@ msgstr "Anna mallin tunniste."
 msgid "Enter a name, up to 64 characters."
 msgstr "Anna nimi, enintään 64 merkkiä."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+msgstr ""
+
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Enter a readable date or clear the text to use date fields."
 msgstr "Syötä luettava päivämäärä tai tyhjennä teksti käyttääksesi päivämääräkenttiä."
@@ -13299,6 +13312,10 @@ msgstr "Jätä vähintään puolen tuuman marginaali sivun ympärille."
 msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 msgstr ""
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Leave empty to keep a saved token"
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
 msgstr "Jätä tyhjäksi säilyttääksesi tallennettu avain"
@@ -13413,6 +13430,10 @@ msgstr "Antaa tekoälyasiakkaan työskennellä asiakirjojesi ja hakemustesi kans
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
@@ -21131,6 +21152,10 @@ msgid "Search"
 msgstr "Haku"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "Search · {searxngName}"
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "Search · your server"
 msgstr "Haku · palvelimesi"
 
@@ -21338,6 +21363,10 @@ msgstr "Haut perustuvat tehtäviisi, paikkoihisi ja maihisi."
 msgid "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "Hakee palvelun {searchService} kautta, joka voi veloittaa. Ansioluetteloasi ja Tietopankkia ei lähetetä. Tulokset odottavat Tänään-näkymässä; mitään ei haeta eikä luoda."
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches through DuckDuckGo · no account needed"
 msgstr ""
@@ -21349,6 +21378,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "Hakee verkkohakupalvelusi kautta, joka voi veloittaa. Ansioluetteloasi ja Tietopankkia ei lähetetä. Tulokset odottavat Tänään-näkymässä; mitään ei haeta eikä luoda."
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads links with the built-in reader, whichever AI provider you use."
@@ -21381,6 +21414,10 @@ msgstr "Haetaan netistä…"
 #: src/features/assistant/conversation.tsx
 msgid "Searching your Knowledge…"
 msgstr "Haetaan Tietopankistasi…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
+msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21874,6 +21911,7 @@ msgid "Settings sections"
 msgstr "Asetusten osiot"
 
 #: src/features/settings/ai/mcp.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Setup guide"
 msgstr "Asennusopas"
 
@@ -23601,6 +23639,10 @@ msgstr "testattu {0}"
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Testataan hakua ja lukemista {connectedProvider}:lla…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Testing search with {searxngName}…"
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -27720,6 +27762,10 @@ msgid "you withdrew"
 msgstr "peruit hakemuksesi"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "You'll need to enter the address again to reconnect. The built-in reader remains active."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "You'll need to enter the key again to reconnect. The built-in reader remains active."
 msgstr "Yhteyden muodostaminen uudelleen edellyttää avaimen syöttämistä uudelleen. Sisäänrakennettu lukija pysyy käytössä."
 
@@ -27937,6 +27983,10 @@ msgstr "Otsikkosi näyttävät samalta kuin leipätekstisi."
 msgid "Your headline changed on the resume. The letter updated too."
 msgstr "Otsikkosi muuttui ansioluettelossasi. Myös kirje päivitetty."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Your instance must allow JSON: add json to search.formats in its settings."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "your Knowledge"
 msgstr "tietopankkisi"
@@ -28104,6 +28154,10 @@ msgstr "Valitsemasi fontti ei pysty näyttämään joitakin merkkejä. Ne näkyv
 #: src/features/settings/ai/web-access.tsx
 msgid "Your server provides search · connect a service to read pages the reader can't"
 msgstr "Palvelimesi tarjoaa haun · yhdistä palvelu lukeaksesi sivuja, joita lukija ei pysty lukemaan"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Your server provides search, so your SearXNG at {searxngHost} isn't used"
+msgstr ""
 
 #. placeholder {0}: current.name
 #: src/features/resume/share/share-panel.tsx

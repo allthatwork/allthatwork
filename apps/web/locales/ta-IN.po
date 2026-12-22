@@ -3000,6 +3000,10 @@ msgstr "ஒரு பாத்திரத்திற்கு விளக்�
 msgid "A saved offer"
 msgstr "சேமித்த ஒரு சலுகை"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "A schedule never switches to another connection on its own."
 msgstr "ஒரு அட்டவணை தானாகவே வேறு இணைப்புக்கு மாறாது."
@@ -3161,6 +3165,10 @@ msgstr "அணுகல்"
 #: src/features/auth/pages/consent.tsx
 msgid "Access is sent to <0>{destination}</0>"
 msgstr "அணுகல் வழங்கப்படுகிறது <0>{destination}</0>"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Access token (optional)"
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "Access your account through the API, including reading, changing and deleting your documents and applications."
@@ -5091,6 +5099,7 @@ msgid "Base URL"
 msgstr "அடிப்படை URL"
 
 #: src/features/settings/ai/provider-fields.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Base URL (required)"
 msgstr "அடிப்படை URL (கட்டாயம்)"
 
@@ -9956,6 +9965,10 @@ msgstr "மாதிரி ID-ஐ உள்ளிடவும்."
 msgid "Enter a name, up to 64 characters."
 msgstr "64 எழுத்துகள் வரை ஒரு பெயரை உள்ளிடவும்."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+msgstr ""
+
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Enter a readable date or clear the text to use date fields."
 msgstr "படிக்கக்கூடிய தேதியை உள்ளிடவும், அல்லது தேதிப் புலங்களைப் பயன்படுத்த உரையை அழிக்கவும்."
@@ -13299,6 +13312,10 @@ msgstr "பக்கத்தைச் சுற்றி குறைந்த�
 msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 msgstr ""
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Leave empty to keep a saved token"
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
 msgstr "சேமித்த விசையை வைத்திருக்க காலியாக விடவும்"
@@ -13413,6 +13430,10 @@ msgstr "ஒரு AI கிளையன்ட் உங்கள் ஆவணங
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
@@ -21131,6 +21152,10 @@ msgid "Search"
 msgstr "தேடல்"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "Search · {searxngName}"
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "Search · your server"
 msgstr "தேடல் · உங்கள் சர்வர்"
 
@@ -21338,6 +21363,10 @@ msgstr "தேடல்கள் உங்கள் பதவிகள், இ�
 msgid "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "{searchService} மூலம் தேடும், இது கட்டணம் வசூலிக்கலாம். உங்கள் ரெஸ்யூமும் அறிவுத் தளமும் அனுப்பப்படாது. முடிவுகள் இன்று பகுதியில் காத்திருக்கும்; எதற்கும் விண்ணப்பிக்கப்படாது, எதுவும் உருவாக்கப்படாது."
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches through DuckDuckGo · no account needed"
 msgstr ""
@@ -21349,6 +21378,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "உங்கள் இணையத் தேடல் சேவை மூலம் தேடும், இது கட்டணம் வசூலிக்கலாம். உங்கள் ரெஸ்யூமும் அறிவுத் தளமும் அனுப்பப்படாது. முடிவுகள் இன்று பகுதியில் காத்திருக்கும்; எதற்கும் விண்ணப்பிக்கப்படாது, எதுவும் உருவாக்கப்படாது."
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads links with the built-in reader, whichever AI provider you use."
@@ -21381,6 +21414,10 @@ msgstr "இணையத்தில் தேடுகிறது…"
 #: src/features/assistant/conversation.tsx
 msgid "Searching your Knowledge…"
 msgstr "உங்கள் அறிவுத் தளத்தைத் தேடுகிறது…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
+msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21874,6 +21911,7 @@ msgid "Settings sections"
 msgstr "அமைப்புப் பிரிவுகள்"
 
 #: src/features/settings/ai/mcp.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Setup guide"
 msgstr "அமைவு வழிகாட்டி"
 
@@ -23601,6 +23639,10 @@ msgstr "{0} சோதிக்கப்பட்டது"
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "{connectedProvider} மூலம் தேடலைச் சோதித்து படிக்கிறது…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Testing search with {searxngName}…"
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -27720,6 +27762,10 @@ msgid "you withdrew"
 msgstr "நீங்கள் விலக்கிக்கொண்டீர்கள்"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "You'll need to enter the address again to reconnect. The built-in reader remains active."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "You'll need to enter the key again to reconnect. The built-in reader remains active."
 msgstr "மீண்டும் இணைக்க சாவியை மறுபடியும் உள்ளிட வேண்டும். உள்ளமைந்த ரீடர் தொடர்ந்து செயல்படும்."
 
@@ -27937,6 +27983,10 @@ msgstr "உங்கள் தலைப்புகள் உங்கள் உ
 msgid "Your headline changed on the resume. The letter updated too."
 msgstr "ரெஸ்யூமில் உங்கள் தலைப்பு மாறிவிட்டது. கடிதமும் புதுப்பிக்கப்பட்டது."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Your instance must allow JSON: add json to search.formats in its settings."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "your Knowledge"
 msgstr "உங்கள் அறிவுத் தளம்"
@@ -28104,6 +28154,10 @@ msgstr "நீங்கள் தேர்ந்தெடுத்த எழு�
 #: src/features/settings/ai/web-access.tsx
 msgid "Your server provides search · connect a service to read pages the reader can't"
 msgstr "உங்கள் சர்வர் தேடலை வழங்குகிறது · வாசிப்பான் படிக்க முடியாத பக்கங்களைப் படிக்க ஒரு சேவையை இணைக்கவும்"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Your server provides search, so your SearXNG at {searxngHost} isn't used"
+msgstr ""
 
 #. placeholder {0}: current.name
 #: src/features/resume/share/share-panel.tsx

@@ -3000,6 +3000,10 @@ msgstr "役割には説明がありません"
 msgid "A saved offer"
 msgstr "保存したオファー"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "A schedule never switches to another connection on its own."
 msgstr "スケジュールが勝手に別の接続に切り替わることはありません。"
@@ -3161,6 +3165,10 @@ msgstr "アクセス"
 #: src/features/auth/pages/consent.tsx
 msgid "Access is sent to <0>{destination}</0>"
 msgstr "アクセス権の付与先 <0>{destination}</0>"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Access token (optional)"
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "Access your account through the API, including reading, changing and deleting your documents and applications."
@@ -5091,6 +5099,7 @@ msgid "Base URL"
 msgstr "ベースURL"
 
 #: src/features/settings/ai/provider-fields.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Base URL (required)"
 msgstr "ベースURL（必須）"
 
@@ -9956,6 +9965,10 @@ msgstr "モデルIDを入力してください。"
 msgid "Enter a name, up to 64 characters."
 msgstr "名前を 64 文字以内で入力します。"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+msgstr ""
+
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Enter a readable date or clear the text to use date fields."
 msgstr "読み取れる日付を入力するか、テキストをクリアして日付フィールドを使ってください。"
@@ -13299,6 +13312,10 @@ msgstr "ページの周囲に少なくとも0.5インチの余白を残してく
 msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 msgstr ""
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Leave empty to keep a saved token"
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
 msgstr "保存されたキーを保持するには空のままにしておきます"
@@ -13413,6 +13430,10 @@ msgstr "AI クライアントが書類や応募を扱えるようにします。
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
@@ -21131,6 +21152,10 @@ msgid "Search"
 msgstr "検索"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "Search · {searxngName}"
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "Search · your server"
 msgstr "検索 · サーバー提供"
 
@@ -21338,6 +21363,10 @@ msgstr "検索は職種、勤務地、国をもとに開始されます。"
 msgid "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "{searchService} を通じて検索します（料金が発生する場合があります）。レジュメとナレッジは送信されません。結果は今日に表示され、応募や作成は行われません。"
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches through DuckDuckGo · no account needed"
 msgstr ""
@@ -21349,6 +21378,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "Web 検索サービスを通じて検索します（料金が発生する場合があります）。レジュメとナレッジは送信されません。結果は今日に表示され、応募や作成は行われません。"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads links with the built-in reader, whichever AI provider you use."
@@ -21381,6 +21414,10 @@ msgstr "ウェブを検索中…"
 #: src/features/assistant/conversation.tsx
 msgid "Searching your Knowledge…"
 msgstr "ナレッジを検索しています…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
+msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21874,6 +21911,7 @@ msgid "Settings sections"
 msgstr "設定のセクション"
 
 #: src/features/settings/ai/mcp.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Setup guide"
 msgstr "セットアップガイド"
 
@@ -23601,6 +23639,10 @@ msgstr "{0} にテスト"
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "{connectedProvider} で検索と読み取りをテストしています…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Testing search with {searxngName}…"
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -27720,6 +27762,10 @@ msgid "you withdrew"
 msgstr "辞退"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "You'll need to enter the address again to reconnect. The built-in reader remains active."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "You'll need to enter the key again to reconnect. The built-in reader remains active."
 msgstr "再接続するにはキーを再入力する必要があります。内蔵リーダーは引き続き利用できます。"
 
@@ -27937,6 +27983,10 @@ msgstr "見出しが本文と同じ見た目になっています。"
 msgid "Your headline changed on the resume. The letter updated too."
 msgstr "履歴書の見出しが変わりました。お手紙も更新しました。"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Your instance must allow JSON: add json to search.formats in its settings."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "your Knowledge"
 msgstr "あなたのナレッジ"
@@ -28104,6 +28154,10 @@ msgstr "選択したフォントでは一部の文字を表示できないため
 #: src/features/settings/ai/web-access.tsx
 msgid "Your server provides search · connect a service to read pages the reader can't"
 msgstr "検索はサーバーが提供 · リーダーで読めないページを読み取るにはサービスを接続"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Your server provides search, so your SearXNG at {searxngHost} isn't used"
+msgstr ""
 
 #. placeholder {0}: current.name
 #: src/features/resume/share/share-panel.tsx

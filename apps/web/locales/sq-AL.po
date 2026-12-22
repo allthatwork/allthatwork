@@ -3000,6 +3000,10 @@ msgstr "Një rol nuk ka përshkrim"
 msgid "A saved offer"
 msgstr "Një ofertë e ruajtur"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "A schedule never switches to another connection on its own."
 msgstr "Një orar nuk kalon kurrë vetë në një lidhje tjetër."
@@ -3161,6 +3165,10 @@ msgstr "Qasja"
 #: src/features/auth/pages/consent.tsx
 msgid "Access is sent to <0>{destination}</0>"
 msgstr "Qasja i jepet <0>{destination}</0>"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Access token (optional)"
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "Access your account through the API, including reading, changing and deleting your documents and applications."
@@ -5091,6 +5099,7 @@ msgid "Base URL"
 msgstr "URL-ja bazë"
 
 #: src/features/settings/ai/provider-fields.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Base URL (required)"
 msgstr "URL bazë (e detyrueshme)"
 
@@ -9956,6 +9965,10 @@ msgstr "Vendosni një ID modeli."
 msgid "Enter a name, up to 64 characters."
 msgstr "Futni një emër, deri në 64 karaktere."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+msgstr ""
+
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Enter a readable date or clear the text to use date fields."
 msgstr "Fut një datë të lexueshme ose pastro tekstin që të përdorësh fushat e datës."
@@ -13299,6 +13312,10 @@ msgstr "Lini të paktën gjysmë inç hapësirë rreth faqes."
 msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 msgstr ""
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Leave empty to keep a saved token"
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
 msgstr "Lëreni bosh për të mbajtur çelësin e ruajtur"
@@ -13413,6 +13430,10 @@ msgstr "I lejon një klienti AI të punojë me dokumentet dhe aplikimet tuaja. K
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
@@ -21131,6 +21152,10 @@ msgid "Search"
 msgstr "Kërko"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "Search · {searxngName}"
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "Search · your server"
 msgstr "Kërkim · serveri juaj"
 
@@ -21338,6 +21363,10 @@ msgstr "Kërkimet nisen nga pozicionet, vendet dhe shtetet tuaja."
 msgid "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "Kërkon përmes {searchService}, i cili mund të faturojë. CV-ja dhe Njohuritë tuaja nuk dërgohen. Rezultatet presin te Sot; asgjë nuk aplikohet apo krijohet."
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches through DuckDuckGo · no account needed"
 msgstr ""
@@ -21349,6 +21378,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "Kërkon përmes shërbimit tuaj të kërkimit në internet, i cili mund të faturojë. CV-ja dhe Njohuritë tuaja nuk dërgohen. Rezultatet presin te Sot; asgjë nuk aplikohet apo krijohet."
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads links with the built-in reader, whichever AI provider you use."
@@ -21381,6 +21414,10 @@ msgstr "Po kërkon në ueb…"
 #: src/features/assistant/conversation.tsx
 msgid "Searching your Knowledge…"
 msgstr "Po kërkohet në Njohuritë e tua…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
+msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21874,6 +21911,7 @@ msgid "Settings sections"
 msgstr "Seksionet e parametrave"
 
 #: src/features/settings/ai/mcp.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Setup guide"
 msgstr "Udhëzuesi i konfigurimit"
 
@@ -23601,6 +23639,10 @@ msgstr "testuar {0}"
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Po teston kërkimin dhe leximin me {connectedProvider}…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Testing search with {searxngName}…"
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -27720,6 +27762,10 @@ msgid "you withdrew"
 msgstr "u tërhoqe"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "You'll need to enter the address again to reconnect. The built-in reader remains active."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "You'll need to enter the key again to reconnect. The built-in reader remains active."
 msgstr "Për t'u rilidhur duhet ta vendosni sërish çelësin. Lexuesi i integruar mbetet aktiv."
 
@@ -27937,6 +27983,10 @@ msgstr "Titujt tuaj duken njësoj si teksti kryesor."
 msgid "Your headline changed on the resume. The letter updated too."
 msgstr "Titulli juaj ndryshoi në rezyme. Letra u përditësua gjithashtu."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Your instance must allow JSON: add json to search.formats in its settings."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "your Knowledge"
 msgstr "Njohuritë tuaja"
@@ -28104,6 +28154,10 @@ msgstr "Fonti i zgjedhur nuk mund të shfaqë disa karaktere. Shfaqen si “?”
 #: src/features/settings/ai/web-access.tsx
 msgid "Your server provides search · connect a service to read pages the reader can't"
 msgstr "Serveri juaj ofron kërkim · lidhni një shërbim për të lexuar faqet që lexuesi nuk i lexon dot"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Your server provides search, so your SearXNG at {searxngHost} isn't used"
+msgstr ""
 
 #. placeholder {0}: current.name
 #: src/features/resume/share/share-panel.tsx

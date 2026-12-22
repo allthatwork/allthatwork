@@ -228,6 +228,20 @@ it("searches through the built-in DuckDuckGo search when nothing is set up, and 
 	expect(screen.getByRole("button", { name: "Set up web access" })).toBeTruthy();
 });
 
+it.each([
+	["a personal", { provider: "searxng", searxng: false }],
+	["the server's", { provider: null, searxng: true }],
+])("spells SearXNG as its brand for %s instance", async (_whose, connection) => {
+	api.webStatus.mockResolvedValue({ search: true, managed: false, canSave: true, ...connection });
+	mount(<AddApplicationDialog open onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+	fireEvent.click(await screen.findByRole("tab", { name: "Search postings" }));
+	expect(
+		await screen.findByText(
+			"Searches public job pages through SearXNG, your search service. Only these words are sent.",
+		),
+	).toBeTruthy();
+});
+
 it("refreshes a rejected search connection in place without losing the query", async () => {
 	const connection = { search: true, provider: "firecrawl", managed: false, canSave: true, searxng: false };
 	api.webStatus.mockResolvedValue(connection);

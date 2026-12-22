@@ -3000,6 +3000,10 @@ msgstr "A role has no description"
 msgid "A saved offer"
 msgstr "A saved offer"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+msgstr "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+
 #: src/features/career/schedule-sheet.tsx
 msgid "A schedule never switches to another connection on its own."
 msgstr "A schedule never switches to another connection on its own."
@@ -3161,6 +3165,10 @@ msgstr "Access"
 #: src/features/auth/pages/consent.tsx
 msgid "Access is sent to <0>{destination}</0>"
 msgstr "Access is sent to <0>{destination}</0>"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Access token (optional)"
+msgstr "Access token (optional)"
 
 #: src/features/auth/pages/consent.tsx
 msgid "Access your account through the API, including reading, changing and deleting your documents and applications."
@@ -5091,6 +5099,7 @@ msgid "Base URL"
 msgstr "Base URL"
 
 #: src/features/settings/ai/provider-fields.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Base URL (required)"
 msgstr "Base URL (required)"
 
@@ -9956,6 +9965,10 @@ msgstr "Enter a model ID."
 msgid "Enter a name, up to 64 characters."
 msgstr "Enter a name, up to 64 characters."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+msgstr "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Enter a readable date or clear the text to use date fields."
 msgstr "Enter a readable date or clear the text to use date fields."
@@ -13299,6 +13312,10 @@ msgstr "Leave at least half an inch around the page."
 msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 msgstr "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Leave empty to keep a saved token"
+msgstr "Leave empty to keep a saved token"
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
 msgstr "Leave empty to keep the saved key"
@@ -13414,6 +13431,10 @@ msgstr "Lets an AI client work with your documents and applications. Sign in fro
 #: src/features/settings/ai/web-access.tsx
 msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
 msgstr "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
+msgstr "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/workspace/overview.tsx
@@ -21131,6 +21152,10 @@ msgid "Search"
 msgstr "Search"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "Search · {searxngName}"
+msgstr "Search · {searxngName}"
+
+#: src/features/settings/ai/web-access.tsx
 msgid "Search · your server"
 msgstr "Search · your server"
 
@@ -21338,6 +21363,10 @@ msgstr "Searches start from your roles, places and countries."
 msgid "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+msgstr "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches through DuckDuckGo · no account needed"
 msgstr "Searches through DuckDuckGo · no account needed"
@@ -21349,6 +21378,10 @@ msgstr "Searches through DuckDuckGo. Your resume and Knowledge are not sent. Res
 #: src/features/career/schedule-sheet.tsx
 msgid "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
+msgstr "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads links with the built-in reader, whichever AI provider you use."
@@ -21381,6 +21414,10 @@ msgstr "Searching the web…"
 #: src/features/assistant/conversation.tsx
 msgid "Searching your Knowledge…"
 msgstr "Searching your Knowledge…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
+msgstr "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21874,6 +21911,7 @@ msgid "Settings sections"
 msgstr "Settings sections"
 
 #: src/features/settings/ai/mcp.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Setup guide"
 msgstr "Setup guide"
 
@@ -23601,6 +23639,10 @@ msgstr "tested {0}"
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "Testing search and reading with {connectedProvider}…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Testing search with {searxngName}…"
+msgstr "Testing search with {searxngName}…"
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -27720,6 +27762,10 @@ msgid "you withdrew"
 msgstr "you withdrew"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "You'll need to enter the address again to reconnect. The built-in reader remains active."
+msgstr "You'll need to enter the address again to reconnect. The built-in reader remains active."
+
+#: src/features/settings/ai/web-access.tsx
 msgid "You'll need to enter the key again to reconnect. The built-in reader remains active."
 msgstr "You'll need to enter the key again to reconnect. The built-in reader remains active."
 
@@ -27937,6 +27983,10 @@ msgstr "Your headings look the same as your body text."
 msgid "Your headline changed on the resume. The letter updated too."
 msgstr "Your headline changed on the resume. The letter updated too."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Your instance must allow JSON: add json to search.formats in its settings."
+msgstr "Your instance must allow JSON: add json to search.formats in its settings."
+
 #: src/features/career/workspace/debrief.tsx
 msgid "your Knowledge"
 msgstr "your Knowledge"
@@ -28104,6 +28154,10 @@ msgstr "Your selected font can't display some characters. They show as “?”. 
 #: src/features/settings/ai/web-access.tsx
 msgid "Your server provides search · connect a service to read pages the reader can't"
 msgstr "Your server provides search · connect a service to read pages the reader can't"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Your server provides search, so your SearXNG at {searxngHost} isn't used"
+msgstr "Your server provides search, so your SearXNG at {searxngHost} isn't used"
 
 #. placeholder {0}: current.name
 #: src/features/resume/share/share-panel.tsx

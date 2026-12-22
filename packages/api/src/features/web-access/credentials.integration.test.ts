@@ -248,6 +248,85 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)("integration creden
 		expect(await web.status("alice")).toMatchObject({ provider: "exa", search: true, testResult: null });
 	});
 
+	it("saves a SearXNG address with an optional token, and keeps the token only for that address", async () => {
+		const token = async () => (await web.resolve("alice", true))?.apiKey;
+		await web.save("alice", "searxng", "made-up-token", "https://search.example.com/search?q=x#top");
+		expect(await web.resolve("alice")).toEqual({
+			provider: "searxng",
+			apiKey: "made-up-token",
+			apiUrl: "https://search.example.com",
+		});
+		const status = await web.status("alice");
+		expect(status).toMatchObject({ provider: "searxng", apiUrl: "https://search.example.com", search: true });
+		expect(JSON.stringify(status)).not.toContain("made-up-token");
+		const [row] = (await pool.query("SELECT * FROM web_access_credentials")).rows;
+		expect(JSON.stringify(row)).not.toContain("made-up-token");
+
+		await web.save("alice", "searxng", undefined, "https://search.example.com/");
+		expect(await token()).toBe("made-up-token");
+		await web.save("alice", "searxng", "", "https://search.example.com");
+		expect(await token()).toBe("");
+		await web.save("alice", "searxng", "made-up-token", "https://search.example.com");
+		await web.save("alice", "searxng", undefined, "https://other.example.com");
+		expect(await token()).toBe("");
+		await web.save("alice", "tavily", "tavily-key");
+		expect(await web.resolve("alice")).toEqual({ provider: "tavily", apiKey: "tavily-key" });
+		expect(await web.status("alice")).toMatchObject({ provider: "tavily", apiUrl: null });
+	});
+
+	it.each(["https://192.168.1.10", "http://example.com", "https://localhost", "https://a:b@example.com", ""])(
+		"refuses the SearXNG address %j, whatever the AI address flag says, and keeps what was saved",
+		async (address) => {
+			Object.assign(env, { FLAG_ALLOW_UNSAFE_AI_BASE_URL: true });
+			await web.save("alice", "tavily", "tavily-key");
+			await expect(web.save("alice", "searxng", undefined, address)).rejects.toMatchObject({
+				code: "BAD_REQUEST",
+				message:
+					"Enter a public https address. A SearXNG on your own network can only be set by the server administrator.",
+			});
+			expect(await web.status("alice")).toMatchObject({ provider: "tavily" });
+		},
+	);
+
+	it("records a SearXNG test only on the address it ran against, and stops a refused one", async () => {
+		const refused = { search: { success: false, error: "auth" }, read: { success: false, error: "unavailable" } };
+		await web.save("alice", "searxng", undefined, "https://old.example.com");
+		const old = await web.resolve("alice");
+		await web.save("alice", "searxng", undefined, "https://new.example.com");
+		await web.recordTest("alice", old, refused);
+		expect(await web.status("alice")).toMatchObject({ testResult: null });
+
+		const current = await web.resolve("alice");
+		const works = { search: { success: true }, read: { success: false, error: "unavailable" } };
+		await web.recordTest("alice", current, works);
+		expect(await web.status("alice")).toMatchObject({ search: true, testResult: works });
+		expect(await web.resolve("alice")).toEqual(current);
+
+		// The server's own SearXNG answers instead, so its result isn't this address's.
+		env.WEB_SEARCH_SEARXNG_URL = "http://searxng:8080";
+		await web.recordTest("alice", current, refused);
+		expect(await web.status("alice")).toMatchObject({ testResult: works });
+		env.WEB_SEARCH_SEARXNG_URL = "";
+
+		env.WEB_SEARCH_BUILTIN = true;
+		await web.recordTest("alice", current, refused);
+		expect(await web.status("alice")).toMatchObject({ search: false, builtInSearch: false, testResult: refused });
+		expect(await web.resolve("alice")).toBeNull();
+		expect(await web.canSearch("alice", false)).toBe(false);
+		expect(await web.resolve("alice", true)).toEqual(current);
+	});
+
+	it("asks for consent again after the SearXNG address changes", async () => {
+		const { withWebDestination } = await import("../ai/destination");
+		await web.save("alice", "searxng", undefined, "https://search.example.com");
+		const approved = await web.status("alice");
+		// The same row but for the address, so nothing else can change the revision.
+		await pool.query("UPDATE web_access_credentials SET api_url = 'https://other.example.com'");
+		await expect(withWebDestination(approved.revision, () => web.resolve("alice"))).rejects.toMatchObject({
+			code: "CONFLICT",
+		});
+	});
+
 	it("binds web consent to the same credential snapshot used for reading", async () => {
 		const { withWebDestination } = await import("../ai/destination");
 		await web.save("alice", "tavily", "first-key");
