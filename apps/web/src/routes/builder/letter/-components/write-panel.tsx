@@ -10,7 +10,7 @@ import { ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
-import { Fragment, useId, useRef, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { coverLetterTextToHtml, defaultCoverLetterSignOff, greetingName } from "@reactive-resume/resume/cover-letter";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
@@ -40,11 +40,17 @@ import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { useApplicationLanes } from "@/features/applications/use-application-lanes";
 import { useCareerTime } from "@/features/career/shared";
 import { useLetterWords } from "@/features/letters/compose";
+import {
+	pickDraftVersion,
+	requestDraft,
+	retryDraft,
+	shownDraftVersion,
+	useDraftPick,
+} from "@/features/letters/draft-pick";
 import { countWords, LETTER_LENGTH, letterLength } from "@/features/letters/length";
 import {
 	discardLetterDraft,
 	dismissLetterDraftFailure,
-	startLetterDraft,
 	stopLetterDraft,
 	useLetterEditorStore,
 } from "@/features/letters/store";
@@ -111,6 +117,7 @@ function Section({ id, title, note, action, first = false, children }: SectionPr
 export function LetterWritePanel() {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const draft = useLetterEditorStore((state) => state.draft);
+	const pick = useDraftPick((state) => state.pick);
 	const status = useLetterEditorStore((state) => state.status);
 	const { data: applications } = useQuery(applicationsListQueryOptions());
 	// While History shows an older version on the page, Write would edit the current letter beside it: hold it.
@@ -146,8 +153,8 @@ export function LetterWritePanel() {
 				letter={letter}
 				application={application}
 				disabled={disabled}
-				// While a draft shows, the length is the draft's.
-				lengthOf={draft.phase === "streaming" || draft.phase === "ready" ? draft.text : letter.content}
+				// While a draft shows, the length is that of the version shown.
+				lengthOf={"text" in draft ? shownDraftVersion(draft, pick).shown.text : letter.content}
 			/>
 			{/* While a draft is up the panel holds only the decision (L4). */}
 			{draft.phase === "idle" && <DesignNote letter={letter} />}
@@ -843,7 +850,7 @@ function BodySection({ letter, application, disabled, lengthOf }: LetterSectionP
 		>
 			{draft.phase === "idle" && showEditor && canDraft && hasUsableProvider && (
 				<div className="flex flex-col items-start gap-1.5">
-					<Button variant="soft" size="sm" disabled={disabled} onClick={() => void startLetterDraft("draft")}>
+					<Button variant="soft" size="sm" disabled={disabled} onClick={() => requestDraft("draft")}>
 						<Icon name="sparkle" />
 						{application ? <Trans>Draft from the posting</Trans> : <Trans>Draft from your resume</Trans>}
 					</Button>
@@ -1018,7 +1025,7 @@ function EmptyBody({ letter, application, disabled, onWrite }: EmptyBodyProps) {
 			</p>
 			<div className="flex flex-wrap gap-1.5">
 				{canDraft && hasUsableProvider && (
-					<Button size="sm" variant="soft" disabled={disabled} onClick={() => void startLetterDraft("draft")}>
+					<Button size="sm" variant="soft" disabled={disabled} onClick={() => requestDraft("draft")}>
 						<Icon name="sparkle" />
 						{application ? <Trans>Draft from the posting</Trans> : <Trans>Draft from your resume</Trans>}
 					</Button>
@@ -1049,17 +1056,7 @@ type DraftBoxProps = {
 function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 	const reducedMotion = useReducedMotion();
 	const { usableProviders } = useHasUsableAiProvider();
-	const [pick, setPick] = useState<{ draft: LetterDraft; index: number } | null>(null);
-	// Retrying repeats the last request.
-	const last = useRef<{
-		variant: "draft" | "shorter" | "personal";
-		previous?: string;
-		previousAiOperationIds?: string[];
-	}>({ variant: "draft" });
-	const run = (variant: "draft" | "shorter" | "personal", previous?: string, previousAiOperationIds: string[] = []) => {
-		last.current = previous ? { variant, previous, previousAiOperationIds } : { variant };
-		void startLetterDraft(variant, previous, previousAiOperationIds);
-	};
+	const pick = useDraftPick((state) => state.pick);
 
 	if (draft.phase === "failed") {
 		const gateway = draft.error instanceof ORPCError && draft.error.code === "BAD_GATEWAY";
@@ -1079,11 +1076,7 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 					)}
 				</span>
 				<div className="flex gap-1.5">
-					<Button
-						size="sm"
-						variant="secondary"
-						onClick={() => run(last.current.variant, last.current.previous, last.current.previousAiOperationIds)}
-					>
+					<Button size="sm" variant="secondary" onClick={retryDraft}>
 						<Trans>Try again</Trans>
 					</Button>
 					<Button size="sm" variant="ghost" onClick={dismissLetterDraftFailure}>
@@ -1096,10 +1089,7 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 
 	const streaming = draft.phase === "streaming";
 	// Earlier versions stay side by side with the newest: "2 of 3", and Accept or a revision uses the one shown.
-	const currentVersion = { text: draft.text, aiOperationIds: draft.aiOperationIds ?? [] };
-	const all = streaming ? [currentVersion] : [...draft.versions, currentVersion];
-	const index = pick?.draft === draft ? Math.min(pick.index, all.length - 1) : all.length - 1;
-	const shown = all[index] ?? currentVersion;
+	const { shown, index, all } = shownDraftVersion(draft, pick);
 	// Reduced motion shows the whole draft at once.
 	const text = streaming && reducedMotion ? "" : shown.text;
 	const used =
@@ -1133,14 +1123,14 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 							size="icon-sm"
 							label={t`Previous version`}
 							disabled={index === 0}
-							onClick={() => setPick({ draft, index: index - 1 })}
+							onClick={() => pickDraftVersion(draft, index - 1)}
 						/>
 						<IconButton
 							icon="caret-right"
 							size="icon-sm"
 							label={t`Next version`}
 							disabled={index === all.length - 1}
-							onClick={() => setPick({ draft, index: index + 1 })}
+							onClick={() => pickDraftVersion(draft, index + 1)}
 						/>
 					</span>
 				)}
@@ -1177,7 +1167,7 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 								key={variant}
 								size="sm"
 								variant="secondary"
-								onClick={() => run(variant, shown.text, shown.aiOperationIds)}
+								onClick={() => requestDraft(variant, shown.text, shown.aiOperationIds)}
 							>
 								{label}
 							</Button>
