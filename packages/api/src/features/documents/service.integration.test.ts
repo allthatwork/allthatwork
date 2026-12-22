@@ -1033,4 +1033,106 @@ describe.skipIf(!databaseUrl)("Trash batch operations", { timeout: 30_000 }, () 
 		// A resume in Trash doesn't hold its name.
 		await expect(findFreeResumeName("alice", "Trashed one")).resolves.toBe("Trashed one");
 	}, 30_000);
+
+	describe("two presses with one client ID", () => {
+		/**
+		 * Runs `second` so that `first` commits after `second` has started looking the ID up and before it reads the
+		 * receipt, using table locks on create_request alone: `first` waits to write its receipt, a gate queues behind it,
+		 * and `second` waits behind the gate until `first` has committed.
+		 */
+		async function commitDuringLookup(first: () => Promise<string>, second: () => Promise<string>) {
+			const holder = await admin.connect();
+			const gate = await admin.connect();
+			const running: Promise<unknown>[] = [];
+			const start = <T>(work: Promise<T>) => {
+				running.push(work.catch(() => undefined));
+				return work;
+			};
+			try {
+				await gate.query(`SET application_name = '${schemaName}_gate'`);
+				await holder.query(`BEGIN; LOCK TABLE ${schemaName}.create_request IN SHARE MODE`);
+				const saved = start(first());
+				await waitForBlocked(admin, schemaName, { query: /insert into "create_request"/ });
+				start(gate.query(`BEGIN; LOCK TABLE ${schemaName}.create_request IN ACCESS EXCLUSIVE MODE; COMMIT`));
+				await waitForBlocked(admin, `${schemaName}_gate`);
+				const answered = start(second());
+				await waitForBlocked(admin, schemaName, { query: /(from|join) "create_request"/ });
+				await holder.query("COMMIT");
+				return await Promise.allSettled([saved, answered]);
+			} finally {
+				await holder.query("ROLLBACK");
+				await Promise.all(running);
+				await gate.query("RESET application_name");
+				holder.release();
+				gate.release();
+			}
+		}
+		const job = { company: "Northwind", role: "Lead" };
+		const inUse = {
+			status: "rejected",
+			reason: { code: "CONFLICT", message: expect.stringContaining("already in use") },
+		};
+		const rows = async () => ({
+			resumes: await getDb().select({ id: tables.resume.id }).from(tables.resume),
+			jobs: await getDb().select({ id: tables.application.id }).from(tables.application),
+			receipts: await getDb().select({ id: tables.createRequest.id }).from(tables.createRequest),
+		});
+
+		it.each(["a copy", "a copy with its new job", "a copy for a saved job", "an application"])(
+			"gives the second press the first one's row when it commits during the lookup: %s",
+			async (kind) => {
+				const { applicationService } = await import("../applications/service");
+				const newId = randomUUID();
+				const applicationId =
+					kind === "a copy for a saved job" ? await applicationService.create({ userId: "alice", ...job }) : undefined;
+				const press = () =>
+					kind === "an application"
+						? applicationService.create({ userId: "alice", newId, ...job })
+						: service.copyForJob({
+								userId: "alice",
+								resumeId: "alice-active",
+								newId,
+								applicationId,
+								application: kind === "a copy with its new job" ? job : undefined,
+							});
+				const before = await rows();
+
+				expect(await commitDuringLookup(press, press)).toEqual([
+					{ status: "fulfilled", value: newId },
+					{ status: "fulfilled", value: newId },
+				]);
+				const after = await rows();
+				expect(after.receipts).toEqual([{ id: newId }]);
+				expect(after.resumes).toHaveLength(before.resumes.length + (kind === "an application" ? 0 : 1));
+				expect(after.jobs).toHaveLength(kind === "a copy" ? 0 : 1);
+			},
+		);
+
+		it.each(["another request", "another account", "another kind of row"])(
+			"refuses an ID that %s takes during the lookup",
+			async (taker) => {
+				const { applicationService } = await import("../applications/service");
+				await getDb()
+					.insert(tables.resume)
+					.values({
+						id: "bob-active",
+						userId: "bob",
+						name: "Bob",
+						slug: "bob",
+						data: structuredClone(defaultResumeData),
+					});
+				const newId = randomUUID();
+				const copy = () => service.copyForJob({ userId: "alice", resumeId: "alice-active", newId });
+				const take = () =>
+					taker === "another request"
+						? service.copyForJob({ userId: "alice", resumeId: "alice-active", newId, name: "Renamed" })
+						: taker === "another account"
+							? service.copyForJob({ userId: "bob", resumeId: "bob-active", newId })
+							: applicationService.create({ userId: "alice", newId, ...job });
+
+				expect(await commitDuringLookup(take, copy)).toMatchObject([{ status: "fulfilled", value: newId }, inUse]);
+				expect((await rows()).receipts).toEqual([{ id: newId }]);
+			},
+		);
+	});
 });
