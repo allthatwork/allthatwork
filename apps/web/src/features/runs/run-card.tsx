@@ -59,7 +59,21 @@ type ApplicationBuildProps = {
 export function ApplicationBuild({ application, onShown }: ApplicationBuildProps) {
 	const { accountId, generation } = useBuildScope();
 	const latest = useLatestBuild(application.id, application.targetingBuildStatus);
-	const none = !!onShown && latest.isSuccess && !latest.isFetching && !latest.data;
+	const { refetch } = latest;
+	// The overview can be open since before this build: read the newest one again, once, before moving to it.
+	const asked = !!onShown && !!accountId;
+	const [checked, setChecked] = useState(false);
+	useEffect(() => {
+		if (!asked) return;
+		let current = true;
+		void refetch({ cancelRefetch: false }).then(() => current && setChecked(true));
+		return () => {
+			current = false;
+			setChecked(false);
+		};
+	}, [asked, refetch]);
+	const ready = asked && checked && !latest.isFetching;
+	const none = ready && latest.isSuccess && !latest.data;
 	const giveUp = useEffectEvent(() => onShown?.());
 	useEffect(() => {
 		if (none) giveUp();
@@ -73,7 +87,7 @@ export function ApplicationBuild({ application, onShown }: ApplicationBuildProps
 			key={generation + ":" + latest.data.id}
 			applicationId={application.id}
 			id={latest.data.id}
-			onShown={latest.isFetching ? undefined : onShown}
+			onShown={ready ? onShown : undefined}
 			retryLatest={latest.isError ? () => void latest.refetch() : undefined}
 		/>
 	);

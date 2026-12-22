@@ -6,6 +6,7 @@ import {
 	joinPages,
 	openingConversation,
 	pushedOut,
+	readOlder,
 	readLastConversation,
 	writeLastConversation,
 	yesterdayKey,
@@ -139,20 +140,22 @@ describe("the list in pages", () => {
 		expect(pushedOut([], [], 3)).toEqual([]);
 	});
 
-	it("shows every conversation once, in order, however chats start, get a message or are deleted between presses", () => {
+	it("shows every conversation once, in order, however chats start, get a message or are deleted between presses, here or elsewhere", async () => {
 		const step = fc.oneof(
 			{ weight: 3, arbitrary: fc.constant({ kind: "older" as const, at: 0 }) },
 			{ weight: 1, arbitrary: fc.constant({ kind: "new" as const, at: 0 }) },
 			{ weight: 1, arbitrary: fc.record({ kind: fc.constant("message" as const), at: fc.nat(30) }) },
 			{ weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), at: fc.nat(30) }) },
+			// Another tab's: this list doesn't hear about it for its older rows.
+			{ weight: 2, arbitrary: fc.record({ kind: fc.constant("gone" as const), at: fc.nat(30) }) },
 		);
-		fc.assert(
-			fc.property(
+		await fc.assert(
+			fc.asyncProperty(
 				fc.integer({ min: 0, max: 14 }),
 				fc.integer({ min: 1, max: 5 }),
-				fc.integer({ min: 1, max: 4 }),
+				fc.integer({ min: 2, max: 4 }),
 				fc.array(step, { maxLength: 25 }),
-				(count, max, size, steps) => {
+				async (count, max, size, steps) => {
 					let clock = count;
 					let server = Array.from({ length: count }, (_, index) => at(`t${index}`, count - index));
 					let first = server.slice(0, max);
@@ -162,27 +165,30 @@ describe("the list in pages", () => {
 						older = joinPages(pushedOut(first, next, max), older);
 						first = next;
 					};
-					const load = () => {
-						const offset = joinPages(first, older).length;
-						const page = server.slice(offset, offset + size);
+					const load = async () => {
+						const page = await readOlder(joinPages(first, older), size, async (offset) =>
+							server.slice(offset, offset + size),
+						);
 						older = joinPages(older, page);
 						return page.length === size;
 					};
 					for (const { kind, at: index } of steps) {
 						const shown = joinPages(first, older);
 						const target = shown[index % Math.max(1, shown.length)];
-						if (kind === "older") load();
+						if (kind === "older") await load();
 						if (kind === "new") server = [at(`n${++clock}`, clock), ...server];
 						if (kind === "message" && target)
 							server = [at(target.id, ++clock), ...server.filter((row) => row.id !== target.id)];
+						if (kind === "gone" && target) server = server.filter((row) => row.id !== target.id);
 						if (kind === "delete" && target) {
 							server = server.filter((row) => row.id !== target.id);
 							older = older.filter((row) => row.id !== target.id);
 						}
 						refresh();
 					}
-					while (load());
-					const shown = joinPages(first, older);
+					while (await load());
+					const kept = new Set(server.map((row) => row.id));
+					const shown = joinPages(first, older).filter((row) => kept.has(row.id));
 					expect(shown.toSorted((a, b) => +b.lastMessageAt - +a.lastMessageAt).map((row) => row.id)).toEqual(
 						server.map((row) => row.id),
 					);

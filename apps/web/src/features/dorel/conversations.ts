@@ -97,3 +97,19 @@ export function openingConversation(threads: readonly Dated[], lastId: string | 
 	if (lastId && live.some((thread) => thread.id === lastId)) return lastId;
 	return newestFirst(live)[0]?.id ?? null;
 }
+
+/**
+ * The page after the loaded rows. It starts at the last of them: when a row went away elsewhere, the page starts with
+ * one the list doesn't have, so it steps back until the two meet and no conversation is skipped.
+ */
+export async function readOlder<Row extends { id: string }>(
+	rows: readonly Row[],
+	size: number,
+	read: (offset: number) => Promise<Row[]>,
+) {
+	const loaded = new Set(rows.map((row) => row.id));
+	for (let offset = Math.max(0, rows.length - 1); ; offset = Math.max(0, offset - size + 1)) {
+		const page = await read(offset);
+		if (offset === 0 || (page[0] && loaded.has(page[0].id))) return page;
+	}
+}

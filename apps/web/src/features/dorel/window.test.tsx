@@ -4,13 +4,14 @@ import type { Conversation } from "./conversations";
 import type { Subject, WindowMessage } from "./window-channel";
 import type { CoverLetter } from "@reactive-resume/schema/cover-letter/data";
 import type { ReactNode } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { useConversationPages, useOpenConversation } from "./conversation-pages";
 import { useDorelPanel } from "./store";
 import { AssistantWindow } from "./window";
 import { snapshot, ownerKey, snapshotKey, windowKey, useWindowStatus } from "./window-state";
@@ -460,6 +461,26 @@ describe("a link to a conversation the window doesn't have", () => {
 		follow("/dashboard/dorel");
 		expect(useDorelPanel.getState().conversation).toBe("list");
 		expect(api.lookup).toHaveBeenCalledOnce();
+	});
+
+	it("shows the open conversation's news on its row among the older ones in the wide window's list", async () => {
+		const wrapper = ({ children }: { children: ReactNode }) => (
+			<QueryClientProvider client={client}>{children}</QueryClientProvider>
+		);
+		const windowList = renderHook(() => useConversationPages(), { wrapper });
+		api.lookup.mockResolvedValue([{ ...older, unread: true }]);
+		const panel = renderHook(
+			({ id }: { id: string | null }) => useOpenConversation(id, useConversationPages(), new Set()),
+			{ wrapper, initialProps: { id: null as string | null } },
+		);
+		client.setQueryData(["threads", "older"], [{ ...older, unread: true }]);
+		await waitFor(() => expect(windowList.result.current.rows).toMatchObject([{ id: "older", unread: true }]));
+		api.lookup.mockResolvedValue([{ ...older, unread: false }]);
+		panel.rerender({ id: "older" });
+		await waitFor(() => expect(windowList.result.current.rows).toMatchObject([{ id: "older", unread: false }]));
+		api.lookup.mockResolvedValue([]);
+		await act(async () => panel.result.current.retry());
+		await waitFor(() => expect(windowList.result.current.rows).toEqual([]));
 	});
 
 	it("stays on a failed lookup and offers Retry", async () => {

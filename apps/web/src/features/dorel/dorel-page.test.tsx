@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
@@ -847,6 +847,17 @@ describe("a link to a conversation past the first page", () => {
 		expect(firstReads()).toBe(1);
 	});
 
+	it("keeps the failure and its Retry through the 10-second refresh", async () => {
+		vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
+		api.fail = "lookup";
+		show("practice");
+		await screen.findByRole("alert");
+		api.asked = [];
+		await act(() => vi.advanceTimersByTimeAsync(10_500));
+		expect(api.asked).toEqual(["first"]);
+		expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load conversations. Try again.");
+	});
+
 	it("sends a resume's conversation to its editor", async () => {
 		show("resume");
 		await waitFor(() =>
@@ -856,7 +867,7 @@ describe("a link to a conversation past the first page", () => {
 
 	it("reads one row with the list's 10-second refresh, never an older page, and leaves when it is deleted", async () => {
 		vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
-		api.older = 1;
+		api.older = 2;
 		show("practice");
 		await screen.findByRole("heading", { level: 2, name: "What interview answers should I practice?" });
 		fireEvent.click(screen.getByRole("button", { name: "Show older conversations" }));
@@ -893,7 +904,8 @@ describe("Show older conversations", () => {
 		row(name, `Chat ${name}`, `2026-12-17T${String(hour).padStart(2, "0")}:00:00Z`, extra);
 	beforeEach(() => {
 		api.first = 3;
-		api.older = 2;
+		// Each page starts at the last loaded row, so two of its rows are new.
+		api.older = 3;
 		// Newest first: a to g.
 		api.threads = ["a", "b", "c", "d", "e", "f", "g"].map((name, index) => chat(name, 18 - index));
 	});
@@ -923,7 +935,49 @@ describe("Show older conversations", () => {
 		expect(button()).toBeTruthy();
 		fireEvent.click(button() as HTMLElement);
 		await waitFor(() => expect(button()).toBeNull());
-		expect(api.asked).toEqual(["first", "3+2", "first", "6+2", "8+2"]);
+		expect(api.asked).toEqual(["first", "2+3", "first", "5+3", "7+3"]);
+	});
+
+	it("skips no conversation when a loaded one was deleted in another tab", async () => {
+		show("new");
+		await waitFor(() => expect(button()).toBeTruthy());
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d", "e")));
+		api.threads = api.threads.filter((thread) => thread.id !== "d");
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toContain("Chat f"));
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toContain("Chat g"));
+	});
+
+	it("puts an older row back when the server refuses its rename, archive or unarchive", async () => {
+		api.threads = api.threads.map((thread) => (thread.id === "e" ? { ...thread, archivedAt: NOW } : thread));
+		api.update.mockImplementation(() => {
+			throw Object.assign(new Error("no"), { code: "CONFLICT" });
+		});
+		onTestFinished(() => void api.update.mockReset());
+		show("new");
+		await waitFor(() => expect(button()).toBeTruthy());
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d")));
+		const choose = async (title: string, item: string) => {
+			fireEvent.click(within(list()).getByRole("button", { name: `More for ${title}` }));
+			fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+		};
+		await choose("Chat d", "Rename");
+		const field = screen.getByRole("textbox", { name: "Conversation name" });
+		fireEvent.change(field, { target: { value: "Refused" } });
+		fireEvent.blur(field);
+		await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d")));
+		await choose("Chat d", "Archive");
+		await waitFor(() => expect(api.update).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d")));
+		fireEvent.click(screen.getByRole("button", { name: "Earlier conversations" }));
+		expect(rowTitles()).toEqual(titles("e"));
+		await choose("Chat e", "Unarchive");
+		await waitFor(() => expect(api.update).toHaveBeenCalledTimes(3));
+		await waitFor(() => expect(rowTitles()).toEqual(titles("e")));
 	});
 
 	it("is disabled while a page loads, and says so beside it when that fails", async () => {
@@ -999,7 +1053,7 @@ describe("Show older conversations", () => {
 		await act(async () => {});
 		fireEvent.click(button() as HTMLElement);
 		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "f", "g")));
-		expect(api.asked.at(-1)).toBe("4+2");
+		expect(api.asked.at(-1)).toBe("3+3");
 	});
 });
 

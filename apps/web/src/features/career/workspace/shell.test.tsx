@@ -568,6 +568,14 @@ describe("an old link to the coach", () => {
 		expect(api.threads).toHaveBeenCalledOnce();
 	});
 
+	it("leaves a failed look-up to Conversations, which tries again and offers Retry", async () => {
+		api.lookup.mockRejectedValue(new Error("offline"));
+		mount(undefined, { search: { coach: "years-old" } });
+		await waitFor(() =>
+			expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "conversations", conversation: "years-old" }),
+		);
+	});
+
 	it("opens an archived conversation it names under Conversations, read-only there", async () => {
 		mount(undefined, { search: { coach: "earlier" } });
 		await waitFor(() =>

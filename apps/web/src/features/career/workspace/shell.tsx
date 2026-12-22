@@ -170,7 +170,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	if (query.isPending)
 		return (
 			// E3: the page at its final size, the crumb real, the rest still grey, and the loader with its words.
-			<Page className="h-svh flex-none overflow-y-auto">
+			<Page className="relative h-svh flex-none overflow-y-auto">
 				<PageBody>
 					<div className="flex min-h-7 items-center">
 						<Crumb>
@@ -256,7 +256,9 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	const editingId = editing ? editing.id : (interview?.id ?? null);
 	const editingInterview = application.activity.filter(isInterview).find((entry) => entry.id === editingId);
 	return (
-		<Page className="h-svh flex-none overflow-y-auto">
+		// `relative` keeps the screen-reader text inside this scroller. Without it the text stretches the document, and
+		// moving to Build scrolls the whole app.
+		<Page className="relative h-svh flex-none overflow-y-auto">
 			<PageBody className={!requested ? "pb-0" : undefined}>
 				<div className="flex min-h-7 items-center justify-between gap-3">
 					{!requested && (

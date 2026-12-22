@@ -251,6 +251,17 @@ it("takes focus on the newest build, with its Retry, when a link asks for it, an
 	expect(shown).toHaveBeenCalledOnce();
 	expect(api.retry).not.toHaveBeenCalled();
 });
+it("reads the newest build again before moving to it on a page that was already open", async () => {
+	const shown = vi.fn();
+	const application = { id: "job", targetingBuildStatus: null };
+	api.list.mockResolvedValueOnce([]);
+	const view = mount(build("failed"), <ApplicationBuild application={application} />);
+	await waitFor(() => expect(view.container).toBeEmptyDOMElement());
+	// The build ran elsewhere since; this page never heard of it.
+	view.rerender(<ApplicationBuild application={application} onShown={shown} />);
+	expect(await screen.findByRole("region", { name: "Build" })).toHaveFocus();
+	expect(shown).toHaveBeenCalledOnce();
+});
 it("explains a provider wait, including the reset time, and sends no posting", async () => {
 	const run = build("paused");
 	run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };

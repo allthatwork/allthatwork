@@ -300,7 +300,7 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 	const live = own !== undefined && document?.isLive(own) === true;
 	const foreign = summary !== undefined && !opensHere(summary) && !own;
 	// A link followed in the separate window can name another document's conversation: it opens with its document.
-	const elsewhere = foreign && row.lookedUp && frame && (summary.coverLetterId ?? summary.workingResumeId);
+	const elsewhere = foreign && frame && (summary.coverLetterId ?? summary.workingResumeId);
 	const openDocument = useEffectEvent((thread: Conversation) => frame?.openDocument(thread));
 	useEffect(() => {
 		if (elsewhere) openDocument(summary);
