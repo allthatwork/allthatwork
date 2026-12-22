@@ -329,6 +329,9 @@ export const careerJobs = {
 					)
 					.for("update");
 				if (!owned) throw new ORPCError("NOT_FOUND");
+				// Another kind forgets the times it ran, and the AI search must not run one twice.
+				if (owned.kind !== input.kind && [owned.kind, input.kind].includes("role-search"))
+					throw new ORPCError("BAD_REQUEST", { message: "Create a new schedule instead of changing its kind." });
 				const ran = owned.lastQueuedAt && input.nextRunAt <= owned.lastQueuedAt ? owned.lastQueuedAt : null;
 				// A briefing's time comes from its interview: one that already ran for that time stays done when switched
 				// back on. Other schedules need a new time.

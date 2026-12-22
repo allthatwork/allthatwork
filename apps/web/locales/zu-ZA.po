@@ -1287,6 +1287,11 @@ msgstr ""
 
 #. placeholder {0}: i18n.number(today)
 #: src/features/career/today.tsx
+msgid "{0} today · the AI search runs daily at {clock}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(today)
+#: src/features/career/today.tsx
 msgid "{0} today · watched companies are checked daily at {clock}"
 msgstr ""
 
@@ -15601,6 +15606,11 @@ msgstr ""
 
 #. placeholder {0}: day(discovery.nextRunAt)
 #: src/features/career/today.tsx
+msgid "No new roles. The AI search runs again on {0} at {clock}."
+msgstr ""
+
+#. placeholder {0}: day(discovery.nextRunAt)
+#: src/features/career/today.tsx
 msgid "No new roles. Watched companies are checked again on {0} at {clock}."
 msgstr ""
 
@@ -23759,6 +23769,10 @@ msgstr ""
 
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "The AI search runs daily at {clock}"
 msgstr ""
 
 #: src/features/career/workspace/apply.tsx

@@ -1019,9 +1019,10 @@ function NewRoles({
 
 	const shown = selecting ? visible : visible.slice(0, 2);
 	const discovery = schedules.data
-		?.filter((row) => (row.kind === "discovery" || row.kind === "boards") && row.enabled)
+		?.filter((row) => isRepeating(row.kind) && row.enabled)
 		.sort((a, b) => new Date(a.nextRunAt).getTime() - new Date(b.nextRunAt).getTime())[0];
 	const boards = discovery?.kind === "boards";
+	const aiSearch = discovery?.kind === "role-search";
 	const today = visible.filter((row) => distance(row.firstSeenAt, now) === 0).length;
 	const selection = visible.filter((row) => selected.has(row.id)).map((row) => row.id);
 
@@ -1083,14 +1084,18 @@ function NewRoles({
 			? daily && !selecting
 				? boards
 					? t`Watched companies are checked daily at ${clock}`
-					: t`Role discovery runs daily at ${clock}`
+					: aiSearch
+						? t`The AI search runs daily at ${clock}`
+						: t`Role discovery runs daily at ${clock}`
 				: undefined
 			: selecting
 				? t`${i18n.number(today)} found today`
 				: daily
 					? boards
 						? t`${i18n.number(today)} today · watched companies are checked daily at ${clock}`
-						: t`${i18n.number(today)} today · role discovery runs daily at ${clock}`
+						: aiSearch
+							? t`${i18n.number(today)} today · the AI search runs daily at ${clock}`
+							: t`${i18n.number(today)} today · role discovery runs daily at ${clock}`
 					: t`${i18n.number(today)} today`;
 	const offset = discovery ? distance(discovery.nextRunAt, now) : null;
 	const all = visible.length > 0 && selection.length === visible.length;
@@ -1154,6 +1159,10 @@ function NewRoles({
 									No new roles. Watched companies are checked again on {day(discovery.nextRunAt)} at {clock}.
 								</Trans>
 							)
+						) : aiSearch ? (
+							<Trans>
+								No new roles. The AI search runs again on {day(discovery.nextRunAt)} at {clock}.
+							</Trans>
 						) : (
 							<Trans>No new roles. Role discovery runs again at {clock}.</Trans>
 						)

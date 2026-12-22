@@ -2552,6 +2552,23 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			);
 		}, 30_000);
 
+		it("can't become another kind or come from one, which would forget the times it already ran", async () => {
+			const { id } = await jobs.save("alice", input());
+			await run();
+			const refused = { code: "BAD_REQUEST", message: "Create a new schedule instead of changing its kind." };
+			const ran = await stored();
+			for (const enabled of [true, false])
+				await expect(
+					jobs.save("alice", { ...input({ kind: "boards", enabled, nextRunAt: ran?.nextRunAt }), id }),
+				).rejects.toMatchObject(refused);
+			expect(await stored()).toEqual(ran);
+			await jobs.delete("alice", id);
+			const boards = await jobs.save("alice", input({ kind: "boards", aiProviderId: null }));
+			await expect(
+				jobs.save("alice", { ...input({ enabled: false, aiProviderId: null }), id: boards.id }),
+			).rejects.toMatchObject(refused);
+		});
+
 		it.each(["queued", "running", "paused"] as const)("starts nothing beside a search that is %s", async (status) => {
 			await getDb()
 				.insert(tables.careerRun)
