@@ -3,6 +3,7 @@ import type { SetupOutput } from "./roles";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { aiLimitsSchema, careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { WebAccessError } from "../web-access/contracts";
+import { SEARCH_CHANGED } from "./errors";
 import { find } from "./find";
 
 const LOOKED_AT = new Date("2026-12-20T10:00:00Z");
@@ -64,7 +65,10 @@ const setup: SetupOutput = {
 	regions: ["PT"],
 	lookedFrom: "2026-12-13T10:00:00.000Z",
 };
-const look = async (values: Partial<SetupOutput> = {}, signal = new AbortController().signal) => {
+const look = async (
+	values: { [K in keyof SetupOutput]?: SetupOutput[K] | undefined } = {},
+	signal = new AbortController().signal,
+) => {
 	const context = { run: { id: "run", userId: "alice" }, inputs: { setup: { ...setup, ...values } }, signal };
 	const { output } = await find(context as unknown as StepContext);
 	return { ...output, urls: output.batches.flat().map(({ url }) => url.replace("https://jobs.example.test/", "")) };
@@ -102,7 +106,9 @@ describe("find", () => {
 	it("looks at board postings since the mark, whatever their title, and says where the next search starts", async () => {
 		world.boards = [{ company: harbor, postings: [posting("sre", { title: "Keeper of the lights", remote: true })] }];
 		world.failed = ["Quarry"];
+		world.boards[0]?.postings.push(posting("far", { location: "Remote (EU)", remote: true }));
 		const { batches, lookedAt, failed, web } = await look();
+		expect(batches[0]?.pop()?.place).toBe("Remote (EU)");
 		expect(world.since).toEqual(new Date(setup.lookedFrom));
 		expect(batches).toEqual([
 			[
@@ -152,7 +158,7 @@ describe("find", () => {
 			},
 		];
 		// The web's copy of a dropped one doesn't bring it back.
-		world.search.mockResolvedValue([hit("low", "Engineer")]);
+		world.search.mockResolvedValue([hit("low", "Engineer"), hit("elsewhere", "Engineer office - Harbor Labs")]);
 		const { urls, dropped } = await look();
 		expect(urls).toEqual(["fine"]);
 		expect(dropped).toEqual([{ company: "Harbor Labs", count: 2 }]);
@@ -200,6 +206,15 @@ describe("find", () => {
 		const { urls, web } = await look({ targetRoles: ["One", "Two"] });
 		expect(urls).toEqual(["board", "web"]);
 		expect(web).toEqual({ failed: 1, cutShort: false });
+	});
+
+	it("cuts a long title without leaving half a character, which can't be saved", async () => {
+		world.boards = [{ company: harbor, postings: [posting("long", { title: `${"x".repeat(199)}🚀 engineer` })] }];
+		expect((await look()).batches[0]?.[0]?.title).toBe("x".repeat(199));
+	});
+
+	it("asks for a new search when this one was set up before the update that added this step", async () => {
+		await expect(look({ lookedFrom: undefined })).rejects.toThrow(SEARCH_CHANGED);
 	});
 
 	it("ends with what it has when its time runs out, and stops when the search is canceled", async () => {

@@ -1,5 +1,6 @@
 import type { runMemberSchema } from "../../dto/runs";
 import type { NoteOutputs } from "../build/note";
+import type { FindOutput } from "../search/roles";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunPause } from "@reactive-resume/schema/runs";
 import { and, eq, sql } from "drizzle-orm";
@@ -28,6 +29,7 @@ import {
 	NO_KNOWLEDGE,
 	NO_TARGET_ROLES,
 	REPLIES_UNREADABLE,
+	SEARCH_CHANGED,
 	SEARCH_FAILED,
 	SEARCH_TIMED_OUT,
 } from "../search/errors";
@@ -251,6 +253,14 @@ const found = z.object({
 	left: total,
 });
 
+/** What a search's step hands back. The titles it looked at are for its next step, and can be a thousand: they're counted. */
+function searchOutput(key: string, output: unknown) {
+	const found = key === "find" ? looked.safeParse(output).data : undefined;
+	if (!found) return output;
+	const { batches: _, ...rest } = output as FindOutput;
+	return { ...rest, titles: found.batches.flat().length };
+}
+
 /** One line for each finished step of an AI search. A count of zero is left out, except the first. */
 function searchSummary(key: string, output: unknown) {
 	switch (key) {
@@ -394,6 +404,7 @@ const safeErrors = new Set([
 	NO_TARGET_ROLES,
 	REPLIES_UNREADABLE,
 	SEARCH_TIMED_OUT,
+	SEARCH_CHANGED,
 	SEARCH_FAILED,
 ]);
 export function failure(error: string | null) {
@@ -521,7 +532,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 							: null;
 			return {
 				...step,
-				output,
+				output: search ? searchOutput(step.key, output) : output,
 				display: {
 					label: stepLabel(step.key, step.position, run.procedure),
 					summary: build ? summary(step.key, output, members) : search ? searchSummary(step.key, output) : null,

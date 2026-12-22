@@ -18,11 +18,12 @@ import { aiLimitsSchema, careerProfileDataSchema } from "@reactive-resume/schema
 import { secondsToMs } from "@reactive-resume/utils/time";
 import { canonicalOpportunityUrl, plainSnippet } from "../career/scheduling";
 import { lockDirectoryOwner, ownedCompany } from "../directory/links";
-import { broughtBySchedule, isPending } from "../search/roles";
+import { broughtBySchedule, isPending, pendingRole } from "../search/roles";
 import { readBuiltinPage } from "../web-access/builtin";
 import { BoardError, fetchBoard, fetchGreenhouseDetail, websiteFromPostings } from "./ats";
 import {
 	BOARD_FETCHES_AT_ONCE,
+	BOARD_READ_MAX_MS,
 	BOARD_REUSE_MS,
 	DETAIL_FETCHES_AT_ONCE,
 	DETAILS_ON_CONFIRM,
@@ -276,6 +277,20 @@ export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRol
 			.map((row) => row.url),
 	);
 	let added = 0;
+	const o = tables.careerOpportunity;
+	// A find of an AI search that nobody could read yet has no text, and only a search result's word for the rest.
+	const unlessRead = (
+		column: typeof o.role | typeof o.company | typeof o.location | typeof o.snippet | typeof o.description,
+	) =>
+		sql`case when ${pendingRole} and ${o.description} = '' then excluded.${sql.identifier(column.name)} else ${column} end`;
+	const fromBoard = {
+		role: unlessRead(o.role),
+		company: unlessRead(o.company),
+		location: unlessRead(o.location),
+		snippet: unlessRead(o.snippet),
+		description: unlessRead(o.description),
+		assessment: broughtBySchedule(),
+	};
 	for (const { url, company, posting, assessment } of rows) {
 		const values = {
 			companyId: company.id,
@@ -305,7 +320,7 @@ export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRol
 					...values,
 					source: "board",
 					lastSeenAt: new Date(),
-					...(assessment ? {} : { assessment: broughtBySchedule() }),
+					...(assessment ? {} : fromBoard),
 				},
 				setWhere: sql`${tables.careerOpportunity.dismissedAt} is null and ${tables.careerOpportunity.trackedApplicationId} is null`,
 			});
@@ -338,20 +353,28 @@ async function refreshWatched(userId: string, stop?: AbortSignal) {
 	const [watched, timeoutMs] = await Promise.all([watchedBy(userId), boardTimeoutMs(userId)]);
 	const boards = [...new Map(watched.map((row) => [row.board.id, row.board])).values()];
 	const unread = new Set<string>();
+	/** When this check read a board itself, so it isn't taken for someone else's read still going on. */
+	const readHere = new Map<string, number>();
 	const recent = ({ checkedAt }: Board) => !!checkedAt && Date.now() - checkedAt.getTime() < BOARD_REUSE_MS;
 	const fresh = new Map(
 		(
-			await pool(boards, BOARD_FETCHES_AT_ONCE, (board) => {
-				if (!stop?.aborted || recent(board)) return refreshBoard(board, timeoutMs);
-				unread.add(board.id);
-				return Promise.resolve(board);
+			await pool(boards, BOARD_FETCHES_AT_ONCE, async (board) => {
+				if (stop?.aborted && !recent(board)) {
+					unread.add(board.id);
+					return board;
+				}
+				const asked = Date.now();
+				const refreshed = await refreshBoard(board, timeoutMs);
+				const checked = refreshed.checkedAt?.getTime() ?? 0;
+				if (checked >= asked) readHere.set(board.id, checked);
+				return refreshed;
 			})
 		).map((board) => [board.id, board]),
 	);
 	const current = watched.map((row) => ({ ...row, board: fresh.get(row.board.id) ?? row.board }));
 	await fillWebsites(current);
 	const failed = current.filter(({ board }) => board.error || unread.has(board.id)).map((row) => row.company.name);
-	return { current, failed: [...new Set(failed)], timeoutMs };
+	return { current, failed: [...new Set(failed)], timeoutMs, readHere };
 }
 
 export async function checkBoards(userId: string) {
@@ -370,12 +393,19 @@ export async function newBoardPostings(
 	stop: AbortSignal,
 	take: (company: Watched["company"], postings: StoredPosting[]) => void,
 ) {
-	const { current, failed } = await refreshWatched(userId, stop);
-	// A board another check is reading right now dates its new postings from when that began, so the next look does too.
-	const reading = current.flatMap(({ board: { checkedAt, fetchedAt, error } }) =>
-		checkedAt && !error && (!fetchedAt || checkedAt > fetchedAt) ? [checkedAt.getTime() - 1] : [],
-	);
-	const lookedAt = new Date(Math.min(Date.now(), ...reading));
+	const { current, failed, readHere } = await refreshWatched(userId, stop);
+	const now = Date.now();
+	const looked = new Set(current.map(({ watch }) => watch.id));
+	const missed = (await watchedBy(userId)).flatMap(({ watch, board: { id, checkedAt, fetchedAt } }) => {
+		// Watched since this look began: the next one brings all of its postings.
+		if (!looked.has(watch.id)) return [watch.confirmedAt.getTime() - 1];
+		// A board another check is reading right now dates its new postings from when that began.
+		const since = checkedAt?.getTime() ?? 0;
+		const reading =
+			since > (fetchedAt?.getTime() ?? 0) && now - since < BOARD_READ_MAX_MS && readHere.get(id) !== since;
+		return reading ? [since - 1] : [];
+	});
+	const lookedAt = new Date(Math.min(now, ...missed));
 	const p = tables.jobBoardPosting;
 	for (const { watch, board, company } of current) {
 		const seenAfter = watch.confirmedAt > since ? undefined : gt(p.firstSeenAt, since);

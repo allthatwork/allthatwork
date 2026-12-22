@@ -1,3 +1,4 @@
+import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RoleAssessment, RoleTerms } from "@reactive-resume/schema/role-search";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -1468,7 +1469,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			expect(await statuses(["lights"])).toEqual(["scored"]);
 			expect(web.search).not.toHaveBeenCalled();
 			const calls = ai.picking.length + ai.asked.length + ai.scoring.length;
-			expect(outputs(await finished())["find"]).toMatchObject({ batches: [] });
+			expect(outputs(await finished())["find"]).toMatchObject({ titles: 0 });
 			expect(ai.picking.length + ai.asked.length + ai.scoring.length).toBe(calls);
 		});
 
@@ -1534,6 +1535,32 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			await finished(2);
 			expect(scoredTexts().at(-1)).toBe("Text of keyword-find");
 			expect((await jobs.leftOutRoles("alice")).pending).toBe(0);
+		});
+
+		it("keeps a role waiting through a failed search and an outage, until it is read or found closed", async () => {
+			const ids = ["one", "two", "three", "four"];
+			await watch(
+				"Harbor",
+				ids.map((id) => posted(id, id)),
+			);
+			ai.pick = picks(...ids);
+			await finished(1);
+			ai.reply = () => {
+				throw refuses(401);
+			};
+			expect((await drive((await start(1)).id)).status).toBe("failed");
+			expect(await statuses(ids)).toEqual(["scored", "waiting", "waiting", "waiting"]);
+
+			// The board no longer lists the next one.
+			ai.reply = () => saying();
+			await getDb()
+				.update(tables.jobBoardPosting)
+				.set({ closedAt: new Date() })
+				.where(eq(tables.jobBoardPosting.id, "two"));
+			expect(outputs(await finished(2))["read"]).toMatchObject({ closed: 1, roles: [{ openChecked: true }] });
+			expect((await atUrl("two"))?.closedAt).toEqual(expect.any(Date));
+			expect(await statuses(["three", "four"])).toEqual(["scored", "waiting"]);
+			expect((await jobs.leftOutRoles("alice")).pending).toBe(1);
 		});
 
 		it("doesn't add a role the account dismissed, tracked or was scored on again", async () => {
@@ -1651,6 +1678,106 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			expect(outputs(await finished())["read"]).toMatchObject({ known: 1, roles: [] });
 			expect((await atUrl(copy))?.dismissedAt).toEqual(expect.any(Date));
 			expect(ai.asked).toEqual([]);
+		});
+
+		it("leaves a role in New roles when a schedule brings it while its page is being read", async () => {
+			const { saveFoundRoles } = await import("../boards/service");
+			await watch("Harbor", [posted("walled", "Platform Engineer", { firstSeenAt: ago(24 * 30) })]);
+			web.searches = true;
+			web.search.mockResolvedValueOnce([hit(url("walled"), "Platform Engineer - Harbor Labs")]);
+			web.read.mockImplementationOnce(async () => {
+				const [posting] = await getDb().select().from(tables.jobBoardPosting);
+				const [company] = await getDb().select().from(tables.company);
+				if (!posting || !company) throw new Error("No posting");
+				expect(await saveFoundRoles(getDb() as unknown as DbOrTx, "alice", [{ posting, company }])).toBe(1);
+				throw new WebAccessError("unreachable");
+			});
+			await finished();
+			expect(await jobs.opportunities("alice")).toHaveLength(1);
+			expect((await atUrl("walled"))?.description).toBe("Text of walled");
+			expect((await jobs.leftOutRoles("alice")).pending).toBe(0);
+			// And the next search reads it with the text it has now.
+			await finished();
+			expect(await statuses(["walled"])).toEqual(["scored"]);
+		});
+
+		it("scores a role a schedule brings while an earlier page is being read, without opening its page", async () => {
+			const { saveFoundRoles } = await import("../boards/service");
+			await watch("Harbor", [posted("later", "Platform Engineer", { firstSeenAt: ago(24 * 30) })]);
+			web.searches = true;
+			web.search.mockResolvedValueOnce([
+				hit(url("first"), "Infra Engineer - Tern"),
+				hit(url("later"), "Platform Engineer - Harbor Labs"),
+			]);
+			web.read.mockImplementation(async (page: string) => {
+				if (page === url("later")) return "not-one";
+				const [posting] = await getDb().select().from(tables.jobBoardPosting);
+				const [company] = await getDb().select().from(tables.company);
+				if (!posting || !company) throw new Error("No posting");
+				await saveFoundRoles(getDb() as unknown as DbOrTx, "alice", [{ posting, company }]);
+				return onePage("Infra Engineer", "Tern", "Text of first");
+			});
+			await finished();
+			expect(web.read.mock.calls.map(([page]) => page)).toEqual([url("first")]);
+			expect(await statuses(["first", "later"])).toEqual(["scored", "scored"]);
+			expect((await atUrl("later"))?.dismissedAt).toBeNull();
+		});
+
+		it("reads each role once and counts the same when the worker stops halfway through the pages", async () => {
+			const copy = (id: string) => `https://www.linkedin.com/jobs/view/${id}`;
+			await role("own", { role: "Other", company: "Other", dismissedAt: new Date() });
+			web.searches = true;
+			web.search.mockImplementation(async (query: string) => {
+				if (query === "Platform engineer")
+					return [
+						hit(copy("1"), "First - Marlow"),
+						hit(url("list"), "Jobs in Lisbon"),
+						hit(copy("2"), "Second - Tern"),
+						hit(url("slow"), "Third - Quarry"),
+					];
+				return [hit(query.includes("Marlow") ? "https://marlow.example/careers/1" : url("own"), query)];
+			});
+			const stop = new AbortController();
+			web.read.mockImplementation(async (page: string, { signal }: { signal: AbortSignal }) => {
+				if (page === url("list")) return "not-one";
+				if (page === url("slow") && !stop.signal.aborted) {
+					stop.abort();
+					await never(signal);
+				}
+				if (page === copy("1") || page.startsWith("https://marlow")) return onePage("First", "Marlow", "Text of first");
+				return page === url("slow") ? onePage("Third", "Quarry", "Text of slow") : onePage("Second", "Tern", "Text");
+			});
+			const { id } = await start();
+			while (!stop.signal.aborted) await worker.workNextRun(undefined, stop.signal);
+			const run = await drive(id);
+			expect(run.status).toBe("completed");
+			expect(outputs(run)).toMatchObject({
+				read: { notOne: 1, known: 1, closed: 0, unread: 0, roles: [{ openChecked: true }, { openChecked: true }] },
+				finish: { read: 4, scored: 2 },
+			});
+			expect(web.read.mock.calls.filter(([page]) => page === copy("1"))).toHaveLength(1);
+			expect((await atUrl("https://marlow.example/careers/1"))?.assessment).not.toHaveProperty("employerPage");
+		});
+
+		it("ends with the roles that wait when one part can't be read and the rest is at the provider's limit", async () => {
+			await prefer({}, { actionPostingChars: 500, modelRetries: 0 });
+			await watch(
+				"Harbor",
+				Array.from({ length: 9 }, (_, index) => posted(`role-${index}`, `role-${index}`)),
+			);
+			await role("waits");
+			ai.pick = ({ titles }) => {
+				if (titles.some(({ id }) => id === "t1")) return "No JSON here.";
+				throw refuses(402);
+			};
+			const { id } = await start();
+			await getDb()
+				.update(tables.careerRun)
+				.set({ createdAt: ago(25) })
+				.where(eq(tables.careerRun.id, id));
+			const run = await drive(id);
+			expect(run.status).toBe("completed");
+			expect(outputs(run)).toMatchObject({ shortlist: { picked: 0, missed: 9 }, finish: { scored: 1 } });
 		});
 
 		it("asks for target roles first", async () => {

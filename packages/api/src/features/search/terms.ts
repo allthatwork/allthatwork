@@ -34,14 +34,10 @@ export function quotedTerms(terms: RoleTerms, sent: string): RoleTerms {
 export async function terms(context: StepContext): Promise<StepResult> {
 	const { run } = context;
 	const checked = new Map((context.inputs.read as ReadOutput).roles.map((role) => [role.id, role]));
-	/** What is saved with the terms: how the page was checked, and who found the role. */
-	const about = ({ id, assessment }: Role) => {
+	/** What is saved with the terms: how the page was checked. */
+	const about = ({ id }: Role) => {
 		const { openChecked = false, employerPage } = checked.get(id) ?? {};
-		return {
-			openChecked,
-			...(employerPage === undefined ? {} : { employerPage }),
-			...(assessment?.foundBySearch ? { foundBySearch: true } : {}),
-		};
+		return { openChecked, ...(employerPage === undefined ? {} : { employerPage }) };
 	};
 	const { actionPostingChars } = await careerService.aiLimits(run.userId);
 	const ids: string[] = [];

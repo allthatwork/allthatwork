@@ -104,11 +104,17 @@ export function knownTerms({ assessment, description, pay }: Pick<Role, "assessm
 export const isPending = (assessment: RoleAssessment | null) =>
 	!!assessment?.foundBySearch && assessment.status !== "scored";
 
-/** What a schedule makes of the assessment of a role it brings: one still pending is the schedule's find from now on. */
-export const broughtBySchedule = () => {
-	const saved = tables.careerOpportunity.assessment;
-	return sql`case when ${saved}->>'status' = 'scored' then ${saved} else ${saved} - 'foundBySearch' end`;
-};
+const savedAssessment = tables.careerOpportunity.assessment;
+
+/** `isPending`, in a query. */
+export const pendingRole = sql`(${savedAssessment}->>'foundBySearch' = 'true' and ${savedAssessment}->>'status' <> 'scored')`;
+
+/**
+ * What a schedule makes of the assessment of a role it brings: one still pending is the schedule's find from now on, and
+ * when its terms aren't known, nobody has read it.
+ */
+export const broughtBySchedule = () =>
+	sql`case when ${pendingRole} then case when jsonb_typeof(${savedAssessment}->'terms') = 'object' then ${savedAssessment} - 'foundBySearch' end else ${savedAssessment} end`;
 
 /** Whether the role's terms break one of the dealbreakers, as they are set in `preferences`. */
 export function leftOut(
@@ -152,6 +158,15 @@ export const saveRoles = (
 			.where(and(inArray(tables.careerOpportunity.id, ids), eq(tables.careerOpportunity.userId, context.run.userId))),
 	);
 
-/** Saves what the search made of roles. Discovery rereads a role's page by the age of `updatedAt`, so that stays. */
-export const saveAssessment = (context: StepContext, ids: string[], assessment: RoleAssessment | SQL) =>
-	saveRoles(context, ids, { assessment, updatedAt: sql`${tables.careerOpportunity.updatedAt}` });
+/**
+ * Saves what the search made of roles. Discovery rereads a role's page by the age of `updatedAt`, so that stays.
+ * `foundBySearch` stays as the row has it: a schedule can bring the role while the search is still working on it.
+ */
+export const saveAssessment = (context: StepContext, ids: string[], assessment: RoleAssessment | SQL) => {
+	const keepFinder = ({ foundBySearch: _, ...values }: RoleAssessment) =>
+		sql`${JSON.stringify(values)}::jsonb || case when ${savedAssessment}->>'foundBySearch' = 'true' then '{"foundBySearch": true}'::jsonb else '{}'::jsonb end`;
+	return saveRoles(context, ids, {
+		assessment: "status" in assessment ? keepFinder(assessment) : assessment,
+		updatedAt: sql`${tables.careerOpportunity.updatedAt}`,
+	});
+};

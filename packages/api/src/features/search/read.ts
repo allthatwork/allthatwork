@@ -12,7 +12,7 @@ import { webAccessService } from "../web-access/credentials";
 import { findEmployerPage, onGeneralJobSite } from "./employer-page";
 import { PAGE_REUSE_MS } from "./limits";
 import { openPage } from "./pages";
-import { pickedRoles, saveAssessment, saveRoles, textHash, whileHeld } from "./roles";
+import { isPending, pickedRoles, saveAssessment, saveRoles, textHash, whileHeld } from "./roles";
 
 type Changes = PgUpdateSetSource<typeof tables.careerOpportunity>;
 type EmployerPage = NonNullable<Awaited<ReturnType<typeof findEmployerPage>>>;
@@ -25,6 +25,18 @@ async function closedOnBoard(postingIds: string[]) {
 		.from(p)
 		.where(and(inArray(p.id, postingIds), isNotNull(p.closedAt)));
 	return new Set(rows.map((row) => row.id));
+}
+
+/** Finds this step dismissed before it started again, by why: a copy keeps the search that found it. */
+async function dismissedBefore(userId: string, ids: string[]) {
+	const o = tables.careerOpportunity;
+	const rows = await db
+		.select({ discoverySource: o.discoverySource, assessment: o.assessment })
+		.from(o)
+		.where(and(eq(o.userId, userId), inArray(o.id, ids), isNotNull(o.dismissedAt)));
+	const finds = rows.filter((row) => isPending(row.assessment));
+	const known = finds.filter((row) => row.discoverySource).length;
+	return { notOne: finds.length - known, known };
 }
 
 /**
@@ -74,19 +86,22 @@ async function moveToEmployer(context: StepContext, role: Role, { url, posting }
 export async function read(context: StepContext): Promise<{ output: ReadOutput }> {
 	const { run, signal } = context;
 	const { userId } = run;
-	const picked = await pickedRoles(userId, (context.inputs.shortlist as ShortlistOutput).roles);
-	const isNewFind = (role: Role) => !!role.assessment?.foundBySearch && !role.description.trim();
-	const [offBoard, postings, connection] = await Promise.all([
+	const { roles: ids } = context.inputs.shortlist as ShortlistOutput;
+	const picked = await pickedRoles(userId, ids);
+	const hasText = (role: Role) => role.description.trim() !== "";
+	const isNewFind = (role: Role) => !!role.assessment?.foundBySearch && !hasText(role);
+	const [offBoard, postings, connection, dismissed] = await Promise.all([
 		closedOnBoard(picked.flatMap((role) => role.postingId ?? [])),
 		readPostings(
 			userId,
-			picked.filter(isNewFind).flatMap((role) => role.postingId ?? []),
+			picked.flatMap((role) => (hasText(role) ? [] : (role.postingId ?? []))),
 		),
 		webAccessService.resolve(userId),
+		dismissedBefore(userId, ids),
 	]);
 	const reader = { userId, connection, signal };
 	const roles: ReadOutput["roles"] = [];
-	const output: ReadOutput = { roles, closed: 0, notOne: 0, known: 0, unread: 0 };
+	const output: ReadOutput = { roles, closed: 0, ...dismissed, unread: 0 };
 	const close = async (role: Role) => {
 		await saveRoles(context, [role.id], { closedAt: new Date() });
 		output.closed++;
@@ -107,8 +122,12 @@ export async function read(context: StepContext): Promise<{ output: ReadOutput }
 		output.unread++;
 	};
 
-	for (let role of picked) {
+	for (const { id } of picked) {
 		signal.throwIfAborted();
+		// Read again: pages take long enough for a schedule to bring the role, or the user to handle it, meanwhile.
+		const [current] = await pickedRoles(userId, [id]);
+		if (!current) continue;
+		let role = current;
 		const change = async (values: Changes & Partial<Role>) => {
 			await saveRoles(context, [role.id], values);
 			role = { ...role, ...values };
@@ -123,14 +142,13 @@ export async function read(context: StepContext): Promise<{ output: ReadOutput }
 				await close(role);
 				continue;
 			}
-			if (isNewFind(role)) {
-				const posting = postings.get(role.postingId);
-				if (!posting?.description.trim()) {
-					await leaveUnread(role);
-					continue;
-				}
+			const posting = hasText(role) ? undefined : postings.get(role.postingId);
+			if (posting?.description.trim()) {
 				const { description, pay } = posting;
 				await change({ description, pay, snippet: plainSnippet(description) });
+			} else if (isNewFind(role)) {
+				await leaveUnread(role);
+				continue;
 			}
 			roles.push({ id: role.id, openChecked: true });
 			continue;

@@ -4,6 +4,7 @@ import { StepFailed } from "../runs/procedure";
 export const CONNECTION_CHANGED = "The AI connection changed since this search started. Start a new search.";
 export const NO_KNOWLEDGE = "Add facts to Knowledge first, so roles can be scored.";
 export const NO_TARGET_ROLES = "Add target roles in Preferences first.";
+export const SEARCH_CHANGED = "The AI search changed since this one started. Start a new search.";
 export const REPLIES_UNREADABLE = "The AI's replies couldn't be read. Choose another model, then start a new search.";
 /** Names the limit a search uses, by its label in Settings; a build's calls have their own. */
 export const SEARCH_TIMED_OUT =

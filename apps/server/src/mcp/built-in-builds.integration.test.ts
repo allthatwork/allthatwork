@@ -3,7 +3,7 @@ import type { RequestAuthentication } from "@reactive-resume/api/context";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -17,6 +17,12 @@ import { db, withDatabasePool } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { MCP_ROUTER, MCP_TOOL_NAME, registerParityTools, registerTools } from "@reactive-resume/mcp";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+
+// No test asks a real search engine: web search counts as not set up.
+vi.mock("@reactive-resume/env/server", async (original) => {
+	const actual = await original<typeof import("@reactive-resume/env/server")>();
+	return { env: { ...actual.env, WEB_SEARCH_BUILTIN: false } };
+});
 
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
 
@@ -288,6 +294,10 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 				source: { kind: "manual", id: "search-fact", quote: "Ran Kubernetes clusters" },
 				sourceKey: "search-fact",
 			});
+			await db
+				.update(tables.careerProfile)
+				.set({ data: careerProfileDataSchema.parse({ targetRoles: ["Platform engineer"] }) })
+				.where(eq(tables.careerProfile.userId, "alice"));
 			return id;
 		});
 		const listed = JSON.parse((await call("api_ai_providers_list", {})).text) as { id: string }[];
@@ -310,10 +320,13 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 		const read = async () => JSON.parse((await call("api_career_role_search", {})).text);
 		expect(await read()).toMatchObject({ id, procedure: "role-search", status: "queued" });
 		await inDb(async () => {
-			while ((await read()).status !== "completed") await workNextRun();
+			while (await workNextRun());
 		});
+		expect(await read()).toMatchObject({ status: "completed" });
 		expect((await read()).steps.map((step: { display: object }) => step.display)).toMatchObject([
-			{ label: "Choose the roles", summary: "No roles to read." },
+			{ label: "Check your preferences", summary: "Looking for 1 target role." },
+			{ label: "Look for new roles", summary: "0 new titles. Web search was skipped." },
+			{ label: "Pick which to read", summary: "0 picked." },
 			{ label: "Check they're open", summary: "0 open." },
 			{ label: "Read the terms", summary: "0 read." },
 			{ label: "Score against Knowledge", summary: "0 scored." },

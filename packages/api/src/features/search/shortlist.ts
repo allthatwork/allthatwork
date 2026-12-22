@@ -109,14 +109,15 @@ async function savePicked(context: StepContext, picked: FoundTitle[], at: (index
 		tries: 0,
 		at: at(index),
 	});
+	const onBoards = picked.flatMap(({ from }, index) => {
+		if (!("postingId" in from)) return [];
+		const [posting, company] = [postings.get(from.postingId), companyById.get(from.companyId)];
+		return posting && company ? [{ company, posting, assessment: waiting(index, posting.description) }] : [];
+	});
 	await whileHeld(context, async (tx) => {
+		await saveFoundRoles(tx, userId, onBoards);
 		for (const [index, { url, title, company: name, from }] of picked.entries()) {
-			if ("postingId" in from) {
-				const [posting, company] = [postings.get(from.postingId), companyById.get(from.companyId)];
-				if (posting && company)
-					await saveFoundRoles(tx, userId, [{ company, posting, assessment: waiting(index, posting.description) }]);
-				continue;
-			}
+			if ("postingId" in from) continue;
 			await tx
 				.insert(tables.careerOpportunity)
 				.values({
@@ -179,6 +180,8 @@ export async function shortlist(context: StepContext): Promise<StepResult> {
 			if (!(error instanceof ProviderLimited)) throw error;
 			const paused = await pauseAtLimit(context, "fast", error);
 			if (paused) return paused;
+			// The search ends with what it has, whatever an earlier part failed on.
+			failure = null;
 			missed += batches.slice(part).reduce((sum, left) => sum + left.length, 0);
 			break;
 		}

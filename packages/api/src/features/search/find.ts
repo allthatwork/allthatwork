@@ -6,6 +6,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { directoryKey } from "@reactive-resume/schema/directory";
 import { secondsToMs } from "@reactive-resume/utils/time";
+import { cutText } from "../ai/tolerant";
 import { trackedPostings } from "../applications/duplicates";
 import { searchJobPostings } from "../applications/posting";
 import { OPPORTUNITY_FIELD_CHARS } from "../boards/limits";
@@ -13,12 +14,16 @@ import { hasExcludedWord, passesPayAndOffice } from "../boards/screen";
 import { newBoardPostings } from "../boards/service";
 import { canonicalOpportunityUrl, plainSnippet, readResultTitle } from "../career/scheduling";
 import { careerService } from "../career/service";
+import { StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
 import { BUILTIN_SEARCH_GAP_MS } from "../web-access/limits";
+import { SEARCH_CHANGED } from "./errors";
 import { SEARCH_WEB_QUERIES } from "./limits";
 import { titleBatches } from "./shortlist";
 
 type NewTitle = Omit<FoundTitle, "id">;
+
+const field = (text: string) => cutText(text, OPPORTUNITY_FIELD_CHARS);
 
 const roleKey = (company: string, title: string) => JSON.stringify([directoryKey(company), directoryKey(title)]);
 
@@ -55,6 +60,8 @@ export async function find(context: StepContext): Promise<{ output: FindOutput }
 	const { run, signal } = context;
 	const { userId } = run;
 	const setup = context.inputs.setup as SetupOutput;
+	// Set up before this step existed, by a server that has been updated since.
+	if (!setup.lookedFrom) throw new StepFailed(SEARCH_CHANGED);
 	const [limits, preferences, known] = await Promise.all([
 		careerService.aiLimits(userId),
 		careerService.profile(userId),
@@ -69,7 +76,7 @@ export async function find(context: StepContext): Promise<{ output: FindOutput }
 	const onBoards = async () => {
 		const links = new Set<string>();
 		const titles: NewTitle[] = [];
-		const dropped = new Map<string, number>();
+		const dropped: NewTitle[] = [];
 		const looked = await newBoardPostings(userId, new Date(setup.lookedFrom), stop, (company, postings) => {
 			for (const posting of postings) {
 				const url = canonicalOpportunityUrl(posting.url);
@@ -77,19 +84,18 @@ export async function find(context: StepContext): Promise<{ output: FindOutput }
 				links.add(url);
 				const title: NewTitle = {
 					url,
-					title: posting.title.slice(0, OPPORTUNITY_FIELD_CHARS),
-					company: company.name.slice(0, OPPORTUNITY_FIELD_CHARS),
-					place: [posting.location.slice(0, OPPORTUNITY_FIELD_CHARS), posting.remote ? "Remote" : ""]
+					title: field(posting.title),
+					company: field(company.name),
+					place: [field(posting.location), posting.remote && !/remote/i.test(posting.location) ? "Remote" : ""]
 						.filter(Boolean)
 						.join(", "),
 					from: { postingId: posting.id, companyId: company.id },
 				};
 				if (!isNew(title)) continue;
-				if (passesPayAndOffice(posting, preferences)) titles.push(title);
-				else dropped.set(company.name, (dropped.get(company.name) ?? 0) + 1);
+				(passesPayAndOffice(posting, preferences) ? titles : dropped).push(title);
 			}
 		});
-		return { ...looked, links, titles, dropped: [...dropped].map(([company, count]) => ({ company, count })) };
+		return { ...looked, links, titles, dropped };
 	};
 
 	const onWeb = async () => {
@@ -109,8 +115,8 @@ export async function find(context: StepContext): Promise<{ output: FindOutput }
 					const { role, company } = readResultTitle(hit.title);
 					titles.push({
 						url,
-						title: role.slice(0, OPPORTUNITY_FIELD_CHARS),
-						company: company.slice(0, OPPORTUNITY_FIELD_CHARS),
+						title: field(role),
+						company: field(company),
 						place: "",
 						from: { query, snippet: plainSnippet(hit.description) },
 					});
@@ -133,7 +139,7 @@ export async function find(context: StepContext): Promise<{ output: FindOutput }
 	// The boards' own postings, the dropped ones too, win over the same role on the web, and a role several searches
 	// bring counts once.
 	for (const url of boards.links) known.links.add(url);
-	for (const { company, title } of found) known.titles.add(roleKey(company, title));
+	for (const { company, title } of [...found, ...boards.dropped]) known.titles.add(roleKey(company, title));
 	for (const title of titles) {
 		if (!isNew(title)) continue;
 		found.push(title);
@@ -141,6 +147,9 @@ export async function find(context: StepContext): Promise<{ output: FindOutput }
 		if (title.company.trim()) known.titles.add(roleKey(title.company, title.title));
 	}
 	const { batches, over } = titleBatches(found, setup.targetRoles, limits);
-	const { lookedAt, dropped, failed } = boards;
+	const { lookedAt, failed } = boards;
+	const counts = new Map<string, number>();
+	for (const { company } of boards.dropped) counts.set(company, (counts.get(company) ?? 0) + 1);
+	const dropped = [...counts].map(([company, count]) => ({ company, count }));
 	return { output: { lookedAt: lookedAt.toISOString(), batches, over, dropped, failed, web } };
 }
