@@ -5,7 +5,7 @@ import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewOutput } from "./reviews";
-import type { Support } from "./support";
+import type { HeadlineReplaced, Support } from "./support";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
 import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
@@ -246,7 +246,17 @@ function supportSteps(outputs: NoteOutputs): [string, Support][] {
 	return steps.flatMap(([step, support]) => (support ? [[step, support]] : []));
 }
 
-/** The support check: one line per step, and whether another model than the writer's did it. */
+const HEADLINE_FROM: Record<HeadlineReplaced["from"], string> = {
+	rules: "the build uses the one your resume rules fix",
+	base: "the build uses the base resume's",
+	title: "the build uses a job title from the base resume",
+	none: "it is empty, because the build can't use a headline or a job title of the base resume",
+};
+/** The line for a headline the build replaced, and why. */
+const headlineLine = ({ was, why, now, from }: HeadlineReplaced) =>
+	`- Headline replaced: ${HEADLINE_FROM[from]}${now && `, "${now}"`}. ${was.trim() ? `The draft's, "${was.replace(/\s+/g, " ").trim()}", was refused: ` : ""}${sentence(why)}`;
+
+/** The support check: one line per step, a replaced headline, and whether another model than the writer's did it. */
 function supportSection(outputs: NoteOutputs) {
 	const steps = supportSteps(outputs);
 	if (!steps.length) return null;
@@ -264,6 +274,8 @@ function supportSection(outputs: NoteOutputs) {
 				: "";
 		return `- ${step}: ${count(support.checked, "sentence", "sentences")} checked, ${did}.${unread}`;
 	});
+	const headline = outputs.draft.support?.headline;
+	if (headline) lines.push(headlineLine(headline));
 	const own = steps.filter(([, support]) => !support.independent).map(([step]) => step);
 	const where = own.length === steps.filter(([, support]) => support.checkedBy.length).length ? "" : ` (${list(own)})`;
 	return [

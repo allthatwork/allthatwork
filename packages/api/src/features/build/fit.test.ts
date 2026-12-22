@@ -759,6 +759,27 @@ it("names a one-page length in the singular, for the writer and in the failure a
 	expect(lengthText({ ...length, pageCount: 3 })).toMatch(/^length \(3 pages for a target of 2;/);
 });
 
+describe("failingChecks, on an em dash", () => {
+	const passes = { pass: true };
+	const failing = (headline: string, lines: string[], unreadPages: number[] = []) => {
+		const data = storedBase();
+		data.basics.headline = headline;
+		const emDash = { pass: false, lines: lines.map((text) => ({ page: 1, text })), unreadPages };
+		const checks = { length: passes, pageBreaks: passes, boldBullets: passes, contact: passes, links: passes, emDash };
+		return failingChecks({ measure: { checks }, missing: [], data } as unknown as Parameters<typeof failingChecks>[0]);
+	};
+
+	it("passes the ones of the headline, which only the user's rules can have fixed, and names every other", () => {
+		const headline = "Gameplay Engineer \u2014 Combat  \u2014 Tools";
+		expect(failing(headline, ["Gameplay Engineer \u2014 Combat", "\u2014 Tools"])).toEqual([]);
+		expect(failing(headline, ["\u2014 Tools", "Final \u2014 page"])).toEqual([
+			'em dashes (page 1: "Final \u2014 page")',
+		]);
+		expect(failing(headline, ["\u2014 Tools"], [2])).toEqual(["em dashes (page 2 unread)"]);
+		expect(failing("Engineer", ["Final \u2014 page"])).toEqual(['em dashes (page 1: "Final \u2014 page")']);
+	});
+});
+
 describe("a length the build can't reach", () => {
 	const added = (item: { id: string }, factId: string, text: string) => ({
 		add: { itemId: item.id, roleId: null, after: null, text, factIds: [factId] },

@@ -256,6 +256,24 @@ describe("claimGate", () => {
 			]);
 		});
 
+		it("reads a headline the user fixed by no other rule, and any other headline by all of them", () => {
+			const headline = "Head of 7 Platforms \u2014 [Lakeside]";
+			const fixed = rules({
+				headlines: [{ lane: "Platform", titleContains: null, headline }],
+				rejectedClaims: [{ match: "head of" }],
+			});
+			const draft = changed((d) => (d.headline = headline));
+			expect(gate(draft, { rules: fixed, lane: "Platform" })).toEqual([]);
+			// Only the user's very words: a line break the writer put in is the writer's.
+			const broken = changed((d) => (d.headline = headline.replace("of 7", "of\n7")));
+			expect(gate(broken, { rules: fixed, lane: "Platform" }).map((refusal) => refusal.rule)).toContain(
+				"Plain text only: no markup, line breaks or hidden characters.",
+			);
+			expect(gate(draft, { rules: { ...fixed, headlines: [] } }).map((refusal) => refusal.text)).toEqual(
+				Array.from({ length: 4 }, () => headline),
+			);
+		});
+
 		it("passes any headline when no rule matches", () => {
 			expect(gate(valid(), { rules: rules({ headlines }), lane: "Data" })).toEqual([]);
 		});
@@ -465,12 +483,12 @@ describe("claimGate", () => {
 			},
 		);
 
-		it("refuses an empty headline and an empty summary", () => {
+		it("refuses an empty summary, and passes an empty headline, which the build may leave", () => {
 			const draft = changed((d) => {
 				d.headline = "";
 				d.summary = " ";
 			});
-			expect(rulesOf(draft)).toEqual(["The headline can't be empty.", "The summary can't be empty."]);
+			expect(rulesOf(draft)).toEqual(["The summary can't be empty."]);
 		});
 	});
 
@@ -624,14 +642,12 @@ describe("claimGate", () => {
 			).toEqual(["Moved 40 **services**.", "Tidepool\nTracker", "Helm\u200b"]);
 		});
 
-		it("takes a headline or summary of only hidden characters for an empty one", () => {
+		it("takes a summary of only hidden characters for an empty one, and refuses such a headline", () => {
 			const draft = changed((d) => {
-				d.headline = "\u200b";
 				d.summary = "\u200b\u2060";
 			});
-			expect(rulesOf(draft)).toEqual(
-				expect.arrayContaining(["The headline can't be empty.", "The summary can't be empty."]),
-			);
+			expect(rulesOf(draft)).toContain("The summary can't be empty.");
+			expect(rulesOf(changed((d) => (d.headline = "\u200b")))).toEqual([plain]);
 		});
 	});
 

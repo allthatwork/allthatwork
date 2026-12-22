@@ -148,7 +148,8 @@ export function fixture(longBullets: number, base = fixtureBase()) {
 export type SupportMessage = {
 	sentences: { id: string; kind: string; text: string; factIds: string[] }[];
 	facts: { id: string; text: string }[];
-	roles: { company: string; title: string }[];
+	roles: { id: string; company: string; title: string; roles: { id: string; title: string }[] }[];
+	postingTitle: string;
 	today: string;
 };
 
@@ -161,11 +162,20 @@ export const checker = {
 	asked: [] as { model: string; message: SupportMessage }[],
 };
 
+/** A headline or a summary read as one claim that the first fact sent supports; a bullet has no claims. */
+export const oneClaim = ({ kind, text }: { kind: string; text: string }, { facts }: Pick<SupportMessage, "facts">) =>
+	kind === "bullet" ? {} : { claims: [{ text, factIds: facts.slice(0, 1).map((fact) => fact.id), role: null }] };
+
 /** A reading that calls the sentences with these ids unsupported, each with why, and the others supported. */
 export const unsupported =
 	(whys: Record<string, string> = {}) =>
-	({ sentences }: SupportMessage) => ({
-		sentences: sentences.map(({ id }) => ({ id, supported: !(id in whys), why: whys[id] ?? "" })),
+	(message: SupportMessage) => ({
+		sentences: message.sentences.map((sentence) => ({
+			id: sentence.id,
+			supported: !(sentence.id in whys),
+			why: whys[sentence.id] ?? "",
+			...oneClaim(sentence, message),
+		})),
 	});
 
 type Prompt = readonly { role: string; content: unknown }[];

@@ -1,3 +1,4 @@
+import type { SupportMessage } from "../../test-build";
 import type { StepContext } from "../runs/procedure";
 import type { DraftOutput, SetupOutput } from "./draft";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -8,7 +9,7 @@ import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { aiLimitsSchema, careerProfileDataSchema, preferencesForAi } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { checker, checkerReply, unsupported } from "../../test-build";
+import { checker, checkerReply, oneClaim, unsupported } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
 
 /** What the made-up writer does on each call, in order, and the prompts it was sent. */
@@ -895,17 +896,269 @@ describe("the draft step's support check", () => {
 		await expect(draft(context())).rejects.toThrow(`${GATE_REFUSED_TWICE} A number its facts don't state: 40%`);
 	});
 
-	it.each([
-		["summary", "summary", "Gameplay engineer who runs a studio."],
-		["headline", "headline", "Studio head"],
-	])("fails the run with the sentence and the reason when the %s is unsupported twice", async (kind, id, text) => {
-		checker.next = [unsupported({ [id]: "No" }), unsupported({ [id]: "No fact says that" })];
-		writer.next = [answer(two()), again({ [id]: { text } })];
+	it("fails the run with the summary and the reason when it is unsupported twice, whatever the headline is", async () => {
+		const text = "Gameplay engineer who runs a studio.";
+		checker.next = [
+			unsupported({ summary: "No", headline: "No" }),
+			unsupported({ summary: "No fact says that", headline: "No" }),
+		];
+		writer.next = [answer(two()), again({ summary: { text }, headline: { text: "Studio head" } })];
 		const failure = (await draft(context()).catch((error: unknown) => error)) as Error;
 		expect(failure).toBeInstanceOf(StepFailed);
 		expect(failure.message).toBe(
-			`${SUPPORT_REFUSED} The facts don't support the ${kind}: No fact says that ("${text}")`,
+			`${SUPPORT_REFUSED} The facts don't support the summary: No fact says that ("${text}")`,
 		);
+	});
+
+	describe("a headline it can't use", () => {
+		const setupWith = (edit: (base: SetupOutput["base"]) => void, values: Partial<SetupOutput> = {}) => {
+			const setup = setupOutput(values);
+			edit(setup.base);
+			return setup;
+		};
+		/** A build whose headline the check refuses, and so its rewrite. */
+		const refusedTwice = async (setup: SetupOutput, values: Record<string, unknown> = {}) => {
+			checker.next = [unsupported({ headline: "No" }), unsupported({ headline: "No role has that title" })];
+			writer.next = [answer(two(values)), again({ headline: { text: "Studio head" } })];
+			return (await run(setup)).output;
+		};
+		const job = (position: string, period: string, roles: { position: string; period: string }[] = []) => ({
+			...structuredClone(cascade),
+			id: position,
+			position,
+			period,
+			dates: undefined,
+			roles: roles.map((role) => ({ id: role.position, description: "", ...role })),
+		});
+
+		it("uses the base resume's after its one rewrite, and the note says so and why", async () => {
+			const own = sampleResumeData.basics.headline;
+			const output = await refusedTwice(setupOutput());
+			expect(output.draft).toMatchObject({ headline: own, summary: "Gameplay engineer who builds combat systems." });
+			expect(bulletsOf(output)).toEqual([combat, tools]);
+			// It is no bullet, so it isn't among the ones left off.
+			expect(output.support).toMatchObject({ checked: 4, unchecked: 0, rewritten: [], leftOff: [] });
+			expect(checker.asked).toHaveLength(2);
+			expect(noteOf(output)).toContain(
+				[
+					"- Draft: 4 sentences checked, 0 rewritten, 0 left off.",
+					`- Headline replaced: the build uses the base resume's, "${own}". The draft's, "Studio head", was refused: No role has that title.`,
+					"",
+				].join("\n"),
+			);
+		});
+
+		it("keeps a rewrite the check passes, and replaces nothing", async () => {
+			checker.next = [unsupported({ headline: "No" })];
+			writer.next = [answer(two()), again({ headline: { text: "Senior Game Developer" } })];
+			const { output } = await run();
+			expect(output.draft.headline).toBe("Senior Game Developer");
+			expect(output.support).not.toHaveProperty("headline");
+			expect(noteOf(output)).not.toContain("Headline replaced");
+		});
+
+		it.each([
+			["the reply can't be read", answer("Sorry.")],
+			["the gate refuses its rewrite", again({ headline: { text: "Engineer of 90 studios" } })],
+			["its rewrite is empty", again({ headline: { text: "" } })],
+			["the request fails", failing(401)],
+		])("replaces it too when %s", async (_name, next) => {
+			checker.next = [unsupported({ headline: "No" })];
+			writer.next = [answer(two()), next];
+			const { output } = await run();
+			expect(output.draft.headline).toBe(sampleResumeData.basics.headline);
+			expect(output.support?.headline).toMatchObject({ was: "Gameplay engineer", why: "No", from: "base" });
+			expect(checker.asked).toHaveLength(1);
+		});
+
+		it("uses the latest job title when the base has no headline: a role's own, by its dates", async () => {
+			const output = await refusedTwice(
+				setupWith((base) => {
+					base.basics.headline = " ";
+					base.sections.experience.items = [
+						job("Tester", "March 2015 - June 2018"),
+						job("Studio years", "July 2018 - Present", [
+							{ position: "Game Developer", period: "July 2018 - May 2021" },
+							{ position: "Lead Game Developer", period: "June 2021 - Present" },
+						]),
+					];
+				}),
+				{
+					experience: [
+						{ id: "Tester", bullets: [bullet()] },
+						{
+							id: "Studio years",
+							roles: [
+								{ id: "Game Developer", bullets: [] },
+								{ id: "Lead Game Developer", bullets: [] },
+							],
+						},
+					],
+				},
+			);
+			expect(output.draft.headline).toBe("Lead Game Developer");
+			expect(noteOf(output)).toContain(
+				'- Headline replaced: the build uses a job title from the base resume, "Lead Game Developer". The draft\'s, "Studio head"',
+			);
+		});
+
+		it("uses the next one when the claim gate refuses the base's headline", async () => {
+			const refusedByGate = ["Engineer \u2014 Games", "[Your title]", "Game director"];
+			for (const headline of refusedByGate) {
+				const output = await refusedTwice(setupWith((base) => (base.basics.headline = headline)));
+				expect(output.draft.headline).toBe(cascade.position);
+				expect(output.support?.headline?.from).toBe("title");
+			}
+		});
+
+		it("never puts back a text the check refused: the base's own, when the draft or its rewrite copied it", async () => {
+			for (const copied of ["Studio  Head", "Gameplay engineer"]) {
+				const output = await refusedTwice(setupWith((base) => (base.basics.headline = copied)));
+				expect(output.draft.headline).toBe(cascade.position);
+				expect(output.support?.headline).toMatchObject({ was: "Studio head", from: "title" });
+			}
+		});
+
+		it("asks for the rewrite with the posting's title and the jobs a title may come from", async () => {
+			await refusedTwice(setupOutput());
+			expect(asked()[1]).toMatchObject({
+				postingTitle: "Gameplay Engineer",
+				roles: [{ id: cascade.id, title: cascade.position }],
+				sentences: [{ id: "headline", kind: "headline" }],
+			});
+		});
+
+		it("leaves it empty when the base has neither a headline nor a title the gate passes, and the note says so", async () => {
+			const output = await refusedTwice(
+				setupWith((base) => {
+					base.basics.headline = "";
+					for (const item of base.sections.experience.items) item.position = "Developer 3";
+				}),
+			);
+			expect(output.draft.headline).toBe("");
+			expect(noteOf(output)).toContain(
+				"- Headline replaced: it is empty, because the build can't use a headline or a job title of the base resume. The draft's, \"Studio head\", was refused: No role has that title.",
+			);
+		});
+
+		it.each([
+			["an em dash", "Engineer \u2014 games", "No em dashes."],
+			["a number no fact states", "Engineer of 90 studios", "A number its facts don't state: 90."],
+			["a rejected claim", "Game director", 'The user rejected the claim "game director"'],
+			["nothing in it", "", "The headline can't be empty."],
+			["being no text", null, "The headline can't be empty."],
+		])(
+			"is replaced, and not checked, when the claim gate refuses it twice for %s alone",
+			async (_name, headline, why) => {
+				writer.next = [answer(two({ headline })), answer(two({ headline }))];
+				const { output } = await run();
+				expect(asked()[1]?.refusal).toMatchObject([{ rule: expect.stringContaining(why) }]);
+				expect(output.draft.headline).toBe(sampleResumeData.basics.headline);
+				expect(output.support?.headline).toMatchObject({ was: headline ?? "", from: "base" });
+				expect(checker.asked[0]?.message.sentences.map((sentence) => sentence.kind)).toEqual([
+					"summary",
+					"bullet",
+					"bullet",
+				]);
+				expect(noteOf(output)).toContain(why);
+			},
+		);
+
+		it("still takes the rewrites of the other sentences when it was left empty", async () => {
+			checker.next = [unsupported({ summary: "No", b2: "No" })];
+			const wrong = two({ headline: "Engineer \u2014 games" });
+			const text = "Wrote editor tools.";
+			writer.next = [
+				answer(wrong),
+				answer(wrong),
+				again({ summary: { text: "Engineer." }, b2: { text, factIds: ["f-tools"] } }),
+			];
+			const { output } = await run(
+				setupWith((base) => {
+					base.basics.headline = "";
+					for (const item of base.sections.experience.items) item.position = "";
+				}),
+			);
+			expect(output.draft).toMatchObject({ headline: "", summary: "Engineer." });
+			expect(bulletsOf(output)).toEqual([combat, text]);
+		});
+
+		it("names the draft's own headline when the one that replaced it goes too", async () => {
+			checker.next = [unsupported({ b2: "No" })];
+			const wrong = two({ headline: "Engineer \u2014 games" });
+			writer.next = [answer(wrong), answer(wrong), answer("Not JSON.")];
+			const { output } = await run(
+				setupWith((base) => {
+					base.basics.headline = "";
+					for (const item of base.sections.experience.items) item.position = "Developer 40";
+				}),
+			);
+			expect(output.support?.headline).toEqual({
+				was: "Engineer \u2014 games",
+				why: "No em dashes.",
+				now: "",
+				from: "none",
+			});
+		});
+
+		it("still fails the run when the claim gate refuses something else with it", async () => {
+			const wrong = two({ headline: "Engineer \u2014 games", summary: "Game director of combat systems." });
+			writer.next = [answer(wrong), answer(wrong)];
+			await expect(draft(context())).rejects.toThrow(GATE_REFUSED_TWICE);
+		});
+
+		it("becomes the one the user's rules fix when the draft gets that wrong twice, whatever is in it", async () => {
+			const headline = "Gameplay Engineer \u2014 [Combat], 7 engines";
+			const rules = resumeRulesSchema.parse({ headlines: [{ lane: "Gameplay", titleContains: null, headline }] });
+			writer.next = [answer(two()), answer(two())];
+			const { output } = await run(setupOutput({ resumeRules: rules }));
+			expect(output.draft.headline).toBe(headline);
+			expect(noteOf(output)).toContain(
+				`- Headline replaced: the build uses the one your resume rules fix, "${headline}".`,
+			);
+		});
+
+		it("is replaced when a bullet that comes off takes the headline's number with it", async () => {
+			checker.next = [unsupported({ b2: "No" })];
+			writer.next = [answer(two({ headline: "Engineer who cut iteration time by 40%" })), answer("Not JSON.")];
+			const { output } = await run();
+			expect(bulletsOf(output)).toEqual([combat]);
+			expect(output.draft.headline).toBe(sampleResumeData.basics.headline);
+			expect(noteOf(output)).toContain("A number its facts don't state: 40%.");
+		});
+
+		it("never fails the build, whatever the base has to use instead, and never stays as the check refused it", async () => {
+			const text = fc.constantFrom(
+				"",
+				" ",
+				"Engineer",
+				"Developer 3",
+				"Dev \u2014 Games",
+				"[Title]",
+				"Game Director",
+				"\u200b",
+				"Studio Head",
+			);
+			await fc.assert(
+				fc.asyncProperty(text, fc.array(text, { maxLength: 3 }), async (headline, titles) => {
+					const setup = setupWith((base) => {
+						base.basics.headline = headline;
+						base.sections.experience.items = titles.map((title, n) => ({
+							...job(title, "2020 - 2021"),
+							id: `job-${n}`,
+						}));
+					});
+					const experience = titles.map((_, n) => ({ id: `job-${n}`, bullets: [] }));
+					const projects = [{ id: project?.id, bullets: [bullet()] }];
+					checker.asked = [];
+					const output = await refusedTwice(setup, { experience, projects });
+					// The base's own headline may state its own number; a title's needs a fact.
+					const own = ["Engineer", "Developer 3"].find((usable) => usable === headline);
+					expect(output.draft.headline).toBe(own ?? (titles.includes("Engineer") ? "Engineer" : ""));
+				}),
+				{ numRuns: 60 },
+			);
+		});
 	});
 
 	it("waits when the writer is at its limit and the summary needs it, and fails on any other failed call", async () => {
@@ -987,15 +1240,14 @@ describe("the draft step's support check", () => {
 					factIds: ["f-combat"],
 				}));
 				const last = new Map<string, boolean>();
-				const verdicts =
-					(which: "first" | "second") =>
-					({ sentences }: { sentences: { id: string; text: string }[] }) => ({
-						sentences: sentences.map(({ id, text }) => {
-							const supported = outcomes[Number(id.slice(1))]?.[which] ?? true;
-							last.set(text, supported);
-							return { id, supported, why: "" };
-						}),
-					});
+				const verdicts = (which: "first" | "second") => (message: SupportMessage) => ({
+					sentences: message.sentences.map((sentence) => {
+						const { id, text } = sentence;
+						const supported = outcomes[Number(id.slice(1))]?.[which] ?? true;
+						last.set(text, supported);
+						return { id, supported, why: "", ...oneClaim(sentence, message) };
+					}),
+				});
 				checker.next = [verdicts("first"), verdicts("second")];
 				writer.next = [
 					answer(reply({ experience: [{ id: cascade.id, bullets: bulletsIn }] })),

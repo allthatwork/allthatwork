@@ -163,10 +163,13 @@ const allBullets = (draft: Draft) => [
 const printedSections = (data: ResumeData) =>
 	new Set(data.metadata.layout.pages.flatMap((page) => [...page.main, ...(page.fullWidth ? [] : page.sidebar)]));
 
-/** Every text the writer can put on the page. Identity fields aren't among them: `applyDraft` never writes those. */
-function writtenTexts(draft: Draft, newProjects: readonly DraftProject[]) {
+/**
+ * Every text the writer can put on the page, the headline only when it's the writer's own (`headline`). Identity fields
+ * aren't among them: `applyDraft` never writes those.
+ */
+function writtenTexts(draft: Draft, headline: string, newProjects: readonly DraftProject[]) {
 	return [
-		draft.headline,
+		headline,
 		draft.summary,
 		...allBullets(draft).map((bullet) => bullet.text),
 		...newProjects.map((item) => item.name ?? ""),
@@ -178,7 +181,8 @@ function writtenTexts(draft: Draft, newProjects: readonly DraftProject[]) {
  * Every rule the draft breaks: empty bullets, uncited or unknown facts, rejected claims, the fixed headline, word caps, the earliest
  * role, identity fields, em dashes, placeholders and anything but plain text, numbers (in any script) and links the
  * facts don't state, skills no fact or base skill names, and items the draft may not add. It checks what code can
- * check; whether a cited fact supports its sentence is a reading for a model.
+ * check; whether a cited fact supports its sentence is a reading for a model. An empty headline passes: the draft step
+ * refuses the writer's, and leaves one empty when the base has none to use instead.
  * An empty list passes. Pure: the build runs it on the writer's reply before anything is saved.
  */
 export function claimGate(draft: Draft, { base, facts, rules, title, lane }: ClaimGateInput): Refusal[] {
@@ -189,6 +193,9 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	const baseExperience = new Map(base.sections.experience.items.map((item) => [item.id, item]));
 	const baseProjects = new Map(base.sections.projects.items.map((item) => [item.id, item]));
 	const newProjects = draft.projects.filter((item) => !baseProjects.has(item.id));
+	const fixed = fixedHeadline({ rules, title, lane });
+	// A headline the user's rules fix is the user's text, not the writer's: no other rule reads it.
+	const headline = draft.headline === fixed?.headline ? "" : draft.headline;
 
 	// Each item and role once: a repeated id would repeat an item's id on the resume.
 	const draftRoles = draft.experience.flatMap((item) => item.roles);
@@ -266,7 +273,7 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	const baseSkills = base.sections.skills.items.flatMap((item) => [item.name, ...item.keywords]);
 	const knownInSkills = numberSet(baseSkills);
 	const skillTexts = draft.skills.flatMap((skill) => [skill.name, ...skill.keywords]);
-	const others = [draft.headline, draft.summary, ...newProjects.map((item) => item.name ?? ""), ...skillTexts];
+	const others = [headline, draft.summary, ...newProjects.map((item) => item.name ?? ""), ...skillTexts];
 	for (const text of others)
 		for (const number of numbersIn(text))
 			if (!known.has(numberKey(number)) && !(skillTexts.includes(text) && knownInSkills.has(numberKey(number))))
@@ -285,7 +292,7 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 			refuse("A skill the base resume doesn't list must be in a fact, word for word.", term);
 
 	// Rejected claims, em dashes and placeholders, in everything the writer wrote.
-	const texts = writtenTexts(draft, newProjects);
+	const texts = writtenTexts(draft, headline, newProjects);
 	for (const claim of rules.rejectedClaims) {
 		const pattern = claimPattern(claim);
 		for (const text of texts)
@@ -301,10 +308,8 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 		if (new RegExp(HIDDEN.source, "u").test(text) || MARKUP.some((pattern) => pattern.test(text)))
 			refuse("Plain text only: no markup, line breaks or hidden characters.", text);
 	}
-	if (!visible(draft.headline)) refuse("The headline can't be empty.", "");
 	if (!visible(draft.summary)) refuse("The summary can't be empty.", "");
 
-	const fixed = fixedHeadline({ rules, title, lane });
 	if (fixed && squash(draft.headline) !== squash(fixed.headline))
 		refuse(`The headline for this posting is "${fixed.headline}", word for word.`, draft.headline);
 
