@@ -13,6 +13,7 @@ import { EDITOR_BROKE_RULE, EDITOR_UNREADABLE, RetryBuildError } from "./errors"
 import { EDITOR_FINDINGS_MAX } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
 import { addedBullets, applyEditorChanges, bulletLists, citedFacts, draftView, projectsNotShown } from "./moves";
+import { fittedPageImages, withPageImages } from "./page-images";
 import { REFUSED_WITHOUT, supportCheck, unsupportedIn, withCheck } from "./support";
 import { withFixes, writingPass } from "./writing";
 
@@ -62,12 +63,9 @@ async function editorFrom(
 	const posting = setup.posting.text.slice(0, limits.buildPostingChars);
 	const facts = pageFacts(setup, fit.draft, limits.buildFactChars, posting);
 	const { length, pageBreaks, boldBullets, contact, links, emDash } = fit.measure.checks;
-	// No page images yet: the editor reads the pages as text, with each page's start marked, and the measurements.
-	const images = false;
 	const message = {
 		posting: { title: setup.role, company: setup.company, text: posting },
 		pages: markedPages(fit.pageText),
-		images,
 		measure: {
 			pass: fit.measure.pass,
 			pageCount: length.pageCount,
@@ -97,7 +95,9 @@ async function editorFrom(
 	const reply = await callWriter({
 		userId: run.userId,
 		system: buildEditorSystemPrompt,
-		content: [{ type: "text", text: JSON.stringify(message) }],
+		...withPageImages(await fittedPageImages({ run, signal }, setup, fit), (images) =>
+			JSON.stringify({ ...message, images }),
+		),
 		signal,
 		lineup: setup.lineup,
 	});
@@ -207,8 +207,9 @@ async function editorFrom(
 			changed: !sameOutput(draft, fit.draft),
 			visual: parsed.visual,
 			problems: parsed.problems,
-			// The pages were sent as text alone, so that is how they were seen, whatever the reply says.
-			seen: images ? parsed.seen : ("text" as const),
+			// Pages sent as text alone were seen as text, whatever the reply says.
+			seen: reply.seenImages ? parsed.seen : ("text" as const),
+			...(reply.seenImages === undefined ? {} : { seenImages: reply.seenImages }),
 			findings: [...parsed.findings]
 				.sort((a, b) => RATING_ORDER.indexOf(a.rating) - RATING_ORDER.indexOf(b.rating))
 				.slice(0, EDITOR_FINDINGS_MAX),

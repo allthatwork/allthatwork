@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "69fffae2-ac3b-48cc-a4f6-c09809968701",
+  "prevIds": [
+    "47765571-2791-4c2b-bf29-5ba436171986"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "career_build_review",
+        "seen_images"
+      ],
+      "writes": [
+        "s|col|public.career_build_review.seen_images",
+        "n|col|public.career_build_review.seen_images",
+        "e|col|public.career_build_review.seen_images"
+      ],
+      "reads": [
+        "n|tbl|public.career_build_review",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_build_review",
+        "name": "seen_images",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

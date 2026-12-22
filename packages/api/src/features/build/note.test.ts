@@ -581,6 +581,47 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		);
 	});
 
+	it("says per reviewer how it saw the pages, and leaves the column out of a round sent no images", () => {
+		const reviewer = (letter: string, extra: object) => ({
+			letter,
+			model: `made-up-${letter}`,
+			answeredModel: `made-up-${letter}`,
+			status: "ran",
+			fit: 70,
+			verdict: "yes",
+			reason: null,
+			independent: true,
+			...extra,
+		});
+		const noteOf = (...reviewers: object[]) =>
+			composeTargetingNote({
+				...outputs,
+				review_1: { round: 1, independent: true, reviewers },
+			} as unknown as NoteOutputs);
+		const failed = { status: "failed", reason: "no fit or verdict", answeredModel: null };
+		expect(
+			noteOf(
+				reviewer("A", { seenImages: true }),
+				reviewer("B", { seenImages: false }),
+				// Answered before the update, or while the pages couldn't be drawn: it got the text.
+				reviewer("C", {}),
+				reviewer("D", { ...failed, seenImages: true }),
+			),
+		).toContain(
+			[
+				"| Reviewer | Model | Fit | Interview | Pages |",
+				"| --- | --- | --- | --- | --- |",
+				"| A | made-up-A | 70% | yes | seen as images |",
+				"| B | made-up-B | 70% | yes | read as text |",
+				"| C | made-up-C | 70% | yes | read as text |",
+				"| D | made-up-D |   | No review (failed): no fit or verdict |   |",
+			].join("\n"),
+		);
+		const older = noteOf(reviewer("A", {}), reviewer("D", failed));
+		expect(older).toContain("| Reviewer | Model | Fit | Interview |\n");
+		expect(older).not.toMatch(/Pages \||read as text|seen as images/);
+	});
+
 	it("says nothing about independence when every reviewer that answered was independent", () => {
 		const note = composeTargetingNote({
 			...outputs,

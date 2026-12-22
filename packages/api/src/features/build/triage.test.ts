@@ -4,6 +4,7 @@ import type { MechanicalOutput } from "./mechanical";
 import type { ReviewerResult, ReviewOutput } from "./reviews";
 import type { TriageOutput } from "./triage";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { reviewerLetter } from "@reactive-resume/ai/build-models";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
@@ -52,7 +53,15 @@ vi.mock("../ai/service", () => ({
 	),
 }));
 // Real copy verification runs in the database suite.
-vi.mock("./reviewed-copy", () => ({ verifyReviewedCopy: vi.fn(), PDF_CHANGED: "Changed" }));
+vi.mock("./reviewed-copy", () => ({
+	verifyReviewedCopy: vi.fn(),
+	// Another PDF than the round read, unless a test says otherwise: triage then gets the text only.
+	renderCopy: vi.fn(async () => ({ sha256: "0".repeat(64), pdf: new Uint8Array() })),
+	PDF_CHANGED: "Changed",
+}));
+vi.mock("../resume/page-images", () => ({
+	rasterizePages: vi.fn(async () => [new Uint8Array([1]), new Uint8Array([2])]),
+}));
 vi.mock("@reactive-resume/db/client", () => ({
 	db: {
 		select: () => ({
@@ -66,6 +75,8 @@ vi.mock("@reactive-resume/db/client", () => ({
 	},
 }));
 
+const { renderCopy } = await import("./reviewed-copy");
+const { rasterizePages } = await import("../resume/page-images");
 const { triage, fitTriage, mechanicalTriage, reviewSecond, sortEdits, modelsRaising, STRETCH } =
 	await import("./triage");
 
@@ -259,6 +270,68 @@ describe("the triage step", () => {
 		expect(JSON.stringify(message.draft)).toContain(target?.text ?? "missing");
 		expect((message.facts as { id: string }[]).map((fact) => fact.id)).toContain(target?.factIds[0]);
 		expect(message.rules).toMatchObject({ notes: ["Made-up note: drop findings about the 2001 gap."] });
+	});
+
+	describe("the page images", () => {
+		const files = () =>
+			writer.prompts.map((prompt) => {
+				const user = (prompt as { role: string; content: { type: string }[] }[]).find(({ role }) => role === "user");
+				return user?.content.slice(1).map((part) => part.type);
+			});
+		const review = () => round([reviewer("A", "model-a"), reviewer("B", "model-b")]);
+		const nothing = answer({ findings: [], edits: [] });
+		const renders = (sha256 = fit.sha256) =>
+			vi.mocked(renderCopy).mockResolvedValueOnce({ sha256, pdf: new Uint8Array([9]) } as never);
+
+		it("follow the message when the draft still renders to the PDF the round read", async () => {
+			renders();
+			writer.next = [nothing];
+			const output = await run(review());
+			expect(vi.mocked(rasterizePages).mock.lastCall?.[0]).toEqual(new Uint8Array([9]));
+			expect(files()).toEqual([["file", "file"]]);
+			expect(asked()[0]?.message.images).toBe(true);
+			expect(output.seenImages).toBe(true);
+		});
+
+		it("are left out when the connection refuses them, and triage goes on", async () => {
+			renders();
+			writer.next = [
+				() => {
+					throw new APICallError({
+						message: "Made-up refusal.",
+						url: "https://provider.example.test",
+						requestBodyValues: {},
+						statusCode: 415,
+					});
+				},
+				nothing,
+			];
+			const output = await run(review());
+			expect(files()).toEqual([["file", "file"], []]);
+			expect(asked().map(({ message }) => message.images)).toEqual([true, false]);
+			expect(output.seenImages).toBe(false);
+		});
+
+		it.each([
+			["the draft renders to another PDF", () => renders("b".repeat(64))],
+			["it can't be rendered", () => vi.mocked(renderCopy).mockRejectedValueOnce(new Error("Made-up render error."))],
+			[
+				"its pages can't be drawn",
+				() => {
+					renders();
+					vi.mocked(rasterizePages).mockRejectedValueOnce(new Error("Made-up drawing error."));
+				},
+			],
+		])("aren't sent when %s, and triage goes on", async (_name, given) => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			given();
+			writer.next = [nothing];
+			const output = await run(review());
+			expect(files()).toEqual([[]]);
+			expect(asked()[0]?.message.images).toBe(false);
+			expect(output).not.toHaveProperty("seenImages");
+			log.mockRestore();
+		});
 	});
 
 	it("stops before calling the writer if a review is missing or for another PDF", async () => {

@@ -563,6 +563,33 @@ describe("answers", () => {
 			expect(pairs(output)).toEqual([["Which engine do you use?", "Unity"]]);
 		});
 
+		it("takes a question off the list when the second answers what the first left", async () => {
+			const output = await run(formOf(choice(), essay()), [
+				drafts([{ field: 1, answer: "Godot" }], [{ field: 2, why: "No fact says." }]),
+				drafts([
+					{ field: 1, answer: "Unity" },
+					{ field: 2, answer: "I built the made-up nightly build." },
+				]),
+			]);
+			expect(pairs(output)).toEqual([
+				["Which engine do you use?", "Unity"],
+				["Tell us about a pipeline you built.", "I built the made-up nightly build."],
+			]);
+			expect(output.left).toEqual([]);
+		});
+
+		it("keeps a question on the list when the second's answer to it can't be used", async () => {
+			const output = await run(formOf(choice(), essay()), [
+				drafts([{ field: 1, answer: "Godot" }], [{ field: 2, why: "No fact says." }]),
+				drafts([
+					{ field: 1, answer: "Unity" },
+					{ field: 2, answer: "I built 41 made-up builds." },
+				]),
+			]);
+			expect(pairs(output)).toEqual([["Which engine do you use?", "Unity"]]);
+			expect(output.left).toEqual([{ question: "Tell us about a pipeline you built.", why: "No fact says." }]);
+		});
+
 		it("that never comes leaves the build without answers and says why, never in the provider's words", async () => {
 			const output = await run(formOf(choice()), [failing(500)]);
 			expect(output).toMatchObject({ answers: [], reason: expect.any(String) });

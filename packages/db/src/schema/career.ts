@@ -317,6 +317,8 @@ export const careerBuildReview = pg.pgTable(
 		verdict: pg.text("verdict").$type<"yes" | "no" | "maybe">(),
 		/** The sha256 of the PDF the reviewer read. */
 		pdfSha256: pg.text("pdf_sha256").notNull(),
+		/** Whether its answer came from a call with the page images; null when none were sent, and on older rows. */
+		seenImages: pg.boolean("seen_images"),
 		usage: pg.jsonb("usage").$type<RunUsage>(),
 		/**
 		 * When the reviewer was first found at its provider limit in this life of the round: kept through a failure in

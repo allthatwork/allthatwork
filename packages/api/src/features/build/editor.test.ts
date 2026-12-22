@@ -3,6 +3,7 @@ import type { EditorOutput } from "./editor";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
@@ -49,8 +50,16 @@ vi.mock("@reactive-resume/db/client", () => ({
 	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The editor step read the database.")) }),
 }));
 
+// The pages are really drawn, unless a test says otherwise.
+vi.mock("../resume/page-images", async (original) => {
+	const actual = await original<typeof import("../resume/page-images")>();
+	return { rasterizePages: vi.fn(actual.rasterizePages) };
+});
+
+const { rasterizePages } = await import("../resume/page-images");
+const { composeTargetingNote } = await import("./note");
 const { editor, EDITOR_BROKE_RULE, EDITOR_UNREADABLE, markedPages } = await import("./editor");
-const { EDITOR_FINDINGS_MAX } = await import("./limits");
+const { EDITOR_FINDINGS_MAX, PAGE_IMAGE_SCALE, PAGE_IMAGES_MAX } = await import("./limits");
 
 const answer = (value: unknown) => () => ({
 	content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }],
@@ -127,13 +136,13 @@ beforeEach(() => {
 });
 
 describe("the editor step", () => {
-	it("sends the pages as text with each page break marked, the measure and the draft's bullets by id", async () => {
+	it("sends the pages' text with each page break marked, the measure and the draft's bullets by id", async () => {
 		writer.next = [reply()];
 		await run();
 		const [message] = asked();
 		expect(message?.pages).toBe(markedPages(fit.pageText));
 		expect(message?.pages).toMatch(/^=== Page 1 of 2 ===\n[\s\S]+\n\n=== Page 2 of 2 ===\n/);
-		expect(message?.images).toBe(false);
+		expect(message?.images).toBe(true);
 		expect(message?.measure).toMatchObject({ pageCount: 2, pageTarget: 2, pass: true });
 		expect(message?.mechanical).toEqual({ gaps: ["kafka"], lexicalMisses: [] });
 		expect(JSON.stringify(message?.draft)).toContain(`"id":"${build.long[0]?.id}"`);
@@ -229,14 +238,94 @@ describe("the editor step", () => {
 		expect((failure as Error).message.startsWith(EDITOR_BROKE_RULE)).toBe(true);
 	});
 
-	it("goes on when it read the pages as text, recording text whatever the reply says, and a failed page check too", async () => {
-		writer.next = [reply({ visual: "fail", problems: ["page 2: the made-up awards sit alone"], seen: "images" })];
-		const output = await run();
-		expect(output).toMatchObject({
+	it("goes on after a failed page check", async () => {
+		writer.next = [reply({ visual: "fail", problems: ["page 2: the made-up awards sit alone"] })];
+		expect(await run()).toMatchObject({
 			visual: "fail",
 			problems: ["page 2: the made-up awards sit alone"],
-			seen: "text",
 			changed: false,
+		});
+	});
+
+	describe("the page images", () => {
+		/** Each call's user parts: the message's `images`, then the media type of every file. */
+		const sent = () =>
+			writer.prompts.map((prompt, index) => {
+				const user = (prompt as { role: string; content: { mediaType?: string }[] }[]).find(
+					({ role }) => role === "user",
+				);
+				return [asked()[index]?.images, ...(user?.content.slice(1).map((part) => part.mediaType) ?? [])];
+			});
+		const seen = (values = {}) => reply({ seen: "images", ...values });
+		const refusal = () => {
+			throw new APICallError({
+				message: "Made-up refusal.",
+				url: "https://provider.example.test",
+				requestBodyValues: {},
+				statusCode: 400,
+			});
+		};
+		const pageCheck = (output: EditorOutput) =>
+			composeTargetingNote({ setup: build.setup, draft: build.draftStep, fit_draft: fit, editor: output })
+				.split("\n")
+				.find((line) => line.startsWith("**The pages were"));
+
+		it("follow the message, one per page, and the note says they were seen", async () => {
+			writer.next = [seen()];
+			const output = await run();
+			expect(sent()).toEqual([[true, "image/png", "image/png"]]);
+			expect(vi.mocked(rasterizePages).mock.lastCall?.[1]).toMatchObject({
+				scale: PAGE_IMAGE_SCALE,
+				maxPages: PAGE_IMAGES_MAX,
+			});
+			expect(output).toMatchObject({ seen: "images", seenImages: true });
+			expect(pageCheck(output)).toBe("**The pages were seen as images.** Result: pass.");
+		});
+
+		it("were read as text when the reply says so, though they were sent", async () => {
+			writer.next = [seen({ seen: "text" })];
+			expect(await run()).toMatchObject({ seen: "text", seenImages: true });
+		});
+
+		it("are left out when the connection refuses them: the step finishes and the note says the text was read", async () => {
+			writer.next = [refusal, seen()];
+			const output = await run();
+			expect(sent()).toEqual([[true, "image/png", "image/png"], [false]]);
+			expect(output).toMatchObject({ visual: "pass", seen: "text", seenImages: false });
+			expect(pageCheck(output)).toBe("**The pages were read as text.** Result: pass.");
+		});
+
+		it("aren't sent when the draft renders to another PDF than the fit measured", async () => {
+			writer.next = [seen()];
+			const inputs = { ...context().inputs, fit_draft: { ...fit, sha256: "0".repeat(64) } };
+			const { output } = (await editor({ ...context(), inputs })) as { output: EditorOutput };
+			expect(sent()).toEqual([[false]]);
+			expect(output.seen).toBe("text");
+			expect(output).not.toHaveProperty("seenImages");
+		});
+
+		it.each([
+			["can't be drawn", () => vi.mocked(rasterizePages).mockRejectedValueOnce(new Error("Made-up drawing error."))],
+			["are more than the most sent", () => vi.mocked(rasterizePages).mockResolvedValueOnce([])],
+		])("aren't sent when they %s", async (_name, given) => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			given();
+			writer.next = [seen()];
+			const output = await run();
+			expect(sent()).toEqual([[false]]);
+			expect(output.seen).toBe("text");
+			expect(output).not.toHaveProperty("seenImages");
+			log.mockRestore();
+		});
+
+		it("don't hold up a stopped run", async () => {
+			const stop = new AbortController();
+			vi.mocked(rasterizePages).mockImplementationOnce(async () => {
+				stop.abort(new Error("Stopped."));
+				throw new Error("Made-up drawing error.");
+			});
+			await expect(editor({ ...context(), signal: stop.signal })).rejects.toThrow("Stopped.");
+			expect(writer.prompts).toEqual([]);
 		});
 	});
 

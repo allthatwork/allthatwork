@@ -251,15 +251,31 @@ const sameAs = (reviewer: ReviewOutput["reviewers"][number]) =>
 /** The blind review round: one row per reviewer, and why the review wasn't independent when it wasn't. */
 function reviewsSection(review: ReviewOutput) {
 	const ran = review.reviewers.filter((reviewer) => reviewer.status === "ran");
+	// No column when no images were sent, as in every build before they were.
+	const images = review.reviewers.some((reviewer) => reviewer.seenImages !== undefined);
+	const seen = (reviewer: ReviewOutput["reviewers"][number]) =>
+		images ? [reviewer.seenImages ? "seen as images" : "read as text"] : [];
 	return [
 		`## Reviews (round ${review.round})`,
 		review.reviewOnly ? "Review only: nothing triages this round." : "",
 		table(
-			["Reviewer", "Model", "Fit", "Interview"],
+			["Reviewer", "Model", "Fit", "Interview", ...(images ? ["Pages"] : [])],
 			review.reviewers.map((reviewer) =>
 				reviewer.status === "ran"
-					? [reviewer.letter, reviewer.answeredModel ?? reviewer.model, `${reviewer.fit}%`, reviewer.verdict ?? ""]
-					: [reviewer.letter, reviewer.model, "", `No review (${reviewer.status}): ${reviewer.reason ?? ""}`],
+					? [
+							reviewer.letter,
+							reviewer.answeredModel ?? reviewer.model,
+							`${reviewer.fit}%`,
+							reviewer.verdict ?? "",
+							...seen(reviewer),
+						]
+					: [
+							reviewer.letter,
+							reviewer.model,
+							"",
+							`No review (${reviewer.status}): ${reviewer.reason ?? ""}`,
+							...(images ? [""] : []),
+						],
 			),
 		),
 		review.independent

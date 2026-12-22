@@ -1,0 +1,1 @@
+ALTER TABLE "career_build_review" ADD COLUMN "seen_images" boolean;
