@@ -150,7 +150,7 @@ function Section({ applicationId, id, retryLatest, onShown }: SectionProps) {
 	);
 }
 
-// Report messages carry only { type: "data-run", data: { runId } }. Fetch all display data as the current owner.
+// A report message carries the run's id, and what its text says (`event`), which is not this card's. Fetch all display data as the current owner.
 type RunCardProps = { data: unknown };
 
 export function RunCard({ data }: RunCardProps) {

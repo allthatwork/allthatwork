@@ -1771,6 +1771,10 @@ msgstr "{count, plural, other {{page}페이지를 추가하고 섹션 #개를 �
 msgid "{count, plural, one {Apply # change} other {Apply # changes}}"
 msgstr "{count, plural, other {변경 사항 #개 적용}}"
 
+#: src/features/runs/words.ts
+msgid "{count, plural, one {I kept the results of step {steps}.} other {I kept the results of steps {steps}.}}"
+msgstr ""
+
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {Move # application to} other {Move # applications to}}"
 msgstr "{count, plural, other {지원 #건 이동:}}"
@@ -2328,6 +2332,10 @@ msgid "{provider} hit its limit"
 msgstr ""
 
 #: src/features/runs/words.ts
+msgid "{provider} hit its limit."
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "{read} read"
 msgstr ""
 
@@ -2453,6 +2461,10 @@ msgstr "{start}–{end} / {total}"
 
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{step}: {passed} of {answered} reviewers passed it."
 msgstr ""
 
 #: src/features/career/workspace/saved.tsx
@@ -3099,6 +3111,11 @@ msgstr "{0}에 진행 상황을 확인하라는 알림입니다."
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "A reply can call the model several times, with tools in between. One call never runs longer than the whole reply."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "a resume"
 msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
@@ -12060,6 +12077,14 @@ msgstr "이 {kind}와(과) {0} 채용 공고를 볼 수 있습니다. 제안은 
 msgid "I can see this {kind}. Suggestions come back as edits you can review before accepting."
 msgstr "이 {kind}을(를) 볼 수 있습니다. 제안은 수락하기 전에 검토할 수 있는 편집으로 제공됩니다."
 
+#: src/features/runs/words.ts
+msgid "I couldn't continue the {company} build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I couldn't start the {company} build."
+msgstr ""
+
 #: src/features/resume/editor/write/improve.tsx
 msgid "I don't have one yet"
 msgstr "아직 없습니다"
@@ -12092,6 +12117,14 @@ msgstr "이 답변과 근거, 지원 맥락을 검토했습니다."
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "나는 철수했다"
+
+#: src/features/runs/words.ts
+msgid "I'll go on at {time} when the limit resets."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I'll go on when the limit resets."
+msgstr ""
 
 #: src/features/dorel/starters.tsx
 msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
@@ -15882,6 +15915,10 @@ msgstr "일치하는 저장된 답변이 없습니다. 모든 답변을 보려�
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
 msgstr "아직 이름이 없어 인사말이 “채용 담당자님께”로 표시됩니다."
+
+#: src/features/runs/words.ts
+msgid "No new package was published."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
@@ -19945,6 +19982,14 @@ msgstr "오퍼에 답변 · {late}"
 #: src/features/career/workspace/messages.tsx
 msgid "Reply to the offer by {0} · {deadlineRelative}. You send from your own email; nothing is sent from here."
 msgstr "{0}까지 오퍼에 답변하세요 · {deadlineRelative}. 답장은 내 이메일에서 보내며, 여기서는 아무것도 전송되지 않습니다."
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on."
+msgstr ""
 
 #: src/features/settings/project-links.ts
 msgid "Report a bug"
@@ -24151,6 +24196,30 @@ msgstr "{0} 채용 공고, <0>{1}</0>{2} 및 {factWords}와(과) 대조 · {chec
 msgid "The {0} posting, your notes and the documents linked to it"
 msgstr "{0} 채용 공고, 노트, 연결된 서류"
 
+#: src/features/runs/words.ts
+msgid "The {company} build failed at the {step} step."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build failed."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued to continue at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued."
+msgstr ""
+
 #: src/features/resume/share/download-tab.tsx
 msgid "The {label} file couldn't be generated. Try again, or download PDF instead."
 msgstr "{label} 파일을 생성할 수 없습니다. 다시 시도하거나 대신 PDF를 다운로드하세요."
@@ -24590,6 +24659,14 @@ msgstr ""
 msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package for {company} is built: {results}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The package for {company} is built."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "페이지의 PDF를 읽을 수 없습니다. 다시 렌더링하려면 무엇이든 편집하세요."
@@ -24646,6 +24723,10 @@ msgstr "제공자가 이메일 주소를 공유하지 않았는데, 계정에는
 
 #: src/features/dorel/attention.tsx
 msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider hit its limit."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -24815,6 +24896,11 @@ msgstr "{0}의 시작"
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."
 msgstr "지원이 거쳐 가는 단계입니다. 각 단계는 표준 단계로 집계되므로 알림과 인사이트가 계속 작동합니다."
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "the targeting note"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "The test didn't run. Try again."
@@ -28231,6 +28317,14 @@ msgstr ""
 msgid "You partnered with engineering. How you led the work isn’t described yet."
 msgstr "엔지니어링 팀과 협업했습니다. 작업을 어떻게 이끌었는지는 아직 설명되지 않았습니다."
 
+#: src/features/runs/words.ts
+msgid "You pressed Resume on the application."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You pressed Retry on the application."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "You send from your own email; nothing is sent from here."
 msgstr "답장은 내 이메일에서 보내며, 여기서는 아무것도 전송되지 않습니다."
@@ -28238,6 +28332,14 @@ msgstr "답장은 내 이메일에서 보내며, 여기서는 아무것도 전�
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "내 이메일에서 직접 보내세요."
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on."
+msgstr ""
 
 #: src/features/settings/account/security.tsx
 msgid "You sign in without one"

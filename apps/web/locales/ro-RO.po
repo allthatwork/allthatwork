@@ -1822,6 +1822,10 @@ msgstr "{count, plural, one {S-a adăugat pagina {page} și s-a mutat # secțiun
 msgid "{count, plural, one {Apply # change} other {Apply # changes}}"
 msgstr "{count, plural, one {Aplicați # modificare} few {Aplicați # modificări} other {Aplicați # de modificări}}"
 
+#: src/features/runs/words.ts
+msgid "{count, plural, one {I kept the results of step {steps}.} other {I kept the results of steps {steps}.}}"
+msgstr ""
+
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {Move # application to} other {Move # applications to}}"
 msgstr "{count, plural, one {Mutați # candidatură în} few {Mutați # candidaturi în} other {Mutați # de candidaturi în}}"
@@ -2389,6 +2393,10 @@ msgid "{provider} hit its limit"
 msgstr ""
 
 #: src/features/runs/words.ts
+msgid "{provider} hit its limit."
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "{read} read"
 msgstr ""
 
@@ -2516,6 +2524,10 @@ msgstr "{start}–{end} din {total}"
 
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{step}: {passed} of {answered} reviewers passed it."
 msgstr ""
 
 #: src/features/career/workspace/saved.tsx
@@ -3188,6 +3200,11 @@ msgstr "Un memento să luați legătura cu {0}."
 #: src/features/settings/ai/ai-limits.tsx
 msgid "A reply can call the model several times, with tools in between. One call never runs longer than the whole reply."
 msgstr "Un răspuns poate apela modelul de mai multe ori și poate folosi instrumente între apeluri. Niciun apel nu poate dura mai mult decât răspunsul complet."
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "a resume"
+msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
 msgid "A review of your answer needs AI."
@@ -12384,6 +12401,14 @@ msgstr "Pot vedea acest document de tip {kind} și anunțul {0}. Sugestiile vin 
 msgid "I can see this {kind}. Suggestions come back as edits you can review before accepting."
 msgstr "Pot vedea acest document de tip {kind}. Sugestiile vin ca editări pe care le puteți revizui înainte de a le accepta."
 
+#: src/features/runs/words.ts
+msgid "I couldn't continue the {company} build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I couldn't start the {company} build."
+msgstr ""
+
 #: src/features/resume/editor/write/improve.tsx
 msgid "I don't have one yet"
 msgstr "Nu am încă unul"
@@ -12417,6 +12442,14 @@ msgstr "Am revizuit acest răspuns, dovezile sale și contextul candidaturii."
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "m-am retras"
+
+#: src/features/runs/words.ts
+msgid "I'll go on at {time} when the limit resets."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I'll go on when the limit resets."
+msgstr ""
 
 #: src/features/dorel/starters.tsx
 msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
@@ -16344,6 +16377,10 @@ msgstr "Niciun răspuns salvat nu corespunde. Ștergeți căutarea pentru a vede
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
 msgstr "Încă nu există un nume, așa că salutul este „Stimată echipă de recrutare”."
+
+#: src/features/runs/words.ts
+msgid "No new package was published."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
@@ -20504,6 +20541,14 @@ msgstr "Răspundeți la ofertă · {late}"
 #: src/features/career/workspace/messages.tsx
 msgid "Reply to the offer by {0} · {deadlineRelative}. You send from your own email; nothing is sent from here."
 msgstr "Răspundeți la ofertă până pe {0} · {deadlineRelative}. Trimiteți de pe propriul e-mail; nimic nu se trimite de aici."
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on."
+msgstr ""
 
 #: src/features/settings/project-links.ts
 msgid "Report a bug"
@@ -24827,6 +24872,30 @@ msgstr "Anunțul {0}, verificat pe baza <0>{1}</0>{2} și {factWords} · {checke
 msgid "The {0} posting, your notes and the documents linked to it"
 msgstr "Anunțul {0}, notițele și documentele asociate"
 
+#: src/features/runs/words.ts
+msgid "The {company} build failed at the {step} step."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build failed."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued to continue at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued."
+msgstr ""
+
 #: src/features/resume/share/download-tab.tsx
 msgid "The {label} file couldn't be generated. Try again, or download PDF instead."
 msgstr "Fișierul {label} nu a putut fi generat. Încercați din nou sau descărcați PDF."
@@ -25275,6 +25344,14 @@ msgstr ""
 msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package for {company} is built: {results}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The package for {company} is built."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "PDF paginii nu a putut fi citit. Editați orice pentru a-l reda din nou."
@@ -25331,6 +25408,10 @@ msgstr "Furnizorul nu a partajat o adresă de e-mail, iar un cont are nevoie de 
 
 #: src/features/dorel/attention.tsx
 msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider hit its limit."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -25503,6 +25584,11 @@ msgstr "începutul: {0}"
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."
 msgstr "Pașii prin care trec candidaturile. Fiecare contează ca un pas standard, astfel încât mementourile și Perspective continuă să funcționeze."
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "the targeting note"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "The test didn't run. Try again."
@@ -28996,6 +29082,14 @@ msgstr "Cunoașteți"
 msgid "You partnered with engineering. How you led the work isn’t described yet."
 msgstr "Ați colaborat cu inginerii. Cum ați condus munca nu este încă descris."
 
+#: src/features/runs/words.ts
+msgid "You pressed Resume on the application."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You pressed Retry on the application."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "You send from your own email; nothing is sent from here."
 msgstr "Trimiteți de pe propriul e-mail; nimic nu se trimite de aici."
@@ -29003,6 +29097,14 @@ msgstr "Trimiteți de pe propriul e-mail; nimic nu se trimite de aici."
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "Îl trimiteți de pe propriul e-mail."
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on."
+msgstr ""
 
 #: src/features/settings/account/security.tsx
 msgid "You sign in without one"

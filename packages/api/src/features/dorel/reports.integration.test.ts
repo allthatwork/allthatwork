@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { convertToModelMessages } from "ai";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as t from "@reactive-resume/db/schema";
+import { reportEventSchema } from "@reactive-resume/schema/runs";
 import { waitForBlocked } from "../../test-database";
 import { needsInput, providerLimit, StepFailed } from "../runs/procedure";
 
@@ -152,25 +154,312 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect(await list()).toMatchObject([{ id: thread.id, unread: true, run: { status: "completed" } }]);
 		const rows = await messages();
 		expect(rows).toHaveLength(5);
-		expect(JSON.stringify(rows)).not.toMatch(/PRIVATE|setup/);
-		for (const [i, text] of [
-			"I couldn't start the Fictional build. Reply with the posting or a public HTTPS link",
-			"You pressed Resume on the application.",
-			"failed",
-			"Retry",
-			"is built",
-		].entries()) {
+		expect(JSON.stringify(rows)).not.toContain("PRIVATE");
+		const stopped = { key: "setup", position: 0 };
+		for (const [i, [text, event]] of (
+			[
+				[
+					"I couldn't start the Fictional build. Reply with the posting or a public HTTPS link, and I'll go on from step 1.",
+					{ kind: "needs-input", stopped, posting: true },
+				],
+				[
+					"You pressed Resume on the application. The Fictional build is queued to continue at Save the posting.",
+					{ kind: "resume", stopped },
+				],
+				[
+					"The Fictional build failed at the Save the posting step. The run could not finish. No new package was published.",
+					{ kind: "failed", stopped, failureCode: "unknown", failureValues: null, kept: [] },
+				],
+				[
+					"You pressed Retry on the application. The Fictional build is queued to continue at Save the posting.",
+					{ kind: "retry", stopped },
+				],
+				["The package for Fictional is built.", { kind: "completed", resume: false, targetingNote: false, rounds: [] }],
+			] as const
+		).entries()) {
 			expect(rows[i]?.parts).toEqual([
-				{ type: "text", text: expect.stringContaining(text) },
-				{ type: "data-run", data: { runId: id } },
+				{ type: "text", text },
+				{ type: "data-run", data: { runId: id, event: { version: 1, company: "Fictional", ...event } } },
 			]);
 		}
+		// The receipts keep only their keys.
+		const receipts = await db.select().from(t.careerRunReport);
+		expect(receipts.map(({ text, event }) => [text, event])).toEqual(rows.map(() => [null, null]));
 		expect(fixture.email).toHaveBeenCalledTimes(2);
 		expect(JSON.stringify(fixture.email.mock.calls)).not.toContain("PRIVATE");
 		expect(await db.select().from(t.careerNotification)).toEqual([]);
 		await db.insert(t.agentMessage).values({ userId, threadId: thread.id, sequence: 5, role: "user", uiMessage: {} });
 		expect((await list())[0]?.unread).toBe(false);
 		expect((await attention()).unread).toBe(0);
+	});
+
+	const reviewer = (letter: string, verdict: string | null, status = "ran") => ({
+		letter,
+		status,
+		verdict,
+		reason: "PRIVATE",
+	});
+	const limitedUntil = "2099-01-01T23:00:00.000Z";
+	it.each<{
+		name: string;
+		run: Partial<typeof t.careerRun.$inferInsert>;
+		steps: Omit<typeof t.careerRunStep.$inferInsert, "runId">[];
+		action?: "resume" | "posting-reply" | "retry";
+		event: Record<string, unknown>;
+		text: string;
+	}>([
+		{
+			name: "a finished build with its review rounds",
+			run: { status: "completed" },
+			steps: [
+				{
+					key: "review_1",
+					position: 7,
+					status: "done",
+					output: { reviewers: [reviewer("A", "yes"), reviewer("B", "maybe"), reviewer("C", "yes", "failed")] },
+				},
+				{ key: "review_2", position: 11, status: "done", output: { reviewers: [reviewer("A", "yes")] } },
+			],
+			event: {
+				kind: "completed",
+				company: "Fictional",
+				resume: false,
+				targetingNote: false,
+				rounds: [
+					{ step: { key: "review_1", position: 7 }, passed: 1, answered: 2 },
+					{ step: { key: "review_2", position: 11 }, passed: 1, answered: 1 },
+				],
+			},
+			text: "The package for Fictional is built. Review round 1: 1 of 2 reviewers passed it. Review round 2: 1 of 1 reviewers passed it.",
+		},
+		{
+			name: "a failure with a known code, and the kept steps",
+			run: { status: "failed", error: "Status 503" },
+			steps: [
+				{ key: "setup", position: 0, status: "done", output: { posting: { text: "PRIVATE" } } },
+				{ key: "draft", position: 1, status: "done", output: "PRIVATE" },
+				{ key: "editor", position: 4, status: "failed", error: "PRIVATE" },
+			],
+			event: {
+				kind: "failed",
+				company: "Fictional",
+				stopped: { key: "editor", position: 4 },
+				failureCode: "status",
+				failureValues: { status: 503 },
+				kept: [0, 1],
+			},
+			text: "The Fictional build failed at the Editor step. Status 503. No new package was published. I kept the results of steps 1, 2.",
+		},
+		{
+			name: "a failure whose error is private",
+			run: { status: "failed", error: "The claim gate refused PRIVATE" },
+			steps: [{ key: "setup", position: 0, status: "done" }],
+			event: {
+				kind: "failed",
+				company: "Fictional",
+				stopped: null,
+				failureCode: "draft-refused",
+				failureValues: null,
+				kept: [0],
+			},
+			text: "The Fictional build failed. The draft failed the claim check. No new package was published. I kept the results of step 1.",
+		},
+		{
+			name: "a provider limit",
+			run: {
+				status: "paused",
+				pauseReason: {
+					kind: "provider-limit",
+					until: limitedUntil,
+					step: "editor",
+					detail: { limited: [{ connection: { label: "Work key" }, until: limitedUntil, prompt: "PRIVATE" }] },
+				},
+			},
+			steps: [{ key: "editor", position: 4 }],
+			event: {
+				kind: "provider-limit",
+				company: "Fictional",
+				stopped: { key: "editor", position: 4 },
+				provider: "Work key",
+				until: limitedUntil,
+			},
+			text: "The Fictional build is paused at Editor. Work key hit its limit. I'll go on at 3:00 PM PST when the limit resets.",
+		},
+		{
+			name: "a limit without a provider or a time",
+			run: { status: "paused", pauseReason: { kind: "provider-limit", until: "PRIVATE", step: "gone" } },
+			steps: [],
+			event: { kind: "provider-limit", company: "Fictional", stopped: null, provider: null, until: null },
+			text: "The Fictional build is paused. The provider hit its limit. I'll go on when the limit resets.",
+		},
+		{
+			name: "a pause that needs something other than the posting",
+			run: { status: "paused", pauseReason: { kind: "needs-input", needs: "PRIVATE", step: "editor" } },
+			steps: [{ key: "editor", position: 4 }],
+			event: {
+				kind: "needs-input",
+				company: "Fictional",
+				stopped: { key: "editor", position: 4 },
+				posting: false,
+			},
+			text: "I couldn't continue the Fictional build. This step needs input to continue.",
+		},
+		{
+			name: "a posting sent in the conversation",
+			run: { status: "paused", pauseReason: { kind: "needs-input", needs: "PRIVATE", step: "setup" } },
+			steps: [{ key: "setup", position: 0 }],
+			action: "posting-reply",
+			event: { kind: "posting-reply", stopped: { key: "setup", position: 0 } },
+			text: "You sent the posting. I went on from step 1.",
+		},
+		{
+			name: "Retry with no failed step",
+			run: { status: "failed", error: "PRIVATE" },
+			steps: [],
+			action: "retry",
+			event: { kind: "retry", company: "Fictional", stopped: null },
+			text: "You pressed Retry on the application. The Fictional build is queued.",
+		},
+	])("stores what happened beside the same English: $name", async ({ run, steps, action, event, text }) => {
+		const { reportRun } = await import("./reports");
+		const { db: client } = await import("@reactive-resume/db/client");
+		await db.insert(t.careerRun).values({ ...start, id: "run", attempts: 1, ...run });
+		if (steps.length) await db.insert(t.careerRunStep).values(steps.map((step) => ({ runId: "run", ...step })));
+		const deliver = await client.transaction((tx) => reportRun(tx, userId, "run", action));
+		const [receipt] = await db.select().from(t.careerRunReport);
+		expect(receipt).toMatchObject({ text, event: { version: 1 } });
+		expect(receipt?.event).toEqual({ version: 1, ...event });
+		expect(reportEventSchema.parse(receipt?.event)).toEqual(receipt?.event);
+		await deliver?.();
+		const stored = await messages();
+		expect(stored.map((message) => message["parts"])).toEqual([
+			[
+				{ type: "text", text },
+				{ type: "data-run", data: { runId: "run", event: { version: 1, ...event } } },
+			],
+		]);
+		expect(JSON.stringify([receipt?.text, receipt?.event, stored])).not.toContain("PRIVATE");
+		// The chat's model reads the English alone.
+		const read = await convertToModelMessages(stored as never);
+		expect(read).toEqual([{ role: "assistant", content: [{ type: "text", text }] }]);
+	});
+
+	it("keeps the short text without an event when the run can't be described", async () => {
+		const { reportRun } = await import("./reports");
+		const { db: client } = await import("@reactive-resume/db/client");
+		await db.insert(t.careerRun).values({ ...start, id: "run", status: "failed", error: "PRIVATE" });
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		await pool.query("alter table career_run_step rename to unreadable_step");
+		try {
+			const deliver = await client.transaction((tx) => reportRun(tx, userId, "run"));
+			expect(await db.select().from(t.careerRunReport)).toMatchObject([{ text: "The build failed.", event: null }]);
+			await deliver?.();
+			expect(log).toHaveBeenCalledWith(expect.stringContaining("Could not describe"));
+		} finally {
+			log.mockRestore();
+			await pool.query("alter table unreadable_step rename to career_run_step");
+		}
+		expect((await messages()).map((message) => message["parts"])).toEqual([
+			[
+				{ type: "text", text: "The build failed." },
+				{ type: "data-run", data: { runId: "run" } },
+			],
+		]);
+	});
+
+	it("delivers a report queued before events were stored as it is", async () => {
+		const { retryReports } = await import("./reports");
+		await db.insert(t.careerRun).values({ ...start, id: "run", status: "failed" });
+		await pool.query(
+			"insert into career_run_report(id,user_id,application_id,run_id,text,remind) values('build:run:0:failed',$1,$2,'run','The Fictional build failed.',false)",
+			[userId, applicationId],
+		);
+		await retryReports();
+		expect((await messages()).map((message) => message["parts"])).toEqual([
+			[
+				{ type: "text", text: "The Fictional build failed." },
+				{ type: "data-run", data: { runId: "run" } },
+			],
+		]);
+	});
+
+	it("says what was true when it was written, after a delayed delivery, a retry and a renamed company", async () => {
+		const { retryReports } = await import("./reports");
+		let fail = true;
+		const registry = {
+			[procedure]: {
+				name: procedure,
+				steps: [
+					{ key: "setup", run: async () => ({ output: "ok" }) },
+					{
+						key: "draft",
+						run: async () => {
+							if (fail) throw new StepFailed("Status 503");
+							return { output: "ok" };
+						},
+					},
+				],
+			},
+		};
+		const { id } = await runs.startRun(start, registry);
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		await pool.query("alter table agent_messages add constraint refuse_reports check(false)");
+		try {
+			while (await work(registry));
+			fail = false;
+			await runs.retryRun(userId, id, registry);
+			await db.update(t.application).set({ company: "Renamed" }).where(eq(t.application.id, applicationId));
+			while (await work(registry));
+		} finally {
+			log.mockRestore();
+			await pool.query("alter table agent_messages drop constraint refuse_reports");
+		}
+		expect((await runs.getRun(userId, id)).status).toBe("completed");
+		await pool.query("update career_run_report set retry_at=now()");
+		await retryReports();
+		const stopped = { key: "draft", position: 1 };
+		const said = async () => (await messages()).map((message) => message["parts"]);
+		const failed = [
+			{
+				type: "text",
+				text: "The Fictional build failed at the Draft step. Status 503. No new package was published. I kept the results of step 1.",
+			},
+			{
+				type: "data-run",
+				data: {
+					runId: id,
+					event: {
+						version: 1,
+						kind: "failed",
+						company: "Fictional",
+						stopped,
+						failureCode: "status",
+						failureValues: { status: 503 },
+						kept: [0],
+					},
+				},
+			},
+		];
+		expect(await said()).toEqual([
+			failed,
+			[
+				{
+					type: "text",
+					text: "You pressed Retry on the application. The Fictional build is queued to continue at Draft.",
+				},
+				{
+					type: "data-run",
+					data: { runId: id, event: { version: 1, kind: "retry", company: "Fictional", stopped } },
+				},
+			],
+			[
+				{ type: "text", text: "The package for Renamed is built." },
+				{
+					type: "data-run",
+					data: { runId: id, event: expect.objectContaining({ kind: "completed", company: "Renamed" }) },
+				},
+			],
+		]);
 	});
 
 	it("rolls back a chat resume if the conversation or latest build changed", async () => {
@@ -305,7 +594,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		});
 		expect(await messages()).toMatchObject([
 			{ id: "reply" },
-			{ parts: [{ type: "text" }, { type: "data-run", data: { runId: "failed" } }] },
+			{ parts: [{ type: "text" }, { type: "data-run", data: { runId: "failed", event: { kind: "failed" } } }] },
 		]);
 		expect((await list())[0]?.unread).toBe(false);
 	}, 30_000);

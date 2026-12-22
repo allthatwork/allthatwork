@@ -1,15 +1,17 @@
-import type { RunFailureValues, RunSummary } from "@reactive-resume/schema/runs";
+import type { ReportEvent, RunFailureValues, RunSummary } from "@reactive-resume/schema/runs";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import fc from "fast-check";
 import {
 	failureText as serverFailure,
 	NOTES,
+	reportText as serverReport,
 	STEP_LABELS,
 	summaryText,
 } from "@reactive-resume/api/features/runs/words";
-import { RUN_FAILURE_CODES, RUN_NOTE_CODES, runSummarySchema } from "@reactive-resume/schema/runs";
-import { failureText, pauseText, reviewerNote, stepName, stepSummary } from "./words";
+import { reportEventSchema, RUN_FAILURE_CODES, RUN_NOTE_CODES, runSummarySchema } from "@reactive-resume/schema/runs";
+import { supportedLocales } from "@reactive-resume/utils/locale";
+import { failureText, pauseText, reportText, reviewerNote, stepName, stepSummary } from "./words";
 import { getLocaleMessages } from "@/libs/locale";
 
 /** Stands in for the server's English, so a sentence can't pass by falling back to it. */
@@ -66,6 +68,52 @@ const steps = Object.entries(STEP_LABELS).flatMap(([procedure, labels]) =>
 	Object.entries(labels).map(([key, label]) => [procedure, key, label] as const),
 );
 
+type Kind = ReportEvent["kind"];
+const company = fc.constantFrom("Halden", "Fennel & Söhne", "{0} <b>");
+const step = fc.record({
+	key: fc.constantFrom(...Object.keys(STEP_LABELS["resume-package"] ?? {}), "older"),
+	position: fc.nat({ max: 20 }),
+});
+const stopped = fc.option(step);
+/** Every report a build can write. A new kind without one here doesn't compile. */
+const reports: { [K in Kind]: fc.Arbitrary<Omit<Extract<ReportEvent, { kind: K }>, "version" | "kind">> } = {
+	completed: fc.record({
+		company,
+		resume: fc.boolean(),
+		targetingNote: fc.boolean(),
+		rounds: fc.array(fc.record({ step, passed: count, answered: count }), { maxLength: 3 }),
+	}),
+	failed: fc.record({
+		company,
+		stopped,
+		failureCode: fc.constantFrom(...RUN_FAILURE_CODES),
+		failureValues,
+		kept: fc.array(fc.nat({ max: 20 }), { maxLength: 5 }),
+	}),
+	"provider-limit": fc.record({
+		company,
+		stopped,
+		provider: fc.option(fc.constantFrom("Work key", "Made-up AI")),
+		until: fc
+			.option(fc.date({ min: new Date(0), max: new Date("2100-01-01"), noInvalidDate: true }).map(String))
+			.map((date) => date && new Date(date).toISOString()),
+	}),
+	"needs-input": fc.record({ company, stopped, posting: fc.boolean() }),
+	resume: fc.record({ company, stopped }),
+	retry: fc.record({ company, stopped }),
+	"posting-reply": fc.record({ stopped }),
+};
+const reportKinds = reportEventSchema.options.map((option) => option.shape.kind.value);
+const reportOf = (kind: Kind) => reports[kind].map((values) => ({ version: 1, kind, ...values }) as ReportEvent);
+/** The reset time as the stored English writes it, so only the sentences are compared. */
+const storedTime = (time: string) =>
+	new Intl.DateTimeFormat("en-US", {
+		timeZone: "UTC",
+		hour: "numeric",
+		minute: "2-digit",
+		timeZoneName: "short",
+	}).format(new Date(time));
+
 const showFailure = (failureCode: (typeof RUN_FAILURE_CODES)[number], values: RunFailureValues | null) =>
 	failureText({ failure: FALLBACK, failureCode, failureValues: values });
 const showSummary = (summaryCode: RunSummary) => stepSummary({ summary: FALLBACK, summaryCode });
@@ -94,6 +142,15 @@ describe("in English, every text the server can send reads as the server's own",
 		fc.assert(
 			fc.property(summaryOf(code), (summary) => {
 				expect(showSummary(summary)).toBe(summaryText(summary));
+			}),
+		);
+	});
+	it.each(reportKinds)("report %s, whose event survives being stored", (kind) => {
+		fc.assert(
+			fc.property(reportOf(kind), (event) => {
+				const stored = reportEventSchema.parse(JSON.parse(JSON.stringify(event)));
+				expect(stored).toEqual(event);
+				expect(reportText(stored, storedTime)).toBe(serverReport(event, "UTC"));
 			}),
 		);
 	});
@@ -132,6 +189,17 @@ describe("in German, no text the server can send stays in English", () => {
 			}),
 		);
 	});
+	it.each(reportKinds)("report %s", (kind) => {
+		fc.assert(
+			fc.property(reportOf(kind), (event) => {
+				const text = reportText(event, () => "14:00") ?? "";
+				expect(text).not.toBe("");
+				expect(text).not.toMatch(
+					/\b(the|The|I|I'll|You|a|and|at|is|of|build|built|failed|limit|package|posting|resume|step|reviewers)\b/,
+				);
+			}),
+		);
+	});
 	it("the pause's explanation", () => {
 		expect(pauseText(postingPause)).toBe(
 			"Fügen Sie den Text der Stellenanzeige ein oder einen öffentlichen HTTPS-Link, der sich ohne Anmeldung öffnet.",
@@ -142,6 +210,24 @@ describe("in German, no text the server can send stays in English", () => {
 		expect(showNote("no-review")).toBe("Es wurde keine Prüfung erfasst.");
 		i18n.activate("en-US");
 		expect(showNote("no-review")).toBe(NOTES["no-review"]);
+	});
+});
+
+describe("the steps a failed build kept", () => {
+	const kept = (count: number) => {
+		const event = { version: 1 as const, kind: "failed" as const, company: "Halden", stopped: null };
+		const steps = Array.from({ length: count }, (_, position) => position);
+		return reportText({ ...event, failureCode: "unknown", failureValues: null, kept: steps }, storedTime) ?? "";
+	};
+	it("read as a list in German, two of them too", async () => {
+		i18n.loadAndActivate(await getLocaleMessages("de-DE"));
+		expect(kept(1)).toMatch(/Die Ergebnisse von Schritt 1 habe ich behalten\.$/);
+		expect(kept(2)).toMatch(/Die Ergebnisse der Schritte 1 und 2 habe ich behalten\.$/);
+		expect(kept(3)).toMatch(/Die Ergebnisse der Schritte 1, 2 und 3 habe ich behalten\.$/);
+	});
+	it.each(supportedLocales)("never run together in %s", (locale) => {
+		i18n.loadAndActivate({ locale, messages: {} });
+		expect(kept(3)).toMatch(/1\D+2\D+3/);
 	});
 });
 
@@ -165,6 +251,11 @@ describe("a code this version doesn't know", () => {
 			expect(showFailure(code, { lengthFrom: "resume" })).toBe(FALLBACK);
 		}
 		expect(showFailure("still-too-short", { pages: 1, target: 2 })).toBe(FALLBACK);
+	});
+	it("says nothing of a report whose failure lacks the values its sentence needs", () => {
+		const failed = { version: 1 as const, kind: "failed" as const, company: "Halden", stopped: null, kept: [] };
+		for (const failureCode of ["status", "base-too-long", "still-too-short"] as const)
+			expect(reportText({ ...failed, failureCode, failureValues: null }, storedTime)).toBeNull();
 	});
 	it("names a step by its position when the server does", () => {
 		expect(stepName("other", { key: "newer", position: 3, label: "Step 4" })).toBe("Step 4");

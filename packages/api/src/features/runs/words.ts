@@ -1,4 +1,10 @@
-import type { RunFailureCode, RunFailureValues, RunNoteCode, RunSummary } from "@reactive-resume/schema/runs";
+import type {
+	ReportEvent,
+	RunFailureCode,
+	RunFailureValues,
+	RunNoteCode,
+	RunSummary,
+} from "@reactive-resume/schema/runs";
 import {
 	baseTooLong,
 	CALL_TIMEOUT_PREFIX,
@@ -294,5 +300,67 @@ export function summaryText(summary: RunSummary): string {
 				[summary.failed, "failed"],
 				[summary.left, "left for the next search"],
 			]);
+	}
+}
+
+function resetTime(until: Date | string | null, timezone: string) {
+	if (!until) return "";
+	try {
+		return (
+			" at " +
+			new Intl.DateTimeFormat("en-US", {
+				timeZone: timezone,
+				hour: "numeric",
+				minute: "2-digit",
+				timeZoneName: "short",
+			}).format(new Date(until))
+		);
+	} catch {
+		return ` at ${new Date(until).toISOString()}`;
+	}
+}
+
+type Limit = { provider: string | null; until: Date | string | null };
+export const limitText = ({ provider, until }: Limit, timezone: string) =>
+	`${provider ?? "The provider"} hit its limit. I'll go on${resetTime(until, timezone)} when the limit resets.`;
+
+/** A build's report, as its message stores it. The web says the same from the event, in the reader's language. */
+export function reportText(event: ReportEvent, timezone: string): string {
+	if (event.kind === "completed") {
+		const { company, resume, targetingNote, rounds } = event;
+		const results = [resume ? "a resume" : null, targetingNote ? "the targeting note" : null].filter(Boolean);
+		return [
+			`The package for ${company} is built${results.length ? `: ${results.join(" and ")}` : ""}.`,
+			...rounds.map(
+				({ step, passed, answered }) =>
+					`${stepLabel(step.key, step.position)}: ${passed} of ${answered} reviewers passed it.`,
+			),
+		].join(" ");
+	}
+	const { stopped } = event;
+	const step = stopped && stepLabel(stopped.key, stopped.position);
+	const from = stopped ? ` from step ${stopped.position + 1}` : "";
+	switch (event.kind) {
+		case "posting-reply":
+			return `You sent the posting. I went on${from}.`;
+		case "resume":
+		case "retry": {
+			const button = event.kind === "retry" ? "Retry" : "Resume";
+			return `You pressed ${button} on the application. The ${event.company} build is queued${step ? ` to continue at ${step}` : ""}.`;
+		}
+		case "failed": {
+			const kept = event.kept.map((position) => position + 1);
+			const retained = kept.length
+				? ` I kept the results of ${kept.length === 1 ? "step" : "steps"} ${kept.join(", ")}.`
+				: "";
+			// Publication can save a diagnostic note on failure, so don't claim that the card is unchanged.
+			return `The ${event.company} build failed${step ? ` at the ${step} step` : ""}. ${failureText(event.failureCode, event.failureValues ?? undefined)} No new package was published.${retained}`;
+		}
+		case "provider-limit":
+			return `The ${event.company} build is paused${step ? ` at ${step}` : ""}. ${limitText(event, timezone)}`;
+		case "needs-input":
+			return event.posting
+				? `I couldn't start the ${event.company} build. Reply with the posting or a public HTTPS link, and I'll go on${from}.`
+				: `I couldn't continue the ${event.company} build. This step needs input to continue.`;
 	}
 }

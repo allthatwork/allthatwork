@@ -233,7 +233,10 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 		const read = await call("api_agent_threads_get", { id: row.id });
 		expect(read.isError).toBe(false);
 		expect(read.text).not.toContain(input);
-		expect(JSON.parse(read.text).messages[0].parts[1]).toEqual({ type: "data-run", data: { runId: id } });
+		expect(JSON.parse(read.text).messages[0].parts).toEqual([
+			{ type: "text", text: expect.stringContaining("You pressed Resume on the application.") },
+			{ type: "data-run", data: { runId: id, event: expect.objectContaining({ kind: "resume" }) } },
+		]);
 		const attention = () => call("api_agent_threads_attention", {}).then((result) => JSON.parse(result.text));
 		expect(await attention()).toEqual({ unread: 1, total: 0, runs: [] });
 		expect((await call("api_agent_threads_update", { id: row.id, read: true })).isError).toBe(true);

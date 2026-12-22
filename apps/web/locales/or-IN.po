@@ -1771,6 +1771,10 @@ msgstr "{count, plural, one {ପୃଷ୍ଠା {page} ଯୋଗ ହେଲା �
 msgid "{count, plural, one {Apply # change} other {Apply # changes}}"
 msgstr "{count, plural, one {#ଟି ପରିବର୍ତ୍ତନ ପ୍ରୟୋଗ କରନ୍ତୁ} other {#ଟି ପରିବର୍ତ୍ତନ ପ୍ରୟୋଗ କରନ୍ତୁ}}"
 
+#: src/features/runs/words.ts
+msgid "{count, plural, one {I kept the results of step {steps}.} other {I kept the results of steps {steps}.}}"
+msgstr ""
+
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {Move # application to} other {Move # applications to}}"
 msgstr "{count, plural, one {# ଆବେଦନକୁ ଘୁଞ୍ଚାନ୍ତୁ} other {# ଆବେଦନକୁ ଘୁଞ୍ଚାନ୍ତୁ}}"
@@ -2328,6 +2332,10 @@ msgid "{provider} hit its limit"
 msgstr ""
 
 #: src/features/runs/words.ts
+msgid "{provider} hit its limit."
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "{read} read"
 msgstr ""
 
@@ -2453,6 +2461,10 @@ msgstr "{total} ମଧ୍ୟରୁ {start}–{end}"
 
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{step}: {passed} of {answered} reviewers passed it."
 msgstr ""
 
 #: src/features/career/workspace/saved.tsx
@@ -3099,6 +3111,11 @@ msgstr "{0} ସହିତ ଯୋଗାଯୋଗ କରିବାକୁ ଏକ ସ�
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "A reply can call the model several times, with tools in between. One call never runs longer than the whole reply."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "a resume"
 msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
@@ -12060,6 +12077,14 @@ msgstr "ମୁଁ ଏହି {kind} ଏବଂ {0} ବିଜ୍ଞାପନ ଦେ
 msgid "I can see this {kind}. Suggestions come back as edits you can review before accepting."
 msgstr "ମୁଁ ଏହି {kind} ଦେଖିପାରୁଛି। ପରାମର୍ଶଗୁଡ଼ିକ ସମ୍ପାଦନ ଭାବରେ ଫେରିଆସିବେ ଯାହା ଆପଣ ଗ୍ରହଣ ପୂର୍ବରୁ ଯାଞ୍ଚ କରିପାରିବେ।"
 
+#: src/features/runs/words.ts
+msgid "I couldn't continue the {company} build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I couldn't start the {company} build."
+msgstr ""
+
 #: src/features/resume/editor/write/improve.tsx
 msgid "I don't have one yet"
 msgstr "ମୋର ଏପର୍ଯ୍ୟନ୍ତ ନାହିଁ"
@@ -12092,6 +12117,14 @@ msgstr "ମୁଁ ଏହି ଉତ୍ତର, ଏହାର ପ୍ରମାଣ ଏ
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "ମୁଁ ସେଠାରୁ ଚାଲିଗଲି"
+
+#: src/features/runs/words.ts
+msgid "I'll go on at {time} when the limit resets."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I'll go on when the limit resets."
+msgstr ""
 
 #: src/features/dorel/starters.tsx
 msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
@@ -15882,6 +15915,10 @@ msgstr "ମେଳ ଖାଉଥିବା ସେଭ୍ ହୋଇଥିବା ଉ�
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
 msgstr "ଏପର୍ଯ୍ୟନ୍ତ ନାମ ନାହିଁ, ତେଣୁ ସମ୍ବୋଧନ “ପ୍ରିୟ ନିଯୁକ୍ତି ଦଳ” ପଢ଼େ।"
+
+#: src/features/runs/words.ts
+msgid "No new package was published."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
@@ -19946,6 +19983,14 @@ msgstr "ଅଫରର ଉତ୍ତର ଦିଅନ୍ତୁ · {late}"
 #: src/features/career/workspace/messages.tsx
 msgid "Reply to the offer by {0} · {deadlineRelative}. You send from your own email; nothing is sent from here."
 msgstr "{0} ସୁଦ୍ଧା ଅଫରର ଉତ୍ତର ଦିଅନ୍ତୁ · {deadlineRelative}। ଆପଣ ନିଜ ଇମେଲରୁ ପଠାନ୍ତି; ଏଠାରୁ କିଛି ପଠାଯାଏ ନାହିଁ।"
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on."
+msgstr ""
 
 #: src/features/settings/project-links.ts
 msgid "Report a bug"
@@ -24152,6 +24197,30 @@ msgstr "{0} ଚାକିରି ବିଜ୍ଞାପନ, <0>{1}</0>{2} ଓ {fact
 msgid "The {0} posting, your notes and the documents linked to it"
 msgstr "{0} ଚାକିରି ବିଜ୍ଞାପନ, ଆପଣଙ୍କ ଟିପ୍ପଣୀ ଓ ଏହା ସହିତ ଲିଙ୍କ୍ ହୋଇଥିବା ଡକ୍ୟୁମେଣ୍ଟ"
 
+#: src/features/runs/words.ts
+msgid "The {company} build failed at the {step} step."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build failed."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued to continue at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued."
+msgstr ""
+
 #: src/features/resume/share/download-tab.tsx
 msgid "The {label} file couldn't be generated. Try again, or download PDF instead."
 msgstr "{label} ଫାଇଲ ସୃଷ୍ଟି ହୋଇପାରିବ ନାହିଁ | ପୁନର୍ବାର ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା ଏହା ପରିବର୍ତ୍ତେ PDF ଡାଉନଲୋଡ୍ କରନ୍ତୁ |"
@@ -24591,6 +24660,14 @@ msgstr ""
 msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package for {company} is built: {results}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The package for {company} is built."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "ପୃଷ୍ଠାର PDF ପ read ିହେଲା ନାହିଁ | ଏହାକୁ ପୁନର୍ବାର ରେଣ୍ଡର୍ କରିବାକୁ କିଛି ସଂପାଦନ କରନ୍ତୁ |"
@@ -24647,6 +24724,10 @@ msgstr "ପ୍ରଦାନକାରୀ ଇମେଲ୍ ଠିକଣା ଅଂଶ
 
 #: src/features/dorel/attention.tsx
 msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider hit its limit."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -24816,6 +24897,11 @@ msgstr "{0} ର ଆରମ୍ଭ"
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."
 msgstr "ଆପଣଙ୍କ ଆବେଦନ ଦେଇ ଯାଉଥିବା ପଦକ୍ଷେପ। ପ୍ରତ୍ୟେକ ଏକ ମାନକ ପଦକ୍ଷେପ ଭାବେ ଗଣାଯାଏ, ତେଣୁ ସ୍ମାରକ ଓ ଅନ୍ତର୍ଦୃଷ୍ଟି କାମ କରିଚାଲେ।"
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "the targeting note"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "The test didn't run. Try again."
@@ -28232,6 +28318,14 @@ msgstr ""
 msgid "You partnered with engineering. How you led the work isn’t described yet."
 msgstr "ଆପଣ ଇଞ୍ଜିନିୟରିଂ ସହ ମିଶି କାମ କଲେ। ଆପଣ କାମର ନେତୃତ୍ୱ କିପରି ନେଲେ ତାହା ଏପର୍ଯ୍ୟନ୍ତ ବର୍ଣ୍ଣନା କରାଯାଇନାହିଁ।"
 
+#: src/features/runs/words.ts
+msgid "You pressed Resume on the application."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You pressed Retry on the application."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "You send from your own email; nothing is sent from here."
 msgstr "ଆପଣ ନିଜ ଇମେଲରୁ ପଠାନ୍ତି; ଏଠାରୁ କିଛି ପଠାଯାଏ ନାହିଁ।"
@@ -28239,6 +28333,14 @@ msgstr "ଆପଣ ନିଜ ଇମେଲରୁ ପଠାନ୍ତି; ଏଠା�
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "ଆପଣ ଏହାକୁ ନିଜ ଇମେଲରୁ ପଠାନ୍ତି।"
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on."
+msgstr ""
 
 #: src/features/settings/account/security.tsx
 msgid "You sign in without one"

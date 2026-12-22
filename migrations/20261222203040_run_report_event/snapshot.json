@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "96c423f7-fa1e-4e4a-8274-4d38b6804196",
+  "prevIds": [
+    "d69f5aaf-7dc3-4159-aae1-1f2c7305ebae"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "career_run_report",
+        "event"
+      ],
+      "writes": [
+        "s|col|public.career_run_report.event",
+        "n|col|public.career_run_report.event",
+        "e|col|public.career_run_report.event"
+      ],
+      "reads": [
+        "n|tbl|public.career_run_report",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run_report",
+        "name": "event",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

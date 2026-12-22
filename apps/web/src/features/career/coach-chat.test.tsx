@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { ReportEvent } from "@reactive-resume/schema/runs";
 import type { UIMessage } from "ai";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
@@ -77,6 +78,7 @@ import { Composer } from "./coach-thread";
 import { QuestionCard } from "@/features/assistant/question-card";
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat";
 import { setAccountScope } from "@/libs/auth/account-scope";
+import { getLocaleMessages } from "@/libs/locale";
 
 const knowledge = {
 	loaded: true,
@@ -923,6 +925,167 @@ it("shows one card for a run's three reports, under the latest, and each report'
 	// Nothing stands where the card was: the text, then the row with Copy.
 	const parts = (id: string) => screen.getByText(`Text of ${id}`).closest(".grid")?.childElementCount;
 	expect([parts("first"), parts("second"), parts("third")]).toEqual([2, 2, 3]);
+});
+
+const STORED = "The stored English.";
+/** A report as the server stores it: its text, and what happened. */
+const reportWith = (event: unknown, text = STORED, id = "report") =>
+	({
+		id,
+		role: "assistant",
+		parts: [
+			{ type: "text", text },
+			{ type: "data-run", data: { runId: "run", event } },
+		],
+	}) as unknown as UIMessage;
+const editorStep = { key: "editor", position: 4 };
+const eachReport: { event: ReportEvent; english: string; german: string }[] = [
+	{
+		event: {
+			version: 1,
+			kind: "completed",
+			company: "Halden",
+			resume: true,
+			targetingNote: true,
+			rounds: [{ step: { key: "review_1", position: 7 }, passed: 2, answered: 3 }],
+		},
+		english:
+			"The package for Halden is built: a resume and the targeting note. Review round 1: 2 of 3 reviewers passed it.",
+		german:
+			"Das Paket für Halden ist erstellt: ein Lebenslauf und die Ausrichtungsnotiz. Prüfrunde 1: Bei 2 von 3 Prüfern bestanden.",
+	},
+	{
+		event: {
+			version: 1,
+			kind: "failed",
+			company: "Halden",
+			stopped: editorStep,
+			failureCode: "few-reviewers",
+			failureValues: null,
+			kept: [0, 1, 2],
+		},
+		english:
+			"The Halden build failed at the Editor step. Too few reviewers answered. No new package was published. I kept the results of steps 1, 2, 3.",
+		german:
+			"Die Lebenslauf-Erstellung für Halden ist beim Schritt „Lektorat“ fehlgeschlagen. Zu wenige Prüfer haben geantwortet. Es wurde kein neues Paket veröffentlicht. Die Ergebnisse der Schritte 1, 2 und 3 habe ich behalten.",
+	},
+	{
+		event: {
+			version: 1,
+			kind: "provider-limit",
+			company: "Halden",
+			stopped: editorStep,
+			provider: "Work key",
+			until: "2027-01-01T15:00:00.000Z",
+		},
+		english:
+			"The Halden build is paused at Editor. Work key hit its limit. I'll go on at Fri, Jan 1, 3:00 PM when the limit resets.",
+		german:
+			"Die Lebenslauf-Erstellung für Halden ist beim Schritt „Lektorat“ pausiert. Work key hat das Limit erreicht. Sobald das Limit zurückgesetzt wird, mache ich weiter: Fr., 1. Jan., 15:00.",
+	},
+	{
+		event: {
+			version: 1,
+			kind: "needs-input",
+			company: "Halden",
+			stopped: { key: "setup", position: 0 },
+			posting: true,
+		},
+		english:
+			"I couldn't start the Halden build. Reply with the posting or a public HTTPS link, and I'll go on from step 1.",
+		german:
+			"Ich konnte die Lebenslauf-Erstellung für Halden nicht starten. Antworten Sie mit der Stellenanzeige oder einem öffentlichen HTTPS-Link, dann mache ich ab Schritt 1 weiter.",
+	},
+	{
+		event: { version: 1, kind: "resume", company: "Halden", stopped: editorStep },
+		english: "You pressed Resume on the application. The Halden build is queued to continue at Editor.",
+		german:
+			"Sie haben in der Bewerbung „Fortsetzen“ gewählt. Die Lebenslauf-Erstellung für Halden ist in der Warteschlange und geht beim Schritt „Lektorat“ weiter.",
+	},
+	{
+		event: { version: 1, kind: "retry", company: "Halden", stopped: editorStep },
+		english: "You pressed Retry on the application. The Halden build is queued to continue at Editor.",
+		german:
+			"Sie haben in der Bewerbung „Wiederholen“ gewählt. Die Lebenslauf-Erstellung für Halden ist in der Warteschlange und geht beim Schritt „Lektorat“ weiter.",
+	},
+	{
+		event: { version: 1, kind: "posting-reply", stopped: { key: "setup", position: 0 } },
+		english: "You sent the posting. I went on from step 1.",
+		german: "Sie haben die Stellenanzeige gesendet. Ich habe ab Schritt 1 weitergemacht.",
+	},
+];
+
+it.each(eachReport.flatMap((report) => (["page", "sheet"] as const).map((variant) => ({ ...report, variant }))))(
+	"says a $event.kind report in the reader's language, and copies what is on screen ($variant)",
+	async ({ event, english, german, variant }) => {
+		shownRuns();
+		const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+		try {
+			mount([reportWith(event)], null, false, knowledge, undefined, undefined, true, variant);
+			expect(screen.getByText(english)).toBeVisible();
+			const catalog = await getLocaleMessages("de-DE");
+			// The open conversation follows a language change.
+			act(() => i18n.loadAndActivate(catalog));
+			expect(screen.getByText(german)).toBeVisible();
+			expect(screen.queryByText(english)).toBeNull();
+			expect(screen.queryByText(STORED)).toBeNull();
+			fireEvent.click(screen.getByRole("button", { name: "Kopieren" }));
+			await waitFor(() => expect(writeText).toHaveBeenCalledWith(german));
+		} finally {
+			writeText.mockRestore();
+		}
+	},
+);
+
+const resumed = { version: 1, kind: "resume", company: "Halden", stopped: null };
+it.each([
+	["no event", undefined],
+	["an empty event", null],
+	["a newer version", { ...resumed, version: 2 }],
+	["a kind this app doesn't know", { ...resumed, kind: "newer" }],
+	["a missing value", { version: 1, kind: "resume" }],
+	[
+		"a failure code this app doesn't know",
+		{ ...resumed, kind: "failed", failureCode: "newer", failureValues: null, kept: [] },
+	],
+	[
+		"a failure without the values its sentence needs",
+		{ ...resumed, kind: "failed", failureCode: "status", failureValues: null, kept: [] },
+	],
+	["a time that isn't one", { ...resumed, kind: "provider-limit", provider: null, until: "soon" }],
+	["something else entirely", "You pressed Resume"],
+])("shows a report's stored text, with its run, for %s", async (_name, event) => {
+	shownRuns();
+	i18n.loadAndActivate(await getLocaleMessages("de-DE"));
+	mount([reportWith(event)]);
+	expect(screen.getByText(STORED)).toBeVisible();
+	expect(screen.queryByText(/Halden/)).toBeNull();
+	expect(await screen.findByText("Company of run")).toBeVisible();
+});
+
+it("keeps one card under the latest report when this app can't read the events", async () => {
+	shownRuns();
+	const newer = { ...resumed, version: 2 };
+	mount([reportWith(newer, "First stored text.", "first"), reportWith(newer, "Second stored text.", "second")]);
+	expect(await cardMessages()).toEqual(["second"]);
+	expect(screen.getByText("First stored text.")).toBeVisible();
+});
+
+it("keeps what a failed report said once the build was retried and finished", async () => {
+	mocks.getRun.mockResolvedValue({
+		id: "run",
+		procedure: "resume-package",
+		status: "completed",
+		updatedAt: new Date(),
+		display: { kept: [0, 1], stoppedAt: null, subject: { company: "Renamed", role: "Engineer" } },
+		steps: [],
+	});
+	const [completed, failed] = eachReport;
+	if (!completed || !failed) throw new Error("No reports");
+	mount([reportWith(failed.event, STORED, "failed"), reportWith(completed.event, STORED, "completed")]);
+	expect(await screen.findByText("Renamed")).toBeVisible();
+	expect(screen.getByText(failed.english)).toBeVisible();
+	expect(screen.getByText(completed.english)).toBeVisible();
 });
 
 it("shows a card for each of two runs, under each one's latest report", async () => {

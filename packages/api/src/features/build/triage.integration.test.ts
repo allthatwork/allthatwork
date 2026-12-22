@@ -1127,7 +1127,15 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 							uiMessage: expect.objectContaining({
 								parts: [
 									{ type: "text", text: expect.stringContaining(healthy ? "is built" : "build failed") },
-									{ type: "data-run", data: { runId: id } },
+									{
+										type: "data-run",
+										data: {
+											runId: id,
+											event: expect.objectContaining(
+												healthy ? { kind: "completed", resume: true, targetingNote: true } : { kind: "failed" },
+											),
+										},
+									},
 								],
 							}),
 						}),
