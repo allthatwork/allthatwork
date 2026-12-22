@@ -3831,6 +3831,10 @@ msgstr "AI 请求详情"
 msgid "AI request history unavailable for this result."
 msgstr "此结果没有可用的 AI 请求历史。"
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI 设置"

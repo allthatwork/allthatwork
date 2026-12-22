@@ -23,32 +23,42 @@ import {
 } from "../build/errors";
 import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "../build/procedure";
 import { isLive } from "../documents/live";
+import { CONNECTION_CHANGED, SEARCH_FAILED, SEARCH_TIMED_OUT, TERMS_UNREADABLE } from "../search/errors";
+import { ROLE_SEARCH } from "../search/procedure";
 
 type Run = typeof careerRun.$inferSelect;
 type Step = typeof careerRunStep.$inferSelect;
 type Member = z.infer<typeof runMemberSchema>;
 
-export const stepLabel = (key: string, position: number, build = true) =>
-	(build ? labels.get(key) : null) ?? `Step ${position + 1}`;
+export const stepLabel = (key: string, position: number, procedure: string = RESUME_PACKAGE) =>
+	labels.get(procedure)?.get(key) ?? `Step ${position + 1}`;
 
-const labels = new Map(
-	Object.entries({
-		setup: "Save the posting",
-		draft: "Draft",
-		fit_draft: "Fit the draft",
-		mechanical_draft: "Check the draft",
-		editor: "Editor",
-		fit_editor: "Fit the edited resume",
-		mechanical_editor: "Check the edited resume",
-		review_1: "Review round 1",
-		triage_1: "Triage",
-		fit_triage: "Fit the revised resume",
-		mechanical_triage: "Check the revised resume",
-		review_2: "Review round 2",
-		answers: "Application answers",
-		finish: "Finish",
-	}),
-);
+const buildLabels = {
+	setup: "Save the posting",
+	draft: "Draft",
+	fit_draft: "Fit the draft",
+	mechanical_draft: "Check the draft",
+	editor: "Editor",
+	fit_editor: "Fit the edited resume",
+	mechanical_editor: "Check the edited resume",
+	review_1: "Review round 1",
+	triage_1: "Triage",
+	fit_triage: "Fit the revised resume",
+	mechanical_triage: "Check the revised resume",
+	review_2: "Review round 2",
+	answers: "Application answers",
+	finish: "Finish",
+};
+const searchLabels = {
+	setup: "Choose the roles",
+	read: "Check they're open",
+	terms: "Read the terms",
+	finish: "Finish",
+};
+const labels = new Map([
+	[RESUME_PACKAGE, new Map(Object.entries(buildLabels))],
+	[ROLE_SEARCH, new Map(Object.entries(searchLabels))],
+]);
 
 // Read just the fields used for display, including on older runs. Never interpolate an answer, error suffix or checkpoint.
 const shortName = targetingReviewSchema.shape.model.unwrap().trim().min(1);
@@ -193,6 +203,62 @@ function summary(key: string, output: unknown, members: Member[]) {
 	}
 }
 
+const roles = (count: number) => `${count} ${count === 1 ? "role" : "roles"}`;
+const counted = (counts: [number, string][]) =>
+	`${counts
+		.filter(([count], index) => index === 0 || count > 0)
+		.map(([count, what]) => `${count} ${what}`)
+		.join(", ")}.`;
+const total = z.int().nonnegative();
+const picked = z.object({ roles: z.array(z.string()) });
+const opened = z.object({ roles: z.array(z.object({ openChecked: z.boolean() })), closed: total });
+const termsRead = z.object({ read: total, failed: total, left: total });
+const found = z.object({ closed: total, terms: total, leftOut: total, failed: total, left: total });
+
+/** One line for each finished step of an AI search. A count of zero is left out, except the first. */
+function searchSummary(key: string, output: unknown) {
+	switch (key) {
+		case "setup": {
+			const result = picked.safeParse(output).data;
+			return result ? (result.roles.length ? `Chose ${roles(result.roles.length)}.` : "No roles to read.") : null;
+		}
+		case "read": {
+			const result = opened.safeParse(output).data;
+			if (!result) return null;
+			const open = result.roles.filter((role) => role.openChecked).length;
+			return counted([
+				[open, "open"],
+				[result.closed, "closed"],
+				[result.roles.length - open, "couldn't be checked"],
+			]);
+		}
+		case "terms": {
+			const result = termsRead.safeParse(output).data;
+			return result
+				? counted([
+						[result.read, "read"],
+						[result.failed, "failed"],
+						[result.left, "left for the next search"],
+					])
+				: null;
+		}
+		case "finish": {
+			const result = found.safeParse(output).data;
+			return result
+				? counted([
+						[result.terms, "with terms"],
+						[result.leftOut, "left out by a dealbreaker"],
+						[result.closed, "closed"],
+						[result.failed, "failed"],
+						[result.left, "left for the next search"],
+					])
+				: null;
+		}
+		default:
+			return null;
+	}
+}
+
 // Connection labels are user-written and can contain punctuation that model IDs cannot.
 const providerLabel = shortName
 	.regex(/^[\p{L}\p{M}\p{N} ._:/+()@'’&,–-]+$/u)
@@ -235,6 +301,10 @@ const safeErrors = new Set([
 	"This run's procedure no longer exists.",
 	"This build's resume copy is locked. Unlock it, then retry the build.",
 	"The package and earlier results do not fit on this application. Check the targeting note and reviews.",
+	CONNECTION_CHANGED,
+	TERMS_UNREADABLE,
+	SEARCH_TIMED_OUT,
+	SEARCH_FAILED,
 ]);
 export function failure(error: string | null) {
 	if (error && (safeErrors.has(error) || /^Status [45]\d\d$/.test(error))) return error;
@@ -310,6 +380,7 @@ async function deliveredResume(tx: DbOrTx, run: Run, current: ReadonlyMap<string
 
 export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: ReadonlyMap<string, unknown>) {
 	const build = run.procedure === RESUME_PACKAGE;
+	const search = run.procedure === ROLE_SEARCH;
 	const [job] = run.applicationId
 		? await tx
 				.select({ company: application.company, role: application.role, notes: application.targetingNotes })
@@ -362,8 +433,8 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 				...step,
 				output,
 				display: {
-					label: stepLabel(step.key, step.position, build),
-					summary: build ? summary(step.key, output, members) : null,
+					label: stepLabel(step.key, step.position, run.procedure),
+					summary: build ? summary(step.key, output, members) : search ? searchSummary(step.key, output) : null,
 					model: step.status === "done" ? (modelName.safeParse(step.model).data ?? null) : null,
 					durationMs: elapsed(step.startedAt, end),
 					members,

@@ -3831,6 +3831,10 @@ msgstr "AI so'rovi tafsilotlari"
 msgid "AI request history unavailable for this result."
 msgstr "Bu natija uchun SI so‘rovlari tarixi mavjud emas."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI sozlamalari"

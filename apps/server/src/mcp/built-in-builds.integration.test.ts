@@ -1,3 +1,4 @@
+import type { RouterClient } from "@orpc/server";
 import type { RequestAuthentication } from "@reactive-resume/api/context";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -10,6 +11,8 @@ import { createRouterClient } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
 import { markResumeBuild } from "@reactive-resume/api/features/runs/resume-build";
+import { workNextRun } from "@reactive-resume/api/features/runs/worker";
+import { enableRoleSearch } from "@reactive-resume/api/features/search/procedure";
 import { db, withDatabasePool } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { MCP_ROUTER, MCP_TOOL_NAME, registerParityTools, registerTools } from "@reactive-resume/mcp";
@@ -18,11 +21,12 @@ import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
 
 // An outside agent connected through the MCP server, against a real database: the same refusal the API gives.
-describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
+describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 	let admin: Pool;
 	let pool: Pool;
 	let client: Client;
 	let server: McpServer;
+	let api: RouterClient<typeof MCP_ROUTER>;
 	const schemaName = `atw_mcp_builds_${randomUUID().replaceAll("-", "")}`;
 	const inDb = <T>(work: () => Promise<T>) => withDatabasePool(pool, work);
 	const call = (name: string, args: Record<string, unknown>) =>
@@ -104,7 +108,7 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 			permissions: ["read", "write", "delete"],
 		} satisfies RequestAuthentication;
 		const context = { locale: "en-US" as const, reqHeaders: new Headers(), resHeaders: new Headers(), authentication };
-		const api = createRouterClient(MCP_ROUTER, { context });
+		api = createRouterClient(MCP_ROUTER, { context });
 		server = new McpServer({ name: "builds-test", version: "1.0.0" });
 		registerTools(server, api, new Headers(), authentication);
 		registerParityTools(server, api, new Headers(), { ...context, trustedClient: "127.0.0.1" });
@@ -116,6 +120,7 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 
 	afterAll(async () => {
 		markResumeBuild(null);
+		enableRoleSearch(false);
 		await client?.close();
 		await server?.close();
 		await pool?.end();
@@ -259,5 +264,50 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 		const missing = await call("api_runs_get", { id: "no-such-run" });
 		expect(missing).toMatchObject({ isError: true, text: expect.stringMatching(/not found/i) });
 		expect(await call("api_runs_get", { id: "other-run" })).toEqual(missing);
+	});
+
+	it("starts an AI search and reads its steps through MCP", async () => {
+		const connection = await inDb(async () => {
+			const { id } = await api.aiProviders.create({
+				label: "Search stand-in",
+				provider: "openai-compatible",
+				model: "stand-in",
+				apiKey: "made-up-key",
+				baseURL: "http://127.0.0.1:9/v1",
+			});
+			await db
+				.update(tables.aiProvider)
+				.set({ testStatus: "success", enabled: true })
+				.where(eq(tables.aiProvider.id, id));
+			return id;
+		});
+		const listed = JSON.parse((await call("api_ai_providers_list", {})).text) as { id: string }[];
+		const { id: providerId, recipientVersion } = listed.find((row) => row.id === connection) as {
+			id: string;
+			recipientVersion: string;
+		};
+		const start = () => call("api_career_start_role_search", { providerId, recipientVersion });
+		expect(JSON.parse((await call("api_career_role_search", {})).text)).toBeNull();
+		expect((await start()).text).toContain("The AI search isn't available on this server.");
+
+		enableRoleSearch();
+		const started = await start();
+		expect(started.isError).toBe(false);
+		const { id } = JSON.parse(started.text);
+		const again = await start();
+		expect(again.isError).toBe(true);
+		expect(again.text).toContain("An AI search is already running.");
+
+		const read = async () => JSON.parse((await call("api_career_role_search", {})).text);
+		expect(await read()).toMatchObject({ id, procedure: "role-search", status: "queued" });
+		await inDb(async () => {
+			while ((await read()).status !== "completed") await workNextRun();
+		});
+		expect((await read()).steps.map((step: { display: object }) => step.display)).toMatchObject([
+			{ label: "Choose the roles", summary: "No roles to read." },
+			{ label: "Check they're open", summary: "0 open." },
+			{ label: "Read the terms", summary: "0 read." },
+			{ label: "Finish", summary: "0 with terms." },
+		]);
 	});
 });

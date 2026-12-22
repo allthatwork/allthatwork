@@ -2,7 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 import fc from "fast-check";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { letterRecord, letterVersionRecord, messageRecord, resumeRecord, resumeVersionRecord } from "./records";
+import {
+	letterRecord,
+	letterVersionRecord,
+	messageRecord,
+	opportunityRecord,
+	resumeRecord,
+	resumeVersionRecord,
+} from "./records";
 
 const record = {
 	id: "resume",
@@ -172,5 +179,32 @@ describe("version records", () => {
 		expect(
 			letterVersionRecord.safeParse({ ...letterVersion, data: { ...letterVersion.data, content: "a\u0000" } }).success,
 		).toBe(false);
+	});
+});
+
+describe("a found role's AI search result", () => {
+	const role = { url: "https://jobs.example.test/1" };
+	const assessment = {
+		status: "failed",
+		terms: null,
+		openChecked: false,
+		termsModel: null,
+		textHash: "made-up",
+		tries: 2,
+		at: "2026-12-20T08:00:00.000Z",
+	};
+
+	it("comes back without the run that wrote it, which isn't in the archive", () => {
+		expect(opportunityRecord.parse({ ...role, assessment: { ...assessment, runId: "run" } }).assessment).toEqual(
+			assessment,
+		);
+	});
+
+	it("is left out of a role that has none, or one that can't be read", () => {
+		expect(opportunityRecord.parse(role).assessment).toBeNull();
+		expect(opportunityRecord.parse({ ...role, assessment: { ...assessment, tries: "many" } })).toMatchObject({
+			...role,
+			assessment: null,
+		});
 	});
 });

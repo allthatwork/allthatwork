@@ -78,12 +78,15 @@ export function text(value: string, structured: Record<string, unknown> = { mess
 	return { content: [{ type: "text", text: value }], structuredContent: JSON.parse(JSON.stringify(structured)) };
 }
 
-export function json(value: unknown): CallToolResult {
-	const structured = Array.isArray(value)
-		? { items: value }
-		: value !== null && typeof value === "object"
-			? value
-			: { result: value ?? null };
+/** With `underResult`, an object goes under `result` too, as the tool's output schema says (`mayBeNoObject`). */
+export function json(value: unknown, underResult = false): CallToolResult {
+	const structured = underResult
+		? { result: value ?? null }
+		: Array.isArray(value)
+			? { items: value }
+			: value !== null && typeof value === "object"
+				? value
+				: { result: value ?? null };
 	return text(JSON.stringify(value ?? null, null, 2), structured as Record<string, unknown>);
 }
 

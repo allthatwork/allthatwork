@@ -177,6 +177,16 @@ const archive = {
 		snippet: "Run things.",
 		closesAt: "2026-03-01T23:59:59.000Z",
 		trackedApplicationId: "old-application",
+		assessment: {
+			status: "failed",
+			terms: null,
+			openChecked: true,
+			termsModel: null,
+			runId: "old-run",
+			textHash: "made-up",
+			tries: 1,
+			at: "2026-02-01T00:00:00.000Z",
+		},
 	},
 	schedule: {
 		id: "old-schedule",
@@ -387,6 +397,8 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			.where(eq(tables.careerOpportunity.userId, userId));
 		expect(opportunity?.trackedApplicationId).toBe(applicationId);
 		expect(opportunity?.closesAt?.toISOString()).toBe("2026-03-01T23:59:59.000Z");
+		const { runId: _run, ...assessment } = archive.opportunity.assessment;
+		expect(opportunity?.assessment).toEqual(assessment);
 
 		const coach = await service.run(userId, {
 			area: "coach",

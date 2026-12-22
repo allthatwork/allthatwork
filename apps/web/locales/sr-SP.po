@@ -3831,6 +3831,10 @@ msgstr "Детаљи AI захтева"
 msgid "AI request history unavailable for this result."
 msgstr "Историја АИ захтева није доступна за овај резултат."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "АИ подешавања"

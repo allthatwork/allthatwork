@@ -3831,6 +3831,10 @@ msgstr "Tekoälypyynnön tiedot"
 msgid "AI request history unavailable for this result."
 msgstr "Tämän tuloksen tekoälypyyntöhistoria ei ole saatavilla."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Tekoälyasetukset"

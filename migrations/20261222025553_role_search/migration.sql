@@ -1,0 +1,2 @@
+ALTER TABLE "career_opportunity" ADD COLUMN "assessment" jsonb;--> statement-breakpoint
+CREATE UNIQUE INDEX "career_run_one_active_search" ON "career_run" ("user_id") WHERE "procedure" = 'role-search' and "status" in ('queued', 'running', 'paused');

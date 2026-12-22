@@ -27,6 +27,7 @@ export const aiActionSchema = z.enum([
 	"knowledge-review",
 	"resume-build",
 	"interview-review",
+	"role-search",
 ]);
 export type AiAction = z.infer<typeof aiActionSchema>;
 export const aiOperationIdsSchema = z.array(z.string().min(1).max(64)).max(1000);

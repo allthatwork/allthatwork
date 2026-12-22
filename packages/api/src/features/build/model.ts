@@ -53,7 +53,8 @@ type CallKind = { action: AiAction };
 type ModelCallKind = CallKind & {
 	task?: AiTask | undefined;
 	timeoutSeconds?: number | undefined;
-	maxOutputTokens?: number | undefined;
+	/** Null sends no limit, as in the AI limits. */
+	maxOutputTokens?: number | null | undefined;
 };
 
 export type ModelReply = {
@@ -118,7 +119,7 @@ export async function callModel({
 			...sdkCallSettings({
 				signal: AbortSignal.any([input.signal, deadline]),
 				maxRetries: 0,
-				maxOutputTokens: kind?.maxOutputTokens ?? limits.buildOutputTokens,
+				maxOutputTokens: kind?.maxOutputTokens === undefined ? limits.buildOutputTokens : kind.maxOutputTokens,
 			}),
 			...(input.system === undefined ? {} : { system: `${safetySystemPrompt}\n\n${input.system}` }),
 			messages: [{ role: "user", content: input.content }],
@@ -156,7 +157,8 @@ export type WrittenBy = {
 /** The pause `providerLimit` makes: the step returns it as it is. */
 type Paused = Extract<StepResult, { pause: unknown }>;
 
-const transient = (error: unknown) => {
+/** Whether the same call may work when it is made again: a timeout, a lost connection or a 5xx. */
+export const transient = (error: unknown) => {
 	const cause = providerError(error);
 	return error instanceof CallTimedOut || (APICallError.isInstance(cause) && cause.isRetryable);
 };

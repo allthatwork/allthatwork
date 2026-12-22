@@ -3831,6 +3831,10 @@ msgstr "AI అభ్యర్థన వివరాలు"
 msgid "AI request history unavailable for this result."
 msgstr "ఈ ఫలితానికి AI అభ్యర్థన చరిత్ర అందుబాటులో లేదు."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI సెట్టింగులు"

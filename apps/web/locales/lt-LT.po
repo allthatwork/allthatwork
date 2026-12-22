@@ -3831,6 +3831,10 @@ msgstr "DI užklausos informacija"
 msgid "AI request history unavailable for this result."
 msgstr "Šio rezultato DI užklausų istorija nepasiekiama."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "DI nustatymai"

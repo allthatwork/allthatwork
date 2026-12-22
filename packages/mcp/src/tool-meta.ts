@@ -89,6 +89,10 @@ export const PARITY_TOOL_DESCRIPTIONS: Record<string, string> = {
 	"career.deleteSchedule": "Delete an owned career schedule and prevent its future scheduled runs.",
 	"career.opportunities":
 		"List discovered opportunities for review. Discovery results are suggestions; create a tracked application only when the user chooses one.",
+	"career.startRoleSearch":
+		"Start an AI search over the roles waiting in New roles: it checks that each is still open and reads its terms (pay, employment, office days, on-call, travel, clearance, seniority) on the user's AI connection, up to `postings` roles (20 by default), newest first. Requires providerId and recipientVersion from aiProviders.list, after the user approved that connection. Sends only the postings' text, never career facts or preferences. It works in the background: follow it with api_career_role_search, then read each role's assessment in api_career_opportunities. Only one search runs at a time.",
+	"career.roleSearch":
+		"Read the user's newest AI search with its steps, a one-line summary for each finished step, and why it paused or failed; null when there was none. A search paused at a provider's limit goes on by itself. Cancel it with api_runs_cancel, or retry a failed one with api_runs_retry.",
 	"career.dismissOpportunity": "Dismiss an owned discovered opportunity from the review queue.",
 	"career.notifications": "Read the user's career notifications and their read status.",
 	"career.markNotificationRead": "Mark an owned career notification as read.",

@@ -13,6 +13,7 @@ import {
 	overrideModeSchema,
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
+import { roleAssessmentSchema } from "@reactive-resume/schema/role-search";
 
 export const careerFactSchema = createSelectSchema(tables.careerFact, {
 	source: careerSourceSchema,
@@ -51,6 +52,7 @@ export const careerNotificationSchema = createSelectSchema(tables.careerNotifica
 export const careerOpportunitySchema = createSelectSchema(tables.careerOpportunity, {
 	pay: z.array(boardPaySchema),
 	discoverySource: discoverySourceSchema.nullable(),
+	assessment: roleAssessmentSchema.nullable(),
 })
 	.omit({ description: true })
 	.extend({

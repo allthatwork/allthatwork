@@ -3831,6 +3831,10 @@ msgstr "AI അഭ്യർത്ഥന വിശദാംശങ്ങൾ"
 msgid "AI request history unavailable for this result."
 msgstr "ഈ ഫലത്തിന് AI അഭ്യർത്ഥന ചരിത്രം ലഭ്യമല്ല."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI ക്രമീകരണങ്ങൾ"

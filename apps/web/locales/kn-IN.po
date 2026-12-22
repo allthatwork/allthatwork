@@ -3831,6 +3831,10 @@ msgstr "AI ವಿನಂತಿಯ ವಿವರಗಳು"
 msgid "AI request history unavailable for this result."
 msgstr "ಈ ಫಲಿತಾಂಶಕ್ಕೆ AI ವಿನಂತಿ ಇತಿಹಾಸ ಲಭ್ಯವಿಲ್ಲ."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI ಸೆಟ್ಟಿಂಗ್‌ಗಳು"

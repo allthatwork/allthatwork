@@ -126,16 +126,20 @@ export function postingClosed(page: ReturnType<typeof readJobPosting>, content: 
 }
 
 /**
- * One role's posting, still open: the page describes exactly one JobPosting, or sits at a posting address. A job
- * board's list, a careers page or an article is null.
+ * What a link's page says about its role: one posting that is open or closed, or "not-one", such as a job board's list,
+ * a careers page or an article. A page is one posting when it describes exactly one JobPosting or sits at a posting
+ * address.
  */
-export async function readOpenPosting(url: string, context: WebAccessContext) {
+export async function readPostingPage(url: string, context: WebAccessContext) {
 	const { content, html = "", resolvedUrl } = await readPage(url, context);
 	// The same posting published twice (an SEO plugin beside the tracking system's own) is still one role.
 	const postings = jobPostingsIn(html);
 	const page = postings.length === 1 && postings[0] ? readJobPosting(html) : null;
 	const address = POSTING_URLS.map((pattern) => pattern.exec(resolvedUrl ?? url)).find(Boolean);
-	if (postings.length > 1 || (!page && !address) || postingClosed(page, content)) return null;
+	if (postings.length > 1) return "not-one";
+	// Before the address: a company's own page often says only that the job is no longer available.
+	if (postingClosed(page, content)) return "closed";
+	if (!page && !address) return "not-one";
 	return {
 		page,
 		text: (page?.description || content).slice(0, MAX_POSTING_CHARS),
@@ -143,6 +147,12 @@ export async function readOpenPosting(url: string, context: WebAccessContext) {
 		/** The company as its address names it ("simpleclub"), for pages without JobPosting data. */
 		company: address?.[1]?.replaceAll(/[-_]+/g, " ") ?? "",
 	};
+}
+
+/** One role's posting, still open; a closed one, or a page that isn't one posting, is null. */
+export async function readOpenPosting(url: string, context: WebAccessContext) {
+	const read = await readPostingPage(url, context);
+	return typeof read === "string" ? null : read;
 }
 
 export const readJobPosting = (html: string) => readStructuredPosting(html, htmlToText);

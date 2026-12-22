@@ -3831,6 +3831,10 @@ msgstr "Detalles de la solicitud de IA"
 msgid "AI request history unavailable for this result."
 msgstr "El historial de solicitudes de IA no está disponible para este resultado."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Configuración de IA"
