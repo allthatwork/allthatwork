@@ -142,26 +142,21 @@ describe("the AI search's row", () => {
 		]);
 	});
 
-	const elsewhere = { description: "Change this schedule through the API or a connected agent for now." };
-
-	it("says where to change it instead of opening the sheet, each time it's chosen", async () => {
+	it("opens its sheet, from the row and from a notice's link", async () => {
 		show();
-		const choose = async () => fireEvent.click((await screen.findByText("AI search")).closest("button") as HTMLElement);
-		await choose();
-		await waitFor(() => expect(api.toast.mock.calls).toEqual([[elsewhere]]));
-		await choose();
-		await waitFor(() => expect(api.toast.mock.calls).toEqual([[elsewhere], [elsewhere]]));
-		expect(screen.queryByRole("dialog")).toBeNull();
-
-		fireEvent.click(screen.getByText("Watched companies").closest("button") as HTMLElement);
-		expect((await screen.findByRole("dialog")).textContent).toBe("boards");
-		expect(api.toast).toHaveBeenCalledTimes(2);
+		fireEvent.click((await screen.findByText("AI search")).closest("button") as HTMLElement);
+		expect((await screen.findByRole("dialog")).textContent).toBe("role-search");
+		cleanup();
+		show("role-search");
+		expect((await screen.findByRole("dialog")).textContent).toBe("role-search");
+		expect(api.toast).not.toHaveBeenCalled();
 	});
 
-	it("says the same for a notice's link to it", async () => {
-		show("role-search");
-		await waitFor(() => expect(api.toast.mock.calls).toEqual([[elsewhere]]));
-		expect(screen.queryByRole("dialog")).toBeNull();
+	it("can be set up from the list while nothing is scheduled", async () => {
+		api.schedules = [];
+		show();
+		fireEvent.click((await screen.findByText("AI search")).closest("button") as HTMLElement);
+		expect((await screen.findByRole("dialog")).textContent).toBe("new:role-search");
 	});
 
 	it("says what Run now does for each kind", async () => {

@@ -3,13 +3,15 @@ import type { careerScheduleInputSchema } from "@reactive-resume/schema/career";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import type { ReactNode } from "react";
 import type z from "zod";
-import { t } from "@lingui/core/macro";
+import { i18n } from "@lingui/core";
+import { ph, t } from "@lingui/core/macro";
 import { Plural, Trans } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { defaultFollowUpNote } from "@reactive-resume/schema/applications/follow-up";
+import { ROLE_SEARCH_POSTINGS_DEFAULT, ROLE_SEARCH_POSTINGS_MAX } from "@reactive-resume/schema/role-search";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
@@ -20,6 +22,7 @@ import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { Switch } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
+import { cn } from "@reactive-resume/utils/style";
 import { fromZonedDateTime } from "@reactive-resume/utils/timezone";
 import { CareerLoadError } from "./load-state";
 import { Swap, useCareerTime, useNow } from "./shared";
@@ -39,7 +42,12 @@ export type Kind = ScheduleInput["kind"];
 export type Lead = NonNullable<ScheduleInput["lead"]>;
 export type Schedule = RouterOutput["career"]["schedules"][number];
 
-const KINDS: readonly Kind[] = ["discovery", "boards", "prepare", "follow-up"];
+const KINDS: readonly Kind[] = ["discovery", "boards", "role-search", "prepare", "follow-up"];
+/** An account has one schedule of these at most, so "New schedule" opens the one it has. */
+const SINGLE_KINDS: readonly string[] = ["boards", "role-search"];
+/** The intervals every repeating kind offers. */
+const DAYS = ["1", "3", "7"];
+const POSTINGS = { min: 1, max: ROLE_SEARCH_POSTINGS_MAX };
 
 /** The icon and name a schedule goes by in Today and in toasts. */
 export function scheduleKind(kind: string): { icon: IconName; title: string } {
@@ -112,6 +120,8 @@ type Draft = {
 	lead: Lead;
 	aiProviderId: string;
 	applicationId: string;
+	/** As typed, so a number outside the range stays in the field while its error shows. */
+	postings: string;
 	enabled: boolean;
 	email: boolean;
 };
@@ -145,7 +155,10 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 	const context = useRouteContext({ strict: false });
 	const user = context.session?.user;
 	const { data: schedules } = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
-	const timeZone = schedules?.find((row) => row.id === shown)?.timezone ?? accountTimeZone;
+	const [head, preset, presetApplicationId] = (shown ?? "").split(":");
+	const single = head === "new" && preset && SINGLE_KINDS.includes(preset) ? preset : null;
+	const existing = schedules?.find((row) => (single ? row.kind === single : row.id === shown)) ?? null;
+	const timeZone = existing?.timezone ?? accountTimeZone;
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const { data: applications } = useQuery(applicationsListQueryOptions());
 	const { data: webAccess } = useQuery(orpc.webAccess.status.queryOptions());
@@ -167,16 +180,13 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 	// A lead the person picked stays; until then it follows the chosen interview.
 	const [leadChosen, setLeadChosen] = useState(false);
 	if (shown && form?.target !== shown && schedules && profile && applications && !providersLoading) {
-		const [head, kind, applicationId] = shown.split(":");
-		const boards = kind === "boards" ? schedules.find((row) => row.kind === "boards") : undefined;
-		const existing = boards ?? (head === "new" ? null : (schedules.find((row) => row.id === shown) ?? null));
 		const at = existing
 			? existing.intervalDays
 				? rollForward(new Date(existing.nextRunAt), existing.intervalDays, timeZone, now)
 				: new Date(existing.nextRunAt)
 			: fromZoned(toZoned(new Date(now.getTime() + 86_400_000), timeZone).date, "08:00", timeZone);
 		const initial: Draft = {
-			kind: existing ? (existing.kind as Kind) : (KINDS.find((item) => item === kind) ?? "discovery"),
+			kind: existing ? (existing.kind as Kind) : (KINDS.find((item) => item === preset) ?? "discovery"),
 			query:
 				existing?.kind === "discovery" ? existing.query : [...profile.targetRoles, ...profile.locations].join(" · "),
 			followUpNote: existing?.kind === "follow-up" ? existing.query : null,
@@ -184,8 +194,12 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 			...toZoned(at, timeZone),
 			interviewId: existing?.interviewId ?? upcoming[0]?.interview.id ?? "",
 			lead: (existing?.lead as Lead | null) ?? firstLeadAhead(upcoming[0]?.start, timeZone, now),
-			aiProviderId: providers.find((provider) => provider.id === existing?.aiProviderId)?.id ?? providers[0]?.id ?? "",
-			applicationId: existing?.applicationId ?? applicationId ?? open[0]?.id ?? "",
+			aiProviderId:
+				existing?.kind === "prepare" && !providers.some((item) => item.id === existing.aiProviderId)
+					? ""
+					: (existing?.aiProviderId ?? ""),
+			applicationId: existing?.applicationId ?? presetApplicationId ?? open[0]?.id ?? "",
+			postings: String(existing?.postingsPerRun ?? ROLE_SEARCH_POSTINGS_DEFAULT),
 			enabled: existing?.enabled ?? true,
 			email: existing?.email ?? false,
 		};
@@ -199,6 +213,9 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 	const selectedDetail = detail.data?.id === draft?.applicationId ? detail.data : undefined;
 	const prefillBlocked = prefill && (detail.isPending || detail.isFetching || !selectedDetail);
 	const followUpNote = draft?.followUpNote ?? (selectedDetail ? defaultFollowUpNote(selectedDetail) : "");
+	const chooseKind = (kind: Kind) =>
+		// Only Watched companies offers more days, and an interval the new kind doesn't show must not be saved.
+		set({ kind, ...(draft && !DAYS.includes(draft.every) ? { every: "1" } : {}) });
 	const set = (patch: Partial<Draft>) =>
 		setForm((current) => current && { ...current, draft: { ...current.draft, ...patch } });
 	const touch = (field: keyof Form["touched"]) =>
@@ -234,17 +251,41 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 		(form?.submitted || form?.touched[field]) && errors[field] ? errors[field] : null;
 	const smtp = context.flags?.smtpEnabled ?? false;
 	const verified = Boolean(user?.emailVerified);
-	const otherBoards =
-		draft?.kind === "boards"
-			? schedules?.find((row) => row.kind === "boards" && row.id !== form?.existing?.id)
+	// Not while the sheet closes: a new schedule just saved is in the list by then.
+	const other =
+		schedule && draft && SINGLE_KINDS.includes(draft.kind)
+			? schedules?.find((row) => row.kind === draft.kind && row.id !== form?.existing?.id)
 			: undefined;
+	const search = draft?.kind === "role-search";
+	// Saving approves the connection, so one that is gone is chosen again. The first one is only filled in for a schedule
+	// that never had any, also after Set up AI in this sheet.
+	const provider =
+		providers.find((item) => item.id === draft?.aiProviderId) ??
+		(draft?.aiProviderId || form?.existing?.kind === "role-search" ? undefined : providers[0]);
+	// The server refuses to turn an AI search into another kind, or another kind into it.
+	const kindFixed = Boolean(form?.existing && (form.existing.kind === "role-search") !== search);
+	const noTargetRoles = profile?.targetRoles.length === 0;
+	const postings = Number(draft?.postings || Number.NaN);
+	const postingsError =
+		Number.isInteger(postings) && postings >= POSTINGS.min && postings <= POSTINGS.max
+			? null
+			: t`Enter a whole number from ${POSTINGS.min} to ${POSTINGS.max}.`;
+	const noWebSearch = webAccess?.search === false;
+	// Only asked for when watched companies are all an AI search has to read.
+	const companies = useQuery({
+		...orpc.directory.companies.queryOptions({ input: {} }),
+		enabled: Boolean(shown && search && noWebSearch),
+	});
+	const watchesNone = companies.data?.every((company) => company.jobs.watching.length === 0) ?? false;
 	const runnerAvailable = context.flags?.careerSchedulingEnabled ?? false;
 	const blocked =
 		(draft?.enabled && !runnerAvailable) ||
-		(draft?.kind === "boards" && Boolean(otherBoards)) ||
-		(draft?.kind === "prepare" && (!interview || providers.length === 0)) ||
+		Boolean(other) ||
+		kindFixed ||
+		(search && (Boolean(postingsError) || (draft.enabled && (!provider || noTargetRoles)))) ||
+		(draft?.kind === "prepare" && (!interview || !provider)) ||
 		(draft?.kind === "follow-up" && open.length === 0);
-	const needsWebSearch = draft?.kind === "discovery" && draft.enabled && webAccess?.search === false;
+	const needsWebSearch = draft?.kind === "discovery" && draft.enabled && noWebSearch;
 
 	const onSave = () => {
 		if (!form || !draft || !enteredAt) return;
@@ -268,8 +309,9 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 				nextRunAt: runAt ?? enteredAt,
 				timezone: timeZone,
 				locale,
-				intervalDays: draft.kind === "discovery" || draft.kind === "boards" ? Number(draft.every) : null,
-				aiProviderId: draft.kind === "prepare" ? draft.aiProviderId || null : null,
+				intervalDays: draft.kind === "discovery" || draft.kind === "boards" || search ? Number(draft.every) : null,
+				aiProviderId: draft.kind === "prepare" || search ? (provider?.id ?? (draft.aiProviderId || null)) : null,
+				postingsPerRun: search ? postings : null,
 			},
 			{
 				onSuccess: () => {
@@ -281,11 +323,21 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 		);
 	};
 
+	// The API takes any number of days up to 30: one it set stays, and shows, until another is chosen.
+	const savedDays = form?.existing?.kind === "role-search" ? form.existing.intervalDays : null;
+	const otherInterval =
+		savedDays && !DAYS.includes(String(savedDays))
+			? { value: String(savedDays), label: t`Every ${ph({ days: i18n.number(savedDays) })} days` }
+			: null;
+	const intervals = [
+		{ value: "1", label: t`Every day` },
+		{ value: "3", label: t`Every 3 days` },
+		{ value: "7", label: t`Every week` },
+	];
 	const dateLabel = draft?.kind === "follow-up" ? t`Remind me on` : t`First run`;
 	// "Lisbon": the city of the timezone the times are entered in.
 	const city = timeZone.split("/").at(-1)?.replaceAll("_", " ") ?? timeZone;
 	const searchService = webAccess?.provider ? SEARCH_SERVICES[webAccess.provider] : null;
-	const providerLabel = providers.find((provider) => provider.id === draft?.aiProviderId)?.label;
 	const active = (knowledge.data ?? []).filter((fact) => fact.status === "active" && fact.applicationId === null);
 
 	return (
@@ -318,17 +370,20 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 						<Segments
 							label={t`What should run`}
 							value={draft.kind}
-							onChange={(kind) => set({ kind: kind as Kind })}
+							onChange={(kind) => chooseKind(kind as Kind)}
 							options={[
 								{ value: "discovery", label: t`Find roles` },
 								{ value: "boards", label: t`Watched companies` },
+								{ value: "role-search", label: t`AI search` },
 								{ value: "prepare", label: t`Interview prep` },
 								{ value: "follow-up", label: t`Remind me` },
 							]}
 							hint={
 								draft.kind === "prepare"
 									? t`Writes a briefing before an interview: likely questions, who you'll meet and stories to tell.`
-									: undefined
+									: search
+										? t`Reads new roles at the companies you watch and from web search, leaves out the ones that break a dealbreaker, and puts the rest in Today.`
+										: undefined
 							}
 						/>
 
@@ -355,6 +410,79 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 								)}
 							</div>
 						)}
+						{kindFixed ? (
+							<Notice
+								actions={
+									<Button size="sm" variant="secondary" onClick={() => onScheduleChange(`new:${draft.kind}`)}>
+										<Trans>New schedule</Trans>
+									</Button>
+								}
+							>
+								<Trans>A saved schedule can't change to or from AI search. Set up a new one instead.</Trans>
+							</Notice>
+						) : search && other ? (
+							<Notice
+								actions={
+									<Button size="sm" variant="secondary" onClick={() => onScheduleChange(other.id)}>
+										<Trans>Open it</Trans>
+									</Button>
+								}
+							>
+								<Trans>You already have an AI search schedule. Edit that one instead.</Trans>
+							</Notice>
+						) : (
+							search && (
+								<>
+									{noTargetRoles ? (
+										<Notice
+											actions={
+												<Button
+													size="sm"
+													variant="secondary"
+													nativeButton={false}
+													render={<Link to="/dashboard/career/knowledge/preferences" />}
+												>
+													<Trans>Open Preferences</Trans>
+												</Button>
+											}
+										>
+											<Trans>Add target roles in Preferences first. The AI search looks for those roles.</Trans>
+										</Notice>
+									) : (
+										noWebSearch &&
+										!companies.isPending && (
+											<Notice
+												quiet={!watchesNone}
+												actions={
+													<>
+														<SetUpWebAccess />
+														{watchesNone && (
+															<Button
+																size="sm"
+																variant="secondary"
+																nativeButton={false}
+																render={<Link to="/dashboard/directory" search={{ tab: "companies" }} />}
+															>
+																<Trans>Watch companies</Trans>
+															</Button>
+														)}
+													</>
+												}
+											>
+												{watchesNone ? (
+													<Trans>
+														Web search isn't set up and you don't watch any companies, so a search can only score roles
+														already waiting in Today.
+													</Trans>
+												) : (
+													<Trans>Web search isn't set up, so only the companies you watch are searched.</Trans>
+												)}
+											</Notice>
+										)
+									)}
+								</>
+							)
+						)}
 						<Swap id={draft.kind} className="flex flex-col gap-[18px]">
 							{draft.kind === "discovery" && (
 								<>
@@ -377,11 +505,7 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 										label={t`How often`}
 										value={draft.every}
 										onChange={(every) => set({ every })}
-										options={[
-											{ value: "1", label: t`Every day` },
-											{ value: "3", label: t`Every 3 days` },
-											{ value: "7", label: t`Every week` },
-										]}
+										options={intervals}
 									/>
 								</>
 							)}
@@ -392,12 +516,7 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 										label={t`How often`}
 										value={draft.every}
 										onChange={(every) => set({ every })}
-										options={[
-											{ value: "1", label: t`Every day` },
-											{ value: "3", label: t`Every 3 days` },
-											{ value: "7", label: t`Every week` },
-											{ value: "30", label: t`Every 30 days` },
-										]}
+										options={[...intervals, { value: "30", label: t`Every 30 days` }]}
 									/>
 									<p className="flex gap-2.5 rounded-lg bg-info-soft px-3 py-2.5 text-[13px] leading-[19px] text-ink">
 										<Icon name="briefcase" size={18} className="mt-px shrink-0 text-info-text" />
@@ -424,7 +543,7 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 											</Trans>
 										</p>
 									)}
-									{otherBoards && (
+									{other && (
 										<p className="-mt-2 text-xs text-warn-text">
 											<Trans>You already have a Watched companies schedule. Edit that one instead.</Trans>
 										</p>
@@ -490,52 +609,14 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 													: t`Runs once, on ${format(runAt, { weekday: "long", day: "numeric", month: "short" })} at ${plainTime(runAt)} (${timeZone}).`
 										}
 									/>
-									<Field
-										label={t`AI connection`}
-										hint={
-											providers.length > 0 ? t`A schedule never switches to another connection on its own.` : undefined
-										}
-									>
-										{(props) =>
-											providerState.isUnavailable ? (
-												<AiProviderLoadState state={providerState} />
-											) : providers.length === 0 ? (
-												<SetUpAi />
-											) : (
-												<div className="relative">
-													<Icon
-														name="sparkle"
-														size={18}
-														className="pointer-events-none absolute inset-s-2.5 top-1/2 z-10 -translate-y-1/2 text-ink-2"
-													/>
-													<NativeSelect
-														{...props}
-														value={draft.aiProviderId}
-														onChange={(event) => set({ aiProviderId: event.target.value })}
-														className="ps-9 pointer-coarse:text-base"
-													>
-														{providers.map((provider) => (
-															<option key={provider.id} value={provider.id}>
-																{`${provider.label} · ${aiModelForTask(provider, "capable")}`}
-															</option>
-														))}
-													</NativeSelect>
-												</div>
-											)
-										}
-									</Field>
-									{form?.existing?.kind === "prepare" &&
-										providers.length > 0 &&
-										!providers.some((provider) => provider.id === form.existing?.aiProviderId) && (
-											<p className="-mt-2 text-xs text-warn-text">
-												<Trans>Its connection is unavailable. Choose a connection before enabling this schedule.</Trans>
-											</p>
-										)}
-									{providerLabel && (
-										<div className="flex flex-col gap-2 rounded-lg bg-sunken p-3.5">
-											<p className="text-[13px]/[18px] font-semibold">
-												<Trans>What it sends to {providerLabel}</Trans>
-											</p>
+									<ConnectionField
+										state={providerState}
+										value={provider?.id ?? ""}
+										onChange={(aiProviderId) => set({ aiProviderId })}
+										savedId={form.existing?.kind === "prepare" ? form.existing.aiProviderId : undefined}
+									/>
+									{provider && (
+										<Sends providerLabel={provider.label}>
 											<SentLine icon="briefcase">
 												{interview ? (
 													<Trans>
@@ -552,10 +633,61 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 													preferences
 												</Trans>
 											</SentLine>
-											<SentLine icon="coins">
-												<Trans>Your provider may charge for the run.</Trans>
+										</Sends>
+									)}
+								</>
+							)}
+
+							{search && (
+								<>
+									<Segments
+										label={t`How often`}
+										value={draft.every}
+										onChange={(every) => set({ every })}
+										options={otherInterval ? [...intervals, otherInterval] : intervals}
+									/>
+									<Field
+										label={t`Postings read per run`}
+										hint={t`From ${POSTINGS.min} to ${POSTINGS.max}. Any past that wait for the next run.`}
+										error={postingsError}
+									>
+										{(props) => (
+											<Input
+												{...props}
+												type="number"
+												inputMode="numeric"
+												min={POSTINGS.min}
+												max={POSTINGS.max}
+												value={draft.postings}
+												onChange={(event) => set({ postings: event.target.value })}
+												className="max-w-[120px] pointer-coarse:text-base"
+											/>
+										)}
+									</Field>
+									<ConnectionField
+										state={providerState}
+										value={provider?.id ?? ""}
+										onChange={(aiProviderId) => set({ aiProviderId })}
+										savedId={form.existing?.kind === "role-search" ? form.existing.aiProviderId : undefined}
+										missingHint={t`The AI search needs a connection to read and score roles.`}
+									/>
+									{provider && (
+										<Sends providerLabel={provider.label}>
+											<SentLine icon="briefcase">
+												<Trans>The postings it finds and reads</Trans>
 											</SentLine>
-										</div>
+											<SentLine icon="target">
+												<Trans>Your preferences, such as target roles, places, pay and what matters to you</Trans>
+											</SentLine>
+											<SentLine icon="books">
+												<Trans>
+													The shared Knowledge facts and stories that fit each posting. Private groups stay out.
+												</Trans>
+											</SentLine>
+											<SentLine icon="file-text">
+												<Trans>The job titles, companies and dates on one of your resumes</Trans>
+											</SentLine>
+										</Sends>
 									)}
 								</>
 							)}
@@ -630,6 +762,26 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 									</div>
 									<FieldError>{shownError("when")}</FieldError>
 								</div>
+							)}
+							{search && webAccess?.search && (
+								<p className="text-xs/4 text-ink-3">
+									{webAccess.searxng || webAccess.provider === "searxng" ? (
+										<Trans>
+											Web searches go through SearXNG, with a target role and your places, or a posting's title and
+											company.
+										</Trans>
+									) : searchService ? (
+										<Trans>
+											Web searches go through {searchService}, which may charge, with a target role and your places, or
+											a posting's title and company.
+										</Trans>
+									) : (
+										<Trans>
+											Web searches go through DuckDuckGo, with a target role and your places, or a posting's title and
+											company.
+										</Trans>
+									)}
+								</p>
 							)}
 							{draft.kind === "discovery" && (
 								<p className="text-xs/4 text-ink-3">
@@ -761,6 +913,105 @@ type FieldProps = {
 	children: (props: FieldControlProps) => ReactNode;
 };
 
+type NoticeProps = {
+	children: ReactNode;
+	actions: ReactNode;
+	/** For something to know rather than fix. */
+	quiet?: boolean;
+};
+
+/** What an AI search is missing, with the buttons that fix it. */
+function Notice({ children, actions, quiet = false }: NoticeProps) {
+	return (
+		<div
+			role="status"
+			className={cn("grid gap-2 rounded-lg p-3 text-sm text-ink", quiet ? "bg-sunken" : "bg-warn-soft")}
+		>
+			<p>{children}</p>
+			<div className="flex flex-wrap gap-2">{actions}</div>
+		</div>
+	);
+}
+
+type ConnectionFieldProps = {
+	state: ReturnType<typeof useHasUsableAiProvider>;
+	value: string;
+	onChange: (id: string) => void;
+	/** The connection the open schedule was saved with; undefined for a new one. */
+	savedId?: string | null | undefined;
+	missingHint?: string;
+};
+
+/** The connection a scheduled run uses, or the way to set one up. */
+function ConnectionField({ state, value, onChange, savedId, missingHint }: ConnectionFieldProps) {
+	const providers = state.usableProviders;
+	return (
+		<>
+			<Field
+				label={t`AI connection`}
+				hint={
+					providers.length > 0
+						? t`A schedule never switches to another connection on its own.`
+						: state.isUnavailable
+							? undefined
+							: missingHint
+				}
+			>
+				{(props) =>
+					state.isUnavailable ? (
+						<AiProviderLoadState state={state} />
+					) : providers.length === 0 ? (
+						<SetUpAi />
+					) : (
+						<div className="relative">
+							<Icon
+								name="sparkle"
+								size={18}
+								className="pointer-events-none absolute inset-s-2.5 top-1/2 z-10 -translate-y-1/2 text-ink-2"
+							/>
+							<NativeSelect
+								{...props}
+								value={value}
+								onChange={(event) => onChange(event.target.value)}
+								className="ps-9 pointer-coarse:text-base"
+							>
+								{!value && <option value="">{t`Choose a connection`}</option>}
+								{providers.map((provider) => (
+									<option key={provider.id} value={provider.id}>
+										{`${provider.label} · ${aiModelForTask(provider, "capable")}`}
+									</option>
+								))}
+							</NativeSelect>
+						</div>
+					)
+				}
+			</Field>
+			{savedId !== undefined && providers.length > 0 && !providers.some((provider) => provider.id === savedId) && (
+				<p className="-mt-2 text-xs text-warn-text">
+					<Trans>Its connection is unavailable. Choose a connection before enabling this schedule.</Trans>
+				</p>
+			)}
+		</>
+	);
+}
+
+type SendsProps = { providerLabel: string; children: ReactNode };
+
+/** What a scheduled run sends to the chosen connection, since it doesn't ask each time. */
+function Sends({ providerLabel, children }: SendsProps) {
+	return (
+		<div className="flex flex-col gap-2 rounded-lg bg-sunken p-3.5">
+			<p className="text-[13px]/[18px] font-semibold">
+				<Trans>What it sends to {providerLabel}</Trans>
+			</p>
+			{children}
+			<SentLine icon="coins">
+				<Trans>Your provider may charge for the run.</Trans>
+			</SentLine>
+		</div>
+	);
+}
+
 /** One line of what a run sends, under its icon. */
 function SentLine({ icon, children }: { icon: IconName; children: ReactNode }) {
 	return (
@@ -833,13 +1084,21 @@ function Segments({ label, value, options, onChange, hint }: SegmentsProps) {
 				aria-describedby={hint ? `${id}-hint` : undefined}
 				value={value}
 				onValueChange={(next) => onChange(String(next))}
-				className={options.length === 4 ? "flex w-full max-sm:grid max-sm:grid-cols-2" : "flex w-full"}
+				className={cn(
+					"flex w-full",
+					options.length === 4 && "max-sm:grid max-sm:grid-cols-2",
+					// Two over three, at every width: five don't fit one row of the sheet.
+					options.length === 5 && "grid grid-cols-6",
+				)}
 			>
-				{options.map((option) => (
+				{options.map((option, index) => (
 					<SegmentedControlItem
 						key={option.value}
 						value={option.value}
-						className="min-w-0 flex-1 text-center wrap-anywhere whitespace-normal"
+						className={cn(
+							"min-w-0 flex-1 text-center wrap-anywhere whitespace-normal",
+							options.length === 5 && (index < 2 ? "col-span-3 px-2" : "col-span-2 px-2"),
+						)}
 					>
 						{option.label}
 					</SegmentedControlItem>

@@ -219,8 +219,9 @@ export function useSchedules() {
 
 type Schedules = ReturnType<typeof useSchedules>;
 
-/** With nothing scheduled, the list is the three kinds a schedule can be, each a way to set one up. */
+/** With nothing scheduled, the list is the kinds a schedule can be, each a way to set one up. */
 const kinds = (): { kind: Kind; note: string }[] => [
+	{ kind: "role-search", note: t`Finds new roles and scores them against your Knowledge` },
 	{ kind: "discovery", note: t`Looks for new roles from your preferences` },
 	{ kind: "boards", note: t`Checks the job boards of the companies you watch` },
 	{ kind: "prepare", note: t`Writes a briefing before an interview` },

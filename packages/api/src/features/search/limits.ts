@@ -1,9 +1,9 @@
-import { ROLE_SEARCH_POSTINGS_MAX } from "@reactive-resume/schema/role-search";
+import { ROLE_SEARCH_POSTINGS_DEFAULT, ROLE_SEARCH_POSTINGS_MAX } from "@reactive-resume/schema/role-search";
 
 // Fixed numbers of the AI search. The posting's length, the time for one posting and the retries are AI limits.
 
 /** Postings one search reads: the default, and the most a caller may ask for. */
-export const SEARCH_POSTINGS = { default: 20, max: ROLE_SEARCH_POSTINGS_MAX } as const;
+export const SEARCH_POSTINGS = { default: ROLE_SEARCH_POSTINGS_DEFAULT, max: ROLE_SEARCH_POSTINGS_MAX } as const;
 
 /** How far back the first search looks for new postings. A later one starts where the last completed one stopped. */
 export const SEARCH_FIRST_LOOK_DAYS = 7;
