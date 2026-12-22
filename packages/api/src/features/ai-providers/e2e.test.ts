@@ -70,6 +70,7 @@ vi.mock("drizzle-orm", () => ({
 	desc: (value: unknown) => ({ value }),
 	eq: (left: unknown, right: unknown) => ({ left, right }),
 	isNull: (value: unknown) => ({ value }),
+	ne: (left: unknown, right: unknown) => ({ left, right }),
 	sql: () => ({}),
 }));
 

@@ -5,8 +5,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { aiProvidersService } from "../ai-providers/service";
 import { runsService } from "../runs/service";
-import { SEARCH_UNAVAILABLE } from "./errors";
-import { isRoleSearchAvailable, ROLE_SEARCH } from "./procedure";
+import { isRoleSearchAvailable, ROLE_SEARCH, SEARCH_UNAVAILABLE } from "./procedure";
 
 /** Queues a search over the roles waiting in New roles, on the connection as the user approved it. One at a time. */
 export async function startRoleSearch(userId: string, input: RoleSearchInput) {

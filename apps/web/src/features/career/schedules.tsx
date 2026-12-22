@@ -304,7 +304,14 @@ export function ScheduleRows({ schedules, onOpen, full = false, hide = [] }: Sch
 									</span>
 								</>
 							) : (
-								<span className={cn("truncate text-[13px]/[18px] text-ink-3", failed && "text-danger-text")}>
+								<span
+									className={cn(
+										"text-[13px]/[18px] text-ink-3",
+										// Beside Run now, a long interval would lose its next run.
+										!isRepeating(row.kind) && "truncate",
+										failed && "text-danger-text",
+									)}
+								>
 									{schedules.summary(row)}
 								</span>
 							)}

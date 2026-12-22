@@ -1724,7 +1724,9 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 									<span className="truncate text-sm/[22px] font-medium">{title}</span>
 									<span
 										className={cn(
-											"truncate text-[13px]/[18px]",
+											"text-[13px]/[18px]",
+											// Beside Run now, a long interval would lose its next run.
+											!isRepeating(row.kind) && "truncate",
 											row.lastRun?.status === "failed" ? "text-danger-text" : "text-ink-3",
 										)}
 									>

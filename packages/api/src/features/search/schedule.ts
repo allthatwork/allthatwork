@@ -9,9 +9,9 @@ import { careerService } from "../career/service";
 import { lockUser } from "../documents/ownership";
 import { startRunIn } from "../runs/service";
 import { approvedConnection, usableConnection } from "./connection";
-import { CONNECTION_CHANGED, NO_TARGET_ROLES, SEARCH_UNAVAILABLE } from "./errors";
+import { CONNECTION_CHANGED, NO_TARGET_ROLES } from "./errors";
 import { SEARCH_POSTINGS } from "./limits";
-import { isRoleSearchAvailable, ROLE_SEARCH } from "./procedure";
+import { isRoleSearchAvailable, ROLE_SEARCH, SEARCH_UNAVAILABLE } from "./procedure";
 import { roleSearchRunInput } from "./roles";
 
 type Schedule = typeof tables.careerSchedule.$inferSelect;
