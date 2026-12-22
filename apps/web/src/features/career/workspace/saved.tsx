@@ -35,6 +35,7 @@ const KINDS: { kind: SavedItemKind; icon: IconName; tab: WorkspaceTab | null }[]
 	{ kind: "debrief", icon: "chat-centered-text", tab: "debrief" },
 	{ kind: "answers", icon: "pencil-line", tab: "apply" },
 	{ kind: "reply", icon: "envelope-simple", tab: "messages" },
+	{ kind: "outreach", icon: "paper-plane-tilt", tab: null },
 	{ kind: "offer", icon: "scales", tab: null },
 ];
 
@@ -47,6 +48,7 @@ const kindLabel = (kind: SavedItemKind) =>
 		debrief: t`Debrief`,
 		answers: t`Answers`,
 		reply: t`Reply`,
+		outreach: t`Reach-out`,
 		offer: t`Offer`,
 	})[kind];
 
@@ -250,7 +252,13 @@ function SavedRow({ item, applicationId, expanded, onToggle, onOpen, onDelete }:
 						<span className="block">{line}</span>
 					)}
 					{expanded && (
-						<span id={summaryId} className="block pt-1.5 text-[13px]/[18px] whitespace-normal text-ink-2">
+						<span
+							id={summaryId}
+							className={cn(
+								"block pt-1.5 text-[13px]/[18px] whitespace-normal text-ink-2",
+								item.data.kind === "outreach" && "whitespace-pre-line",
+							)}
+						>
 							{summaryOf(item, i18n.locale)}
 						</span>
 					)}
@@ -293,7 +301,8 @@ function sourcesOf(item: SavedItem) {
 	if (facts) parts.push(plural(facts, { one: "# fact", other: "# facts" }));
 	if (stories) parts.push(plural(stories, { one: "# story", other: "# stories" }));
 	const kind = item.data.kind;
-	if (kind === "fit" || kind === "briefing" || kind === "interview-review") parts.push(t`posting`);
+	if (kind === "fit" || kind === "briefing" || kind === "interview-review" || kind === "outreach")
+		parts.push(t`posting`);
 	if (kind === "debrief") parts.push(t`your notes`);
 	if (kind === "reply") parts.push(t`the message`);
 	return parts.join(", ");
@@ -329,6 +338,12 @@ function summaryOf(item: SavedItem, locale: string): string {
 			return `${plural(data.answers.length, { one: "# answer", other: "# answers" })}: ${data.answers.map((answer) => answer.question).join(" · ")}`;
 		case "reply":
 			return [...data.asks, ...data.unconfirmed].join(" ");
+		case "outreach":
+			// Once sent, the text that went out; until then both drafts.
+			return (
+				data.sent?.text ??
+				[data.linkedin, data.email && `${data.email.subject}\n${data.email.body}`].filter(Boolean).join("\n\n")
+			);
 		case "offer": {
 			const base = data.base === null ? null : formatMoney(locale, data.currency, data.base);
 			return [base, data.location, data.leave].filter(Boolean).join(" · ");

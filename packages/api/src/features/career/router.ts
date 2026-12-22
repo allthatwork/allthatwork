@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/client";
 import z from "zod";
 import { aiOperationIdsSchema } from "@reactive-resume/schema/ai-usage";
 import {
@@ -25,6 +26,10 @@ import {
 	roleSuggestionsInputSchema,
 	roleSuggestionsOutputSchema,
 	offerTermsSchema,
+	outreachChannelSchema,
+	outreachFollowUpNoteSchema,
+	outreachSentTextSchema,
+	outreachTaskSchema,
 } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { localeSchema } from "@reactive-resume/utils/locale";
@@ -40,6 +45,7 @@ import {
 	careerScheduleSchema,
 	careerStorySchema,
 	savedItemSchema,
+	savedOutreachSchema,
 } from "../../dto/career";
 import { runsDto } from "../../dto/runs";
 import { aiRequestRateLimit } from "../../middleware/rate-limit";
@@ -93,6 +99,19 @@ const savedItemOutput = savedItemSchema.extend({
 
 const RESUME_RULE_FIELDS =
 	"notes: rules in the user's words that the writer and triage read. rejectedClaims: claims the user rejected; match is a phrase matched case-insensitively on word boundaries, or a JavaScript pattern (flags iu) when regex is true, why says why and instead what to say in its place. headlines: a fixed headline for a lane, a posting title containing titleContains, or both; the first match wins. earliestRole: the earliest role shown, as YYYY-MM, or null for every role. wordCaps: the most words a resume section may hold. lastPageFill: how full the last page must be, from 0.5 to 1. approvedWordings: wordings the build keeps word for word. baseResumeId: the resume the build starts from, or null.";
+
+/** The interface's language, which AI work is written in unless a task says otherwise. */
+const taskLocale = z.string().max(20).default("en-US");
+
+/** The same request made twice at once runs once. */
+const generateOnce = (
+	userId: string,
+	input: Omit<Parameters<typeof generateCareer>[0], "userId" | "signal">,
+	signal: AbortSignal | undefined,
+) =>
+	joinInFlight(JSON.stringify([userId, input.applicationId, input.locale, input.task]), signal, (shared) =>
+		generateCareer({ userId, ...input, signal: shared }),
+	);
 
 export const careerRouter = {
 	suggestTargetRoles: protectedProcedure
@@ -762,7 +781,17 @@ export const careerRouter = {
 					applicationId: z.string().min(1).optional(),
 					scope: z.enum(["all", "shared"]).optional(),
 					kind: z
-						.enum(["fit", "briefing", "interview-review", "practice", "debrief", "answers", "reply", "offer"])
+						.enum([
+							"fit",
+							"briefing",
+							"interview-review",
+							"practice",
+							"debrief",
+							"answers",
+							"reply",
+							"outreach",
+							"offer",
+						])
 						.optional(),
 				})
 				.refine((input) => input.scope !== "shared" || !input.applicationId, {
@@ -859,13 +888,13 @@ export const careerRouter = {
 			operationId: "generateCareerWork",
 			summary: "Generate AI work for an application",
 			description:
-				"Asks the default AI connection for one structured piece of work for an application (fit check, briefing, practice feedback, debrief review, employer message, answer draft). Everything but answer drafts is saved. Practice with a shared story may use a null applicationId; other tasks require an application.",
+				"Asks the default AI connection for one structured piece of work for an application (fit check, briefing, practice feedback, debrief review, employer message, answer draft, message to a contact). Everything but answer drafts is saved. Practice with a shared story may use a null applicationId; other tasks require an application.",
 		})
 		.input(
 			applicationInput
 				.extend({
 					applicationId: z.string().min(1).nullable(),
-					locale: z.string().max(20).default("en-US"),
+					locale: taskLocale,
 					task: generateTaskSchema,
 				})
 				.refine(
@@ -888,11 +917,59 @@ export const careerRouter = {
 					.nullable(),
 			}),
 		)
-		.handler(({ context, input, signal }) =>
-			joinInFlight(JSON.stringify([context.user.id, input.applicationId, input.locale, input.task]), signal, (shared) =>
-				generateCareer({ userId: context.user.id, ...input, signal: shared }),
-			),
-		),
+		.handler(({ context, input, signal }) => generateOnce(context.user.id, input, signal)),
+	draftOutreach: protectedProcedure
+		.use(aiRequestRateLimit)
+		.route({
+			method: "POST",
+			path: "/applications/{applicationId}/outreach",
+			tags: ["Career"],
+			operationId: "draftOutreach",
+			summary: "Draft a message to a contact about a job",
+			description:
+				"Asks the default AI connection for a short LinkedIn message to one Directory contact about this application, and an email when the contact has an email address, and saves both. Nothing is sent: the user sends it themselves, then markOutreachSent records it. The contact must work at the application's company or be linked to the application. The AI reads the contact's name, position, connected date, last contacted date and how the user knows them, never their addresses, phone numbers, notes or tags. Someone without a connected date gets a text short enough for a LinkedIn invitation. Asking for a referral is refused once the job is applied to, and any draft once it's closed.",
+		})
+		.input(applicationInput.extend({ ...outreachTaskSchema.omit({ task: true }).shape, locale: taskLocale }))
+		.output(savedOutreachSchema)
+		.handler(async ({ context, input: { applicationId, locale, ...task }, signal }) => {
+			const { item } = await generateOnce(
+				context.user.id,
+				{ applicationId, locale, task: { task: "outreach", ...task } },
+				signal,
+			);
+			if (item?.data.kind !== "outreach") throw new ORPCError("INTERNAL_SERVER_ERROR");
+			return { ...item, data: item.data };
+		}),
+	markOutreachSent: protectedProcedure
+		.route({
+			method: "POST",
+			path: "/career/saved/{id}/sent",
+			tags: ["Career"],
+			operationId: "markOutreachSent",
+			summary: "Record that a message to a contact was sent",
+			description:
+				"Records a message the user already sent themselves; nothing is sent by this call. Saves the final text on the draft, adds a note to the application's and the contact's timelines and sets the contact's last contacted date. followUpAt sets the application's follow-up reminder and replaces the one it has; without it, that one stays. The application's no-reply count isn't restarted. A draft already marked as sent is returned unchanged.",
+		})
+		.input(
+			id
+				.extend({
+					channel: outreachChannelSchema.describe("Where the user sent it."),
+					text: outreachSentTextSchema.describe("The message as sent."),
+					followUpAt: z
+						.date()
+						.optional()
+						.describe(
+							"When to remind the user. A day alone (midnight UTC) reminds at 09:00 in the account's timezone.",
+						),
+					followUpNote: outreachFollowUpNoteSchema.optional().describe("What to do then. Needs followUpAt."),
+				})
+				.refine((input) => !input.followUpNote || input.followUpAt !== undefined, {
+					message: "Choose a follow-up date for this note.",
+					path: ["followUpAt"],
+				}),
+		)
+		.output(savedOutreachSchema)
+		.handler(({ context, input: { id, ...input } }) => careerService.markOutreachSent(context.user.id, id, input)),
 	applyReply: protectedProcedure
 		.route({
 			method: "POST",

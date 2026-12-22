@@ -20,6 +20,7 @@ export const aiActionSchema = z.enum([
 	"debrief",
 	"reply",
 	"answer",
+	"outreach",
 	"assistant",
 	"career-chat",
 	"transcription",

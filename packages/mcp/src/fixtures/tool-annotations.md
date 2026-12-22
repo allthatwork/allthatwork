@@ -206,5 +206,7 @@ R, D, I and O are `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openW
 | `api_career_resolve_finding` | false | true | false | false | Fork Knowledge review: marks one finding fixed or dismissed, replacing its earlier state; no external call. |
 | `api_career_overrides` | true | false | true | false | Fork Knowledge: reads an application's include and exclude overrides without writes or external calls. |
 | `api_career_start_interview_review` | false | false | false | true | Fork interview review: starts a background run that sends the resume, posting and Knowledge to the user's AI connections and saves one review and one notice; a repeat after it finished makes another. |
+| `api_career_draft_outreach` | false | false | false | true | Fork reach-out: sends the posting, matching Knowledge and the contact's name, position, dates and relationship to the user's AI connection and saves one draft; sends nothing to the contact, and a repeat makes another draft. |
+| `api_career_mark_outreach_sent` | false | true | false | false | Fork reach-out: records a message the user sent on both timelines, sets the last contacted date and can replace the application's follow-up; sends nothing. |
 | `api_career_save_override` | false | true | false | false | Fork Knowledge: includes or excludes a group or fact for one application, replacing an earlier choice for it. |
 | `api_career_delete_override` | false | true | false | false | Fork Knowledge: removes one application override; not reversible through the API. |

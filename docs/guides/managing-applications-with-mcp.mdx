@@ -180,6 +180,16 @@ My Northwind Games interview is on Thursday. Review the resume I sent them, tell
 
 `api_career_start_interview_review` starts the review in the background and returns its run. It takes the next interview unless the client names one, and the sent version of the resume unless the client passes a `resumeId`. The client follows the run with `api_runs_get` and reads the result with `api_career_saved_items`, kind `interview-review`. It uses your AI connections and changes neither the resume nor the application. If a sent resume was never saved, it says so and asks for the resume to review.
 
+### Message a contact
+
+```text
+Who do I know at Northwind Games? Draft a message asking them for a referral, and show it to me.
+```
+
+`api_career_draft_outreach` drafts a short LinkedIn message to one [Directory contact](/guides/directory#reach-out-to-a-contact-about-a-job), and an email when they have an address, and saves both in the job's **Library**. The `intent` is `referral` (only before you apply), `team` or `reconnect`. The contact must work at the company or be linked to the application. Your AI connection reads their name, position, connected and last contacted dates and how you know them, never their addresses, phone numbers, notes or tags.
+
+Nothing is sent. Once you've sent it yourself, `api_career_mark_outreach_sent` records the final text and where you sent it (`linkedin`, `email` or `other`) on both timelines and updates **Last contacted**. With `followUpAt` it also sets the application's follow-up reminder.
+
 ## Clean up
 
 ```text

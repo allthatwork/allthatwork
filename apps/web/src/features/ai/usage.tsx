@@ -24,6 +24,7 @@ export const aiActionLabel = (action: AiAction) =>
 		debrief: t`Debrief`,
 		reply: t`Reply`,
 		answer: t`Form answer`,
+		outreach: t`Reach-out drafts`,
 		assistant: t`${ASSISTANT_NAME} in documents`,
 		"career-chat": t`Career chat`,
 		transcription: t`Voice transcription`,

@@ -1710,6 +1710,218 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect((await service.savedItems({ userId: "alice", applicationId: "alice-app", kind: "offer" })).length).toBe(1);
 	});
 
+	describe("reach-out to a contact", () => {
+		const text = "Hi Robin, would you refer me for the reliability role?";
+		const outreach = {
+			kind: "outreach",
+			contactId: "robin",
+			name: "Robin Ashgrove",
+			intent: "referral",
+			linkedin: "Hi Robin",
+			email: { subject: "Reliability role", body: "Hi Robin" },
+			sent: null,
+		};
+		const noted = (application: { activity: readonly { type: string; text?: string }[] }) =>
+			application.activity.flatMap((entry) => (entry.type === "note" ? [entry.text] : []));
+		const read = async () => ({
+			application: await applications.getById({ userId: "alice", id: "alice-app" }),
+			items: await service.savedItems({ userId: "alice", applicationId: "alice-app", kind: "outreach" }),
+			contacts: await getDb().select().from(tables.contact),
+			notes: await getDb().select().from(tables.contactNote),
+			schedules: await getDb().select().from(tables.careerSchedule),
+		});
+
+		beforeEach(async () => {
+			await getDb()
+				.insert(tables.company)
+				.values(
+					["alice", "bob"].map((userId) => ({ id: `${userId}-co`, userId, name: "ACME", normalizedKey: "acme" })),
+				);
+			await getDb()
+				.update(tables.application)
+				.set({ companyId: "alice-co" })
+				.where(eq(tables.application.id, "alice-app"));
+			await getDb()
+				.insert(tables.contact)
+				.values([
+					{
+						id: "robin",
+						userId: "alice",
+						companyId: "alice-co",
+						name: "Robin Ashgrove",
+						normalizedKey: "robin ashgrove",
+					},
+					{ id: "bobs", userId: "bob", companyId: "bob-co", name: "Bob's contact", normalizedKey: "bob's contact" },
+				]);
+		});
+
+		it("drafts one through its own endpoint, and never to another account's contact", async () => {
+			const { careerRouter } = await import("./router");
+			const { call } = await import("@orpc/server");
+			fixture.generate.mockResolvedValue({ linkedin: "Hi Robin", factIds: [] });
+			const [alice] = await getDb().select().from(tables.user).where(eq(tables.user.id, "alice"));
+			const context = {
+				context: {
+					locale: "en-US",
+					reqHeaders: new Headers(),
+					resHeaders: new Headers(),
+					trustedClient: null,
+					authentication: { user: alice, method: "apiKey", permissions: ["read", "write", "delete"] },
+				},
+			} as never;
+			const draft = await call(
+				careerRouter.draftOutreach,
+				{ applicationId: "alice-app", contactId: "robin", intent: "referral" },
+				context,
+			);
+			expect(draft.data).toMatchObject({ contactId: "robin", linkedin: "Hi Robin", email: null, sent: null });
+			expect((await read()).items.map((item) => item.id)).toEqual([draft.id]);
+			await expect(
+				call(careerRouter.draftOutreach, { applicationId: "alice-app", contactId: "bobs", intent: "team" }, context),
+			).rejects.toMatchObject({ message: "This contact isn't at this company or on this application." });
+			expect(fixture.generate).toHaveBeenCalledTimes(1);
+		});
+
+		it("marks one as sent on both timelines with the reminder, and marking it again changes nothing", async () => {
+			const item = await savedItem("alice-app", outreach);
+			const marked = await service.markOutreachSent("alice", item.id, {
+				channel: "linkedin",
+				text,
+				followUpAt: new Date("2030-10-09T00:00:00Z"),
+				followUpNote: "Ask Robin again",
+			});
+			const after = await read();
+			const at = marked.data.sent?.at ?? "";
+			expect(marked.data).toEqual({ ...outreach, sent: { at, channel: "linkedin", text } });
+			expect(after.items.map(({ data }) => data)).toEqual([marked.data]);
+			expect(after.application.activity.filter((entry) => entry.type === "note")).toEqual([
+				{ id: expect.any(String), type: "note", at, text: "Messaged Robin Ashgrove on LinkedIn" },
+			]);
+			expect(after.notes).toMatchObject([
+				{
+					userId: "alice",
+					contactId: "robin",
+					at: new Date(at),
+					text: `Messaged Robin Ashgrove on LinkedIn about Reliability engineer at ACME\n\n${text}`,
+				},
+			]);
+			expect(after.contacts.find(({ id }) => id === "robin")?.lastContactedAt).toEqual(
+				new Date(`${at.slice(0, 10)}T12:00:00Z`),
+			);
+			expect(after.contacts.find(({ id }) => id === "bobs")?.lastContactedAt).toBeNull();
+			expect(after.application).toMatchObject({
+				followUpAt: new Date("2030-10-09T00:00:00Z"),
+				followUpNote: "Ask Robin again",
+				followUpDateOnly: true,
+			});
+			// A day alone reminds at 09:00 in the account's timezone.
+			expect(after.schedules).toMatchObject([
+				{
+					kind: "follow-up",
+					applicationId: "alice-app",
+					query: "Ask Robin again",
+					nextRunAt: new Date("2030-10-09T09:00:00Z"),
+				},
+			]);
+
+			const again = await service.markOutreachSent("alice", item.id, {
+				channel: "email",
+				text: "Another text",
+				followUpAt: new Date("2031-01-01T00:00:00Z"),
+			});
+			expect(again.data).toEqual(marked.data);
+			expect(await read()).toEqual(after);
+		});
+
+		// The Directory's form saves the day as noon UTC and reads the UTC date back.
+		it.each([
+			["America/Los_Angeles", "2030-10-09T01:00:00Z", "2030-10-08"],
+			["Pacific/Auckland", "2030-10-08T20:00:00Z", "2030-10-09"],
+		])("sets the last contacted day the user is in (%s)", async (timezone, now, day) => {
+			await getDb().update(tables.user).set({ timezone }).where(eq(tables.user.id, "alice"));
+			const item = await savedItem("alice-app", outreach);
+			vi.useFakeTimers({ toFake: ["Date"] });
+			try {
+				vi.setSystemTime(new Date(now));
+				const marked = await service.markOutreachSent("alice", item.id, { channel: "linkedin", text });
+				expect(marked.data.sent?.at).toBe(new Date(now).toISOString());
+			} finally {
+				vi.useRealTimers();
+			}
+			const robin = (await read()).contacts.find(({ id }) => id === "robin");
+			expect(robin?.lastContactedAt).toEqual(new Date(`${day}T12:00:00Z`));
+		});
+
+		it("records it once when two tabs mark it at the same time", async () => {
+			const item = await savedItem("alice-app", outreach);
+			const marks = await Promise.all(
+				["One", "Two"].map((text) => service.markOutreachSent("alice", item.id, { channel: "other", text })),
+			);
+			expect(marks[0]?.data).toEqual(marks[1]?.data);
+			const after = await read();
+			expect(after.notes).toHaveLength(1);
+			expect(noted(after.application)).toHaveLength(1);
+		});
+
+		it("keeps an existing follow-up without a new one, and the job's no-reply count going", async () => {
+			const { getNextStep } = await import("@reactive-resume/schema/applications/next-step");
+			await applications.update({ userId: "alice", id: "alice-app", status: "applied" });
+			const now = new Date(Date.now() + 40 * 86_400_000);
+			const step = (application: Parameters<typeof getNextStep>[0]) =>
+				getNextStep(
+					{ ...application, activity: application.activity.filter((entry) => entry.type !== "interview") },
+					now,
+				);
+			const quiet = step((await read()).application);
+			expect(quiet).toMatchObject({ kind: "no-reply" });
+			const first = await savedItem("alice-app", { ...outreach, intent: "team" });
+			await service.markOutreachSent("alice", first.id, { channel: "email", text });
+			const marked = await read();
+			expect(noted(marked.application)).toEqual(["Emailed Robin Ashgrove"]);
+			expect(marked.application.followUpAt).toBeNull();
+			expect(marked.schedules).toEqual([]);
+			expect(step(marked.application)).toEqual(quiet);
+
+			const followUp = { followUpAt: new Date("2030-10-09T15:00:00Z"), followUpNote: "Call the recruiter" };
+			await applications.update({ userId: "alice", id: "alice-app", ...followUp });
+			const { schedules } = await read();
+			const second = await savedItem("alice-app", outreach);
+			await service.markOutreachSent("alice", second.id, { channel: "other", text });
+			const after = await read();
+			expect(after.application).toMatchObject(followUp);
+			expect(after.schedules).toEqual(schedules);
+			expect(noted(after.application)).toEqual(["Contacted Robin Ashgrove", "Emailed Robin Ashgrove"]);
+		});
+
+		it("still records on the application when the contact was deleted after the draft", async () => {
+			const { directoryService } = await import("../directory/service");
+			const item = await savedItem("alice-app", outreach);
+			await directoryService.deleteContact({ userId: "alice", id: "robin" });
+			const marked = await service.markOutreachSent("alice", item.id, { channel: "linkedin", text });
+			expect(marked.data.sent).toMatchObject({ channel: "linkedin", text });
+			const after = await read();
+			expect(noted(after.application)).toEqual(["Messaged Robin Ashgrove on LinkedIn"]);
+			expect(after.notes).toEqual([]);
+			expect(after.contacts.map(({ id }) => id)).toEqual(["bobs"]);
+		});
+
+		it("marks only the owner's own reach-outs", async () => {
+			const item = await savedItem("alice-app", { ...outreach, contactId: "bobs" });
+			await expect(service.markOutreachSent("bob", item.id, { channel: "other", text })).rejects.toMatchObject({
+				code: "NOT_FOUND",
+			});
+			const other = await savedItem("alice-app", fit);
+			await expect(service.markOutreachSent("alice", other.id, { channel: "other", text })).rejects.toMatchObject({
+				code: "NOT_FOUND",
+			});
+			// An id that names someone else's contact changes nothing of theirs.
+			await service.markOutreachSent("alice", item.id, { channel: "other", text });
+			const after = await read();
+			expect(after.notes).toEqual([]);
+			expect(after.contacts.every(({ lastContactedAt }) => lastContactedAt === null)).toBe(true);
+		});
+	});
+
 	it("records the confirmed receipt and moves a Saved application in one transaction", async () => {
 		const reply = await savedItem("alice-app", {
 			kind: "reply",

@@ -18706,6 +18706,14 @@ msgstr "重新匯出並嵌入字體，然後開啟檔案檢查文字複製出來
 msgid "Re: Senior Product Designer"
 msgstr "Re: 高級產品設計師"
 
+#: src/features/career/workspace/saved.tsx
+msgid "Reach-out"
+msgstr ""
+
+#: src/features/ai/usage.tsx
+msgid "Reach-out drafts"
+msgstr ""
+
 #: src/features/applications/components/insights-view.tsx
 msgid "Reached interview"
 msgstr ""

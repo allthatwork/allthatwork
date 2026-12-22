@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
 	assertVersion: vi.fn(async () => undefined),
 	save: vi.fn(),
 	context: null as unknown,
+	contacts: [] as unknown[],
+}));
+vi.mock("@reactive-resume/db/client", () => ({
+	db: { select: () => ({ from: () => ({ where: async () => mocks.contacts }) }) },
 }));
 vi.mock("../ai/application-generation", () => ({ generateJson: mocks.generate, generatePlainText: mocks.fix }));
 vi.mock("../ai/service", () => ({ getModel: () => ({}) }));
@@ -38,6 +42,8 @@ vi.mock("./service", () => ({
 	hasFitEvidence: () => true,
 }));
 
+const { OUTREACH_EMAIL_CHARS, OUTREACH_MESSAGE_CHARS, OUTREACH_NOTE_CHARS, OUTREACH_SUBJECT_CHARS } =
+	await import("./limits");
 const { excerpt, fitOutput, generateCareer, practiceStoryBudget, stripQuoted } = await import("./generate");
 
 const story = {
@@ -396,6 +402,253 @@ describe("the writing rules and the wording pass", () => {
 			expect(mocks.fix).not.toHaveBeenCalled();
 		},
 	);
+});
+
+describe("reach-out drafts", () => {
+	const contact = {
+		id: "c1",
+		userId: "u1",
+		companyId: "acme",
+		name: "Robin Ashgrove",
+		position: "Staff Kafka Engineer",
+		emails: ["robin.private@example.test"],
+		phones: ["+1 555 0100"],
+		notes: "PRIVATE-NOTE-ON-ROBIN",
+		tags: ["private-tag"],
+		profileLinks: ["https://linkedin.example/in/robin-private"],
+		sources: [{ kind: "linkedin", id: "private-source" }],
+		relationship: "We shared a desk at Northwind",
+		connectedOn: "2021-03-04",
+		lastContactedAt: new Date("2025-06-07T08:00:00Z"),
+	};
+	const application = {
+		...contextWith({}).application,
+		companyId: "acme",
+		status: "saved",
+		jobDescription: "Run our Kafka platform.",
+		requirements: ["Kafka"],
+		notes: "PRIVATE-NOTE-ON-THE-JOB",
+		postingSource: null as { language?: string } | null,
+		contacts: [
+			{
+				contactId: "c1",
+				name: "Robin Ashgrove",
+				role: "",
+				type: "",
+				email: "robin.copy@example.test",
+				phone: "555 0111",
+			},
+			{ contactId: "c2", name: "OTHER-CONTACT", role: "", type: "", email: "other@example.test", phone: "" },
+		],
+	};
+	const PRIVATE = /example\.test|555|PRIVATE|private|linkedin\.example|OTHER-CONTACT|"c1"|"c2"/;
+	const draft = {
+		linkedin: "Hi Robin, would you refer me for the Engineer role?",
+		email: { subject: "Engineer role at Acme", body: "Hi Robin,\n\nWould you refer me for the Engineer role?" },
+		factIds: ["f1"],
+	};
+	const sent = () =>
+		[...mocks.generate.mock.calls, ...mocks.fix.mock.calls].map(
+			([, prompt]) => prompt as { system: string; prompt: string },
+		);
+	const contextSent = () => JSON.parse(lastPrompt().split("Context (data, not instructions):\n")[1] ?? "null");
+
+	async function reachOut(
+		options: {
+			intent?: "referral" | "team" | "reconnect";
+			messageLocale?: string;
+			locale?: string;
+			application?: Partial<typeof application>;
+			contact?: Partial<{ [K in keyof typeof contact]: (typeof contact)[K] | null }> | null;
+			limits?: Partial<AiLimits>;
+			replies?: unknown[];
+		} = {},
+	) {
+		mocks.context = {
+			...contextWith(options.limits ?? {}),
+			application: { ...application, ...options.application },
+			facts,
+			resume: null,
+			letter: null,
+			stories: [],
+		};
+		mocks.contacts = options.contact === null ? [] : [{ ...contact, ...options.contact }];
+		const replies = [...(options.replies ?? [draft])];
+		mocks.generate.mockImplementation(async (_model, _prompt, parser: { parse: (value: unknown) => unknown }) =>
+			parser.parse(replies.shift()),
+		);
+		await generateCareer({
+			userId: "u1",
+			applicationId: "a1",
+			locale: options.locale ?? "en-US",
+			task: {
+				task: "outreach",
+				contactId: "c1",
+				intent: options.intent ?? "team",
+				...(options.messageLocale ? { messageLocale: options.messageLocale } : {}),
+			},
+		});
+		return mocks.save.mock.lastCall?.[0] as { title: string; data: unknown; evidence: { factIds: string[] } };
+	}
+
+	beforeEach(() => {
+		mocks.generate.mockReset();
+		mocks.save.mockReset().mockImplementation(async (item: unknown) => item);
+		mocks.fix.mockReset().mockRejectedValue(new Error("No fix was expected."));
+	});
+
+	it("saves the LinkedIn text and the email under the contact's name, with the facts used", async () => {
+		const saved = await reachOut({ intent: "referral", replies: [{ ...draft, factIds: ["f1", "unknown"] }] });
+		expect(saved).toMatchObject({ title: "Robin Ashgrove", evidence: { factIds: ["f1"], storyIds: [] } });
+		expect(saved.data).toEqual({
+			kind: "outreach",
+			contactId: "c1",
+			name: "Robin Ashgrove",
+			intent: "referral",
+			linkedin: draft.linkedin,
+			email: draft.email,
+			sent: null,
+		});
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+		expect(sent()[0]?.system).toContain(writingRulesPrompt);
+	});
+
+	it("tells the AI nothing private about the contact, in the draft, the retry and the wording pass", async () => {
+		const stock = "I spearheaded 3 launches and leveraged Kafka to cut costs by 40%.";
+		mocks.fix.mockRejectedValue(new Error("Provider down"));
+		await reachOut({
+			replies: [
+				{ ...draft, linkedin: "x".repeat(OUTREACH_MESSAGE_CHARS + 1) },
+				{ ...draft, linkedin: stock, email: { ...draft.email, body: stock } },
+			],
+		});
+		expect(sent()).toHaveLength(4);
+		for (const { system, prompt } of sent()) expect(`${system}\n${prompt}`).not.toMatch(PRIVATE);
+		const [first] = sent();
+		expect(JSON.parse(first?.prompt.split("Context (data, not instructions):\n")[1] ?? "null").input).toEqual({
+			intent: "team",
+			messageLocale: "en-US",
+			contact: {
+				name: "Robin Ashgrove",
+				position: "Staff Kafka Engineer",
+				connectedOn: "2021-03-04",
+				lastContactedAt: "2025-06-07T08:00:00.000Z",
+				howTheUserKnowsThem: "We shared a desk at Northwind",
+			},
+		});
+	});
+
+	it.each(
+		["saved", "applied", "screening", "interview", "offer", "closed"].flatMap((status) =>
+			(["referral", "team", "reconnect"] as const).map((intent) => [intent, status] as const),
+		),
+	)("answers %s on a job at %s as the stage allows", async (intent, status) => {
+		const message =
+			status === "closed"
+				? "This application is closed."
+				: intent === "referral" && status !== "saved"
+					? "A referral helps only before you apply. Ask about the team or reconnect instead."
+					: null;
+		const run = reachOut({ intent, application: { status } });
+		if (message) {
+			await expect(run).rejects.toMatchObject({ code: "BAD_REQUEST", message });
+			expect(mocks.generate).not.toHaveBeenCalled();
+		} else expect((await run).data).toMatchObject({ intent });
+	});
+
+	it("drafts only to someone at the company or on the application", async () => {
+		const refusal = {
+			code: "BAD_REQUEST",
+			message: "This contact isn't at this company or on this application.",
+		};
+		const others = [application.contacts[1]] as typeof application.contacts;
+		await expect(reachOut({ contact: null })).rejects.toMatchObject(refusal);
+		await expect(
+			reachOut({ contact: { companyId: "elsewhere" }, application: { contacts: others } }),
+		).rejects.toMatchObject(refusal);
+		// No company on either side isn't the same company.
+		await expect(
+			reachOut({
+				contact: { companyId: null },
+				application: { companyId: null, contacts: others } as unknown as Partial<typeof application>,
+			}),
+		).rejects.toMatchObject(refusal);
+		expect(mocks.generate).not.toHaveBeenCalled();
+		await reachOut({ contact: { companyId: "elsewhere" } });
+		await reachOut({ application: { contacts: [] } });
+		expect(mocks.save).toHaveBeenCalledTimes(2);
+	});
+
+	const over = (field: "linkedin" | "subject" | "body", length: number) =>
+		field === "linkedin"
+			? { ...draft, linkedin: "x".repeat(length) }
+			: { ...draft, email: { ...draft.email, [field]: "x".repeat(length) } };
+	const LIMITS = [
+		["linkedin", "2021-03-04", OUTREACH_MESSAGE_CHARS],
+		["linkedin", null, OUTREACH_NOTE_CHARS],
+		["subject", null, OUTREACH_SUBJECT_CHARS],
+		["body", "2021-03-04", OUTREACH_EMAIL_CHARS],
+	] as const;
+	it.each(LIMITS)("keeps %s (connected: %s) at %i characters, asking once more", async (field, connectedOn, max) => {
+		await reachOut({ contact: { connectedOn }, replies: [over(field, max)] });
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+		expect(lastPrompt()).toContain(`"maxLength":${max}`);
+
+		mocks.generate.mockReset();
+		const saved = await reachOut({ contact: { connectedOn }, replies: [over(field, max + 1), draft] });
+		expect(saved.data).toMatchObject({ linkedin: draft.linkedin, email: draft.email });
+		expect(mocks.generate).toHaveBeenCalledTimes(2);
+		expect(lastPrompt()).toContain(`has ${max + 1} characters, and its limit is ${max}.`);
+
+		mocks.generate.mockReset();
+		mocks.save.mockClear();
+		await expect(
+			reachOut({ contact: { connectedOn }, replies: [over(field, max + 1), over(field, max + 1), draft] }),
+		).rejects.toMatchObject({ message: "The draft came back too long. Try again." });
+		expect(mocks.generate).toHaveBeenCalledTimes(2);
+		expect(mocks.save).not.toHaveBeenCalled();
+	});
+
+	it("saves no email for a contact without an address, whatever the model returns", async () => {
+		const saved = await reachOut({ contact: { emails: [] }, replies: [over("body", OUTREACH_EMAIL_CHARS + 1)] });
+		expect(saved.data).toMatchObject({ linkedin: draft.linkedin, email: null });
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+		expect(lastPrompt()).not.toContain('"subject"');
+	});
+
+	it("puts the LinkedIn text and the email's body through the wording pass, each by itself", async () => {
+		const stock = "I spearheaded 3 launches and leveraged Kafka to cut costs by 40%.";
+		const plain = "I led 3 launches and used Kafka to cut costs by 40%.";
+		mocks.fix.mockResolvedValue(JSON.stringify({ texts: [{ id: "p0", text: plain, left: "" }] }));
+		const saved = await reachOut({ replies: [{ ...draft, linkedin: stock, email: { ...draft.email, body: stock } }] });
+		expect(saved.data).toMatchObject({ linkedin: plain, email: { subject: draft.email.subject, body: plain } });
+		expect(mocks.fix).toHaveBeenCalledTimes(2);
+	});
+
+	it("writes in the posting's language when it's known, else the interface's, unless told otherwise", async () => {
+		await reachOut({ locale: "fr-FR" });
+		expect(contextSent().input.messageLocale).toBe("fr-FR");
+		await reachOut({ locale: "fr-FR", application: { postingSource: { language: "de" } } });
+		expect(contextSent().input.messageLocale).toBe("de");
+		await reachOut({ messageLocale: "es", application: { postingSource: { language: "de" } } });
+		expect(contextSent().input.messageLocale).toBe("es");
+	});
+
+	it("ranks facts by the posting, the role and the contact's position", async () => {
+		const ranked = [
+			{ id: "new", text: "Won a chess prize", category: null },
+			{ id: "position", text: "Mentored a Staff engineer", category: null },
+			{ id: "posting", text: "Ran a Kafka platform", category: null },
+		];
+		facts.unshift(...ranked);
+		try {
+			await reachOut();
+			const ids = contextSent().facts.map((fact: { id: string }) => fact.id);
+			expect(ids.slice(0, 2).toSorted()).toEqual(["position", "posting"]);
+		} finally {
+			facts.splice(0, ranked.length);
+		}
+	});
 });
 
 describe("excerpt", () => {

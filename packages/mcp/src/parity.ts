@@ -153,6 +153,8 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"career.savedItems": [router.career.savedItems, READ_IDEMPOTENT],
 	"career.startInterviewReview": [router.career.startInterviewReview, WRITE_EXTERNAL],
 	"career.deleteSavedItem": [router.career.deleteSavedItem, WRITE_DESTRUCTIVE],
+	"career.draftOutreach": [router.career.draftOutreach, WRITE_EXTERNAL],
+	"career.markOutreachSent": [router.career.markOutreachSent, WRITE_DESTRUCTIVE],
 	"career.applyReply": [router.career.applyReply, WRITE_DESTRUCTIVE],
 	"career.workspace": [router.career.workspace, READ_IDEMPOTENT],
 	"career.saveWorkspace": [router.career.saveWorkspace, WRITE_DESTRUCTIVE],

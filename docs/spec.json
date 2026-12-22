@@ -1448,6 +1448,7 @@
 															"debrief",
 															"reply",
 															"answer",
+															"outreach",
 															"assistant",
 															"career-chat",
 															"transcription",
@@ -70879,6 +70880,101 @@
 																		"type": "object",
 																		"properties": {
 																			"kind": {
+																				"const": "outreach"
+																			},
+																			"contactId": {
+																				"type": "string",
+																				"minLength": 1
+																			},
+																			"name": {
+																				"type": "string",
+																				"maxLength": 2000
+																			},
+																			"intent": {
+																				"enum": [
+																					"referral",
+																					"team",
+																					"reconnect"
+																				],
+																				"type": "string"
+																			},
+																			"linkedin": {
+																				"type": "string",
+																				"maxLength": 10000
+																			},
+																			"email": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"subject": {
+																								"type": "string",
+																								"maxLength": 300
+																							},
+																							"body": {
+																								"type": "string",
+																								"maxLength": 10000
+																							}
+																						},
+																						"required": [
+																							"subject",
+																							"body"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"sent": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"at": {
+																								"type": "string",
+																								"format": "date-time"
+																							},
+																							"channel": {
+																								"enum": [
+																									"linkedin",
+																									"email",
+																									"other"
+																								],
+																								"type": "string"
+																							},
+																							"text": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 10000
+																							}
+																						},
+																						"required": [
+																							"at",
+																							"channel",
+																							"text"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"contactId",
+																			"name",
+																			"intent",
+																			"linkedin",
+																			"email",
+																			"sent"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
 																				"const": "offer"
 																			},
 																			"version": {
@@ -89569,6 +89665,7 @@
 								"debrief",
 								"answers",
 								"reply",
+								"outreach",
 								"offer"
 							],
 							"type": "string"
@@ -90830,6 +90927,101 @@
 															"unconfirmed",
 															"reply",
 															"changes"
+														]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"kind": {
+																"const": "outreach"
+															},
+															"contactId": {
+																"type": "string",
+																"minLength": 1
+															},
+															"name": {
+																"type": "string",
+																"maxLength": 2000
+															},
+															"intent": {
+																"enum": [
+																	"referral",
+																	"team",
+																	"reconnect"
+																],
+																"type": "string"
+															},
+															"linkedin": {
+																"type": "string",
+																"maxLength": 10000
+															},
+															"email": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"subject": {
+																				"type": "string",
+																				"maxLength": 300
+																			},
+																			"body": {
+																				"type": "string",
+																				"maxLength": 10000
+																			}
+																		},
+																		"required": [
+																			"subject",
+																			"body"
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"sent": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"at": {
+																				"type": "string",
+																				"format": "date-time"
+																			},
+																			"channel": {
+																				"enum": [
+																					"linkedin",
+																					"email",
+																					"other"
+																				],
+																				"type": "string"
+																			},
+																			"text": {
+																				"type": "string",
+																				"minLength": 1,
+																				"maxLength": 10000
+																			}
+																		},
+																		"required": [
+																			"at",
+																			"channel",
+																			"text"
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															}
+														},
+														"required": [
+															"kind",
+															"contactId",
+															"name",
+															"intent",
+															"linkedin",
+															"email",
+															"sent"
 														]
 													},
 													{
@@ -92907,6 +93099,101 @@
 															"type": "object",
 															"properties": {
 																"kind": {
+																	"const": "outreach"
+																},
+																"contactId": {
+																	"type": "string",
+																	"minLength": 1
+																},
+																"name": {
+																	"type": "string",
+																	"maxLength": 2000
+																},
+																"intent": {
+																	"enum": [
+																		"referral",
+																		"team",
+																		"reconnect"
+																	],
+																	"type": "string"
+																},
+																"linkedin": {
+																	"type": "string",
+																	"maxLength": 10000
+																},
+																"email": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"subject": {
+																					"type": "string",
+																					"maxLength": 300
+																				},
+																				"body": {
+																					"type": "string",
+																					"maxLength": 10000
+																				}
+																			},
+																			"required": [
+																				"subject",
+																				"body"
+																			]
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"sent": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"at": {
+																					"type": "string",
+																					"format": "date-time"
+																				},
+																				"channel": {
+																					"enum": [
+																						"linkedin",
+																						"email",
+																						"other"
+																					],
+																					"type": "string"
+																				},
+																				"text": {
+																					"type": "string",
+																					"minLength": 1,
+																					"maxLength": 10000
+																				}
+																			},
+																			"required": [
+																				"at",
+																				"channel",
+																				"text"
+																			]
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																}
+															},
+															"required": [
+																"kind",
+																"contactId",
+																"name",
+																"intent",
+																"linkedin",
+																"email",
+																"sent"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
 																	"const": "offer"
 																},
 																"version": {
@@ -94802,6 +95089,101 @@
 													"type": "object",
 													"properties": {
 														"kind": {
+															"const": "outreach"
+														},
+														"contactId": {
+															"type": "string",
+															"minLength": 1
+														},
+														"name": {
+															"type": "string",
+															"maxLength": 2000
+														},
+														"intent": {
+															"enum": [
+																"referral",
+																"team",
+																"reconnect"
+															],
+															"type": "string"
+														},
+														"linkedin": {
+															"type": "string",
+															"maxLength": 10000
+														},
+														"email": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"subject": {
+																			"type": "string",
+																			"maxLength": 300
+																		},
+																		"body": {
+																			"type": "string",
+																			"maxLength": 10000
+																		}
+																	},
+																	"required": [
+																		"subject",
+																		"body"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"sent": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"at": {
+																			"type": "string",
+																			"format": "date-time"
+																		},
+																		"channel": {
+																			"enum": [
+																				"linkedin",
+																				"email",
+																				"other"
+																			],
+																			"type": "string"
+																		},
+																		"text": {
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 10000
+																		}
+																	},
+																	"required": [
+																		"at",
+																		"channel",
+																		"text"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"kind",
+														"contactId",
+														"name",
+														"intent",
+														"linkedin",
+														"email",
+														"sent"
+													]
+												},
+												{
+													"type": "object",
+													"properties": {
+														"kind": {
 															"const": "offer"
 														},
 														"version": {
@@ -95193,7 +95575,7 @@
 			"post": {
 				"operationId": "generateCareerWork",
 				"summary": "Generate AI work for an application",
-				"description": "Asks the default AI connection for one structured piece of work for an application (fit check, briefing, practice feedback, debrief review, employer message, answer draft). Everything but answer drafts is saved. Practice with a shared story may use a null applicationId; other tasks require an application.",
+				"description": "Asks the default AI connection for one structured piece of work for an application (fit check, briefing, practice feedback, debrief review, employer message, answer draft, message to a contact). Everything but answer drafts is saved. Practice with a shared story may use a null applicationId; other tasks require an application.",
 				"tags": [
 					"Career"
 				],
@@ -95390,6 +95772,39 @@
 													"task",
 													"question",
 													"answer"
+												]
+											},
+											{
+												"type": "object",
+												"properties": {
+													"task": {
+														"const": "outreach"
+													},
+													"contactId": {
+														"type": "string",
+														"minLength": 1,
+														"description": "A Directory contact."
+													},
+													"intent": {
+														"enum": [
+															"referral",
+															"team",
+															"reconnect"
+														],
+														"type": "string",
+														"description": "What the message asks: referral (only before applying), team (a question about the team) or reconnect (get back in touch first)."
+													},
+													"messageLocale": {
+														"type": "string",
+														"minLength": 2,
+														"maxLength": 20,
+														"description": "The language to write in, such as de. By default the posting's, or `locale` when it isn't known."
+													}
+												},
+												"required": [
+													"task",
+													"contactId",
+													"intent"
 												]
 											}
 										]
@@ -96665,6 +97080,101 @@
 																	"type": "object",
 																	"properties": {
 																		"kind": {
+																			"const": "outreach"
+																		},
+																		"contactId": {
+																			"type": "string",
+																			"minLength": 1
+																		},
+																		"name": {
+																			"type": "string",
+																			"maxLength": 2000
+																		},
+																		"intent": {
+																			"enum": [
+																				"referral",
+																				"team",
+																				"reconnect"
+																			],
+																			"type": "string"
+																		},
+																		"linkedin": {
+																			"type": "string",
+																			"maxLength": 10000
+																		},
+																		"email": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"subject": {
+																							"type": "string",
+																							"maxLength": 300
+																						},
+																						"body": {
+																							"type": "string",
+																							"maxLength": 10000
+																						}
+																					},
+																					"required": [
+																						"subject",
+																						"body"
+																					]
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"sent": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {
+																						"at": {
+																							"type": "string",
+																							"format": "date-time"
+																						},
+																						"channel": {
+																							"enum": [
+																								"linkedin",
+																								"email",
+																								"other"
+																							],
+																							"type": "string"
+																						},
+																						"text": {
+																							"type": "string",
+																							"minLength": 1,
+																							"maxLength": 10000
+																						}
+																					},
+																					"required": [
+																						"at",
+																						"channel",
+																						"text"
+																					]
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"contactId",
+																		"name",
+																		"intent",
+																		"linkedin",
+																		"email",
+																		"sent"
+																	]
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
 																			"const": "offer"
 																		},
 																		"version": {
@@ -97030,6 +97540,733 @@
 						"lang": "bash",
 						"label": "cURL",
 						"source": "curl --request POST \"https://allthat.work/api/openapi/career/generate\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"applicationId\": \"<string>\",\n  \"task\": {\n    \"task\": \"fit\"\n  }\n}'"
+					}
+				]
+			}
+		},
+		"/applications/{applicationId}/outreach": {
+			"post": {
+				"operationId": "draftOutreach",
+				"summary": "Draft a message to a contact about a job",
+				"description": "Asks the default AI connection for a short LinkedIn message to one Directory contact about this application, and an email when the contact has an email address, and saves both. Nothing is sent: the user sends it themselves, then markOutreachSent records it. The contact must work at the application's company or be linked to the application. The AI reads the contact's name, position, connected date, last contacted date and how the user knows them, never their addresses, phone numbers, notes or tags. Someone without a connected date gets a text short enough for a LinkedIn invitation. Asking for a referral is refused once the job is applied to, and any draft once it's closed.",
+				"tags": [
+					"Career"
+				],
+				"parameters": [
+					{
+						"name": "applicationId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"contactId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "A Directory contact."
+									},
+									"intent": {
+										"enum": [
+											"referral",
+											"team",
+											"reconnect"
+										],
+										"type": "string",
+										"description": "What the message asks: referral (only before applying), team (a question about the team) or reconnect (get back in touch first)."
+									},
+									"messageLocale": {
+										"type": "string",
+										"minLength": 2,
+										"maxLength": 20,
+										"description": "The language to write in, such as de. By default the posting's, or `locale` when it isn't known."
+									},
+									"locale": {
+										"type": "string",
+										"maxLength": 20,
+										"default": "en-US"
+									}
+								},
+								"required": [
+									"contactId",
+									"intent"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"userId": {
+											"type": "string"
+										},
+										"createdAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"updatedAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"applicationId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"interviewId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"title": {
+											"type": "string"
+										},
+										"data": {
+											"type": "object",
+											"properties": {
+												"kind": {
+													"const": "outreach"
+												},
+												"contactId": {
+													"type": "string",
+													"minLength": 1
+												},
+												"name": {
+													"type": "string",
+													"maxLength": 2000
+												},
+												"intent": {
+													"enum": [
+														"referral",
+														"team",
+														"reconnect"
+													],
+													"type": "string"
+												},
+												"linkedin": {
+													"type": "string",
+													"maxLength": 10000
+												},
+												"email": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"subject": {
+																	"type": "string",
+																	"maxLength": 300
+																},
+																"body": {
+																	"type": "string",
+																	"maxLength": 10000
+																}
+															},
+															"required": [
+																"subject",
+																"body"
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"sent": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"at": {
+																	"type": "string",
+																	"format": "date-time"
+																},
+																"channel": {
+																	"enum": [
+																		"linkedin",
+																		"email",
+																		"other"
+																	],
+																	"type": "string"
+																},
+																"text": {
+																	"type": "string",
+																	"minLength": 1,
+																	"maxLength": 10000
+																}
+															},
+															"required": [
+																"at",
+																"channel",
+																"text"
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"kind",
+												"contactId",
+												"name",
+												"intent",
+												"linkedin",
+												"email",
+												"sent"
+											]
+										},
+										"evidence": {
+											"type": "object",
+											"properties": {
+												"factIds": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"storyIds": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"factIds",
+												"storyIds"
+											]
+										},
+										"jobId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"inputVersion": {
+											"type": "string"
+										},
+										"aiOperationId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"aiUsage": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"requests": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"models": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"providerId": {
+																		"type": "string"
+																	},
+																	"label": {
+																		"type": "string"
+																	},
+																	"provider": {
+																		"type": "string"
+																	},
+																	"model": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"providerId",
+																	"label",
+																	"provider",
+																	"model"
+																]
+															}
+														}
+													},
+													"required": [
+														"requests",
+														"models"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"id",
+										"userId",
+										"createdAt",
+										"updatedAt",
+										"applicationId",
+										"interviewId",
+										"title",
+										"data",
+										"evidence",
+										"jobId",
+										"inputVersion"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/applications/<applicationId>/outreach\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"contactId\": \"<string>\",\n  \"intent\": \"referral\"\n}'"
+					}
+				]
+			}
+		},
+		"/career/saved/{id}/sent": {
+			"post": {
+				"operationId": "markOutreachSent",
+				"summary": "Record that a message to a contact was sent",
+				"description": "Records a message the user already sent themselves; nothing is sent by this call. Saves the final text on the draft, adds a note to the application's and the contact's timelines and sets the contact's last contacted date. followUpAt sets the application's follow-up reminder and replaces the one it has; without it, that one stays. The application's no-reply count isn't restarted. A draft already marked as sent is returned unchanged.",
+				"tags": [
+					"Career"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"channel": {
+										"enum": [
+											"linkedin",
+											"email",
+											"other"
+										],
+										"type": "string",
+										"description": "Where the user sent it."
+									},
+									"text": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 10000,
+										"description": "The message as sent."
+									},
+									"followUpAt": {
+										"type": "string",
+										"format": "date-time",
+										"x-native-type": "date",
+										"description": "When to remind the user. A day alone (midnight UTC) reminds at 09:00 in the account's timezone."
+									},
+									"followUpNote": {
+										"type": "string",
+										"maxLength": 2000,
+										"description": "What to do then. Needs followUpAt."
+									}
+								},
+								"required": [
+									"channel",
+									"text"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"userId": {
+											"type": "string"
+										},
+										"createdAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"updatedAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"applicationId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"interviewId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"title": {
+											"type": "string"
+										},
+										"data": {
+											"type": "object",
+											"properties": {
+												"kind": {
+													"const": "outreach"
+												},
+												"contactId": {
+													"type": "string",
+													"minLength": 1
+												},
+												"name": {
+													"type": "string",
+													"maxLength": 2000
+												},
+												"intent": {
+													"enum": [
+														"referral",
+														"team",
+														"reconnect"
+													],
+													"type": "string"
+												},
+												"linkedin": {
+													"type": "string",
+													"maxLength": 10000
+												},
+												"email": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"subject": {
+																	"type": "string",
+																	"maxLength": 300
+																},
+																"body": {
+																	"type": "string",
+																	"maxLength": 10000
+																}
+															},
+															"required": [
+																"subject",
+																"body"
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"sent": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"at": {
+																	"type": "string",
+																	"format": "date-time"
+																},
+																"channel": {
+																	"enum": [
+																		"linkedin",
+																		"email",
+																		"other"
+																	],
+																	"type": "string"
+																},
+																"text": {
+																	"type": "string",
+																	"minLength": 1,
+																	"maxLength": 10000
+																}
+															},
+															"required": [
+																"at",
+																"channel",
+																"text"
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"kind",
+												"contactId",
+												"name",
+												"intent",
+												"linkedin",
+												"email",
+												"sent"
+											]
+										},
+										"evidence": {
+											"type": "object",
+											"properties": {
+												"factIds": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												},
+												"storyIds": {
+													"type": "array",
+													"items": {
+														"type": "string"
+													}
+												}
+											},
+											"required": [
+												"factIds",
+												"storyIds"
+											]
+										},
+										"jobId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"inputVersion": {
+											"type": "string"
+										},
+										"aiOperationId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"aiUsage": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"requests": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"models": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"providerId": {
+																		"type": "string"
+																	},
+																	"label": {
+																		"type": "string"
+																	},
+																	"provider": {
+																		"type": "string"
+																	},
+																	"model": {
+																		"type": "string"
+																	}
+																},
+																"required": [
+																	"providerId",
+																	"label",
+																	"provider",
+																	"model"
+																]
+															}
+														}
+													},
+													"required": [
+														"requests",
+														"models"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"id",
+										"userId",
+										"createdAt",
+										"updatedAt",
+										"applicationId",
+										"interviewId",
+										"title",
+										"data",
+										"evidence",
+										"jobId",
+										"inputVersion"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/career/saved/<id>/sent\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"channel\": \"linkedin\",\n  \"text\": \"<string>\"\n}'"
 					}
 				]
 			}

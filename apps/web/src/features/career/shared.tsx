@@ -373,6 +373,7 @@ export const workingSteps = (task: GenerateTask["task"] | "tighten" | "chat") =>
 		debrief: [t`Reading your notes`, t`Checking against Knowledge`, t`Planning your week`],
 		reply: [t`Reading the message`, t`Spotting what changed`, t`Drafting a reply`],
 		answer: [t`Reading the question`, t`Drafting`],
+		outreach: [t`Reading the posting`, t`Matching your facts`, t`Drafting`],
 		tighten: [t`Tightening`, t`Trimming words`],
 		chat: [t`Thinking`, t`Reading what you shared`],
 	})[task];

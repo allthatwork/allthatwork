@@ -41,6 +41,8 @@ const TASK_CONTEXT: Record<GenerateTask["task"], readonly DisclosureItem[]> = {
 	debrief: [...BASE, "interview", "input"],
 	reply: [...BASE, "input"],
 	answer: [...BASE, "input"],
+	// The contact written to goes in the input; the user's own notes and the other contacts stay out.
+	outreach: [...BASE.filter((item) => item !== "notes" && item !== "contacts"), "input"],
 };
 
 /** The categories a tab's AI action sends before the reader filters out what this application doesn't have. */

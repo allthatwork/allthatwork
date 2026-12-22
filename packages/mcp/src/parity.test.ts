@@ -28,6 +28,8 @@ const calls = {
 		resumeRules: vi.fn(),
 		saveResumeRules: vi.fn(),
 		startInterviewReview: vi.fn(),
+		draftOutreach: vi.fn(),
+		markOutreachSent: vi.fn(),
 	},
 	directory: { companies: vi.fn() },
 	runs: { get: vi.fn(), forApplication: vi.fn(), resume: vi.fn(), retry: vi.fn(), cancel: vi.fn() },
@@ -209,6 +211,56 @@ it("starts a review of the sent resume, as a write that reaches the user's AI co
 	expect(result.isError).not.toBe(true);
 	expect(result.structuredContent).toMatchObject({ id: "run-1", status: "queued" });
 	expect(calls.career.startInterviewReview).toHaveBeenCalledWith(expect.objectContaining(args));
+});
+
+it("drafts a message to a contact and records that it was sent, saying that neither sends anything", async () => {
+	const tools = (await client.listTools()).tools;
+	const tool = (name: string) => tools.find((entry) => entry.name === name);
+	const [draftTool, sentTool] = [tool("api_career_draft_outreach"), tool("api_career_mark_outreach_sent")];
+	expect(draftTool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, openWorldHint: true });
+	expect(sentTool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true, openWorldHint: false });
+	for (const entry of [draftTool, sentTool]) expect(entry?.description).toMatch(/Nothing is sent/);
+
+	const item = {
+		id: "item-1",
+		userId: "owner-1",
+		applicationId: "app-1",
+		interviewId: null,
+		jobId: null,
+		aiOperationId: null,
+		title: "Robin Ashgrove",
+		data: {
+			kind: "outreach",
+			contactId: "contact-1",
+			name: "Robin Ashgrove",
+			intent: "team",
+			linkedin: "Hi Robin",
+			email: { subject: "Hello", body: "Hi Robin" },
+			sent: null,
+		},
+		evidence: { factIds: [], storyIds: [] },
+		inputVersion: "v",
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	};
+	calls.career.draftOutreach.mockResolvedValueOnce(item);
+	const draft = { applicationId: "app-1", contactId: "contact-1", intent: "team" };
+	const drafted = await client.callTool({ name: "api_career_draft_outreach", arguments: draft });
+	expect(drafted.isError).not.toBe(true);
+	expect(drafted.structuredContent).toMatchObject({ id: "item-1", data: item.data });
+	expect(calls.career.draftOutreach).toHaveBeenCalledWith(expect.objectContaining(draft));
+
+	const sent = { at: "2026-12-22T10:00:00.000Z", channel: "email", text: "Hi Robin" };
+	calls.career.markOutreachSent.mockResolvedValueOnce({ ...item, data: { ...item.data, sent } });
+	const marked = await client.callTool({
+		name: "api_career_mark_outreach_sent",
+		arguments: { id: "item-1", channel: "email", text: "Hi Robin", followUpAt: "2026-12-29T00:00:00Z" },
+	});
+	expect(marked.isError).not.toBe(true);
+	expect(marked.structuredContent).toMatchObject({ data: { sent } });
+	expect(calls.career.markOutreachSent).toHaveBeenCalledWith(
+		expect.objectContaining({ id: "item-1", channel: "email", followUpAt: new Date("2026-12-29T00:00:00Z") }),
+	);
 });
 
 it("exposes the runs an outside agent needs: read a run, resume, retry and cancel", async () => {

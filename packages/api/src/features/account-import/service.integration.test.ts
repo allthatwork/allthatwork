@@ -517,6 +517,66 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(again.ids.fact?.["old-fact-shared"]).toBe(existing?.id);
 	});
 
+	it("points a reach-out at the imported contact", async () => {
+		const target = randomUUID();
+		await getDb()
+			.insert(tables.user)
+			.values({ id: target, name: "T", email: `${target}@example.test`, username: target, displayUsername: target });
+		const directory = await service.run(target, {
+			area: "directory",
+			boards: [],
+			mode: "append",
+			companies: [],
+			contacts: [{ id: "old-contact", firstName: "Robin", lastName: "Ashgrove" }],
+			employment: [],
+			notes: [],
+		});
+		const contactId = directory.ids.contact?.["old-contact"];
+		expect(contactId).toBeDefined();
+		const applications = await service.run(target, {
+			area: "applications",
+			stages: [],
+			mode: "append",
+			ids: {},
+			applications: [{ ...archive.application, id: "outreach-application" }],
+			views: [],
+			workspaces: [],
+			letterLinks: [],
+			resumeLinks: [],
+		});
+		const outreach = {
+			kind: "outreach",
+			contactId: "old-contact",
+			name: "Robin Ashgrove",
+			intent: "team",
+			linkedin: "Hi Robin",
+			email: { subject: "Hello", body: "Hi Robin" },
+			sent: { at: "2026-12-01T10:00:00.000Z", channel: "email", text: "Hi Robin" },
+		};
+		await service.run(target, {
+			area: "knowledge",
+			mode: "append",
+			ids: { ...directory.ids, ...applications.ids },
+			facts: [],
+			groups: [],
+			overrides: [],
+			stories: [],
+			artifacts: [
+				{
+					id: "old-outreach",
+					applicationId: "outreach-application",
+					interviewId: null,
+					title: "Robin Ashgrove",
+					data: outreach,
+					createdAt: "2026-12-01T09:00:00Z",
+					updatedAt: "2026-12-01T10:00:00Z",
+				},
+			],
+		});
+		const [saved] = await getDb().select().from(tables.careerArtifact).where(eq(tables.careerArtifact.userId, target));
+		expect(saved?.data).toEqual({ ...outreach, contactId });
+	});
+
 	it("ignores ids that point at another user's records", async () => {
 		const [foreign] = await getDb()
 			.insert(tables.resume)
