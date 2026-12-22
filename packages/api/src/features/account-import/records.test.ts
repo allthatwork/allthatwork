@@ -204,6 +204,25 @@ describe("a found role's AI search result", () => {
 		);
 	});
 
+	it("keeps a score with its strengths' text, and drops their fact ids: imported facts get new ones", () => {
+		const scored = {
+			...assessment,
+			status: "scored",
+			score: 84,
+			note: "Close to your work.",
+			gaps: ["No Rust yet"],
+			scoreModel: "made-up",
+			scoredAt: "2026-12-21T08:00:00.000Z",
+		};
+		const strengths = [{ text: "Runs Kubernetes", factIds: ["old-fact"] }];
+		expect(opportunityRecord.parse({ ...role, assessment: { ...scored, strengths, runId: "run" } }).assessment).toEqual(
+			{
+				...scored,
+				strengths: [{ text: "Runs Kubernetes", factIds: [] }],
+			},
+		);
+	});
+
 	it("is left out of a role that has none, or one that can't be read", () => {
 		expect(opportunityRecord.parse(role).assessment).toBeNull();
 		expect(opportunityRecord.parse({ ...role, assessment: { ...assessment, tries: "many" } })).toMatchObject({

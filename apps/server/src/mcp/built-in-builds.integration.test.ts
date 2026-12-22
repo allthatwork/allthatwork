@@ -279,6 +279,15 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 				.update(tables.aiProvider)
 				.set({ testStatus: "success", enabled: true })
 				.where(eq(tables.aiProvider.id, id));
+			// A search scores roles against Knowledge, so it needs a fact.
+			await db.insert(tables.careerFact).values({
+				id: "search-fact",
+				userId: "alice",
+				text: "Ran Kubernetes clusters",
+				category: "accomplishment",
+				source: { kind: "manual", id: "search-fact", quote: "Ran Kubernetes clusters" },
+				sourceKey: "search-fact",
+			});
 			return id;
 		});
 		const listed = JSON.parse((await call("api_ai_providers_list", {})).text) as { id: string }[];
@@ -307,6 +316,7 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 			{ label: "Choose the roles", summary: "No roles to read." },
 			{ label: "Check they're open", summary: "0 open." },
 			{ label: "Read the terms", summary: "0 read." },
+			{ label: "Score against Knowledge", summary: "0 scored." },
 			{ label: "Finish", summary: "0 with terms." },
 		]);
 	});

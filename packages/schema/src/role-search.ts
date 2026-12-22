@@ -49,15 +49,29 @@ export const roleTermsSchema = z.object({
 });
 export type RoleTerms = z.infer<typeof roleTermsSchema>;
 
+/** Something the role asks for that the user has, with the career facts that show it. */
+const strengthSchema = z.object({ text: z.string(), factIds: z.array(z.string()) });
+
 /** What the last AI search made of a found role. Saved on `career_opportunity.assessment`; null until one read it. */
 export const roleAssessmentSchema = z.object({
-	/** `terms`: the posting's terms were read. `failed`: the AI gave no usable answer; a later search tries again. */
-	status: z.enum(["terms", "failed"]),
+	/**
+	 * `terms`: the posting's terms were read. `scored`: the role was scored too. `failed`: the AI gave no usable answer; a
+	 * later search tries again. A role whose terms were read keeps them when its score failed.
+	 */
+	status: z.enum(["terms", "scored", "failed"]),
 	terms: roleTermsSchema.nullable(),
 	/** False when the posting's page couldn't be read, so the role may have closed since it was found. */
 	openChecked: z.boolean(),
 	/** The model that read the terms; null when none did. */
 	termsModel: z.string().nullable(),
+	/** How well the role fits the user's Knowledge, out of 100. This and the next five are set once a role is scored. */
+	score: z.number().int().min(0).max(100).optional(),
+	note: z.string().optional(),
+	strengths: z.array(strengthSchema).optional(),
+	/** What the posting asks for and Knowledge doesn't show. */
+	gaps: z.array(z.string()).optional(),
+	scoreModel: z.string().optional(),
+	scoredAt: z.iso.datetime().optional(),
 	/** The search run that wrote this; left out of an account import, where that run doesn't exist. */
 	runId: z.string().optional(),
 	/** The sha256 of the posting's saved text. A changed text is read again. */
@@ -67,3 +81,8 @@ export const roleAssessmentSchema = z.object({
 	at: z.iso.datetime(),
 });
 export type RoleAssessment = z.infer<typeof roleAssessmentSchema>;
+
+/** An assessment as an account import reads it: the run isn't in the archive, and imported facts get new ids. */
+export const importedRoleAssessmentSchema = roleAssessmentSchema.omit({ runId: true }).extend({
+	strengths: z.array(strengthSchema.pick({ text: true }).transform(({ text }) => ({ text, factIds: [] }))).optional(),
+});

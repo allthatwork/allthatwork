@@ -29,6 +29,19 @@ export const promptStory = ({ id, data }: { id: string; data: StoryData }) => ({
 export const factPromptChars = (fact: FactShape) => JSON.stringify(promptFact(fact)).length;
 export const storyPromptChars = (story: { id: string; data: StoryData }) => JSON.stringify(promptStory(story)).length;
 
+/** The items that fit the budget, in order: one too large for what is left is skipped, so a smaller one can still fit. */
+export function take<T>(items: readonly T[], budget: number): T[] {
+	const chosen: T[] = [];
+	let remaining = budget;
+	for (const item of items) {
+		const size = JSON.stringify(item).length;
+		if (size > remaining) continue;
+		chosen.push(item);
+		remaining -= size;
+	}
+	return chosen;
+}
+
 /** When a fact's text last changed: its last correction, or never. Switching it on or off isn't a change. */
 export const textChangedAt = (fact: { revisions: readonly Revision[] }) => new Date(fact.revisions.at(-1)?.at ?? 0);
 

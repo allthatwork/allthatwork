@@ -9,7 +9,7 @@ import {
 	preferencesForAi,
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
-import { promptFact, promptStory } from "@reactive-resume/utils/knowledge";
+import { promptFact, promptStory, take } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
 import { isHighSurrogate, largestFitting } from "@reactive-resume/utils/text";
 import { aiProvidersService } from "../ai-providers/service";
@@ -230,18 +230,6 @@ export async function generateCareer(input: GenerateInput) {
 			message: "Paste the current message body, including what the sender is asking for.",
 		});
 	// Bound optional context before serialization; provider context windows must also leave room for the reply.
-	const take = <T>(items: T[], budget: number): T[] => {
-		const chosen: T[] = [];
-		let remaining = budget;
-		for (const item of items) {
-			const size = JSON.stringify(item).length;
-			if (size <= remaining) {
-				chosen.push(item);
-				remaining -= size;
-			}
-		}
-		return chosen;
-	};
 	// An explicitly chosen story and every active supporting fact get space before optional context.
 	const { limits } = context;
 	const { actionFactChars, actionStoryChars } = limits;

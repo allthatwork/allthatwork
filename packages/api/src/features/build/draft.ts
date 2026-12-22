@@ -11,7 +11,7 @@ import { buildDraftSystemPrompt, buildSupportFixSystemPrompt } from "@reactive-r
 import { claimGate, fixedHeadline } from "@reactive-resume/resume/claim-gate";
 import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
 import { buildDraftReplySchema, buildSupportFixReplySchema, DRAFT_TEXT_MAX } from "@reactive-resume/schema/build";
-import { promptStory } from "@reactive-resume/utils/knowledge";
+import { promptStory, take } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
 import { cutText } from "../ai/tolerant";
 import { careerService } from "../career/service";
@@ -32,19 +32,12 @@ export const GATE_REFUSED_TWICE = "The claim gate refused the draft twice:";
 
 /**
  * The items that fit the budget, measured as JSON characters. When they don't all fit, the ones most related to the
- * posting go first; an item too large for what is left is skipped, so a smaller one after it can still fit.
+ * posting go first.
  */
 export function withinBudget<T>(items: readonly T[], budget: number, text: (item: T) => string, posting: string) {
-	const size = (item: T) => JSON.stringify(item).length;
-	const total = items.reduce((sum, item) => sum + size(item), 0);
-	if (total <= budget) return { kept: [...items], leftOut: 0 };
-	const kept: T[] = [];
-	let remaining = budget;
-	for (const item of rankByRelevance(items, text, posting)) {
-		if (size(item) > remaining) continue;
-		kept.push(item);
-		remaining -= size(item);
-	}
+	const all = take(items, budget);
+	if (all.length === items.length) return { kept: all, leftOut: 0 };
+	const kept = take(rankByRelevance(items, text, posting), budget);
 	return { kept, leftOut: items.length - kept.length };
 }
 
