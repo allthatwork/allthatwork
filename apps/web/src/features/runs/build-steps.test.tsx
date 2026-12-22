@@ -222,6 +222,20 @@ it.each(["A posting for a platform engineer", "https://example.com/job"])(
 		await waitFor(() => expect(api.resume.mock.calls[1]?.[0]).toEqual({ id: "run" }));
 	},
 );
+it.each(["Resume", "Retry"] as const)("shows the panel's own error when %s is over the AI limit", async (name) => {
+	const refused = { code: "TOO_MANY_REQUESTS", message: "private-error" };
+	(name === "Resume" ? api.resume : api.retry).mockRejectedValueOnce(refused);
+	mount(build(name === "Resume" ? "paused" : "failed"));
+	if (name === "Resume")
+		fireEvent.change(await screen.findByRole("textbox", { name: "Posting text or link" }), {
+			target: { value: "A posting for a platform engineer" },
+		});
+	fireEvent.click(await button(name));
+	expect(await screen.findByRole("alert")).toHaveTextContent(
+		"Couldn't update the build. Check the application and try again.",
+	);
+	expect(document.body).not.toHaveTextContent("private-error");
+});
 it("explains a provider wait, including the reset time, and sends no posting", async () => {
 	const run = build("paused");
 	run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };

@@ -81,6 +81,22 @@ export function createApp(options: AppOptions = {}) {
 	}
 	const client = (c: Context<ServerEnvironment>) => options.trustedClient?.(c.req.raw) ?? getTrustedClient(c, proxies);
 
+	// Vercel and Cloudflare pass their own client address, so an empty TRUSTED_PROXIES is right there.
+	let warnAboutProxy =
+		!options.trustedClient &&
+		env.TRUSTED_PROXIES.length === 0 &&
+		process.env.NODE_ENV === "production" &&
+		!env.FLAG_DISABLE_API_RATE_LIMIT;
+	app.use("*", async (c, next) => {
+		if (warnAboutProxy && c.req.header("x-forwarded-for") !== undefined) {
+			warnAboutProxy = false;
+			console.warn(
+				"Requests arrive through a proxy but TRUSTED_PROXIES is empty, so every visitor shares one sign-in limit. Set it to the proxy's address.",
+			);
+		}
+		await next();
+	});
+
 	// The alias domain serves the same public pages; only the signed-in app's sections move to APP_URL.
 	app.use("*", async (c, next) => handleAlias(c.req.raw) ?? (await next()));
 	// A verified custom domain shows its primary resume; other hosts fall through.
