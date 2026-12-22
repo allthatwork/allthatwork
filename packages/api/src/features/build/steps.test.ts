@@ -4,7 +4,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MockLanguageModelV4 } from "ai/test";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
-import { fixture, fixtureBase } from "../../test-build";
+import { checkerReply, fixture, fixtureBase } from "../../test-build";
 
 // The build's steps after the draft, run in the procedure's order with each step given the outputs it reads, as the
 // runner gives them: a made-up writer and editor, the real renderer, and the copy's writes recorded.
@@ -33,6 +33,8 @@ vi.mock("../ai/service", () => ({
 			new MockLanguageModelV4({
 				modelId: input.model,
 				doGenerate: async (options) => {
+					const check = checkerReply(input.model, options.prompt);
+					if (check) return check as never;
 					const system = (options.prompt.find((message) => message.role === "system")?.content ?? "") as string;
 					writer.systems.push(system);
 					const next = writer.next.shift();

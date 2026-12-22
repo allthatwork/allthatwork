@@ -52,6 +52,13 @@ export type ModelReply = {
 	operationId: string;
 };
 
+export const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
+	Object.fromEntries(
+		(["inputTokens", "outputTokens", "totalTokens"] as const)
+			.filter((key) => a[key] !== undefined || b[key] !== undefined)
+			.map((key) => [key, (a[key] ?? 0) + (b[key] ?? 0)]),
+	);
+
 const providerError = (error: unknown) => (RetryError.isInstance(error) ? error.lastError : error);
 
 /**

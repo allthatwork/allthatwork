@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { MockLanguageModelV4 } from "ai/test";
 import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
-import { fixture } from "../../test-build";
+import { checker, checkerReply, fixture, unsupported } from "../../test-build";
 import { measureRenderedResume } from "../resume/measure";
 import { StepFailed } from "../runs/procedure";
 
@@ -34,6 +34,8 @@ vi.mock("../ai/service", () => ({
 			new MockLanguageModelV4({
 				modelId: input.model,
 				doGenerate: async (options) => {
+					const check = checkerReply(input.model, options.prompt);
+					if (check) return check as never;
 					writer.prompts.push(options.prompt);
 					const next = writer.next.shift();
 					if (!next) throw new Error("The editor was asked more times than the test allows.");
@@ -118,6 +120,8 @@ const run = async () => {
 };
 
 beforeEach(() => {
+	checker.next = [];
+	checker.asked = [];
 	writer.next = [];
 	writer.prompts = [];
 });
@@ -394,5 +398,147 @@ describe("the editor step's AI-writing pass", () => {
 		const { output } = await step();
 		expect(bulletText(output, target?.id)).toBe(stock);
 		expect(output.writing?.error).toBe("the writer's reply couldn't be read");
+	});
+});
+
+describe("the editor step's support check", () => {
+	const [first, second] = build.long;
+	const [out] = build.draft.projects;
+	const rewriteOf = (bullet = first, text = "Rebuilt a made-up asset pipeline.") => ({
+		bulletId: bullet?.id,
+		text,
+		factIds: bullet?.factIds,
+	});
+	const swap = {
+		out: out?.id,
+		in: {
+			id: "p-harbor",
+			name: "Harbor Tiles",
+			bullets: [
+				{ text: "Built Harbor Tiles, a made-up level editor plugin.", factIds: ["f-harbor"] },
+				{ text: "Harbor Tiles won a made-up award.", factIds: ["f-harbor"] },
+			],
+		},
+		why: "Closer.",
+	};
+	const said = {
+		projects: [{ name: "Harbor Tiles", onPage: true, why: "Level tools." }],
+		requirements: [{ n: 0, onPage: "supported" }],
+	};
+	const texts = (output: EditorOutput) => output.draft.experience[0]?.bullets.map((bullet) => bullet.text);
+
+	it("reads the rewrites and a swapped-in project's bullets with only the facts they cite", async () => {
+		writer.next = [reply({ rewrites: [rewriteOf()], swap, ...said })];
+		const output = await run();
+		expect(checker.asked).toHaveLength(1);
+		const [request] = checker.asked;
+		expect(request?.message.sentences.map(({ id, kind }) => [id, kind])).toEqual([
+			[first?.id, "bullet"],
+			["swap", "bullet"],
+			["swap-2", "bullet"],
+		]);
+		expect(request?.message.facts.map((fact) => fact.id)).toEqual([first?.factIds[0], "f-harbor"]);
+		expect(output).toMatchObject({ changed: true, swap: { out: out?.id }, ...said });
+		expect(output.support).toMatchObject({ checked: 3, dropped: [], error: null });
+		// The checker's request isn't a source of the resume's text.
+		expect(output.operationIds).toHaveLength(1);
+	});
+
+	it("drops an unsupported rewrite, keeping the earlier bullet and the other changes", async () => {
+		checker.next = [unsupported({ [first?.id ?? ""]: "The fact names no team" })];
+		writer.next = [reply({ rewrites: [rewriteOf(), rewriteOf(second, "Rebuilt a made-up cooker.")], ...said })];
+		const output = await run();
+		expect(texts(output)).toContain(first?.text);
+		expect(texts(output)).toContain("Rebuilt a made-up cooker.");
+		expect(output.rewrites.map((rewrite) => rewrite.bulletId)).toEqual([second?.id]);
+		expect(output.support?.dropped).toEqual([
+			{ text: "Rebuilt a made-up asset pipeline.", why: "The fact names no team" },
+		]);
+		// What the editor said of the page with the dropped rewrite on it no longer holds.
+		expect(output.requirements).toEqual([]);
+	});
+
+	it("doesn't take a bullet sent back as it reads for a rewrite, so no reading of it is ignored", async () => {
+		const same = { ...rewriteOf(first, `${first?.text} `), factIds: [...(first?.factIds ?? []), "f-spare"] };
+		writer.next = [reply({ rewrites: [same, rewriteOf(second, "Rebuilt a made-up cooker.")] })];
+		const output = await run();
+		expect(checker.asked[0]?.message.sentences).toMatchObject([{ id: second?.id }]);
+		expect(output.rewrites.map((rewrite) => rewrite.bulletId)).toEqual([second?.id]);
+		expect(output.support).toMatchObject({ checked: 1, dropped: [] });
+	});
+
+	it("changes nothing when its only rewrite is unsupported, so the later steps skip", async () => {
+		checker.next = [unsupported({ [first?.id ?? ""]: "No" })];
+		writer.next = [reply({ rewrites: [rewriteOf()], changed: true })];
+		const output = await run();
+		expect(output).toMatchObject({ changed: false, rewrites: [] });
+		expect(output.draft).toEqual(fit.draft);
+	});
+
+	it("undoes the whole swap for one unsupported bullet, and keeps the rewrites", async () => {
+		checker.next = [unsupported({ "swap-2": "No award is recorded" })];
+		writer.next = [reply({ rewrites: [rewriteOf()], swap, ...said })];
+		const output = await run();
+		expect(output.draft.projects).toEqual(fit.draft.projects);
+		expect(output).toMatchObject({ changed: true, swap: null, projects: [], requirements: [] });
+		expect(output.rewrites).toHaveLength(1);
+		expect(output.support?.dropped).toEqual([
+			{ text: "Harbor Tiles won a made-up award.", why: "No award is recorded" },
+		]);
+	});
+
+	it("keeps none of its changes when the gate refuses what is left", async () => {
+		// The projects section is at its word cap, so the longer rewrite only fits with the shorter one.
+		const { setup } = build;
+		const rules = setup.resumeRules;
+		const words = (text: string) => text.split(/\s+/).length;
+		const total = fit.draft.projects.flatMap((item) => item.bullets).reduce((sum, item) => sum + words(item.text), 0);
+		const target = fit.draft.projects[0]?.bullets[0];
+		const other = fit.draft.projects[1]?.bullets[0];
+		const names = build.base.sections.projects.items.reduce(
+			(sum, item) => sum + words(`${item.name} ${item.period}`),
+			0,
+		);
+		const longer = `${other?.text} It was a made-up project of a made-up team.`;
+		const inputs = {
+			...context().inputs,
+			setup: { ...setup, resumeRules: { ...rules, wordCaps: [{ section: "projects", words: total + names }] } },
+		};
+		checker.next = [unsupported({ [target?.id ?? ""]: "No" })];
+		writer.next = [reply({ rewrites: [rewriteOf(target, "Made it."), rewriteOf(other, longer)] })];
+		const { output } = (await editor({ ...context(), inputs })) as { output: EditorOutput };
+		expect(output).toMatchObject({ changed: false, rewrites: [], draft: fit.draft });
+		expect(output.support?.dropped).toEqual([
+			{ text: "Made it.", why: "No" },
+			{ text: longer, why: expect.stringMatching(/^the claim gate refused .*: projects has \d+ words/) },
+		]);
+	});
+
+	it("reads the words the AI-writing pass left, its fix to a bullet fit_draft added included", async () => {
+		const draft = structuredClone(fit.draft);
+		const added = "Mentored two made-up junior developers, a pivotal role.";
+		draft.experience[0]?.bullets.push({ id: "fit-1", text: added, factIds: ["f-spare"] });
+		const text = "Mentored two made-up junior developers.";
+		checker.next = [unsupported({ "fit-1": "No" })];
+		writer.next = [reply(), answer({ texts: [{ id: "fit-1", text, left: "" }] })];
+		const step = { ...context(), inputs: { ...context().inputs, fit_draft: { ...fit, draft } } };
+		const { output } = (await editor(step)) as { output: EditorOutput };
+		expect(checker.asked[0]?.message.sentences).toMatchObject([{ id: "fit-1", text }]);
+		expect(texts(output)).toContain(added);
+		expect(output.changed).toBe(false);
+	});
+
+	it("keeps its changes when the check can't run, and says why", async () => {
+		checker.next = [() => "?", () => "?"];
+		writer.next = [reply({ rewrites: [rewriteOf()], ...said })];
+		const output = await run();
+		expect(output).toMatchObject({ changed: true, rewrites: [rewriteOf()], ...said });
+		expect(output.support).toMatchObject({ checked: 0, unchecked: 1, error: "the checker's reply couldn't be read" });
+	});
+
+	it("asks no one when it changed nothing", async () => {
+		writer.next = [reply()];
+		expect(await run()).not.toHaveProperty("support");
+		expect(checker.asked).toEqual([]);
 	});
 });

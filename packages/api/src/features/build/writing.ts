@@ -10,6 +10,7 @@ import { buildWritingReplySchema } from "@reactive-resume/schema/build";
 import { careerService } from "../career/service";
 import { WRITING_PASS_SCORE } from "./limits";
 import { CallTimedOut, callJson, callWriter } from "./model";
+import { sameWords } from "./moves";
 
 /**
  * The AI-writing pass over what a build step wrote: code scores each text, the connection that wrote them fixes the
@@ -144,7 +145,6 @@ const sameList = (a: readonly string[], b: readonly string[]) => JSON.stringify(
 /** The same items, each as many times, in any order. */
 const sameItems = (a: readonly string[], b: readonly string[]) =>
 	JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
-const sameWords = (a: string, b: string) => a.trim().split(/\s+/u).join(" ") === b.trim().split(/\s+/u).join(" ");
 
 /** Why a fix can't replace its text: it may change wording and nothing else. Null keeps it. */
 function refusalOf(

@@ -36,6 +36,9 @@ export const FIT_MOVES_MAX = 8;
  */
 export const WRITING_PASS_SCORE = 20;
 
+/** Times the support check is asked again when its reply can't be read or leaves out a sentence: once, as a reviewer is. */
+export const SUPPORT_FORMAT_RETRIES = 1;
+
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
 

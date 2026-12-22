@@ -144,3 +144,55 @@ export function fixture(longBullets: number, base = fixtureBase()) {
 	} as unknown as DraftOutput;
 	return { base, facts: setup.facts, draft, setup, draftStep, original, long, item };
 }
+
+/** What the support check sends its checker. */
+export type SupportMessage = {
+	sentences: { id: string; kind: string; text: string; factIds: string[] }[];
+	facts: { id: string; text: string }[];
+	roles: { company: string; title: string }[];
+	today: string;
+};
+
+/**
+ * The scripted models' checker: it calls every sentence supported, unless a test queued another reading in `next`.
+ * `asked` holds each request it got. A test file that queues or counts empties both before each test.
+ */
+export const checker = {
+	next: [] as ((message: SupportMessage) => unknown)[],
+	asked: [] as { model: string; message: SupportMessage }[],
+};
+
+/** A reading that calls the sentences with these ids unsupported, each with why, and the others supported. */
+export const unsupported =
+	(whys: Record<string, string> = {}) =>
+	({ sentences }: SupportMessage) => ({
+		sentences: sentences.map(({ id }) => ({ id, supported: !(id in whys), why: whys[id] ?? "" })),
+	});
+
+type Prompt = readonly { role: string; content: unknown }[];
+const textOf = (content: unknown) =>
+	typeof content === "string" ? content : ((content as { text?: string }[])[0]?.text ?? "");
+
+/** The checker's answer when the request is a support check, as text; null for any other request. */
+export function checkerText(model: string, prompt: Prompt) {
+	const said = (role: string) => textOf(prompt.find((message) => message.role === role)?.content ?? "");
+	if (!said("system").includes("You check a resume draft against the person's career facts")) return null;
+	const message = JSON.parse(said("user")) as SupportMessage;
+	checker.asked.push({ model, message });
+	const read = (checker.next.shift() ?? unsupported())(message);
+	return typeof read === "string" ? read : JSON.stringify(read);
+}
+
+/** The same as a mock model's result. It counts no tokens, so a test's usage is the writer's. */
+export function checkerReply(model: string, prompt: Prompt) {
+	const text = checkerText(model, prompt);
+	const none = { total: 0, noCache: 0, cacheRead: 0, cacheWrite: 0 };
+	return text === null
+		? null
+		: {
+				content: [{ type: "text", text }],
+				finishReason: { unified: "stop", raw: "stop" },
+				usage: { inputTokens: none, outputTokens: { total: 0, text: 0, reasoning: 0 } },
+				warnings: [],
+			};
+}

@@ -147,6 +147,12 @@ export function requiredTitleLines(base: ResumeData, rules: ResumeRules): TitleL
 	});
 }
 
+/** The headline the rules fix for this posting: the first matching the job title, else the first for the primary lane. */
+export const fixedHeadline = ({ rules, title, lane }: Pick<ClaimGateInput, "rules" | "title" | "lane">) =>
+	rules.headlines.find(
+		(entry) => entry.titleContains && title.toLowerCase().includes(entry.titleContains.toLowerCase()),
+	) ?? rules.headlines.find((entry) => entry.lane && lane && entry.lane.toLowerCase() === lane.trim().toLowerCase());
+
 /** Every bullet in the draft: the items', the experience roles'. */
 const allBullets = (draft: Draft) => [
 	...draft.experience.flatMap((item) => [...item.bullets, ...item.roles.flatMap((role) => role.bullets)]),
@@ -298,11 +304,7 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	if (!visible(draft.headline)) refuse("The headline can't be empty.", "");
 	if (!visible(draft.summary)) refuse("The summary can't be empty.", "");
 
-	// The fixed headline: the first matching the job title, else the first for the primary lane.
-	const fixed =
-		rules.headlines.find(
-			(entry) => entry.titleContains && title.toLowerCase().includes(entry.titleContains.toLowerCase()),
-		) ?? rules.headlines.find((entry) => entry.lane && lane && entry.lane.toLowerCase() === lane.trim().toLowerCase());
+	const fixed = fixedHeadline({ rules, title, lane });
 	if (fixed && squash(draft.headline) !== squash(fixed.headline))
 		refuse(`The headline for this posting is "${fixed.headline}", word for word.`, draft.headline);
 

@@ -18,7 +18,7 @@ import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { fixture as buildFixture } from "../../test-build";
+import { checkerText, fixture as buildFixture } from "../../test-build";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
 import { readWeeklyAiUsage } from "../ai/usage";
@@ -72,6 +72,12 @@ function getDb() {
 	if (!fixture.db) throw new Error("Database unavailable");
 	return fixture.db;
 }
+
+/** The support check's answer when a request to a stand-in provider is one, else null. */
+const checked = (body: string) => {
+	const { model, messages } = JSON.parse(body) as { model: string; messages: { role: string; content: unknown }[] };
+	return checkerText(model, messages);
+};
 
 const POSTING = "Fictional Robotics is hiring a platform engineer to run its build farm.";
 
@@ -1183,7 +1189,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			let body = "";
 			request.on("data", (chunk: Buffer) => (body += chunk.toString()));
 			request.on("end", () => {
-				bodies.push(body);
+				const check = checked(body);
+				if (check === null) bodies.push(body);
 				response.writeHead(200, { "content-type": "application/json" });
 				response.end(
 					JSON.stringify({
@@ -1192,7 +1199,11 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 						created: 1,
 						model: "made-up-model-second",
 						choices: [
-							{ index: 0, message: { role: "assistant", content: JSON.stringify(reply) }, finish_reason: "stop" },
+							{
+								index: 0,
+								message: { role: "assistant", content: check ?? JSON.stringify(reply) },
+								finish_reason: "stop",
+							},
 						],
 						usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 },
 					}),
@@ -1290,6 +1301,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				let body = "";
 				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
 				request.on("end", () => {
+					const check = checked(body);
 					const step = body.includes("You fit a resume draft")
 						? "fit"
 						: body.includes("You are the editor in a resume build")
@@ -1299,15 +1311,16 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 								: body.includes("You triage the reviews")
 									? "triage"
 									: "draft";
-					asks[step]++;
+					if (check === null) asks[step]++;
 					const content =
-						step === "review"
+						check ??
+						(step === "review"
 							? "A made-up review.\n\nFIT: 70%\nINTERVIEW: yes"
 							: step === "fit"
 								? answers.fit()
 								: step === "triage"
 									? { findings: [], edits: [] }
-									: answers[step];
+									: answers[step]);
 					response.writeHead(200, { "content-type": "application/json" });
 					response.end(
 						JSON.stringify({

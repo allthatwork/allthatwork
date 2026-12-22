@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { draftSchema } from "@reactive-resume/schema/build";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { claimGate, requiredTitleLines } from "./claim-gate";
+import { claimGate, fixedHeadline, requiredTitleLines } from "./claim-gate";
 
 // Made-up people, employers and rules only.
 const website = { url: "", label: "", inlineLink: false };
@@ -240,6 +240,14 @@ describe("claimGate", () => {
 			]);
 			const fixed = changed((d) => (d.headline = "Cloud  Architect | Kubernetes"));
 			expect(gate(fixed, { rules: rules({ headlines }), title: "Senior Solutions Architect" })).toEqual([]);
+		});
+
+		it("is named by fixedHeadline, and by nothing when no rule fits the posting", () => {
+			const fixed = (title: string, lane: string | null) =>
+				fixedHeadline({ rules: rules({ headlines }), title, lane })?.headline;
+			expect(fixed("Solutions Architect", "Platform")).toBe("Cloud Architect | Kubernetes");
+			expect(fixed("Engineer", " platform ")).toBe("Platform Engineer | Kubernetes");
+			expect(fixed("Engineer", null)).toBeUndefined();
 		});
 
 		it("else takes the first rule for the primary lane", () => {

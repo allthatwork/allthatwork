@@ -1,23 +1,27 @@
 import type { StepContext, StepResult } from "../runs/procedure";
+import type { WrittenBy } from "./model";
 import type { setup } from "./setup";
-import type { Refusal } from "@reactive-resume/resume/claim-gate";
+import type { Support, SupportFact, SupportSentence } from "./support";
+import type { ClaimGateInput, Refusal } from "@reactive-resume/resume/claim-gate";
+import type { Draft } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import z from "zod";
-import { buildDraftSystemPrompt } from "@reactive-resume/ai/prompts";
-import { claimGate } from "@reactive-resume/resume/claim-gate";
+import { buildDraftSystemPrompt, buildSupportFixSystemPrompt } from "@reactive-resume/ai/prompts";
+import { claimGate, fixedHeadline } from "@reactive-resume/resume/claim-gate";
 import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
-import { buildDraftReplySchema, DRAFT_TEXT_MAX } from "@reactive-resume/schema/build";
+import { buildDraftReplySchema, buildSupportFixReplySchema, DRAFT_TEXT_MAX } from "@reactive-resume/schema/build";
 import { promptStory } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
 import { cutText } from "../ai/tolerant";
 import { careerService } from "../career/service";
 import { RUN_ERROR_CHARS } from "../runs/limits";
-import { StepFailed } from "../runs/procedure";
-import { SHARED_ID } from "./errors";
+import { sameOutput, StepFailed } from "../runs/procedure";
+import { SHARED_ID, SUPPORT_REFUSED } from "./errors";
 import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
-import { callJson, callWriter } from "./model";
-import { bulletLists, freshId, withUniqueBulletIds } from "./moves";
+import { addUsage, callJson, callWriter } from "./model";
+import { bulletLists, freshId, sameWords, withUniqueBulletIds } from "./moves";
+import { careerDates, factsBehind, supportCheck, withCheck } from "./support";
 import { withFixes, writingPass } from "./writing";
 
 /** Setup's output, as saved. */
@@ -133,13 +137,6 @@ export function sharedId(base: ResumeData) {
 	return null;
 }
 
-export const addUsage = (a: RunUsage, b: RunUsage): RunUsage =>
-	Object.fromEntries(
-		(["inputTokens", "outputTokens", "totalTokens"] as const)
-			.filter((key) => a[key] !== undefined || b[key] !== undefined)
-			.map((key) => [key, (a[key] ?? 0) + (b[key] ?? 0)]),
-	);
-
 const reason = (refusal: Refusal) => (refusal.text ? `${refusal.rule} ("${refusal.text}")` : refusal.rule);
 const SEPARATOR = "; ";
 
@@ -177,7 +174,197 @@ const whyUnreadable = (error: unknown) =>
 			? error.message
 			: String(error);
 
-async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput) {
+type Rewrite = { id: string; text: string; factIds: string[] };
+
+/**
+ * The draft with every rewrite the claim gate lets through, and those rewrites. When it refuses them together, each is
+ * taken on its own, and the refused ones are tried again while a pass keeps any: one can need another's words or facts.
+ */
+function withRewrites(
+	draft: Draft,
+	rewrites: readonly Rewrite[],
+	put: (on: Draft, rewrite: Rewrite) => Draft,
+	gate: ClaimGateInput,
+) {
+	const passes = (candidate: Draft) => !claimGate(candidate, gate).length;
+	const whole = rewrites.reduce(put, draft);
+	if (passes(whole)) return { draft: whole, kept: [...rewrites] };
+	const kept: Rewrite[] = [];
+	let result = draft;
+	for (let left = [...rewrites]; ;) {
+		const refused = left.filter((rewrite) => {
+			const next = put(result, rewrite);
+			if (!passes(next)) return true;
+			result = next;
+			kept.push(rewrite);
+			return false;
+		});
+		if (refused.length === left.length) return { draft: result, kept };
+		left = refused;
+	}
+}
+
+type Flagged = SupportSentence & { why: string };
+
+/**
+ * The unsupported sentences as the connection that wrote the draft writes them again, in one call. Nothing usable gives
+ * no rewrites; at its limit the build goes on without a bullet, and waits for a headline or a summary.
+ */
+async function rewritesOf(
+	{ run, signal }: StepContext,
+	input: { setup: SetupOutput; flagged: Flagged[]; facts: SupportFact[]; gate: ClaimGateInput; writtenBy: WrittenBy },
+) {
+	const { flagged, gate, writtenBy } = input;
+	const none = { rewrites: [] as Rewrite[], operationIds: [] as string[], usage: {} as RunUsage };
+	const message = {
+		sentences: flagged.map((sentence) => ({ ...sentence, max: DRAFT_TEXT_MAX[sentence.kind] })),
+		facts: factsBehind(flagged, input.facts),
+		...careerDates(input.setup),
+		rules: { rejectedClaims: gate.rules.rejectedClaims, approvedWordings: gate.rules.approvedWordings },
+	};
+	let reply: Awaited<ReturnType<typeof callWriter>>;
+	try {
+		reply = await callWriter({
+			userId: run.userId,
+			system: buildSupportFixSystemPrompt,
+			content: [{ type: "text", text: JSON.stringify(message) }],
+			signal,
+			// No fallback: a second model would be a second writer of the draft.
+			lineup: { writer: writtenBy.connection, fallbacks: [] },
+		});
+	} catch (error) {
+		if (signal.aborted) throw error;
+		return none;
+	}
+	signal.throwIfAborted();
+	if ("pause" in reply) return flagged.some((sentence) => sentence.kind !== "bullet") ? reply : none;
+	const asked = { ...none, operationIds: [reply.operationId], usage: reply.usage };
+	// A connection that routes to several models can answer with another one: a second writer again.
+	if (reply.answeredModel !== writtenBy.model) return asked;
+	try {
+		const sent = new Map(callJson(buildSupportFixReplySchema, reply.text).sentences.map((row) => [row.id, row]));
+		const rewrites = flagged.flatMap(({ id, kind }) => {
+			const row = sent.get(id);
+			return row && row.text.length <= DRAFT_TEXT_MAX[kind] ? [row] : [];
+		});
+		return { ...asked, rewrites };
+	} catch {
+		return asked;
+	}
+}
+
+/**
+ * The draft with only what its facts support, as far as a check could tell: the headline (unless the rules fix it), the
+ * summary and every bullet are read against the facts the writer was sent. The unsupported ones go back once to the
+ * connection that wrote the draft, and the rewrites the claim gate passes are read again. A bullet still unsupported
+ * comes off, with a project it leaves empty; a headline or a summary still unsupported fails the run.
+ */
+async function supportedDraft(
+	context: StepContext,
+	{
+		setup: setupOutput,
+		draft,
+		facts,
+		gate,
+		writtenBy,
+	}: { setup: SetupOutput; draft: Draft; facts: SupportFact[]; gate: ClaimGateInput; writtenBy: WrittenBy },
+) {
+	const { run, signal } = context;
+	const used = new Set(bulletLists(draft).flatMap((list) => list.bullets.map((bullet) => bullet.id)));
+	const headlineId = freshId("headline", used);
+	const summaryId = freshId("summary", used);
+	const sentencesOf = (on: Draft): SupportSentence[] => [
+		...(fixedHeadline(gate) ? [] : [{ id: headlineId, kind: "headline" as const, text: on.headline, factIds: [] }]),
+		{ id: summaryId, kind: "summary", text: on.summary, factIds: [] },
+		...bulletLists(on)
+			.flatMap((list) => list.bullets)
+			.map(({ id, text, factIds }) => ({ id, kind: "bullet" as const, text, factIds })),
+	];
+	const put = (on: Draft, { id, text, factIds }: Rewrite) => {
+		const next = structuredClone(on);
+		if (id === headlineId) next.headline = text;
+		else if (id === summaryId) next.summary = text;
+		else
+			for (const list of bulletLists(next))
+				for (const bullet of list.bullets) if (bullet.id === id) Object.assign(bullet, { text, factIds });
+		return next;
+	};
+	const read = (sentences: SupportSentence[]) =>
+		supportCheck({ sentences, facts, setup: setupOutput, writtenBy, userId: run.userId, signal });
+
+	const all = sentencesOf(draft);
+	const first = await read(all);
+	const support = withCheck(all.length, first);
+	const flagged = all.flatMap((sentence): Flagged[] => {
+		const why = first.unsupported.get(sentence.id);
+		return why === undefined ? [] : [{ ...sentence, why }];
+	});
+	if (!flagged.length) return { draft, support, offPage: [], operationIds: [], usage: first.usage };
+
+	const fix = await rewritesOf(context, { setup: setupOutput, flagged, facts, gate, writtenBy });
+	if ("pause" in fix) return fix;
+	const failing = new Map(flagged.map((sentence) => [sentence.id, sentence]));
+	const placed = withRewrites(draft, fix.rewrites, put, gate);
+	const keptIds = new Set(placed.kept.map((rewrite) => rewrite.id));
+	const again = sentencesOf(placed.draft).filter((sentence) => keptIds.has(sentence.id));
+	const second = await read(again);
+	const rewritten: Support["rewritten"] = [];
+	for (const sentence of again) {
+		const before = failing.get(sentence.id);
+		if (!before) continue;
+		const why = second.unsupported.get(sentence.id);
+		const same = before.text === sentence.text && sameOutput([...before.factIds].sort(), [...sentence.factIds].sort());
+		if (why !== undefined) failing.set(sentence.id, { ...before, text: sentence.text, why });
+		// Sent back as it was: with no second reading the first one stands, and with one it is supported as it reads.
+		else if (!second.error || !same) {
+			failing.delete(sentence.id);
+			if (!same) rewritten.push({ was: before.text, text: sentence.text, why: before.why });
+		}
+	}
+
+	const refused = [...failing.values()].filter((sentence) => sentence.kind !== "bullet");
+	if (refused.length)
+		throw new StepFailed(
+			listFailure(
+				SUPPORT_REFUSED,
+				refused.map(({ kind, text, why }) => `The facts don't support the ${kind}: ${why} ("${text}")`),
+			),
+		);
+
+	const result = structuredClone(placed.draft);
+	const emptied = new Set<string>();
+	for (const list of bulletLists(result)) {
+		const kept = list.bullets.filter((bullet) => !failing.has(bullet.id));
+		if (list.kind === "project" && list.bullets.length && !kept.length) emptied.add(list.itemId);
+		list.bullets.splice(0, list.bullets.length, ...kept);
+	}
+	const nameOf = (id: string) => setupOutput.base.sections.projects.items.find((item) => item.id === id)?.name;
+	const offPage = result.projects.flatMap((item) => (emptied.has(item.id) ? [item.name ?? nameOf(item.id) ?? ""] : []));
+	result.projects = result.projects.filter((item) => !emptied.has(item.id));
+	if (failing.size) {
+		const refusals = claimGate(result, gate);
+		if (refusals.length) throw new StepFailed(gateFailure(refusals));
+	}
+	// A rewrite the second check couldn't read is saved unread.
+	const unchecked = second.error ? rewritten.length : 0;
+	return {
+		draft: result,
+		support: {
+			...withCheck(0, second, support),
+			checked: support.checked - unchecked,
+			unchecked,
+			rewritten,
+			leftOff: [...failing.values()].map(({ text, why }) => ({ text, why })),
+		},
+		/** The projects taken off with their last bullet, by name. */
+		offPage,
+		operationIds: fix.operationIds,
+		usage: addUsage(addUsage(first.usage, fix.usage), second.usage),
+	};
+}
+
+async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
+	const { run, signal } = context;
 	const limits = await careerService.aiLimits(run.userId);
 	// The base as setup read it: never read again, so an edit to it during the build can't split the draft and the copy.
 	const { base } = setupOutput;
@@ -268,21 +455,36 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 						for (const bullet of list.bullets) bullet.text = textOf(bullet.id, bullet.text);
 					return { result, refusals: claimGate(result, gate) };
 				});
+				const supported = await supportedDraft(context, {
+					setup: setupOutput,
+					draft: fixed.result,
+					facts: facts.kept,
+					gate,
+					writtenBy: reply.writtenBy,
+				});
+				if ("pause" in supported) return supported;
+				// The writer's list says these are on the page.
+				const projects = targeting.projects.map((project) =>
+					supported.offPage.some((name) => sameWords(name.toLowerCase(), project.name.toLowerCase()))
+						? { ...project, onPage: false, why: "Its facts don't support its bullets." }
+						: project,
+				);
 				return {
 					output: {
-						targeting,
-						draft: fixed.result,
+						targeting: { ...targeting, projects },
+						draft: supported.draft,
 						...(fixed.writing ? { writing: fixed.writing } : {}),
+						support: supported.support,
 						writtenBy: reply.writtenBy,
 						gateReruns: reruns,
 						leftOut: { facts: facts.leftOut, stories: stories.leftOut },
 						classification: targeting.classification,
 						lanes: { primary: targeting.primaryLane, secondary: targeting.secondaryLane },
 						// The AI requests behind the draft: the copy records them as its sources once a fit step writes it.
-						operationIds: [...operationIds, ...fixed.operationIds],
+						operationIds: [...operationIds, ...fixed.operationIds, ...supported.operationIds],
 					},
 					model: reply.writtenBy.model,
-					usage: addUsage(usage, fixed.usage),
+					usage: addUsage(addUsage(usage, fixed.usage), supported.usage),
 				};
 			}
 		}
@@ -294,7 +496,7 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 /**
  * The draft step: the writer's targeting note and resume draft from the facts, checked by the claim gate. A refused or
  * unreadable reply gets one more ask with the reasons (`DRAFT_GATE_RERUNS`); a second refusal fails the run. A draft
- * the gate passes goes through the AI-writing pass.
+ * the gate passes goes through the AI-writing pass, then the support check.
  */
 export const draft = (context: StepContext): Promise<StepResult> =>
 	draftFrom(context, context.inputs.setup as SetupOutput);
