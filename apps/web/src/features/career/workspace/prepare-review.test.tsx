@@ -51,6 +51,7 @@ it("keeps a prepared answer beside the existing answers without crypto.randomUUI
 			},
 		],
 		failed: [],
+		budget: null,
 	};
 	sessionStorage.setItem("career-draft:owner:prepare-review:job", JSON.stringify(review));
 	render(
@@ -82,4 +83,30 @@ it("keeps a prepared answer beside the existing answers without crypto.randomUUI
 	fireEvent.click(screen.getByRole("button", { name: "Undo" }));
 	await screen.findByRole("button", { name: "Keep answer" });
 	expect(workspace.answers).toEqual([{ id: "written", question: "Why us?", answer: "Written by hand", factIds: [] }]);
+});
+
+it("says when this month's AI budget on the server stopped the drafts, with the day it starts again", async () => {
+	i18n.loadAndActivate({ locale: "en", messages: {} });
+	const review: ApplicationReview = {
+		threadId: null,
+		assistantText: "",
+		generationStatus: "interrupted",
+		resume: { id: "resume", data: defaultResumeData, updatedAt: new Date(), isLocked: false },
+		sets: [],
+		letter: null,
+		answers: [],
+		failed: ["tailoring", "letter"],
+		budget: { resetAt: "2027-01-01T00:00:00.000Z", timeZone: "UTC" },
+	};
+	sessionStorage.setItem("career-draft:owner:prepare-review:job", JSON.stringify(review));
+	render(
+		<I18nProvider i18n={i18n}>
+			<PrepareReview application={{ id: "job" } as Application} disabled={false} />
+		</I18nProvider>,
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
+	expect(
+		await screen.findByText("You've used this month's AI budget on this server. It starts again on January 1."),
+	).toBeVisible();
+	expect(screen.getByText(/Some drafts couldn't finish/)).toHaveTextContent("Resume proposals, Letter draft");
 });

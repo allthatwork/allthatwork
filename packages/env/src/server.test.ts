@@ -15,6 +15,9 @@ beforeEach(() => {
 		"AI_MODEL",
 		"AI_API_KEY",
 		"AI_BASE_URL",
+		"AI_MONTHLY_BUDGET_USD",
+		"AI_INPUT_USD_PER_MILLION",
+		"AI_OUTPUT_USD_PER_MILLION",
 		"REDIS_URL",
 		"WEB_FONT_BASE_URL",
 		"FONT_MIRROR_URL",
@@ -104,6 +107,43 @@ describe("server Responses gateway", () => {
 	it("rejects secrets in a URL shared with clients", async () => {
 		vi.stubEnv("AI_BASE_URL", "https://gateway.example.test/v1?token=value");
 		await expect(import("./server")).rejects.toThrow("without credentials");
+	});
+});
+
+describe("monthly AI budget", () => {
+	const budget = {
+		AI_PROVIDER: "openai",
+		AI_MODEL: "test-model",
+		AI_API_KEY: "test-key",
+		AI_MONTHLY_BUDGET_USD: "5",
+		AI_INPUT_USD_PER_MILLION: "0.25",
+		AI_OUTPUT_USD_PER_MILLION: "2",
+	};
+	const start = (settings: Record<string, string | undefined>) => {
+		for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
+		return import("./server");
+	};
+
+	it("is off without the settings, and reads them as numbers", async () => {
+		expect((await start({})).env.AI_MONTHLY_BUDGET_USD).toBeUndefined();
+		vi.resetModules();
+		expect((await start(budget)).env).toMatchObject({
+			AI_MONTHLY_BUDGET_USD: 5,
+			AI_INPUT_USD_PER_MILLION: 0.25,
+			AI_OUTPUT_USD_PER_MILLION: 2,
+		});
+	});
+	it.each(["AI_INPUT_USD_PER_MILLION", "AI_OUTPUT_USD_PER_MILLION"])("doesn't start without %s", async (name) => {
+		await expect(start({ ...budget, [name]: undefined })).rejects.toThrow(`AI_MONTHLY_BUDGET_USD also needs ${name}.`);
+	});
+	it("doesn't start without the server's AI, and names everything missing", async () => {
+		await expect(start({ AI_MONTHLY_BUDGET_USD: "5" })).rejects.toThrow(
+			"AI_MONTHLY_BUDGET_USD also needs AI_PROVIDER and AI_INPUT_USD_PER_MILLION and AI_OUTPUT_USD_PER_MILLION.",
+		);
+	});
+	it.each(["0", "-1", "five"])("rejects a budget of %s", async (value) => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await expect(start({ ...budget, AI_MONTHLY_BUDGET_USD: value })).rejects.toThrow("Invalid environment variables");
 	});
 });
 

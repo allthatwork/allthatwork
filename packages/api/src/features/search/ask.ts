@@ -9,6 +9,7 @@ import { eq, sql } from "drizzle-orm";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
+import { budgetErrorIn } from "../ai/budget";
 import { httpStatus } from "../build/errors";
 import { addUsage, callModel, ProviderLimited, transient } from "../build/model";
 import { careerService } from "../career/service";
@@ -17,7 +18,7 @@ import { approvedConnection } from "./connection";
 import { CONNECTION_CHANGED, SEARCH_FAILED, UnreadableReplies } from "./errors";
 import { SEARCH_WAIT_MAX_MS } from "./limits";
 import { ROLE_SEARCH } from "./procedure";
-import { pickedRoles, roleSearchInput, saveAssessment, textHash } from "./roles";
+import { pickedRoles, roleSearchInput, roleSearchRunInput, saveAssessment, textHash } from "./roles";
 
 /** What a provider answers when the key or the model isn't accepted. */
 const CONNECTION_REFUSED = new Set(["Status 401", "Status 404"]);
@@ -122,12 +123,18 @@ export async function askModel<T>(
 	}
 }
 
-/** The pause until the provider's limit resets, or null once the search has waited long enough to end with what it has. */
+/**
+ * The pause until the provider's limit resets, or null once the search has waited long enough to end with what it has.
+ * A scheduled search out of budget fails with that message instead: waiting for next month would hold up its next times.
+ */
 export async function pauseAtLimit(
 	{ run }: StepContext,
 	task: AiTask,
-	{ until }: ProviderLimited,
+	limit: ProviderLimited,
 ): Promise<Extract<StepResult, { pause: unknown }> | null> {
+	const { until } = limit;
+	const outOfBudget = budgetErrorIn(limit);
+	if (outOfBudget && roleSearchRunInput.parse(run.input).jobId) throw new StepFailed(outOfBudget.message);
 	if (await waitedLongEnough(run.id)) return null;
 	const connection = await requireConnection(run, task);
 	const limited = [{ connection, reason: "provider-limit", until: until.toISOString() }];

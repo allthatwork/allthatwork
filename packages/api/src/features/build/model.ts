@@ -4,13 +4,15 @@ import type { AiTask } from "@reactive-resume/ai/task-models";
 import type { AiAction } from "@reactive-resume/schema/ai-usage";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { FilePart, TextPart } from "ai";
-import type { z } from "zod";
 import { ORPCError } from "@orpc/client";
 import { APICallError, generateText, RetryError, UnsupportedFunctionalityError } from "ai";
+import z from "zod";
 import { safetySystemPrompt } from "@reactive-resume/ai/prompts";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { secondsToMs } from "@reactive-resume/utils/time";
+import { serverProviderId } from "../ai-providers/identity";
 import { aiProvidersService } from "../ai-providers/service";
+import { budgetErrorIn, usedUpBudget } from "../ai/budget";
 import { parseJsonReply } from "../ai/generate-json";
 import { sdkCallSettings } from "../ai/request-limits";
 import { getModel } from "../ai/service";
@@ -26,10 +28,16 @@ import {
 	WRITER_TRANSIENT_RETRIES,
 } from "./limits";
 
-/** The provider said the connection is at its limit (402 or 429); it may be called again from `until`. */
+/**
+ * The provider said the connection is at its limit (402 or 429), or the account's budget on the server's connection is
+ * used up (`cause` is then that error); it may be called again from `until`.
+ */
 export class ProviderLimited extends Error {
-	constructor(readonly until: Date) {
-		super("The AI provider is at its limit.");
+	constructor(
+		readonly until: Date,
+		options?: ErrorOptions,
+	) {
+		super("The AI provider is at its limit.", options);
 	}
 }
 
@@ -109,8 +117,8 @@ function refusesImages(error: unknown) {
 
 /**
  * One call to one connection. Without a `kind` it is a resume build's: recorded under "resume-build", on the
- * connection's own model, within the build's limits. Throws `ProviderLimited` on 402 and 429. A connection that refuses
- * the page images is asked once more with `withoutImages`, under a time limit of its own.
+ * connection's own model, within the build's limits. Throws `ProviderLimited` on 402, 429 and a used-up budget. A
+ * connection that refuses the page images is asked once more with `withoutImages`, under a time limit of its own.
  */
 export async function callModel({
 	kind,
@@ -157,6 +165,8 @@ export async function callModel({
 				operationId: usage.operationId,
 			};
 		} catch (error) {
+			const refused = budgetErrorIn(error);
+			if (refused) throw new ProviderLimited(new Date(refused.data.resetAt), { cause: refused });
 			const cause = providerError(error);
 			if (APICallError.isInstance(cause) && PROVIDER_LIMIT_STATUSES.includes(cause.statusCode ?? 0))
 				throw new ProviderLimited(limitedUntil(cause));
@@ -186,6 +196,18 @@ export type WrittenBy = {
 
 /** The pause `providerLimit` makes: the step returns it as it is. */
 type Paused = Extract<StepResult, { pause: unknown }>;
+
+const limitedConnections = z.object({
+	limited: z.array(z.object({ connection: z.object({ id: z.string() }), until: z.iso.datetime() })),
+});
+
+/** The budget error behind a pause that can't end before the server's connection may be used again, or null. */
+export async function budgetWaitedFor(userId: string, { pause }: Paused) {
+	if (pause.kind !== "provider-limit") return null;
+	const limited = limitedConnections.safeParse(pause.detail).data?.limited ?? [];
+	const server = limited.find(({ connection }) => connection.id === serverProviderId(userId));
+	return server && Date.parse(server.until) <= pause.until.getTime() ? await usedUpBudget(userId) : null;
+}
 
 /** Whether the same call may work when it is made again: a timeout, a lost connection or a 5xx. */
 export const transient = (error: unknown) => {

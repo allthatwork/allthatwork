@@ -25,6 +25,8 @@ const failureValues: fc.Arbitrary<Required<RunFailureValues>> = fc.record({
 	layoutPages: count,
 	lastPage: fc.nat({ max: 100 }),
 	lengthFrom: fc.constantFrom("resume" as const, "account" as const),
+	month: fc.integer({ min: 1, max: 12 }),
+	day: fc.integer({ min: 1, max: 31 }),
 });
 
 type Code = RunSummary["code"];
@@ -109,6 +111,8 @@ const reportOf = (kind: Kind) => reports[kind].map((values) => ({ version: 1, ki
 const storedTime = (time: string) =>
 	new Intl.DateTimeFormat("en-US", {
 		timeZone: "UTC",
+		// The server names the day unless it is today.
+		...(time.slice(0, 10) === new Date().toISOString().slice(0, 10) ? {} : { month: "short", day: "numeric" }),
 		hour: "numeric",
 		minute: "2-digit",
 		timeZoneName: "short",
@@ -246,7 +250,14 @@ describe("a code this version doesn't know", () => {
 		expect(pauseText(newer({ kind: "newer", posting: true, explanation: FALLBACK }))).toBe(FALLBACK);
 	});
 	it("shows it for a known failure without the values its sentence needs", () => {
-		for (const code of ["status", "base-too-long", "nothing-to-remove", "still-too-long", "still-too-short"] as const) {
+		for (const code of [
+			"status",
+			"base-too-long",
+			"nothing-to-remove",
+			"still-too-long",
+			"still-too-short",
+			"ai-budget",
+		] as const) {
 			expect(showFailure(code, null)).toBe(FALLBACK);
 			expect(showFailure(code, { lengthFrom: "resume" })).toBe(FALLBACK);
 		}

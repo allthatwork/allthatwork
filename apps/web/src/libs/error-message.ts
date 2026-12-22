@@ -1,4 +1,5 @@
 import type { AgentReplyError } from "@reactive-resume/ai/tools/agent-tool-contracts";
+import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { ORPCError } from "@orpc/client";
 import { agentReplyError } from "@reactive-resume/ai/tools/agent-tool-contracts";
@@ -14,8 +15,23 @@ const replyErrorText = (key: AgentReplyError) =>
 		providerLimit: t`The AI provider is limiting requests (rate limit or quota). Wait a minute and try again, or change the connection.`,
 		providerDown: t`The AI provider is unavailable right now. Try again in a moment, or change the connection.`,
 		provider: t`The AI provider couldn't finish this reply. Try again, or change the connection.`,
+		serverBudget: t`You've used this month's AI budget on this server. It starts again next month.`,
 		failed: t`This reply couldn't finish. Try again.`,
 	})[key];
+
+type ServerBudget = { resetAt: string; timeZone: string };
+
+/** The server's AI budget is used up: when it starts again, as a date in the account's timezone. */
+export function serverBudgetText({ resetAt, timeZone }: ServerBudget): string {
+	const date = i18n.date(new Date(resetAt), { month: "long", day: "numeric", timeZone });
+	return t`You've used this month's AI budget on this server. It starts again on ${date}.`;
+}
+
+/** The same for a refused request, which brings both with it; null for any other error. */
+export const serverBudgetMessage = (error: unknown) =>
+	error instanceof ORPCError && error.code === "AI_BUDGET_REACHED"
+		? serverBudgetText(error.data as ServerBudget)
+		: null;
 
 /** A failed reply that another AI connection could fix (a rejected key, a missing model, a limit, an outage). */
 export const isProviderFailure = (error: unknown) =>
@@ -66,6 +82,8 @@ export function getOrpcErrorMessage(
 	},
 ): string {
 	if (!(error instanceof ORPCError)) return getReadableErrorMessage(error, options.fallback);
+	const budget = serverBudgetMessage(error);
+	if (budget) return budget;
 	if (error.data?.reason === SUBMITTED_DOCUMENT_LOCKED)
 		return t`This application keeps the documents you submitted. Choose an application without a submitted letter, or duplicate the letter for another job.`;
 	if (error.code === "AI_CREDENTIAL_DECRYPTION_FAILED")

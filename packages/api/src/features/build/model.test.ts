@@ -189,6 +189,32 @@ describe("callWriter", () => {
 		expect(calls).toEqual(["w", "f1"]);
 	});
 
+	describe("when this month's AI budget on the server's connection is used up", () => {
+		const resetAt = "2027-01-01T00:00:00.000Z";
+		const outOfBudget = () => {
+			throw new ORPCError("AI_BUDGET_REACHED", { status: 429, data: { resetAt } });
+		};
+
+		it("pauses until next month, asking once", async () => {
+			behave.set("w", outOfBudget);
+			expect(await call({ lineup: { writer: connection("w"), fallbacks: [] } })).toMatchObject({
+				pause: {
+					kind: "provider-limit",
+					until: new Date(resetAt),
+					detail: { limited: [{ connection: connection("w"), until: resetAt }] },
+				},
+			});
+			expect(calls).toEqual(["w"]);
+		});
+
+		it("goes on with a fallback, as at any other limit", async () => {
+			behave.set("w", outOfBudget);
+			behave.set("f1", answer("Draft."));
+			expect("pause" in (await call())).toBe(false);
+			expect(calls).toEqual(["w", "f1"]);
+		});
+	});
+
 	it("retries a 500 once on the same model and fails without a fallback", async () => {
 		behave.set("w", failing(500));
 		behave.set("f1", answer("Never used."));

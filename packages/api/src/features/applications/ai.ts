@@ -14,6 +14,7 @@ import { applicationDto } from "../../dto/application";
 import { aiRequestRateLimit } from "../../middleware/rate-limit";
 import { aiProvidersService } from "../ai-providers/service";
 import { generateJson, generatePlainText } from "../ai/application-generation";
+import { budgetErrorIn } from "../ai/budget";
 import { dataBlock } from "../ai/data-block";
 import { approvedAiProviderId, isNoAiDestination } from "../ai/destination";
 export { generateJson, generatePlainText } from "../ai/application-generation";
@@ -143,7 +144,7 @@ const parsePostingOutput = z.object({
 		.string()
 		.nullable()
 		.describe("When the posting stops taking applications (ISO), when its page says; null for pasted text."),
-	enrichmentWarning: z.enum(["ai-unavailable"]).nullable(),
+	enrichmentWarning: z.enum(["ai-unavailable", "ai-budget"]).nullable(),
 	filledBy: z
 		.enum(["ai", "page", "none"])
 		.describe("What filled the fields: the AI provider, the page's own job data, or nothing (fill them in)."),
@@ -220,6 +221,8 @@ export const aiRouter = {
 				});
 			} catch (error) {
 				signal?.throwIfAborted();
+				const outOfBudget = budgetErrorIn(error);
+				if (outOfBudget) throw outOfBudget;
 				if (error instanceof PostingFetchError && error.reason === "rate-limit")
 					throw new ORPCError("RATE_LIMIT_EXCEEDED", { status: 429 });
 				if (error instanceof PostingFetchError && error.reason === "auth")
@@ -369,9 +372,12 @@ export const aiRouter = {
 					enrichmentWarning: null,
 					filledBy: "ai" as const,
 				};
-			} catch {
+			} catch (error) {
 				signal?.throwIfAborted();
-				return { ...fallback, enrichmentWarning: "ai-unavailable" as const };
+				return {
+					...fallback,
+					enrichmentWarning: budgetErrorIn(error) ? ("ai-budget" as const) : ("ai-unavailable" as const),
+				};
 			}
 		}),
 

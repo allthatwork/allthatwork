@@ -3099,6 +3099,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			const { SHORT_ROUND } = await import("../build/reviews");
 			const build = await import("../build/errors");
 			const { COPY_GONE, COPY_PUBLIC } = await import("../build/procedure");
+			const { budgetUsedUp } = await import("../ai/errors");
 			const search = await import("../search/errors");
 			const { failureText } = await import("./words");
 			const facts = { pages: 3, target: 1 };
@@ -3161,6 +3162,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				["search-timed-out", search.SEARCH_TIMED_OUT],
 				["search-changed", search.SEARCH_CHANGED],
 				["search-failed", search.SEARCH_FAILED],
+				["ai-budget", budgetUsedUp(new Date("2027-01-01T00:00:00Z"), "America/New_York"), { month: 12, day: 31 }],
 				// What runs from before today's messages saved.
 				["layout-failed", 'The layout still fails after three fixes: bold bullets ("private")'],
 				[

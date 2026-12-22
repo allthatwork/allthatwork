@@ -45,6 +45,7 @@ import { effortsFor, reasoningSummary } from "./reasoning";
 import { providerTestError } from "./test-error";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
+import { useCareerTime } from "@/features/career/shared";
 import { useClosingValue } from "@/hooks/use-closing-value";
 import { useConfirm } from "@/hooks/use-confirm";
 import { getAccountId } from "@/libs/auth/account-scope";
@@ -72,7 +73,8 @@ const testedWhen = (date: Date) => {
 };
 
 export function ProvidersSection() {
-	const { data: providers, isLoading, error } = useQuery(orpc.aiProviders.list.queryOptions());
+	// Read again on every visit: AI use elsewhere moves the budget's percentage.
+	const { data: providers, isLoading, error } = useQuery({ ...orpc.aiProviders.list.queryOptions(), staleTime: 0 });
 	const schedules = useQuery({
 		...orpc.career.schedules.queryOptions({ input: {} }),
 		enabled: providers?.some((provider) => provider.testStatus === "failure") ?? false,
@@ -123,7 +125,8 @@ export function ProvidersSection() {
 						<ListRow
 							leading={<ConnectionTile />}
 							title={providerLabel(managed.provider)}
-							subtitle={managed.model}
+							subtitle={<ManagedSubtitle model={managed.model} budget={managed.budget} />}
+							wrap
 							trailing={
 								<Badge variant="outline">
 									<Trans>Managed by your server</Trans>
@@ -198,6 +201,25 @@ export function ProvidersSection() {
 				/>
 			</SettingsSection>
 		</>
+	);
+}
+
+type ManagedSubtitleProps = Pick<SavedProvider, "model" | "budget">;
+
+/** The server's model, with how much of the month's budget is used when the operator set one. */
+function ManagedSubtitle({ model, budget }: ManagedSubtitleProps) {
+	const time = useCareerTime();
+	if (!budget) return model;
+	const date = time.format(budget.resetAt, { month: "long", day: "numeric" });
+	const percent = i18n.number(budget.usedPercent / 100, { style: "percent" });
+	return budget.usedPercent >= 100 ? (
+		<Trans>
+			{model} · This month's budget is used up · starts again {date}
+		</Trans>
+	) : (
+		<Trans>
+			{model} · {percent} of this month's budget used · starts again {date}
+		</Trans>
 	);
 }
 

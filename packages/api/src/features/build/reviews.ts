@@ -23,7 +23,7 @@ import { StepFailed } from "../runs/procedure";
 import { listFailure } from "./draft";
 import { buildError, REVIEW_TIMEOUT } from "./errors";
 import { PROVIDER_LIMIT_WAIT_MS, REVIEW_FORMAT_RETRIES, REVIEW_ROUND_RERUNS, REVIEW_WAIT_MAX_MS } from "./limits";
-import { addUsage, callModel, ProviderLimited } from "./model";
+import { addUsage, budgetWaitedFor, callModel, ProviderLimited } from "./model";
 import { pageImages, withPageImages } from "./page-images";
 import { reviewModels, type ReviewIdentity } from "./review-models";
 import {
@@ -133,6 +133,8 @@ export type ReviewRoundInput = {
 	writtenBy: WrittenBy;
 	/** What the reviewers' calls are for, when it isn't a resume build. */
 	kind?: ModelCall["kind"];
+	/** Fails the round where it would wait for the server's AI budget to start again. */
+	endsOutOfBudget?: boolean;
 } & (
 	| {
 			/** A round with no triage after it. */
@@ -413,7 +415,10 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 					since: since(reviewer).toISOString(),
 				})),
 			};
-			return { pause: { kind: "provider-limit", until: new Date(enough), detail } };
+			const paused = { pause: { kind: "provider-limit" as const, until: new Date(enough), detail } };
+			const outOfBudget = input.endsOutOfBudget ? await budgetWaitedFor(run.userId, paused) : null;
+			if (outOfBudget) return fail(outOfBudget.message);
+			return paused;
 		}
 		// The round's one re-run: a failed reviewer is asked at most twice in a life, and one that was limited not again
 		// once the 24 hours have passed (its one more ask was then).

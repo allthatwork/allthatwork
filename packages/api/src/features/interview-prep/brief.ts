@@ -13,12 +13,12 @@ import { interviewReviewSchema, preferencesForAi } from "@reactive-resume/schema
 import { promptFact, promptStory } from "@reactive-resume/utils/knowledge";
 import { storyText } from "@reactive-resume/utils/relevance";
 import { unreadable, withinBudget } from "../build/draft";
-import { addUsage, callJson, callWriter } from "../build/model";
+import { addUsage, budgetWaitedFor, callJson, callWriter } from "../build/model";
 import { careerService } from "../career/service";
 import { StepFailed } from "../runs/procedure";
 import { changedSince, type FactChange } from "./changes";
 import { BRIEF_RERUNS, EARLIER_ROUNDS_MAX } from "./limits";
-import { readKnowledge, REVIEW_ROUND } from "./setup";
+import { isScheduled, readKnowledge, REVIEW_ROUND } from "./setup";
 
 const saved = interviewReviewSchema.shape;
 
@@ -322,7 +322,11 @@ export async function brief({ run, signal, inputs }: StepContext): Promise<StepR
 			lineup: setup.lineup,
 			kind: { action: "interview-review" },
 		});
-		if ("pause" in reply) return reply;
+		if ("pause" in reply) {
+			const outOfBudget = isScheduled(run) ? await budgetWaitedFor(run.userId, reply) : null;
+			if (outOfBudget) throw new StepFailed(outOfBudget.message);
+			return reply;
+		}
 		usage = addUsage(usage, reply.usage);
 		try {
 			const checked = checkedBrief(callJson(briefReplySchema, reply.text), {

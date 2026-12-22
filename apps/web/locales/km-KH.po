@@ -2145,6 +2145,14 @@ msgstr "{missing, plural, other {# មិនទាន់មានភស្តុ
 msgid "{missing, plural, one {Prepare answers for the # gap} other {Prepare answers for the # gaps}}"
 msgstr "{missing, plural, other {រៀបចំចម្លើយសម្រាប់ចន្លោះខ្វះខាត #}}"
 
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · {percent} of this month's budget used · starts again {date}"
+msgstr ""
+
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · This month's budget is used up · starts again {date}"
+msgstr ""
+
 #: src/features/career/knowledge/budget.tsx
 msgid "{model} reads up to {formatted} tokens (from models.dev)."
 msgstr ""
@@ -28384,6 +28392,15 @@ msgstr "អ្នកបានធ្វើការផ្លាស់ប្តូ
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
 msgstr "អ្នកបានដល់កម្រិត {MAX_APPLICATION_LANES} ដំណាក់កាលហើយ។ សូមលុបមួយចេញដើម្បីបន្ថែមថ្មី។"
+
+#: src/features/applications/components/add-application-dialog.tsx
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again next month."
+msgstr ""
+
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again on {date}."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Your accent, read-only"

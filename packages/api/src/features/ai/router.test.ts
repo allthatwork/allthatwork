@@ -42,6 +42,7 @@ const { aiRouter } = await import("./router");
 
 const provider = {
 	managed: false,
+	budget: null,
 	id: "provider-1",
 	label: "OpenAI",
 	provider: "openai" as const,

@@ -35,6 +35,7 @@ vi.mock("@tanstack/react-query", () => ({
 					? {
 							configured: true,
 							managed: false,
+							budget: null,
 							canSave: true,
 							provider: "firecrawl",
 						}

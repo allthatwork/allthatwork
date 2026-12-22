@@ -18,6 +18,8 @@ export const aiProviderResponseSchema = z.object({
 	enabled: z.boolean(),
 	/** Used whenever no connection is chosen, while it's switched on and tested. */
 	isDefault: z.boolean(),
+	/** This month's use of the server's connection, when the operator set a budget; null otherwise. */
+	budget: z.object({ usedPercent: z.number().int().min(0).max(100), resetAt: z.date() }).nullable(),
 	testStatus: z.string(),
 	testError: z.string().nullable(),
 	testErrorKind: z.string().nullable(),

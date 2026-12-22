@@ -250,6 +250,30 @@ identifier and model. Set `AI_PROVIDER=openai-compatible` for Chat Completions o
 The AI key belongs to Reactive Resume for this workflow. Web services receive search queries and selected public URLs;
 they do not need the AI-provider key or candidate resume data.
 
+### Set a monthly budget per account
+
+With shared AI, everyone on the server spends your money. To cap what each account may spend in a month, set the budget
+and your model's two prices, which your provider lists on its pricing page:
+
+```dotenv
+AI_MONTHLY_BUDGET_USD="5"
+AI_INPUT_USD_PER_MILLION="0.25"
+AI_OUTPUT_USD_PER_MILLION="2"
+```
+
+All three are in US dollars, and the amount is the same for every account. The server doesn't start with a budget and
+without a price. If you set `AI_MODEL` to another model, update the prices too.
+
+The app counts the tokens each reply reports. A request counts as 20,000 input and 4,000 output tokens until its reply
+arrives, and keeps that amount when the reply never reports its tokens, as with a stopped reply or voice. A request the
+provider refuses with an error counts as nothing. Cached tokens count at the full price, so the app usually counts a
+little more than you pay. Once an account has used its budget, the server sends no more AI requests for it until the
+first of the next month, in UTC. The requests already on their way then can take it slightly over. Personal connections
+have no budget.
+
+Also set a spending limit in your provider's dashboard. The budget goes by the prices you entered and the tokens the
+provider reports, so the provider's own limit is the last line of defense for your bill.
+
 ## 5. Apply settings and verify the workflow
 
 For the [Docker guide's setup](/self-hosting/docker), put Reactive Resume variables in `.env` and run

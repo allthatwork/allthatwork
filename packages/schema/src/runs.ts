@@ -79,6 +79,7 @@ export const RUN_FAILURE_CODES = [
 	"search-timed-out",
 	"search-changed",
 	"search-failed",
+	"ai-budget",
 ] as const;
 export type RunFailureCode = (typeof RUN_FAILURE_CODES)[number];
 
@@ -92,6 +93,8 @@ export const runFailureValuesSchema = z.object({
 	layoutPages: count.optional().describe("Pages the base resume's layout has, when that is more than the target."),
 	lastPage: count.optional().describe("How full the last page is, in percent."),
 	lengthFrom: z.enum(["resume", "account"]).optional().describe("Whose Resume length the build read."),
+	month: z.number().int().min(1).max(12).optional().describe("The month the server's AI budget starts again in."),
+	day: z.number().int().min(1).max(31).optional().describe("The day of that month, in the account's timezone."),
 });
 export type RunFailureValues = z.infer<typeof runFailureValuesSchema>;
 

@@ -1,0 +1,116 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9514b5fc-723b-4a3a-81a4-a5528fa22100",
+  "prevIds": [
+    "72caf6f8-1183-4d0a-967a-79806f58d4cd",
+    "bc50d134-78b5-4542-b2a2-7978f1b7018c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ai_request",
+        "input_tokens"
+      ],
+      "writes": [
+        "s|col|public.ai_request.input_tokens",
+        "n|col|public.ai_request.input_tokens",
+        "e|col|public.ai_request.input_tokens"
+      ],
+      "reads": [
+        "n|tbl|public.ai_request",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ai_request",
+        "output_tokens"
+      ],
+      "writes": [
+        "s|col|public.ai_request.output_tokens",
+        "n|col|public.ai_request.output_tokens",
+        "e|col|public.ai_request.output_tokens"
+      ],
+      "reads": [
+        "n|tbl|public.ai_request",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ai_request",
+        "cost_micros"
+      ],
+      "writes": [
+        "s|col|public.ai_request.cost_micros",
+        "n|col|public.ai_request.cost_micros",
+        "e|col|public.ai_request.cost_micros"
+      ],
+      "reads": [
+        "n|tbl|public.ai_request",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_request",
+        "name": "input_tokens",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_request",
+        "name": "output_tokens",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_request",
+        "name": "cost_micros",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

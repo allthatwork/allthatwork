@@ -21,7 +21,12 @@ export const startInputSchema = z.object({
 	/** The resume the user picked; null for the one that was sent. */
 	resumeId: z.string().min(1).nullable(),
 	locale: z.string().min(1),
+	/** Whether a schedule started it: out of budget it ends, and never waits for next month. */
+	scheduled: z.boolean().default(false),
 });
+
+/** Whether the run was started by a schedule. */
+export const isScheduled = (run: StepContext["run"]) => startInputSchema.parse(run.input).scheduled;
 
 export const REVIEW_ROUND = 1;
 
@@ -130,6 +135,7 @@ export function review({ run, lockRun, signal, inputs }: StepContext) {
 		signal,
 		round: REVIEW_ROUND,
 		reviewOnly: true,
+		endsOutOfBudget: isScheduled(run),
 		kind: { action: "interview-review" },
 		setup,
 		// Nothing was written: the writer stands in, so a reviewer on its model isn't counted as independent.

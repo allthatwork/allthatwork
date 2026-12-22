@@ -224,6 +224,10 @@ export const env = createEnv({
 		AI_MODEL: z.string().trim().min(1).optional(),
 		AI_API_KEY: z.string().trim().min(1).optional(),
 		AI_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+		// What each account may spend a calendar month (UTC) on the shared provider, counted with the model's two prices.
+		AI_MONTHLY_BUDGET_USD: z.coerce.number().positive().optional(),
+		AI_INPUT_USD_PER_MILLION: z.coerce.number().positive().optional(),
+		AI_OUTPUT_USD_PER_MILLION: z.coerce.number().positive().optional(),
 		// The Assistant's per-step and whole-run deadlines; raise them for slow local inference. Node's fetch gives up on a
 		// provider that sends nothing for 300 seconds, and the documented proxies wait as long, so a step can't usefully exceed it.
 		AI_AGENT_STEP_TIMEOUT_MS: z.coerce.number().int().positive().max(300_000).default(120_000),
@@ -267,6 +271,13 @@ if (
 	throw new Error(
 		"Server AI requires AI_PROVIDER, AI_MODEL and AI_API_KEY (the key is optional for Ollama and OpenAI-compatible servers).",
 	);
+}
+
+if (env.AI_MONTHLY_BUDGET_USD) {
+	const missing = (["AI_PROVIDER", "AI_INPUT_USD_PER_MILLION", "AI_OUTPUT_USD_PER_MILLION"] as const).filter(
+		(name) => !env[name],
+	);
+	if (missing.length) throw new Error(`AI_MONTHLY_BUDGET_USD also needs ${missing.join(" and ")}.`);
 }
 
 // `.env.example` is public, and production Compose loads it as the base `env_file`: its secrets would let anyone sign

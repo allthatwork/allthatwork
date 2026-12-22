@@ -882,9 +882,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			});
 			const records = (await pool.query("select * from ai_request")).rows;
 			expect(records).toHaveLength(2);
-			expect(JSON.stringify(records)).not.toMatch(
-				/Private synthetic|synthetic-key|api_key|base_url|recipient_version|tokens|cost/,
-			);
+			expect(JSON.stringify(records)).not.toMatch(/Private synthetic|synthetic-key|api_key|base_url|recipient_version/);
 		}));
 
 	it("counts each tool-loop dispatch and one streamed request, independent of chunks or repeat reads", () =>

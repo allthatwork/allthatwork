@@ -1147,7 +1147,12 @@ function ReadStatus({ link, pending, error, parsed, guessed = false }: ReadStatu
 			<p className={cn(base, "text-warn-text")} role="status">
 				<Icon name="warning-circle" size={16} className="shrink-0" />
 				{parsed.enrichmentWarning ? (
-					<Trans>AI couldn't fill the details. The posting is retained; complete the fields manually.</Trans>
+					<span>
+						{parsed.enrichmentWarning === "ai-budget" && (
+							<Trans>You've used this month's AI budget on this server. It starts again next month.</Trans>
+						)}{" "}
+						<Trans>AI couldn't fill the details. The posting is retained; complete the fields manually.</Trans>
+					</span>
 				) : (
 					<Trans>
 						Some job details couldn't be read. Fill in the role and company, or paste one job's posting text.

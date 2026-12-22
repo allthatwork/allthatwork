@@ -858,6 +858,25 @@ it("shows a provider wait in the account time zone, with a dot but no waiting ta
 	expect(rowTitles()).toEqual([]);
 });
 
+it("names the day a build goes on when it isn't today, as with next month's AI budget", async () => {
+	api.threads = [
+		row("budget", "Tessel Grid", "2026-12-17T19:00:00Z", {
+			scope: "application",
+			run: {
+				...coded,
+				id: "budget",
+				status: "paused",
+				step: null,
+				stoppedAt: null,
+				pause: { kind: "provider-limit", provider: "Server AI", until: new Date("2027-01-01T08:00:00Z") },
+				summary: "Server AI hit its limit",
+			},
+		}),
+	];
+	show("new");
+	expect((await screen.findByText(/^Paused until/)).textContent).toMatch(/Jan 1.*12:00 AM/);
+});
+
 it("shows the failed build immediately and adds its unread dot only when the report arrives", async () => {
 	const { refreshReports } = await import("../runs/build-updates");
 	const failed = {

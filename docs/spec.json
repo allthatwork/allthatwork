@@ -11947,6 +11947,32 @@
 											"isDefault": {
 												"type": "boolean"
 											},
+											"budget": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"usedPercent": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 100
+															},
+															"resetAt": {
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															}
+														},
+														"required": [
+															"usedPercent",
+															"resetAt"
+														]
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
 											"testStatus": {
 												"type": "string"
 											},
@@ -12028,6 +12054,7 @@
 											"contextTokens",
 											"enabled",
 											"isDefault",
+											"budget",
 											"testStatus",
 											"testError",
 											"testErrorKind",
@@ -12388,6 +12415,32 @@
 										"isDefault": {
 											"type": "boolean"
 										},
+										"budget": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"usedPercent": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														"resetAt": {
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														}
+													},
+													"required": [
+														"usedPercent",
+														"resetAt"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"testStatus": {
 											"type": "string"
 										},
@@ -12469,6 +12522,7 @@
 										"contextTokens",
 										"enabled",
 										"isDefault",
+										"budget",
 										"testStatus",
 										"testError",
 										"testErrorKind",
@@ -12937,6 +12991,32 @@
 										"isDefault": {
 											"type": "boolean"
 										},
+										"budget": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"usedPercent": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														"resetAt": {
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														}
+													},
+													"required": [
+														"usedPercent",
+														"resetAt"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"testStatus": {
 											"type": "string"
 										},
@@ -13018,6 +13098,7 @@
 										"contextTokens",
 										"enabled",
 										"isDefault",
+										"budget",
 										"testStatus",
 										"testError",
 										"testErrorKind",
@@ -13645,6 +13726,32 @@
 										"isDefault": {
 											"type": "boolean"
 										},
+										"budget": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"usedPercent": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														"resetAt": {
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														}
+													},
+													"required": [
+														"usedPercent",
+														"resetAt"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"testStatus": {
 											"type": "string"
 										},
@@ -13726,6 +13833,7 @@
 										"contextTokens",
 										"enabled",
 										"isDefault",
+										"budget",
 										"testStatus",
 										"testError",
 										"testErrorKind",
@@ -14162,6 +14270,32 @@
 										"isDefault": {
 											"type": "boolean"
 										},
+										"budget": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"usedPercent": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														"resetAt": {
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														}
+													},
+													"required": [
+														"usedPercent",
+														"resetAt"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"testStatus": {
 											"type": "string"
 										},
@@ -14243,6 +14377,7 @@
 										"contextTokens",
 										"enabled",
 										"isDefault",
+										"budget",
 										"testStatus",
 										"testError",
 										"testErrorKind",
@@ -15040,7 +15175,8 @@
 																			"search-replies-unreadable",
 																			"search-timed-out",
 																			"search-changed",
-																			"search-failed"
+																			"search-failed",
+																			"ai-budget"
 																		],
 																		"type": "string"
 																	},
@@ -15092,6 +15228,18 @@
 																				],
 																				"type": "string",
 																				"description": "Whose Resume length the build read."
+																			},
+																			"month": {
+																				"type": "integer",
+																				"minimum": 1,
+																				"maximum": 12,
+																				"description": "The month the server's AI budget starts again in."
+																			},
+																			"day": {
+																				"type": "integer",
+																				"minimum": 1,
+																				"maximum": 31,
+																				"description": "The day of that month, in the account's timezone."
 																			}
 																		}
 																	},
@@ -15647,7 +15795,8 @@
 																		"search-replies-unreadable",
 																		"search-timed-out",
 																		"search-changed",
-																		"search-failed"
+																		"search-failed",
+																		"ai-budget"
 																	],
 																	"type": "string"
 																},
@@ -15699,6 +15848,18 @@
 																			],
 																			"type": "string",
 																			"description": "Whose Resume length the build read."
+																		},
+																		"month": {
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 12,
+																			"description": "The month the server's AI budget starts again in."
+																		},
+																		"day": {
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 31,
+																			"description": "The day of that month, in the account's timezone."
 																		}
 																	}
 																},
@@ -16061,7 +16222,8 @@
 																			"search-replies-unreadable",
 																			"search-timed-out",
 																			"search-changed",
-																			"search-failed"
+																			"search-failed",
+																			"ai-budget"
 																		],
 																		"type": "string"
 																	},
@@ -16113,6 +16275,18 @@
 																				],
 																				"type": "string",
 																				"description": "Whose Resume length the build read."
+																			},
+																			"month": {
+																				"type": "integer",
+																				"minimum": 1,
+																				"maximum": 12,
+																				"description": "The month the server's AI budget starts again in."
+																			},
+																			"day": {
+																				"type": "integer",
+																				"minimum": 1,
+																				"maximum": 31,
+																				"description": "The day of that month, in the account's timezone."
 																			}
 																		}
 																	},
@@ -50071,7 +50245,8 @@
 											"anyOf": [
 												{
 													"enum": [
-														"ai-unavailable"
+														"ai-unavailable",
+														"ai-budget"
 													],
 													"type": "string"
 												},
@@ -56033,6 +56208,29 @@
 											"items": {
 												"type": "string"
 											}
+										},
+										"budget": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"resetAt": {
+															"type": "string"
+														},
+														"timeZone": {
+															"type": "string"
+														}
+													},
+													"required": [
+														"resetAt",
+														"timeZone"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"default": null
 										}
 									},
 									"required": [
@@ -68713,6 +68911,30 @@
 															"model": {
 																"type": "string"
 															},
+															"inputTokens": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": -2147483648,
+																		"maximum": 2147483647
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"outputTokens": {
+																"anyOf": [
+																	{
+																		"type": "integer",
+																		"minimum": -2147483648,
+																		"maximum": 2147483647
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
 															"createdAt": {
 																"type": "string",
 																"format": "date-time",
@@ -68727,6 +68949,8 @@
 															"label",
 															"provider",
 															"model",
+															"inputTokens",
+															"outputTokens",
 															"createdAt"
 														]
 													}
@@ -81531,7 +81755,8 @@
 																"search-replies-unreadable",
 																"search-timed-out",
 																"search-changed",
-																"search-failed"
+																"search-failed",
+																"ai-budget"
 															],
 															"type": "string"
 														},
@@ -81583,6 +81808,18 @@
 																	],
 																	"type": "string",
 																	"description": "Whose Resume length the build read."
+																},
+																"month": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 12,
+																	"description": "The month the server's AI budget starts again in."
+																},
+																"day": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 31,
+																	"description": "The day of that month, in the account's timezone."
 																}
 															}
 														},
@@ -82902,7 +83139,8 @@
 																		"search-replies-unreadable",
 																		"search-timed-out",
 																		"search-changed",
-																		"search-failed"
+																		"search-failed",
+																		"ai-budget"
 																	],
 																	"type": "string"
 																},
@@ -82954,6 +83192,18 @@
 																			],
 																			"type": "string",
 																			"description": "Whose Resume length the build read."
+																		},
+																		"month": {
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 12,
+																			"description": "The month the server's AI budget starts again in."
+																		},
+																		"day": {
+																			"type": "integer",
+																			"minimum": 1,
+																			"maximum": 31,
+																			"description": "The day of that month, in the account's timezone."
 																		}
 																	}
 																},
@@ -181347,7 +181597,8 @@
 																"search-replies-unreadable",
 																"search-timed-out",
 																"search-changed",
-																"search-failed"
+																"search-failed",
+																"ai-budget"
 															],
 															"type": "string"
 														},
@@ -181399,6 +181650,18 @@
 																	],
 																	"type": "string",
 																	"description": "Whose Resume length the build read."
+																},
+																"month": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 12,
+																	"description": "The month the server's AI budget starts again in."
+																},
+																"day": {
+																	"type": "integer",
+																	"minimum": 1,
+																	"maximum": 31,
+																	"description": "The day of that month, in the account's timezone."
 																}
 															}
 														},
@@ -212107,7 +212370,8 @@
 											"anyOf": [
 												{
 													"enum": [
-														"ai-unavailable"
+														"ai-unavailable",
+														"ai-budget"
 													],
 													"type": "string"
 												},
@@ -214771,6 +215035,32 @@
 										"isDefault": {
 											"type": "boolean"
 										},
+										"budget": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"usedPercent": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 100
+														},
+														"resetAt": {
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														}
+													},
+													"required": [
+														"usedPercent",
+														"resetAt"
+													]
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
 										"testStatus": {
 											"type": "string"
 										},
@@ -214852,6 +215142,7 @@
 										"contextTokens",
 										"enabled",
 										"isDefault",
+										"budget",
 										"testStatus",
 										"testError",
 										"testErrorKind",

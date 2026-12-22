@@ -1,6 +1,9 @@
+import type { AiBudget } from "./budget";
 import type { AIProvider } from "@reactive-resume/ai/types";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { AiAction, AiUsageSummary } from "@reactive-resume/schema/ai-usage";
+import type { LanguageModelMiddleware } from "ai";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ORPCError } from "@orpc/client";
 import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
@@ -8,6 +11,8 @@ import { aiRequest, user } from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
 import { assertProviderAvailable } from "../ai-providers/identity";
 import { lockUser } from "../documents/ownership";
+import { assertBudgetLeft, budgetErrorIn, budgetFor, tokenCost } from "./budget";
+import { AI_BUDGET_RESERVE_TOKENS } from "./limits";
 import { aiTransport } from "./url-policy";
 
 export type AiUsage = {
@@ -36,6 +41,78 @@ export function createAiUsage(
 	};
 }
 
+/** A request that went out: its row, and the budget it counts against. */
+type SentRequest = { id: string; budget: AiBudget | null };
+
+/** The requests one generate or stream call has sent. */
+const callRequests = new AsyncLocalStorage<SentRequest[]>();
+
+/** Never fails the reply it belongs to: the row then keeps what it has, the reserve included. */
+async function saveOnRequest(id: string, values: Partial<typeof aiRequest.$inferInsert>) {
+	try {
+		await db.update(aiRequest).set(values).where(eq(aiRequest.id, id));
+	} catch (error) {
+		// Only the kind of error: a query error's text carries its parameters.
+		console.error("[ai] Saving a request's usage failed", { name: error instanceof Error ? error.name : "Error" });
+	}
+}
+
+type ReportedUsage = { inputTokens: { total: number | undefined }; outputTokens: { total: number | undefined } };
+
+/**
+ * The tokens a reply reported replace the reserve on the request that brought it. A count of 0 is one the server didn't
+ * send (some SDKs fill it in): without an input count it's no report, and a missing output count keeps the reserve's.
+ */
+async function saveReportedUsage(
+	request: SentRequest | undefined,
+	{ inputTokens: { total: input }, outputTokens: { total: output } }: ReportedUsage,
+) {
+	if (!request || !input) return;
+	const { id, budget } = request;
+	await saveOnRequest(id, {
+		inputTokens: input,
+		outputTokens: output || null,
+		...(budget ? { costMicros: tokenCost({ input, output: output || AI_BUDGET_RESERVE_TOKENS.output }, budget) } : {}),
+	});
+}
+
+/** Runs one generate or stream call in its own scope. A refused budget reaches the caller as itself, not in an SDK's error. */
+const inCall = <T>(call: (requests: SentRequest[]) => Promise<T>) => {
+	const requests: SentRequest[] = [];
+	return callRequests.run(requests, () =>
+		call(requests).catch((error: unknown) => {
+			throw budgetErrorIn(error) ?? error;
+		}),
+	);
+};
+
+/** Saves what each reply used on the row `aiUsageTransport` wrote for its request. */
+export const aiUsageMiddleware: LanguageModelMiddleware = {
+	specificationVersion: "v4",
+	wrapGenerate: ({ doGenerate }) =>
+		inCall(async (requests) => {
+			const result = await doGenerate();
+			await saveReportedUsage(requests.at(-1), result.usage);
+			return result;
+		}),
+	wrapStream: ({ doStream }) =>
+		inCall(async (requests) => {
+			const { stream, ...rest } = await doStream();
+			return {
+				...rest,
+				stream: stream.pipeThrough(
+					new TransformStream({
+						async transform(part, controller) {
+							// Before the part goes on, so the next tool step counts what this one really used.
+							if (part.type === "finish") await saveReportedUsage(requests.at(-1), part.usage);
+							controller.enqueue(part);
+						},
+					}),
+				),
+			};
+		}),
+};
+
 /** Each SDK retry/tool step enters here once; consuming or replaying a stream never does. */
 export function aiUsageTransport(usage: AiUsage, provider: AIProvider, model: string): { fetch: typeof fetch } {
 	const transport = aiTransport().fetch ?? fetch;
@@ -43,6 +120,8 @@ export function aiUsageTransport(usage: AiUsage, provider: AIProvider, model: st
 		fetch: async (input, init) => {
 			const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
 			signal?.throwIfAborted();
+			const id = generateId();
+			const budget = budgetFor(usage);
 			await db.transaction(async (tx) => {
 				await lockUser(tx, usage.userId);
 				await usage.check?.(tx);
@@ -52,8 +131,12 @@ export function aiUsageTransport(usage: AiUsage, provider: AIProvider, model: st
 					usage.action === "provider-test",
 				);
 				signal?.throwIfAborted();
+				// One clock, read under the lock, for the month that is summed and the month this request is in.
+				const now = new Date();
+				await assertBudgetLeft(usage, tx, now);
 				// Reserve before I/O so failed/cancelled attempts survive. A crash here can leave delivery unknown.
 				await tx.insert(aiRequest).values({
+					id,
 					userId: usage.userId,
 					operationId: usage.operationId,
 					action: usage.action,
@@ -61,9 +144,14 @@ export function aiUsageTransport(usage: AiUsage, provider: AIProvider, model: st
 					label: usage.label,
 					provider,
 					model,
+					...(budget ? { costMicros: tokenCost(AI_BUDGET_RESERVE_TOKENS, budget), createdAt: now } : {}),
 				});
 			});
-			return transport(input, init);
+			callRequests.getStore()?.push({ id, budget });
+			const response = await transport(input, init);
+			// The provider refused it, so it used nothing.
+			if (budget && !response.ok) await saveOnRequest(id, { costMicros: 0 });
+			return response;
 		},
 	};
 }
