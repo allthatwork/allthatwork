@@ -1134,5 +1134,27 @@ describe.skipIf(!databaseUrl)("Trash batch operations", { timeout: 30_000 }, () 
 				expect((await rows()).receipts).toEqual([{ id: newId }]);
 			},
 		);
+
+		it("refuses an application ID that another account is saving at that moment", async () => {
+			const { applicationService } = await import("../applications/service");
+			const newId = randomUUID();
+			const holder = await admin.connect();
+			const presses: Promise<string>[] = [];
+			try {
+				await holder.query(`BEGIN; LOCK TABLE ${schemaName}.create_request IN SHARE MODE`);
+				presses.push(applicationService.create({ userId: "bob", newId, ...job }));
+				await waitForBlocked(admin, schemaName, { query: /insert into "create_request"/ });
+				presses.push(applicationService.create({ userId: "alice", newId, ...job }));
+				await waitForBlocked(admin, schemaName, { query: /insert into "application"/ });
+			} finally {
+				await holder.query("COMMIT");
+				await Promise.allSettled(presses);
+				holder.release();
+			}
+			expect(await Promise.allSettled(presses)).toMatchObject([{ status: "fulfilled", value: newId }, inUse]);
+			expect(await getDb().select({ userId: tables.application.userId }).from(tables.application)).toEqual([
+				{ userId: "bob" },
+			]);
+		});
 	});
 });
