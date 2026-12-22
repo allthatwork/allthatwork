@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { Build } from "./queries";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, afterEach, it, expect, vi } from "vite-plus/test";
+import { beforeEach, afterEach, describe, it, expect, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
@@ -145,6 +145,7 @@ function build(status: Build["status"]): Build {
 			durationMs: 660000,
 			failure: status === "failed" ? "No reply." : null,
 			pause: status === "paused" ? { kind: "needs-input", posting: true, explanation: "Paste the posting." } : null,
+			switch: null,
 			delivered: { resumeId: null, targetingNote: false },
 		},
 	};
@@ -394,7 +395,7 @@ it.each([
 		expect(document.body).toHaveTextContent(word);
 		fireEvent.click(await button("Steps"));
 		expect(await screen.findByRole("list", { name: "Search steps" })).toBeVisible();
-		for (const other of ["Retry", "Resume now", "Rebuild", "Start over", "Cancel this run"])
+		for (const other of ["Retry", "Resume now", "Switch model", "Rebuild", "Start over", "Cancel this run"])
 			expect(screen.queryAllByRole("button", { name: other })).toHaveLength(other === name ? 1 : 0);
 		expect(screen.queryByRole("textbox")).toBeNull();
 		expect(document.body.textContent).not.toMatch(/private-|build/i);
@@ -1164,4 +1165,219 @@ it.each(["profile", "providers"] as const)("starts nothing when the fresh %s no 
 	fireEvent.click(again);
 	expect(await screen.findByRole("alert")).toHaveTextContent(CHANGED);
 	expect(api.update).not.toHaveBeenCalled();
+});
+
+/** The account's connections as Settings lists them; `off` and `untested` can't be used. */
+const connections = [
+	{ id: "work", label: "Work", model: "writer-1", enabled: true, testStatus: "success" },
+	{ id: "home", label: "Home", model: "vendor/Writer-2", enabled: true, testStatus: "success" },
+	{ id: "spare", label: "Spare", model: "reviewer-3", enabled: true, testStatus: "success" },
+	{ id: "off", label: "Off", model: "off", enabled: false, testStatus: "success" },
+	{ id: "untested", label: "Untested", model: "untested", enabled: true, testStatus: "untested" },
+];
+const [work, home] = connections.map(({ id, label, model }) => ({ id, label, model })) as [
+	{ id: string; label: string; model: string },
+	{ id: string; label: string; model: string },
+];
+type Switch = NonNullable<Build["display"]["switch"]>;
+const writerSwitch: Switch = { role: "writer", current: work };
+const reviewerSwitch = (letters = ["C"], usedModels = ["writer-2"]): Switch => ({
+	role: "reviewer",
+	letters: letters.map((letter) => ({ letter, current: work })),
+	usedModels,
+});
+/** A build that failed, or waits for a limit, where `at` can take another model. */
+function switchable(status: "failed" | "paused", at: Build["display"]["switch"]) {
+	const run = build(status);
+	run.attempts = 3;
+	if (status === "paused") run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };
+	run.display.switch = at;
+	return run;
+}
+/** Mounts the run on a surface with its Switch model button ready. */
+async function mountSwitch(run: Build, child = section) {
+	api.providers.mockResolvedValue(connections);
+	mount(run, child);
+	if (child === card) fireEvent.click(await button("Steps"));
+	const trigger = await button("Switch model");
+	await waitFor(() => expect(trigger).toBeEnabled());
+	return trigger;
+}
+const rows = () => screen.getAllByRole("menuitem").map((row) => row.textContent);
+
+describe("Switch model", () => {
+	it.each(surfaces)(
+		"sits after Retry on a failed writer step and lists the other usable models (%s)",
+		async (_n, child) => {
+			const trigger = await mountSwitch(switchable("failed", writerSwitch), child);
+			const box = trigger.closest<HTMLElement>(".bg-danger-soft");
+			expect(
+				within(box as HTMLElement)
+					.getAllByRole("button")
+					.map((each) => each.textContent),
+			).toEqual(["Retry", "Switch model", "Start over"]);
+			fireEvent.click(trigger);
+			const menu = await screen.findByRole("menu");
+			// Settings' order, without the one in use, the one that is off and the one never tested.
+			expect(rows()).toEqual(["Homevendor/Writer-2", "Sparereviewer-3"]);
+			expect(menu).toHaveTextContent("For this run only.");
+			expect(menu).not.toHaveTextContent("Reviewer");
+			expect(menu).not.toHaveTextContent("Not independent");
+		},
+	);
+
+	it.each(surfaces)("retries a failed run with the model chosen, once (%s)", async (_n, child) => {
+		const trigger = await mountSwitch(switchable("failed", writerSwitch), child);
+		const sent = deferred<void>();
+		api.retry.mockReturnValueOnce(sent.promise);
+		fireEvent.click(trigger);
+		fireEvent.click(await screen.findByRole("menuitem", { name: /Home/ }));
+		await waitFor(() => expect(api.retry).toHaveBeenCalledTimes(1));
+		expect(api.retry).toHaveBeenCalledWith(
+			{ id: "run", model: { role: "writer", connectionId: "home", attempts: 3 } },
+			{ context: { accountId: "alice" } },
+		);
+		// Everything the run offers waits for the answer.
+		for (const name of ["Retry", "Switch model", "Start over"]) expect(await button(name)).toBeDisabled();
+		sent.resolve();
+		await waitFor(() => expect(trigger).toBeEnabled());
+		expect(api.retry).toHaveBeenCalledTimes(1);
+		expect(api.resume).not.toHaveBeenCalled();
+	});
+
+	it("sits after Resume now at one reviewer's limit, names the reviewer, and resumes with the model", async () => {
+		const trigger = await mountSwitch(switchable("paused", reviewerSwitch()));
+		const box = trigger.closest<HTMLElement>(".bg-warn-soft");
+		expect(
+			within(box as HTMLElement)
+				.getAllByRole("button")
+				.map((each) => each.textContent),
+		).toEqual(["Resume now", "Switch model", "Cancel this run"]);
+		expect(box).toHaveTextContent("when the limit resets. To go on sooner, give reviewer C another model.");
+		fireEvent.click(trigger);
+		expect(await screen.findByRole("group", { name: "Reviewer C" })).toBeVisible();
+		// The vendor prefix and the letter case don't hide that Home runs a writer's model.
+		expect(rows()).toEqual(["Homevendor/Writer-2· Not independent", "Sparereviewer-3"]);
+		fireEvent.click(screen.getByRole("menuitem", { name: /Home/ }));
+		await waitFor(() =>
+			expect(api.resume).toHaveBeenCalledWith(
+				{ id: "run", model: { role: "reviewer", letter: "C", connectionId: "home", attempts: 3 } },
+				{ context: { accountId: "alice" } },
+			),
+		);
+		expect(api.retry).not.toHaveBeenCalled();
+	});
+
+	it("gives each of several waiting reviewers its own list, and marks a model another of them uses", async () => {
+		const at: Switch = {
+			role: "reviewer",
+			letters: [
+				{ letter: "B", current: work },
+				{ letter: "C", current: home },
+			],
+			usedModels: ["another"],
+		};
+		const trigger = await mountSwitch(switchable("paused", at));
+		expect(document.body).toHaveTextContent("To go on sooner, switch the model.");
+		fireEvent.click(trigger);
+		const list = async (letter: string) =>
+			within(await screen.findByRole("group", { name: `Reviewer ${letter}` }))
+				.getAllByRole("menuitem")
+				.map((row) => row.textContent);
+		expect(await list("B")).toEqual(["Homevendor/Writer-2· Not independent", "Sparereviewer-3"]);
+		expect(await list("C")).toEqual(["Workwriter-1· Not independent", "Sparereviewer-3"]);
+	});
+
+	it("says to switch the model at a writer's limit", async () => {
+		await mountSwitch(switchable("paused", writerSwitch));
+		expect(document.body).toHaveTextContent("To go on sooner, switch the model.");
+	});
+
+	it.each([
+		["nothing can be switched", null, connections, "job"],
+		[
+			"no other connection can be used",
+			writerSwitch,
+			connections.filter(({ id }) => id !== "home" && id !== "spare"),
+			"job",
+		],
+		["the build isn't the newest, which hides Retry too", writerSwitch, connections, "newer"],
+	] as const)("isn't there when %s", async (_name, at, providers, latest) => {
+		api.providers.mockResolvedValue(providers);
+		if (latest === "newer") api.list.mockResolvedValue([{ id: "newer", procedure: "resume-package" }]);
+		mount(switchable("failed", at), card);
+		fireEvent.click(await button("Steps"));
+		await waitFor(() => expect(api.providers).toHaveBeenCalled());
+		if (latest !== "newer") await button("Retry");
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Switch model" })).toBeNull());
+		expect(screen.queryAllByRole("button", { name: "Retry" })).toHaveLength(latest === "newer" ? 0 : 1);
+		expect(document.body).not.toHaveTextContent("To go on sooner");
+	});
+
+	it("is disabled while the connections load, and offers another read when they can't", async () => {
+		const reading = deferred<never>();
+		api.providers.mockReturnValueOnce(reading.promise.then(() => Promise.reject(new Error("offline"))));
+		mount(switchable("failed", writerSwitch));
+		const trigger = await button("Switch model");
+		expect(trigger).toBeDisabled();
+		expect(await button("Retry")).toBeEnabled();
+		api.providers.mockRejectedValue(new Error("offline"));
+		reading.resolve(undefined as never);
+		await waitFor(() => expect(trigger).toBeEnabled(), { timeout: 10_000 });
+		fireEvent.click(trigger);
+		expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load your connections.");
+		api.providers.mockResolvedValue(connections);
+		fireEvent.click(screen.getByRole("menuitem", { name: "Try again" }));
+		await screen.findByRole("menuitem", { name: /Home/ });
+		expect(api.retry).not.toHaveBeenCalled();
+	}, 15_000);
+
+	it.each([
+		[
+			"run-changed",
+			"CONFLICT",
+			"The build or posting changed. Check the application and use the saved posting if it is current.",
+		],
+		[
+			"role-unavailable",
+			"BAD_REQUEST",
+			"The build or posting changed. Check the application and use the saved posting if it is current.",
+		],
+		["connection-unavailable", "BAD_REQUEST", "That connection is no longer available. Choose another model."],
+	])("says why a switch was refused (%s) and reads what changed again", async (reason, code, message) => {
+		const trigger = await mountSwitch(switchable("failed", writerSwitch));
+		api.retry.mockRejectedValueOnce({ code, message: "private-error", data: { reason } });
+		const [runReads, connectionReads] = [api.get.mock.calls.length, api.providers.mock.calls.length];
+		fireEvent.click(trigger);
+		fireEvent.click(await screen.findByRole("menuitem", { name: /Home/ }));
+		expect(await screen.findByText(message)).toHaveAttribute("role", "alert");
+		expect(document.body).not.toHaveTextContent("private-error");
+		// Once before the request, as for Retry, and once after its refusal.
+		await waitFor(() => expect(api.get.mock.calls.length).toBeGreaterThanOrEqual(runReads + 2));
+		if (reason === "connection-unavailable")
+			await waitFor(() => expect(api.providers.mock.calls.length).toBeGreaterThan(connectionReads));
+		else expect(api.providers).toHaveBeenCalledTimes(connectionReads);
+		await waitFor(() => expect(trigger).toBeEnabled());
+	});
+
+	it.each([
+		["failed", card],
+		["paused", section],
+	] as const)("says so and sends nothing when another window moved the %s run on", async (status, child) => {
+		const trigger = await mountSwitch(switchable(status, writerSwitch), child);
+		fireEvent.click(trigger);
+		api.get.mockResolvedValue(build("queued"));
+		fireEvent.click(await screen.findByRole("menuitem", { name: /Home/ }));
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Switch model" })).toBeNull());
+		// The box went with the run's old state, so the message is a toast.
+		await waitFor(() =>
+			expect(api.toast).toHaveBeenCalledWith({
+				type: "error",
+				description: "The build or posting changed. Check the application and use the saved posting if it is current.",
+			}),
+		);
+		expect(api.toast).toHaveBeenCalledTimes(1);
+		expect(api.retry).not.toHaveBeenCalled();
+		expect(api.resume).not.toHaveBeenCalled();
+	});
 });

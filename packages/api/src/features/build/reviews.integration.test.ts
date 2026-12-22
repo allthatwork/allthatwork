@@ -582,6 +582,167 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect([asks("made-up-a"), asks("made-up-b")]).toEqual([1, 5]);
 	}, 120_000);
 
+	describe("with a reviewer switched to another model", () => {
+		const limit = (seconds: number) => failing(429, { "retry-after": String(seconds) });
+		const connection = (id: string) => ({ id, label: `Made-up ${id}`, model: `made-up-${id}` });
+		/** What the switch menu sends for a paused round (resume) or a failed one (retry), then the run's work. */
+		async function change(id: string, using: ProcedureRegistry, letter: string, connectionId: string) {
+			const { status, attempts } = await runOf(id);
+			const model = { role: "reviewer" as const, letter, connectionId, attempts };
+			if (status === "failed") await runs.retryRun("alice", id, using, model);
+			else await runs.resumeRun("alice", id, undefined, undefined, model);
+			return drive(id, using);
+		}
+		const outputOf = async (id: string) => (await reviewStep(id)).output as ReviewOutput;
+
+		it("asks it at once, not the ones that answered or still wait, and shows the model that reviewed", async () => {
+			await connect(["w", "a", "b", "c", "n"], ["a", "b", "c"]);
+			models.behave.set("made-up-a", [scored(70, "yes")]);
+			models.behave.set("made-up-b", [limit(3_600)]);
+			models.behave.set("made-up-c", [limit(3_600)]);
+			models.behave.set("made-up-n", [scored(64, "maybe")]);
+			const using = registry();
+			const { id } = await start(using);
+			expect((await drive(id, using)).status).toBe("paused");
+			const [a, b] = await rowsOf(id);
+			const setup = (await stepOf(id, "setup")).output;
+			const settings = await db().select().from(tables.careerProfile);
+
+			const done = await change(id, using, "C", "n");
+
+			expect(done).toMatchObject({ status: "completed", modelOverrides: { reviewers: { C: connection("n") } } });
+			expect(["a", "b", "c", "n"].map((model) => asks(`made-up-${model}`))).toEqual([1, 1, 1, 1]);
+			const rows = await rowsOf(id);
+			expect(rows[0]).toMatchObject({ answer: a?.answer, fit: 70, model: "made-up-a" });
+			expect(rows[1]).toMatchObject({
+				status: "limited",
+				limitedSince: b?.limitedSince,
+				limitedUntil: b?.limitedUntil,
+				failures: b?.failures,
+			});
+			expect(rows[2]).toMatchObject({
+				status: "ran",
+				connectionId: "n",
+				model: "made-up-n",
+				fit: 64,
+				independent: true,
+			});
+			expect(await outputOf(id)).toMatchObject({
+				quorum: 2,
+				reviewers: [
+					{ letter: "A", status: "ran" },
+					{ letter: "B", status: "limited" },
+					{ letter: "C", status: "ran", connection: connection("n"), model: "made-up-n", independent: true },
+				],
+			});
+			const members = (await runs.getRun("alice", id)).steps.at(-1)?.display.members;
+			expect(members?.map(({ letter, model }) => [letter, model])).toEqual([
+				["A", "made-up-a"],
+				["B", "made-up-b"],
+				["C", "made-up-n"],
+			]);
+			expect((await stepOf(id, "setup")).output).toEqual(setup);
+			expect(await db().select().from(tables.careerProfile)).toEqual(settings);
+		}, 120_000);
+
+		it("goes on waiting for the reviewers it still needs, at their own time", async () => {
+			await connect(["w", "a", "b", "n"], ["a", "b"]);
+			models.behave.set("made-up-a", [limit(600)]);
+			models.behave.set("made-up-b", [limit(3_600), scored(55, "maybe")]);
+			models.behave.set("made-up-n", [scored(64, "yes")]);
+			const using = registry();
+			const { id } = await start(using);
+			await drive(id, using);
+			const before = (await rowsOf(id))[1];
+
+			const again = await change(id, using, "A", "n");
+
+			expect(again).toMatchObject({
+				status: "paused",
+				pauseReason: { until: before?.limitedUntil?.toISOString(), detail: { limited: [{ letter: "B" }] } },
+			});
+			expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-n")]).toEqual([1, 1, 1]);
+			await waitOut(id);
+			expect((await drive(id, using)).status).toBe("completed");
+			expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-n")]).toEqual([1, 2, 1]);
+		}, 120_000);
+
+		it("has it review for the first writer instead of waiting for its limit", async () => {
+			await connect(["w", "f"]);
+			models.behave.set("made-up-n", [scored(61, "yes")]);
+			const until = new Date(Date.now() + 3_600_000).toISOString();
+			const using = registry({
+				writtenBy: (setup) => ({
+					connection: setup.lineup.fallbacks[0] ?? setup.lineup.writer,
+					model: "made-up-f",
+					fellBackFrom: [{ connection: setup.lineup.writer, reason: "provider-limit", until }],
+				}),
+			});
+			const { id } = await start(using);
+			expect((await drive(id, using)).status).toBe("paused");
+			// Added after the run started, so setup's lineup never had it.
+			await connect(["n"]);
+			expect((await runs.getRun("alice", id)).display.switch).toMatchObject({
+				role: "reviewer",
+				letters: [{ letter: "A", current: connection("w") }],
+				usedModels: ["made-up-f"],
+			});
+			expect((await change(id, using, "A", "n")).status).toBe("completed");
+			expect([asks("made-up-w"), asks("made-up-f"), asks("made-up-n")]).toEqual([0, 0, 1]);
+			expect((await outputOf(id)).reviewers).toEqual([
+				expect.objectContaining({ letter: "A", status: "ran", model: "made-up-n", independent: true }),
+			]);
+		}, 120_000);
+
+		it.each([
+			["the writer's model", "w", false, [true, false]],
+			["another reviewer's model", "a", false, [true, false]],
+			["a model no one used", "n", true, [true, true]],
+		] as const)(
+			"on %s says whether the review is independent",
+			async (_name, to, independent, marks) => {
+				await connect(["w", "a", "b", "n"], ["a", "b"]);
+				models.behave.set("made-up-a", [scored(70, "yes")]);
+				models.behave.set("made-up-b", [limit(3_600)]);
+				for (const id of ["w", "n"]) models.behave.set(`made-up-${id}`, [scored(60, "maybe")]);
+				const using = registry();
+				const { id } = await start(using);
+				await drive(id, using);
+				expect((await change(id, using, "B", to)).status).toBe("completed");
+				expect(await outputOf(id)).toMatchObject({ independent, quorum: 2 });
+				expect((await rowsOf(id)).map((row) => row.independent)).toEqual(marks);
+			},
+			120_000,
+		);
+
+		it("says when the chosen connection was removed since, never asks the old one, and takes another on retry", async () => {
+			await connect(["w", "a", "b", "n", "o"], ["a", "b"]);
+			models.behave.set("made-up-a", [scored(70, "yes")]);
+			models.behave.set("made-up-b", [limit(3_600), scored(50, "no")]);
+			models.behave.set("made-up-o", [scored(58, "maybe")]);
+			const using = registry();
+			const { id } = await start(using);
+			const { attempts } = await drive(id, using);
+			await runs.resumeRun("alice", id, undefined, undefined, {
+				role: "reviewer",
+				letter: "B",
+				connectionId: "n",
+				attempts,
+			});
+			await db().delete(tables.aiProvider).where(eq(tables.aiProvider.id, "n"));
+			expect((await drive(id, using)).status).toBe("failed");
+			expect((await rowsOf(id))[1]).toMatchObject({
+				status: "failed",
+				model: "made-up-n",
+				reason: "Its connection was removed.",
+			});
+			expect(asks("made-up-b")).toBe(1);
+
+			expect((await change(id, using, "B", "o")).status).toBe("completed");
+			expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-o")]).toEqual([1, 1, 1]);
+		}, 120_000);
+	});
+
 	it("stops showing a provider wait when a paused review is canceled", async () => {
 		await connect(["w", "a", "b"], ["a", "b"]);
 		models.behave.set("made-up-a", [scored(70, "yes")]);

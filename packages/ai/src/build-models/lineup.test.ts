@@ -1,6 +1,6 @@
 import type { BuildConnection } from "./lineup";
 import { describe, expect, it } from "vite-plus/test";
-import { buildLineup, modelKey, reviewerLetter, roundQuorum, runReviewers, savedGone } from "./lineup";
+import { buildLineup, modelKey, reviewerLetter, roundQuorum, runReviewers, runWriters, savedGone } from "./lineup";
 
 const c = (id: string, model: string): BuildConnection => ({ id, label: id, model });
 const SIX = [
@@ -306,6 +306,117 @@ describe("runReviewers", () => {
 		const lineup = auto([anthropic, openai, gemini, mistral, deepseek]);
 		expect(ids(lineup.fallbacks)).toContain("deepseek");
 		expect(reviewerIds(runReviewers(lineup, deepseek).reviewers)).toEqual(["openai", "gemini", "mistral"]);
+	});
+});
+
+describe("a run switched to another model", () => {
+	const manual = (reviewers: string[], fallbacks: string[] = []) => {
+		const lineup = buildLineup({
+			connections: SIX,
+			defaultId: "anthropic",
+			choice: { mode: "manual", writer: "anthropic", fallbacks, reviewers },
+		});
+		if (!lineup) throw new Error("no lineup");
+		return lineup;
+	};
+	const letters = (list: { letter: string }[]) => list.map(({ letter }) => letter);
+
+	it("asks the chosen writer first, then the lineup's writer and fallbacks, each once", () => {
+		const lineup = manual(["mistral"], ["openai", "gemini"]);
+		const order = (chosen?: BuildConnection) => {
+			const { writer, fallbacks } = runWriters(lineup, chosen && { writer: chosen });
+			return ids([writer, ...fallbacks]);
+		};
+		expect(order()).toEqual(["anthropic", "openai", "gemini"]);
+		expect(order(gemini)).toEqual(["gemini", "anthropic", "openai"]);
+		expect(order(ollama)).toEqual(["ollama", "anthropic", "openai", "gemini"]);
+		// Switched back to the first writer: the lineup's own order.
+		expect(order(anthropic)).toEqual(["anthropic", "openai", "gemini"]);
+		// The lineup itself never changes.
+		expect(ids([lineup.writer, ...lineup.fallbacks])).toEqual(["anthropic", "openai", "gemini"]);
+	});
+
+	it("reviews a chosen writer from outside the lineup as any writer that isn't the first", () => {
+		const lineup = manual(["mistral", "ollama"]);
+		expect(runReviewers(lineup, ollama, { writer: ollama }).reviewers.map(({ sameModelAs }) => sameModelAs)).toEqual([
+			null,
+			{ role: "writer" },
+		]);
+	});
+
+	it("puts another connection on one letter and keeps the others, the order and the quorum", () => {
+		const lineup = manual(["openai", "gemini", "mistral"]);
+		const run = runReviewers(lineup, anthropic, { reviewers: { C: deepseek } });
+		expect(letters(run.reviewers)).toEqual(["A", "B", "C"]);
+		expect(reviewerIds(run.reviewers)).toEqual(["openai", "gemini", "deepseek"]);
+		expect(run).toMatchObject({ independent: true, quorum: 2, waitsForWriter: false });
+		expect(reviewerIds(lineup.reviewers)).toEqual(["openai", "gemini", "mistral"]);
+	});
+
+	it("doesn't call a reviewer switched to the writer's or an earlier reviewer's model independent", () => {
+		const lineup = manual(["openai", "gemini", "mistral"]);
+		const run = runReviewers(lineup, anthropic, {
+			reviewers: { B: c("own", "anthropic/Claude-Sonnet-4-5"), C: c("twin", "openai/GPT-5") },
+		});
+		expect(run.reviewers.map(({ sameModelAs }) => sameModelAs)).toEqual([
+			null,
+			{ role: "writer" },
+			{ role: "reviewer", letter: "A" },
+		]);
+		expect(run).toMatchObject({ independent: false, quorum: 2 });
+	});
+
+	it("stops waiting for the first writer once its review is switched", () => {
+		const lineup = buildLineup({
+			connections: [anthropic, ollama],
+			defaultId: "anthropic",
+			choice: { mode: "auto" },
+		});
+		if (!lineup) throw new Error("no lineup");
+		expect(runReviewers(lineup, ollama, { writer: ollama }).waitsForWriter).toBe(true);
+		const run = runReviewers(lineup, ollama, { reviewers: { A: gemini } });
+		expect(run).toMatchObject({ waitsForWriter: false, independent: true, quorum: 1 });
+		expect(reviewerIds(run.reviewers)).toEqual(["gemini"]);
+	});
+
+	// Every lineup of the first one to six connections, every writer, and every way to switch the three letters.
+	it("keeps letters, order and quorum, and marks a review independent only on a model no one before it used", () => {
+		const seats = [undefined, ...SIX];
+		const wrong: unknown[] = [];
+		for (let count = 1; count <= SIX.length; count++) {
+			const lineup = buildLineup({
+				connections: SIX.slice(0, count),
+				defaultId: "anthropic",
+				choice: { mode: "auto" },
+			});
+			if (!lineup) throw new Error("no lineup");
+			const before = structuredClone(lineup);
+			for (const wrote of SIX) {
+				const plain = runReviewers(lineup, wrote);
+				expect(runReviewers(lineup, wrote, null)).toEqual(plain);
+				expect(runReviewers(lineup, wrote, { writer: gemini, reviewers: { Z: gemini } })).toEqual(plain);
+				for (const A of seats)
+					for (const B of seats)
+						for (const C of seats) {
+							const switched = { ...(A && { A }), ...(B && { B }), ...(C && { C }) };
+							const run = runReviewers(lineup, wrote, { reviewers: switched });
+							const used = [wrote.model];
+							const right =
+								run.quorum === plain.quorum &&
+								run.reviewers.length === plain.reviewers.length &&
+								run.reviewers.every(({ letter, connection, sameModelAs }, at) => {
+									const seat = plain.reviewers[at];
+									const asked = { A, B, C }[letter] ?? seat?.connection;
+									const independent = !used.includes(connection.model);
+									used.push(connection.model);
+									return letter === seat?.letter && connection.id === asked?.id && !sameModelAs === independent;
+								});
+							if (!right) wrong.push({ count, wrote: wrote.id, A: A?.id, B: B?.id, C: C?.id });
+						}
+			}
+			expect(lineup).toEqual(before);
+		}
+		expect(wrong).toEqual([]);
 	});
 });
 

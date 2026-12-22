@@ -10,6 +10,7 @@ import type { Draft, DraftBullet, FitMove } from "@reactive-resume/schema/build"
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import { ORPCError } from "@orpc/client";
+import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildFitSystemPrompt } from "@reactive-resume/ai/prompts";
 import { env } from "@reactive-resume/env/server";
 import { findSection } from "@reactive-resume/pdf/section-title";
@@ -395,7 +396,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			system: buildFitSystemPrompt,
 			content: [{ type: "text", text: JSON.stringify(message) }],
 			signal,
-			lineup: setup.lineup,
+			lineup: runWriters(setup.lineup, run.modelOverrides),
 		});
 		if ("pause" in reply) return reply;
 		usage = addUsage(usage, reply.usage);
@@ -425,7 +426,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 				facts: setup.facts,
 				setup,
 				writtenBy: reply.writtenBy,
-				userId: run.userId,
+				run,
 				signal,
 			});
 			usage = addUsage(usage, check.usage);

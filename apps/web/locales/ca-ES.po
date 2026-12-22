@@ -7548,6 +7548,10 @@ msgstr ""
 msgid "Couldn't load your application profile. Your saved data hasn't changed."
 msgstr "No s'ha pogut carregar el teu perfil de candidatura. Les dades desades no han canviat."
 
+#: src/features/runs/switch-model.tsx
+msgid "Couldn't load your connections."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't load your feedback links."
 msgstr "No s'han pogut carregar els teus enllaços de comentaris."
@@ -10972,6 +10976,10 @@ msgstr ""
 #: src/features/career/workspace/debrief.tsx
 msgid "For the next round:"
 msgstr "Per a la ronda següent:"
+
+#: src/features/runs/switch-model.tsx
+msgid "For this run only."
+msgstr ""
 
 #: src/features/resume/editor/check/job-match.tsx
 msgid "For this visit only"
@@ -16044,6 +16052,7 @@ msgid "Not in your resume · add only if true"
 msgstr "No al teu currículum · Afegeix només si és cert"
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr ""
@@ -20302,6 +20311,7 @@ msgstr "Resposta revisada"
 msgid "Reviewed answer saved"
 msgstr "Resposta revisada desada"
 
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewer {letter}"
 msgstr ""
@@ -23251,6 +23261,7 @@ msgid "Switch it off"
 msgstr "Desactiva-ho"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/runs/switch-model.tsx
 msgid "Switch model"
 msgstr "Model de canvi"
 
@@ -23696,6 +23707,10 @@ msgstr "La contrasenya d'aquell compte ha canviat i s'ha tancat la sessió a tot
 #: src/features/auth/error.ts
 msgid "That code doesn't match. Check it and try again."
 msgstr "El codi no coincideix. Revisa’l i torna-ho a provar."
+
+#: src/features/runs/build-actions.tsx
+msgid "That connection is no longer available. Choose another model."
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -25155,6 +25170,14 @@ msgstr "A"
 msgid "To {0}"
 msgstr "Per a {0}"
 
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, give reviewer {waiting} another model."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, switch the model."
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "To pick it up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel."
 msgstr "Per agafar-lo, premeu Espai o Retorn. Feu servir les fletxes per moure'l, Espai o Retorn per deixar-lo o Esc per cancel·lar."
@@ -25392,6 +25415,7 @@ msgstr "Proveu una mostra"
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/runs/build-actions.tsx
 #: src/features/runs/run-card.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx

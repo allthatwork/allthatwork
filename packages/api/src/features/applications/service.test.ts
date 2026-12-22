@@ -73,6 +73,7 @@ vi.mock("../storage/service", () => ({
 	uploadFile: uploadFileMock,
 }));
 
+vi.mock("../ai-providers/service", () => ({ aiProvidersService: {} }));
 vi.mock("./answers", () => ({ snapshotSentAnswers: async () => {} }));
 vi.mock("../directory/links", () => ({
 	linkApplicationDirectory: async (_tx: unknown, row: unknown) => row,

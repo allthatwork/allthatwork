@@ -1,5 +1,5 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
-import type { RunPause, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
+import type { ModelOverrides, RunPause, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
 
 export type LockRun = (tx: DbOrTx, userId: string) => Promise<() => Promise<void>>;
 
@@ -8,7 +8,14 @@ export type StepContext = {
 	/** Internal worker capability. Locks owner then run in the caller's transaction and returns a check for after lock waits. */
 	lockRun?: LockRun;
 	/** `input` is what the run was started with, the same for every step; null when it was started with nothing. */
-	run: { id: string; userId: string; applicationId: string | null; input?: unknown };
+	run: {
+		id: string;
+		userId: string;
+		applicationId: string | null;
+		input?: unknown;
+		/** The models the user switched this run to; null or absent while it uses the ones it started with. */
+		modelOverrides?: ModelOverrides | null;
+	};
 	/** The saved output of each step named in `reads`, by key. */
 	inputs: Record<string, unknown>;
 	/** What the user gave on resume after this step paused for input; null otherwise. */
@@ -61,6 +68,8 @@ export const providerLimit = (until: Date): StepResult => ({ pause: { kind: "pro
  * `retryRun` starts the step again. For an outcome another try can't change, such as a refusal.
  */
 export class StepFailed extends Error {}
+
+export const OVERRIDES_UNREADABLE = "The models chosen for this run can't be read. Start the build over.";
 
 export const isPause = (result: StepResult): result is { pause: StepPause } => "pause" in result;
 

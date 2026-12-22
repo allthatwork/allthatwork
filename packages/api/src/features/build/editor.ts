@@ -3,6 +3,7 @@ import type { DraftOutput, SetupOutput } from "./draft";
 import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { Draft } from "@reactive-resume/schema/build";
+import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildEditorSystemPrompt } from "@reactive-resume/ai/prompts";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { buildEditorReplySchema, DRAFT_TEXT_MAX, editorRatingSchema } from "@reactive-resume/schema/build";
@@ -100,7 +101,7 @@ async function editorFrom(
 			JSON.stringify({ ...message, images }),
 		),
 		signal,
-		lineup: setup.lineup,
+		lineup: runWriters(setup.lineup, run.modelOverrides),
 	});
 	if ("pause" in reply) return reply;
 
@@ -179,7 +180,7 @@ async function editorFrom(
 		facts: setup.facts,
 		setup,
 		writtenBy: reply.writtenBy,
-		userId: run.userId,
+		run,
 		signal,
 	});
 	const dropped = unsupportedIn(sentences, check);

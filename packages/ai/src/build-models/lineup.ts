@@ -1,4 +1,5 @@
 import type { BuildModels } from "@reactive-resume/schema/career";
+import type { ModelOverrides } from "@reactive-resume/schema/runs";
 import { AUTO_REVIEWERS_MAX, ROUND_SPARES_FROM } from "./limits";
 
 export { AUTO_REVIEWERS_MAX };
@@ -50,7 +51,7 @@ export function reviewerLetter(index: number): string {
 }
 
 /** `openai/GPT-5` and `gpt-5` are the same model: the vendor prefix before the last slash and case don't count. */
-export const modelKey = (connection: BuildConnection) =>
+export const modelKey = (connection: Pick<BuildConnection, "model">) =>
 	connection.model
 		.trim()
 		.slice(connection.model.trim().lastIndexOf("/") + 1)
@@ -158,6 +159,21 @@ export function buildLineup(input: {
 	return lineupOf("manual", writer, fallbacks, reviewers, writerIs(writer));
 }
 
+/** Who writes a step, in the order they are asked. `chosen` when the first is the one the user switched the run to. */
+export type RunWriters = Pick<BuildLineup, "writer" | "fallbacks"> & { chosen?: boolean };
+
+/** The writers of one run: the one it was switched to first, then the lineup's writer and fallbacks, each once. */
+export function runWriters(lineup: BuildLineup, overrides?: ModelOverrides | null): RunWriters {
+	const { writer, fallbacks } = lineup;
+	const chosen = overrides?.writer;
+	if (!chosen) return { writer, fallbacks };
+	return {
+		writer: chosen,
+		fallbacks: [writer, ...fallbacks].filter((connection) => connection.id !== chosen.id),
+		chosen: true,
+	};
+}
+
 export type BuildRunReview = {
 	reviewers: BuildReviewer[];
 	independent: boolean;
@@ -166,8 +182,33 @@ export type BuildRunReview = {
 	waitsForWriter: boolean;
 };
 
-/** The reviewers of one run, given the connection that actually wrote: the writer or one of the fallbacks. */
-export function runReviewers(lineup: BuildLineup, wrote: BuildConnection): BuildRunReview {
+/**
+ * The reviewers of one run, given the connection that actually wrote: the writer, one of the fallbacks or the one the
+ * run was switched to. A switched reviewer keeps its letter and its place, so the quorum stays; only who is asked, and
+ * whether that is independent, changes.
+ */
+export function runReviewers(
+	lineup: BuildLineup,
+	wrote: BuildConnection,
+	overrides?: ModelOverrides | null,
+): BuildRunReview {
+	const picked = pickReviewers(lineup, wrote);
+	const switched = overrides?.reviewers ?? {};
+	if (!picked.reviewers.some(({ letter }) => switched[letter])) return picked;
+	const reviewers = judge(
+		wrote,
+		picked.reviewers.map(({ letter, connection }) => ({ letter, connection: switched[letter] ?? connection })),
+	);
+	return {
+		reviewers,
+		independent: reviewers.every((reviewer) => !reviewer.sameModelAs),
+		quorum: picked.quorum,
+		// The round that waits for the first writer has that one reviewer, and it was switched.
+		waitsForWriter: false,
+	};
+}
+
+function pickReviewers(lineup: BuildLineup, wrote: BuildConnection): BuildRunReview {
 	if (wrote.id === lineup.writer.id) {
 		const { reviewers, independent, quorum } = lineup;
 		return { reviewers, independent, quorum, waitsForWriter: false };

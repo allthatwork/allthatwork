@@ -1,3 +1,4 @@
+import type { StepContext } from "../runs/procedure";
 import type { SetupOutput } from "./draft";
 import type { WrittenBy } from "./model";
 import type { BuildConnection } from "@reactive-resume/ai/build-models";
@@ -75,8 +76,12 @@ export const careerDates = ({ base, posting }: SetupOutput) => ({
 });
 
 /** Who checks, in order: the reviewers on another model than the writer's, the other reviewers, then the writer. */
-function checkers(lineup: SetupOutput["lineup"], wrote: BuildConnection) {
-	const { reviewers } = runReviewers(lineup, wrote);
+function checkers(
+	lineup: SetupOutput["lineup"],
+	wrote: BuildConnection,
+	run: Pick<StepContext["run"], "modelOverrides">,
+) {
+	const { reviewers } = runReviewers(lineup, wrote, run.modelOverrides);
 	const own = (reviewer: (typeof reviewers)[number]) => reviewer.sameModelAs?.role === "writer";
 	const order = [...reviewers.filter((reviewer) => !own(reviewer)), ...reviewers.filter(own)];
 	return [
@@ -104,7 +109,7 @@ export async function supportCheck({
 	facts,
 	setup,
 	writtenBy,
-	userId,
+	run,
 	signal,
 }: {
 	/** Each with an id of its own. */
@@ -113,13 +118,13 @@ export async function supportCheck({
 	setup: SetupOutput;
 	/** Who wrote the sentences. */
 	writtenBy: WrittenBy;
-	userId: string;
+	run: Pick<StepContext["run"], "userId" | "modelOverrides">;
 	signal: AbortSignal;
 }): Promise<SupportCheck> {
 	const check: SupportCheck = { unsupported: new Map(), checkedBy: null, independent: true, error: null, usage: {} };
 	if (!sentences.length) return check;
 	try {
-		const [writer = writtenBy.connection, ...fallbacks] = checkers(setup.lineup, writtenBy.connection);
+		const [writer = writtenBy.connection, ...fallbacks] = checkers(setup.lineup, writtenBy.connection, run);
 		const message = {
 			sentences: sentences.map(({ id, kind, text, factIds }) => ({ id, kind, text, factIds })),
 			facts: factsBehind(sentences, facts),
@@ -127,7 +132,7 @@ export async function supportCheck({
 		};
 		for (let retries = 0; retries <= SUPPORT_FORMAT_RETRIES; retries++) {
 			const reply = await callWriter({
-				userId,
+				userId: run.userId,
 				system: buildSupportSystemPrompt,
 				content: [{ type: "text", text: JSON.stringify(message) }],
 				signal,

@@ -5,9 +5,11 @@ import type { FitOutput } from "./fit";
 import type { ModelCall, WrittenBy } from "./model";
 import type { Skipped } from "./triage";
 import type { Writing } from "./writing";
+import type { RunWriters } from "@reactive-resume/ai/build-models";
 import type { CareerWorkspace } from "@reactive-resume/schema/career";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import { and, eq } from "drizzle-orm";
+import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildAnswersSystemPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import { application } from "@reactive-resume/db/schema";
@@ -26,7 +28,7 @@ import { readApplicationForm } from "../boards/forms";
 import { careerService } from "../career/service";
 import { unreadable, withinBudget } from "./draft";
 import { markedPages } from "./editor";
-import { buildError } from "./errors";
+import { buildError, CONNECTION_UNAVAILABLE } from "./errors";
 import { ANSWERS_RERUNS } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
 import { isSkipped } from "./reviewed-data";
@@ -47,6 +49,7 @@ export type AnswersOutput = {
 	reason: string | null;
 };
 
+const WRITER_GONE = "the AI connection chosen for this build is no longer available";
 export const SUBMITTED = "the application was already submitted";
 const NO_LINK = "the application has no link";
 const UNREADABLE_FORM = "this site's form can't be read";
@@ -201,7 +204,7 @@ async function askWriter({
 	message,
 	checks,
 }: Pick<ModelCall, "userId" | "signal"> & {
-	lineup: SetupOutput["lineup"];
+	lineup: RunWriters;
 	asked: ReadonlyMap<number, FormField>;
 	message: Record<string, unknown>;
 	checks: Checks;
@@ -232,7 +235,11 @@ async function askWriter({
 		} catch (error) {
 			signal.throwIfAborted();
 			// The answers an earlier reply got right stay.
-			if (reason) reason = buildError(error);
+			if (reason) {
+				reason = buildError(error);
+				// A finished build has no Retry and no Switch model to send the user to.
+				if (reason === CONNECTION_UNAVAILABLE) reason = WRITER_GONE;
+			}
 			break;
 		}
 		signal.throwIfAborted();
@@ -414,7 +421,8 @@ export async function answers({ run, inputs, signal }: StepContext): Promise<Ste
 	const drafted = await askWriter({
 		userId,
 		signal,
-		lineup: setup.lineup,
+		// No switch is offered at this step, but one made earlier holds until the run ends.
+		lineup: runWriters(setup.lineup, run.modelOverrides),
 		asked,
 		checks,
 		message: {

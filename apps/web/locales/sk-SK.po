@@ -7548,6 +7548,10 @@ msgstr ""
 msgid "Couldn't load your application profile. Your saved data hasn't changed."
 msgstr "Profil pre žiadosti sa nepodarilo načítať. Vaše uložené údaje sa nezmenili."
 
+#: src/features/runs/switch-model.tsx
+msgid "Couldn't load your connections."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't load your feedback links."
 msgstr "Vaše odkazy na spätnú väzbu sa nepodarilo načítať."
@@ -10972,6 +10976,10 @@ msgstr ""
 #: src/features/career/workspace/debrief.tsx
 msgid "For the next round:"
 msgstr "Na ďalšie kolo:"
+
+#: src/features/runs/switch-model.tsx
+msgid "For this run only."
+msgstr ""
 
 #: src/features/resume/editor/check/job-match.tsx
 msgid "For this visit only"
@@ -16044,6 +16052,7 @@ msgid "Not in your resume · add only if true"
 msgstr "Nie vo svojom životopise · pridajte iba ak je to pravda"
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr ""
@@ -20302,6 +20311,7 @@ msgstr "Skontrolovaná odpoveď"
 msgid "Reviewed answer saved"
 msgstr "Skontrolovaná odpoveď uložená"
 
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewer {letter}"
 msgstr ""
@@ -23251,6 +23261,7 @@ msgid "Switch it off"
 msgstr "Vypnite ho"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/runs/switch-model.tsx
 msgid "Switch model"
 msgstr "Prepnúť model"
 
@@ -23696,6 +23707,10 @@ msgstr "Heslo tohto účtu sa zmenilo a účet bol všade odhlásený. Tento pre
 #: src/features/auth/error.ts
 msgid "That code doesn't match. Check it and try again."
 msgstr "Kód sa nezhoduje. Skontrolujte ho a skúste znova."
+
+#: src/features/runs/build-actions.tsx
+msgid "That connection is no longer available. Choose another model."
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -25155,6 +25170,14 @@ msgstr "Komu"
 msgid "To {0}"
 msgstr "Pre {0}"
 
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, give reviewer {waiting} another model."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, switch the model."
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "To pick it up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel."
 msgstr "Zdvihnete ho medzerníkom alebo klávesom Enter. Šípkami ho presuniete, medzerníkom alebo Enterom pustíte a klávesom Escape akciu zrušíte."
@@ -25392,6 +25415,7 @@ msgstr "Vyskúšajte vzorku"
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/runs/build-actions.tsx
 #: src/features/runs/run-card.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx

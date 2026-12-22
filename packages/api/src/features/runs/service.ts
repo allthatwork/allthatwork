@@ -1,3 +1,4 @@
+import type { RunModel } from "../../dto/runs";
 import type { ProcedureRegistry } from "./procedures";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { ORPCError } from "@orpc/client";
@@ -13,8 +14,9 @@ import { lockUser } from "../documents/ownership";
 import { reportRun } from "../dorel/reports";
 import { ROLE_SEARCH } from "../search/procedure";
 import { newerSearch } from "../search/retry";
-import { presentRun, reviewRound } from "./display";
+import { presentRun } from "./display";
 import { RUNS_FOR_APPLICATION_MAX } from "./limits";
+import { chosenConnection, reviewRound, switchModel } from "./model-switch";
 import { currentOutputs, nextWork, toJson } from "./procedure";
 import { procedures } from "./procedures";
 import { cardFollowsRun, isCardBuild } from "./resume-build";
@@ -112,14 +114,24 @@ export async function startRunIn(tx: DbOrTx, input: StartInput, registry: Proced
 	return { ...run, steps: steps.sort((a, b) => a.position - b.position) };
 }
 
+/** Another model for the role the run stopped at, with the connection it names as `chosenConnection` read it. */
+type Switch = { model: RunModel; to: Awaited<ReturnType<typeof chosenConnection>> };
+
 /** `retryRun` inside a transaction the caller holds. */
-export async function retryRunIn(tx: DbOrTx, userId: string, runId: string, registry: ProcedureRegistry = procedures) {
+export async function retryRunIn(
+	tx: DbOrTx,
+	userId: string,
+	runId: string,
+	registry: ProcedureRegistry = procedures,
+	switched?: Switch,
+) {
 	await lockUser(tx, userId);
 	const run = await ownedRun(tx, userId, runId);
 	if (run.status !== "failed") throw new ORPCError("CONFLICT", { message: "Only a failed run can be retried." });
 	const procedure = procedureNamed(registry, run.procedure);
-	const deliver = await reportRun(tx, userId, runId, "retry");
 	const steps = await stepsOf(tx, run.id);
+	if (switched) await switchModel(tx, run, steps, switched.model, switched.to);
+	const deliver = await reportRun(tx, userId, runId, "retry");
 	// A paused sibling left behind in a group that went on doesn't hide the steps the run failed at.
 	const paused = new Set(steps.filter((step) => step.pauseReason).map((step) => step.key));
 	const next = nextWork(procedure, steps, paused);
@@ -263,15 +275,18 @@ export const runsService = {
 
 	/**
 	 * Continues a paused run at the step it shows as paused. The input, when there is one, is given to that step. A
-	 * provider-limit pause goes on by itself once its time has passed; resuming it early tries that step again now.
+	 * provider-limit pause goes on by itself once its time has passed; resuming it early tries that step again now, on
+	 * another connection when `model` names one.
 	 */
-	resumeRun: (
+	resumeRun: async (
 		userId: string,
 		runId: string,
 		input?: unknown,
 		conversation?: { applicationId: string; threadId: string; attempts: number },
-	) =>
-		db
+		model?: RunModel,
+	) => {
+		const to = await chosenConnection(userId, model);
+		return db
 			.transaction(async (tx) => {
 				await lockUser(tx, userId);
 				const run = await ownedRun(tx, userId, runId);
@@ -291,8 +306,11 @@ export const runsService = {
 				let reply = input;
 				if (run.procedure === RESUME_PACKAGE) {
 					if (pause.kind === "needs-input" && pause.step === "setup") {
-						const { postingForSetup } = await import("../build/posting-reply");
-						reply = await postingForSetup(tx, userId, run.applicationId, input);
+						// A posting pause takes no model: `switchModel` refuses it below, so nothing is read for it.
+						if (!model) {
+							const { postingForSetup } = await import("../build/posting-reply");
+							reply = await postingForSetup(tx, userId, run.applicationId, input);
+						}
 					} else if (input !== undefined) {
 						throw new ORPCError("BAD_REQUEST", { message: "This step does not take input." });
 					}
@@ -319,7 +337,9 @@ export const runsService = {
 						.for("update");
 					if (!live) throw new ORPCError("CONFLICT", { message: "The build conversation changed." });
 				}
-				if (run.procedure === RESUME_PACKAGE && pause.kind === "provider-limit")
+				// A switch asks only the reviewer it names; the others wait for their own limits.
+				if (model) await switchModel(tx, run, await stepsOf(tx, run.id), model, to);
+				else if (run.procedure === RESUME_PACKAGE && pause.kind === "provider-limit")
 					await askLimitedReviewersNow(tx, run.id, pause.step);
 				const deliver = await reportRun(tx, userId, runId, conversation ? "posting-reply" : "resume");
 				await tx
@@ -333,20 +353,23 @@ export const runsService = {
 				await cardFollowsRun(tx, run, "queued");
 				return deliver;
 			})
-			.then((deliver) => deliver?.()),
+			.then((deliver) => deliver?.());
+	},
 
 	/**
 	 * Continues a failed run at the step (or the group's steps) it failed at; finished steps stay as they are. A job's
-	 * build run is retried only while the job still reads `failed`.
+	 * build run is retried only while the job still reads `failed`. With `model`, that role goes on with another connection.
 	 */
-	retryRun: (userId: string, runId: string, registry: ProcedureRegistry = procedures) =>
-		holdingApplication(() =>
+	retryRun: async (userId: string, runId: string, registry: ProcedureRegistry = procedures, model?: RunModel) => {
+		const to = await chosenConnection(userId, model);
+		return holdingApplication(() =>
 			db.transaction(async (tx) => {
 				await lockUser(tx, userId);
 				await assertCardStillFailed(tx, await ownedRun(tx, userId, runId));
-				return retryRunIn(tx, userId, runId, registry);
+				return retryRunIn(tx, userId, runId, registry, model && { model, to });
 			}),
-		).then((deliver) => deliver?.()),
+		).then((deliver) => deliver?.());
+	},
 
 	/** Stops an active run. A worker still on one of its steps loses the run and saves nothing more. */
 	cancelRun: (userId: string, runId: string) => db.transaction((tx) => cancelRunIn(tx, userId, runId)),

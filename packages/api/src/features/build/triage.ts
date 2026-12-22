@@ -9,6 +9,7 @@ import type { Writing } from "./writing";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
 import type { DraftBullet, TriageDone, TriageEdit, TriageFinding } from "@reactive-resume/schema/build";
 import { and, eq } from "drizzle-orm";
+import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildTriageSystemPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
@@ -211,7 +212,7 @@ async function triageFrom(
 			JSON.stringify({ ...message, images }),
 		),
 		signal,
-		lineup: setup.lineup,
+		lineup: runWriters(setup.lineup, run.modelOverrides),
 	});
 	if ("pause" in reply) return reply;
 
@@ -282,7 +283,7 @@ async function triageFrom(
 		facts: setup.facts,
 		setup,
 		writtenBy: reply.writtenBy,
-		userId: run.userId,
+		run,
 		signal,
 	});
 	// An edit its facts don't support is dropped: the bullet as it was, checked by an earlier step, stays.

@@ -7548,6 +7548,10 @@ msgstr ""
 msgid "Couldn't load your application profile. Your saved data hasn't changed."
 msgstr "Ariza profilingizni yuklab bo'lmadi. Saqlangan ma'lumotlaringiz o'zgarmadi."
 
+#: src/features/runs/switch-model.tsx
+msgid "Couldn't load your connections."
+msgstr ""
+
 #: src/features/resume/share/feedback-links.tsx
 msgid "Couldn't load your feedback links."
 msgstr "Fikr havolalaringizni yuklab bo'lmadi."
@@ -10972,6 +10976,10 @@ msgstr ""
 #: src/features/career/workspace/debrief.tsx
 msgid "For the next round:"
 msgstr "Keyingi bosqich uchun:"
+
+#: src/features/runs/switch-model.tsx
+msgid "For this run only."
+msgstr ""
 
 #: src/features/resume/editor/check/job-match.tsx
 msgid "For this visit only"
@@ -16044,6 +16052,7 @@ msgid "Not in your resume · add only if true"
 msgstr "Rezyumeda yo'q · agar rost bo'lsa, qo'shing"
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr ""
@@ -20302,6 +20311,7 @@ msgstr "Ko'rib chiqilgan javob"
 msgid "Reviewed answer saved"
 msgstr "Ko'rib chiqilgan javob saqlandi"
 
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewer {letter}"
 msgstr ""
@@ -23251,6 +23261,7 @@ msgid "Switch it off"
 msgstr "Uni o'chiring"
 
 #: src/features/assistant/conversation.tsx
+#: src/features/runs/switch-model.tsx
 msgid "Switch model"
 msgstr "Modelni almashtirish"
 
@@ -23696,6 +23707,10 @@ msgstr "O'sha hisobning paroli o'zgardi va u hamma joydan chiqarildi. Bu brauzer
 #: src/features/auth/error.ts
 msgid "That code doesn't match. Check it and try again."
 msgstr "Kod mos kelmaydi. Tekshiring va qayta urinib ko‘ring."
+
+#: src/features/runs/build-actions.tsx
+msgid "That connection is no longer available. Choose another model."
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -25155,6 +25170,14 @@ msgstr "Kimga"
 msgid "To {0}"
 msgstr "Oluvchi: {0}"
 
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, give reviewer {waiting} another model."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "To go on sooner, switch the model."
+msgstr ""
+
 #: src/libs/dnd.ts
 msgid "To pick it up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel."
 msgstr "Olish uchun Probel yoki Enter tugmasini bosing. Ko‘chirish uchun strelka tugmalaridan, qo‘yish uchun Probel yoki Enter tugmasidan, bekor qilish uchun Escape tugmasidan foydalaning."
@@ -25392,6 +25415,7 @@ msgstr "Namunani sinab ko'ring"
 #: src/features/resume/share/feedback-links.tsx
 #: src/features/runs/build-actions.tsx
 #: src/features/runs/run-card.tsx
+#: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/next-steps.tsx
 #: src/features/settings/ai/web-access.tsx
 #: src/features/settings/integrations/ai-provider-load-state.tsx

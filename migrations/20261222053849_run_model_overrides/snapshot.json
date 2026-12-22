@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bc50d134-78b5-4542-b2a2-7978f1b7018c",
+  "prevIds": [
+    "8fec5586-dade-477f-b7fa-e36ac9ee74e4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "career_run",
+        "model_overrides"
+      ],
+      "writes": [
+        "s|col|public.career_run.model_overrides",
+        "n|col|public.career_run.model_overrides",
+        "e|col|public.career_run.model_overrides"
+      ],
+      "reads": [
+        "n|tbl|public.career_run",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run",
+        "name": "model_overrides",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

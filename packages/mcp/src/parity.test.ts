@@ -230,6 +230,16 @@ it("exposes the runs an outside agent needs: read a run, resume, retry and cance
 	for (const [name, call, args] of [
 		["api_runs_resume", calls.runs.resume, { id: "run-1", input: "Platform" }],
 		["api_runs_retry", calls.runs.retry, { id: "run-1" }],
+		[
+			"api_runs_resume",
+			calls.runs.resume,
+			{ id: "run-1", model: { role: "reviewer", letter: "C", connectionId: "other", attempts: 2 } },
+		],
+		[
+			"api_runs_retry",
+			calls.runs.retry,
+			{ id: "run-1", model: { role: "writer", connectionId: "other", attempts: 2 } },
+		],
 		["api_runs_cancel", calls.runs.cancel, { id: "run-1" }],
 	] as const) {
 		call.mockResolvedValueOnce(undefined);

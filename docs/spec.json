@@ -81055,6 +81055,106 @@
 														}
 													]
 												},
+												"switch": {
+													"anyOf": [
+														{
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"role": {
+																			"const": "writer"
+																		},
+																		"current": {
+																			"type": "object",
+																			"properties": {
+																				"id": {
+																					"type": "string",
+																					"minLength": 1
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"model": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"id",
+																				"label",
+																				"model"
+																			]
+																		}
+																	},
+																	"required": [
+																		"role",
+																		"current"
+																	]
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"role": {
+																			"const": "reviewer"
+																		},
+																		"letters": {
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"letter": {
+																						"type": "string"
+																					},
+																					"current": {
+																						"type": "object",
+																						"properties": {
+																							"id": {
+																								"type": "string",
+																								"minLength": 1
+																							},
+																							"label": {
+																								"type": "string"
+																							},
+																							"model": {
+																								"type": "string"
+																							}
+																						},
+																						"required": [
+																							"id",
+																							"label",
+																							"model"
+																						]
+																					}
+																				},
+																				"required": [
+																					"letter",
+																					"current"
+																				]
+																			},
+																			"description": "The reviewers without an answer, and the connection each uses now."
+																		},
+																		"usedModels": {
+																			"type": "array",
+																			"items": {
+																				"type": "string"
+																			},
+																			"description": "The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent."
+																		}
+																	},
+																	"required": [
+																		"role",
+																		"letters",
+																		"usedModels"
+																	]
+																}
+															]
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Which role can take another model where the run stopped, through `model` of resume or retry. Null unless a resume build failed, or waits for a provider's limit, at a step that asks a writer or reviewers."
+												},
 												"delivered": {
 													"type": "object",
 													"properties": {
@@ -81088,6 +81188,7 @@
 												"kept",
 												"failure",
 												"pause",
+												"switch",
 												"delivered"
 											]
 										},
@@ -81735,6 +81836,106 @@
 																}
 															]
 														},
+														"switch": {
+															"anyOf": [
+																{
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"role": {
+																					"const": "writer"
+																				},
+																				"current": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"minLength": 1
+																						},
+																						"label": {
+																							"type": "string"
+																						},
+																						"model": {
+																							"type": "string"
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"label",
+																						"model"
+																					]
+																				}
+																			},
+																			"required": [
+																				"role",
+																				"current"
+																			]
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"role": {
+																					"const": "reviewer"
+																				},
+																				"letters": {
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"letter": {
+																								"type": "string"
+																							},
+																							"current": {
+																								"type": "object",
+																								"properties": {
+																									"id": {
+																										"type": "string",
+																										"minLength": 1
+																									},
+																									"label": {
+																										"type": "string"
+																									},
+																									"model": {
+																										"type": "string"
+																									}
+																								},
+																								"required": [
+																									"id",
+																									"label",
+																									"model"
+																								]
+																							}
+																						},
+																						"required": [
+																							"letter",
+																							"current"
+																						]
+																					},
+																					"description": "The reviewers without an answer, and the connection each uses now."
+																				},
+																				"usedModels": {
+																					"type": "array",
+																					"items": {
+																						"type": "string"
+																					},
+																					"description": "The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent."
+																				}
+																			},
+																			"required": [
+																				"role",
+																				"letters",
+																				"usedModels"
+																			]
+																		}
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Which role can take another model where the run stopped, through `model` of resume or retry. Null unless a resume build failed, or waits for a provider's limit, at a step that asks a writer or reviewers."
+														},
 														"delivered": {
 															"type": "object",
 															"properties": {
@@ -81768,6 +81969,7 @@
 														"kept",
 														"failure",
 														"pause",
+														"switch",
 														"delivered"
 													]
 												},
@@ -178327,6 +178529,106 @@
 														}
 													]
 												},
+												"switch": {
+													"anyOf": [
+														{
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"role": {
+																			"const": "writer"
+																		},
+																		"current": {
+																			"type": "object",
+																			"properties": {
+																				"id": {
+																					"type": "string",
+																					"minLength": 1
+																				},
+																				"label": {
+																					"type": "string"
+																				},
+																				"model": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"id",
+																				"label",
+																				"model"
+																			]
+																		}
+																	},
+																	"required": [
+																		"role",
+																		"current"
+																	]
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"role": {
+																			"const": "reviewer"
+																		},
+																		"letters": {
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"letter": {
+																						"type": "string"
+																					},
+																					"current": {
+																						"type": "object",
+																						"properties": {
+																							"id": {
+																								"type": "string",
+																								"minLength": 1
+																							},
+																							"label": {
+																								"type": "string"
+																							},
+																							"model": {
+																								"type": "string"
+																							}
+																						},
+																						"required": [
+																							"id",
+																							"label",
+																							"model"
+																						]
+																					}
+																				},
+																				"required": [
+																					"letter",
+																					"current"
+																				]
+																			},
+																			"description": "The reviewers without an answer, and the connection each uses now."
+																		},
+																		"usedModels": {
+																			"type": "array",
+																			"items": {
+																				"type": "string"
+																			},
+																			"description": "The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent."
+																		}
+																	},
+																	"required": [
+																		"role",
+																		"letters",
+																		"usedModels"
+																	]
+																}
+															]
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Which role can take another model where the run stopped, through `model` of resume or retry. Null unless a resume build failed, or waits for a provider's limit, at a step that asks a writer or reviewers."
+												},
 												"delivered": {
 													"type": "object",
 													"properties": {
@@ -178360,6 +178662,7 @@
 												"kept",
 												"failure",
 												"pause",
+												"switch",
 												"delivered"
 											]
 										},
@@ -178931,7 +179234,7 @@
 			"post": {
 				"operationId": "resumeRun",
 				"summary": "Resume a paused run",
-				"description": "Continues a paused run at the step it waits at, giving that step `input` when it asked for something. For a missing posting, supply text or one public HTTPS link as a string, or omit input after saving it on the application. A run waiting on a provider limit goes on by itself once the limit ends; resuming it early tries the step now.",
+				"description": "Continues a paused run at the step it waits at, giving that step `input` when it asked for something. For a missing posting, supply text or one public HTTPS link as a string, or omit input after saving it on the application. A run waiting on a provider limit goes on by itself once the limit ends; resuming it early tries the step now. At that limit, `model` switches the writer or a reviewer to another of your connections, for this run only, and continues at once.",
 				"tags": [
 					"Runs"
 				],
@@ -178956,6 +179259,65 @@
 								"properties": {
 									"input": {
 										"description": "For a posting pause, supply the posting text or one public HTTPS link as a string. Omit after saving the posting on the job or for a provider limit."
+									},
+									"model": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"role": {
+														"const": "writer"
+													},
+													"connectionId": {
+														"type": "string",
+														"minLength": 1,
+														"description": "One of your AI connections that is on and tested."
+													},
+													"attempts": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991,
+														"description": "The run's `attempts` as you last read it; refused when the run changed since."
+													}
+												},
+												"required": [
+													"role",
+													"connectionId",
+													"attempts"
+												]
+											},
+											{
+												"type": "object",
+												"properties": {
+													"role": {
+														"const": "reviewer"
+													},
+													"letter": {
+														"type": "string",
+														"minLength": 1,
+														"description": "The reviewer to switch, one of the letters in `display.switch`."
+													},
+													"connectionId": {
+														"type": "string",
+														"minLength": 1,
+														"description": "One of your AI connections that is on and tested."
+													},
+													"attempts": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991,
+														"description": "The run's `attempts` as you last read it; refused when the run changed since."
+													}
+												},
+												"required": [
+													"role",
+													"letter",
+													"connectionId",
+													"attempts"
+												]
+											}
+										],
+										"description": "Continue on another connection, for this run only: the writer or the reviewer named in `display.switch`. It holds until the run ends; your AI settings and finished steps stay as they are."
 									}
 								}
 							}
@@ -179022,7 +179384,7 @@
 			"post": {
 				"operationId": "retryRun",
 				"summary": "Retry a failed run",
-				"description": "Continues a failed run at the step it failed at; finished steps keep their output. A job's build run can be retried only while the job still reads failed; otherwise queue the job for a build.",
+				"description": "Continues a failed run at the step it failed at; finished steps keep their output. A job's build run can be retried only while the job still reads failed; otherwise queue the job for a build. When the step failed on its AI connection, `model` switches the writer or a reviewer to another of your connections, for this run only.",
 				"tags": [
 					"Runs"
 				],
@@ -179038,6 +179400,77 @@
 						}
 					}
 				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"model": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"role": {
+														"const": "writer"
+													},
+													"connectionId": {
+														"type": "string",
+														"minLength": 1,
+														"description": "One of your AI connections that is on and tested."
+													},
+													"attempts": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991,
+														"description": "The run's `attempts` as you last read it; refused when the run changed since."
+													}
+												},
+												"required": [
+													"role",
+													"connectionId",
+													"attempts"
+												]
+											},
+											{
+												"type": "object",
+												"properties": {
+													"role": {
+														"const": "reviewer"
+													},
+													"letter": {
+														"type": "string",
+														"minLength": 1,
+														"description": "The reviewer to switch, one of the letters in `display.switch`."
+													},
+													"connectionId": {
+														"type": "string",
+														"minLength": 1,
+														"description": "One of your AI connections that is on and tested."
+													},
+													"attempts": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991,
+														"description": "The run's `attempts` as you last read it; refused when the run changed since."
+													}
+												},
+												"required": [
+													"role",
+													"letter",
+													"connectionId",
+													"attempts"
+												]
+											}
+										],
+										"description": "Continue on another connection, for this run only: the writer or the reviewer named in `display.switch`. It holds until the run ends; your AI settings and finished steps stay as they are."
+									}
+								}
+							}
+						}
+					}
+				},
 				"responses": {
 					"200": {
 						"description": "OK"
@@ -179089,7 +179522,7 @@
 					{
 						"lang": "bash",
 						"label": "cURL",
-						"source": "curl --request POST \"https://allthat.work/api/openapi/runs/<id>/retry\" --header \"x-api-key: <api-key>\""
+						"source": "curl --request POST \"https://allthat.work/api/openapi/runs/<id>/retry\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{}'"
 					}
 				]
 			}

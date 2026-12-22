@@ -13,6 +13,7 @@ import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { activeApplications } from "../applications/access";
 import {
 	CALL_TIMEOUT_PREFIX,
+	CONNECTION_UNAVAILABLE,
 	DRAFT_UNREADABLE,
 	EDITOR_BROKE_RULE,
 	EDITOR_UNREADABLE,
@@ -37,6 +38,8 @@ import {
 } from "../search/errors";
 import { ROLE_SEARCH } from "../search/procedure";
 import { canRetrySearch } from "../search/retry";
+import { modelSwitch, reviewRound } from "./model-switch";
+import { OVERRIDES_UNREADABLE } from "./procedure";
 
 type Run = typeof careerRun.$inferSelect;
 type Step = typeof careerRunStep.$inferSelect;
@@ -120,13 +123,6 @@ export function membersOf(rows: unknown[], waiting = false): Member[] {
 
 const roundResult = z.object({ reviewers: z.array(z.unknown()) });
 const hash = z.object({ sha256: z.string().min(1) });
-const firstRound = z.object({ firstReviewRound: targetingReviewSchema.shape.round });
-/** The round a review step saves its rows under, from setup's output; null for another step or an unreadable setup. */
-export function reviewRound(key: string, setup: unknown) {
-	const first = firstRound.safeParse(setup).data?.firstReviewRound;
-	if (first === undefined || (key !== "review_1" && key !== "review_2")) return null;
-	return first + Number(key === "review_2");
-}
 
 async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: ReadonlyMap<string, unknown>) {
 	if (step.key !== "review_1" && step.key !== "review_2") return [];
@@ -387,6 +383,8 @@ export function pauseInfo(pause: RunPause, build: boolean) {
 }
 
 const safeErrors = new Set([
+	CONNECTION_UNAVAILABLE,
+	OVERRIDES_UNREADABLE,
 	LANES_CHANGED,
 	COPY_GONE,
 	COPY_PUBLIC,
@@ -527,6 +525,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 		failure: failed ? failure(run.error) : null,
 		...(failed && search && !(await canRetrySearch(tx, run)) ? { retryable: false } : {}),
 		pause: pause ? pauseInfo(pause, build) : null,
+		switch: await modelSwitch(tx, run, steps),
 		delivered: {
 			resumeId: notes ? await deliveredResume(tx, run, current) : null,
 			targetingNote: hasNote(job?.notes, notes),

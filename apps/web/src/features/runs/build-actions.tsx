@@ -1,4 +1,5 @@
 import type { Build } from "./queries";
+import type { ModelChoice } from "./switch-model";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
@@ -11,6 +12,7 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { announceBuild, detailKey, refreshBuild, refreshReports } from "./build-updates";
 import { active, isSearch, latestBuild, useBuildScope, useLatestBuild } from "./queries";
+import { SwitchModel, useModelSwitch } from "./switch-model";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { useCareerTime } from "@/features/career/shared";
@@ -19,7 +21,10 @@ import { useConfirm } from "@/hooks/use-confirm";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
-type Action = { kind: "retry" | "cancel" | "rebuild" | "start-over" } | { kind: "resume"; input?: string };
+type Action =
+	| { kind: "retry" | "cancel" | "rebuild" | "start-over" }
+	| { kind: "resume"; input?: string }
+	| { kind: "switch"; choice: ModelChoice };
 
 function keptSteps(run: Build) {
 	const kept = run.display.kept;
@@ -35,12 +40,22 @@ function keptSteps(run: Build) {
 
 class ChangedBuild extends Error {}
 
+/** Why the server refused a switch, or null when the request failed for another reason. */
+function switchRefusal(error: unknown) {
+	if (error instanceof ChangedBuild) return "changed";
+	const { code, data } = (error ?? {}) as { code?: unknown; data?: { reason?: unknown } };
+	if (code !== "CONFLICT" && code !== "BAD_REQUEST") return null;
+	return data?.reason === "connection-unavailable" ? "connection" : "changed";
+}
+
 function actionError(error: unknown, action?: Action) {
 	if ((action?.kind === "rebuild" || action?.kind === "start-over") && error instanceof ChangedBuild)
 		return t`The build changed. Check the latest build before starting a new one.`;
 	const code = error && typeof error === "object" && "code" in error ? error.code : null;
-	if (code === "BAD_REQUEST") return t`Paste the full posting or a public HTTPS link to one open job.`;
-	if (code === "CONFLICT")
+	const refusal = action?.kind === "switch" ? switchRefusal(error) : null;
+	if (refusal === "connection") return t`That connection is no longer available. Choose another model.`;
+	if (code === "BAD_REQUEST" && !refusal) return t`Paste the full posting or a public HTTPS link to one open job.`;
+	if (code === "CONFLICT" || refusal)
 		return t`The build or posting changed. Check the application and use the saved posting if it is current.`;
 	return t`Couldn't update the build. Check the application and try again.`;
 }
@@ -122,6 +137,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 		};
 	}, []);
 	const canBuild = useCanBuild();
+	const modelSwitch = useModelSwitch(run);
 	const slot = use(RebuildSlot);
 	const showRefusalToast = (action: Action, error: unknown) =>
 		slot && action.kind === "rebuild" && error instanceof ChangedBuild;
@@ -174,6 +190,11 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 				case "resume":
 					await client.runs.resume(action.input ? { id, input: action.input } : { id }, options);
 					break;
+				case "switch": {
+					const model = { ...action.choice, attempts: run.attempts };
+					await (status === "failed" ? client.runs.retry : client.runs.resume)({ id, model }, options);
+					break;
+				}
 				case "rebuild":
 				case "start-over": {
 					const [profile, providers] = await Promise.all([
@@ -211,12 +232,15 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 				toast.add({ type: "error", description: actionError(error, action) });
 		},
 		onSettled: async (accepted, error, action) => {
-			if (!current() || (!accepted && !(error instanceof ChangedBuild))) return;
+			const refusal = action.kind === "switch" ? switchRefusal(error) : null;
+			if (!current() || (!accepted && !refusal && !(error instanceof ChangedBuild))) return;
+			if (refusal === "connection") modelSwitch?.retry();
 			const change = { applicationId, runId: id };
 			const owner = { accountId, generation };
 			if (accepted) announceBuild(cache, owner, change);
 			await refreshBuild(cache, owner, change);
-			if (action.kind !== "start-over" || !(error instanceof ChangedBuild)) return;
+			const changed = action.kind === "switch" ? refusal === "changed" : error instanceof ChangedBuild;
+			if ((action.kind !== "start-over" && action.kind !== "switch") || !changed) return;
 			// The message shows under the box. When what changed takes the box away, say it in a toast instead: the run was
 			// retried, or the application moved on to a newer run or another build status.
 			const options = { context: { accountId } };
@@ -227,6 +251,8 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 			]).then(
 				([now, runs, card]) =>
 					now.status !== status ||
+					// The box of a paused run is a new one each time the run changes.
+					(status === "paused" && now.updatedAt.getTime() !== run.updatedAt.getTime()) ||
 					(!inline && (latestBuild(runs)?.id !== id || card.targetingBuildStatus !== expected)),
 				() => true,
 			);
@@ -242,6 +268,10 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 			<Trans>Cancel this run</Trans>
 		</Button>
 	);
+	const switchModel = modelSwitch && (
+		<SwitchModel from={modelSwitch} busy={busy} onChoose={(choice) => send({ kind: "switch", choice })} />
+	);
+	const waiting = modelSwitch?.groups.length === 1 ? modelSwitch.groups[0]?.letter : null;
 	const step = run.steps.find((s) => s.position === stoppedAt)?.display.label;
 	const provider = pause?.kind === "provider-limit" ? pause.provider : null;
 	const until = pause?.kind === "provider-limit" && pause.until ? resetTime(time, pause.until) : null;
@@ -282,6 +312,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 							<Button size="sm" disabled={busy} onClick={() => send({ kind: "retry" })}>
 								<Trans>Retry</Trans>
 							</Button>
+							{switchModel}
 							{canBuild && (
 								<Button size="sm" variant="secondary" disabled={busy} onClick={() => send({ kind: "start-over" })}>
 									<Trans>Start over</Trans>
@@ -301,13 +332,19 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 							<p>
 								{until
 									? t`Nothing is needed from you. I go on at ${until} when the limit resets.`
-									: t`Nothing is needed from you. I go on when the limit resets.`}
+									: t`Nothing is needed from you. I go on when the limit resets.`}{" "}
+								{allowed &&
+									modelSwitch &&
+									(waiting
+										? t`To go on sooner, give reviewer ${waiting} another model.`
+										: t`To go on sooner, switch the model.`)}
 							</p>
 							{allowed && (
 								<div className="flex flex-wrap gap-2">
 									<Button size="sm" disabled={busy} onClick={() => send({ kind: "resume" })}>
 										<Trans>Resume now</Trans>
 									</Button>
+									{switchModel}
 									{canceled}
 								</div>
 							)}

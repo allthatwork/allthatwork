@@ -173,7 +173,7 @@ const hasCandidate = (input: ReviewRoundInput): input is ReviewRoundInput & { fi
 export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
 	const { run, signal, round, setup, writtenBy } = input;
 	const writers = [writtenBy, ...(input.fit.contributors ?? [])];
-	const review = runReviewers(setup.lineup, writtenBy.connection);
+	const review = runReviewers(setup.lineup, writtenBy.connection, run.modelOverrides);
 	if (review.waitsForWriter) {
 		// No one else can review: the run waits until the first writer's limit has passed.
 		const limit = writtenBy.fellBackFrom.find((entry) => entry.connection.id === setup.lineup.writer.id);

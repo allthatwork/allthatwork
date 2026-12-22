@@ -1,10 +1,11 @@
 import type { StepResult } from "../runs/procedure";
-import type { BuildConnection, BuildLineup } from "@reactive-resume/ai/build-models";
+import type { BuildConnection, RunWriters } from "@reactive-resume/ai/build-models";
 import type { AiTask } from "@reactive-resume/ai/task-models";
 import type { AiAction } from "@reactive-resume/schema/ai-usage";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { FilePart, TextPart } from "ai";
 import type { z } from "zod";
+import { ORPCError } from "@orpc/client";
 import { APICallError, generateText, RetryError, UnsupportedFunctionalityError } from "ai";
 import { safetySystemPrompt } from "@reactive-resume/ai/prompts";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
@@ -16,7 +17,8 @@ import { getModel } from "../ai/service";
 import { tolerant } from "../ai/tolerant";
 import { createAiUsage } from "../ai/usage";
 import { careerService } from "../career/service";
-import { CALL_TIMEOUT_PREFIX, RetryBuildError } from "./errors";
+import { StepFailed } from "../runs/procedure";
+import { CALL_TIMEOUT_PREFIX, CONNECTION_UNAVAILABLE, RetryBuildError } from "./errors";
 import {
 	IMAGE_REFUSAL_STATUSES,
 	PROVIDER_LIMIT_STATUSES,
@@ -191,13 +193,18 @@ export const transient = (error: unknown) => {
 	return error instanceof CallTimedOut || (APICallError.isInstance(cause) && cause.isRetryable);
 };
 
+/** The connection was removed, turned off or lost its test: `getRunnableById` refused it before any call. */
+const connectionGone = (error: unknown) =>
+	error instanceof ORPCError && (error.code === "NOT_FOUND" || error.code === "BAD_REQUEST");
+
 /**
  * The writer's reply, or the next writer's when it is at its limit, as Dorel's `claude_step.py` does. Only a provider
  * limit moves on; a transient failure is tried again on the same writer and anything else ends the call. When every
- * writer is limited, the pause until the soonest of them may go on, for the step to return.
+ * writer is limited, the pause until the soonest of them may go on, for the step to return. A writer the user chose for
+ * the run that can't be used any more fails the step: the run never goes back to the old one on its own.
  */
 export async function callWriter(
-	input: ModelCall & { lineup: Pick<BuildLineup, "writer" | "fallbacks"> },
+	input: ModelCall & { lineup: RunWriters },
 ): Promise<(ModelReply & { writtenBy: WrittenBy }) | Paused> {
 	const fellBackFrom: WrittenBy["fellBackFrom"] = [];
 	for (const connection of [input.lineup.writer, ...input.lineup.fallbacks]) {
@@ -208,6 +215,11 @@ export async function callWriter(
 			} catch (error) {
 				if (error instanceof ProviderLimited) {
 					fellBackFrom.push({ connection, reason: "provider-limit", until: error.until.toISOString() });
+					break;
+				}
+				if (input.lineup.chosen && connectionGone(error)) {
+					if (connection === input.lineup.writer) throw new StepFailed(CONNECTION_UNAVAILABLE);
+					// Its being gone may be why the user switched: the next one is asked, or the run waits for the limited ones.
 					break;
 				}
 				if (input.signal.aborted || retry >= WRITER_TRANSIENT_RETRIES || !transient(error)) throw error;

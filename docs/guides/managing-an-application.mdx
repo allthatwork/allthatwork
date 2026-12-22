@@ -197,7 +197,7 @@ Models that take images also see the finished pages as images, so they can judge
 
 When the application's link points to a Greenhouse or Ashby posting whose form the app can read, the build also drafts answers to the form's questions from your Knowledge. When the package is delivered, they appear with your other answers in **Apply**, for you to review and copy. An answer you already have for the same question stays as it is, and nothing is added once you have recorded the application as submitted. The build leaves some fields to you: your contact details, files, the voluntary self-identification questions, and what your application profile holds, such as work authorization, sponsorship, relocation and expected salary, unless a fact in your Knowledge states the answer. The note lists what was drafted, what is left and why, or says why the form couldn't be read. The build never fills in or submits the form.
 
-If the build fails, **Failed** appears with **Retry build**. The note starts with the reason. The resume copy, if created, stays unlocked with the last attempt and may still need review. **Retry build** continues the same run from where it stopped, with the resume, length, facts and models it read at the start. It replaces the failure message from that run and keeps earlier notes and any edits you made.
+If the build fails, **Failed** appears with **Retry build**. The note starts with the reason. The resume copy, if created, stays unlocked with the last attempt and may still need review. **Retry build** continues the same run from where it stopped, with the resume, length, facts and models it read at the start. It replaces the failure message from that run and keeps earlier notes and any edits you made. To go on with another model instead, choose **Switch model** in [Build](#build).
 
 If you changed something to fix the failure, such as the resume length, the base resume or your facts, choose **Start over** in [Build](#build) on the same page instead. It starts a new run that reads everything again. The failed attempt's copy stays in **Documents**, and you can delete it there.
 
@@ -246,9 +246,10 @@ Type in **Add a tag** and press <kbd>Enter</kbd> to add a tag. Select **×** on 
 
 Once Dorel starts a resume package, look below Targeting in Split view or on the workspace overview. **Build** shows the latest package, how long each step took and the model where recorded. Open a review round to see individual results. A pause or failure explains [how to continue](/guides/using-the-assistant#following-a-build).
 
-A failed build has two choices:
+A failed build has these choices:
 
 - **Retry** continues the same build at the step that failed, with what it read at the start.
+- **Switch model** does the same with another of your connections, [for this run only](/guides/using-the-assistant#following-a-build). It appears when a step that writes or reviews failed and you have another tested connection that is on. A build waiting for a provider's limit has it too.
 - **Start over** starts a new build that reads your resume, length and facts again. Choose it after changing any of them. It appears when built-in builds are on and a tested connection is available.
 
 Starting over makes a new copy of your base resume, or reuses the copy from the last build of this job that finished. The failed build and its report stay. A copy the failed attempt made stays in **Documents**, and you can delete it there.

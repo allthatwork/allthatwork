@@ -1,5 +1,5 @@
 import z from "zod";
-import { RUN_STATUSES, RUN_STEP_STATUSES } from "@reactive-resume/schema/runs";
+import { RUN_STATUSES, RUN_STEP_STATUSES, runConnectionSchema } from "@reactive-resume/schema/runs";
 
 const runId = z.string().min(1).describe("The run's ID.");
 
@@ -70,6 +70,25 @@ export const runDisplay = z.object({
 			z.object({ kind: z.literal("provider-limit"), provider: z.string().nullable(), until: z.date().nullable() }),
 		])
 		.nullable(),
+	switch: z
+		.discriminatedUnion("role", [
+			z.object({ role: z.literal("writer"), current: runConnectionSchema }),
+			z.object({
+				role: z.literal("reviewer"),
+				letters: z
+					.array(z.object({ letter: z.string(), current: runConnectionSchema }))
+					.describe("The reviewers without an answer, and the connection each uses now."),
+				usedModels: z
+					.array(z.string())
+					.describe(
+						"The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent.",
+					),
+			}),
+		])
+		.nullable()
+		.describe(
+			"Which role can take another model where the run stopped, through `model` of resume or retry. Null unless a resume build failed, or waits for a provider's limit, at a step that asks a writer or reviewers.",
+		),
 	delivered: z
 		.object({ resumeId: z.string().nullable(), targetingNote: z.boolean() })
 		.describe("Still available on this application. The build does not generate form answers."),
@@ -105,6 +124,24 @@ const runStepSchema = z.object({
 	finishedAt: z.date().nullable(),
 });
 
+const runModelFields = {
+	connectionId: z.string().min(1).describe("One of your AI connections that is on and tested."),
+	attempts: z.number().int().describe("The run's `attempts` as you last read it; refused when the run changed since."),
+};
+const runModelSchema = z
+	.discriminatedUnion("role", [
+		z.object({ role: z.literal("writer"), ...runModelFields }),
+		z.object({
+			role: z.literal("reviewer"),
+			letter: z.string().min(1).describe("The reviewer to switch, one of the letters in `display.switch`."),
+			...runModelFields,
+		}),
+	])
+	.describe(
+		"Continue on another connection, for this run only: the writer or the reviewer named in `display.switch`. It holds until the run ends; your AI settings and finished steps stay as they are.",
+	);
+export type RunModel = z.infer<typeof runModelSchema>;
+
 export const runsDto = {
 	get: {
 		input: z.object({ id: runId }),
@@ -126,9 +163,10 @@ export const runsDto = {
 				.describe(
 					"For a posting pause, supply the posting text or one public HTTPS link as a string. Omit after saving the posting on the job or for a provider limit.",
 				),
+			model: runModelSchema.optional(),
 		}),
 		output: z.void(),
 	},
-	retry: { input: z.object({ id: runId }), output: z.void() },
+	retry: { input: z.object({ id: runId, model: runModelSchema.optional() }), output: z.void() },
 	cancel: { input: z.object({ id: runId }), output: z.void() },
 };

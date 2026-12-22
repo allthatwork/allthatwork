@@ -14,6 +14,8 @@ export const EDITOR_UNREADABLE = "The editor's reply couldn't be read.";
 export const TRIAGE_UNREADABLE = "Triage's reply couldn't be read.";
 export const TRIAGE_BROKE_RULE = "Triage broke a rule:";
 export const SUPPORT_REFUSED = "The support check refused the draft twice:";
+export const CONNECTION_UNAVAILABLE =
+	"This step's AI connection is no longer available. Choose another model, or fix the connection in Settings → AI and retry.";
 export const CALL_TIMEOUT_PREFIX = "The AI didn't finish within the ";
 export const REVIEW_TIMEOUT = "still at the provider limit after 24 hours of waiting";
 
