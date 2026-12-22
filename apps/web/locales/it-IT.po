@@ -3844,6 +3844,7 @@ msgid "AI request history unavailable for this result."
 msgstr "Cronologia delle richieste IA non disponibile per questo risultato."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
 

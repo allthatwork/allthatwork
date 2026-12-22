@@ -6,8 +6,11 @@ import { careerSystemPromptTemplate } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import { application, applicationLane, careerArtifact } from "@reactive-resume/db/schema";
 import { careerStoryInputSchema, factCategorySchema, preferencesForAi } from "@reactive-resume/schema/career";
+import { directoryKey } from "@reactive-resume/schema/directory";
 import { coachQuery, rankByRelevance, relevanceScores, storyText, terms } from "@reactive-resume/utils/relevance";
 import { activeApplications } from "../applications/access";
+import { companyOf } from "../search/visible";
+import { FOUND_ROLES_CHARS, FOUND_ROLES_MAX } from "./limits";
 import { runTools, canResume, type RunContext } from "./run-tools";
 import { careerService, modelFact } from "./service";
 
@@ -183,6 +186,44 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 		});
 	if (input.shareMemory) {
 		Object.assign(tools, runTools({ ...input, ...scope }));
+		tools.read_found_roles = tool({
+			description:
+				"Read the roles found for the user that wait in New roles, with the AI search's score out of 100, note, gaps and what each posting doesn't state (a null score means it wasn't scored), and the roles left out of it with the stored reasons: a dealbreaker with what the posting states, or a score below the user's lowest. `total` says how many there are; when fewer are listed, pass a company to read only its roles.",
+			inputSchema: z.object({ company: z.string().optional() }),
+			execute: async ({ company = "" }) => {
+				const { careerJobs } = await import("./jobs");
+				const [found, companies] = await Promise.all([
+					careerJobs.opportunities(input.userId),
+					careerJobs.leftOutRoles(input.userId),
+				]);
+				const asked = directoryKey(company);
+				const about = (row: { company: string; url: string }) => directoryKey(companyOf(row)).includes(asked);
+				const shown = found
+					.filter((row) => !row.trackedApplicationId && about(row))
+					.map(({ company, role, location, url, assessment, notStated }) => ({
+						company: companyOf({ company, url }),
+						role,
+						location,
+						url,
+						// `notStated` is there while what the search read is still the posting's text.
+						score: (notStated && assessment?.score) ?? null,
+						note: notStated && assessment?.note,
+						gaps: notStated && assessment?.gaps,
+						notStated,
+					}))
+					// The scored ones first, so roles nobody has read never crowd them out.
+					.sort((a, b) => Number(b.score !== null) - Number(a.score !== null));
+				const leftOut = companies
+					.flatMap(({ company, roles }) => roles.map(({ id: _id, ...role }) => ({ company, ...role })))
+					.filter(about)
+					.sort((a, b) => Date.parse(b.readAt) - Date.parse(a.readAt));
+				const part = <T>(items: T[]) => {
+					const { items: roles } = boundedItems(items.slice(0, FOUND_ROLES_MAX), FOUND_ROLES_CHARS);
+					return { total: items.length, roles };
+				};
+				return { shown: part(shown), leftOut: part(leftOut) };
+			},
+		});
 		tools.search_career_knowledge = tool({
 			description:
 				"Find switched-on facts and STARR stories by keyword, best match first; any word in the query can match. Facts private to another application never appear.",

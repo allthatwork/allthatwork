@@ -24,6 +24,7 @@ const role = (description: string, terms: Partial<RoleTerms> = {}) =>
 		role: "Platform engineer",
 		company: "Fictional Robotics",
 		description,
+		pay: [] as Role["pay"],
 		assessment: {
 			status: "terms",
 			terms: { ...silent, ...terms },

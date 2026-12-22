@@ -203,7 +203,7 @@ describe("replyContextBudget", () => {
 	});
 });
 
-it.each(["tool-read_knowledge", "tool-read_runs"])(
+it.each(["tool-read_knowledge", "tool-read_runs", "tool-read_found_roles"])(
 	"withdraws every reply from the first %s lookup on, words and proposals included",
 	(type) => {
 		const at = (hour: number) => new Date(Date.UTC(2030, 0, 1, hour));

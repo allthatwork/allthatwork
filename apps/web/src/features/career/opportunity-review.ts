@@ -52,7 +52,7 @@ export function useRoleReview(enabled: boolean) {
 		revision: 0,
 	});
 	const target = useRef<HTMLElement>(null);
-	const { roles, queries, hasBoardRoles } = useMemo(() => {
+	const { roles, queries, hasBoardRoles, hasAssessedRoles } = useMemo(() => {
 		const result = pendingOpportunities(rows, query, new Set([...hidden, ...actions.map((item) => item.id)]));
 		result.roles.sort(
 			(a, b) => new Date(b.firstSeenAt).getTime() - new Date(a.firstSeenAt).getTime() || a.id.localeCompare(b.id),
@@ -77,6 +77,7 @@ export function useRoleReview(enabled: boolean) {
 		roles,
 		queries,
 		hasBoardRoles,
+		hasAssessedRoles,
 		query,
 		revision,
 		show,

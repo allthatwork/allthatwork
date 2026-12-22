@@ -1,7 +1,9 @@
+import type { DbOrTx } from "@reactive-resume/db/client";
 import type { CareerNotice, careerScheduleInputSchema } from "@reactive-resume/schema/career";
+import type { LeftOutReason } from "@reactive-resume/schema/role-search";
 import type z from "zod";
 import { ORPCError } from "@orpc/client";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { sendCareerNotification } from "@reactive-resume/email/transport";
@@ -24,6 +26,8 @@ import { checkBoards, saveFoundRoles } from "../boards/service";
 import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
 import { startScheduledReview } from "../interview-prep/start";
+import { knownTerms } from "../search/roles";
+import { leftOutByCompany, notStated, roleVerdict } from "../search/visible";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
 import { generateCareer } from "./generate";
@@ -41,7 +45,7 @@ import {
 } from "./scheduling";
 import { careerService, requireCareerApplication } from "./service";
 
-const CAREER_URL = "/dashboard/career";
+export const CAREER_URL = "/dashboard/career";
 const DIRECTORY_URL = "/dashboard/directory";
 const workspaceUrl = (applicationId: string | null, tab?: string) =>
 	applicationId ? `/dashboard/applications/${encodeURIComponent(applicationId)}${tab ? `/${tab}` : ""}` : CAREER_URL;
@@ -62,9 +66,10 @@ const runStatus = (status: string): (typeof RUN_STATUSES)[number] =>
 	(RUN_STATUSES as readonly string[]).includes(status) ? (status as (typeof RUN_STATUSES)[number]) : "queued";
 
 /**
- * The found roles New roles shows, last seen first, with the Preferences they passed. Titles with a left-out word are
- * hidden, and so are board finds that no longer pass the screen after a Preferences change. The AI search picks from
- * the same roles.
+ * The found roles New roles shows, last seen first, with the Preferences they passed, and beside them the ones the AI
+ * search read that the dealbreakers or the lowest score leave out now. Titles with a left-out word are in neither, and
+ * nor are board finds nobody has read that no longer pass the screen after a Preferences change. The AI search picks
+ * from the roles shown.
  */
 export async function shownRoles(userId: string) {
 	const [rows, profile] = await Promise.all([
@@ -81,24 +86,47 @@ export async function shownRoles(userId: string) {
 			.orderBy(desc(tables.careerOpportunity.lastSeenAt)),
 		careerService.profile(userId),
 	]);
-	const roles = rows.filter(
-		(row) =>
-			!hasExcludedWord(row.role, profile.excludeTitles) &&
-			(row.source !== "board" ||
-				row.trackedApplicationId !== null ||
-				passesScreen(
-					{
-						title: row.role,
-						location: row.location,
-						remote: row.remote,
-						workplace: null,
-						pay: row.pay,
-						description: row.description,
-					},
-					profile,
-				)),
-	);
-	return { roles, profile };
+	const passes = (row: (typeof rows)[number]) =>
+		passesScreen(
+			{
+				title: row.role,
+				location: row.location,
+				remote: row.remote,
+				workplace: null,
+				pay: row.pay,
+				description: row.description,
+			},
+			profile,
+		);
+	const roles: typeof rows = [];
+	const leftOut: { row: (typeof rows)[number]; reasons: LeftOutReason[] }[] = [];
+	for (const row of rows) {
+		if (hasExcludedWord(row.role, profile.excludeTitles)) continue;
+		// The AI read an assessed role, so its terms and score decide instead of the screen's word matching.
+		if (row.source === "board" && !row.assessment && row.trackedApplicationId === null && !passes(row)) continue;
+		const judged = roleVerdict(row, profile);
+		if (judged.verdict === "left-out" && row.trackedApplicationId === null)
+			leftOut.push({ row, reasons: judged.reasons });
+		else roles.push(row);
+	}
+	return { roles, leftOut, profile };
+}
+
+/** New roles all wait in one list, so the newest "new roles" notice, the one with `key`, replaces older unread ones. */
+export async function readOlderRoleNotices(tx: DbOrTx, userId: string, key: string) {
+	const n = tables.careerNotification;
+	await tx
+		.update(n)
+		.set({ readAt: new Date() })
+		.where(
+			and(
+				eq(n.userId, userId),
+				availableApplicationContext(userId, n.applicationId),
+				sql`${n.notice}->>'type' = 'opportunities'`,
+				isNull(n.readAt),
+				ne(n.key, key),
+			),
+		);
 }
 
 export const careerJobs = {
@@ -454,9 +482,14 @@ export const careerJobs = {
 		return roles.map(({ description, ...row }) => ({
 			...row,
 			...matchPosting({ ...row, description }, profile),
+			// With the pay its board posts now, as the dealbreakers see it.
+			assessment: knownTerms({ ...row, description }) ?? row.assessment,
+			notStated: notStated({ ...row, description }, profile),
 			contacts: contactsOf(row.companyId ?? companyByKey.get(directoryKey(row.company)) ?? null),
 		}));
 	},
+	/** The roles the AI search read that New roles leaves out now, by company, with why. */
+	leftOutRoles: async (userId: string) => leftOutByCompany((await shownRoles(userId)).leftOut),
 	dismissOpportunity: async (userId: string, id: string) => {
 		await db.transaction(async (tx) => {
 			await lockUser(tx, userId);
@@ -868,21 +901,7 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 		}
 		if (boards) changed = await saveFoundRoles(tx, job.userId, boards.found);
 		const finds = schedule.kind === "discovery" || schedule.kind === "boards";
-		// New roles all wait in one list, so the newest "new roles" notice replaces older unread ones.
-		if (finds && changed)
-			await tx
-				.update(tables.careerNotification)
-				.set({ readAt: new Date() })
-				.where(
-					and(
-						and(
-							eq(tables.careerNotification.userId, job.userId),
-							availableApplicationContext(job.userId, tables.careerNotification.applicationId),
-						),
-						sql`${tables.careerNotification.notice}->>'type' = 'opportunities'`,
-						isNull(tables.careerNotification.readAt),
-					),
-				);
+		if (finds && changed) await readOlderRoleNotices(tx, job.userId, job.id);
 		const failed = boards?.failed ?? [];
 		const notice: CareerNotice | null =
 			schedule.kind === "discovery"

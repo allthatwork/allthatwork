@@ -13,7 +13,7 @@ import {
 	overrideModeSchema,
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
-import { roleAssessmentSchema } from "@reactive-resume/schema/role-search";
+import { dealbreakerSchema, leftOutReasonSchema, roleAssessmentSchema } from "@reactive-resume/schema/role-search";
 
 export const careerFactSchema = createSelectSchema(tables.careerFact, {
 	source: careerSourceSchema,
@@ -64,7 +64,25 @@ export const careerOpportunitySchema = createSelectSchema(tables.careerOpportuni
 		keywordOverlap: z.array(z.string()).optional(),
 		/** What the posting doesn't say. */
 		unknowns: z.array(z.enum(["salary", "office"])),
+		/** Terms the AI search didn't find in the posting. Set once it has read the posting's current text. */
+		notStated: z.array(dealbreakerSchema).optional(),
 	});
+/** A company with the roles New roles leaves out, the last read first. */
+export const leftOutCompanySchema = z.object({
+	company: z.string(),
+	count: z.number().int(),
+	roles: z.array(
+		z.object({
+			id: z.string(),
+			role: z.string(),
+			url: z.string(),
+			reasons: z.array(leftOutReasonSchema),
+			/** Out of 100; null when a dealbreaker left the role out before it was scored. */
+			score: z.number().int().nullable(),
+			readAt: z.iso.datetime(),
+		}),
+	),
+});
 
 export const reviewedAnswerSchema = createSelectSchema(tables.careerAnswer, {
 	aiOperationIds: aiOperationIdsSchema.optional(),

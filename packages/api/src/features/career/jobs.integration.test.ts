@@ -1,3 +1,4 @@
+import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
@@ -9,6 +10,7 @@ import * as tables from "@reactive-resume/db/schema";
 import { careerProfileDataSchema, careerScheduleInputSchema } from "@reactive-resume/schema/career";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { truncateCascade } from "../../test-database";
+import { textHash } from "../search/roles";
 
 const fixture = vi.hoisted(() => ({
 	db: undefined as ReturnType<typeof drizzle> | undefined,
@@ -2118,6 +2120,199 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			{ description: "Updated responsibilities" },
 		]);
 		expect((await jobs.notifications("alice")).filter((item) => item.notice.type === "opportunities")).toHaveLength(1);
+	});
+
+	describe("roles the AI search read", () => {
+		const silent = {
+			pay: null,
+			employment: null,
+			officeDays: null,
+			onCall: null,
+			travelPercent: null,
+			clearance: null,
+			seniority: null,
+		};
+		const office = { ...silent, officeDays: { value: 4, quote: "4 days a week in the office" } };
+		const read = (id: string, values: Partial<RoleAssessment> = {}): RoleAssessment => ({
+			status: "scored",
+			terms: silent,
+			openChecked: true,
+			termsModel: "made-up",
+			textHash: textHash(`Text of ${id}`),
+			tries: 0,
+			at: new Date().toISOString(),
+			...values,
+		});
+		const role = (id: string, values: Partial<typeof tables.careerOpportunity.$inferInsert> = {}) =>
+			getDb()
+				.insert(tables.careerOpportunity)
+				.values({
+					id,
+					userId: "alice",
+					url: `https://jobs.example.test/${id}`,
+					role: "Platform engineer",
+					company: "Fictional Robotics",
+					snippet: "",
+					description: `Text of ${id}`,
+					...values,
+				});
+		const prefer = async (values: object) => {
+			const data = careerProfileDataSchema.parse(values);
+			await getDb()
+				.insert(tables.careerProfile)
+				.values({ userId: "alice", data })
+				.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data } });
+		};
+		const shown = async () => (await jobs.opportunities("alice")).map((row) => row.id);
+		const leftOut = async () =>
+			(await jobs.leftOutRoles("alice")).flatMap(({ roles }) => roles.map((row) => row.id)).sort();
+
+		it("leaves out the ones that fail now, says why, and brings them back when a setting changes", async () => {
+			const seen = (minute: number) => ({ lastSeenAt: new Date(Date.UTC(2026, 11, 20, 10, minute)) });
+			await prefer({ maxOfficeDays: 2 });
+			await role("strong", { ...seen(1), assessment: read("strong", { score: 90 }) });
+			await role("unread", seen(2));
+			await role("failed", { ...seen(3), assessment: read("failed", { status: "failed", terms: null }) });
+			await role("terms", { ...seen(4), assessment: read("terms", { status: "terms" }) });
+			await role("weak", { ...seen(5), company: "Acme", assessment: read("weak", { score: 61 }) });
+			await role("office", { ...seen(6), assessment: read("office", { status: "terms", terms: office }) });
+
+			expect(await shown()).toEqual(["terms", "failed", "unread", "strong"]);
+			expect(await jobs.leftOutRoles("alice")).toEqual([
+				{
+					company: "Acme",
+					count: 1,
+					roles: [
+						{
+							id: "weak",
+							role: "Platform engineer",
+							url: "https://jobs.example.test/weak",
+							reasons: [{ kind: "score", score: 61, minRoleScore: 80 }],
+							score: 61,
+							readAt: expect.any(String),
+						},
+					],
+				},
+				{
+					company: "Fictional Robotics",
+					count: 1,
+					roles: [
+						expect.objectContaining({
+							id: "office",
+							reasons: [{ kind: "dealbreaker", dealbreaker: "officeDays", stated: "4 days a week in the office" }],
+							score: null,
+						}),
+					],
+				},
+			]);
+			const rows = new Map((await jobs.opportunities("alice")).map((row) => [row.id, row]));
+			expect(rows.get("strong")).toMatchObject({
+				assessment: { score: 90 },
+				notStated: ["pay", "officeDays", "onCall", "travelPercent"],
+				unknowns: ["salary", "office"],
+			});
+			expect(rows.get("unread")?.notStated).toBeUndefined();
+			expect(rows.get("failed")?.notStated).toBeUndefined();
+
+			await prefer({ maxOfficeDays: 4, minRoleScore: 60 });
+			expect(await shown()).toEqual(["office", "weak", "terms", "failed", "unread", "strong"]);
+			expect(await jobs.leftOutRoles("alice")).toEqual([]);
+			expect(await jobs.leftOutRoles("bob")).toEqual([]);
+		});
+
+		it("puts every read role in exactly one of the two lists, whatever its source and the settings", async () => {
+			const kinds: Record<string, (id: string) => Partial<RoleAssessment>> = {
+				strong: () => ({ score: 95 }),
+				weak: () => ({ score: 20 }),
+				office: () => ({ status: "terms", terms: office }),
+				terms: () => ({ status: "terms" }),
+				failed: () => ({ status: "failed", terms: null }),
+				"score-failed": () => ({ status: "failed", terms: office }),
+				changed: () => ({ score: 20, textHash: textHash("An older text") }),
+			};
+			// A board role's words fail the screen every way they can: title, place, pay and office days.
+			const board = {
+				source: "board",
+				role: "Gardener",
+				location: "Hybrid, Lisbon",
+				pay: [{ min: null, max: 10_000, currency: "EUR", period: "year" as const }],
+			};
+			const ids: string[] = [];
+			for (const [kind, assessment] of Object.entries(kinds))
+				for (const source of ["search", "board"]) {
+					const id = `${source}-${kind}`;
+					ids.push(id);
+					await role(id, { ...(source === "board" ? board : {}), assessment: read(id, assessment(id)) });
+				}
+			const lowest = { amount: 100_000, currency: "EUR", period: "year" };
+			for (const settings of [
+				{},
+				{ targetRoles: ["Platform engineer"], locations: ["Berlin"] },
+				{ targetRoles: ["Platform engineer"], maxOfficeDays: 0, minBase: lowest },
+				{ minRoleScore: 0, maxOfficeDays: 3 },
+				{ minRoleScore: 100, dealbreakers: { employment: ["full-time"], seniority: ["senior"] } },
+			]) {
+				await prefer(settings);
+				const [inList, out] = [await shown(), await leftOut()];
+				expect([...inList, ...out].sort()).toEqual([...ids].sort());
+			}
+			// The title left out by the user hides a role from both, read or not.
+			await prefer({ excludeTitles: ["Gardener"], minRoleScore: 100 });
+			expect([...(await shown()), ...(await leftOut())].some((id) => id.startsWith("board"))).toBe(false);
+		});
+
+		it("keeps the title and place screen for board roles nobody has read", async () => {
+			await prefer({ targetRoles: ["Platform engineer"], locations: ["Berlin"] });
+			const elsewhere = { source: "board", role: "Site reliability engineer", location: "Lisbon" };
+			await role("unread", elsewhere);
+			await role("read", { ...elsewhere, assessment: read("read", { score: 88 }) });
+			expect(await shown()).toEqual(["read"]);
+			expect(await leftOut()).toEqual([]);
+		});
+
+		it("goes by the pay the board posts now, and stops when the board removes it", async () => {
+			const pay = [{ min: null, max: 90_000, currency: "EUR", period: "year" as const }];
+			await role("paid", { source: "board", pay, assessment: read("paid", { score: 90 }) });
+			const [listed] = await jobs.opportunities("alice");
+			expect(listed?.assessment?.terms?.pay?.value).toEqual(pay);
+			expect(listed?.notStated).not.toContain("pay");
+			await prefer({ minBase: { amount: 100_000, currency: "EUR", period: "year" } });
+			expect(await leftOut()).toEqual(["paid"]);
+			await getDb().update(tables.careerOpportunity).set({ pay: [] });
+			const [kept] = await jobs.opportunities("alice");
+			expect(kept).toMatchObject({ id: "paid", assessment: { terms: { pay: null } } });
+			expect(kept?.notStated).toContain("pay");
+		});
+
+		it("never leaves out a tracked role, and lists none that is dismissed, tracked or closed", async () => {
+			const careers = (await import("./service")).careerService;
+			for (const id of ["tracked", "dismissed", "closed", "waiting"])
+				await role(id, { assessment: read(id, { score: 10 }), ...(id === "closed" ? { closedAt: new Date() } : {}) });
+			expect(await leftOut()).toEqual(["dismissed", "tracked", "waiting"]);
+			await careers.trackOpportunity("alice", "tracked");
+			await jobs.dismissOpportunity("alice", "dismissed");
+			expect(await shown()).toEqual(["tracked"]);
+			expect(await leftOut()).toEqual(["waiting"]);
+		});
+
+		it("replaces an AI search's unread notice when a later search finds more", async () => {
+			const notice = {
+				type: "opportunities" as const,
+				count: 3,
+				query: "",
+				source: "role-search" as const,
+				leftOut: 5,
+			};
+			await getDb().insert(tables.careerNotification).values({ userId: "alice", key: "role-search:run", notice });
+			await schedule();
+			await run();
+			const notices = await jobs.notifications("alice");
+			expect(notices.map((row) => [row.title, row.readAt !== null])).toEqual([
+				["1 new role to review", false],
+				["3 new roles to review", true],
+			]);
+			expect(notices[1]?.body).toContain("5 more were left out.");
+		});
 	});
 
 	it("serializes competing track and dismiss requests and retains per-item bulk failures", async () => {

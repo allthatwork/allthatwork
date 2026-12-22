@@ -602,6 +602,34 @@ describe("Reviewing roles from schedule results", () => {
 		expect(screen.getByRole("checkbox", { name: "Select Designer" })).not.toBeChecked();
 	});
 
+	it("shows an AI search like the watched companies' row, and its Review opens the whole list while a read role waits", async () => {
+		api.notifications = [
+			{
+				...notification("role-search:run", null),
+				notice: { type: "opportunities", count: 2, query: "", source: "role-search", leftOut: 5 },
+			},
+			notice("Lisbon"),
+		];
+		const read = { ...role("read", "Read role", "2026-12-10", []), assessment: { status: "scored", score: 91 } };
+		api.opportunities = [read, match("Designer", "Lisbon")];
+		const { client } = open();
+		expect(await screen.findByText("2 new roles found")).toBeVisible();
+		const row = screen.getByText(/^AI search · /);
+		expect(row.textContent).not.toMatch(/“|left out/);
+		fireEvent.click(await review());
+		await waitFor(() => expect(screen.queryByText("Read role")).toBeNull());
+		fireEvent.click(screen.getByRole("button", { name: "Review" }));
+		expect(await screen.findByText("Read role")).toBeVisible();
+		expect(screen.getByText("Designer")).toBeVisible();
+		expect(section(/^New roles/)).toHaveFocus();
+
+		// Tracked since: only roles nobody has read are left.
+		api.opportunities = [{ ...read, trackedApplicationId: "saved" }, match("Designer", "Lisbon")];
+		await act(async () => client.invalidateQueries());
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Review" })).toBeNull());
+		expect(screen.getByText(/^AI search · /)).toBeVisible();
+	});
+
 	it.each(["Track", "Not for me"])("restores the last match and its notice on Undo after %s", async (action) => {
 		const request = { send: vi.fn(), cancel: vi.fn() };
 		api.prepare.mockResolvedValue(request);

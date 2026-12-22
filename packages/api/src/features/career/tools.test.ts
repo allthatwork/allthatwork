@@ -1,8 +1,10 @@
-import { expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@reactive-resume/db/client", () => ({ db: {} }));
 const saveStory = vi.fn();
 vi.mock("./service", () => ({ careerService: { saveStory }, modelFact: vi.fn() }));
+const found = vi.hoisted(() => ({ opportunities: vi.fn(), leftOutRoles: vi.fn() }));
+vi.mock("./jobs", () => ({ careerJobs: found }));
 const { buildCareerInstructions, buildCareerTools } = await import("./tools");
 
 it("names the application's role and company only when the user shares the application", () => {
@@ -160,7 +162,10 @@ it("requires Knowledge for run tools and only offers resume for the current appl
 	const hidden = buildCareerTools({ ...input, shareMemory: false });
 	expect(hidden).not.toHaveProperty("resume_run");
 	expect(hidden).not.toHaveProperty("read_runs");
-	expect(buildCareerInstructions({ ...input, shareMemory: false })).not.toMatch(/read_runs|resume_run|latestBuildId/);
+	expect(hidden).not.toHaveProperty("read_found_roles");
+	expect(buildCareerInstructions({ ...input, shareMemory: false })).not.toMatch(
+		/read_runs|read_found_roles|resume_run|latestBuildId/,
+	);
 	const provider = {
 		...latestBuild,
 		pause: { kind: "provider-limit", until: "2026-12-20T00:00:00Z", step: "setup" },
@@ -176,4 +181,105 @@ it("requires Knowledge for run tools and only offers resume for the current appl
 		expect(tools).toHaveProperty("read_runs");
 		expect(tools).not.toHaveProperty("resume_run");
 	}
+});
+
+describe("read_found_roles", () => {
+	const readRoles = (input: { company?: string } = {}) => {
+		const context = { application: null, profile: { memoryMode: "off" } } as unknown as Parameters<
+			typeof buildCareerTools
+		>[0]["context"];
+		const tools = buildCareerTools({
+			userId: "alice",
+			context,
+			shareApplication: false,
+			shareMemory: true,
+			tab: undefined,
+			sourceMessageId: undefined,
+		});
+		const execute = tools.read_found_roles?.execute as (
+			input: object,
+			options: unknown,
+		) => Promise<{
+			shown: { total: number; roles: Record<string, unknown>[] };
+			leftOut: { total: number; roles: Record<string, unknown>[] };
+		}>;
+		return execute(input, {});
+	};
+	const role = (company: string, values: object = {}) => ({
+		id: company,
+		company,
+		role: "Platform engineer",
+		location: "Berlin",
+		url: `https://${company.toLowerCase()}.example/jobs/1`,
+		snippet: "SNIPPET",
+		trackedApplicationId: null,
+		assessment: null,
+		...values,
+	});
+	const left = (id: string, readAt: string, reasons: object[] = [{ kind: "score", score: 40, minRoleScore: 80 }]) => ({
+		id,
+		role: "Platform engineer",
+		url: `https://jobs.example/${id}`,
+		reasons,
+		score: 40,
+		readAt,
+	});
+
+	it("gives the shown roles with their scores and gaps, and the left-out ones with the stored reasons", async () => {
+		const scored = { status: "scored", score: 91, note: "Close.", gaps: ["No Rust yet"], strengths: [] };
+		found.opportunities.mockResolvedValue([
+			role("Harbor", { assessment: scored, notStated: ["pay"] }),
+			role("Quarry"),
+			// Its text changed since it was scored, so the score no longer counts.
+			role("Marlow", { assessment: scored }),
+			role("Saved", { assessment: scored, notStated: [], trackedApplicationId: "application" }),
+		]);
+		const reasons = [{ kind: "dealbreaker", dealbreaker: "officeDays", stated: "4 days a week in the office" }];
+		found.leftOutRoles.mockResolvedValue([
+			{ company: "Acme", count: 1, roles: [left("acme", "2026-12-19T10:00:00Z", reasons)] },
+			{ company: "Zephyr", count: 1, roles: [left("zephyr", "2026-12-20T10:00:00Z")] },
+		]);
+		const { shown, leftOut } = await readRoles();
+		expect(found.opportunities).toHaveBeenCalledWith("alice");
+		expect(found.leftOutRoles).toHaveBeenCalledWith("alice");
+		expect(shown.total).toBe(3);
+		expect(shown.roles.map(({ company, score, gaps, notStated }) => [company, score, gaps, notStated])).toEqual([
+			["Harbor", 91, ["No Rust yet"], ["pay"]],
+			["Quarry", null, undefined, undefined],
+			["Marlow", null, undefined, undefined],
+		]);
+		expect(JSON.stringify(shown)).not.toContain("SNIPPET");
+		expect(leftOut.roles.map(({ company }) => company)).toEqual(["Zephyr", "Acme"]);
+
+		const acme = await readRoles({ company: " acme " });
+		expect(acme).toEqual({
+			shown: { total: 0, roles: [] },
+			leftOut: { total: 1, roles: [expect.objectContaining({ company: "Acme", reasons })] },
+		});
+	});
+
+	it("returns fifty of each at most, within its room, and says how many there are", async () => {
+		found.opportunities.mockResolvedValue(Array.from({ length: 60 }, (_, n) => role(`Company${n}`)));
+		const roles = Array.from({ length: 60 }, (_, n) =>
+			left(`role-${n}`, new Date(Date.UTC(2026, 11, 1, n)).toISOString()),
+		);
+		found.leftOutRoles.mockResolvedValue([{ company: "Acme", count: 60, roles }]);
+		const many = await readRoles();
+		expect([many.shown.total, many.shown.roles.length]).toEqual([60, 50]);
+		expect([many.leftOut.total, many.leftOut.roles.length]).toEqual([60, 50]);
+		expect(many.leftOut.roles[0]).toMatchObject({ url: "https://jobs.example/role-59" });
+
+		// A scored role comes before the newer ones nobody has read.
+		const scored = { status: "scored", score: 91, note: "Close.", gaps: [], strengths: [] };
+		found.opportunities.mockResolvedValue([
+			...Array.from({ length: 60 }, (_, n) => role(`Company${n}`)),
+			role("", { url: "https://www.harbor.example/jobs/1", assessment: scored, notStated: [] }),
+		]);
+		expect((await readRoles()).shown.roles[0]).toMatchObject({ company: "harbor.example", score: 91 });
+
+		const stated = "x".repeat(4000);
+		const long = roles.map((row) => ({ ...row, reasons: [{ kind: "dealbreaker", dealbreaker: "pay", stated }] }));
+		found.leftOutRoles.mockResolvedValue([{ company: "Acme", count: 60, roles: long }]);
+		expect(JSON.stringify((await readRoles()).leftOut.roles).length).toBeLessThan(21_000);
+	});
 });

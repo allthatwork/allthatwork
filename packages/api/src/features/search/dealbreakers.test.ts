@@ -1,5 +1,4 @@
-import type { Dealbreaker } from "./dealbreakers";
-import type { RoleTerms } from "@reactive-resume/schema/role-search";
+import type { Dealbreaker, RoleTerms } from "@reactive-resume/schema/role-search";
 import type z from "zod";
 import { describe, expect, it } from "vite-plus/test";
 import fc from "fast-check";

@@ -35,4 +35,13 @@ describe("tool annotations", () => {
 			expect(row?.reason?.length, name).toBeGreaterThan(40);
 		}
 	});
+
+	it("names only tools that exist in a tool's description", () => {
+		const tools = { ...TOOL_META, ...PARITY_TOOL_META };
+		const named = Object.entries(tools).flatMap(([name, { description }]) =>
+			[...description.matchAll(/\bapi_[a-z_]+/g)].map(([other]) => ({ name, other })),
+		);
+		expect(named.length).toBeGreaterThan(0);
+		expect(named.filter(({ other }) => !(other in tools))).toEqual([]);
+	});
 });

@@ -781,6 +781,8 @@ const resultKind = (notice: Notification["notice"]): { icon: IconName; source: s
 	if (kind === "postings-closed") return { icon: "briefcase", source: t`Posting checks`, action: t`Open` };
 	if (kind === "opportunities" && notice.source === "boards")
 		return { icon: "briefcase", source: t`Watched companies`, action: t`Review` };
+	if (kind === "opportunities" && notice.source === "role-search")
+		return { icon: "sparkle", source: t`AI search`, action: t`Review` };
 	if (kind === "opportunities")
 		return { icon: "globe-simple", source: t`Role discovery`, action: t`See matching roles` };
 	if (kind === "followup") return { icon: "envelope-simple", source: t`Follow-up reminder`, action: t`Review draft` };
@@ -789,6 +791,17 @@ const resultKind = (notice: Notification["notice"]): { icon: IconName; source: s
 	if (kind === "interview-review")
 		return { icon: "list-magnifying-glass", source: t`Interview preparation`, action: t`Open review` };
 	return { icon: "warning-circle", source: t`Schedules`, action: t`Open` };
+};
+
+type RolesNotice = Extract<Notification["notice"], { type: "opportunities" }>;
+
+/** The web search whose roles a notice is about; null when it opens the whole New roles list. */
+const queryOf = ({ source, query }: RolesNotice) => (source === "boards" || source === "role-search" ? null : query);
+
+const hasRoles = (notice: RolesNotice, review: RoleReview) => {
+	if (notice.source === "boards") return review.hasBoardRoles;
+	if (notice.source === "role-search") return review.hasAssessedRoles;
+	return review.queries.has(notice.query);
 };
 
 type ScheduleResultsProps = {
@@ -852,15 +865,14 @@ function ScheduleResults({
 	};
 	const detail = (row: Notification) => {
 		const notice = row.notice;
-		if (notice.type === "opportunities") return notice.source === "boards" ? null : t`for “${notice.query}”`;
+		if (notice.type === "opportunities") return queryOf(notice) === null ? null : t`for “${notice.query}”`;
 		if (notice.type === "followup") return notice.note ? `“${notice.note}”` : null;
 		if (notice.type === "briefing" || notice.type === "interview-review") return notice.role;
 		if (notice.type === "postings-closed") return null;
 		return row.body || null;
 	};
 	const open = (row: Notification) => {
-		if (row.notice.type === "opportunities")
-			return review.show(row.notice.source === "boards" ? null : row.notice.query);
+		if (row.notice.type === "opportunities") return review.show(queryOf(row.notice));
 		if (row.url) router.history.push(row.url);
 	};
 
@@ -887,8 +899,7 @@ function ScheduleResults({
 						// Only in-app paths: notifications link into the app, never elsewhere.
 						const actionable =
 							row.notice.type === "opportunities"
-								? !review.isError &&
-									(row.notice.source === "boards" ? review.hasBoardRoles : review.queries.has(row.notice.query))
+								? !review.isError && hasRoles(row.notice, review)
 								: /^\/(?!\/)/.test(row.url ?? "");
 						return (
 							<CollapseRow key={row.id} className={COLLAPSE_ROW}>

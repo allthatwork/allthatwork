@@ -160,6 +160,7 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"career.saveSchedule": [router.career.saveSchedule, WRITE_DESTRUCTIVE_EXTERNAL],
 	"career.deleteSchedule": [router.career.deleteSchedule, WRITE_DESTRUCTIVE],
 	"career.opportunities": [router.career.opportunities, READ_IDEMPOTENT],
+	"career.leftOutRoles": [router.career.leftOutRoles, READ_IDEMPOTENT],
 	"career.startRoleSearch": [router.career.startRoleSearch, WRITE_EXTERNAL],
 	"career.roleSearch": [router.career.roleSearch, READ_IDEMPOTENT],
 	"career.dismissOpportunity": [router.career.dismissOpportunity, WRITE_DESTRUCTIVE],

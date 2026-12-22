@@ -35,6 +35,7 @@ import {
 	careerFactSchema,
 	careerNotificationSchema,
 	careerOpportunitySchema,
+	leftOutCompanySchema,
 	careerScheduleListItemSchema,
 	careerScheduleSchema,
 	careerStorySchema,
@@ -43,6 +44,7 @@ import {
 import { runsDto } from "../../dto/runs";
 import { aiRequestRateLimit } from "../../middleware/rate-limit";
 import { startInterviewReview } from "../interview-prep/start";
+import { LEFT_OUT_DAYS, LEFT_OUT_MAX } from "../search/limits";
 import { roleSearchInput } from "../search/roles";
 import { latestRoleSearch, startRoleSearch } from "../search/service";
 import { searchScope } from "../web-access/regions";
@@ -188,10 +190,24 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "listCareerOpportunities",
 			summary: "List discovered opportunities",
+			description:
+				"Returns the roles New roles shows, last seen first. A role an AI search read has its assessment (terms, score out of 100, note, strengths and gaps) and notStated, the terms its posting doesn't state. One that breaks a dealbreaker or scored below minRoleScore is in listLeftOutRoles instead, worked out from the settings as they are now. A role no search has read is listed without either.",
 		})
 		.input(z.object({}))
 		.output(z.array(careerOpportunitySchema))
 		.handler(({ context }) => careerJobs.opportunities(context.user.id)),
+	leftOutRoles: protectedProcedure
+		.route({
+			method: "GET",
+			path: "/career/opportunities/left-out",
+			tags: ["Career"],
+			operationId: "listLeftOutRoles",
+			summary: "List the roles left out of New roles",
+			description: `Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states, or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last ${LEFT_OUT_DAYS} days that aren't dismissed, tracked or closed, ${LEFT_OUT_MAX} at most, the last read first. Dismiss or track one by its id, as any found role.`,
+		})
+		.input(z.object({}))
+		.output(z.array(leftOutCompanySchema))
+		.handler(({ context }) => careerJobs.leftOutRoles(context.user.id)),
 	dismissOpportunity: protectedProcedure
 		.route({
 			method: "DELETE",
@@ -210,7 +226,8 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "trackCareerOpportunity",
 			summary: "Track a discovered opportunity",
-			description: "Creates an application at Saved with the posting link, summary and the preferences it matched.",
+			description:
+				"Creates an application at Saved with the posting link and text. A role the AI search scored brings its score, note, gaps and what the posting doesn't state as the search assessment; any other brings the preferences it matched.",
 		})
 		.input(id)
 		.output(applicationInput)
@@ -237,7 +254,7 @@ export const careerRouter = {
 			operationId: "getRoleSearch",
 			summary: "Get the latest AI search",
 			description:
-				"Returns the account's newest AI search run with its steps, or null when there was none. Each role's result is its assessment in listCareerOpportunities.",
+				"Returns the account's newest AI search run with its steps, or null when there was none. Each role's result is its assessment in listCareerOpportunities, or in listLeftOutRoles when it was left out.",
 		})
 		.input(z.object({}))
 		.output(runsDto.get.output.nullable())

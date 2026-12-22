@@ -22,3 +22,24 @@ it("counts more, with a line for each", () => {
 		].join("\n"),
 	});
 });
+
+it.each([
+	[undefined, "Read and scored by Dorel. Review them before tracking any."],
+	[1, "Read and scored by Dorel. Review them before tracking any. 1 more was left out."],
+	[5, "Read and scored by Dorel. Review them before tracking any. 5 more were left out."],
+])("says who scored an AI search's roles, with %s left out", (leftOut, body) => {
+	expect(noticeText({ type: "opportunities", count: 3, query: "", source: "role-search", leftOut })).toEqual({
+		title: "3 new roles to review",
+		body,
+	});
+});
+
+it("keeps the words of the notices from schedules", () => {
+	expect(noticeText({ type: "opportunities", count: 1, query: "Design" })).toEqual({
+		title: "1 new role to review",
+		body: "Found by your search for “Design”. Review them before tracking any.",
+	});
+	expect(noticeText({ type: "opportunities", count: 2, query: "", source: "boards", failed: ["Acme"] }).body).toBe(
+		"From the companies you watch. Review them before tracking any. Couldn't check Acme this time.",
+	);
+});

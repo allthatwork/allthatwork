@@ -4,7 +4,8 @@ import fc from "fast-check";
 import { roleTermsSchema } from "@reactive-resume/schema/role-search";
 import { cutText } from "../ai/tolerant";
 import { TERMS_SYSTEM } from "./prompts";
-import { quotedTerms, withBoardPay } from "./terms";
+import { withBoardPay } from "./roles";
+import { quotedTerms } from "./terms";
 
 const silent: RoleTerms = {
 	pay: null,

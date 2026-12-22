@@ -62,6 +62,7 @@ import { linkApplicationDirectory } from "../directory/links";
 import { isLive } from "../documents/live";
 import { assertSharedDocument, idInUse, isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { parseStoredResumeData } from "../resume/resume-data-validation";
+import { companyOf, searchAssessment } from "../search/visible";
 import { matchPosting } from "./matching";
 import { noticeText } from "./notices";
 
@@ -2541,7 +2542,7 @@ export const careerService = {
 				});
 			await snapshotSentAnswers(tx, userId, applicationId, { linkReview: false });
 		}),
-	/** Saves a discovered role to Applications at Saved, with the posting link and why it matched. */
+	/** Saves a discovered role to Applications at Saved, with the posting link and its score, or why it matched. */
 	trackOpportunity: (userId: string, id: string) => {
 		// The opportunity row is the lock: a double click or a second tab returns the same application.
 		return db.transaction(async (tx) => {
@@ -2556,7 +2557,11 @@ export const careerService = {
 			if (opportunity.dismissedAt)
 				throw new ORPCError("CONFLICT", { message: "This role was dismissed. Refresh the review queue." });
 			const [profile] = await tx.select().from(tables.careerProfile).where(eq(tables.careerProfile.userId, userId));
-			const { matches } = matchPosting(opportunity, careerProfileDataSchema.parse(profile?.data ?? {}));
+			const preferences = careerProfileDataSchema.parse(profile?.data ?? {});
+			const { matches } = matchPosting(opportunity, preferences);
+			const matched = matches.length
+				? { searchNotes: `Matched: ${matches.join(" · ")}`, searchAt: new Date() }
+				: undefined;
 			const duplicate = await findTrackedPosting(tx, userId, opportunity.url);
 			const applicationId = duplicate?.id ?? generateId();
 			const board = opportunity.source === "board";
@@ -2568,7 +2573,7 @@ export const careerService = {
 						.values({
 							id: applicationId,
 							userId,
-							company: opportunity.company || new URL(opportunity.url).hostname.replace(/^www\./, ""),
+							company: companyOf(opportunity),
 							role: opportunity.role,
 							location: opportunity.location || null,
 							sourceUrl: opportunity.url,
@@ -2576,7 +2581,7 @@ export const careerService = {
 							closesAt: opportunity.closesAt,
 							...values,
 							foundBy: FOUND_BY_IN_APP_SEARCH,
-							...(matches.length ? { searchNotes: `Matched: ${matches.join(" · ")}`, searchAt: new Date() } : {}),
+							...(searchAssessment(opportunity, preferences) ?? matched),
 							...(board
 								? {
 										companyId: opportunity.companyId,

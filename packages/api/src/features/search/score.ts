@@ -60,7 +60,7 @@ export function scoreMessage(role: Role, { profile, limits, facts, stories }: Kn
 			limits.actionStoryChars,
 		),
 	};
-	return { known, text: JSON.stringify(message), sent };
+	return { text: JSON.stringify(message), sent };
 }
 
 /** Scores each role that passes the dealbreakers against the shared Knowledge. The others keep their terms. */
@@ -89,7 +89,8 @@ export async function score(context: StepContext): Promise<StepResult> {
 
 	const request: RoleStep["request"] = async (role) => {
 		// Its text changed since its terms were read: the next search reads and scores it.
-		if (!knownTerms(role)) return null;
+		const { assessment } = role;
+		if (!assessment || !knownTerms(role)) return null;
 		// Read for every call: the dealbreakers and Knowledge are the ones of this moment, not of the search's start.
 		const knowledge = await careerService.context({ userId });
 		const message = scoreMessage(role, knowledge, owner?.locale ?? defaultLocale);
@@ -98,12 +99,12 @@ export async function score(context: StepContext): Promise<StepResult> {
 			return null;
 		}
 		if (!hasFitEvidence(knowledge)) throw new StepFailed(NO_KNOWLEDGE);
-		const { known, text, sent } = message;
+		const { text, sent } = message;
 		return {
 			system: SCORE_SYSTEM,
 			text,
 			read: (reply) => ({
-				...known,
+				...assessment,
 				status: "scored",
 				...checkedScore(callJson(scoreReplySchema, reply.text), sent),
 				scoreModel: reply.answeredModel,

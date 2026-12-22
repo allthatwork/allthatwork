@@ -3844,6 +3844,7 @@ msgid "AI request history unavailable for this result."
 msgstr "KI-versoekgeskiedenis is nie vir hierdie resultaat beskikbaar nie."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
 
