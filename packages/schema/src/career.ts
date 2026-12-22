@@ -535,6 +535,11 @@ export type InterviewReview = z.infer<typeof interviewReviewSchema>;
 
 /** What a message to a contact asks for. */
 const outreachIntentSchema = z.enum(["referral", "team", "reconnect"]);
+export type OutreachIntent = z.infer<typeof outreachIntentSchema>;
+/** The note on a LinkedIn invitation: free accounts get 200 characters by most published guides, paid ones 300. */
+export const LINKEDIN_NOTE_CHARS = 200;
+/** The longest message kept once it's sent. */
+export const OUTREACH_SENT_CHARS = 10_000;
 /** Where the user sent it themselves: the app sends nothing. */
 export const outreachChannelSchema = z.enum(["linkedin", "email", "other"]);
 export type OutreachChannel = z.infer<typeof outreachChannelSchema>;
@@ -554,7 +559,7 @@ export const outreachTaskSchema = z.object({
 });
 export const outreachFollowUpNoteSchema = text();
 /** The message as sent. It also goes into the contact's note, which holds 20,000 characters. */
-export const outreachSentTextSchema = text(10_000).min(1);
+export const outreachSentTextSchema = text(OUTREACH_SENT_CHARS).min(1);
 
 /** A message to a contact about an application, drafted for the user to send. */
 export const outreachSchema = z.object({

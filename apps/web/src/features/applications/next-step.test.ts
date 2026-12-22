@@ -424,3 +424,31 @@ describe("deadlineDate", () => {
 		expect(deadlineDate("2025-12-01T12:00:00Z", "en-US", LA, now, "UTC")).toBe("Dec 1, 2025");
 	});
 });
+
+describe("asking someone they know for a referral", () => {
+	const source = application({
+		status: "saved",
+		activity: [{ id: "s", type: "stage", stage: "saved", at: day(-4) }],
+		referralContact: { id: "nadia", name: "Nadia Amsel", position: "Engineering Manager", connectedOn: "2019-03-14" },
+	});
+	const step = getNextStep(source, NOW);
+	const line = { status: "saved", closedReason: null, createdAt: day(-4), appliedAt: day(-4), activity: [] } as const;
+	const title = "Ask Nadia Amsel for a referral before you apply";
+
+	it("reads the same in the detail sheet, the list and the Split row", () => {
+		expect(describeNextStep(step, line, "en-US", "UTC")).toEqual({
+			icon: "chat-text",
+			title,
+			sub: "Engineering Manager",
+			tone: "normal",
+		});
+		const row = { ...line, activity: [] };
+		expect(describeNextStepLine(step, row, "en-US", "UTC", NOW)).toEqual({
+			title,
+			sub: "Saved Sep 24",
+			needsYou: false,
+			muted: false,
+		});
+		expect(describeNextStepBrief(step, row, "en-US", "UTC", NOW)).toBe(title);
+	});
+});

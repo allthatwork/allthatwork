@@ -1,3 +1,5 @@
+import { LINKEDIN_NOTE_CHARS } from "@reactive-resume/schema/career";
+
 /** The Practise story: its title keeps 300 characters, and its parts share the rest in these proportions. */
 export const STORY_TITLE_CHARS = 300;
 export const STORY_PARTS = { situation: 1600, task: 1600, action: 2400, result: 1600, reflection: 1000 } as const;
@@ -49,8 +51,8 @@ export const POSTING_START_CHARS = 600;
 export const OUTREACH_FACTS = 2;
 /** A message to someone already connected: about 100 words, one phone screen. LinkedIn itself allows 8,000. */
 export const OUTREACH_MESSAGE_CHARS = 600;
-/** The note on a LinkedIn invitation: free accounts get 200 characters by most published guides, paid ones 300. */
-export const OUTREACH_NOTE_CHARS = 200;
+/** A message to anyone else is the note on an invitation; the screen counts against the same limit. */
+export const OUTREACH_NOTE_CHARS = LINKEDIN_NOTE_CHARS;
 /** The email has no invitation to fit in, but the same reader: about 200 words, and a subject inboxes show whole. */
 export const OUTREACH_EMAIL_CHARS = 1200;
 export const OUTREACH_SUBJECT_CHARS = 80;

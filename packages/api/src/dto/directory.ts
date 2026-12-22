@@ -76,7 +76,20 @@ export const directoryDto = {
 	createCompany: { input: companyFieldsSchema, output: company },
 	updateCompany: { input: companyFieldsSchema.partial().extend(id.shape), output: company },
 	deleteCompany: { input: id, output: z.void() },
-	contacts: { input: query, output: z.array(contact) },
+	contacts: {
+		input: query
+			.unwrap()
+			.extend({
+				applicationId: z
+					.string()
+					.optional()
+					.describe(
+						"Only people a message about this application can go to: at its company or linked to it, the best one to ask first.",
+					),
+			})
+			.default({}),
+		output: z.array(contact),
+	},
 	contact: {
 		input: id,
 		output: z.object({

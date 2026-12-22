@@ -2439,7 +2439,7 @@ export const careerService = {
 			const [updated] = await tx
 				.update(tables.application)
 				.set({
-					activity: [...application.activity, { id: generateId(), type: "note", text: line, at: now }],
+					activity: [...application.activity, { id: generateId(), type: "note", text: line, at: now, outreach: true }],
 					...(input.followUpAt
 						? {
 								followUpAt: input.followUpAt,

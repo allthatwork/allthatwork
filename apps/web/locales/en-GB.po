@@ -359,6 +359,11 @@ msgstr "{0, plural, one {# entry} other {# entries}}"
 msgid "{0, plural, one {# existing contact to update} other {# existing contacts to update}}"
 msgstr "{0, plural, one {# existing contact to update} other {# existing contacts to update}}"
 
+#. placeholder {0}: facts.length
+#: src/features/career/workspace/reach-out.tsx
+msgid "{0, plural, one {# fact from Knowledge} other {# facts from Knowledge}}"
+msgstr "{0, plural, one {# fact from Knowledge} other {# facts from Knowledge}}"
+
 #. placeholder {0}: chosen.length
 #: src/features/career/knowledge/import.tsx
 msgid "{0, plural, one {# fact selected} other {# facts selected}}"
@@ -1218,6 +1223,11 @@ msgstr "{0} of {1} words"
 #: src/features/resume/editor/write/entry-view.tsx
 msgid "{0} of {count}"
 msgstr "{0} of {count}"
+
+#. placeholder {0}: text.length
+#: src/features/career/workspace/reach-out.tsx
+msgid "{0} of {LINKEDIN_NOTE_CHARS}"
+msgstr "{0} of {LINKEDIN_NOTE_CHARS}"
 
 #. placeholder {0}: i18n.number(level)
 #: src/features/resume/editor/write/entries.tsx
@@ -3730,6 +3740,10 @@ msgstr "Add offer terms manually, including accepted offers, or paste the offer 
 msgid "Add one"
 msgstr "Add one"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Add one in Directory"
+msgstr "Add one in Directory"
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "Add one link that shows your work."
@@ -3775,6 +3789,10 @@ msgstr "Add section"
 #: src/features/ats-checker/messages.ts
 msgid "Add some whitespace between sections so a person can skim it."
 msgstr "Add some whitespace between sections so a person can skim it."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Add someone who works there to your Directory, and you can write to them from here."
+msgstr "Add someone who works there to your Directory, and you can write to them from here."
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Add stage"
@@ -4054,6 +4072,10 @@ msgstr "AI providers"
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "AI providers are unavailable until ENCRYPTION_SECRET is configured."
 msgstr "AI providers are unavailable until ENCRYPTION_SECRET is configured."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "AI reads their name, position and how you know them, never their email or phone number."
+msgstr "AI reads their name, position and how you know them, never their email or phone number."
 
 #. placeholder {0}: i18n.number(provider.requests)
 #. placeholder {0}: i18n.number(usage.requests)
@@ -4900,6 +4922,14 @@ msgstr "Ask {ASSISTANT_NAME} to work it in"
 msgid "Ask {company}"
 msgstr "Ask {company}"
 
+#: src/features/applications/next-step.ts
+msgid "Ask {name} for a referral before you apply"
+msgstr "Ask {name} for a referral before you apply"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Ask about the team"
+msgstr "Ask about the team"
+
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "Ask about this application…"
@@ -4928,6 +4958,10 @@ msgstr "Ask each time"
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
 msgstr "Ask first"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Ask for a referral"
+msgstr "Ask for a referral"
 
 #: src/features/resume/editor/write/improve.tsx
 msgid "Ask for something else…"
@@ -5193,6 +5227,10 @@ msgstr "Back to documents"
 #: src/features/career/knowledge/facts-split.tsx
 msgid "Back to Facts"
 msgstr "Back to Facts"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Back to messages"
+msgstr "Back to messages"
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Back to now"
@@ -5813,6 +5851,7 @@ msgstr "Can't scan? Enter this key in the app:"
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/questions.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/command-palette/content.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
@@ -5900,6 +5939,7 @@ msgstr "Certifications"
 
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -5958,6 +5998,10 @@ msgstr "Change the follow-up…"
 msgid "Change the icon of {title}"
 msgstr "Change the icon of {title}"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Change the person"
+msgstr "Change the person"
+
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Change the resume's design"
 msgstr "Change the resume's design"
@@ -6015,6 +6059,10 @@ msgstr "Changing the key, model or address pauses scheduled AI work. Turn each s
 #: src/dialogs/auth/change-password.tsx
 msgid "Changing your password…"
 msgstr "Changing your password…"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Channel"
+msgstr "Channel"
 
 #: src/features/settings/ai/ai-limits.tsx
 #: src/features/settings/ai/web-access.tsx
@@ -6609,6 +6657,7 @@ msgstr "close"
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
@@ -7014,7 +7063,16 @@ msgstr "Connect another…"
 msgid "Connected"
 msgstr "Connected"
 
+#. placeholder {0}: formatDateOnly(person.connectedOn, locale)
+#. placeholder {0}: formatDateOnly(step.contact.connectedOn, time.locale)
+#: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
+msgid "connected {0}"
+msgstr "connected {0}"
+
+#. placeholder {0}: formatDateOnly(person.connectedOn, locale)
 #. placeholder {0}: i18n.date(new Date(connection.createdAt), { month: "short", day: "numeric" })
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Connected {0}"
 msgstr "Connected {0}"
@@ -7254,6 +7312,7 @@ msgstr "Conversations continue with your own AI provider."
 msgid "Conversations with {ASSISTANT_NAME}"
 msgstr "Conversations with {ASSISTANT_NAME}"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/share.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7280,6 +7339,7 @@ msgstr "Copies the questions and opens Messages for this application. Nothing is
 
 #: src/features/career/coach-chat.tsx
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/share/copy-text.tsx
 #: src/features/settings/ai/api-keys.tsx
 #: src/features/settings/ai/mcp.tsx
@@ -7319,6 +7379,10 @@ msgstr "Copy codes"
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "Copy conversation"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy email address"
+msgstr "Copy email address"
 
 #. placeholder {0}: resume.application.company
 #: src/features/documents/new-document-dialog.tsx
@@ -7371,9 +7435,17 @@ msgstr "Copy secret"
 msgid "Copy stylesheet"
 msgstr "Copy stylesheet"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy the address"
+msgstr "Copy the address"
+
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "Copy the entire job description from the posting and paste it below. We'll fill in the fields for you and keep the text with this application for a fit check and tailoring."
 msgstr "Copy the entire job description from the posting and paste it below. We'll fill in the fields for you and keep the text with this application for a fit check and tailoring."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy the subject"
+msgstr "Copy the subject"
 
 #: src/features/ats-checker/messages.ts
 msgid "Copy the text out of the exported file and read it through; fix anything that arrives in the wrong place."
@@ -7584,6 +7656,7 @@ msgstr "Couldn't copy the transcript. Try again."
 #: src/features/career/coach-thread.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
 #: src/features/resume/stylesheet/toolbar.tsx
@@ -7866,6 +7939,10 @@ msgstr "Couldn't make this connection the default. Try again."
 #: src/features/career/workspace/apply.tsx
 msgid "Couldn't mark it as applied. Try again."
 msgstr "Couldn't mark it as applied. Try again."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Couldn't mark it as sent. Nothing was changed; try again."
+msgstr "Couldn't mark it as sent. Nothing was changed; try again."
 
 #: src/features/career/today.tsx
 msgid "Couldn't mark this as read. Try again."
@@ -9653,6 +9730,10 @@ msgstr "Draft story"
 msgid "Drafting"
 msgstr "Drafting"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Drafting a message needs AI."
+msgstr "Drafting a message needs AI."
+
 #: src/features/career/shared.tsx
 msgid "Drafting a reply"
 msgstr "Drafting a reply"
@@ -9829,6 +9910,7 @@ msgstr "Earthy"
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/preparation.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -9871,6 +9953,7 @@ msgid "Edit application"
 msgstr "Edit application"
 
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "edit before sending"
 msgstr "edit before sending"
 
@@ -10007,6 +10090,10 @@ msgstr "Edit terms"
 msgid "Edit the email"
 msgstr "Edit the email"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Edit the follow-up"
+msgstr "Edit the follow-up"
+
 #: src/features/resume/editor/check/issues.ts
 msgid "Edit the link"
 msgstr "Edit the link"
@@ -10113,6 +10200,7 @@ msgstr "either lane"
 msgid "Either lane"
 msgstr "Either lane"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/resume/editor/write/basics-card.tsx
 #: src/features/settings/account/profile.tsx
@@ -10129,6 +10217,7 @@ msgstr "Email (optional)"
 #. Label for email input on registration form
 #: src/features/auth/pages/forgot-password.tsx
 #: src/features/auth/pages/register.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Email address"
 msgstr "Email address"
 
@@ -11132,6 +11221,11 @@ msgstr "Follow up on {0}"
 #: src/features/career/career-page.tsx
 msgid "follow up with {0}"
 msgstr "follow up with {0}"
+
+#. placeholder {0}: person.name
+#: src/features/career/workspace/reach-out.tsx
+msgid "Follow up with {0}"
+msgstr "Follow up with {0}"
 
 #: src/features/career/today.tsx
 msgid "Follow up with {company}"
@@ -12172,6 +12266,7 @@ msgstr "How to show the file"
 msgid "How well do I fit this role?"
 msgstr "How well do I fit this role?"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/directory/page.tsx
 msgid "How you know them"
@@ -12915,6 +13010,10 @@ msgstr "Issues and Job match still work without AI."
 msgid "Issues and Job match work without it."
 msgstr "Issues and Job match work without it."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "It becomes this job's next step."
+msgstr "It becomes this job's next step."
+
 #: src/features/auth/pages/consent.tsx
 msgid "It can't delete anything."
 msgstr "It can't delete anything."
@@ -13344,6 +13443,11 @@ msgstr "Keeps the most specific parts"
 msgid "Keeps the oldest one that's switched on."
 msgstr "Keeps the oldest one that's switched on."
 
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "Keeps this text and adds it to this job's timeline and {0}'s."
+msgstr "Keeps this text and adds it to this job's timeline and {0}'s."
+
 #: src/features/career/workspace/prepare-review.tsx
 msgid "Kept"
 msgstr "Kept"
@@ -13592,6 +13696,7 @@ msgstr "Last checked {lastChecked}"
 msgid "Last contact"
 msgstr "Last contact"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/directory/page.tsx
 msgid "Last contacted"
@@ -14176,6 +14281,10 @@ msgstr "LinkedIn export detected"
 msgid "LinkedIn exports and JSON are read in your browser. We read LinkedIn's profile files, and connections can optionally be imported into Directory. Messages are ignored. Only selected facts and contacts are saved to your account."
 msgstr "LinkedIn exports and JSON are read in your browser. We read LinkedIn's profile files, and connections can optionally be imported into Directory. Messages are ignored. Only selected facts and contacts are saved to your account."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "LinkedIn's limit for an invitation note"
+msgstr "LinkedIn's limit for an invitation note"
+
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/settings/profile.tsx
 msgid "Links"
@@ -14703,6 +14812,10 @@ msgstr "Mark as closed…"
 msgid "Mark as read"
 msgstr "Mark as read"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Mark as sent"
+msgstr "Mark as sent"
+
 #: src/features/career/workspace/apply.tsx
 msgid "Markdown (.md)"
 msgstr "Markdown (.md)"
@@ -14718,6 +14831,10 @@ msgstr "Marked as applied. The versions you sent are kept."
 #: src/features/career/today.tsx
 msgid "Marked as read"
 msgstr "Marked as read"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Marked as sent."
+msgstr "Marked as sent."
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -14854,6 +14971,10 @@ msgstr "Merge into previous entry"
 msgid "Merged into the entry above"
 msgstr "Merged into the entry above"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Message"
+msgstr "Message"
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -14883,6 +15004,10 @@ msgstr "Messages · Reply to Sam at Fieldnote"
 #: src/features/career/coach-chat.tsx
 msgid "Messages above aren't sent to the AI anymore, so it won't remember them. Start a new conversation to keep context together."
 msgstr "Messages above aren't sent to the AI anymore, so it won't remember them. Start a new conversation to keep context together."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Messages you sent about it are in the Library."
+msgstr "Messages you sent about it are in the Library."
 
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
@@ -15732,6 +15857,7 @@ msgstr "Next round"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Next step"
 msgstr "Next step"
 
@@ -15977,6 +16103,11 @@ msgstr "No education section was found."
 msgid "No email address"
 msgstr "No email address"
 
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "No email address for {0}."
+msgstr "No email address for {0}."
+
 #: src/features/ats-checker/messages.ts
 msgid "No email address was found."
 msgstr "No email address was found."
@@ -16072,6 +16203,7 @@ msgstr "No jobs page known yet. Open the company to look one up."
 msgid "No lane"
 msgstr "No lane"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/lists.tsx
 msgid "No last name"
 msgstr "No last name"
@@ -16180,6 +16312,11 @@ msgstr "No postings found. Try different keywords."
 #: src/features/career/today.tsx
 msgid "no preference phrase matches"
 msgstr "no preference phrase matches"
+
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "No profile link for {0}."
+msgstr "No profile link for {0}."
 
 #: src/features/career/workspace/questions.tsx
 msgid "No questions for you"
@@ -16484,6 +16621,7 @@ msgstr "Not available while the resume needs a password."
 msgid "not checked yet"
 msgstr "not checked yet"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/settings/account/security.tsx
 msgid "Not connected"
 msgstr "Not connected"
@@ -16495,6 +16633,10 @@ msgstr "Not connected · finds roles and reads pages the reader can't"
 #: src/features/settings/ai/web-access.tsx
 msgid "Not connected · gives more reliable search and reads pages the reader can't"
 msgstr "Not connected · gives more reliable search and reads pages the reader can't"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "not connected on LinkedIn"
+msgstr "not connected on LinkedIn"
 
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Not connected yet. Add its DNS records where you manage the domain, then check."
@@ -16559,6 +16701,10 @@ msgstr "Not linked to a job"
 msgid "Not listed in the posting"
 msgstr "Not listed in the posting"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "not marked as sent"
+msgstr "not marked as sent"
+
 #: src/features/career/shared.tsx
 msgid "Not now"
 msgstr "Not now"
@@ -16582,6 +16728,7 @@ msgstr "not read, and not sent anywhere"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/detail/activity.tsx
 #: src/features/career/offers.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
@@ -17395,6 +17542,10 @@ msgstr "Open briefing"
 msgid "Open copy"
 msgstr "Open copy"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Open Directory"
+msgstr "Open Directory"
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr "Open editor"
@@ -17441,6 +17592,7 @@ msgid "Open letter"
 msgstr "Open letter"
 
 #: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Open Library"
 msgstr "Open Library"
 
@@ -17465,6 +17617,10 @@ msgstr "Open preferences"
 #: src/features/career/schedule-sheet.tsx
 msgid "Open Preferences"
 msgstr "Open Preferences"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Open profile"
+msgstr "Open profile"
 
 #: src/features/career/offers.tsx
 msgid "Open questions"
@@ -17702,6 +17858,7 @@ msgstr "Original wording"
 
 #: src/features/applications/interviews.ts
 #: src/features/career/knowledge/import-fact-row.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Other"
 msgstr "Other"
 
@@ -19283,6 +19440,21 @@ msgstr "Re-export with fonts embedded, then open the file and check that the tex
 msgid "Re: Senior Product Designer"
 msgstr "Re: Senior Product Designer"
 
+#: src/features/applications/components/detail/next-step-card.tsx
+#: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reach out"
+msgstr "Reach out"
+
+#. placeholder {0}: contact.name
+#: src/features/applications/components/detail/contacts.tsx
+msgid "Reach out to {0}"
+msgstr "Reach out to {0}"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reach out to someone else"
+msgstr "Reach out to someone else"
+
 #: src/features/career/workspace/saved.tsx
 msgid "Reach-out"
 msgstr "Reach-out"
@@ -19618,6 +19790,10 @@ msgstr "Recommended"
 msgid "Recommended companies to watch"
 msgstr "Recommended companies to watch"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reconnect first"
+msgstr "Reconnect first"
+
 #: src/features/career/workspace/practise.tsx
 msgid "Record again"
 msgstr "Record again"
@@ -19708,6 +19884,7 @@ msgid "Redo resume change"
 msgstr "Redo resume change"
 
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Redraft"
 msgstr "Redraft"
 
@@ -19868,8 +20045,13 @@ msgid "Remind me"
 msgstr "Remind me"
 
 #: src/features/career/schedule-sheet.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Remind me on"
 msgstr "Remind me on"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Remind me to follow up"
+msgstr "Remind me to follow up"
 
 #: src/features/settings/reminders.tsx
 msgid "Reminders"
@@ -22411,6 +22593,18 @@ msgstr "Sent {0}"
 msgid "Sent {date}"
 msgstr "Sent {date}"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day}"
+msgstr "sent {day}"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day} by email"
+msgstr "sent {day} by email"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day} on LinkedIn"
+msgstr "sent {day} on LinkedIn"
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Sent again. It can take a minute to arrive."
@@ -22418,6 +22612,10 @@ msgstr "Sent again. It can take a minute to arrive."
 #: src/features/settings/ai/reasoning.tsx
 msgid "Sent as reasoning_effort, or none for thinking off. Ultra goes as-is, for servers that accept it. A model that doesn't support a setting fails its test."
 msgstr "Sent as reasoning_effort, or none for thinking off. Ultra goes as-is, for servers that accept it. A model that doesn't support a setting fails its test."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Sent on"
+msgstr "Sent on"
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -23729,6 +23927,7 @@ msgstr "Still working"
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/prepare-review.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/prepare.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Stop"
@@ -23901,6 +24100,7 @@ msgstr "Structured"
 msgid "Stylesheet editor"
 msgstr "Stylesheet editor"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Subject"
 msgstr "Subject"
@@ -25089,6 +25289,10 @@ msgstr "The page's PDF couldn't be read. Edit anything to render it again."
 msgid "The pages are pictures, with no text behind them."
 msgstr "The pages are pictures, with no text behind them."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "The people you know here and their profiles work without it."
+msgstr "The people you know here and their profiles work without it."
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The posting"
 msgstr "The posting"
@@ -25472,6 +25676,10 @@ msgstr "They could cost you a match. The rest of this file reads cleanly."
 msgid "They look for headings such as Experience, Education and Skills."
 msgstr "They look for headings such as Experience, Education and Skills."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "They may have been deleted, or work at another company now."
+msgstr "They may have been deleted, or work at another company now."
+
 #: src/features/homepage/prepare.tsx
 msgid "They’ve confirmed your interview for today"
 msgstr "They’ve confirmed your interview for today"
@@ -25520,6 +25728,10 @@ msgstr "This application couldn't be opened."
 msgid "This application has no posting saved yet. Paste it to match against it."
 msgstr "This application has no posting saved yet. Paste it to match against it."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "This application is closed"
+msgstr "This application is closed"
+
 #: src/libs/error-message.ts
 msgid "This application keeps the documents you submitted. Choose an application without a submitted letter, or duplicate the letter for another job."
 msgstr "This application keeps the documents you submitted. Choose an application without a submitted letter, or duplicate the letter for another job."
@@ -25567,6 +25779,10 @@ msgstr "This connection request is invalid or has expired. Start the connection 
 #: src/features/applications/components/detail/contacts.tsx
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "This contact changed somewhere else. Cancel and edit it again."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "This contact isn't available"
+msgstr "This contact isn't available"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
@@ -25720,6 +25936,11 @@ msgstr "This is an XFA form, so most software reads only the empty shell."
 #: src/features/ats-checker/messages.ts
 msgid "This is not a common resume page size."
 msgstr "This is not a common resume page size."
+
+#. placeholder {0}: time.day(existing)
+#: src/features/career/workspace/reach-out.tsx
+msgid "This job already has a follow-up on {0}. Turning this on replaces it."
+msgstr "This job already has a follow-up on {0}. Turning this on replaces it."
 
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
@@ -26184,6 +26405,7 @@ msgstr "Title"
 msgid "titles"
 msgstr "titles"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"
 msgstr "To"
@@ -26208,6 +26430,7 @@ msgstr "To pick it up, press Space or Enter. Use the arrow keys to move it, Spac
 
 #: src/features/career/offers.tsx
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "today"
 msgstr "today"
 
@@ -27963,6 +28186,10 @@ msgstr "What it covers, or a credential number."
 msgid "What it depends on, when it is paid"
 msgstr "What it depends on, when it is paid"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "What it draws on"
+msgstr "What it draws on"
+
 #: src/features/career/role-suggestions.tsx
 msgid "What it may read"
 msgstr "What it may read"
@@ -28043,6 +28270,10 @@ msgstr "What they asked you to prepare"
 #: src/features/career/career-page.tsx
 msgid "What they produce waits in <0>Today</0>."
 msgstr "What they produce waits in <0>Today</0>."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "What to ask"
+msgstr "What to ask"
 
 #: src/features/applications/components/detail/next-step-card.tsx
 msgid "What to do"
@@ -28543,6 +28774,10 @@ msgstr "Write one about something you did, in five parts. Leave Result and Refle
 msgid "Write one for a job, or start from your latest resume."
 msgstr "Write one for a job, or start from your latest resume."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Write the draft"
+msgstr "Write the draft"
+
 #: src/features/ats-checker/messages.ts
 msgid "Write the full address so it is recognized as a link."
 msgstr "Write the full address so it is recognised as a link."
@@ -28645,6 +28880,17 @@ msgstr "Written manually"
 #: src/features/career/workspace/messages.tsx
 msgid "Written offer"
 msgstr "Written offer"
+
+#. placeholder {0}: isolate(wrote.name)
+#. placeholder {1}: time.date(wrote.at)
+#: src/features/career/workspace/overview.tsx
+msgid "Wrote to {0} {1}"
+msgstr "Wrote to {0} {1}"
+
+#. placeholder {0}: isolate(wrote.name)
+#: src/features/career/workspace/overview.tsx
+msgid "Wrote to {0} today"
+msgstr "Wrote to {0} today"
 
 #: src/features/settings/profile.tsx
 msgid "Year"
@@ -28773,6 +29019,11 @@ msgstr "You enter the terms yourself and no AI request is made. Leave unknown am
 msgid "You forgot this before, so it wasn't saved again."
 msgstr "You forgot this before, so it wasn't saved again."
 
+#. placeholder {0}: isolate(application.company)
+#: src/features/career/workspace/reach-out.tsx
+msgid "You have no contacts at {0}"
+msgstr "You have no contacts at {0}"
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "You have one connection, so there is nothing to choose."
 msgstr "You have one connection, so there is nothing to choose."
@@ -28800,6 +29051,10 @@ msgstr "You send from your own email; nothing is sent from here."
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "You send it from your own email."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "You send it yourself; nothing is sent from here."
+msgstr "You send it yourself; nothing is sent from here."
 
 #: src/features/runs/words.ts
 msgid "You sent the posting. I went on from step {number}."
@@ -28844,6 +29099,10 @@ msgstr "You're up to date"
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "You're viewing an earlier version. Go back to now in History to edit."
 msgstr "You're viewing an earlier version. Go back to now in History to edit."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "You've applied already, and a referral helps only before that."
+msgstr "You've applied already, and a referral helps only before that."
 
 #: src/features/resume/builder/undo-toast.ts
 msgid "You've made changes since. Use Undo to step back through them."
@@ -29075,6 +29334,10 @@ msgstr "Your location changed on the resume. The letter updated too."
 #: src/features/ats-checker/messages.ts
 msgid "Your margins are very narrow."
 msgstr "Your margins are very narrow."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Your message"
+msgstr "Your message"
 
 #: src/features/assistant/conversation.tsx
 msgid "Your message is kept."

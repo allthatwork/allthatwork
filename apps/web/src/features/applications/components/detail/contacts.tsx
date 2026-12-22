@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useRef, useState } from "react";
 import { contactSchema } from "@reactive-resume/schema/applications/data";
 import { contactFullName } from "@reactive-resume/schema/directory-names";
-import { Button } from "@reactive-resume/ui/components/button";
+import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Input } from "@reactive-resume/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@reactive-resume/ui/components/popover";
@@ -26,7 +26,7 @@ import { client, prepareRpc } from "@/libs/orpc/client";
 const EMPTY_CONTACT = { firstName: "", lastName: "", role: "", type: "", email: "", phone: "" };
 
 type ContactsProps = {
-	application: Pick<Application, "id" | "contacts" | "contactsVersion">;
+	application: Pick<Application, "id" | "status" | "contacts" | "contactsVersion">;
 	disabled: boolean;
 	inline?: boolean;
 	onChange: (contacts: Contact[]) => void;
@@ -44,6 +44,7 @@ const sameContact = (a: Contact | undefined, b: Contact | undefined) => !!a && !
 /** The Contact cell: the primary contact (the first), and the full list, with add and remove, in a popover. */
 export function Contacts({ application, disabled, onChange, inline = false, people, renderHeader }: ContactsProps) {
 	const { contacts } = application;
+	const reachOutFrom = application.status === "closed" ? undefined : application.id;
 	const queryClient = useQueryClient();
 	const [removing, setRemoving] = useState<Removing | null>(null);
 	const [preparing, setPreparing] = useState(false);
@@ -84,6 +85,7 @@ export function Contacts({ application, disabled, onChange, inline = false, peop
 	if (inline)
 		return (
 			<ContactList
+				reachOutFrom={reachOutFrom}
 				contacts={contacts}
 				disabled={disabled || preparing}
 				onChange={onChange}
@@ -114,6 +116,7 @@ export function Contacts({ application, disabled, onChange, inline = false, peop
 					<Trans>Contacts</Trans>
 				</h3>
 				<ContactList
+					reachOutFrom={reachOutFrom}
 					contacts={contacts}
 					disabled={disabled || preparing}
 					onChange={onChange}
@@ -126,6 +129,8 @@ export function Contacts({ application, disabled, onChange, inline = false, peop
 }
 
 type ContactListProps = {
+	/** The application a message to a contact would be about; none once it's closed. */
+	reachOutFrom: string | undefined;
 	contacts: Contact[];
 	disabled: boolean;
 	onChange: (contacts: Contact[]) => void;
@@ -143,6 +148,7 @@ const Initials = ({ name }: { name: string }) => (
 );
 
 function ContactList({
+	reachOutFrom,
 	contacts,
 	disabled,
 	onChange,
@@ -292,16 +298,29 @@ function ContactList({
 								) : undefined
 							}
 							actions={
-								<Button
-									size="icon-sm"
-									variant="ghost"
-									className="touch-target relative"
-									disabled={locked || formOpen}
-									aria-label={t`Edit ${contact.name}`}
-									onClick={() => edit(index)}
-								>
-									<Icon name="pencil-simple" size={16} />
-								</Button>
+								<>
+									{reachOutFrom && contact.contactId && (
+										<Link
+											to="/dashboard/applications/$applicationId/{-$tab}"
+											params={{ applicationId: reachOutFrom, tab: "messages" }}
+											search={{ reach: contact.contactId }}
+											aria-label={t`Reach out to ${contact.name}`}
+											className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
+										>
+											<Icon name="chat-text" size={16} />
+										</Link>
+									)}
+									<Button
+										size="icon-sm"
+										variant="ghost"
+										className="touch-target relative"
+										disabled={locked || formOpen}
+										aria-label={t`Edit ${contact.name}`}
+										onClick={() => edit(index)}
+									>
+										<Icon name="pencil-simple" size={16} />
+									</Button>
+								</>
 							}
 						/>
 					);

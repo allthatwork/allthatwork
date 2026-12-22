@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import type { Application } from "../../types";
+import type { ReactNode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
@@ -10,6 +11,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const update = vi.hoisted(() => vi.fn().mockResolvedValue({}));
 vi.mock("@tanstack/react-router", () => ({
 	useRouteContext: () => ({ session: { user: { timezone: "Europe/Berlin" } } }),
+	Link: ({
+		children,
+		params,
+		search,
+	}: {
+		children: ReactNode;
+		params: { tab: string };
+		search: { reach?: string };
+	}) => <a href={`#${params.tab}/${search.reach}`}>{children}</a>,
 }));
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
@@ -94,4 +104,28 @@ it("lets the follow-up editor correct a time skipped on the new date", async () 
 			expect.anything(),
 		),
 	);
+});
+
+it("suggests asking someone they know for a referral, and opens a message to them", () => {
+	i18n.loadAndActivate({ locale: "en", messages: {} });
+	const application = {
+		id: "saved",
+		role: "Engineer",
+		company: "Orbital",
+		status: "saved",
+		activity: [],
+		followUpAt: null,
+		followUpNote: null,
+		referralContact: { id: "nadia", name: "Nadia Amsel", position: "Engineering Manager", connectedOn: null },
+	} as unknown as Application;
+	render(
+		<I18nProvider i18n={i18n}>
+			<QueryClientProvider client={new QueryClient()}>
+				<NextStepCard application={application} onScheduleInterview={vi.fn()} />
+			</QueryClientProvider>
+		</I18nProvider>,
+	);
+	expect(screen.getByText("Ask Nadia Amsel for a referral before you apply")).toBeTruthy();
+	expect(screen.getByText("Engineering Manager")).toBeTruthy();
+	expect(screen.getByRole("link", { name: "Reach out" })).toHaveAttribute("href", "#messages/nadia");
 });

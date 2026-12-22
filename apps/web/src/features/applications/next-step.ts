@@ -98,6 +98,9 @@ const formatWhen = (date: Date, locale: string, timeZone: string, withTime: bool
 		...(withTime ? clockParts(locale) : {}),
 	});
 
+const referralTitle = ({ contact: { name } }: Extract<NextStep, { kind: "referral" }>) =>
+	t`Ask ${name} for a referral before you apply`;
+
 /** How a next step reads in the list, on cards and in the detail sheet. */
 export function describeNextStep(
 	step: ShownStep,
@@ -198,6 +201,8 @@ export function describeNextStep(
 			};
 		case "not-applied":
 			return { icon: "bookmark-simple", title: t`Not applied yet`, sub: "", tone: "muted" };
+		case "referral":
+			return { icon: "chat-text", title: referralTitle(step), sub: step.contact.position, tone: "normal" };
 		case "closing":
 			return {
 				icon: "clock",
@@ -326,11 +331,12 @@ export function describeNextStepLine(
 			}
 			break;
 		case "not-applied":
+		case "referral":
 			return {
-				title: t`Not applied yet`,
+				title: step.kind === "referral" ? referralTitle(step) : t`Not applied yet`,
 				sub: t`Saved ${day(application.createdAt)}`,
 				needsYou: false,
-				muted: true,
+				muted: step.kind === "not-applied",
 			};
 		case "closing":
 			return { title: closingTitle(step.days), sub: day(step.at, true), needsYou: owed, muted: false };

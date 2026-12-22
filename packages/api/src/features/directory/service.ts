@@ -1,12 +1,13 @@
 import type { directoryDto } from "../../dto/directory";
 import type z from "zod";
 import { ORPCError } from "@orpc/server";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { directoryKey } from "@reactive-resume/schema/directory";
 import { contactNames } from "@reactive-resume/schema/directory-names";
 import { activeApplications } from "../applications/access";
+import { canReachOut, reachOutOrder } from "../applications/referral";
 import { boardsService } from "../boards/service";
 import { ensureCompany, lockDirectoryOwner, ownedCompany, ownedContact, refreshContactLinks } from "./links";
 
@@ -46,22 +47,26 @@ export const directoryService = {
 			jobs: jobs.get(company.id) ?? { watching: [], found: null },
 		}));
 	},
-	contacts: async ({ userId, query, companyId }: Input<"contacts">) =>
-		(
-			await db
-				.select()
-				.from(schema.contact)
-				.where(
-					and(
-						eq(schema.contact.userId, userId),
-						companyId ? eq(schema.contact.companyId, companyId) : undefined,
-						query
-							? or(ilike(schema.contact.name, literalLike(query)), ilike(schema.contact.position, literalLike(query)))
-							: undefined,
-					),
-				)
-				.orderBy(asc(schema.contact.name))
-		).map(stripOwner),
+	contacts: async ({ userId, query, companyId, applicationId }: Input<"contacts">) => {
+		const where = and(
+			eq(schema.contact.userId, userId),
+			companyId ? eq(schema.contact.companyId, companyId) : undefined,
+			query
+				? or(ilike(schema.contact.name, literalLike(query)), ilike(schema.contact.position, literalLike(query)))
+				: undefined,
+		);
+		const contacts = db.select(getTableColumns(schema.contact)).from(schema.contact);
+		const rows = applicationId
+			? await contacts
+					.innerJoin(
+						schema.application,
+						and(eq(schema.application.id, applicationId), activeApplications(userId), canReachOut),
+					)
+					.where(where)
+					.orderBy(reachOutOrder)
+			: await contacts.where(where).orderBy(asc(schema.contact.name));
+		return rows.map(stripOwner);
+	},
 	company: async ({ userId, id }: Input<"company">) => {
 		const company = await ownedCompany(db, userId, id);
 		const [contacts, applications] = await Promise.all([

@@ -133,6 +133,16 @@ export function NextStepCard({ application, onScheduleInterview }: NextStepCardP
 						</DropdownMenu>
 					)}
 				</div>
+				{step.kind === "referral" && (
+					<Link
+						to="/dashboard/applications/$applicationId/{-$tab}"
+						params={{ applicationId: application.id, tab: "messages" }}
+						search={{ reach: step.contact.id }}
+						className={buttonVariants({ size: "sm", className: "ms-7 w-fit" })}
+					>
+						<Trans>Reach out</Trans>
+					</Link>
+				)}
 				{step.kind === "offer" && (
 					<Link
 						to={step.terms ? "/dashboard/career/offers" : "/dashboard/applications/$applicationId/{-$tab}"}
@@ -179,7 +189,7 @@ function CloseAsNoResponse({ application }: CloseAsNoResponseProps) {
 type FollowUpDialogProps = { application: Application; open: boolean; onOpenChange: (open: boolean) => void };
 
 /** The follow-up: a date and a note, or cleared. */
-function FollowUpDialog({ application, open, onOpenChange }: FollowUpDialogProps) {
+export function FollowUpDialog({ application, open, onOpenChange }: FollowUpDialogProps) {
 	const id = useId();
 	const { timeZone } = useCareerTime();
 	// "Europe/Lisbon" reads as "Lisbon".

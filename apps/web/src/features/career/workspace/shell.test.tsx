@@ -2,7 +2,7 @@
 import type { SavedItem } from "../hooks";
 import type { WorkspaceSearch } from "./shell";
 import type { Application } from "@/features/applications/types";
-import type { CareerWorkspace } from "@reactive-resume/schema/career";
+import type { CareerWorkspace, WorkspaceTab } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
@@ -10,6 +10,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { EMPTY_WORKSPACE, offerTermsSchema } from "@reactive-resume/schema/career";
+import { isolate } from "@reactive-resume/utils/string";
 import { Workspace } from "./shell";
 import { useDorelPanel } from "@/features/dorel/store";
 import { setAccountScope } from "@/libs/auth/account-scope";
@@ -47,6 +48,7 @@ vi.mock("@/libs/orpc/client", () => {
 				linkApplication: endpoint("linkApplication"),
 			},
 			coverLetters: { create: endpoint("createLetter") },
+			directory: { contacts: endpoint("contacts") },
 			agent: {
 				threads: {
 					list: {
@@ -191,6 +193,7 @@ function mount(
 		posting?: Partial<Application>;
 		application?: Partial<Application>;
 		overview?: boolean;
+		tab?: WorkspaceTab;
 		search?: WorkspaceSearch;
 	} = {},
 ) {
@@ -208,7 +211,7 @@ function mount(
 			<I18nProvider i18n={i18n}>
 				<Workspace
 					applicationId={application.id}
-					tab={options.overview ? undefined : "apply"}
+					tab={options.overview ? undefined : (options.tab ?? "apply")}
 					search={options.search ?? (version ? { version } : {})}
 				/>
 			</I18nProvider>
@@ -283,6 +286,26 @@ it.each([
 	expect(screen.queryByRole("button", { name: "Mark as applied" })).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Back to current" }));
 	expect(api.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { version: undefined }, replace: true }));
+});
+
+it("opens a reach-out from the Library in Messages, read-only, and in no other tab", async () => {
+	const outreach = archive({
+		kind: "outreach",
+		contactId: "contact",
+		name: "Robin Ashgrove",
+		intent: "team",
+		linkedin: "Hi Robin",
+		email: null,
+		sent: null,
+	});
+	api.saved.mockResolvedValue([outreach]);
+	const view = mount("saved-version", { tab: "messages" });
+	expect(await screen.findByText("Hi Robin")).toBeTruthy();
+	expect(screen.getByText(/read-only/)).toBeTruthy();
+	expect(screen.getByText("Ask about the team")).toBeTruthy();
+	view.unmount();
+	mount("saved-version", { tab: "apply" });
+	expect(await screen.findByText(/belongs to a different tab/)).toBeTruthy();
 });
 
 it("requires initial workspace data before exposing edits, with recovery after a failed load", async () => {
@@ -421,6 +444,58 @@ it("workspace projects the logical follow-up day on the account clock", async ()
 	});
 	const section = screen.getByRole("heading", { name: "Logical date" }).closest("section");
 	expect(section?.textContent).toContain("Jan 3");
+});
+
+it("leads the overview with asking someone they know, and keeps Check fit beside it", () => {
+	const referralContact = { id: "nadia", name: "Nadia Amsel", position: "Manager", connectedOn: "2019-03-14" };
+	const view = mount(undefined, { overview: true, application: { referralContact } });
+	const heading = screen.getByRole("heading", { name: "Ask Nadia Amsel for a referral before you apply" });
+	const section = within(heading.closest("section") as HTMLElement);
+	expect(section.getByText(/connected Mar 14, 2019/)).toBeTruthy();
+	expect(section.getAllByRole("button").map((button) => button.textContent)).toEqual(["Reach out", "Check fit"]);
+	fireEvent.click(section.getByRole("button", { name: "Reach out" }));
+	expect(api.navigate).toHaveBeenCalledWith(
+		expect.objectContaining({
+			params: { applicationId: application.id, tab: "messages" },
+			search: { reach: "nadia" },
+		}),
+	);
+	view.unmount();
+	mount(undefined, { overview: true });
+	expect(screen.getByRole("heading", { name: "Not applied yet" })).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Reach out" })).toBeNull();
+});
+
+it("says on the overview whom they last wrote to, unless a message came later", async () => {
+	const wrote = (at: Date, isSent = true) => ({
+		...archive({
+			kind: "outreach",
+			contactId: "nadia",
+			name: "Nadia Amsel",
+			intent: "team",
+			linkedin: "Hi",
+			email: null,
+			sent: isSent ? { at: at.toISOString(), channel: "linkedin", text: "Hi" } : null,
+		}),
+		id: `wrote-${+at}`,
+	});
+	const reply = (createdAt: Date) => ({
+		...archive({ kind: "reply", messages: [], draft: "Thanks", facts: [] } as unknown as SavedItem["data"]),
+		createdAt,
+	});
+	const before = new Date("2026-10-09T12:00:00Z");
+	const today = new Date();
+	api.saved.mockResolvedValue([reply(application.createdAt), wrote(before), wrote(today, false)]);
+	const view = mount(undefined, { overview: true });
+	expect(await screen.findByText(`Wrote to ${isolate("Nadia Amsel")} Oct 9`)).toBeTruthy();
+	view.unmount();
+	api.saved.mockResolvedValue([wrote(before), wrote(today)]);
+	const again = mount(undefined, { overview: true });
+	expect(await screen.findByText(`Wrote to ${isolate("Nadia Amsel")} today`)).toBeTruthy();
+	again.unmount();
+	api.saved.mockResolvedValue([wrote(before), reply(today)]);
+	mount(undefined, { overview: true });
+	expect(await screen.findByText(/^Last message /)).toBeTruthy();
 });
 
 it("keeps the offer as the overview's next step when an interview is still on the timeline", async () => {
