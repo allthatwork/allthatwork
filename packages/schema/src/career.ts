@@ -638,7 +638,8 @@ export const savedItemDataSchema = z.discriminatedUnion("kind", [
 		answer: text(6000),
 		landed: z.enum(["well", "mixed", "not"]),
 		title: text(200),
-		verdicts: z.array(z.object({ tag: z.enum(["supported", "observation"]), text: text(400) })).max(6),
+		/** `contradicted` is what the user said that their resume or Knowledge says otherwise. Older debriefs never have it. */
+		verdicts: z.array(z.object({ tag: z.enum(["supported", "observation", "contradicted"]), text: text(400) })).max(6),
 		nextRound: text(600),
 		priority: text(400),
 		/** Something the interviewer asked for, worth remembering for this application only. */

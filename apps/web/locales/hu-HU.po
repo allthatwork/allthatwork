@@ -9350,6 +9350,10 @@ msgstr "AI-t használ?"
 msgid "Does this offer meet what I want?"
 msgstr "Megfelel-e ez az ajánlat annak, amit szeretnék?"
 
+#: src/features/career/workspace/debrief.tsx
+msgid "Doesn't match"
+msgstr ""
+
 #: src/features/applications/components/application-card.tsx
 msgid "Doesn't match the filters now"
 msgstr ""

@@ -9350,6 +9350,10 @@ msgstr "এটা কি AI ব্যবহার করে?"
 msgid "Does this offer meet what I want?"
 msgstr "এই অফারটি কি আমি যা চাই তা পূরণ করে?"
 
+#: src/features/career/workspace/debrief.tsx
+msgid "Doesn't match"
+msgstr ""
+
 #: src/features/applications/components/application-card.tsx
 msgid "Doesn't match the filters now"
 msgstr ""

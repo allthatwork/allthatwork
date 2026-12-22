@@ -9350,6 +9350,10 @@ msgstr "Да ли користи АИ?"
 msgid "Does this offer meet what I want?"
 msgstr "Да ли ова понуда испуњава оно што желим?"
 
+#: src/features/career/workspace/debrief.tsx
+msgid "Doesn't match"
+msgstr ""
+
 #: src/features/applications/components/application-card.tsx
 msgid "Doesn't match the filters now"
 msgstr ""

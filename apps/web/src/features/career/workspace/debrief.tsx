@@ -3,7 +3,7 @@ import type { WorkspaceTabProps } from "./shell";
 import type { Application } from "@/features/applications/types";
 import type { InterviewKind, InterviewTimelineEntry } from "@reactive-resume/schema/applications/data";
 import { i18n } from "@lingui/core";
-import { ph, plural, t } from "@lingui/core/macro";
+import { msg, ph, plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
@@ -423,7 +423,13 @@ function DebriefForm({ application, round, from, readOnly, onReviewed, hasReview
 
 type ReviewCardProps = { application: Application; review: Review; readOnly: boolean };
 
-/** What the evidence supports versus what was only observed, and one thing worth remembering for this job. */
+const verdictTags = {
+	contradicted: { label: msg`Doesn't match`, className: "bg-danger-soft text-danger-text" },
+	supported: { label: msg`Supported`, className: "bg-accent-soft text-accent-text" },
+	observation: { label: msg`Observation`, className: "bg-warn-soft text-warn-text" },
+};
+
+/** What the evidence supports, contradicts or doesn't show, and one thing worth remembering for this job. */
 function ReviewCard({ application, review, readOnly }: ReviewCardProps) {
 	const queryClient = useQueryClient();
 	const { data } = review;
@@ -455,6 +461,11 @@ function ReviewCard({ application, review, readOnly }: ReviewCardProps) {
 			.filter(Boolean)
 			.reduce((value, id) => value.split(id).join(t`your Knowledge`), text);
 	const company = application.company;
+	// What needs correcting comes first; the rest keeps its order.
+	const verdicts = [
+		...data.verdicts.filter((verdict) => verdict.tag === "contradicted"),
+		...data.verdicts.filter((verdict) => verdict.tag !== "contradicted"),
+	];
 
 	return (
 		<section aria-label={t`Review`} className={cn("grid gap-0", ENTER_CLASS)}>
@@ -462,17 +473,17 @@ function ReviewCard({ application, review, readOnly }: ReviewCardProps) {
 			<p className="pb-1 text-[13px]/[18px] text-ink-3">
 				<Trans>Review · compared with your Knowledge and your notes</Trans>
 			</p>
-			{data.verdicts.length > 0 && (
+			{verdicts.length > 0 && (
 				<ul className="grid">
-					{data.verdicts.map((verdict) => (
+					{verdicts.map((verdict) => (
 						<li key={verdict.text} className="flex items-center gap-3.5 border-b border-line py-3 last:border-0">
 							<span
 								className={cn(
-									"inline-flex h-5 w-[88px] shrink-0 items-center justify-center rounded-xs px-1.5 text-xs font-medium",
-									verdict.tag === "supported" ? "bg-accent-soft text-accent-text" : "bg-warn-soft text-warn-text",
+									"inline-flex h-5 min-w-[88px] shrink-0 items-center justify-center rounded-xs px-1 text-xs font-medium whitespace-nowrap",
+									verdictTags[verdict.tag].className,
 								)}
 							>
-								{verdict.tag === "supported" ? t`Supported` : t`Observation`}
+								{i18n._(verdictTags[verdict.tag].label)}
 							</span>
 							<span className="text-sm leading-[21px]">{readable(verdict.text)}</span>
 						</li>

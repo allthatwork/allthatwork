@@ -9599,6 +9599,10 @@ msgstr "Folosește AI?"
 msgid "Does this offer meet what I want?"
 msgstr "Corespunde această ofertă cu ce îmi doresc?"
 
+#: src/features/career/workspace/debrief.tsx
+msgid "Doesn't match"
+msgstr ""
+
 # machine-translated
 #: src/features/applications/components/application-card.tsx
 msgid "Doesn't match the filters now"
