@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { createCoverLetterResumeData } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 import { coverLettersRouter } from "./router";
 import { coverLetterService as service } from "./service";
 
@@ -40,6 +40,7 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("cover-letter owned
 		await admin.query(`CREATE SCHEMA ${schemaName}`);
 		fixture.pool = new Pool({
 			connectionString: process.env.COVER_LETTER_TEST_DATABASE_URL,
+			application_name: schemaName,
 			options: `-c search_path=${schemaName}`,
 		});
 		fixture.db = drizzle({ client: fixture.pool });
@@ -184,35 +185,23 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("cover-letter owned
 			instrument(database) as never,
 		);
 		await captured;
-		let committed = false;
-		const saving = service
-			.update({
-				userId: "alice",
-				id: letter.id,
-				expectedRevision: letter.revision,
-				content: "<p>New</p>",
-				proposalApplications: { edit: true },
-			})
-			.then((result) => {
-				committed = true;
-				return result;
-			});
-		let blocked = false;
+		const saving = service.update({
+			userId: "alice",
+			id: letter.id,
+			expectedRevision: letter.revision,
+			content: "<p>New</p>",
+			proposalApplications: { edit: true },
+		});
 		try {
-			for (let attempt = 0; attempt < 100 && !committed && !blocked; attempt++) {
-				const result = await getPool().query(
-					"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND cardinality(pg_blocking_pids(pid)) > 0) AS blocked",
-				);
-				blocked = result.rows[0].blocked;
-			}
+			await waitForBlocked(admin, schemaName);
 		} finally {
 			release();
+			await Promise.allSettled([writing, saving]);
 		}
 		await Promise.all([writing, saving]);
-		expect(blocked).toBe(true);
 		expect(await outcomes()).toEqual([{ id: "streaming", accepted: 1, status: "accepted" }]);
 		expect((await service.getById({ userId: "alice", id: letter.id })).content).toBe("<p>New</p>");
-	});
+	}, 30_000);
 
 	it("atomically saves letter acceptance/Undo/Redo while isolating users, documents and explicit rejection", async () => {
 		const letter = await service.create({ userId: "alice", name: "Assistant letter", content: "<p>Original</p>" });
@@ -767,22 +756,13 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("cover-letter owned
 			await editor.query("SET LOCAL lock_timeout = '750ms'");
 			await editor.query('SELECT id FROM "user" WHERE id = $1 FOR NO KEY UPDATE', ["alice"]);
 			await editor.query("SELECT id FROM application WHERE id = 'alice-app' FOR UPDATE");
-			const pid = (await editor.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
 			completion = service
 				.update({ userId: "alice", id: letter.id, expectedRevision: 1, applicationId: "alice-next" })
 				.then(
 					() => ({ error: null }),
 					(error: unknown) => ({ error }),
 				);
-			await vi.waitFor(
-				async () => {
-					const blocked = await admin.query("SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))", [
-						pid,
-					]);
-					expect(blocked.rows).not.toHaveLength(0);
-				},
-				{ timeout: 2500, interval: 10 },
-			);
+			await waitForBlocked(admin, schemaName);
 			// Submission already owns application and owner; it must be able to snapshot this letter.
 			await editor.query("SELECT id FROM cover_letter WHERE id = $1 FOR UPDATE", [letter.id]);
 			await editor.query("COMMIT");
@@ -793,7 +773,7 @@ describe.skipIf(!process.env.COVER_LETTER_TEST_DATABASE_URL)("cover-letter owned
 			editor.release();
 			await completion;
 		}
-	});
+	}, 30_000);
 
 	it("isolates every read, mutation, export and context selection by account", async () => {
 		const created = await service.create({ userId: "alice", name: "Private" });

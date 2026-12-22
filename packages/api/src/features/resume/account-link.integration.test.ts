@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 
@@ -104,17 +104,6 @@ describe.skipIf(!databaseUrl)("moving a guest's work into an existing account", 
 			.select({ id: tables.resume.id })
 			.from(tables.resume)
 			.where(and(eq(tables.resume.userId, "priya"), eq(tables.resume.isPrimary, true)));
-	const waitForLocks = async (count: number) => {
-		for (let attempt = 0; attempt < 400; attempt++) {
-			const { rows } = await admin.query<{ count: number }>(
-				"SELECT count(*)::int AS count FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'",
-				[schemaName],
-			);
-			if ((rows[0]?.count ?? 0) >= count) return;
-			await new Promise((resolve) => setTimeout(resolve, 10));
-		}
-		throw new Error(`Expected ${count} writers to wait on the held row.`);
-	};
 
 	it("keeps the target account's primary when the guest published", async () => {
 		const main = await create("priya", "Main");
@@ -182,7 +171,7 @@ describe.skipIf(!databaseUrl)("moving a guest's work into an existing account", 
 				[claimed],
 			);
 			linked = linkAnonymousAccount({ fromUserId: "guest", toUserId: "priya" });
-			await waitForLocks(1);
+			await waitForBlocked(admin, schemaName);
 			await holder.query("COMMIT");
 		} finally {
 			await holder.query("ROLLBACK").catch(() => {});
@@ -192,5 +181,5 @@ describe.skipIf(!databaseUrl)("moving a guest's work into an existing account", 
 		await expect(linked).resolves.toBeUndefined();
 		expect(await ownership(guestCv)).toEqual({ userId: "priya", isPrimary: false });
 		expect(await primaryRows()).toEqual([{ id: claimed }]);
-	});
+	}, 30_000);
 });

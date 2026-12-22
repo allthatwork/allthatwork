@@ -1,6 +1,6 @@
 import type { WorkspaceTab } from "@reactive-resume/schema/career";
 import { tool, type ToolSet } from "ai";
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import z from "zod";
 import { careerSystemPromptTemplate } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
@@ -163,6 +163,8 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 			execute: async () => {
 				// Saved debriefs obey the same privacy cutoff as replayed chat messages. Only debriefs count toward
 				// "Interview debriefs the Coach can read", so other saved work never crowds them out.
+				// The cutoff has milliseconds and created_at has microseconds, so a debrief from the cutoff's own
+				// millisecond counts as saved before it, as it does for messages.
 				const cutoff = await careerService.memoryCutoff(input.userId);
 				return db
 					.select({ at: careerArtifact.createdAt, data: careerArtifact.data })
@@ -172,7 +174,7 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 							eq(careerArtifact.userId, input.userId),
 							eq(careerArtifact.applicationId, scope.applicationId ?? ""),
 							sql`${careerArtifact.data}->>'kind' = 'debrief'`,
-							cutoff ? gt(careerArtifact.createdAt, cutoff) : undefined,
+							cutoff ? gte(careerArtifact.createdAt, new Date(cutoff.getTime() + 1)) : undefined,
 						),
 					)
 					.orderBy(desc(careerArtifact.createdAt))

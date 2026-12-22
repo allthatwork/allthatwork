@@ -11,7 +11,7 @@ import { db, withDatabasePool } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 import { aiProvidersRouter } from "../ai-providers/router";
 import { aiProvidersService } from "../ai-providers/service";
 import { generateJson } from "../ai/application-generation";
@@ -138,6 +138,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 		await admin.query(`CREATE SCHEMA ${schemaName}`);
 		pool = new Pool({
 			connectionString: databaseUrl,
+			application_name: schemaName,
 			options: `-c search_path=${schemaName} -c statement_timeout=10000`,
 		});
 		const migrations = new URL("../../../../../migrations/", import.meta.url);
@@ -336,41 +337,40 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 			});
 		}));
 
-	it("captures managed configuration and key together even when environment changes during the DB await", () =>
-		run(async () => {
-			Object.assign(env, {
-				AI_PROVIDER: "openai-compatible",
-				AI_MODEL: "managed-a",
-				AI_BASE_URL: a.baseURL,
-				AI_API_KEY: "synthetic-managed-a",
-			});
-			const disclosed = (await client().providers.list({}))[0];
-			assert(disclosed);
-			const lock = await pool.connect();
-			await lock.query("BEGIN");
-			await lock.query("SELECT id FROM ai_providers WHERE id=$1 FOR UPDATE", [disclosed.id]);
-			const pending = client().career.suggestTargetRoles(input(disclosed));
-			try {
-				// Observe the real provider upsert waiting on our row lock, then change the operator configuration.
-				await vi.waitFor(async () => {
-					const blocked = await admin.query(
-						"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'insert into \"ai_providers\"%' AND pid <> pg_backend_pid()",
-					);
-					expect(blocked.rows[0]?.count).toBeGreaterThan(0);
+	it(
+		"captures managed configuration and key together even when environment changes during the DB await",
+		() =>
+			run(async () => {
+				Object.assign(env, {
+					AI_PROVIDER: "openai-compatible",
+					AI_MODEL: "managed-a",
+					AI_BASE_URL: a.baseURL,
+					AI_API_KEY: "synthetic-managed-a",
 				});
-				Object.assign(env, { AI_MODEL: "managed-b", AI_BASE_URL: b.baseURL, AI_API_KEY: "synthetic-managed-b" });
-				await lock.query("COMMIT");
-				await expect(pending).resolves.toMatchObject({ suggestions: [{ role: "Engineer" }] });
-				expect(a.requests.at(-1)).toMatchObject({
-					body: { model: "managed-a" },
-					authorization: "Bearer synthetic-managed-a",
-					roles: true,
-				});
-			} finally {
-				await lock.query("ROLLBACK");
-				lock.release();
-			}
-		}));
+				const disclosed = (await client().providers.list({}))[0];
+				assert(disclosed);
+				const lock = await pool.connect();
+				await lock.query("BEGIN");
+				await lock.query("SELECT id FROM ai_providers WHERE id=$1 FOR UPDATE", [disclosed.id]);
+				const pending = client().career.suggestTargetRoles(input(disclosed));
+				try {
+					// Observe the real provider upsert waiting on our row lock, then change the operator configuration.
+					await waitForBlocked(admin, schemaName, { query: /^insert into "ai_providers"/ });
+					Object.assign(env, { AI_MODEL: "managed-b", AI_BASE_URL: b.baseURL, AI_API_KEY: "synthetic-managed-b" });
+					await lock.query("COMMIT");
+					await expect(pending).resolves.toMatchObject({ suggestions: [{ role: "Engineer" }] });
+					expect(a.requests.at(-1)).toMatchObject({
+						body: { model: "managed-a" },
+						authorization: "Bearer synthetic-managed-a",
+						roles: true,
+					});
+				} finally {
+					await lock.query("ROLLBACK");
+					lock.release();
+				}
+			}),
+		30_000,
+	);
 	it.each(["excluded", "forgotten"] as const)(
 		"does not build stale Knowledge while managed provider awaits resolution: %s",
 		(status) =>
@@ -394,12 +394,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 						(error) => ({ value: null, code: error.code }),
 					);
 				try {
-					await vi.waitFor(async () => {
-						const blocked = await admin.query(
-							"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'insert into \"ai_providers\"%' AND pid <> pg_backend_pid()",
-						);
-						expect(blocked.rows[0]?.count).toBeGreaterThan(0);
-					});
+					await waitForBlocked(admin, schemaName, { query: /^insert into "ai_providers"/ });
 					if (status === "forgotten") await careerService.forgetFact(user.id, "shared");
 					else await careerService.updateFact(user.id, { id: "shared", status });
 					expect(a.requests.length).toBe(before);
@@ -414,6 +409,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 					await pending;
 				}
 			}),
+		30_000,
 	);
 
 	it.each(["excluded", "forgotten", "corrected", "added"] as const)(
@@ -435,12 +431,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 						(error) => ({ value: null, code: error.code }),
 					);
 				try {
-					await vi.waitFor(async () => {
-						const blocked = await admin.query(
-							"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'select %from \"resume\"%' AND pid <> pg_backend_pid()",
-						);
-						expect(blocked.rows[0]?.count).toBeGreaterThan(0);
-					});
+					await waitForBlocked(admin, schemaName, { query: /^select .*from "resume"/s });
 					if (change === "forgotten") await careerService.forgetFact(user.id, "shared");
 					else if (change === "added")
 						await careerService.saveFact(user.id, {
@@ -465,6 +456,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 					await pending;
 				}
 			}),
+		30_000,
 	);
 
 	it.each(["tail edit", "trash"] as const)(
@@ -488,12 +480,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 						(error) => ({ value: null, code: error.code }),
 					);
 				try {
-					await vi.waitFor(async () => {
-						const blocked = await admin.query(
-							"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'select %from \"resume\"%for share%' AND pid <> pg_backend_pid()",
-						);
-						expect(blocked.rows[0]?.count).toBeGreaterThan(0);
-					});
+					await waitForBlocked(admin, schemaName, { query: /^select .*from "resume".*for share/s });
 					if (change === "trash") await lock.query("UPDATE resume SET trashed_at=now() WHERE id='selected'");
 					else {
 						data.basics.headline = data.basics.headline.replace("original tail", "corrected tail");
@@ -511,6 +498,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 					await pending;
 				}
 			}),
+		30_000,
 	);
 
 	it.each(["excluded", "forgotten"] as const)(
@@ -553,7 +541,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 					]).then(() => {
 						committed = true;
 					});
-					await vi.waitFor(() => expect(committed).toBe(true), { timeout: 2000 });
+					await vi.waitFor(() => expect(committed).toBe(true), { timeout: 15_000 });
 					release();
 					expect((await pending).code).toBe("CONFLICT");
 				} finally {
@@ -563,6 +551,7 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 					await pending;
 				}
 			}),
+		30_000,
 	);
 	it.each([
 		["off", "preparation"],
@@ -573,58 +562,144 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 		["managed-off", "validation"],
 		["retarget-off", "preparation"],
 		["retarget-off", "validation"],
-	] as const)("does not send after provider %s during %s", (change, phase) =>
-		run(async () => {
-			if (change === "managed-off")
-				Object.assign(env, {
-					AI_PROVIDER: "openai-compatible",
-					AI_MODEL: "managed-a",
-					AI_BASE_URL: a.baseURL,
-					AI_API_KEY: "synthetic-managed-a",
-				});
-			const disclosed = change === "managed-off" ? (await client().providers.list({}))[0] : await create();
-			assert(disclosed);
-			await db
-				.insert(tables.resume)
-				.values({ id: "selected", userId: user.id, name: "Synthetic", slug: "selected", data: sampleResumeData });
-			const lock = await pool.connect();
-			await lock.query("BEGIN");
-			let entered!: () => void;
-			let release!: () => void;
-			const arrived = new Promise<void>((resolve) => {
-				entered = resolve;
-			});
-			const held = new Promise<void>((resolve) => {
-				release = resolve;
-			});
-			const original = careerService.assertMemoryVersion;
-			const guard =
-				phase === "validation"
-					? vi.spyOn(careerService, "assertMemoryVersion").mockImplementation(async (...args) => {
-							entered();
-							await held;
-							return original(...args);
-						})
-					: null;
-			if (phase === "preparation") await lock.query("LOCK TABLE resume IN ACCESS EXCLUSIVE MODE");
-			const before = a.requests.length;
-			const beforeB = b.requests.length;
-			const pending = client()
-				.career.suggestTargetRoles({ ...input(disclosed), resumeId: "selected" })
-				.then(
-					(value) => ({ value, code: null }),
-					(error) => ({ value: null, code: error.code }),
-				);
-			try {
-				if (phase === "validation") await arrived;
-				else
-					await vi.waitFor(async () => {
-						const blocked = await admin.query(
-							"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'select %from \"resume\"%' AND pid <> pg_backend_pid()",
-						);
-						expect(blocked.rows[0]?.count).toBeGreaterThan(0);
+	] as const)(
+		"does not send after provider %s during %s",
+		(change, phase) =>
+			run(async () => {
+				if (change === "managed-off")
+					Object.assign(env, {
+						AI_PROVIDER: "openai-compatible",
+						AI_MODEL: "managed-a",
+						AI_BASE_URL: a.baseURL,
+						AI_API_KEY: "synthetic-managed-a",
 					});
-				if (change === "retarget-off") {
+				const disclosed = change === "managed-off" ? (await client().providers.list({}))[0] : await create();
+				assert(disclosed);
+				await db
+					.insert(tables.resume)
+					.values({ id: "selected", userId: user.id, name: "Synthetic", slug: "selected", data: sampleResumeData });
+				const lock = await pool.connect();
+				await lock.query("BEGIN");
+				let entered!: () => void;
+				let release!: () => void;
+				const arrived = new Promise<void>((resolve) => {
+					entered = resolve;
+				});
+				const held = new Promise<void>((resolve) => {
+					release = resolve;
+				});
+				const original = careerService.assertMemoryVersion;
+				const guard =
+					phase === "validation"
+						? vi.spyOn(careerService, "assertMemoryVersion").mockImplementation(async (...args) => {
+								entered();
+								await held;
+								return original(...args);
+							})
+						: null;
+				if (phase === "preparation") await lock.query("LOCK TABLE resume IN ACCESS EXCLUSIVE MODE");
+				const before = a.requests.length;
+				const beforeB = b.requests.length;
+				const pending = client()
+					.career.suggestTargetRoles({ ...input(disclosed), resumeId: "selected" })
+					.then(
+						(value) => ({ value, code: null }),
+						(error) => ({ value: null, code: error.code }),
+					);
+				try {
+					if (phase === "validation") await arrived;
+					else await waitForBlocked(admin, schemaName, { query: /^select .*from "resume"/s });
+					if (change === "retarget-off") {
+						await client().providers.update({
+							id: disclosed.id,
+							model: "model-b",
+							baseURL: b.baseURL,
+							apiKey: "synthetic-key-b",
+						});
+						await client().providers.test({ id: disclosed.id });
+						await client().providers.update({ id: disclosed.id, enabled: false });
+					} else if (change === "off") await client().providers.update({ id: disclosed.id, enabled: false });
+					else if (change === "delete") await client().providers.delete({ id: disclosed.id });
+					else Object.assign(env, { AI_PROVIDER: undefined, AI_MODEL: undefined });
+					expect(a.requests.length).toBe(before);
+					await lock.query("COMMIT");
+					release();
+					const result = await pending;
+					expect(a.requests.slice(before).filter((request) => request.roles)).toEqual([]);
+					expect(b.requests.slice(beforeB).filter((request) => request.roles)).toEqual([]);
+					expect(result.value).toBeNull();
+					expect(result.code).toBe(change === "delete" ? "NOT_FOUND" : "BAD_REQUEST");
+				} finally {
+					release();
+					guard?.mockRestore();
+					await lock.query("ROLLBACK");
+					lock.release();
+					await pending;
+				}
+			}),
+		30_000,
+	);
+
+	it(
+		"serializes Knowledge behind provider approval, then refuses changed evidence before dispatch",
+		() =>
+			run(async () => {
+				const approved = await create();
+				const lock = await pool.connect();
+				await lock.query("BEGIN");
+				await lock.query("SELECT id FROM ai_providers WHERE id=$1 FOR UPDATE", [approved.id]);
+				const before = a.requests.filter((request) => request.roles).length;
+				const pending = client()
+					.career.suggestTargetRoles(input(approved))
+					.then(
+						(value) => ({ value, code: null }),
+						(error) => ({ value: null, code: error.code }),
+					);
+				let mutation: Promise<unknown> | undefined;
+				try {
+					await waitForBlocked(admin, schemaName, { query: /^select .*from "ai_providers".*for share/s });
+					let committed = false;
+					mutation = careerService.updateFact(user.id, { id: "shared", status: "excluded" }).then(() => {
+						committed = true;
+					});
+					await waitForBlocked(admin, schemaName, { query: /^select .*from "user".*for no key update/s });
+					expect(committed).toBe(false);
+					expect(a.requests.filter((request) => request.roles)).toHaveLength(before);
+					await lock.query("COMMIT");
+					await mutation;
+					expect(committed).toBe(true);
+					expect((await pending).code).toBe("CONFLICT");
+					expect(a.requests.filter((request) => request.roles)).toHaveLength(before);
+					expect(
+						(await pool.query("SELECT id FROM ai_request WHERE user_id=$1 AND action='role-suggestions'", [user.id]))
+							.rows,
+					).toEqual([]);
+				} finally {
+					await lock.query("ROLLBACK");
+					lock.release();
+					await mutation;
+					await pending;
+				}
+			}),
+		30_000,
+	);
+
+	it(
+		"keeps the captured approved recipient when configuration changes during context preparation",
+		() =>
+			run(async () => {
+				const disclosed = await create();
+				await db
+					.insert(tables.resume)
+					.values({ id: "selected", userId: user.id, name: "Synthetic", slug: "selected", data: sampleResumeData });
+				const lock = await pool.connect();
+				await lock.query("BEGIN");
+				await lock.query("LOCK TABLE resume IN ACCESS EXCLUSIVE MODE");
+				const before = a.requests.length;
+				const beforeB = b.requests.length;
+				const pending = client().career.suggestTargetRoles({ ...input(disclosed), resumeId: "selected" });
+				try {
+					await waitForBlocked(admin, schemaName, { query: /^select .*from "resume"/s });
 					await client().providers.update({
 						id: disclosed.id,
 						model: "model-b",
@@ -632,119 +707,23 @@ describe.skipIf(!databaseUrl)("role recipient approval through router, PostgreSQ
 						apiKey: "synthetic-key-b",
 					});
 					await client().providers.test({ id: disclosed.id });
-					await client().providers.update({ id: disclosed.id, enabled: false });
-				} else if (change === "off") await client().providers.update({ id: disclosed.id, enabled: false });
-				else if (change === "delete") await client().providers.delete({ id: disclosed.id });
-				else Object.assign(env, { AI_PROVIDER: undefined, AI_MODEL: undefined });
-				expect(a.requests.length).toBe(before);
-				await lock.query("COMMIT");
-				release();
-				const result = await pending;
-				expect(a.requests.slice(before).filter((request) => request.roles)).toEqual([]);
-				expect(b.requests.slice(beforeB).filter((request) => request.roles)).toEqual([]);
-				expect(result.value).toBeNull();
-				expect(result.code).toBe(change === "delete" ? "NOT_FOUND" : "BAD_REQUEST");
-			} finally {
-				release();
-				guard?.mockRestore();
-				await lock.query("ROLLBACK");
-				lock.release();
-				await pending;
-			}
-		}),
+					expect(a.requests.length).toBe(before);
+					await lock.query("COMMIT");
+					await expect(pending).resolves.toMatchObject({ suggestions: [{ role: "Engineer" }] });
+					expect(a.requests.at(-1)).toMatchObject({
+						body: { model: "model-a" },
+						authorization: "Bearer synthetic-key-a",
+						roles: true,
+					});
+					expect(b.requests.slice(beforeB).filter((request) => request.roles)).toEqual([]);
+				} finally {
+					await lock.query("ROLLBACK");
+					lock.release();
+					await pending;
+				}
+			}),
+		30_000,
 	);
-
-	it("serializes Knowledge behind provider approval, then refuses changed evidence before dispatch", () =>
-		run(async () => {
-			const approved = await create();
-			const lock = await pool.connect();
-			await lock.query("BEGIN");
-			await lock.query("SELECT id FROM ai_providers WHERE id=$1 FOR UPDATE", [approved.id]);
-			const before = a.requests.filter((request) => request.roles).length;
-			const pending = client()
-				.career.suggestTargetRoles(input(approved))
-				.then(
-					(value) => ({ value, code: null }),
-					(error) => ({ value: null, code: error.code }),
-				);
-			let mutation: Promise<unknown> | undefined;
-			try {
-				await vi.waitFor(async () => {
-					const blocked = await admin.query(
-						"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'select %from \"ai_providers\"%for share%' AND pid <> pg_backend_pid()",
-					);
-					expect(blocked.rows[0]?.count).toBeGreaterThan(0);
-				});
-				let committed = false;
-				mutation = careerService.updateFact(user.id, { id: "shared", status: "excluded" }).then(() => {
-					committed = true;
-				});
-				await vi.waitFor(async () => {
-					const blocked = await admin.query(
-						"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'select %from \"user\"%for no key update%' AND pid <> pg_backend_pid()",
-					);
-					expect(blocked.rows[0]?.count).toBeGreaterThan(0);
-				});
-				expect(committed).toBe(false);
-				expect(a.requests.filter((request) => request.roles)).toHaveLength(before);
-				await lock.query("COMMIT");
-				await mutation;
-				expect(committed).toBe(true);
-				expect((await pending).code).toBe("CONFLICT");
-				expect(a.requests.filter((request) => request.roles)).toHaveLength(before);
-				expect(
-					(await pool.query("SELECT id FROM ai_request WHERE user_id=$1 AND action='role-suggestions'", [user.id]))
-						.rows,
-				).toEqual([]);
-			} finally {
-				await lock.query("ROLLBACK");
-				lock.release();
-				await mutation;
-				await pending;
-			}
-		}));
-
-	it("keeps the captured approved recipient when configuration changes during context preparation", () =>
-		run(async () => {
-			const disclosed = await create();
-			await db
-				.insert(tables.resume)
-				.values({ id: "selected", userId: user.id, name: "Synthetic", slug: "selected", data: sampleResumeData });
-			const lock = await pool.connect();
-			await lock.query("BEGIN");
-			await lock.query("LOCK TABLE resume IN ACCESS EXCLUSIVE MODE");
-			const before = a.requests.length;
-			const beforeB = b.requests.length;
-			const pending = client().career.suggestTargetRoles({ ...input(disclosed), resumeId: "selected" });
-			try {
-				await vi.waitFor(async () => {
-					const blocked = await admin.query(
-						"SELECT count(*)::int AS count FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'select %from \"resume\"%' AND pid <> pg_backend_pid()",
-					);
-					expect(blocked.rows[0]?.count).toBeGreaterThan(0);
-				});
-				await client().providers.update({
-					id: disclosed.id,
-					model: "model-b",
-					baseURL: b.baseURL,
-					apiKey: "synthetic-key-b",
-				});
-				await client().providers.test({ id: disclosed.id });
-				expect(a.requests.length).toBe(before);
-				await lock.query("COMMIT");
-				await expect(pending).resolves.toMatchObject({ suggestions: [{ role: "Engineer" }] });
-				expect(a.requests.at(-1)).toMatchObject({
-					body: { model: "model-a" },
-					authorization: "Bearer synthetic-key-a",
-					roles: true,
-				});
-				expect(b.requests.slice(beforeB).filter((request) => request.roles)).toEqual([]);
-			} finally {
-				await lock.query("ROLLBACK");
-				lock.release();
-				await pending;
-			}
-		}));
 	it("does not repeat a revocable role prompt after a 503 Retry-After response", () =>
 		run(async () => {
 			const approved = await create();

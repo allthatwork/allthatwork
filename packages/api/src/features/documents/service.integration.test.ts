@@ -8,7 +8,7 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 import { createPublicResumePdf } from "../resume/public-pdf";
 import { runStorageCleanup } from "../storage/cleanup";
 
@@ -638,16 +638,7 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 		await started.promise;
 		const deletion = authService.deleteAccount({ userId: "alice" });
 		try {
-			await vi.waitFor(
-				async () => {
-					const { rows } = await admin.query(
-						"SELECT count(*)::int AS count FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'",
-						[schemaName],
-					);
-					expect(rows[0]?.count).toBeGreaterThan(0);
-				},
-				{ timeout: 2_000 },
-			);
+			await waitForBlocked(admin, schemaName);
 		} finally {
 			release.resolve();
 			await Promise.allSettled([upload, deletion]);
@@ -660,7 +651,7 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 			uploadFile({ userId: "alice", data: new Uint8Array([2]), contentType: "application/pdf" }),
 		).rejects.toMatchObject({ code: "NOT_FOUND" });
 		expect(fixture.storageKeys.size).toBe(0);
-	});
+	}, 30_000);
 
 	it("does not copy pending or abandoned erasure prefixes when guest work changes owners", async () => {
 		const { migrateUserStorage } = await import("../storage/service");

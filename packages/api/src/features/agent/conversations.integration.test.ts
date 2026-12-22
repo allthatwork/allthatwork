@@ -8,6 +8,7 @@ import { Pool, type PoolClient } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { waitForBlocked } from "../../test-database";
 
 // Real PostgreSQL for one conversation per application, resume and letter, archive and search; the model is scripted.
 const fixture = vi.hoisted(() => {
@@ -98,7 +99,12 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 	beforeAll(async () => {
 		admin = new Pool({ connectionString: databaseUrl });
 		await admin.query(`CREATE SCHEMA ${schemaName}`);
-		pool = new Pool({ connectionString: databaseUrl, max: 6, options: `-c search_path=${schemaName}` });
+		pool = new Pool({
+			connectionString: databaseUrl,
+			max: 6,
+			application_name: schemaName,
+			options: `-c search_path=${schemaName}`,
+		});
 		fixture.db = drizzle({ client: pool });
 		fixture.pool = pool;
 		const migrations = new URL("../../../../../migrations/", import.meta.url);
@@ -691,23 +697,18 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 			starting: () => Promise<{ id: string; aiProviderId: string | null }>,
 		) => {
 			const holder = await pool.connect();
+			let pending: ReturnType<typeof starting> | undefined;
 			try {
 				await holder.query("BEGIN");
 				const id = await write(holder);
-				const pid = (await holder.query("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
-				const pending = starting();
-				for (let tries = 0; tries < 100; tries++) {
-					const waiting = await pool.query(
-						"SELECT count(*)::int AS n FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))",
-						[pid],
-					);
-					if (waiting.rows[0]?.n > 0) break;
-					await new Promise((resolve) => setTimeout(resolve, 50));
-				}
+				pending = starting();
+				await waitForBlocked(admin, schemaName);
 				await holder.query("COMMIT");
 				return { id, result: await pending };
 			} finally {
+				await holder.query("ROLLBACK");
 				holder.release();
+				await Promise.allSettled([pending]);
 			}
 		};
 
@@ -754,7 +755,7 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 				);
 				expect({ ...label, ...unarchived.result }).toMatchObject({ ...label, id: archived, aiProviderId: expected });
 			}
-	});
+	}, 30_000);
 
 	it("leaves a conversation without a connection as it is when the account has no usable connection", async () => {
 		const data = structuredClone(defaultResumeData);

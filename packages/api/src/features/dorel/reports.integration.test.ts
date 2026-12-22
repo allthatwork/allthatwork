@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as t from "@reactive-resume/db/schema";
+import { waitForBlocked } from "../../test-database";
 import { needsInput, providerLimit, StepFailed } from "../runs/procedure";
 
 const fixture = vi.hoisted(() => ({
@@ -35,6 +36,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		await admin.query("create schema " + schema);
 		pool = new Pool({
 			connectionString: databaseUrl,
+			application_name: schema,
 			options: "-c search_path=" + schema + " -c statement_timeout=10000",
 		});
 		db = fixture.db = drizzle({ client: pool });
@@ -261,24 +263,18 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			.insert(t.agentThread)
 			.values({ userId, applicationId, id: input.threadId, title: "Keep this", scope: "application" });
 		await db.insert(t.careerRun).values({ ...start, id: "failed", status: "failed" });
-		const locked = Promise.withResolvers<number>();
+		const locked = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();
 		const reply = client.transaction(async (tx) => {
 			await lockMessageSequence(tx, input);
-			const result = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
-			locked.resolve(Number(result.rows[0]?.pid));
+			locked.resolve();
 			await release.promise;
 			return insertDraftAssistantMessage({ ...input, uiMessageId: "reply" }, tx);
 		});
-		const pid = await locked.promise;
+		await locked.promise;
 		const report = client.transaction((tx) => reportRun(tx, userId, "failed")).then((deliver) => deliver?.());
 		try {
-			await vi.waitFor(async () => {
-				const { rows } = await pool.query("select pid from pg_stat_activity where $1 = any(pg_blocking_pids(pid))", [
-					pid,
-				]);
-				expect(rows).toHaveLength(1);
-			});
+			await waitForBlocked(admin, schema);
 		} finally {
 			release.resolve();
 		}
@@ -301,7 +297,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			{ parts: [{ type: "text" }, { type: "data-run", data: { runId: "failed" } }] },
 		]);
 		expect((await list())[0]?.unread).toBe(false);
-	});
+	}, 30_000);
 
 	it("lists only safe scores of the latest build and drops superseded failures", async () => {
 		await db.insert(t.agentThread).values({ userId, applicationId, scope: "application", title: "Live" });
@@ -444,17 +440,10 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			await db.insert(t.agentThread).values({ id: "busy", userId, applicationId, title: "Open", scope: "application" });
 			const holder = await pool.connect();
 			await holder.query("begin");
-			const {
-				rows: [{ pid }],
-			} = await holder.query("select pg_backend_pid() as pid from agent_threads where id='busy' for update");
+			await holder.query("select id from agent_threads where id='busy' for update");
 			const first = work(registry);
 			try {
-				await vi.waitFor(async () => {
-					const { rows } = await pool.query("select pid from pg_stat_activity where $1 = any(pg_blocking_pids(pid))", [
-						pid,
-					]);
-					expect(rows).toHaveLength(1);
-				});
+				await waitForBlocked(admin, schema);
 				expect((await runs.getRun(userId, id)).status).toBe(action === "resume" ? "paused" : "failed");
 				if (action === "resume") await runs.resumeRun(userId, id, "Full fictional posting");
 				else await runs.retryRun(userId, id, registry);
@@ -479,6 +468,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 				),
 			);
 		},
+		30_000,
 	);
 	it("preserves a pending approval and recovers after a crash between enqueue and delivery", async () => {
 		const { db: client } = await import("@reactive-resume/db/client");

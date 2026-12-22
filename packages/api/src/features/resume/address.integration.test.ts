@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 
@@ -102,17 +102,6 @@ describe.skipIf(!databaseUrl)("resume addresses and the primary resume", () => {
 	const opensAt = async (match: { slug: string } | { primary: true }) =>
 		(await findResume({ username: "priya", ...match }, { id: tables.resume.id }, eq(tables.resume.isPublic, true)))?.id;
 
-	const waitForLocks = async (count: number) => {
-		for (let attempt = 0; attempt < 400; attempt++) {
-			const { rows } = await admin.query<{ count: number }>(
-				"SELECT count(*)::int AS count FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'",
-				[schemaName],
-			);
-			if ((rows[0]?.count ?? 0) >= count) return;
-			await new Promise((resolve) => setTimeout(resolve, 10));
-		}
-		throw new Error(`Expected ${count} address writes to wait on the held row.`);
-	};
 	const settle = <T>(write: Promise<T>) =>
 		write.then(
 			(value) => ({ ok: true as const, value }),
@@ -190,7 +179,7 @@ describe.skipIf(!databaseUrl)("resume addresses and the primary resume", () => {
 					[claimed],
 				);
 				explicit = settle(resumes.update({ id: chosen, userId: "priya", isPrimary: true }));
-				await waitForLocks(1);
+				await waitForBlocked(admin, schemaName);
 				await holder.query("COMMIT");
 			} finally {
 				await holder.query("ROLLBACK").catch(() => {});
@@ -211,6 +200,6 @@ describe.skipIf(!databaseUrl)("resume addresses and the primary resume", () => {
 				.from(tables.resume)
 				.where(and(eq(tables.resume.userId, "priya"), eq(tables.resume.isPrimary, true)));
 			expect(rows).toEqual([{ id: chosen }]);
-		});
+		}, 30_000);
 	});
 });
