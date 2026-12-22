@@ -18706,6 +18706,14 @@ msgstr "Eksporter på nytt med skriftene innebygd, åpne deretter filen og sjekk
 msgid "Re: Senior Product Designer"
 msgstr "SV: Senior Product Designer"
 
+#: src/features/career/workspace/saved.tsx
+msgid "Reach-out"
+msgstr ""
+
+#: src/features/ai/usage.tsx
+msgid "Reach-out drafts"
+msgstr ""
+
 #: src/features/applications/components/insights-view.tsx
 msgid "Reached interview"
 msgstr ""

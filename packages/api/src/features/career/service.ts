@@ -10,6 +10,8 @@ import * as tables from "@reactive-resume/db/schema";
 import { buildMarkdown, resumeFactProposals } from "@reactive-resume/resume/markdown";
 import { normalizeAnswerText } from "@reactive-resume/schema/application-answers";
 import { FOUND_BY_IN_APP_SEARCH } from "@reactive-resume/schema/applications/data";
+import { isDateOnlyFollowUp } from "@reactive-resume/schema/applications/follow-up";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { formatBoardPay, boardSourceName } from "@reactive-resume/schema/boards";
 import {
 	careerProfileDataSchema,
@@ -31,6 +33,7 @@ import {
 	type careerStoryInputSchema,
 	offerTermsSchema,
 	type OfferTerms,
+	type OutreachChannel,
 	type SavedItemData,
 } from "@reactive-resume/schema/career";
 import { type ResumeRules, resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
@@ -66,6 +69,7 @@ import { parseStoredResumeData } from "../resume/resume-data-validation";
 import { companyOf, searchAssessment } from "../search/visible";
 import { matchPosting } from "./matching";
 import { noticeText } from "./notices";
+import { contactedLine } from "./outreach";
 
 type Owned = { userId: string; applicationId?: string | null | undefined };
 type FactInput = z.infer<typeof careerFactInputSchema>;
@@ -2353,6 +2357,92 @@ export const careerService = {
 				.where(eq(tables.careerArtifact.id, id));
 			return { stages: transition.changed ? [savedStageOf(updated)] : [] };
 		}),
+	/**
+	 * Records a reach-out the user sent themselves, on the application's and the contact's timelines. It's no reply from
+	 * the employer or to it, so it leaves the "no reply" clock alone. Marking it again changes nothing.
+	 */
+	markOutreachSent: async (
+		userId: string,
+		id: string,
+		input: {
+			channel: OutreachChannel;
+			text: string;
+			followUpAt?: Date | undefined;
+			followUpNote?: string | undefined;
+		},
+	) => {
+		const owned = and(
+			eq(tables.careerArtifact.id, id),
+			eq(tables.careerArtifact.userId, userId),
+			availableApplicationContext(userId, tables.careerArtifact.applicationId),
+		);
+		const [saved] = await db
+			.select({ applicationId: tables.careerArtifact.applicationId })
+			.from(tables.careerArtifact)
+			.where(owned);
+		if (!saved?.applicationId) throw new ORPCError("NOT_FOUND");
+		const applicationId = saved.applicationId;
+		return db.transaction(async (tx) => {
+			await lockUser(tx, userId);
+			const [application] = await tx
+				.select()
+				.from(tables.application)
+				.where(and(eq(tables.application.id, applicationId), activeApplications(userId)))
+				.for("update");
+			if (!application) throw new ORPCError("NOT_FOUND");
+			const [item] = await tx.select().from(tables.careerArtifact).where(owned).for("update");
+			if (item?.data.kind !== "outreach") throw new ORPCError("NOT_FOUND");
+			const { data } = item;
+			if (data.sent) return { ...item, data };
+
+			const now = new Date();
+			const line = contactedLine(data.name, input.channel);
+			const [updated] = await tx
+				.update(tables.application)
+				.set({
+					activity: [...application.activity, { id: generateId(), type: "note", text: line, at: now }],
+					...(input.followUpAt
+						? {
+								followUpAt: input.followUpAt,
+								followUpNote: input.followUpNote || null,
+								followUpDateOnly: isDateOnlyFollowUp({ followUpAt: input.followUpAt }),
+							}
+						: {}),
+				})
+				.where(eq(tables.application.id, applicationId))
+				.returning();
+			if (!updated) throw new ORPCError("NOT_FOUND");
+			if (input.followUpAt) await syncFollowUp(tx, updated);
+
+			// The Directory keeps this as a calendar day, at noon UTC. The contact may have been deleted since the draft: the
+			// application still keeps its line.
+			const [owner] = await tx
+				.select({ timezone: tables.user.timezone })
+				.from(tables.user)
+				.where(eq(tables.user.id, userId));
+			const [contact] = await tx
+				.update(tables.contact)
+				.set({ lastContactedAt: new Date(`${dayKey(now, owner?.timezone ?? "UTC")}T12:00:00Z`) })
+				.where(and(eq(tables.contact.id, data.contactId), eq(tables.contact.userId, userId)))
+				.returning({ id: tables.contact.id });
+			if (contact)
+				await tx.insert(tables.contactNote).values({
+					userId,
+					contactId: contact.id,
+					text: `${line} about ${application.role} at ${application.company}\n\n${input.text}`,
+					at: now,
+				});
+
+			const sent = { ...data, sent: { at: now.toISOString(), channel: input.channel, text: input.text } };
+			const [marked] = await tx
+				.update(tables.careerArtifact)
+				.set({ data: sent })
+				.where(eq(tables.careerArtifact.id, id))
+				.returning();
+			if (!marked) throw new ORPCError("NOT_FOUND");
+			return { ...marked, data: sent };
+		});
+	},
 	workspace: async (userId: string, applicationId: string) => {
 		const application = await requireCareerApplication({ userId, applicationId });
 		const [row] = await db

@@ -18706,6 +18706,14 @@ msgstr "Експортуйте знову з вбудованими шрифта
 msgid "Re: Senior Product Designer"
 msgstr "Re: Старший дизайнер продукції"
 
+#: src/features/career/workspace/saved.tsx
+msgid "Reach-out"
+msgstr ""
+
+#: src/features/ai/usage.tsx
+msgid "Reach-out drafts"
+msgstr ""
+
 #: src/features/applications/components/insights-view.tsx
 msgid "Reached interview"
 msgstr ""

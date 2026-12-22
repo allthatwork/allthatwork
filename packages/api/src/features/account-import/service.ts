@@ -793,6 +793,7 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 			"letter",
 			"application",
 			"lane",
+			"contact",
 			"resumeVersion",
 			"letterVersion",
 		]);
@@ -926,8 +927,12 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 			return [{ ...artifact, id, applicationId: scoped }];
 		});
 		const linked = flattenIds({ fact: report.ids.fact, story: report.ids.story });
-		// An applied reply also names the stages it moved between and the offer it saved, which Undo looks up.
-		const inData = new Map([...linked, ...flattenIds({ lane: verified.lane, artifact: report.ids.artifact })]);
+		// An applied reply also names the stages it moved between and the offer it saved, which Undo looks up. A reach-out
+		// names its contact.
+		const inData = new Map([
+			...linked,
+			...flattenIds({ lane: verified.lane, contact: verified.contact, artifact: report.ids.artifact }),
+		]);
 		const artifactRows = scopedArtifacts.map(({ data, evidence, ...artifact }) =>
 			defined({
 				...artifact,

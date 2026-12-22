@@ -38,3 +38,13 @@ export const POSTING_LINK_LABEL_MAX = 40;
 /** Roles of each kind, shown and left out, that one chat lookup returns, and the JSON characters they may take. */
 export const FOUND_ROLES_MAX = 50;
 export const FOUND_ROLES_CHARS = 20_000;
+
+/** Facts a reach-out message may use: a stranger reads two at most before the request. */
+export const OUTREACH_FACTS = 2;
+/** A message to someone already connected: about 100 words, one phone screen. LinkedIn itself allows 8,000. */
+export const OUTREACH_MESSAGE_CHARS = 600;
+/** The note on a LinkedIn invitation: free accounts get 200 characters by most published guides, paid ones 300. */
+export const OUTREACH_NOTE_CHARS = 200;
+/** The email has no invitation to fit in, but the same reader: about 200 words, and a subject inboxes show whole. */
+export const OUTREACH_EMAIL_CHARS = 1200;
+export const OUTREACH_SUBJECT_CHARS = 80;

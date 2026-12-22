@@ -859,6 +859,37 @@ it("stops question playback and releases its audio when leaving Practise", async
 	expect(revoke).toHaveBeenCalledWith("blob:question");
 });
 
+it("lists a reach-out in the Library with both drafts, then the text that was sent, and no place to open it", async () => {
+	const outreach = {
+		kind: "outreach" as const,
+		contactId: "contact-1",
+		name: "Robin Ashgrove",
+		intent: "team" as const,
+		linkedin: "Hi Robin, what does the team look like?",
+		email: { subject: "Your team", body: "Hi Robin,\n\nWhat does the team look like?" },
+		sent: null,
+	};
+	const drafted = item("Robin Ashgrove", outreach);
+	api.data.savedItems = [drafted];
+	const view = mount(<SavedTab {...props} />);
+	expect(await screen.findByRole("button", { name: "Reach-out" })).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Robin Ashgrove" }));
+	const text = document.getElementById(`${drafted.id}-summary`);
+	expect(text?.textContent).toBe(
+		"Hi Robin, what does the team look like?\n\nYour team\nHi Robin,\n\nWhat does the team look like?",
+	);
+	expect(text).toHaveClass("whitespace-pre-line");
+	expect(screen.queryByText(/^Open in/)).toBeNull();
+	view.unmount();
+	cleanup();
+
+	const sent = { at: "2026-12-22T10:00:00.000Z", channel: "linkedin" as const, text: "Hi Robin, how big is the team?" };
+	api.data.savedItems = [item("Robin Ashgrove", { ...outreach, sent })];
+	mount(<SavedTab {...props} />);
+	fireEvent.click(await screen.findByRole("button", { name: "Robin Ashgrove" }));
+	expect(screen.getByText("Hi Robin, how big is the team?")).toBeTruthy();
+});
+
 it("keeps Saved offer provenance neutral", async () => {
 	api.data.savedItems = [
 		item("Written offer", {

@@ -10,6 +10,7 @@ import {
 	careerSourceSchema,
 	careerStoryInputSchema,
 	discoverySourceSchema,
+	outreachSchema,
 	overrideModeSchema,
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
@@ -31,6 +32,8 @@ export const savedItemSchema = createSelectSchema(tables.careerArtifact, {
 	aiOperationId: z.string().nullable().optional(),
 	evidence: z.object({ factIds: z.array(z.string()), storyIds: z.array(z.string()) }),
 }).extend({ aiUsage: aiUsageSummarySchema.nullable().optional() });
+/** A reach-out alone, so its tools don't describe every other kind of saved item. */
+export const savedOutreachSchema = savedItemSchema.extend({ data: outreachSchema });
 export const careerScheduleSchema = createSelectSchema(tables.careerSchedule).omit({ aiProviderVersion: true });
 /** A schedule in the list, with how its latest run went: "failed" after its last try, with the reason. */
 export const careerScheduleListItemSchema = careerScheduleSchema.extend({

@@ -533,6 +533,49 @@ export const interviewReviewSchema = z.object({
 });
 export type InterviewReview = z.infer<typeof interviewReviewSchema>;
 
+/** What a message to a contact asks for. */
+const outreachIntentSchema = z.enum(["referral", "team", "reconnect"]);
+/** Where the user sent it themselves: the app sends nothing. */
+export const outreachChannelSchema = z.enum(["linkedin", "email", "other"]);
+export type OutreachChannel = z.infer<typeof outreachChannelSchema>;
+/** A message to someone in the Directory. The app never sends it. */
+export const outreachTaskSchema = z.object({
+	task: z.literal("outreach"),
+	contactId: z.string().min(1).describe("A Directory contact."),
+	intent: outreachIntentSchema.describe(
+		"What the message asks: referral (only before applying), team (a question about the team) or reconnect (get back in touch first).",
+	),
+	messageLocale: z
+		.string()
+		.min(2)
+		.max(20)
+		.optional()
+		.describe("The language to write in, such as de. By default the posting's, or `locale` when it isn't known."),
+});
+export const outreachFollowUpNoteSchema = text();
+/** The message as sent. It also goes into the contact's note, which holds 20,000 characters. */
+export const outreachSentTextSchema = text(10_000).min(1);
+
+/** A message to a contact about an application, drafted for the user to send. */
+export const outreachSchema = z.object({
+	kind: z.literal("outreach"),
+	/** The Directory contact it was written to, who may have been deleted since. */
+	contactId: z.string().min(1),
+	name: text(),
+	intent: outreachIntentSchema,
+	linkedin: text(10_000),
+	/** Null when the contact had no email address. */
+	email: z.object({ subject: text(300), body: text(10_000) }).nullable(),
+	/** Set when the user says they sent it: when, where and the final text. */
+	sent: z
+		.object({
+			at: z.iso.datetime({ offset: true }),
+			channel: outreachChannelSchema,
+			text: outreachSentTextSchema,
+		})
+		.nullable(),
+});
+
 /**
  * What the coach wrote for an application, by kind. Each one is produced by `career.generate` from a fixed shape,
  * so tabs render it without parsing prose, and it still opens when the provider is down.
@@ -655,6 +698,7 @@ export const savedItemDataSchema = z.discriminatedUnion("kind", [
 			.nullable()
 			.default(null),
 	}),
+	outreachSchema,
 	z
 		.object({
 			kind: z.literal("offer"),
@@ -754,6 +798,7 @@ export const generateTaskSchema = z.discriminatedUnion("task", [
 		question: text().min(1),
 		answer: text(6000),
 	}),
+	outreachTaskSchema,
 ]);
 export type GenerateTask = z.infer<typeof generateTaskSchema>;
 

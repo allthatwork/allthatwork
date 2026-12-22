@@ -19244,6 +19244,14 @@ msgstr "Exportați din nou cu fonturile încorporate, apoi deschideți fișierul
 msgid "Re: Senior Product Designer"
 msgstr "Re: Senior Product Designer"
 
+#: src/features/career/workspace/saved.tsx
+msgid "Reach-out"
+msgstr ""
+
+#: src/features/ai/usage.tsx
+msgid "Reach-out drafts"
+msgstr ""
+
 #: src/features/applications/components/insights-view.tsx
 msgid "Reached interview"
 msgstr ""
