@@ -900,11 +900,12 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 	if (input.resumeRules) {
 		const rules = resumeRulesSchema.safeParse(input.resumeRules);
 		if (rules.success) {
-			// The base resume follows to its imported copy; without one it stays only if it's already this account's.
+			// The base resume follows to its imported copy; without one it stays only if it's already this account's. One
+			// in Trash can't be the base, and saving it would fail the import, so it's left out.
 			const resumes = flattenIds(await verifiedIds(db, userId, input.ids, ["resume"]));
 			const { baseResumeId } = rules.data;
-			const kept = baseResumeId && (await isLiveResume(db, userId, baseResumeId)) ? baseResumeId : null;
-			const base = baseResumeId ? (resumes.get(baseResumeId) ?? kept) : null;
+			const live = async (id: string | undefined) => (id && (await isLiveResume(db, userId, id)) ? id : null);
+			const base = baseResumeId ? ((await live(resumes.get(baseResumeId))) ?? (await live(baseResumeId))) : null;
 			await careerService.saveResumeRules(userId, { ...rules.data, baseResumeId: base });
 			report.add("resumeRules");
 		} else report.skip("resumeRules", "unreadable");

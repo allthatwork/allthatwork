@@ -662,6 +662,23 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			resumeRules: exported.career.resumeRules,
 		});
 		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: null });
+		// A base resume that comes back in Trash can't be the base; the rest of the rules still come in.
+		const trashed = await service.run(newId, {
+			area: "documents",
+			mode: "append",
+			resumes: exported.resumes.map((resume) => ({ ...resume, trashedAt: "2026-11-10T09:00:00.000Z" })),
+			letters: [],
+		});
+		const withTrashedBase = await service.run(newId, {
+			area: "settings",
+			ids: trashed.ids,
+			preferences: null,
+			aiLimits: null,
+			profile: { targetRoles: ["Platform lead"] },
+			resumeRules: exported.career.resumeRules,
+		});
+		expect(withTrashedBase.added).toEqual({ resumeRules: 1, profile: 1 });
+		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: null });
 		const broken = await service.run(newId, {
 			area: "settings",
 			ids: {},
