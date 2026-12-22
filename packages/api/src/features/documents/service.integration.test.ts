@@ -85,7 +85,7 @@ const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL ?? process.env.CO
 
 // Real PostgreSQL, opt-in only. Every table and FK comes from shipped migrations in a unique schema, so this can run
 // beside the other database suites without seeing their rows.
-describe.skipIf(!databaseUrl)("Trash batch operations", () => {
+describe.skipIf(!databaseUrl)("Trash batch operations", { timeout: 30_000 }, () => {
 	let service: typeof import("./service").documentsService;
 	let admin: Pool;
 	let pool: Pool;
@@ -98,7 +98,7 @@ describe.skipIf(!databaseUrl)("Trash batch operations", () => {
 			connectionString: databaseUrl,
 			max: 4,
 			application_name: schemaName,
-			connectionTimeoutMillis: 2000,
+			connectionTimeoutMillis: 10_000,
 			options: `-c search_path=${schemaName}`,
 		});
 		fixture.db = drizzle({ client: pool });
