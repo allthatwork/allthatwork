@@ -137,6 +137,49 @@ describe.skipIf(!databaseUrl)("an outside agent's claim through MCP", () => {
 		expect(await statusOf()).toBe("building");
 	});
 
+	it("starts a failed build over once through update_application, and refuses the same request again", async () => {
+		await switchBuilds(true);
+		await inDb(async () => {
+			await db.insert(tables.application).values({
+				id: "failed-job",
+				userId: "alice",
+				company: "Fictional",
+				role: "SRE",
+				targetingBuildStatus: "failed",
+			});
+			await db.insert(tables.careerRun).values({
+				id: "failed-run",
+				userId: "alice",
+				applicationId: "failed-job",
+				procedure: "stub-build",
+				status: "failed",
+			});
+		});
+		const request = {
+			id: "failed-job",
+			targetingBuildStatus: "build",
+			expectedBuild: { runId: "failed-run", status: "failed" },
+		};
+		const runs = () =>
+			inDb(() =>
+				db
+					.select({ id: tables.careerRun.id, status: tables.careerRun.status })
+					.from(tables.careerRun)
+					.where(eq(tables.careerRun.applicationId, "failed-job"))
+					.orderBy(tables.careerRun.createdAt),
+			);
+		expect((await call(MCP_TOOL_NAME.updateApplication, request)).isError).toBe(false);
+		const started = await runs();
+		expect(started).toEqual([
+			{ id: "failed-run", status: "failed" },
+			{ id: expect.not.stringMatching(/^failed-run$/), status: "queued" },
+		]);
+		const again = await call(MCP_TOOL_NAME.updateApplication, request);
+		expect(again.isError).toBe(true);
+		expect(again.text).toContain("The build changed. Check the latest build before starting a new one.");
+		expect(await runs()).toEqual(started);
+	});
+
 	it("reads and resumes the owner's posting pause through MCP without exposing the setup checkpoint", async () => {
 		const id = "own-run";
 		const input = "Fictional Robotics needs a platform engineer to build and monitor its toolchain.";

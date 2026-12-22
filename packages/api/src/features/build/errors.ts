@@ -4,6 +4,7 @@ import { HTTP_ERROR_STATUS } from "./limits";
 
 export const LANES_CHANGED =
 	"The lanes changed during the build. Check the application's lanes and your preferences before retrying.";
+export const SHARED_ID = "Two entries of the base resume share";
 export const EDITOR_BROKE_RULE = "The editor broke a rule:";
 export const EDITOR_UNREADABLE = "The editor's reply couldn't be read.";
 export const TRIAGE_UNREADABLE = "Triage's reply couldn't be read.";

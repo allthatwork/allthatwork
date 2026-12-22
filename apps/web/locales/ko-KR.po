@@ -4139,10 +4139,6 @@ msgstr "답변"
 msgid "Answers copied"
 msgstr "답변이 복사되었습니다"
 
-#: src/features/dorel/dorel-page.tsx
-msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "지원서와 함께 보낸 답변"
@@ -4632,10 +4628,6 @@ msgstr "{company}에 문의"
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "이 지원 건에 대해 물어보세요…"
-
-#: src/features/dorel/starters.tsx
-msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
-msgstr "구직 활동에 대해 묻거나, 더 잘 설명하고 싶은 성과를 가져오세요. 답변은 아래에서 켜 둔 항목을 사용하며, 각 답변에 함께 보낸 내용이 표시됩니다."
 
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
@@ -11478,22 +11470,9 @@ msgstr "헤브루어"
 msgid "Help me prepare for a first call"
 msgstr "첫 통화 준비를 도와주세요"
 
-#. placeholder {0}: starter.company
-#: src/features/dorel/starters.tsx
-msgid "Help me prepare for my {0} interview."
-msgstr "{0} 면접 준비를 도와주세요."
-
-#: src/features/dorel/starters.tsx
-msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-msgstr "성과를 상황, 과제, 행동, 결과, 성찰 스토리로 만들도록 도와주세요."
-
 #: src/features/career/career-page.tsx
 msgid "Help me turn an accomplishment into a story"
 msgstr "성과를 스토리로 바꾸도록 도와주세요"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me weigh the offer I have against what I want."
-msgstr "받은 오퍼를 내가 원하는 조건과 비교해 따져 보도록 도와주세요."
 
 #: src/features/homepage/prepare.tsx
 msgid "Hi Alex, great to confirm: you’ll meet our design team today at {time}, by video. Could you bring an example of your onboarding work?"
@@ -15315,10 +15294,6 @@ msgstr ""
 msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
-#: src/features/dorel/conversation-list.tsx
-msgid "No conversations yet. What you ask appears here."
-msgstr ""
-
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "국가를 찾을 수 없습니다."
@@ -16535,10 +16510,6 @@ msgstr "기술당 한 줄"
 
 #: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
-msgstr ""
-
-#: src/features/dorel/dorel-page.tsx
-msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -20006,7 +19977,7 @@ msgid "Retry saving"
 msgstr "다시 저장해 보세요"
 
 #: src/features/runs/build-actions.tsx
-msgid "Retry starts at {step}."
+msgid "Retry starts at {step} with what this build read at the start."
 msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
@@ -22616,6 +22587,14 @@ msgstr "처음부터 시작하거나 가진 자료를 가져오세요. 몇 분�
 msgid "Start on a new page"
 msgstr "새 페이지에서 시작"
 
+#: src/features/runs/build-actions.tsx
+msgid "Start over"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Start over reads your resume, length and facts again."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
 msgstr "이 레터로 다음 레터를 시작하세요. 사본은 잠금 해제된 상태로 열리며 별도의 받는 사람, 날짜, 기록을 가집니다."
@@ -23642,7 +23621,7 @@ msgid "The budget is larger than this model's context window. Lower the AI limit
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "The build changed. Check the latest build before rebuilding."
+msgid "The build changed. Check the latest build before starting a new one."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -26930,10 +26909,6 @@ msgstr "어떤 오퍼가 내가 원하는 것에 맞나요?"
 #: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "어떤 오퍼가 내 요건에 더 잘 맞나요?"
-
-#: src/features/dorel/starters.tsx
-msgid "Which opportunities best match my priorities?"
-msgstr "내 우선순위에 가장 잘 맞는 기회는 무엇인가요?"
 
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"

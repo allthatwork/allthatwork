@@ -4139,10 +4139,6 @@ msgstr "ഉത്തരങ്ങൾ"
 msgid "Answers copied"
 msgstr "ഉത്തരങ്ങൾ പകർത്തി"
 
-#: src/features/dorel/dorel-page.tsx
-msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "അപേക്ഷയോടൊപ്പം അയച്ച ഉത്തരങ്ങൾ"
@@ -4632,10 +4628,6 @@ msgstr "ചോദിക്കുക: {company}"
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "ഈ അപേക്ഷയെക്കുറിച്ച് ചോദിക്കുക…"
-
-#: src/features/dorel/starters.tsx
-msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
-msgstr "നിങ്ങളുടെ തിരച്ചിലിനെക്കുറിച്ച് ചോദിക്കുക, അല്ലെങ്കിൽ നന്നായി വിശദീകരിക്കാൻ ആഗ്രഹിക്കുന്ന ഒരു നേട്ടം കൊണ്ടുവരിക. ഉത്തരങ്ങൾ താഴെ ഓണാക്കിയിരിക്കുന്നവ ഉപയോഗിക്കുന്നു, ഓരോന്നും അതിനൊപ്പം അയച്ചത് കാണിക്കുന്നു."
 
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
@@ -11478,22 +11470,9 @@ msgstr "ഹീബ്രു"
 msgid "Help me prepare for a first call"
 msgstr "ഒരു ആദ്യ കോളിന് തയ്യാറാകാൻ എന്നെ സഹായിക്കുക"
 
-#. placeholder {0}: starter.company
-#: src/features/dorel/starters.tsx
-msgid "Help me prepare for my {0} interview."
-msgstr "{0}-ലെ എൻ്റെ അഭിമുഖത്തിന് തയ്യാറാകാൻ എന്നെ സഹായിക്കുക."
-
-#: src/features/dorel/starters.tsx
-msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-msgstr "ഒരു നേട്ടത്തെ സാഹചര്യം, ചുമതല, പ്രവർത്തനം, ഫലം, പ്രതിഫലനം എന്നിവയുള്ള ഒരു കഥയാക്കി മാറ്റാൻ എന്നെ സഹായിക്കൂ."
-
 #: src/features/career/career-page.tsx
 msgid "Help me turn an accomplishment into a story"
 msgstr "ഒരു നേട്ടം കഥയാക്കി മാറ്റാൻ എന്നെ സഹായിക്കൂ"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me weigh the offer I have against what I want."
-msgstr "എൻ്റെ പക്കലുള്ള ഓഫറിനെ ഞാൻ ആഗ്രഹിക്കുന്നതുമായി താരതമ്യം ചെയ്യാൻ എന്നെ സഹായിക്കുക."
 
 #: src/features/homepage/prepare.tsx
 msgid "Hi Alex, great to confirm: you’ll meet our design team today at {time}, by video. Could you bring an example of your onboarding work?"
@@ -15315,10 +15294,6 @@ msgstr ""
 msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
-#: src/features/dorel/conversation-list.tsx
-msgid "No conversations yet. What you ask appears here."
-msgstr ""
-
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "രാജ്യങ്ങളൊന്നും കണ്ടെത്തിയില്ല."
@@ -16535,10 +16510,6 @@ msgstr "ഒരു സ്കില്ലിന് ഒരു വരി"
 
 #: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
-msgstr ""
-
-#: src/features/dorel/dorel-page.tsx
-msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -20006,7 +19977,7 @@ msgid "Retry saving"
 msgstr "സംരക്ഷിക്കാൻ വീണ്ടും ശ്രമിക്കുക"
 
 #: src/features/runs/build-actions.tsx
-msgid "Retry starts at {step}."
+msgid "Retry starts at {step} with what this build read at the start."
 msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
@@ -22616,6 +22587,14 @@ msgstr "പൂജ്യത്തിൽ നിന്ന് തുടങ്ങു�
 msgid "Start on a new page"
 msgstr "ഒരു പുതിയ പേജിൽ ആരംഭിക്കുക"
 
+#: src/features/runs/build-actions.tsx
+msgid "Start over"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Start over reads your resume, length and facts again."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
 msgstr "അടുത്തത് ഇതിൽ നിന്ന് തുടങ്ങുക. പകർപ്പ് അൺലോക്ക് ചെയ്ത നിലയിൽ, സ്വന്തം സ്വീകർത്താവും തീയതിയും ചരിത്രവുമായി തുറക്കും."
@@ -23642,7 +23621,7 @@ msgid "The budget is larger than this model's context window. Lower the AI limit
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "The build changed. Check the latest build before rebuilding."
+msgid "The build changed. Check the latest build before starting a new one."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -26930,10 +26909,6 @@ msgstr "എന്റെ ഓഫറുകളിൽ ഏതാണ് ഞാൻ ആ�
 #: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "ഏത് ഓഫറാണ് എൻ്റെ ആവശ്യകതകളുമായി കൂടുതൽ പൊരുന്നുന്നത്?"
-
-#: src/features/dorel/starters.tsx
-msgid "Which opportunities best match my priorities?"
-msgstr "എന്റെ മുൻഗണനകൾക്ക് ഏറ്റവും അനുയോജ്യമായ അവസരങ്ങൾ ഏതാണ്?"
 
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"

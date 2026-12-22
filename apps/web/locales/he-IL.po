@@ -4139,10 +4139,6 @@ msgstr "תשובות"
 msgid "Answers copied"
 msgstr "התשובות הועתקו"
 
-#: src/features/dorel/dorel-page.tsx
-msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "תשובות שנשלחו עם המועמדות"
@@ -4632,10 +4628,6 @@ msgstr "שאל את {company}"
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "שאל על המועמדות הזו…"
-
-#: src/features/dorel/starters.tsx
-msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
-msgstr "שאל על החיפוש שלך, או הבא הישג שאתה רוצה להסביר טוב יותר. התשובות משתמשות במה שמופעל למטה, וכל אחת מציגה מה נשלח איתה."
 
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
@@ -11478,22 +11470,9 @@ msgstr "עברית"
 msgid "Help me prepare for a first call"
 msgstr "עזור לי להתכונן לשיחה ראשונה"
 
-#. placeholder {0}: starter.company
-#: src/features/dorel/starters.tsx
-msgid "Help me prepare for my {0} interview."
-msgstr "עזור לי להתכונן לראיון שלי ב-{0}."
-
-#: src/features/dorel/starters.tsx
-msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-msgstr "עזור לי להפוך הישג לסיפור של מצב, משימה, פעולה, תוצאה ורפלקציה."
-
 #: src/features/career/career-page.tsx
 msgid "Help me turn an accomplishment into a story"
 msgstr "עזרו לי להפוך הישג לסיפור"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me weigh the offer I have against what I want."
-msgstr "עזור לי לשקול את ההצעה שיש לי מול מה שאני רוצה."
 
 #: src/features/homepage/prepare.tsx
 msgid "Hi Alex, great to confirm: you’ll meet our design team today at {time}, by video. Could you bring an example of your onboarding work?"
@@ -15315,10 +15294,6 @@ msgstr ""
 msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
-#: src/features/dorel/conversation-list.tsx
-msgid "No conversations yet. What you ask appears here."
-msgstr ""
-
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "לא נמצאו מדינות."
@@ -16535,10 +16510,6 @@ msgstr "שורה אחת לכל מיומנות"
 
 #: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
-msgstr ""
-
-#: src/features/dorel/dorel-page.tsx
-msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -20006,7 +19977,7 @@ msgid "Retry saving"
 msgstr "נסה שוב לשמור"
 
 #: src/features/runs/build-actions.tsx
-msgid "Retry starts at {step}."
+msgid "Retry starts at {step} with what this build read at the start."
 msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
@@ -22616,6 +22587,14 @@ msgstr "התחל מאפס או ייבא את מה שיש לך. זה לוקח כ�
 msgid "Start on a new page"
 msgstr "התחל בדף חדש"
 
+#: src/features/runs/build-actions.tsx
+msgid "Start over"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Start over reads your resume, length and facts again."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
 msgstr "התחילו את הבא מזה. העותק נפתח ללא נעילה, עם נמען, תאריך והיסטוריה משלו."
@@ -23642,7 +23621,7 @@ msgid "The budget is larger than this model's context window. Lower the AI limit
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "The build changed. Check the latest build before rebuilding."
+msgid "The build changed. Check the latest build before starting a new one."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -26930,10 +26909,6 @@ msgstr "איזו מההצעות שלי מתאימה למה שאני רוצה?"
 #: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "איזו הצעה מתאימה יותר לדרישות שלי?"
-
-#: src/features/dorel/starters.tsx
-msgid "Which opportunities best match my priorities?"
-msgstr "אילו הזדמנויות הכי מתאימות לסדרי העדיפויות שלי?"
 
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"
