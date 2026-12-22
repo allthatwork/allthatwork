@@ -13371,6 +13371,10 @@ msgstr "Brev som PDF"
 msgid "Letter recorded as sent"
 msgstr "Brev registrerat som skickat"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Brev du skickade"
@@ -19905,6 +19909,10 @@ msgstr "CV att dela för förslag"
 msgid "Resume to use as evidence"
 msgstr "CV att använda som belägg"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "CV du skickade"
@@ -26143,6 +26151,7 @@ msgstr "Mångsidig"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "Versionshistorik"

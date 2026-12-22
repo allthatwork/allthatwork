@@ -13371,6 +13371,10 @@ msgstr "கடித PDF"
 msgid "Letter recorded as sent"
 msgstr "கடிதம் அனுப்பப்பட்டதாகப் பதிவானது"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "நீங்கள் அனுப்பிய கடிதம்"
@@ -19905,6 +19909,10 @@ msgstr "பரிந்துரைகளுக்குப் பகிர வ�
 msgid "Resume to use as evidence"
 msgstr "ஆதாரமாகப் பயன்படுத்த வேண்டிய ரெஸ்யூம்"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "நீங்கள் அனுப்பிய ரெஸ்யூம்"
@@ -26143,6 +26151,7 @@ msgstr "பல்துறை"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "பதிப்பு வரலாறு"

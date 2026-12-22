@@ -13371,6 +13371,10 @@ msgstr "PDF dopisu"
 msgid "Letter recorded as sent"
 msgstr "Dopis zaznamenán jako odeslaný"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Dopis, který jste odeslali"
@@ -19905,6 +19909,10 @@ msgstr "Životopis k sdílení pro návrhy"
 msgid "Resume to use as evidence"
 msgstr "Životopis jako podklad"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "Životopis, který jste odeslali"
@@ -26143,6 +26151,7 @@ msgstr "Univerzální"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "Historie verzí"

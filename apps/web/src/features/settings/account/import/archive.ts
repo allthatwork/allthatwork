@@ -1,5 +1,6 @@
 import { t } from "@lingui/core/macro";
 import { strFromU8, unzipSync } from "fflate";
+import { accountBackupLimits } from "@reactive-resume/utils/account-zip";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 
 type Rows = Record<string, unknown>[];
@@ -10,6 +11,7 @@ export type AccountArchive = {
 	user: Record<string, unknown>;
 	resumes: Rows;
 	letters: Rows;
+	versions: { resumes: Rows; letters: Rows };
 	applications: Rows;
 	applicationViews: Rows;
 	directory?: { companies: Rows; contacts: Rows; employment: Rows; notes: Rows };
@@ -34,7 +36,6 @@ export type AccountArchive = {
 
 const MAX_ENTRY_BYTES = 200 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 500 * 1024 * 1024;
-const MAX_ENTRIES = 20_000;
 
 const wanted = (name: string) =>
 	name === "account.json" ||
@@ -42,12 +43,17 @@ const wanted = (name: string) =>
 	name === "application-views.json" ||
 	name === "career.json" ||
 	name === "directory.json" ||
+	name === "document-versions.json" ||
 	/^(resumes|letters)\/[^/]+\.json$/.test(name);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
 const rows = (value: unknown): Rows => (Array.isArray(value) ? value.filter(isRecord) : []);
+
+// The server counts what it can't read, so an entry that isn't a record goes along as an empty one.
+const versionRows = (value: unknown): Rows =>
+	Array.isArray(value) ? value.map((item) => (isRecord(item) ? item : {})) : [];
 
 export class ArchiveError extends Error {}
 
@@ -62,7 +68,12 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 				entries++;
 				if (!wanted(file.name)) return false;
 				total += file.originalSize;
-				if (file.originalSize > MAX_ENTRY_BYTES || total > MAX_TOTAL_BYTES || entries > MAX_ENTRIES) tooLarge = true;
+				if (
+					file.originalSize > MAX_ENTRY_BYTES ||
+					total > MAX_TOTAL_BYTES ||
+					entries > accountBackupLimits.archiveEntries
+				)
+					tooLarge = true;
 				return !tooLarge;
 			},
 		});
@@ -84,6 +95,7 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 	const account = json("account.json");
 	const career = json("career.json");
 	const directory = json("directory.json");
+	const versions = json("document-versions.json");
 	if (!isRecord(account) || !isRecord(career)) {
 		throw new ArchiveError(
 			t`This zip isn't an account export. Use the zip from Settings, Your data, Export everything, in Reactive Resume or ${APP_NAME}.`,
@@ -104,6 +116,10 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 		user: isRecord(account.user) ? account.user : {},
 		resumes: documents("resumes"),
 		letters: documents("letters"),
+		versions: {
+			resumes: versionRows(isRecord(versions) ? versions.resumes : []),
+			letters: versionRows(isRecord(versions) ? versions.letters : []),
+		},
 		applications: rows(json("applications.json")),
 		applicationViews: rows(json("application-views.json")),
 		directory: {

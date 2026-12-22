@@ -13371,6 +13371,10 @@ msgstr "पत्र PDF"
 msgid "Letter recorded as sent"
 msgstr "पत्र पठाइएको रूपमा रेकर्ड गरियो"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "तपाईंले पठाएको पत्र"
@@ -19905,6 +19909,10 @@ msgstr "सुझावका लागि साझा गर्ने बा�
 msgid "Resume to use as evidence"
 msgstr "प्रमाणका रूपमा प्रयोग गर्ने बायोडाटा"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "तपाईंले पठाएको बायोडाटा"
@@ -26143,6 +26151,7 @@ msgstr "बहुमुखी"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "संस्करण इतिहास"

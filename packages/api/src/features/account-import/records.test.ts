@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import fc from "fast-check";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { letterRecord, messageRecord, resumeRecord } from "./records";
+import { letterRecord, letterVersionRecord, messageRecord, resumeRecord, resumeVersionRecord } from "./records";
 
 const record = {
 	id: "resume",
@@ -107,5 +107,70 @@ describe("resume and letter state", () => {
 				});
 			}),
 		);
+	});
+});
+
+describe("version records", () => {
+	const version = {
+		id: "version",
+		kind: "sent",
+		name: "Lumen",
+		sessionId: "session",
+		createdAt: "2026-02-03T04:05:06.000Z",
+	};
+	const resumeVersion = { ...version, resumeId: "resume", data: defaultResumeData };
+	const letterVersion = {
+		...version,
+		coverLetterId: "letter",
+		data: { name: "Letter", recipient: "", content: "<p>Hi</p>", style: copyCoverLetterStyle(defaultResumeData) },
+	};
+
+	it("keeps the document, kind, name, session and date", () => {
+		const kept = { ...version, createdAt: new Date(version.createdAt) };
+		expect(resumeVersionRecord.parse(resumeVersion)).toMatchObject({ ...kept, resumeId: "resume" });
+		expect(letterVersionRecord.parse(letterVersion)).toMatchObject({ ...kept, coverLetterId: "letter" });
+	});
+
+	it("takes only the kinds each document has", () => {
+		for (const kind of ["created", "auto", "named", "before-restore", "restored", "sent"]) {
+			expect(resumeVersionRecord.safeParse({ ...resumeVersion, kind }).success).toBe(true);
+			expect(letterVersionRecord.safeParse({ ...letterVersion, kind }).success).toBe(true);
+		}
+		for (const kind of ["import", "ai"]) {
+			expect(resumeVersionRecord.safeParse({ ...resumeVersion, kind }).success).toBe(true);
+			expect(letterVersionRecord.safeParse({ ...letterVersion, kind }).success).toBe(false);
+		}
+		for (const kind of ["later", null, undefined]) {
+			expect(resumeVersionRecord.safeParse({ ...resumeVersion, kind }).success).toBe(false);
+			expect(letterVersionRecord.safeParse({ ...letterVersion, kind }).success).toBe(false);
+		}
+	});
+
+	it("drops an invalid name, session or date without refusing the version", () => {
+		const bad = { name: 7, sessionId: "s".repeat(65), createdAt: null };
+		const read = resumeVersionRecord.parse({ ...resumeVersion, ...bad });
+		expect(read).toMatchObject({ name: null, sessionId: null });
+		expect(read.createdAt).toBeUndefined();
+	});
+
+	it("refuses text Postgres can't keep, and only that", () => {
+		const broken = fc.constantFrom("\u0000", "\ud800", "\udfff");
+		const fine = fc.string({
+			unit: fc.constantFrom("\\", "u0000", "ud800", '"', "\n", "é", "🧑🏽‍💻", "a"),
+			maxLength: 12,
+		});
+		fc.assert(
+			fc.property(fine, broken, fine, (before, bad, after) => {
+				const name = (text: string) => ({
+					...resumeVersion,
+					data: { ...defaultResumeData, basics: { ...defaultResumeData.basics, name: text } },
+				});
+				expect(resumeVersionRecord.safeParse(name(before + after)).success).toBe(true);
+				expect(resumeVersionRecord.safeParse(name(before + bad + after)).success).toBe(false);
+			}),
+		);
+		expect(
+			letterVersionRecord.safeParse({ ...letterVersion, data: { ...letterVersion.data, content: "a\u0000" } }).success,
+		).toBe(false);
 	});
 });

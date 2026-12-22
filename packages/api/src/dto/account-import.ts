@@ -19,6 +19,8 @@ export const importIdsSchema = z
 		artifact: idMap.optional(),
 		schedule: idMap.optional(),
 		thread: idMap.optional(),
+		resumeVersion: idMap.optional(),
+		letterVersion: idMap.optional(),
 	})
 	.default({})
 	.describe(
@@ -34,6 +36,7 @@ export const importAreaSchema = z.enum([
 	"documents",
 	"directory",
 	"applications",
+	"versions",
 	"knowledge",
 	"jobSearch",
 	"coach",
@@ -94,6 +97,27 @@ export const accountImportDto = {
 					.max(50_000)
 					.default([])
 					.describe("Resumes made for an application, by old ids."),
+			}),
+			z.object({
+				area: z.literal("versions"),
+				ids: importIdsSchema,
+				resumeVersions: records(
+					"document-versions.json resumes. A long history can come in several requests; pass on the ids of each one.",
+				),
+				letterVersions: records("document-versions.json letters."),
+				sentLinks: z
+					.array(
+						z.object({
+							applicationId: z.string().max(64),
+							resumeVersionId: z.string().max(64).nullable(),
+							coverLetterVersionId: z.string().max(64).nullable(),
+						}),
+					)
+					.max(50_000)
+					.default([])
+					.describe(
+						"The versions sent with each application, by old ids. Send them with the last versions, after the applications area.",
+					),
 			}),
 			z.object({
 				area: z.literal("knowledge"),

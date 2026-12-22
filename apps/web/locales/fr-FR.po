@@ -13371,6 +13371,10 @@ msgstr "PDF de la lettre"
 msgid "Letter recorded as sent"
 msgstr "Lettre enregistrée comme envoyée"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Lettre envoyée"
@@ -19905,6 +19909,10 @@ msgstr "CV à partager pour des suggestions"
 msgid "Resume to use as evidence"
 msgstr "CV à utiliser comme preuve"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "CV envoyé"
@@ -26143,6 +26151,7 @@ msgstr "Polyvalent"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "Historique des versions"

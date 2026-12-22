@@ -13371,6 +13371,10 @@ msgstr "PDF на писмото"
 msgid "Letter recorded as sent"
 msgstr "Писмото е записано като изпратено"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Изпратено писмо"
@@ -19905,6 +19909,10 @@ msgstr "Автобиография за споделяне за предложе
 msgid "Resume to use as evidence"
 msgstr "Автобиография за използване като доказателство"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "Изпратена автобиография"
@@ -26143,6 +26151,7 @@ msgstr "Универсален"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "История на версиите"

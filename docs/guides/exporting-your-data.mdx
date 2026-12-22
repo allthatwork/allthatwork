@@ -36,7 +36,7 @@ description: "Download your account records, document history and referenced upl
 | `application-views.json`   | Your saved views of the Applications screen: filters, sort and List columns.                                                                                                                                          |
 | `directory.json`           | Companies, contacts with first and last name, past positions, manual notes, and watched companies' jobs pages and their links, and jobs links saved from sites that can't be watched.                                 |
 | `resumes/`                 | One JSON file per resume, including those in Trash and Archive. Each holds the resume's name, public address, tags, sharing settings, the job it was made for and the full resume content.                            |
-| `document-versions.json`   | Saved resume and letter histories, including named employer-form packet versions. These are records, not automatic history imports.                                                                                   |
+| `document-versions.json`   | Saved resume and letter histories, including named employer-form packet versions. **Import an export** brings them back with their documents.                                                                         |
 | `versions/resumes/`        | One JSON history record per saved resume version, grouped by document ID. The snapshot stays in its original form.                                                                                                    |
 | `versions/letters/`        | One JSON history record per saved letter version, grouped by document ID.                                                                                                                                             |
 | `letters/`                 | One JSON file per cover letter, including those in Trash and Archive.                                                                                                                                                 |
@@ -101,7 +101,8 @@ Some things don't come back the way they were:
 - Applications that were in the trash come back in the trash, with the date they were deleted, and stay out of the Directory until you restore them.
 - Conversations continue with your own AI provider. Attachments aren't imported, since the export only lists them.
 - A base resume in your resume rules that wasn't imported, or that comes back in Trash, is dropped, unless it's already one of your resumes. Choose it again through the API.
-- The versions saved when an application was sent aren't in the export, so applications keep their linked resume and letter but not those versions.
+- The version history of your resumes and letters comes back when you import **Documents**, with the original names and dates, plus one entry for the import. Sessions older than 90 days are removed the next time you edit the document. The record of which AI requests made a version stays behind.
+- Import **Documents** and **Applications** together to have each application show the exact resume and letter versions you sent. Exports made before the history was saved have none, so their applications keep the linked resume and letter but not the versions sent.
 - A job posting or search note longer than 20,000 characters, or a targeting note longer than 200,000, is cut to that length, the most an application keeps. The report says how many were cut.
 
 <Tip>

@@ -1,4 +1,5 @@
 import z from "zod";
+import { COVER_LETTER_VERSION_KINDS, RESUME_VERSION_KINDS } from "@reactive-resume/db/schema";
 import {
 	aiMetadataSchema,
 	applicationClosedReasonSchema,
@@ -88,6 +89,32 @@ export const letterRecord = coverLetterContentSchema.extend({
 	createdAt: stamp,
 	updatedAt: stamp,
 });
+
+// JSON writes a NUL and half a surrogate pair as these escapes. Postgres keeps neither, so one such version would fail
+// its whole batch.
+const UNSTORABLE = /(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/;
+const isStorable = (value: unknown) => !UNSTORABLE.test(JSON.stringify(value));
+
+const versionFields = {
+	id,
+	// The user's name for a named version, or the company a sent one went to.
+	name: nullableText(500),
+	sessionId: nullableText(64),
+	createdAt: exactStamp.optional().catch(undefined),
+};
+
+export const resumeVersionRecord = z
+	.object({ ...versionFields, resumeId: id, kind: z.enum(RESUME_VERSION_KINDS), data: z.unknown() })
+	.refine(isStorable);
+
+export const letterVersionRecord = z
+	.object({
+		...versionFields,
+		coverLetterId: id,
+		kind: z.enum(COVER_LETTER_VERSION_KINDS),
+		data: coverLetterContentSchema,
+	})
+	.refine(isStorable);
 
 export const applicationRecord = z.object({
 	companyId: z.string().nullable().optional(),

@@ -49,6 +49,7 @@ type AreaChoice = { on: boolean; mode: ImportMode };
 const STEP_LABELS = (): Record<ImportStep, string> => ({
 	documents: t`Documents`,
 	applications: t`Applications`,
+	versions: t`Version history`,
 	directory: t`Directory`,
 	knowledge: t`Knowledge`,
 	jobSearch: t`Job search`,
@@ -99,7 +100,7 @@ export function ImportAccountDialog({ open, onOpenChange }: ImportAccountDialogP
 
 	const start = async (archive: AccountArchive) => {
 		setConfirming(false);
-		const steps = importSteps(choices());
+		const steps = importSteps(archive, choices());
 		setStage({ name: "running", steps, current: 0 });
 		let current = 0;
 		try {
@@ -523,6 +524,8 @@ function ReplaceConfirmation({ open, onOpenChange, areas, onConfirm }: ReplaceCo
 const KIND_LABELS = (): Record<string, string> => ({
 	resumes: t`Resumes`,
 	letters: t`Letters`,
+	resumeVersions: t`Resume versions`,
+	letterVersions: t`Letter versions`,
 	applications: t`Applications`,
 	directory: t`Directory`,
 	workspaces: t`Application workspaces`,

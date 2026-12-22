@@ -9,6 +9,8 @@ export const ID_KINDS = [
 	"artifact",
 	"schedule",
 	"thread",
+	"resumeVersion",
+	"letterVersion",
 ] as const;
 export type IdKind = (typeof ID_KINDS)[number];
 

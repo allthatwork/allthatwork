@@ -13371,6 +13371,10 @@ msgstr "ଚିଠି PDF"
 msgid "Letter recorded as sent"
 msgstr "ଚିଠି ପଠାଯାଇଥିବା ଭାବେ ରେକର୍ଡ ହେଲା"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "ଆପଣ ପଠାଇଥିବା ଚିଠି"
@@ -19906,6 +19910,10 @@ msgstr "ପରାମର୍ଶ ପାଇଁ ସହଭାଗ କରିବାକୁ
 msgid "Resume to use as evidence"
 msgstr "ପ୍ରମାଣ ଭାବରେ ବ୍ୟବହାର କରିବାକୁ ଥିବା ରେଜ୍ୟୁମେ"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "ଆପଣ ପଠାଇଥିବା ରେଜ୍ୟୁମେ"
@@ -26144,6 +26152,7 @@ msgstr "ବହୁମୁଖୀ"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "ସଂସ୍କରଣ ଇତିହାସ"

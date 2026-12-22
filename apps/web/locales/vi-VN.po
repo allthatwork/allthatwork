@@ -13371,6 +13371,10 @@ msgstr "PDF thư"
 msgid "Letter recorded as sent"
 msgstr "Đã ghi nhận thư là đã gửi"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Thư bạn đã gửi"
@@ -19905,6 +19909,10 @@ msgstr "Sơ yếu lý lịch để chia sẻ nhằm nhận gợi ý"
 msgid "Resume to use as evidence"
 msgstr "Sơ yếu lý lịch dùng làm bằng chứng"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "Sơ yếu lý lịch bạn đã gửi"
@@ -26143,6 +26151,7 @@ msgstr "Đa năng"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "Lịch sử phiên bản"

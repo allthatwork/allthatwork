@@ -13371,6 +13371,10 @@ msgstr "PDF จดหมาย"
 msgid "Letter recorded as sent"
 msgstr "บันทึกว่าส่งจดหมายแล้ว"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "จดหมายที่คุณส่ง"
@@ -19905,6 +19909,10 @@ msgstr "เรซูเม่ที่จะแบ่งปันเพื่อ
 msgid "Resume to use as evidence"
 msgstr "เรซูเม่ที่จะใช้เป็นหลักฐาน"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "เรซูเม่ที่คุณส่ง"
@@ -26143,6 +26151,7 @@ msgstr "ใช้งานได้หลากหลาย"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "ประวัติเวอร์ชัน"

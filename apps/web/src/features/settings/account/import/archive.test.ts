@@ -148,6 +148,53 @@ describe("readAccountArchive", () => {
 		expect(old.applicationViews).toEqual([]);
 	});
 
+	it("reads the version history, and has none when the file is missing", () => {
+		const versions = {
+			resumes: [{ id: "v1", resumeId: "r1", kind: "sent", name: "Lumen", data: defaultResumeData }],
+			letters: [{ id: "w1", coverLetterId: "l1", kind: "auto", name: null, data: {} }],
+		};
+		const zip = buildAccountZip({
+			exportedAt: "2026-10-20T00:00:00.000Z",
+			user: {},
+			resumes: [],
+			coverLetters: [],
+			applications: [],
+			career,
+			documentVersions: versions,
+			aiContentReports: [],
+		} as never);
+		expect(readAccountArchive(zip).versions).toEqual(versions);
+		expect(readAccountArchive(exportZip({})).versions).toEqual({ resumes: [], letters: [] });
+	});
+
+	it("passes on entries that aren't records for the server to count, and refuses a history that isn't JSON", () => {
+		const withHistory = (text: string) =>
+			readAccountArchive(
+				zipSync({
+					"account.json": strToU8("{}"),
+					"career.json": strToU8("{}"),
+					"document-versions.json": strToU8(text),
+				}),
+			);
+		expect(withHistory('{"resumes":[null,"v1",{"id":"v2"}],"letters":{}}').versions).toEqual({
+			resumes: [{}, {}, { id: "v2" }],
+			letters: [],
+		});
+		expect(withHistory("[]").versions).toEqual({ resumes: [], letters: [] });
+		expect(() => withHistory("{")).toThrow("document-versions.json in this zip isn't valid JSON");
+	});
+
+	it("opens a zip with as many files as an export can have, and no more", () => {
+		const zip = (extra: number) => {
+			const files: Record<string, Uint8Array> = {};
+			for (let i = 0; i < extra; i++) files[`versions/resumes/r1/${i}.json`] = new Uint8Array();
+			// Last, so every file before it is counted.
+			return zipSync({ "account.json": strToU8("{}"), ...files, "career.json": strToU8("{}") }, { level: 0 });
+		};
+		expect(readAccountArchive(zip(49_998)).resumes).toEqual([]);
+		expect(() => readAccountArchive(zip(49_999))).toThrow("too large");
+	});
+
 	it("rejects files that aren't account exports", () => {
 		expect(() => readAccountArchive(strToU8("not a zip"))).toThrow("couldn't be read as a zip");
 		expect(() => readAccountArchive(zipSync({ "Profile.csv": strToU8("First Name\n") }))).toThrow(

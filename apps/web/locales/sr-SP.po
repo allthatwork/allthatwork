@@ -13371,6 +13371,10 @@ msgstr "PDF писма"
 msgid "Letter recorded as sent"
 msgstr "Писмо је забележено као послато"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Писмо које сте послали"
@@ -19905,6 +19909,10 @@ msgstr "Резиме који се дели ради предлога"
 msgid "Resume to use as evidence"
 msgstr "Резиме који се користи као доказ"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "Резиме који сте послали"
@@ -26143,6 +26151,7 @@ msgstr "Свестрано"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "Историја верзија"
