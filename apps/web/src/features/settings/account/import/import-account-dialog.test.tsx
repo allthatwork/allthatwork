@@ -6,18 +6,19 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { accountImportKinds } from "@reactive-resume/utils/account-import";
 import { buildAccountZip } from "@reactive-resume/utils/account-zip";
 
 const importData = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate: vi.fn() }) }));
 vi.mock("@/libs/orpc/client", () => ({
-	client: { auth: { importData } },
+	client: { auth: { importData }, storage: { deleteFile: async () => {} } },
 	orpc: {
 		auth: { importPreview: { queryOptions: () => ({ queryKey: ["import-preview"], queryFn: async () => null }) } },
 	},
 }));
 
-const { ImportAccountDialog } = await import("./import-account-dialog");
+const { ImportAccountDialog, KIND_LABELS } = await import("./import-account-dialog");
 
 beforeAll(() => i18n.loadAndActivate({ locale: "en-US", messages: {} }));
 afterEach(() => {
@@ -125,6 +126,84 @@ it("shows the stopped import when a batch of the history fails", async () => {
 	chooseHistoryZip();
 	fireEvent.click(await screen.findByRole("button", { name: "Import" }));
 	expect((await screen.findByRole("alert")).textContent).toBe("The import stopped. Try again.");
-	expect(screen.getByText(/The steps marked done were imported/)).toBeTruthy();
+	expect(
+		screen.getByText("Some of this import may already be in your account, so check before you import again."),
+	).toBeTruthy();
+	expect(screen.queryByText(/Nothing from the failed step/)).toBeNull();
 	expect(screen.getByText("Version history")).toBeTruthy();
+});
+
+it("lists Files first while it runs, then how many came in, couldn't be read, and the attachments left out", async () => {
+	const key = (name: string) => `uploads/u1/pictures/${name}`;
+	const file = (name: string) => ({ key: key(name), base64: btoa(name) });
+	importData.mockImplementation(async (input: { area: string }) =>
+		input.area === "files"
+			? {
+					...empty,
+					ids: { file: { [key("a.png")]: "uploads/me/pictures/a.png" } },
+					added: { files: 1 },
+					skipped: [{ kind: "files", reason: "unreadable", count: 1 }],
+				}
+			: { ...empty, ids: input.area === "documents" ? { resume: { r1: "R1", r2: "R2" } } : {} },
+	);
+	const resume = (id: string, name: string) => ({
+		id,
+		name: id,
+		data: { ...defaultResumeData, picture: { ...defaultResumeData.picture, url: `/${key(name)}` } },
+	});
+	let finish = () => {};
+	const documents = new Promise<void>((resolve) => (finish = resolve));
+	const answer = importData.getMockImplementation();
+	importData.mockImplementation(async (input: { area: string }) => {
+		if (input.area === "documents") await documents;
+		return answer?.(input);
+	});
+	const attachments = ["x", "y"].map((id) => ({ id, storageKey: `uploads/u1/agent/t1/${id}` }));
+	const zip = buildAccountZip({
+		exportedAt: "2026-10-20T00:00:00.000Z",
+		user: { id: "u1" },
+		resumes: [resume("r1", "a.png"), resume("r2", "b.png")],
+		coverLetters: [],
+		applications: [],
+		applicationViews: [],
+		career: { profile: null, aiLimits: null, resumeRules: null, threads: [{ id: "t1" }], attachments },
+		uploads: { files: [file("a.png"), file("b.png")], skipped: [] },
+		aiContentReports: [],
+	} as never);
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<I18nProvider i18n={i18n}>
+				<ImportAccountDialog open onOpenChange={() => {}} />
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
+	fireEvent.change(screen.getByLabelText("Choose an account export"), {
+		target: { files: [new File([zip as BlobPart], "export.zip", { type: "application/zip" })] },
+	});
+	fireEvent.click(await screen.findByRole("button", { name: "Import" }));
+	const steps = await screen.findByRole("list", { name: "Import steps" });
+	expect(
+		within(steps)
+			.getAllByRole("listitem")
+			.map((item) => item.textContent),
+	).toEqual(["Files", "Documents", "Career conversations with Dorel"]);
+	finish();
+	await screen.findByText("Import finished");
+	expect(screen.getByText("Files").nextElementSibling?.textContent).toBe("1");
+	expect(screen.getByText("Files: 1 couldn't be read")).toBeTruthy();
+	expect(screen.getByText("2 conversation attachments stay out: attachments aren't imported.")).toBeTruthy();
+});
+
+it("has a label for every kind the server counts", async () => {
+	const labels = KIND_LABELS();
+	for (const kind of accountImportKinds) {
+		expect(labels[kind], kind).toBeTruthy();
+		expect(labels[kind], kind).not.toBe(kind);
+	}
+	importData.mockResolvedValue({ ...empty, added: { companies: 4 } });
+	chooseHistoryZip();
+	fireEvent.click(await screen.findByRole("button", { name: "Import" }));
+	await screen.findByText("Import finished");
+	expect(screen.getByText("Companies")).toBeTruthy();
+	expect(screen.queryByText("companies")).toBeNull();
 });

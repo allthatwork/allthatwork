@@ -2,8 +2,9 @@ import type { AccountImportResult } from "../../dto/account-import";
 import type { accountImportDto } from "../../dto/account-import";
 import type { IdKind, IdMaps } from "./remap";
 import type { DbOrTx } from "@reactive-resume/db/client";
+import type { AccountImportKind } from "@reactive-resume/utils/account-import";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { and, count, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import z from "zod";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
@@ -14,6 +15,8 @@ import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { companyFieldsSchema, contactFieldsSchema, directoryKey } from "@reactive-resume/schema/directory";
 import { contactNames } from "@reactive-resume/schema/directory-names";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { replaceUploadAddress, replaceUploadAddresses } from "@reactive-resume/utils/account-import";
+import { accountBackupLimits, isAccountUploadKey } from "@reactive-resume/utils/account-zip";
 import { noReplyDaysSchema, stalledDaysSchema } from "@reactive-resume/utils/reminders";
 import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 import { generateId } from "@reactive-resume/utils/string";
@@ -30,7 +33,7 @@ import { lockUser } from "../documents/ownership";
 import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { findFreeRandomSlug, findFreeSlug, SLUG_PATTERN } from "../resume/slugs";
 import { writeVersion } from "../resume/version-history";
-import { getStorageService } from "../storage/service";
+import { buildPublicUrl, getStorageService, readStoredType, uploadFile } from "../storage/service";
 import * as records from "./records";
 import { flattenIds, mapIdList, remapIds } from "./remap";
 
@@ -45,26 +48,26 @@ const chunks = <T>(list: readonly T[], size = BATCH) =>
 	Array.from({ length: Math.ceil(list.length / size) }, (_, index) => list.slice(index * size, (index + 1) * size));
 
 class Report {
-	ids: IdMaps = {};
-	added: Record<string, number> = {};
-	skipped = new Map<string, number>();
+	ids: IdMaps & { file?: Record<string, string> } = {};
+	added: Partial<Record<AccountImportKind, number>> = {};
+	skipped = new Map<`${AccountImportKind}:${Reason}`, number>();
 	madePrivate = 0;
 	shortened = new Map<string, number>();
 
-	add(kind: string, amount = 1) {
+	add(kind: AccountImportKind, amount = 1) {
 		if (amount > 0) this.added[kind] = (this.added[kind] ?? 0) + amount;
 	}
 
-	skip(kind: string, reason: Reason, amount = 1) {
+	skip(kind: AccountImportKind, reason: Reason, amount = 1) {
 		if (amount > 0) this.skipped.set(`${kind}:${reason}`, (this.skipped.get(`${kind}:${reason}`) ?? 0) + amount);
 	}
 
-	shorten(kind: string, field: string, max: number) {
+	shorten(kind: AccountImportKind, field: string, max: number) {
 		const key = `${kind}:${field}:${max}`;
 		this.shortened.set(key, (this.shortened.get(key) ?? 0) + 1);
 	}
 
-	map(kind: IdKind, from: string, to: string) {
+	map(kind: IdKind | "file", from: string, to: string) {
 		(this.ids[kind] ??= {})[from] = to;
 	}
 
@@ -73,13 +76,13 @@ class Report {
 			ids: this.ids,
 			added: this.added,
 			skipped: [...this.skipped].map(([key, amount]) => {
-				const [kind = "", reason] = key.split(":");
-				return { kind, reason: reason as Reason, count: amount };
+				const [kind, reason] = key.split(":") as [AccountImportKind, Reason];
+				return { kind, reason, count: amount };
 			}),
 			madePrivate: this.madePrivate,
 			shortened: [...this.shortened].map(([key, count]) => {
-				const [kind = "", field = "", max = "0"] = key.split(":");
-				return { kind, field, max: Number(max), count };
+				const [kind, field = "", max = "0"] = key.split(":");
+				return { kind: kind as AccountImportKind, field, max: Number(max), count };
 			}),
 		};
 	}
@@ -107,7 +110,7 @@ function capApplicationText<T extends Record<keyof typeof CAPPED_APPLICATION_FIE
 	return capped;
 }
 
-function readAll<S extends z.ZodType>(report: Report, kind: string, schemaFor: S, list: readonly unknown[]) {
+function readAll<S extends z.ZodType>(report: Report, kind: AccountImportKind, schemaFor: S, list: readonly unknown[]) {
 	const read: z.infer<S>[] = [];
 	for (const item of list) {
 		const parsed = schemaFor.safeParse(item);
@@ -170,14 +173,59 @@ async function readResumeData(data: unknown) {
 	return parseWritableResumeData(parsed);
 }
 
+/** Stores the archive's files as new ones of this account. A file that can't be stored is counted, never fatal. */
+async function importFiles(userId: string, input: AreaInput<"files">) {
+	const report = new Report();
+	for (const { key, base64 } of input.files) {
+		const data = new Uint8Array(Buffer.from(base64, "base64"));
+		const contentType = data.byteLength > accountBackupLimits.fileBytes ? null : await readStoredType(data);
+		const stored =
+			contentType &&
+			(await uploadFile({ userId, data, contentType }).catch((error: unknown) => {
+				console.error("Failed to store an imported file:", error);
+				return null;
+			}));
+		if (stored) {
+			report.map("file", key, stored.key);
+			report.add("files");
+		} else report.skip("files", "unreadable");
+	}
+	return report.result();
+}
+
+/** Where an uploaded file's address leads after the import: to this account's new copy, or nowhere. */
+function importedFiles(userId: string, ids: { file?: Record<string, string> | undefined }) {
+	const files = new Map(Object.entries(ids.file ?? {}).filter(([, to]) => isAccountUploadKey(to, userId)));
+	return (key: string) => {
+		const stored = files.get(key);
+		return stored ? buildPublicUrl(stored) : "";
+	};
+}
+
+/** A letter's formatted parts, cleaned, with the addresses of its picture and links. Cleaned first, so none stays encoded. */
+function readLetterParts(
+	letter: Pick<z.infer<typeof records.letterRecord>, "style" | "recipient" | "content">,
+	addressOf: ReturnType<typeof importedFiles>,
+) {
+	return replaceUploadAddresses(
+		{
+			style: letter.style,
+			recipient: sanitizeCoverLetterHtml(letter.recipient),
+			content: sanitizeCoverLetterHtml(letter.content),
+		},
+		addressOf,
+	);
+}
+
 async function importDocuments(userId: string, input: AreaInput<"documents">) {
 	const report = new Report();
+	const addressOf = importedFiles(userId, input.ids);
 	const resumes = readAll(report, "resumes", records.resumeRecord, input.resumes);
 	const letters = readAll(report, "letters", records.letterRecord, input.letters);
 	const prepared: Array<{ resume: (typeof resumes)[number]; data: Awaited<ReturnType<typeof readResumeData>> }> = [];
 	for (const resume of resumes) {
 		try {
-			prepared.push({ resume, data: await readResumeData(resume.data) });
+			prepared.push({ resume, data: replaceUploadAddresses(await readResumeData(resume.data), addressOf) });
 		} catch {
 			report.skip("resumes", "unreadable");
 		}
@@ -238,11 +286,9 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 					defined({
 						userId,
 						name: letter.name,
-						recipient: sanitizeCoverLetterHtml(letter.recipient),
-						content: sanitizeCoverLetterHtml(letter.content),
+						...readLetterParts(letter, addressOf),
 						greeting: letter.greeting,
 						signOff: letter.signOff,
-						style: letter.style,
 						layout: letter.layout,
 						recipientName: letter.recipientName,
 						recipientCompany: letter.recipientCompany,
@@ -463,6 +509,12 @@ async function importApplications(userId: string, input: AreaInput<"applications
 	const letterLinks = readAll(report, "letterLinks", records.letterLink, input.letterLinks);
 	const resumeLinks = readAll(report, "resumeLinks", records.resumeLink, input.resumeLinks);
 	const views = readAll(report, "views", records.applicationViewRecord, input.views);
+	const addressOf = importedFiles(userId, input.ids);
+	// A file that didn't come in leaves neither its address nor its name.
+	const file = (address: string | null, name: string | null) => {
+		const url = address && replaceUploadAddress(address, addressOf);
+		return url === "" ? [null, null] : [url, name];
+	};
 
 	await db.transaction(async (tx) => {
 		await lockUser(tx, userId);
@@ -478,8 +530,17 @@ async function importApplications(userId: string, input: AreaInput<"applications
 			const { id: oldId, resumeId, coverLetterId, companyId, ...application } = capApplicationText(report, record);
 			const id = generateId();
 			report.map("application", oldId, id);
+			const [resumeFileUrl, resumeFileName] = file(application.resumeFileUrl, application.resumeFileName);
+			const [coverLetterUrl, coverLetterName] = file(application.coverLetterUrl, application.coverLetterName);
+			const [postingFileUrl, postingFileName] = file(application.postingFileUrl, application.postingFileName);
 			return defined({
 				...application,
+				resumeFileUrl,
+				resumeFileName,
+				coverLetterUrl,
+				coverLetterName,
+				postingFileUrl,
+				postingFileName,
 				companyId: companyId ? (known.get(companyId) ?? null) : null,
 				contacts: application.contacts?.map(({ contactId, ...link }) => ({
 					...link,
@@ -553,13 +614,17 @@ async function importApplications(userId: string, input: AreaInput<"applications
  */
 async function importVersions(userId: string, input: AreaInput<"versions">) {
 	const report = new Report();
+	const addressOf = importedFiles(userId, input.ids);
 	const letterVersions = readAll(report, "letterVersions", records.letterVersionRecord, input.letterVersions);
 	const resumeVersions: Array<
 		Omit<z.infer<typeof records.resumeVersionRecord>, "data"> & { data: Awaited<ReturnType<typeof readResumeData>> }
 	> = [];
 	for (const version of readAll(report, "resumeVersions", records.resumeVersionRecord, input.resumeVersions)) {
 		try {
-			resumeVersions.push({ ...version, data: await readResumeData(version.data) });
+			resumeVersions.push({
+				...version,
+				data: replaceUploadAddresses(await readResumeData(version.data), addressOf),
+			});
 		} catch {
 			report.skip("resumeVersions", "unreadable");
 		}
@@ -621,12 +686,7 @@ async function importVersions(userId: string, input: AreaInput<"versions">) {
 					report.skip("letterVersions", "unlinked");
 					return [];
 				}
-				const content = {
-					...data,
-					recipient: sanitizeCoverLetterHtml(data.recipient),
-					content: sanitizeCoverLetterHtml(data.content),
-					aiOperationIds: [],
-				};
+				const content = { ...data, ...readLetterParts(data, addressOf), aiOperationIds: [] };
 				return [{ oldId, row: defined({ ...version, id: generateId(), userId, coverLetterId, data: content }) }];
 			}),
 			(rows) =>
@@ -692,7 +752,7 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 			["resume-version", flattenIds({ resumeVersion: verified.resumeVersion })],
 			["letter-version", flattenIds({ letterVersion: verified.letterVersion })],
 		]);
-		const scope = (kind: string, applicationId: string | null) => {
+		const scope = (kind: AccountImportKind, applicationId: string | null) => {
 			if (!applicationId) return null;
 			const mapped = applications.get(applicationId);
 			if (!mapped) report.skip(kind, "unlinked");
@@ -999,6 +1059,8 @@ async function importCoach(userId: string, input: AreaInput<"coach">) {
 
 async function importSettings(userId: string, input: AreaInput<"settings">) {
 	const report = new Report();
+	const image = records.fileUrl.parse(input.preferences?.image);
+	const picture = image && replaceUploadAddress(image, importedFiles(userId, input.ids));
 	if (input.preferences) {
 		const pages = resumePagesSchema.safeParse(input.preferences.resumePages);
 		const days = noReplyDaysSchema.safeParse(input.preferences.noReplyDays);
@@ -1015,7 +1077,7 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 		if (Object.keys(changes).length > 0) {
 			await db.update(schema.user).set(changes).where(eq(schema.user.id, userId));
 			report.add("preferences");
-		} else report.skip("preferences", "unreadable");
+		} else if (!picture) report.skip("preferences", "unreadable");
 	}
 	if (input.aiLimits) {
 		const limits = aiLimitsSchema.partial().safeParse(input.aiLimits);
@@ -1043,6 +1105,17 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 			await careerService.saveProfile(userId, profile.data);
 			report.add("profile");
 		} else report.skip("profile", "unreadable");
+	}
+	// Last, so nothing after it can fail: the browser deletes the stored file when this request fails.
+	if (picture) {
+		// Only for an account without one: the import never replaces a picture.
+		const added = await db
+			.update(schema.user)
+			.set({ image: picture })
+			.where(and(eq(schema.user.id, userId), or(isNull(schema.user.image), eq(schema.user.image, ""))))
+			.returning({ id: schema.user.id });
+		if (added.length > 0) report.add("picture");
+		else report.skip("picture", "exists");
 	}
 	return report.result();
 }
@@ -1128,6 +1201,8 @@ export const accountImportService = {
 
 	run: (userId: string, input: Input): Promise<AccountImportResult> => {
 		switch (input.area) {
+			case "files":
+				return importFiles(userId, input);
 			case "documents":
 				return importDocuments(userId, input);
 			case "directory":

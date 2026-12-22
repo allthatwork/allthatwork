@@ -303,7 +303,7 @@ msgstr ""
 
 #. placeholder {0}: summary.attachments
 #: src/features/settings/account/import/import-account-dialog.tsx
-msgid "{0, plural, one {# conversation attachment wasn't imported: only its name is in the export.} other {# conversation attachments weren't imported: only their names are in the export.}}"
+msgid "{0, plural, one {# conversation attachment stays out: attachments aren't imported.} other {# conversation attachments stay out: attachments aren't imported.}}"
 msgstr ""
 
 #. placeholder {0}: counts.coach.threads
@@ -3160,6 +3160,10 @@ msgstr "Erfolg"
 msgid "Account"
 msgstr "Konto"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Account picture"
+msgstr ""
+
 #: src/features/assistant/tool-approvals.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/homepage/remember.tsx
@@ -4803,6 +4807,10 @@ msgstr "Bis zu 10 Dateien pro Nachricht anhängen."
 #: src/features/career/coach-chat.tsx
 msgid "Attachment"
 msgstr "Anhang"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "attachments aren't imported"
+msgstr ""
 
 #: src/routes/auth/error.tsx
 msgid "Authentication error"
@@ -6519,6 +6527,7 @@ msgstr "Kompakte Kopfzeilen"
 
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/directory/page.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Companies"
 msgstr ""
 
@@ -6794,6 +6803,10 @@ msgstr "Kontaktetikett"
 msgid "Contact name"
 msgstr "Kontaktname"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Contact notes"
+msgstr ""
+
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Contact phone"
 msgstr "Kontakttelefon"
@@ -6823,6 +6836,7 @@ msgstr "Kontakt: noch keiner"
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Contacts"
 msgstr "Kontakte"
 
@@ -10488,6 +10502,10 @@ msgstr "Dateiname"
 #: src/features/resume/import/read-file.ts
 msgid "file read"
 msgstr "Datei gelesen"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Files"
+msgstr ""
 
 #: src/features/assistant/chat.ts
 msgid "Files can be up to 25 MB."
@@ -16682,10 +16700,6 @@ msgstr "Nur die ersten {MAX_IMPORT} Zeilen werden auf einmal importiert, {overfl
 msgid "Only the first pages were checked."
 msgstr "Es wurden nur die ersten Seiten geprüft."
 
-#: src/features/settings/account/import/import-account-dialog.tsx
-msgid "only their names are in the export"
-msgstr ""
-
 #: src/features/career/workspace/knowledge.tsx
 msgid "Only this job's Fit, Apply, Prepare and {ASSISTANT_NAME} use these. Nothing is copied."
 msgstr ""
@@ -17364,6 +17378,10 @@ msgstr "Passwort festgelegt"
 #: src/dialogs/auth/set-password.tsx
 msgid "Password set. You can now sign in with it too."
 msgstr "Passwort festgelegt. Sie können sich jetzt auch damit anmelden."
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Past positions"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Paste a job link or posting, then check the role and company."
@@ -19882,6 +19900,14 @@ msgstr ""
 msgid "Resume length, reminders and the Applications layout. Off keeps yours."
 msgstr ""
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume length, reminders, the Applications layout, and your account picture if you have none. Off keeps yours."
+msgstr ""
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume links"
+msgstr ""
+
 #: src/features/runs/build-actions.tsx
 msgid "Resume now"
 msgstr ""
@@ -22346,6 +22372,10 @@ msgstr "Einige Stellendetails konnten nicht gelesen werden. Füllen Sie Position
 msgid "Some lines are stored out of reading order."
 msgstr "Manche Zeilen sind nicht in Lesereihenfolge gespeichert."
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Some of this import may already be in your account, so check before you import again."
+msgstr ""
+
 #: src/features/career/knowledge/resume-facts.tsx
 msgid "Some resume text was left out; add other facts yourself."
 msgstr "Ein Teil des Lebenslauftexts wurde ausgelassen; fügen Sie weitere Fakten selbst hinzu."
@@ -24145,10 +24175,6 @@ msgstr "Das Kontingent des Dienstes ist aufgebraucht. Prüfen Sie Ihren Tarif be
 #: src/features/resume/editor/write/outline.tsx
 msgid "the start of {0}"
 msgstr "Anfang von {0}"
-
-#: src/features/settings/account/import/import-account-dialog.tsx
-msgid "The steps marked done were imported. Nothing from the failed step was saved."
-msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."

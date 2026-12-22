@@ -1,4 +1,6 @@
 import z from "zod";
+import { accountImportKinds } from "@reactive-resume/utils/account-import";
+import { accountBackupLimits } from "@reactive-resume/utils/account-zip";
 
 // Records are read one by one on the server (see features/account-import/records.ts), so a bad one is skipped and
 // counted instead of failing the whole area.
@@ -6,6 +8,10 @@ const records = (description: string) =>
 	z.array(z.record(z.string(), z.unknown())).max(50_000).default([]).describe(description);
 
 const idMap = z.record(z.string().max(64), z.string().max(64));
+// Storage paths, which are longer than ids.
+const filePath = z.string().max(512);
+
+const kindSchema = z.enum(accountImportKinds);
 
 export const importIdsSchema = z
 	.object({
@@ -21,6 +27,7 @@ export const importIdsSchema = z
 		thread: idMap.optional(),
 		resumeVersion: idMap.optional(),
 		letterVersion: idMap.optional(),
+		file: z.record(filePath, filePath).optional().describe("Old storage path → new storage path."),
 	})
 	.default({})
 	.describe(
@@ -33,6 +40,7 @@ const modeSchema = z
 	.describe("append adds everything as new records; replace first deletes everything the account has in this area.");
 
 export const importAreaSchema = z.enum([
+	"files",
 	"documents",
 	"directory",
 	"applications",
@@ -63,8 +71,23 @@ export const accountImportDto = {
 	run: {
 		input: z.discriminatedUnion("area", [
 			z.object({
+				area: z.literal("files"),
+				files: z
+					.array(
+						z.object({
+							key: filePath.min(1).describe("The file's path in the archive, from upload-manifest.json."),
+							base64: z.string().max(Math.ceil(accountBackupLimits.fileBytes / 3) * 4),
+						}),
+					)
+					.max(50)
+					.describe(
+						"Uploaded files the other areas use: pictures and PDFs, up to 8 MiB each. Send them first, in several requests if needed, and pass on the ids of each one.",
+					),
+			}),
+			z.object({
 				area: z.literal("documents"),
 				mode: modeSchema,
+				ids: importIdsSchema,
 				resumes: records("Resume files from resumes/ in the archive."),
 				letters: records("Letter files from letters/ in the archive."),
 			}),
@@ -159,11 +182,11 @@ export const accountImportDto = {
 		]),
 		output: z.object({
 			ids: importIdsSchema,
-			added: z.record(z.string(), z.number().int()).describe("Records added, by kind."),
+			added: z.partialRecord(kindSchema, z.number().int()).describe("Records added, by kind."),
 			skipped: z
 				.array(
 					z.object({
-						kind: z.string(),
+						kind: kindSchema,
 						reason: z
 							.enum(["unreadable", "unlinked", "exists", "files", "limit"])
 							.describe(
@@ -177,7 +200,7 @@ export const accountImportDto = {
 			shortened: z
 				.array(
 					z.object({
-						kind: z.string(),
+						kind: kindSchema,
 						field: z.string(),
 						max: z.number().int().describe("The most characters the API keeps for this field."),
 						count: z.number().int(),

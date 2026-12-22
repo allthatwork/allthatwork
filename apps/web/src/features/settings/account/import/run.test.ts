@@ -5,7 +5,8 @@ import fc from "fast-check";
 import { strToU8, zipSync } from "fflate";
 
 const importData = vi.hoisted(() => vi.fn());
-vi.mock("@/libs/orpc/client", () => ({ client: { auth: { importData } } }));
+const deleteFile = vi.hoisted(() => vi.fn());
+vi.mock("@/libs/orpc/client", () => ({ client: { auth: { importData }, storage: { deleteFile } } }));
 
 const { importSteps, runAccountImport } = await import("./run");
 const { readAccountArchive } = await import("./archive");
@@ -14,6 +15,8 @@ const archive: AccountArchive = {
 	source: "allthatwork",
 	exportedAt: null,
 	user: { resumePages: 2 },
+	files: [],
+	listedFiles: null,
 	resumes: [
 		{ id: "r1", applicationId: "a1" },
 		{ id: "r2", applicationId: null },
@@ -49,6 +52,7 @@ const archive: AccountArchive = {
 
 beforeEach(() => {
 	importData.mockReset();
+	deleteFile.mockReset().mockResolvedValue(undefined);
 });
 
 describe("runAccountImport", () => {
@@ -345,5 +349,265 @@ describe("version history", () => {
 			runAccountImport(withVersions, { ...everything, areas: { ...everything.areas, coach: "append" } }, () => {}),
 		).rejects.toThrow();
 		expect(importData).toHaveBeenCalledTimes(3);
+	});
+});
+
+describe("uploaded files", () => {
+	const MB = 1024 * 1024;
+	const key = (name: string) => `uploads/old/pictures/${name}`;
+	const url = (name: string) => `https://old.test/api/${key(name)}`;
+	const file = (name: string, size = 3) => ({ key: key(name), bytes: new Uint8Array(size).fill(65) });
+	const all = [
+		"account.png",
+		"resume.png",
+		"letter.png",
+		"linked.png",
+		"version.png",
+		"older.png",
+		"sent.pdf",
+		"cover.pdf",
+		"posting.pdf",
+	];
+	const withFiles: AccountArchive = {
+		...archive,
+		user: { image: url("account.png") },
+		resumes: [{ id: "r1", data: { picture: { url: url("resume.png") } } }],
+		letters: [
+			{ id: "l1", style: { picture: { url: url("letter.png") } }, content: `<a href="${url("linked.png")}">Work</a>` },
+		],
+		versions: {
+			resumes: [{ id: "v1", resumeId: "r1", data: { picture: { url: url("version.png") } } }],
+			letters: [{ id: "w1", coverLetterId: "l1", data: { style: { picture: { url: url("older.png") } } } }],
+		},
+		applications: [
+			{
+				id: "a1",
+				resumeFileUrl: url("sent.pdf"),
+				coverLetterUrl: url("cover.pdf"),
+				postingFileUrl: url("posting.pdf"),
+			},
+		],
+		career: { ...archive.career, attachments: [{ id: "x", storageKey: "uploads/old/agent/t1/x" }] },
+		files: [...all.map((name) => file(name)), { key: "uploads/old/agent/t1/x", bytes: new Uint8Array(3) }],
+		listedFiles: [...all.map(key), "uploads/old/agent/t1/x"],
+	};
+	type Call = { area: string; ids?: Record<string, Record<string, string>>; files?: { key: string; base64: string }[] };
+	const sent: Call[] = [];
+	const empty = { ids: {}, added: {}, skipped: [], madePrivate: 0, shortened: [] };
+	const stored = (path: string) => path.replace("uploads/old/", "uploads/me/new-");
+	/** Answers as the server does when everything comes in. */
+	const accept = (input: Call, picture = true) => {
+		if (input.area === "files")
+			return {
+				ids: { file: Object.fromEntries((input.files ?? []).map((item) => [item.key, stored(item.key)])) },
+				added: { files: input.files?.length },
+			};
+		if (input.area === "documents") return { ids: { resume: { r1: "R1" }, letter: { l1: "L1" } } };
+		if (input.area === "applications") return { ids: { application: { a1: "A1" } } };
+		if (input.area === "versions") return { ids: { resumeVersion: { v1: "V1" }, letterVersion: { w1: "W1" } } };
+		if (input.area === "settings" && picture) return { added: { picture: 1 } };
+		return {};
+	};
+	const answer = (reply: (input: Call) => object = accept) =>
+		importData.mockImplementation(async (input: Call) => {
+			sent.push(structuredClone(input));
+			return { ...empty, ...reply(input) };
+		});
+	const filesSent = () => sent.flatMap((call) => call.files ?? []).map((item) => item.key);
+	const everything = {
+		areas: { documents: "append", applications: "append", coach: "append" },
+		settings: { preferences: true },
+	} as const;
+
+	beforeEach(() => {
+		sent.length = 0;
+	});
+
+	it("go first, and their new paths go along with every later step", async () => {
+		answer();
+		const steps: string[] = [];
+		const summary = await runAccountImport(withFiles, everything, (step) => steps.push(step));
+		expect(steps).toEqual(["files", "documents", "applications", "versions", "coach", "settings"]);
+		expect(filesSent()).toEqual(all.map(key));
+		expect(sent[0]?.files?.[0]?.base64).toBe(Buffer.from("AAA").toString("base64"));
+		for (const call of sent.slice(1)) expect(call.ids?.file?.[key("resume.png")]).toBe(stored(key("resume.png")));
+		expect(summary.added.files).toBe(9);
+		expect(summary.skipped).toEqual([]);
+		expect(summary.attachments).toBe(1);
+		expect(deleteFile).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			"documents",
+			{ areas: { documents: "append" }, settings: {} },
+			["resume.png", "letter.png", "linked.png", "version.png", "older.png"],
+		],
+		["applications", { areas: { applications: "append" }, settings: {} }, ["sent.pdf", "cover.pdf", "posting.pdf"]],
+		["preferences", { areas: {}, settings: { preferences: true } }, ["account.png"]],
+		["knowledge", { areas: { knowledge: "append" }, settings: { aiLimits: true } }, []],
+	] as const)("only the ones %s uses are sent", async (_name, choices, names) => {
+		answer();
+		const summary = await runAccountImport(withFiles, choices, () => {});
+		expect(filesSent()).toEqual(names.map(key));
+		expect(importSteps(withFiles, choices).includes("files")).toBe(names.length > 0);
+		expect(summary.skipped).toEqual([]);
+	});
+
+	it("counts the listed files that can't be read and those nothing uses, but not another area's", async () => {
+		answer();
+		const broken: AccountArchive = {
+			...withFiles,
+			files: [file("resume.png"), file("loose.png")],
+			listedFiles: [...all.map(key), key("loose.png"), "uploads/someone/pictures/a.png", "uploads/old/agent/t1/x"],
+		};
+		const summary = await runAccountImport(broken, { areas: { documents: "append" }, settings: {} }, () => {});
+		expect(filesSent()).toEqual([key("resume.png")]);
+		expect(summary.added.files).toBe(1);
+		// The letter's two, the versions' and the other account's; the applications' files belong to an area nobody chose.
+		expect(summary.skipped).toEqual([
+			{ kind: "files", reason: "unreadable", count: 5 },
+			{ kind: "files", reason: "unlinked", count: 1 },
+		]);
+	});
+
+	it("adds the files the server refused to those the zip couldn't give", async () => {
+		answer((input) =>
+			input.area === "files" ? { skipped: [{ kind: "files", reason: "unreadable", count: 3 }] } : accept(input),
+		);
+		const summary = await runAccountImport(
+			{ ...withFiles, listedFiles: [...(withFiles.listedFiles ?? []), "uploads/someone/pictures/a.png"] },
+			{ areas: { documents: "append" }, settings: {} },
+			() => {},
+		);
+		expect(summary.skipped).toEqual([{ kind: "files", reason: "unreadable", count: 4 }]);
+	});
+
+	it("has no step and no count for an older zip, which has no files", async () => {
+		answer();
+		const old = { ...withFiles, files: [], listedFiles: null };
+		const summary = await runAccountImport(old, everything, () => {});
+		expect(sent.map((call) => call.area)).toEqual(["documents", "applications", "versions", "coach", "settings"]);
+		expect(summary.skipped).toEqual([]);
+	});
+
+	it("sends every needed file once, in requests of at most 16 MB and 50 files", async () => {
+		const size = fc.constantFrom(0, 1, 1000, 5 * MB, 6 * MB - 60, 8 * MB);
+		await fc.assert(
+			fc.asyncProperty(
+				fc.oneof(
+					fc.array(size, { minLength: 1, maxLength: 6 }),
+					fc.constantFrom(50, 51, 120).map((n) => Array(n).fill(1)),
+				),
+				async (sizes: number[]) => {
+					sent.length = 0;
+					const files = sizes.map((bytes, i) => file(`${i}.png`, bytes));
+					const resumes = files.map((item, i) => ({ id: `r${i}`, data: { picture: { url: `/${item.key}` } } }));
+					const resume = Object.fromEntries(resumes.map(({ id }) => [id, id]));
+					answer((input) => (input.area === "documents" ? { ids: { resume } } : accept(input)));
+					await runAccountImport(
+						{ ...archive, resumes, letters: [], files, listedFiles: files.map((item) => item.key) },
+						{ areas: { documents: "append" }, settings: {} },
+						() => {},
+					);
+					expect(filesSent()).toEqual(files.map((item) => item.key));
+					for (const call of sent.filter(({ area }) => area === "files")) {
+						expect(call.files?.length).toBeLessThanOrEqual(50);
+						expect(JSON.stringify(call).length).toBeLessThanOrEqual(16 * MB);
+					}
+					expect(deleteFile).not.toHaveBeenCalled();
+				},
+			),
+			{ numRuns: 12 },
+		);
+	});
+
+	const deleted = () => deleteFile.mock.calls.map(([input]) => input.filename);
+
+	it("deletes the stored files no saved record uses when the import stops", async () => {
+		answer((input) => {
+			if (input.area === "applications") throw new ORPCError("INTERNAL_SERVER_ERROR");
+			return accept(input);
+		});
+		await expect(runAccountImport(withFiles, everything, () => {})).rejects.toThrow();
+		await vi.waitFor(() =>
+			expect(deleted()).toEqual(
+				["account.png", "version.png", "older.png", "sent.pdf", "cover.pdf", "posting.pdf"].map((name) =>
+					stored(key(name)),
+				),
+			),
+		);
+	});
+
+	it("deletes every stored file when a later batch of files or the first area fails", async () => {
+		const large = { ...withFiles, files: all.map((name) => file(name, 8 * MB)) };
+		let batches = 0;
+		answer((input) => {
+			if (input.area === "files" && ++batches === 3) throw new ORPCError("INTERNAL_SERVER_ERROR");
+			return accept(input);
+		});
+		await expect(runAccountImport(large, everything, () => {})).rejects.toThrow();
+		await vi.waitFor(() => expect(deleted()).toEqual(all.slice(0, 2).map((name) => stored(key(name)))));
+	});
+
+	it.each([
+		["no answer came back", new TypeError("Failed to fetch")],
+		["only the proxy answered", new ORPCError("GATEWAY_TIMEOUT", { status: 504 })],
+	])("keeps the files of a step that may have been saved: %s", async (_case, error) => {
+		answer((input) => {
+			if (input.area === "applications") throw error;
+			return accept(input);
+		});
+		await expect(runAccountImport(withFiles, everything, () => {})).rejects.toBe(error);
+		await vi.waitFor(() =>
+			expect(deleted()).toEqual(["account.png", "version.png", "older.png"].map((name) => stored(key(name)))),
+		);
+	});
+
+	it("shows the error at once, and waits out the limit for the deletions", async () => {
+		vi.useFakeTimers();
+		try {
+			answer((input) => {
+				if (input.area === "documents") throw new ORPCError("INTERNAL_SERVER_ERROR");
+				return accept(input);
+			});
+			deleteFile.mockRejectedValueOnce(new ORPCError("NOT_FOUND"));
+			deleteFile.mockRejectedValueOnce(new ORPCError("TOO_MANY_REQUESTS", { data: { reset: Date.now() + 5000 } }));
+			await expect(runAccountImport(withFiles, everything, () => {})).rejects.toThrow();
+			await vi.advanceTimersByTimeAsync(5000);
+			expect(new Set(deleted())).toEqual(new Set(all.map((name) => stored(key(name)))));
+			expect(deleteFile).toHaveBeenCalledTimes(10);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("deletes and counts the file of a record that was skipped", async () => {
+		answer((input) =>
+			input.area === "documents"
+				? { ids: { letter: { l1: "L1" } }, skipped: [{ kind: "resumes", reason: "unreadable", count: 1 }] }
+				: input.area === "versions"
+					? { skipped: [{ kind: "resumeVersions", reason: "unlinked", count: 1 }] }
+					: accept(input),
+		);
+		const summary = await runAccountImport(withFiles, { areas: { documents: "append" }, settings: {} }, () => {});
+		await vi.waitFor(() =>
+			expect(deleted()).toEqual(["resume.png", "version.png", "older.png"].map((name) => stored(key(name)))),
+		);
+		expect(summary.added.files).toBe(2);
+		expect(summary.skipped).toContainEqual({ kind: "files", reason: "unlinked", count: 3 });
+	});
+
+	it("deletes the account picture's file when the account has one, unless a resume uses the same file", async () => {
+		const exists = { skipped: [{ kind: "picture", reason: "exists", count: 1 }] };
+		answer((input) => (input.area === "settings" ? exists : accept(input, false)));
+		const summary = await runAccountImport(withFiles, everything, () => {});
+		await vi.waitFor(() => expect(deleted()).toEqual([stored(key("account.png"))]));
+		expect(summary.added.files).toBe(8);
+		expect(summary.skipped).toEqual(exists.skipped);
+
+		deleteFile.mockClear();
+		await runAccountImport({ ...withFiles, user: { image: url("resume.png") } }, everything, () => {});
+		expect(deleteFile).not.toHaveBeenCalled();
 	});
 });

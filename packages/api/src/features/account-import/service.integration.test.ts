@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import sharp from "sharp";
 import * as tables from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
@@ -12,6 +13,8 @@ import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 const fixture = vi.hoisted(() => ({
 	db: undefined as ReturnType<typeof drizzle> | undefined,
 	storageDelete: vi.fn().mockResolvedValue(undefined),
+	stored: new Map<string, Uint8Array>(),
+	storageFails: false,
 }));
 vi.mock("@reactive-resume/db/client", () => ({
 	get db() {
@@ -20,7 +23,21 @@ vi.mock("@reactive-resume/db/client", () => ({
 }));
 vi.mock("../storage/service", async () => {
 	const actual = await vi.importActual<typeof import("../storage/service")>("../storage/service");
-	return { ...actual, getStorageService: () => ({ delete: fixture.storageDelete }) };
+	const storage = {
+		delete: fixture.storageDelete,
+		read: async (key: string) => {
+			const data = fixture.stored.get(key);
+			return data ? { data, size: data.byteLength } : null;
+		},
+		write: async ({ key, data }: { key: string; data: Uint8Array }) => {
+			if (fixture.storageFails) throw new Error("Storage is down");
+			fixture.stored.set(key, data);
+		},
+		list: async () => [],
+		healthcheck: async () => ({ status: "healthy" as const, type: "local" as const, message: "" }),
+	};
+	actual.configureStorageService(storage);
+	return { ...actual, getStorageService: () => storage };
 });
 
 function getDb() {
@@ -205,6 +222,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		const documents = await service.run(userId, {
 			area: "documents",
 			mode: "append",
+			ids: {},
 			resumes: [archive.resume, { id: "bad-resume", data: { nope: true } }],
 			letters: [archive.letter],
 		});
@@ -627,6 +645,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		const documents = await service.run(newId, {
 			area: "documents",
 			mode: "append",
+			ids: {},
 			resumes: exported.resumes,
 			letters: [],
 		});
@@ -668,6 +687,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		const trashed = await service.run(newId, {
 			area: "documents",
 			mode: "append",
+			ids: {},
 			resumes: exported.resumes.map((resume) => ({ ...resume, trashedAt: "2026-11-10T09:00:00.000Z" })),
 			letters: [],
 		});
@@ -775,7 +795,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			return id;
 		};
 		const importResumes = async (owner: string, resumes: Record<string, unknown>[]) =>
-			service.run(owner, { area: "documents", mode: "append", resumes, letters: [] });
+			service.run(owner, { area: "documents", mode: "append", ids: {}, resumes, letters: [] });
 		const resumesOf = async (owner: string) =>
 			new Map(
 				(await getDb().select().from(tables.resume).where(eq(tables.resume.userId, owner))).map((row) => [
@@ -833,6 +853,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			const documents = await service.run(target, {
 				area: "documents",
 				mode: "append",
+				ids: {},
 				resumes: exported.resumes,
 				letters: exported.coverLetters,
 			});
@@ -887,6 +908,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			const result = await service.run(target, {
 				area: "documents",
 				mode: "append",
+				ids: {},
 				resumes: [
 					{ ...archive.resume, name: "Older" },
 					{ ...archive.resume, ...bad, id: "bad", name: "Invalid", autoName: "yes", hideContactDetails: "no" },
@@ -1033,6 +1055,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			const documents = await service.run(owner, {
 				area: "documents",
 				mode: "append",
+				ids: {},
 				resumes: [archive.resume],
 				letters: [archive.letter],
 			});
@@ -1121,6 +1144,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			const documents = await service.run(target, {
 				area: "documents",
 				mode: "append",
+				ids: {},
 				resumes: exported.resumes,
 				letters: exported.coverLetters,
 			});
@@ -1377,6 +1401,372 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			});
 			expect(again.added).toEqual({});
 			expect(again.skipped).toEqual([{ kind: "resumeVersions", reason: "exists", count: 1 }]);
+		});
+	});
+
+	describe("uploaded files", () => {
+		const addUser = async (id: string, image: string | null = null) => {
+			await getDb()
+				.insert(tables.user)
+				.values({ id, name: id, email: `${id}@example.test`, username: id, displayUsername: id, image });
+			return id;
+		};
+		const imageOf = async (id: string) =>
+			(await getDb().select({ image: tables.user.image }).from(tables.user).where(eq(tables.user.id, id)))[0]?.image;
+		const picture = async (background: string, format: "png" | "jpeg" | "webp" | "gif" = "png") =>
+			new Uint8Array(
+				await sharp({ create: { width: 4, height: 4, channels: 3, background } })
+					.toFormat(format)
+					.toBuffer(),
+			);
+		const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.7\n${text}`);
+		const html = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+		const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
+		const importFiles = (owner: string, files: Record<string, Uint8Array>) =>
+			service.run(owner, {
+				area: "files",
+				files: Object.entries(files).map(([key, bytes]) => ({ key, base64: base64(bytes) })),
+			});
+		const withPicture = (url: string) => ({
+			...defaultResumeData,
+			picture: { ...defaultResumeData.picture, url },
+		});
+		const storedAt = (address: string | null | undefined) =>
+			fixture.stored.get(new URL(address ?? "").pathname.replace("/api/", ""));
+		const documentsOf = async (owner: string) => ({
+			resumes: await getDb().select().from(tables.resume).where(eq(tables.resume.userId, owner)),
+			letters: await getDb().select().from(tables.coverLetter).where(eq(tables.coverLetter.userId, owner)),
+			resumeVersions: await getDb().select().from(tables.resumeVersion).where(eq(tables.resumeVersion.userId, owner)),
+			letterVersions: await getDb()
+				.select()
+				.from(tables.coverLetterVersion)
+				.where(eq(tables.coverLetterVersion.userId, owner)),
+			applications: await getDb().select().from(tables.application).where(eq(tables.application.userId, owner)),
+		});
+		const everyArea = async (
+			owner: string,
+			ids: Awaited<ReturnType<typeof service.run>>["ids"],
+			records: {
+				resumes?: Record<string, unknown>[];
+				letters?: Record<string, unknown>[];
+				applications?: Record<string, unknown>[];
+				resumeVersions?: Record<string, unknown>[];
+				letterVersions?: Record<string, unknown>[];
+			},
+		) => {
+			const { resumes = [], letters = [], applications = [], resumeVersions = [], letterVersions = [] } = records;
+			const documents = await service.run(owner, { area: "documents", mode: "append", ids, resumes, letters });
+			await service.run(owner, {
+				area: "applications",
+				mode: "append",
+				ids: { ...ids, ...documents.ids },
+				applications,
+				views: [],
+				workspaces: [],
+				letterLinks: [],
+				resumeLinks: [],
+			});
+			await service.run(owner, {
+				area: "versions",
+				ids: { ...ids, ...documents.ids },
+				resumeVersions,
+				letterVersions,
+				sentLinks: [],
+			});
+		};
+
+		it("comes back from an export with the same bytes, at new addresses of this account", async () => {
+			const { authService } = await import("../auth/service");
+			const { env } = await import("@reactive-resume/env/server");
+			const owner = "files-owner";
+			const key = (name: string) => `uploads/${owner}/pictures/${name}`;
+			const address = (name: string) => new URL(`/api/${key(name)}`, env.APP_URL).toString();
+			const bytes: Record<string, Uint8Array> = {
+				[key("account.jpeg")]: await picture("#111111", "jpeg"),
+				[key("resume.png")]: await picture("#222222"),
+				[key("older.webp")]: await picture("#333333", "webp"),
+				[key("letter.gif")]: await picture("#444444", "gif"),
+				[key("sent.pdf")]: pdf("sent"),
+				[key("letter.pdf")]: pdf("letter"),
+				[key("posting.pdf")]: pdf("posting"),
+			};
+			for (const [path, data] of Object.entries(bytes)) fixture.stored.set(path, data);
+			await addUser(owner, address("account.jpeg"));
+			const target = await addUser("files-target");
+			const [resume] = await getDb()
+				.insert(tables.resume)
+				.values({ userId: owner, name: "Lead", slug: "lead", data: withPicture(address("resume.png")) })
+				.returning();
+			const style = copyCoverLetterStyle(withPicture(address("letter.gif")));
+			const linked = `<p><a href="${address("letter.pdf")}">My work</a></p>`;
+			const [letter] = await getDb()
+				.insert(tables.coverLetter)
+				.values({ userId: owner, name: "Letter", recipient: linked, content: linked, style })
+				.returning();
+			if (!resume || !letter) throw new Error("Expected the documents.");
+			await getDb()
+				.insert(tables.resumeVersion)
+				.values({
+					userId: owner,
+					resumeId: resume.id,
+					kind: "named",
+					name: "Before",
+					data: withPicture(address("older.webp")),
+				});
+			await getDb()
+				.insert(tables.coverLetterVersion)
+				.values({
+					userId: owner,
+					coverLetterId: letter.id,
+					kind: "named",
+					name: "First letter",
+					data: { ...letter, style: copyCoverLetterStyle(withPicture(address("older.webp"))) },
+				});
+			await getDb()
+				.insert(tables.application)
+				.values({
+					userId: owner,
+					company: "Lumen",
+					role: "Lead",
+					status: "saved",
+					resumeFileUrl: address("sent.pdf"),
+					resumeFileName: "Sent.pdf",
+					coverLetterUrl: address("letter.pdf"),
+					coverLetterName: "Letter.pdf",
+					postingFileUrl: address("posting.pdf"),
+					postingFileName: "Posting.pdf",
+				});
+			const exported = JSON.parse(
+				JSON.stringify(await authService.exportData({ userId: owner, includeUploads: true })),
+			) as {
+				user: Record<string, unknown>;
+				resumes: Record<string, unknown>[];
+				coverLetters: Record<string, unknown>[];
+				applications: Record<string, unknown>[];
+				documentVersions: { resumes: Record<string, unknown>[]; letters: Record<string, unknown>[] };
+				uploads: { files: { key: string; base64: string }[] };
+			};
+			expect(exported.uploads.files).toHaveLength(7);
+
+			const files = await service.run(target, { area: "files", files: exported.uploads.files });
+			expect(files).toMatchObject({ added: { files: 7 }, skipped: [] });
+			expect(Object.keys(files.ids.file ?? {}).toSorted()).toEqual(Object.keys(bytes).toSorted());
+			for (const [from, to] of Object.entries(files.ids.file ?? {})) {
+				expect(to).toMatch(/^uploads\/files-target\/pictures\/[0-9a-f-]{36}\.\w+$/);
+				expect(to.split(".").at(-1)).toBe(from.split(".").at(-1));
+				expect(fixture.stored.get(to)).toEqual(bytes[from]);
+			}
+			await everyArea(target, files.ids, {
+				resumes: exported.resumes,
+				letters: exported.coverLetters,
+				applications: exported.applications,
+				resumeVersions: exported.documentVersions.resumes,
+				letterVersions: exported.documentVersions.letters,
+			});
+			const settings = await service.run(target, {
+				area: "settings",
+				ids: files.ids,
+				preferences: exported.user,
+				aiLimits: null,
+				resumeRules: null,
+				profile: null,
+			});
+			expect(settings.added).toMatchObject({ picture: 1 });
+
+			// The old account and its files go; everything still opens.
+			await getDb().delete(tables.user).where(eq(tables.user.id, owner));
+			for (const path of Object.keys(bytes)) fixture.stored.delete(path);
+			const after = await documentsOf(target);
+			expect(storedAt(await imageOf(target))).toEqual(bytes[key("account.jpeg")]);
+			expect(storedAt(after.resumes[0]?.data.picture.url)).toEqual(bytes[key("resume.png")]);
+			expect(storedAt(after.letters[0]?.style.picture.url)).toEqual(bytes[key("letter.gif")]);
+			const before = after.resumeVersions.find((version) => version.name === "Before");
+			expect(storedAt(before?.data.picture.url)).toEqual(bytes[key("older.webp")]);
+			const first = after.letterVersions.find((version) => version.name === "First letter");
+			expect(storedAt(first?.data.style.picture.url)).toEqual(bytes[key("older.webp")]);
+			const letterLink = `href="${new URL(`/api/${files.ids.file?.[key("letter.pdf")]}`, env.APP_URL)}"`;
+			for (const text of [after.letters[0], first?.data])
+				expect([text?.recipient, text?.content]).toEqual([
+					expect.stringContaining(letterLink),
+					expect.stringContaining(letterLink),
+				]);
+			const [application] = after.applications;
+			expect(application).toMatchObject({
+				resumeFileName: "Sent.pdf",
+				coverLetterName: "Letter.pdf",
+				postingFileName: "Posting.pdf",
+			});
+			expect(storedAt(application?.resumeFileUrl)).toEqual(bytes[key("sent.pdf")]);
+			expect(storedAt(application?.coverLetterUrl)).toEqual(bytes[key("letter.pdf")]);
+			expect(storedAt(application?.postingFileUrl)).toEqual(bytes[key("posting.pdf")]);
+			expect(JSON.stringify(after)).not.toContain(owner);
+		});
+
+		it("stores only what the bytes say is a picture that opens or a PDF, and counts the rest", async () => {
+			const target = await addUser("files-types");
+			const png = await picture("#123456");
+			const huge = new Uint8Array(
+				await sharp({ create: { width: 5001, height: 5000, channels: 3, background: "#fff" } })
+					.png()
+					.toBuffer(),
+			);
+			const result = await importFiles(target, {
+				"uploads/old/pictures/page.jpg": html,
+				"uploads/old/pictures/drawing.png": new TextEncoder().encode("<svg xmlns='http://www.w3.org/2000/svg'/>"),
+				"uploads/old/pictures/empty.png": new Uint8Array(),
+				"uploads/old/pictures/half.png": png.subarray(0, png.length - 30),
+				"uploads/old/pictures/header.jpeg": new Uint8Array([0xff, 0xd8, 0xff, 0xe0]),
+				"uploads/old/pictures/huge.png": huge,
+				"uploads/old/pictures/too-large.pdf": new Uint8Array(8 * 1024 * 1024 + 1).fill(32),
+				"uploads/old/pictures/really-a-png.pdf": png,
+			});
+			expect(result.added).toEqual({ files: 1 });
+			expect(result.skipped).toEqual([{ kind: "files", reason: "unreadable", count: 7 }]);
+			expect(Object.keys(result.ids.file ?? {})).toEqual(["uploads/old/pictures/really-a-png.pdf"]);
+			expect(result.ids.file?.["uploads/old/pictures/really-a-png.pdf"]).toMatch(/\.png$/);
+		});
+
+		it("counts a file that can't be stored and goes on", async () => {
+			const target = await addUser("files-storage-down");
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			fixture.storageFails = true;
+			try {
+				const result = await importFiles(target, { "uploads/old/pictures/a.pdf": pdf("a") });
+				expect(result).toMatchObject({ ids: {}, added: {} });
+				expect(result.skipped).toEqual([{ kind: "files", reason: "unreadable", count: 1 }]);
+			} finally {
+				fixture.storageFails = false;
+				log.mockRestore();
+			}
+		});
+
+		it("writes only under this account, whatever path a file claims", async () => {
+			const target = await addUser("files-paths");
+			const before = new Set(fixture.stored.keys());
+			await importFiles(target, {
+				[`uploads/${otherId}/pictures/a.pdf`]: pdf("a"),
+				"uploads/old/../import-other/pictures/b.pdf": pdf("b"),
+				"../../etc/passwd": pdf("c"),
+				"/uploads/import-other/pictures/d.pdf": pdf("d"),
+			});
+			const written = [...fixture.stored.keys()].filter((path) => !before.has(path));
+			expect(written).toHaveLength(4);
+			for (const path of written) expect(path).toMatch(/^uploads\/files-paths\/pictures\/[0-9a-f-]{36}\.pdf$/);
+		});
+
+		it("empties an address whose file didn't come in, or whose new path isn't this account's", async () => {
+			const target = await addUser("files-foreign");
+			const foreign = `uploads/${otherId}/pictures/private.png`;
+			const ids = {
+				file: {
+					"uploads/old/pictures/mapped.png": foreign,
+					"uploads/old/pictures/climbs.png": `uploads/files-foreign/../${otherId}/pictures/private.png`,
+				},
+			};
+			const addresses = [
+				"/uploads/old/pictures/mapped.png",
+				"https://old.example.test/api/uploads/old/pictures/climbs.png",
+				`/api/${foreign}`,
+				"https://old.example.test/uploads/old/pictures/missing.png",
+			];
+			await everyArea(target, ids, {
+				resumes: addresses.map((url, i) => ({ ...archive.resume, id: `r${i}`, slug: `r${i}`, data: withPicture(url) })),
+				letters: addresses.map((url, i) => ({
+					...archive.letter,
+					id: `l${i}`,
+					style: copyCoverLetterStyle(withPicture(url)),
+				})),
+				applications: addresses.map((url, i) => ({
+					...archive.application,
+					id: `a${i}`,
+					resumeFileUrl: url,
+					resumeFileName: "Resume.pdf",
+					coverLetterUrl: url,
+					coverLetterName: "Letter.pdf",
+					postingFileUrl: url,
+					postingFileName: "Posting.pdf",
+				})),
+				resumeVersions: addresses.map((url, i) => ({
+					id: `v${i}`,
+					resumeId: "r0",
+					kind: "named",
+					name: `v${i}`,
+					data: withPicture(url),
+				})),
+				letterVersions: addresses.map((url, i) => ({
+					id: `w${i}`,
+					coverLetterId: "l0",
+					kind: "named",
+					name: `w${i}`,
+					data: { ...archive.letter, style: copyCoverLetterStyle(withPicture(url)) },
+				})),
+			});
+			for (const image of addresses) {
+				const preferences = { image, resumePages: 2 };
+				const none = { aiLimits: null, resumeRules: null, profile: null };
+				const { added } = await service.run(target, { area: "settings", ids, preferences, ...none });
+				expect(added).toEqual({ preferences: 1 });
+			}
+			expect(await imageOf(target)).toBeNull();
+			const after = await documentsOf(target);
+			expect([after.resumes.length, after.letters.length, after.applications.length]).toEqual([4, 4, 4]);
+			// Each document's own first version, and the four imported ones.
+			expect([after.resumeVersions.length, after.letterVersions.length]).toEqual([8, 8]);
+			for (const row of [...after.resumes, ...after.resumeVersions]) expect(row.data.picture.url).toBe("");
+			for (const row of after.letters) expect(row.style.picture.url).toBe("");
+			for (const row of after.letterVersions) expect(row.data.style.picture.url).toBe("");
+			for (const row of after.applications)
+				expect(row).toMatchObject({
+					resumeFileUrl: null,
+					resumeFileName: null,
+					coverLetterUrl: null,
+					coverLetterName: null,
+					postingFileUrl: null,
+					postingFileName: null,
+				});
+			expect(JSON.stringify(after)).not.toContain("private.png");
+		});
+
+		it("keeps addresses the app didn't store", async () => {
+			const target = await addUser("files-external");
+			const photo = "https://photos.example.test/me.jpg";
+			await everyArea(
+				target,
+				{},
+				{
+					resumes: [{ ...archive.resume, data: withPicture(photo) }],
+					applications: [
+						{ ...archive.application, postingFileUrl: "https://jobs.example.test/1.pdf", postingFileName: "1.pdf" },
+					],
+				},
+			);
+			const after = await documentsOf(target);
+			expect(after.resumes[0]?.data.picture.url).toBe(photo);
+			expect(after.applications[0]).toMatchObject({
+				postingFileUrl: "https://jobs.example.test/1.pdf",
+				postingFileName: "1.pdf",
+			});
+		});
+
+		it("gives the account picture only to an account without one", async () => {
+			const own = "https://photos.example.test/own.jpg";
+			const image = "https://photos.example.test/zip.jpg";
+			const none = { ids: {}, aiLimits: null, resumeRules: null, profile: null };
+			const run = (owner: string) => service.run(owner, { area: "settings", ...none, preferences: { image } });
+			const has = await addUser("files-has-picture", own);
+			expect(await run(has)).toMatchObject({
+				added: {},
+				skipped: [{ kind: "picture", reason: "exists", count: 1 }],
+			});
+			expect(await imageOf(has)).toBe(own);
+			for (const [id, before] of [
+				["files-no-picture", null],
+				["files-empty-picture", ""],
+			] as const) {
+				await addUser(id, before);
+				expect(await run(id)).toMatchObject({ added: { picture: 1 }, skipped: [] });
+				expect(await imageOf(id)).toBe(image);
+			}
 		});
 	});
 

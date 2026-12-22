@@ -62,7 +62,7 @@ The export reads at most **500 referenced stored files**, including failed attem
 
 Files that are missing, unreadable, too large, outside your account, from an external storage address, or beyond the read or byte budget appear in `upload-manifest.json` with a reason. Stale conversation file references are marked `not-live-attachment` and never read. If files were skipped, the app also shows a warning after the download or share. An archive that exceeds its overall size or entry limit fails visibly rather than downloading a partial set of records. Individual document exports contain only that resume or letter; they omit applications, Career data, feedback and AI content reports. Keep copies of all records you need before deleting your account. If the complete archive fails, do not treat individual exports as a full account backup.
 
-Open the manifest before deleting your account. Keep any skipped files separately. Included file bytes and version records remain readable after account deletion; remote addresses may stop working. Restoring an individual document does not automatically upload the archived photos or attachments again: select those files manually where needed.
+Open the manifest before deleting your account. Keep any skipped files separately. Included file bytes and version records remain readable after account deletion; remote addresses may stop working. **Import an export** brings the pictures and PDFs back with their records. Restoring an individual document does not upload its archived photo again: select that file manually where needed.
 
 An older server can still export the original JSON archive. If the app warns that the server exports file references only, update the server before relying on the archive to keep uploaded files.
 
@@ -83,12 +83,12 @@ You can bring a whole export back in, into this account or another one. It works
 
     **Directory** imports before applications so their company and contact links can be restored. Existing companies with the same normalized name are reused; contacts are added as new records. Replacing Directory deletes its people and their details from existing applications and interviews, while keeping those applications.
 
-    **Preferences**, **AI limits**, **Resume rules** and **Career preferences** keep yours unless you switch them on. With **Documents** also on, the base resume in your resume rules follows to its imported copy.
+    **Preferences**, **AI limits**, **Resume rules** and **Career preferences** keep yours unless you switch them on. **Preferences** also brings in the account picture when your account has none. With **Documents** also on, the base resume in your resume rules follows to its imported copy.
 
   </Step>
 
   <Step title="Check the result">
-    When it's done you see what came in, and anything that was skipped and why.
+    When it's done you see what came in, and anything that was skipped and why. If the import stops partway, some of it may already be in your account, so check before you import again.
   </Step>
 </Steps>
 
@@ -99,7 +99,9 @@ Some things don't come back the way they were:
 - A resume made for a job is linked to it again when you import **Documents** and **Applications** together. Without its job, it comes in unlinked. Exports made before this was saved have no such link, and their documents all come in outside Trash and Archive.
 - Schedules come in switched off.
 - Applications that were in the trash come back in the trash, with the date they were deleted, and stay out of the Directory until you restore them.
-- Conversations continue with your own AI provider. Attachments aren't imported, since the export only lists them.
+- Uploaded files come back with the areas that use them: the pictures on resumes and letters and in their version history, and the resume, letter and posting files of applications. Each is stored in your account with the same bytes, so it keeps working after the old account is deleted. PNG, JPEG, WebP, GIF and PDF files come in, up to 8 MiB each, within the export's limits of 500 files and 128 MiB.
+- A file that isn't in the zip or can't be read never holds back its resume, letter or application: that one comes in without the picture or the file, and the result says how many files were left out. Exports made before uploaded files were saved have none, so pictures and files stored by the app stay behind. A picture or file on another website keeps its address, unless the path starts with `/uploads/` like the app's own.
+- Conversations continue with your own AI provider. Their attachments aren't imported, and the result says how many there were.
 - A base resume in your resume rules that wasn't imported, or that comes back in Trash, is dropped, unless it's already one of your resumes. Choose it again through the API.
 - The version history of your resumes and letters comes back when you import **Documents**, with the original names and dates, plus one entry for the import. Sessions older than 90 days are removed the next time you edit the document. The record of which AI requests made a version stays behind.
 - Import **Documents** and **Applications** together to have each application show the exact resume and letter versions you sent. Exports made before the history was saved have none, so their applications keep the linked resume and letter but not the versions sent.
