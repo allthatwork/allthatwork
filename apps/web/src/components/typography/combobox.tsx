@@ -1,6 +1,6 @@
 import type { MultiComboboxProps, SingleComboboxProps } from "@/components/ui/combobox";
 import { t } from "@lingui/core/macro";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { List, useListRef, type RowComponentProps } from "react-window";
 import { fontList, getFont, getFontDisplayName, getFontSearchKeywords, sortFontWeights } from "@reactive-resume/fonts";
 import { Button } from "@reactive-resume/ui/components/button";
@@ -18,8 +18,10 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { InputGroupAddon } from "@reactive-resume/ui/components/input-group";
 import { Kbd } from "@reactive-resume/ui/components/kbd";
+import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { FontDisplay } from "./font-display";
+import { FONT_ROW_HEIGHT, fontListOffset, placeFontList } from "./font-list-placement";
 import { Combobox } from "@/components/ui/combobox";
 
 // Options depend only on the static font list, so compute them once per process
@@ -84,7 +86,10 @@ export function FontFamilyCombobox({
 	placeholder,
 }: FontFamilyComboboxProps) {
 	const [query, setQuery] = useState("");
+	const [open, setOpen] = useState(false);
 	const [listHeight, setListHeight] = useState(322);
+	// The width where the editor shows one view at a time (`useEditorLayout`), so nothing fits beside the panel.
+	const phone = useBreakpoint() === "mobile";
 	const [uncontrolled, setUncontrolled] = useState(defaultValue ?? null);
 	const selected =
 		FONT_FAMILY_OPTIONS.find((option) => option.value === (value === undefined ? uncontrolled : value)) ?? null;
@@ -96,6 +101,35 @@ export function FontFamilyCombobox({
 	);
 	const list = useListRef(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const placeList = useCallback(() => {
+		const trigger = triggerRef.current;
+		if (!trigger) return;
+		setListHeight(
+			phone
+				? placeFontList(trigger).rowsHeight
+				: Math.max(136, window.innerHeight - trigger.getBoundingClientRect().top - 80),
+		);
+	}, [phone]);
+	// Keeps an open list inside the screen when the window changes size and, on a phone, when the keyboard opens or the
+	// panel scrolls under it.
+	useEffect(() => {
+		if (!open) return;
+		const listeners = new AbortController();
+		const { signal } = listeners;
+		window.addEventListener("resize", placeList, { signal });
+		if (phone) {
+			window.visualViewport?.addEventListener("resize", placeList, { signal });
+			window.visualViewport?.addEventListener("scroll", placeList, { signal });
+			document.addEventListener(
+				"scroll",
+				({ target }) => {
+					if (target instanceof Node && target.contains(triggerRef.current)) placeList();
+				},
+				{ capture: true, signal },
+			);
+		}
+		return () => listeners.abort();
+	}, [open, phone, placeList]);
 	// A new search starts at its first match, which takes Enter. react-window throws on an empty list (#3985).
 	const hasMatches = options.length > 0;
 	useEffect(() => {
@@ -115,9 +149,9 @@ export function FontFamilyCombobox({
 			inputValue={query}
 			onInputValueChange={setQuery}
 			onOpenChange={(open) => {
-				if (!open) setQuery("");
-				else if (triggerRef.current)
-					setListHeight(Math.max(136, window.innerHeight - triggerRef.current.getBoundingClientRect().top - 80));
+				setOpen(open);
+				if (open) placeList();
+				else setQuery("");
 			}}
 			onOpenChangeComplete={(open) => {
 				if (open && selected && !query) {
@@ -153,13 +187,22 @@ export function FontFamilyCombobox({
 					<ComboboxValue placeholder={placeholder ?? t`Select a font…`} />
 				</span>
 			</ComboboxTrigger>
-			{/* Beside the panel, overlapping its edge by 12px, so no control hides behind the list. */}
+			{/* Beside the panel, overlapping its edge by 12px, so no control hides behind the list. A phone has no room there:
+			    the list opens under or over the field, at its width. */}
 			<ComboboxContent
 				data-design="menu"
-				side="right"
 				align="start"
-				sideOffset={() => besidePanel(triggerRef.current)}
-				className="w-[268px] min-w-0"
+				{...(phone
+					? {
+							// Base UI locks the side of an open list, so the offset takes it over the field and back. `placeFontList`
+							// keeps it on screen, so Base UI doesn't move it.
+							sideOffset: ({ positioner }) =>
+								triggerRef.current ? fontListOffset(triggerRef.current, positioner.height) : 0,
+							collisionAvoidance: { side: "none", align: "none" },
+							// Its height is the room `placeFontList` found; Base UI's own limit leaves out how far iOS panned the page.
+							className: "max-h-none w-(--anchor-width) min-w-0",
+						}
+					: { side: "right", sideOffset: () => besidePanel(triggerRef.current), className: "w-[268px] min-w-0" })}
 			>
 				<ComboboxInput
 					aria-label={t`Search fonts`}
@@ -191,9 +234,9 @@ export function FontFamilyCombobox({
 						rowComponent={FontRow}
 						rowProps={{ options, query }}
 						rowCount={options.length}
-						rowHeight={34}
+						rowHeight={FONT_ROW_HEIGHT}
 						overscanCount={4}
-						style={{ height: Math.min(listHeight, options.length * 34), scrollbarWidth: "thin" }}
+						style={{ height: Math.min(listHeight, options.length * FONT_ROW_HEIGHT), scrollbarWidth: "thin" }}
 					/>
 				</ComboboxList>
 			</ComboboxContent>
