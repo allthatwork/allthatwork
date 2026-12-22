@@ -72239,7 +72239,7 @@
 			"post": {
 				"operationId": "importAccountData",
 				"summary": "Import one area of an account export",
-				"description": "Imports one area (documents, applications, knowledge, jobSearch, coach or settings) of an \"Export everything\" archive from Reactive Resume or All That Work into the authenticated account. Send the areas in that order and pass the ids each one returns to the next. Records get new ids; public resumes come in private; schedules come in switched off. In replace mode the area's existing records are deleted first, in the same transaction. Requires authentication.",
+				"description": "Imports one area (documents, directory, applications, versions, knowledge, jobSearch, coach or settings) of an \"Export everything\" archive from Reactive Resume or All That Work into the authenticated account. Send the areas in that order and pass the ids each one returns to the next. Records get new ids; public resumes come in private; schedules come in switched off. In replace mode the area's existing records are deleted first, in the same transaction. Requires authentication.",
 				"tags": [
 					"Authentication"
 				],
@@ -72494,6 +72494,28 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"resumeVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letterVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
 													}
 												},
 												"default": {},
@@ -72583,6 +72605,224 @@
 												},
 												"default": [],
 												"description": "Resumes made for an application, by old ids."
+											}
+										},
+										"required": [
+											"area"
+										]
+									},
+									{
+										"type": "object",
+										"properties": {
+											"area": {
+												"const": "versions"
+											},
+											"ids": {
+												"type": "object",
+												"properties": {
+													"resume": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"company": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"contact": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letter": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"application": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"fact": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"story": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"artifact": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"schedule": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"thread": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"resumeVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letterVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													}
+												},
+												"default": {},
+												"description": "Old id → new id, per kind, as returned by earlier areas of the same import. New ids the user doesn't own are ignored."
+											},
+											"resumeVersions": {
+												"type": "array",
+												"maxItems": 50000,
+												"items": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string"
+													},
+													"additionalProperties": {}
+												},
+												"default": [],
+												"description": "document-versions.json resumes. A long history can come in several requests; pass on the ids of each one."
+											},
+											"letterVersions": {
+												"type": "array",
+												"maxItems": 50000,
+												"items": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string"
+													},
+													"additionalProperties": {}
+												},
+												"default": [],
+												"description": "document-versions.json letters."
+											},
+											"sentLinks": {
+												"type": "array",
+												"maxItems": 50000,
+												"items": {
+													"type": "object",
+													"properties": {
+														"applicationId": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"resumeVersionId": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"maxLength": 64
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"coverLetterVersionId": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"maxLength": 64
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"applicationId",
+														"resumeVersionId",
+														"coverLetterVersionId"
+													]
+												},
+												"default": [],
+												"description": "The versions sent with each application, by old ids. Send them with the last versions, after the applications area."
 											}
 										},
 										"required": [
@@ -72707,6 +72947,28 @@
 														}
 													},
 													"thread": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"resumeVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letterVersion": {
 														"type": "object",
 														"propertyNames": {
 															"type": "string",
@@ -72918,6 +73180,28 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"resumeVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letterVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
 													}
 												},
 												"default": {},
@@ -73072,6 +73356,28 @@
 														}
 													},
 													"thread": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"resumeVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letterVersion": {
 														"type": "object",
 														"propertyNames": {
 															"type": "string",
@@ -73239,6 +73545,28 @@
 														}
 													},
 													"thread": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"resumeVersion": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"letterVersion": {
 														"type": "object",
 														"propertyNames": {
 															"type": "string",
@@ -73438,6 +73766,28 @@
 													}
 												},
 												"thread": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string",
+														"maxLength": 64
+													},
+													"additionalProperties": {
+														"type": "string",
+														"maxLength": 64
+													}
+												},
+												"resumeVersion": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string",
+														"maxLength": 64
+													},
+													"additionalProperties": {
+														"type": "string",
+														"maxLength": 64
+													}
+												},
+												"letterVersion": {
 													"type": "object",
 													"propertyNames": {
 														"type": "string",

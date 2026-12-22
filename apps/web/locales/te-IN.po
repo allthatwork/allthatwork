@@ -13350,6 +13350,10 @@ msgstr "లేఖ PDF"
 msgid "Letter recorded as sent"
 msgstr "లేఖ పంపినట్లు నమోదు చేయబడింది"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "మీరు పంపిన లేఖ"
@@ -19884,6 +19888,10 @@ msgstr "సూచనల కోసం షేర్ చేయాల్సిన �
 msgid "Resume to use as evidence"
 msgstr "ఎవిడెన్స్‌గా వాడాల్సిన రెజ్యూమ్"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "మీరు పంపిన రెజ్యూమ్"
@@ -26108,6 +26116,7 @@ msgstr "బహుముఖ"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "వెర్షన్ చరిత్ర"

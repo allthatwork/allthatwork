@@ -13739,6 +13739,10 @@ msgstr "PDF scrisoare"
 msgid "Letter recorded as sent"
 msgstr "Scrisoare înregistrată ca trimisă"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Scrisoarea trimisă"
@@ -20455,6 +20459,10 @@ msgstr "CV de partajat pentru sugestii"
 msgid "Resume to use as evidence"
 msgstr "CV de folosit ca dovadă"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "CV-ul trimis"
@@ -26833,6 +26841,7 @@ msgstr "Versatil"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "Istoricul versiunilor"

@@ -128,6 +128,12 @@ const OWNED = {
 	artifact: { table: schema.careerArtifact, id: schema.careerArtifact.id, userId: schema.careerArtifact.userId },
 	schedule: { table: schema.careerSchedule, id: schema.careerSchedule.id, userId: schema.careerSchedule.userId },
 	thread: { table: schema.agentThread, id: schema.agentThread.id, userId: schema.agentThread.userId },
+	resumeVersion: { table: schema.resumeVersion, id: schema.resumeVersion.id, userId: schema.resumeVersion.userId },
+	letterVersion: {
+		table: schema.coverLetterVersion,
+		id: schema.coverLetterVersion.id,
+		userId: schema.coverLetterVersion.userId,
+	},
 } as const;
 
 async function verifiedIds(client: DbOrTx, userId: string, ids: IdMaps, kinds: readonly IdKind[]) {
@@ -536,6 +542,113 @@ async function importApplications(userId: string, input: AreaInput<"applications
 				// The link isn't an edit: keep the imported date, which `$onUpdate` would replace.
 				.set({ applicationId, updatedAt: sql`${schema.resume.updatedAt}` })
 				.where(and(eq(schema.resume.id, resumeId), eq(schema.resume.userId, userId)));
+		}
+	});
+	return report.result();
+}
+
+/**
+ * One batch of the version history, for documents that came in with the same import. Rows are inserted as they were,
+ * past `writeVersion`, whose cleanup would run after each one; autosaves past their 90 days go at the next edit.
+ */
+async function importVersions(userId: string, input: AreaInput<"versions">) {
+	const report = new Report();
+	const letterVersions = readAll(report, "letterVersions", records.letterVersionRecord, input.letterVersions);
+	const resumeVersions: Array<
+		Omit<z.infer<typeof records.resumeVersionRecord>, "data"> & { data: Awaited<ReturnType<typeof readResumeData>> }
+	> = [];
+	for (const version of readAll(report, "resumeVersions", records.resumeVersionRecord, input.resumeVersions)) {
+		try {
+			resumeVersions.push({ ...version, data: await readResumeData(version.data) });
+		} catch {
+			report.skip("resumeVersions", "unreadable");
+		}
+	}
+
+	await db.transaction(async (tx) => {
+		await lockUser(tx, userId);
+		const verified = await verifiedIds(tx, userId, input.ids, [
+			"resume",
+			"letter",
+			"application",
+			"resumeVersion",
+			"letterVersion",
+		]);
+		const resumeIds = flattenIds({ resume: verified.resume });
+		const letterIds = flattenIds({ letter: verified.letter });
+		const applicationIds = flattenIds({ application: verified.application });
+
+		/** Inserts the rows and answers old id → new id, for these and the earlier batches' versions. */
+		const save = async <Row extends { id: string }>(
+			kind: "resumeVersion" | "letterVersion",
+			rows: Array<{ oldId: string; row: Row }>,
+			insert: (rows: Row[]) => PromiseLike<Array<{ id: string }>>,
+		) => {
+			const saved = flattenIds({ [kind]: verified[kind] });
+			const seen = new Set(saved.keys());
+			const fresh = rows.filter(({ oldId }) => !seen.has(oldId) && seen.add(oldId));
+			let added = 0;
+			for (const part of chunks(fresh)) {
+				const inserted = new Set((await insert(part.map(({ row }) => row))).map((row) => row.id));
+				for (const { oldId, row } of part) {
+					if (!inserted.has(row.id)) continue;
+					saved.set(oldId, row.id);
+					report.map(kind, oldId, row.id);
+				}
+				added += inserted.size;
+			}
+			report.add(`${kind}s`, added);
+			report.skip(`${kind}s`, "exists", rows.length - added);
+			return saved;
+		};
+
+		// An editing session has one autosave per document, so a second one in the zip stays out instead of failing.
+		const resumeVersionIds = await save(
+			"resumeVersion",
+			resumeVersions.flatMap(({ id: oldId, resumeId: oldResumeId, ...version }) => {
+				const resumeId = resumeIds.get(oldResumeId);
+				if (!resumeId) report.skip("resumeVersions", "unlinked");
+				return resumeId ? [{ oldId, row: defined({ ...version, id: generateId(), userId, resumeId }) }] : [];
+			}),
+			(rows) =>
+				tx.insert(schema.resumeVersion).values(rows).onConflictDoNothing().returning({ id: schema.resumeVersion.id }),
+		);
+		const letterVersionIds = await save(
+			"letterVersion",
+			letterVersions.flatMap(({ id: oldId, coverLetterId: oldLetterId, data, ...version }) => {
+				const coverLetterId = letterIds.get(oldLetterId);
+				if (!coverLetterId) {
+					report.skip("letterVersions", "unlinked");
+					return [];
+				}
+				const content = {
+					...data,
+					recipient: sanitizeCoverLetterHtml(data.recipient),
+					content: sanitizeCoverLetterHtml(data.content),
+					aiOperationIds: [],
+				};
+				return [{ oldId, row: defined({ ...version, id: generateId(), userId, coverLetterId, data: content }) }];
+			}),
+			(rows) =>
+				tx
+					.insert(schema.coverLetterVersion)
+					.values(rows)
+					.onConflictDoNothing()
+					.returning({ id: schema.coverLetterVersion.id }),
+		);
+
+		for (const link of input.sentLinks) {
+			const applicationId = applicationIds.get(link.applicationId);
+			const sent = defined({
+				sentResumeVersionId: resumeVersionIds.get(link.resumeVersionId ?? ""),
+				sentCoverLetterVersionId: letterVersionIds.get(link.coverLetterVersionId ?? ""),
+			});
+			if (!applicationId || Object.keys(sent).length === 0) continue;
+			await tx
+				.update(schema.application)
+				// The link isn't an edit: keep the imported date, which `$onUpdate` would replace.
+				.set({ ...sent, updatedAt: sql`${schema.application.updatedAt}` })
+				.where(and(eq(schema.application.id, applicationId), eq(schema.application.userId, userId)));
 		}
 	});
 	return report.result();
@@ -1007,6 +1120,8 @@ export const accountImportService = {
 				return importDirectory(userId, input);
 			case "applications":
 				return importApplications(userId, input);
+			case "versions":
+				return importVersions(userId, input);
 			case "knowledge":
 				return importKnowledge(userId, input);
 			case "jobSearch":

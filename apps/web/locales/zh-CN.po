@@ -13350,6 +13350,10 @@ msgstr "求职信 PDF"
 msgid "Letter recorded as sent"
 msgstr "求职信已记录为已发送"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "您发送的求职信"
@@ -19884,6 +19888,10 @@ msgstr "用于获取建议而共享的简历"
 msgid "Resume to use as evidence"
 msgstr "用作证据的简历"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "您发送的简历"
@@ -26108,6 +26116,7 @@ msgstr "多用途"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "版本历史"

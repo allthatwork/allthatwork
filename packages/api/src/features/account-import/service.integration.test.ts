@@ -975,6 +975,358 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 	});
 
+	describe("version history", () => {
+		const addUser = async (id: string) => {
+			await getDb()
+				.insert(tables.user)
+				.values({ id, name: id, email: `${id}@example.test`, username: id, displayUsername: id });
+			return id;
+		};
+		const named = (name: string) => ({
+			...defaultResumeData,
+			basics: { ...defaultResumeData.basics, name },
+		});
+		const letterData = (content: string) => ({
+			name: "Letter to Lumen",
+			recipient: "",
+			content,
+			greeting: null,
+			signOff: null,
+			style: copyCoverLetterStyle(defaultResumeData),
+			layout: "freeform" as const,
+			recipientName: "",
+			recipientCompany: "",
+			letterDate: null,
+		});
+		const resumeVersion = (id: string, extra: Record<string, unknown> = {}) => ({
+			id,
+			resumeId: "old-resume",
+			kind: "named",
+			name: id,
+			sessionId: null,
+			data: named(id),
+			createdAt: "2026-02-03T04:05:06.000Z",
+			...extra,
+		});
+		const letterVersion = (id: string, extra: Record<string, unknown> = {}) => ({
+			id,
+			coverLetterId: "old-letter",
+			kind: "named",
+			name: id,
+			sessionId: null,
+			data: letterData(`<p>${id}</p>`),
+			createdAt: "2026-02-03T04:05:06.000Z",
+			...extra,
+		});
+		const versionsOf = async (owner: string) => ({
+			resumes: await getDb().select().from(tables.resumeVersion).where(eq(tables.resumeVersion.userId, owner)),
+			letters: await getDb()
+				.select()
+				.from(tables.coverLetterVersion)
+				.where(eq(tables.coverLetterVersion.userId, owner)),
+		});
+		const applicationsOf = (owner: string) =>
+			getDb().select().from(tables.application).where(eq(tables.application.userId, owner));
+		const importDocumentsAndJob = async (owner: string) => {
+			const documents = await service.run(owner, {
+				area: "documents",
+				mode: "append",
+				resumes: [archive.resume],
+				letters: [archive.letter],
+			});
+			const applications = await service.run(owner, {
+				area: "applications",
+				mode: "append",
+				ids: documents.ids,
+				applications: [archive.application],
+				views: [],
+				workspaces: [],
+				letterLinks: [],
+				resumeLinks: [],
+			});
+			return { ...documents.ids, ...applications.ids };
+		};
+
+		it("comes back from an export: every version, and the exact ones sent, after later edits", async () => {
+			const { authService } = await import("../auth/service");
+			const { applicationService } = await import("../applications/service");
+			const { getVersion, listVersions } = await import("../resume/version-history");
+			const { getLetterVersion, listLetterVersions } = await import("../cover-letters/versions");
+			const owner = await addUser("versions-owner");
+			const target = await addUser("versions-target");
+			const [resume] = await getDb()
+				.insert(tables.resume)
+				.values({ userId: owner, name: "Lead", slug: "lead", data: named("As sent"), aiOperationIds: ["request"] })
+				.returning();
+			const [letter] = await getDb()
+				.insert(tables.coverLetter)
+				.values({ userId: owner, ...letterData("<p>As sent</p>") })
+				.returning();
+			if (!resume || !letter) throw new Error("Expected the documents.");
+			const old = { userId: owner, resumeId: resume.id };
+			await getDb()
+				.insert(tables.resumeVersion)
+				.values([
+					{ ...old, kind: "created", data: named("First"), createdAt: new Date("2025-01-01T00:00:00.000Z") },
+					{
+						...old,
+						kind: "named",
+						name: "Before tailoring",
+						data: named("Named"),
+						createdAt: new Date("2025-01-03T00:00:00.000Z"),
+					},
+				]);
+			const [job] = await getDb()
+				.insert(tables.application)
+				.values({
+					userId: owner,
+					company: "Lumen",
+					role: "Platform lead",
+					status: "saved",
+					resumeId: resume.id,
+					coverLetterId: letter.id,
+				})
+				.returning();
+			await applicationService.update({ userId: owner, id: job?.id ?? "", status: "applied" });
+			// Past its 90 days: it stays until the next edit, as in the old account.
+			await getDb()
+				.insert(tables.resumeVersion)
+				.values({
+					...old,
+					kind: "auto",
+					sessionId: "visit",
+					data: named("Visit"),
+					createdAt: new Date("2025-01-02T00:00:00.000Z"),
+				});
+			await getDb()
+				.update(tables.resume)
+				.set({ data: named("Edited later") })
+				.where(eq(tables.resume.id, resume.id));
+			await getDb()
+				.update(tables.coverLetter)
+				.set({ content: "<p>Edited later</p>" })
+				.where(eq(tables.coverLetter.id, letter.id));
+			const [sentJob] = await applicationsOf(owner);
+			expect(sentJob?.sentResumeVersionId).toBeTruthy();
+			expect(sentJob?.sentCoverLetterVersionId).toBeTruthy();
+
+			const exported = JSON.parse(JSON.stringify(await authService.exportData({ userId: owner }))) as {
+				resumes: Record<string, unknown>[];
+				coverLetters: Record<string, unknown>[];
+				applications: Record<string, unknown>[];
+				documentVersions: { resumes: Record<string, unknown>[]; letters: Record<string, unknown>[] };
+			};
+			const documents = await service.run(target, {
+				area: "documents",
+				mode: "append",
+				resumes: exported.resumes,
+				letters: exported.coverLetters,
+			});
+			const applications = await service.run(target, {
+				area: "applications",
+				mode: "append",
+				ids: documents.ids,
+				applications: exported.applications,
+				views: [],
+				workspaces: [],
+				letterLinks: [],
+				resumeLinks: [],
+			});
+			const [before] = await applicationsOf(target);
+			expect(before).toMatchObject({ sentResumeVersionId: null, sentCoverLetterVersionId: null });
+			const result = await service.run(target, {
+				area: "versions",
+				ids: { ...documents.ids, ...applications.ids },
+				resumeVersions: exported.documentVersions.resumes,
+				letterVersions: exported.documentVersions.letters,
+				sentLinks: [
+					{
+						applicationId: job?.id ?? "",
+						resumeVersionId: sentJob?.sentResumeVersionId ?? null,
+						coverLetterVersionId: sentJob?.sentCoverLetterVersionId ?? null,
+					},
+				],
+			});
+			expect(result.added).toEqual({ resumeVersions: 4, letterVersions: 1 });
+			expect(result.skipped).toEqual([]);
+
+			const resumeId = documents.ids.resume?.[resume.id] ?? "";
+			const coverLetterId = documents.ids.letter?.[letter.id] ?? "";
+			const history = (list: Array<{ kind: string; name: string | null; createdAt: Date }>) =>
+				list.map(({ kind, name, createdAt }) => ({ kind, name, createdAt }));
+			const resumeHistory = history(await listVersions({ resumeId, userId: target }));
+			expect(resumeHistory[0]?.kind).toBe("import");
+			expect(resumeHistory.slice(1)).toEqual(history(await listVersions({ resumeId: resume.id, userId: owner })));
+			const letterHistory = history(await listLetterVersions({ coverLetterId, userId: target }));
+			expect(letterHistory[0]?.kind).toBe("created");
+			expect(letterHistory.slice(1)).toEqual(
+				history(await listLetterVersions({ coverLetterId: letter.id, userId: owner })),
+			);
+
+			const [after] = await applicationsOf(target);
+			expect(after).toMatchObject({ resumeId, coverLetterId, updatedAt: before?.updatedAt });
+			const sentResume = await getVersion({
+				resumeId,
+				userId: target,
+				versionId: after?.sentResumeVersionId ?? "",
+			});
+			expect(sentResume).toMatchObject({ kind: "sent", name: "Lumen", aiOperationIds: [] });
+			expect(sentResume.data.basics.name).toBe("As sent");
+			const sentLetter = await getLetterVersion({
+				coverLetterId,
+				userId: target,
+				versionId: after?.sentCoverLetterVersionId ?? "",
+			});
+			expect(sentLetter).toMatchObject({ kind: "sent", name: "Lumen" });
+			expect(sentLetter.data).toMatchObject({ content: "<p>As sent</p>", aiOperationIds: [] });
+			const [current] = await getDb().select().from(tables.resume).where(eq(tables.resume.id, resumeId));
+			expect(current?.data.basics.name).toBe("Edited later");
+			// The old account keeps its own.
+			expect(await applicationsOf(owner)).toEqual([sentJob]);
+		});
+
+		it("links the versions of earlier batches, and leaves a link empty when its version or application is missing", async () => {
+			const target = await addUser("versions-batches");
+			const ids = await importDocumentsAndJob(target);
+			const first = await service.run(target, {
+				area: "versions",
+				ids,
+				resumeVersions: [resumeVersion("sent", { kind: "sent" })],
+				letterVersions: [],
+				sentLinks: [],
+			});
+			expect((await applicationsOf(target))[0]?.sentResumeVersionId).toBeNull();
+			const last = await service.run(target, {
+				area: "versions",
+				ids: { ...ids, ...first.ids },
+				resumeVersions: [resumeVersion("other")],
+				letterVersions: [letterVersion("letter")],
+				sentLinks: [
+					{ applicationId: "not-imported", resumeVersionId: "other", coverLetterVersionId: null },
+					{ applicationId: "old-application", resumeVersionId: "sent", coverLetterVersionId: "never-came" },
+				],
+			});
+			expect(last.skipped).toEqual([]);
+			const [job] = await applicationsOf(target);
+			expect(job?.sentResumeVersionId).toBe(first.ids.resumeVersion?.sent);
+			expect(job?.sentResumeVersionId).toBeTruthy();
+			expect(job?.sentCoverLetterVersionId).toBeNull();
+		});
+
+		it("writes only to this account's documents and applications, whatever ids are sent", async () => {
+			const target = await addUser("versions-target-only");
+			const other = await addUser("versions-other");
+			const ids = await importDocumentsAndJob(target);
+			const theirs = await importDocumentsAndJob(other);
+			const theirVersions = await service.run(other, {
+				area: "versions",
+				ids: theirs,
+				resumeVersions: [resumeVersion("theirs", { kind: "sent" })],
+				letterVersions: [letterVersion("theirs", { kind: "sent" })],
+				sentLinks: [],
+			});
+			const before = { versions: await versionsOf(other), applications: await applicationsOf(other) };
+
+			const result = await service.run(target, {
+				area: "versions",
+				ids: {
+					...ids,
+					resume: { ...ids.resume, foreign: theirs.resume?.["old-resume"] ?? "" },
+					letter: { ...ids.letter, foreign: theirs.letter?.["old-letter"] ?? "" },
+					application: { ...ids.application, foreign: theirs.application?.["old-application"] ?? "" },
+					resumeVersion: { theirs: theirVersions.ids.resumeVersion?.theirs ?? "" },
+					letterVersion: { theirs: theirVersions.ids.letterVersion?.theirs ?? "" },
+				},
+				resumeVersions: [
+					resumeVersion("mine"),
+					resumeVersion("foreign", { resumeId: "foreign" }),
+					resumeVersion("direct", { resumeId: theirs.resume?.["old-resume"] }),
+					resumeVersion("not-imported", { resumeId: "not-imported" }),
+					// A letter's id is no resume.
+					resumeVersion("crossed", { resumeId: "old-letter" }),
+				],
+				letterVersions: [letterVersion("foreign", { coverLetterId: "foreign" })],
+				sentLinks: [
+					{ applicationId: "old-application", resumeVersionId: "theirs", coverLetterVersionId: "theirs" },
+					{ applicationId: "foreign", resumeVersionId: "mine", coverLetterVersionId: null },
+				],
+			});
+			expect(result.added).toEqual({ resumeVersions: 1 });
+			expect(result.skipped).toEqual(
+				expect.arrayContaining([
+					{ kind: "resumeVersions", reason: "unlinked", count: 4 },
+					{ kind: "letterVersions", reason: "unlinked", count: 1 },
+				]),
+			);
+			expect((await versionsOf(target)).resumes.map((row) => [row.name, row.resumeId]).toSorted()).toEqual(
+				[
+					["mine", ids.resume?.["old-resume"]],
+					[null, ids.resume?.["old-resume"]],
+				].toSorted(),
+			);
+			expect(await applicationsOf(target)).toMatchObject([
+				{ sentResumeVersionId: null, sentCoverLetterVersionId: null },
+			]);
+			expect({ versions: await versionsOf(other), applications: await applicationsOf(other) }).toEqual(before);
+		});
+
+		it("skips and counts what it can't read or already has, and brings in the rest", async () => {
+			const target = await addUser("versions-unreadable");
+			const ids = await importDocumentsAndJob(target);
+			const session = { kind: "auto", sessionId: "visit" };
+			const result = await service.run(target, {
+				area: "versions",
+				ids,
+				resumeVersions: [
+					{},
+					resumeVersion("no-kind", { kind: "later" }),
+					resumeVersion("no-data", { data: undefined }),
+					resumeVersion("bad-data", { data: { nope: true } }),
+					resumeVersion("nul", { data: named("a\u0000b") }),
+					resumeVersion("nul-name", { name: "a\u0000b" }),
+					resumeVersion("half-emoji", { data: named("a\ud800") }),
+					resumeVersion("good", { createdAt: "someday" }),
+					resumeVersion("good", { name: "same id" }),
+					resumeVersion("visit", session),
+					resumeVersion("visit-again", session),
+				],
+				letterVersions: [
+					{},
+					letterVersion("no-kind", { kind: "ai" }),
+					letterVersion("bad-data", { data: { content: 7 } }),
+					letterVersion("good", { data: letterData("<p>Hi</p><script>alert(1)</script>") }),
+				],
+				// The second autosave of one session stayed out: its link must not fall back to the first.
+				sentLinks: [{ applicationId: "old-application", resumeVersionId: "visit-again", coverLetterVersionId: "good" }],
+			});
+			expect(result.added).toEqual({ resumeVersions: 2, letterVersions: 1 });
+			expect(result.skipped).toHaveLength(3);
+			expect(result.skipped).toEqual(
+				expect.arrayContaining([
+					{ kind: "resumeVersions", reason: "unreadable", count: 7 },
+					{ kind: "resumeVersions", reason: "exists", count: 2 },
+					{ kind: "letterVersions", reason: "unreadable", count: 3 },
+				]),
+			);
+			const { letters } = await versionsOf(target);
+			const good = letters.find((row) => row.name === "good");
+			expect(good?.data.content).toBe("<p>Hi</p>");
+			expect(await applicationsOf(target)).toMatchObject([
+				{ sentResumeVersionId: null, sentCoverLetterVersionId: good?.id },
+			]);
+			// The ids answered include the earlier batches', so a version sent twice comes in once.
+			const again = await service.run(target, {
+				area: "versions",
+				ids: { ...ids, ...result.ids },
+				resumeVersions: [resumeVersion("good")],
+				letterVersions: [],
+				sentLinks: [],
+			});
+			expect(again.added).toEqual({});
+			expect(again.skipped).toEqual([{ kind: "resumeVersions", reason: "exists", count: 1 }]);
+		});
+	});
+
 	it("saves the models that build resumes, reads them back, and carries them through export and import", async () => {
 		const { careerService } = await import("../career/service");
 		const buildModels = {

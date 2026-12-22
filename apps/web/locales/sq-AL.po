@@ -13350,6 +13350,10 @@ msgstr "PDF e letrës"
 msgid "Letter recorded as sent"
 msgstr "Letra u regjistrua si e dërguar"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "Letra që dërguat"
@@ -19884,6 +19888,10 @@ msgstr "CV për të ndarë për sugjerime"
 msgid "Resume to use as evidence"
 msgstr "CV për t'u përdorur si provë"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "CV-ja që dërguat"
@@ -26108,6 +26116,7 @@ msgstr "I gjithanshëm"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "Historiku i versioneve"

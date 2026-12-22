@@ -13350,6 +13350,10 @@ msgstr "ലെറ്റർ PDF"
 msgid "Letter recorded as sent"
 msgstr "ലെറ്റർ അയച്ചതായി രേഖപ്പെടുത്തി"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "നിങ്ങൾ അയച്ച ലെറ്റർ"
@@ -19884,6 +19888,10 @@ msgstr "നിർദ്ദേശങ്ങൾക്കായി പങ്കി�
 msgid "Resume to use as evidence"
 msgstr "തെളിവായി ഉപയോഗിക്കാൻ റെസ്യൂമെ"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "നിങ്ങൾ അയച്ച റെസ്യൂമെ"
@@ -26108,6 +26116,7 @@ msgstr "ബഹുമുഖം"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "പതിപ്പ് ചരിത്രം"

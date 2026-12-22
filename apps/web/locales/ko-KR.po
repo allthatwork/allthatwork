@@ -13350,6 +13350,10 @@ msgstr "레터 PDF"
 msgid "Letter recorded as sent"
 msgstr "레터를 보낸 것으로 기록함"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Letter versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Letter you sent"
 msgstr "보낸 레터"
@@ -19884,6 +19888,10 @@ msgstr "추천을 위해 공유할 이력서"
 msgid "Resume to use as evidence"
 msgstr "근거로 사용할 이력서"
 
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Resume versions"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Resume you sent"
 msgstr "보낸 이력서"
@@ -26108,6 +26116,7 @@ msgstr "다용도"
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/chrome/shell.tsx
 #: src/features/resume/share/download-menu.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Version history"
 msgstr "버전 기록"
