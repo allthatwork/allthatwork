@@ -355,6 +355,20 @@ it("exchanges custom application lane contracts and dates through the SDK", asyn
 	expect(prior.structuredContent).toMatchObject({ items: [{ at: "2026-09-01T12:00:00.000Z" }] });
 });
 
+it("offers no letter draft option whose events aren't text", async () => {
+	const { tools } = await client.listTools();
+	const draft = tools.find((tool) => tool.name === "api_cover_letters_draft");
+	expect(Object.keys(draft?.inputSchema.properties ?? {}).sort()).toEqual(["id", "previous", "variant"]);
+	expect(draft?.description).not.toContain("include");
+	calls.coverLetters.draft.mockClear();
+	const refused = await client.callTool({
+		name: "api_cover_letters_draft",
+		arguments: { id: "letter-1", variant: "draft", includeRewrite: true },
+	});
+	expect(refused.isError).toBe(true);
+	expect(calls.coverLetters.draft).not.toHaveBeenCalled();
+});
+
 it("collects streaming drafts within the documented bound and closes the producer when truncated", async () => {
 	let closed = false;
 	calls.coverLetters.draft.mockImplementationOnce(async function* () {

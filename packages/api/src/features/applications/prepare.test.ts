@@ -4,7 +4,10 @@ import { aiLimitsSchema } from "@reactive-resume/schema/career";
 const mocks = vi.hoisted(() => ({ draft: vi.fn(), generate: vi.fn(), limits: vi.fn() }));
 vi.mock("../career/generate", () => ({ generateCareer: mocks.generate }));
 vi.mock("../career/service", () => ({ careerService: { aiLimits: mocks.limits } }));
-vi.mock("../cover-letters/draft", () => ({ draftLetterBody: mocks.draft }));
+vi.mock("../cover-letters/draft", async (original) => ({
+	...(await original<typeof import("../cover-letters/draft")>()),
+	draftLetterBody: mocks.draft,
+}));
 vi.mock("../cover-letters/service", () => ({ coverLetterService: { create: async () => ({ id: "letter" }) } }));
 vi.mock("../resume/service", () => ({ resumeService: { getById: async () => ({ id: "resume" }) } }));
 vi.mock("./resume-review", () => ({

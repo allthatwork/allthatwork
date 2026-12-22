@@ -763,6 +763,7 @@ export async function startLetterDraft(
 	let aiOperationIds = variant === "draft" ? [] : previousAiOperationIds;
 	setDraft({ phase: "streaming", text: "", aiOperationIds, versions });
 
+	let text = "";
 	try {
 		// Draft from the same saved links and revision the editor shows.
 		const saved = await useLetterEditorStore.getState().flush();
@@ -775,7 +776,6 @@ export async function startLetterDraft(
 			{ id: letter.id, variant, includeProvenance: true, includeRewrite: true, ...(previous ? { previous } : {}) },
 			{ signal: controller.signal },
 		);
-		let text = "";
 		for await (const chunk of stream) {
 			if (typeof chunk === "string") text += chunk;
 			// The last event: the finished draft with its stock phrases fixed.
@@ -786,7 +786,12 @@ export async function startLetterDraft(
 		if (!text.trim()) throw new Error("The draft came back empty.");
 		setDraft({ phase: "ready", text: text.trim(), aiOperationIds, versions });
 	} catch (error) {
-		if (controller.signal.aborted) return;
+		if (controller.signal.aborted || !current()) return;
+		// The server didn't refuse, the connection dropped, and the letter may be whole: keep what arrived, as Stop does.
+		if (text.trim() && !(error instanceof ORPCError)) {
+			useLetterEditorStore.setState({ draft: settleDraft(text, versions, true, aiOperationIds) });
+			return;
+		}
 		const data = error instanceof ORPCError ? (error.data as { provider?: unknown } | undefined) : undefined;
 		setDraft({
 			phase: "failed",

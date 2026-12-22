@@ -169,7 +169,7 @@ function refusalOf(
 }
 
 /** Sends the prompt to the model that wrote the texts and returns the reply's text. */
-export type WriteFix = (prompt: { system: string; prompt: string }) => Promise<string>;
+type WriteFix = (prompt: { system: string; prompt: string }) => Promise<string>;
 
 /**
  * Scores the texts and has the flagged ones fixed in one call to the connection that wrote them, with no fallback: a

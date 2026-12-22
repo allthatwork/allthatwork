@@ -360,6 +360,30 @@ describe("the writing rules and the wording pass", () => {
 		expect(mocks.fix).toHaveBeenCalledTimes(1);
 	});
 
+	it("returns the answer as drafted at the time limit during the fix, and stops when the user does", async () => {
+		mocks.fix.mockImplementation(
+			(_model: unknown, _prompt: unknown, { signal }: { signal: AbortSignal }) =>
+				new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })),
+		);
+		mocks.generate.mockReset().mockResolvedValue({ text: stock, factIds: [], note: null });
+		const answer = (signal?: AbortSignal) =>
+			generateCareer({
+				userId: "u1",
+				applicationId: "a1",
+				locale: "en-US",
+				task: overCap.answer.task,
+				...(signal ? { signal } : {}),
+			});
+		mocks.context = { ...contextWith({}), limits: { ...aiLimitsSchema.parse({}), actionTimeoutSeconds: 0.05 } };
+		expect((await answer()).answer?.text).toBe(stock);
+		mocks.context = contextWith({});
+		const stop = new AbortController();
+		const stopped = answer(stop.signal);
+		await vi.waitFor(() => expect(mocks.fix).toHaveBeenCalledTimes(2));
+		stop.abort();
+		await expect(stopped).rejects.toMatchObject({ name: "AbortError" });
+	});
+
 	it.each(Object.entries(overCap).filter(([name]) => name !== "answer"))(
 		"makes one model call for %s, whatever it says",
 		async (name, { task, reply }) => {

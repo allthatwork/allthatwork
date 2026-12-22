@@ -23,7 +23,7 @@ import { withRequestLimits } from "../ai/request-limits";
 import { getModel } from "../ai/service";
 import { createAiUsage, readAiUsage } from "../ai/usage";
 import { careerService } from "../career/service";
-import { draftLetterBody } from "../cover-letters/draft";
+import { collectLetterDraft, draftLetterBody } from "../cover-letters/draft";
 import { coverLetterService } from "../cover-letters/service";
 import { assertDocumentVersion } from "../documents/ownership";
 import { resumeService } from "../resume/service";
@@ -526,13 +526,7 @@ export const aiRouter = {
 					includeRewrite: true,
 					signal,
 				});
-				let text = "";
-				const aiOperationIds: string[] = [];
-				for await (const part of draft) {
-					if (typeof part === "string") text += part;
-					else if ("rewrite" in part) text = part.rewrite;
-					else aiOperationIds.push(part.aiOperationId);
-				}
+				const { text, aiOperationIds } = await collectLetterDraft(draft);
 				signal?.throwIfAborted();
 				const aiUsage = await readAiUsage(context.user.id, aiOperationIds);
 				const letter = await coverLetterService.create({
@@ -543,7 +537,7 @@ export const aiRouter = {
 					...(resume ? { resumeId: resume.id } : {}),
 				});
 				return {
-					text: text.trim(),
+					text,
 					coverLetterId: letter.id,
 					reviewRequired: true as const,
 					aiOperationIds,

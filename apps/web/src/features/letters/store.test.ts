@@ -360,6 +360,29 @@ describe("drafts", () => {
 		expect(store().draft).toEqual({ phase: "ready", text: fixed, aiOperationIds: ["op"], versions: [] });
 	});
 
+	it("keeps the draft when the connection drops during the wording pass, and still fails one the server refused", async () => {
+		const cut = (error: Error) =>
+			mocks.draft.mockResolvedValueOnce(
+				(async function* () {
+					yield { aiOperationId: "op" };
+					yield "I leveraged Kafka.";
+					throw error;
+				})(),
+			);
+		cut(new TypeError("network error"));
+		await startLetterDraft();
+		expect(store().draft).toEqual({
+			phase: "ready",
+			text: "I leveraged Kafka.",
+			aiOperationIds: ["op"],
+			versions: [],
+			stopped: true,
+		});
+		cut(new ORPCError("BAD_GATEWAY", { data: { provider: "OpenAI" } }));
+		await startLetterDraft();
+		expect(store().draft).toMatchObject({ phase: "failed", provider: "OpenAI" });
+	});
+
 	it("keeps the first draft when it's stopped during the wording pass, and ignores a late fix", async () => {
 		const pass = deferred<void>();
 		mocks.draft.mockResolvedValue(

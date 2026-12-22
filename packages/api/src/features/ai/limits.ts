@@ -36,3 +36,8 @@ export const WORD_CUT_MIN_SHARE = 0.5;
 
 /** Retries of the one call that fixes stock phrases in a draft: none, since the draft is already there to return. */
 export const WRITING_FIX_RETRIES = 0;
+/**
+ * The share of a paragraph's words its fix must keep. Rewording drops a word or two; a fix well under this left out
+ * something the draft said.
+ */
+export const WRITING_FIX_MIN_WORDS_SHARE = 0.75;

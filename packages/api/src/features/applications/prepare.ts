@@ -6,7 +6,7 @@ import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
 import { actionDeadline } from "../ai/request-limits";
 import { generateCareer } from "../career/generate";
 import { careerService } from "../career/service";
-import { draftLetterBody } from "../cover-letters/draft";
+import { collectLetterDraft, draftLetterBody } from "../cover-letters/draft";
 import { coverLetterService } from "../cover-letters/service";
 import { resumeService } from "../resume/service";
 import { reviewApplicationResume } from "./resume-review";
@@ -71,16 +71,10 @@ export async function prepareApplication(
 			includeRewrite: true,
 			signal,
 		});
-		let text = "";
-		const ids: string[] = [];
-		for await (const part of stream) {
-			if (typeof part === "string") text += part;
-			else if ("rewrite" in part) text = part.rewrite;
-			else ids.push(part.aiOperationId);
-		}
+		const drafted = await collectLetterDraft(stream);
 		// A draft the time limit cut has thrown by now, so a limit reached since then keeps it.
 		input.signal?.throwIfAborted();
-		return { document: draftLetter, text: text.trim(), aiOperationIds: ids };
+		return { document: draftLetter, ...drafted };
 	};
 	const [letter, answers] = await Promise.all([
 		letterResult().catch(() => {

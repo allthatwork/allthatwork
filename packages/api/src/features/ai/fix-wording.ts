@@ -1,8 +1,9 @@
 import type { LanguageModel } from "ai";
+import { sentences } from "@reactive-resume/ai/writing-check";
 import { writingPass } from "../build/writing";
 import { careerService } from "../career/service";
 import { generatePlainText } from "./application-generation";
-import { WRITING_FIX_RETRIES } from "./limits";
+import { WRITING_FIX_MIN_WORDS_SHARE, WRITING_FIX_RETRIES } from "./limits";
 import { isTimeLimit } from "./request-limits";
 
 /** Two or more line ends with nothing between them. Captured, so the text is joined again exactly as it was split. */
@@ -14,13 +15,29 @@ const DRAFT_RULES = `## These texts
 They are the paragraphs of a letter, an answer or a message, not resume text. These win over the rules above:
 
 - Keep the language each text is written in.
-- Keep every line break a text has, where it is.
+- Keep every line break, list marker and formatting mark a text has, where it is.
+- Keep every sentence and everything it says. Only the flagged wording changes.
 - Use no more words than the text has.`;
 
 const count = (text: string, separator: RegExp) => text.trim().split(separator).length;
-/** A form's limit can be in words, and a list is more than its words. */
-const keepsShape = (text: string, fix: string) =>
-	count(fix, /\n/) === count(text, /\n/) && count(fix, /\s+/u) <= count(text, /\s+/u);
+/** List markers and headings at the start of a line, and Markdown's marks anywhere. */
+const MARKUP = /^[^\S\n]*(?:[-+•‣◦·–]|#+|\d+[.)])(?=\s)|\*+|__|`/gmu;
+const markup = (text: string) => (text.match(MARKUP) ?? []).map((mark) => mark.trim()).join(" ");
+
+/**
+ * Whether a fix kept what the build's own checks don't look at, since resume lines have none of it: the lines, the
+ * formatting and every sentence. A form's limit can be in words, so it has no more of them, and not many fewer.
+ */
+function keepsShape(text: string, fix: string) {
+	const words = { text: count(text, /\s+/u), fix: count(fix, /\s+/u) };
+	return (
+		count(fix, /\n/) === count(text, /\n/) &&
+		markup(fix) === markup(text) &&
+		sentences(fix.trim()).length >= sentences(text.trim()).length &&
+		words.fix <= words.text &&
+		words.fix >= words.text * WRITING_FIX_MIN_WORDS_SHARE
+	);
+}
 
 /**
  * A draft with its stock phrases fixed, for text that's sent once and read closely. The model that wrote the draft is

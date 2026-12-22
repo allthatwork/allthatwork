@@ -175,3 +175,15 @@ export async function draftLetterBody(input: DraftLetterInput): Promise<AsyncGen
 		}
 	})();
 }
+
+/** A letter's draft read to its end: its text, or the rewrite that replaced it, and the operations that wrote it. */
+export async function collectLetterDraft(draft: AsyncIterable<CoverLetterDraftChunk>) {
+	let text = "";
+	const aiOperationIds: string[] = [];
+	for await (const part of draft) {
+		if (typeof part === "string") text += part;
+		else if ("rewrite" in part) text = part.rewrite;
+		else aiOperationIds.push(part.aiOperationId);
+	}
+	return { text: text.trim(), aiOperationIds };
+}

@@ -38,7 +38,10 @@ vi.mock("../career/service", () => ({
 		resumeRules: async () => (await import("@reactive-resume/schema/resume-rules")).resumeRulesSchema.parse({}),
 	},
 }));
-vi.mock("../cover-letters/draft", () => ({ draftLetterBody: vi.fn() }));
+vi.mock("../cover-letters/draft", async (original) => ({
+	...(await original<typeof import("../cover-letters/draft")>()),
+	draftLetterBody: vi.fn(),
+}));
 vi.mock("../ai/usage", () => ({
 	createAiUsage: vi.fn(() => ({ operationId: "operation" })),
 	readAiUsage: vi.fn(async () => null),

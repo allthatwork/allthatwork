@@ -95,7 +95,11 @@ describe("fixWording", () => {
 
 	it("tells the model what differs from resume lines: the language, line breaks and length", async () => {
 		await fix(stock, rewriting(plainer));
-		for (const rule of ["Keep the language each text is written in.", "Keep every line break", "no more words"])
+		for (const rule of [
+			"Keep the language each text is written in.",
+			"Keep every line break, list marker",
+			"no more words",
+		])
 			expect(systems[0]).toContain(rule);
 	});
 
@@ -114,6 +118,18 @@ describe("fixWording", () => {
 		["more words, though fewer characters", "I spearheaded it.", "I was up on it."],
 		["a flattened list", "What I did:\n- leveraged Go\n- ran it", "What I did: - used Go - ran it"],
 		["a paragraph split in two", "I leveraged Go. I ran it all.", "I used Go.\n\nI ran it all."],
+		[
+			"most of the paragraph dropped",
+			"I leveraged Go to run the queues and rebuilt the importer for the team.",
+			"I used Go",
+		],
+		[
+			"a sentence dropped",
+			"I leveraged Go to run all of our queues for the whole team. It ran well.",
+			"I used Go to run all of our queues for the whole team.",
+		],
+		["the list markers dropped", "What I did:\n- leveraged Go\n- ran it", "What I did:\nused Go\nran it"],
+		["bold dropped", "I **leveraged** Go for the team.", "I used Go for the team."],
 		["nothing", stock, ""],
 	])("keeps the draft when the fix has %s", async (_, text, reply) => {
 		expect(
@@ -125,9 +141,9 @@ describe("fixWording", () => {
 		expect(calls).toHaveLength(1);
 	});
 
-	it("keeps a list's lines in a fix", async () => {
-		const text = "What I did:\n- leveraged Go\n- ran it";
-		expect(await fix(text, rewriting(plainer))).toBe("What I did:\n- used Go\n- ran it");
+	it.each(["- ", "• ", "* ", "1. "])("keeps a list's lines and its %s markers in a fix", async (marker) => {
+		const text = `What I did:\n${marker}leveraged Go\n${marker}ran it`;
+		expect(await fix(text, rewriting(plainer))).toBe(plainer(text));
 	});
 
 	it.each<[string, Reply]>([
