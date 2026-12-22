@@ -12326,6 +12326,10 @@ msgstr "நேர்காணல் தயாரிப்பு · சரிப�
 msgid "Interview preparation"
 msgstr "நேர்காணலுக்கான தயாரிப்பு"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "நேர்காணல் சேமிக்கப்பட்டது"

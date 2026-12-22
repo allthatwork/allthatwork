@@ -12326,6 +12326,10 @@ msgstr "Persiapan wawancara · daftar periksa, orang-orangnya, cerita Anda"
 msgid "Interview preparation"
 msgstr "Persiapan wawancara"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Wawancara disimpan"

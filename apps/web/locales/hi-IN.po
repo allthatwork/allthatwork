@@ -12326,6 +12326,10 @@ msgstr "साक्षात्कार की तैयारी · एक �
 msgid "Interview preparation"
 msgstr "साक्षात्कार की तैयारी"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "साक्षात्कार सहेजा गया"

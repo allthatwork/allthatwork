@@ -12326,6 +12326,10 @@ msgstr "Haastatteluvalmistautuminen · tarkistuslista, henkilöt, tarinasi"
 msgid "Interview preparation"
 msgstr "Haastatteluun valmistautuminen"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Haastattelu tallennettu"

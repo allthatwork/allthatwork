@@ -1,0 +1,123 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "37935fd9-b5c9-4090-9066-a914a88d9ed6",
+  "prevIds": [
+    "33fa6611-7e2c-4db9-b3b3-2042bf502300"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "career_run",
+        "career_run_one_active_per_application"
+      ],
+      "writes": [
+        "s|idx|public.career_run_one_active_per_application",
+        "n|idx|public.career_run_one_active_per_application",
+        "e|idx|public.career_run_one_active_per_application",
+        "n|rel|public.career_run_one_active_per_application"
+      ],
+      "reads": [
+        "e|tbl|public.career_run",
+        "n|sch|public",
+        "e|col|public.career_run.application_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "career_run",
+        "input"
+      ],
+      "writes": [
+        "s|col|public.career_run.input",
+        "n|col|public.career_run.input",
+        "e|col|public.career_run.input"
+      ],
+      "reads": [
+        "n|tbl|public.career_run",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "career_run",
+        "career_run_one_active_per_procedure"
+      ],
+      "writes": [
+        "s|idx|public.career_run_one_active_per_procedure",
+        "n|idx|public.career_run_one_active_per_procedure",
+        "e|idx|public.career_run_one_active_per_procedure",
+        "n|rel|public.career_run_one_active_per_procedure"
+      ],
+      "reads": [
+        "n|tbl|public.career_run",
+        "n|sch|public",
+        "n|col|public.career_run.application_id",
+        "n|col|public.career_run.procedure"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run",
+        "name": "input",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run",
+        "name": "career_run_one_active_per_procedure",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "application_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "procedure",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" in ('queued', 'running', 'paused')",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"career_run_one_active_per_application\"]"
+    }
+  ]
+}

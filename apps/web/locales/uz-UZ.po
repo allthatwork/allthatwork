@@ -12326,6 +12326,10 @@ msgstr "Intervyuga tayyorgarlik · nazorat ro'yxati, odamlar, hikoyalaringiz"
 msgid "Interview preparation"
 msgstr "Intervyuga tayyorgarlik"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Intervyu saqlandi"

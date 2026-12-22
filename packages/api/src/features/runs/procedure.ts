@@ -7,7 +7,8 @@ export type LockRun = (tx: DbOrTx, userId: string) => Promise<() => Promise<void
 export type StepContext = {
 	/** Internal worker capability. Locks owner then run in the caller's transaction and returns a check for after lock waits. */
 	lockRun?: LockRun;
-	run: { id: string; userId: string; applicationId: string | null };
+	/** `input` is what the run was started with, the same for every step; null when it was started with nothing. */
+	run: { id: string; userId: string; applicationId: string | null; input?: unknown };
 	/** The saved output of each step named in `reads`, by key. */
 	inputs: Record<string, unknown>;
 	/** What the user gave on resume after this step paused for input; null otherwise. */

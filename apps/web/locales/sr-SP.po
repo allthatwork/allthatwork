@@ -12326,6 +12326,10 @@ msgstr "Припрема за интервју · контролна листа,
 msgid "Interview preparation"
 msgstr "Припрема за интервју"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Интервју сачуван"

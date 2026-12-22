@@ -12326,6 +12326,10 @@ msgstr "面试准备 · 清单、面试官、您的故事"
 msgid "Interview preparation"
 msgstr "面试准备"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "面试已保存"

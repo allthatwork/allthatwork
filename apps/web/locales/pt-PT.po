@@ -12326,6 +12326,10 @@ msgstr "Preparação da entrevista · uma lista de verificação, as pessoas, as
 msgid "Interview preparation"
 msgstr "Preparação da entrevista"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Entrevista guardada"

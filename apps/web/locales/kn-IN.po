@@ -12326,6 +12326,10 @@ msgstr "ಸಂದರ್ಶನ ಸಿದ್ಧತೆ · ಪರಿಶೀಲನಾ 
 msgid "Interview preparation"
 msgstr "ಸಂದರ್ಶನದ ಸಿದ್ಧತೆ"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "ಸಂದರ್ಶನವನ್ನು ಉಳಿಸಲಾಗಿದೆ"

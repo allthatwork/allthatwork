@@ -1,10 +1,13 @@
 import type { StepResult } from "../runs/procedure";
 import type { BuildConnection, BuildLineup } from "@reactive-resume/ai/build-models";
+import type { AiTask } from "@reactive-resume/ai/task-models";
+import type { AiAction } from "@reactive-resume/schema/ai-usage";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { FilePart, TextPart } from "ai";
 import type { z } from "zod";
 import { APICallError, generateText, RetryError } from "ai";
 import { safetySystemPrompt } from "@reactive-resume/ai/prompts";
+import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
 import { parseJsonReply } from "../ai/generate-json";
@@ -39,6 +42,18 @@ export type ModelCall = {
 	/** Text, and page images as image files when the step sends them. */
 	content: (TextPart | FilePart)[];
 	signal: AbortSignal;
+	/** What the call is for, when it isn't a resume build's. */
+	kind?: CallKind | undefined;
+};
+
+/** What the call is recorded as in AI usage. */
+type CallKind = { action: AiAction };
+
+/** `callModel` also takes the connection's model for a task and the caller's own limits; each left out is the build's. */
+type ModelCallKind = CallKind & {
+	task?: AiTask | undefined;
+	timeoutSeconds?: number | undefined;
+	maxOutputTokens?: number | undefined;
 };
 
 export type ModelReply = {
@@ -71,23 +86,31 @@ export function limitedUntil(error: APICallError, now = Date.now()) {
 	return new Date(at > now ? at : now + PROVIDER_LIMIT_WAIT_MS);
 }
 
-/** One call to one connection, recorded under "resume-build". Throws `ProviderLimited` on 402 and 429. */
-export async function callModel(input: ModelCall & { connectionId: string }): Promise<ModelReply> {
+/**
+ * One call to one connection. Without a `kind` it is a resume build's: recorded under "resume-build", on the
+ * connection's own model, within the build's limits. Throws `ProviderLimited` on 402 and 429.
+ */
+export async function callModel({
+	kind,
+	...input
+}: ModelCall & { connectionId: string; kind?: ModelCallKind | undefined }): Promise<ModelReply> {
 	const [provider, limits] = await Promise.all([
 		aiProvidersService.getRunnableById({ id: input.connectionId, userId: input.userId }),
 		careerService.aiLimits(input.userId),
 	]);
-	const usage = createAiUsage(input.userId, "resume-build", provider);
+	const usage = createAiUsage(input.userId, kind?.action ?? "resume-build", provider);
+	const modelId = kind?.task ? aiModelForTask(provider, kind.task) : provider.model;
+	const timeoutSeconds = kind?.timeoutSeconds ?? limits.buildCallTimeoutSeconds;
 	const model = getModel({
 		usage,
 		provider: provider.provider,
-		model: provider.model,
+		model: modelId,
 		apiKey: provider.apiKey,
 		...(provider.baseURL ? { baseURL: provider.baseURL } : {}),
 		reasoning: provider.reasoning,
 		contextTokens: provider.contextTokens,
 	});
-	const deadline = AbortSignal.timeout(secondsToMs(limits.buildCallTimeoutSeconds));
+	const deadline = AbortSignal.timeout(secondsToMs(timeoutSeconds));
 	try {
 		const result = await generateText({
 			model,
@@ -95,7 +118,7 @@ export async function callModel(input: ModelCall & { connectionId: string }): Pr
 			...sdkCallSettings({
 				signal: AbortSignal.any([input.signal, deadline]),
 				maxRetries: 0,
-				maxOutputTokens: limits.buildOutputTokens,
+				maxOutputTokens: kind?.maxOutputTokens ?? limits.buildOutputTokens,
 			}),
 			...(input.system === undefined ? {} : { system: `${safetySystemPrompt}\n\n${input.system}` }),
 			messages: [{ role: "user", content: input.content }],
@@ -106,15 +129,15 @@ export async function callModel(input: ModelCall & { connectionId: string }): Pr
 			usage: Object.fromEntries(
 				Object.entries({ inputTokens, outputTokens, totalTokens }).filter(([, tokens]) => tokens !== undefined),
 			),
-			connection: { id: provider.id, label: provider.label, model: provider.model },
-			answeredModel: result.response.modelId || provider.model,
+			connection: { id: provider.id, label: provider.label, model: modelId },
+			answeredModel: result.response.modelId || modelId,
 			operationId: usage.operationId,
 		};
 	} catch (error) {
 		const cause = providerError(error);
 		if (APICallError.isInstance(cause) && PROVIDER_LIMIT_STATUSES.includes(cause.statusCode ?? 0))
 			throw new ProviderLimited(limitedUntil(cause));
-		if (deadline.aborted && !input.signal.aborted) throw new CallTimedOut(limits.buildCallTimeoutSeconds);
+		if (deadline.aborted && !input.signal.aborted) throw new CallTimedOut(timeoutSeconds);
 		throw error;
 	}
 }

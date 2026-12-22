@@ -12326,6 +12326,10 @@ msgstr "ការរៀបចំសម្ភាសន៍ · បញ្ជីត�
 msgid "Interview preparation"
 msgstr "ការត្រៀមសម្ភាសន៍"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "បានរក្សាទុកការសម្ភាសន៍"

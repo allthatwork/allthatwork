@@ -12326,6 +12326,10 @@ msgstr "Προετοιμασία συνέντευξης · λίστα ελέγχ
 msgid "Interview preparation"
 msgstr "Προετοιμασία συνέντευξης"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Η συνέντευξη αποθηκεύτηκε"

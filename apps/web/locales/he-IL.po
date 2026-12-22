@@ -12326,6 +12326,10 @@ msgstr "הכנה לראיון · רשימת משימות, האנשים, הסיפ
 msgid "Interview preparation"
 msgstr "הכנה לראיון"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "הראיון נשמר"

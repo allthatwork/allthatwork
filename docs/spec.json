@@ -1453,7 +1453,8 @@
 															"transcription",
 															"speech",
 															"knowledge-review",
-															"resume-build"
+															"resume-build",
+															"interview-review"
 														],
 														"type": "string"
 													},

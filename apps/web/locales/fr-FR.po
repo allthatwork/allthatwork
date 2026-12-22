@@ -12326,6 +12326,10 @@ msgstr "Préparation à l'entretien · une checklist, les personnes, vos récits
 msgid "Interview preparation"
 msgstr "Préparation à l'entretien"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Entretien enregistré"

@@ -12326,6 +12326,10 @@ msgstr "Przygotowanie do rozmowy · lista kontrolna, osoby, Twoje historie"
 msgid "Interview preparation"
 msgstr "Przygotowanie do rozmowy kwalifikacyjnej"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Zapisano rozmowę kwalifikacyjną"

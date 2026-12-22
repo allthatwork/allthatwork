@@ -30,6 +30,7 @@ export const aiActionLabel = (action: AiAction) =>
 		speech: t`Voice playback`,
 		"knowledge-review": t`Knowledge review`,
 		"resume-build": t`Resume builds`,
+		"interview-review": t`Interview reviews`,
 	})[action];
 
 type AiResultUsageProps = { usage: AiUsageSummary | null | undefined };
