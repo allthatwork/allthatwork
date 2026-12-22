@@ -9,7 +9,6 @@ import * as tables from "@reactive-resume/db/schema";
 import { postingSourceSchema } from "@reactive-resume/schema/applications/data";
 import { preferencesForAi } from "@reactive-resume/schema/career";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
-import { stableId } from "@reactive-resume/utils/string";
 import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
 import { fetchJobPosting, isPostingLink, PostingFetchError, postingClosed } from "../applications/posting";
@@ -18,7 +17,7 @@ import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
 import { needsInput, StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
-import { lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
+import { copyIdOf, leftByBuild, lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
 import { RetryBuildError } from "./errors";
 import { postingReply } from "./posting-reply";
 import { COPY_PUBLIC, COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
@@ -117,9 +116,6 @@ export async function readLineup(userId: string, choice: Parameters<typeof build
 	return lineup;
 }
 
-/** The copy's id is fixed by the run alone, so a setup that starts again finds the copy it made whatever its base. */
-const copyIdOf = (runId: string) => stableId(`${RESUME_PACKAGE}:${runId}`);
-
 const selectionCheckpoint = z.object({
 	kind: z.literal("resume-selection"),
 	workingCopyId: z.string().min(1).nullable(),
@@ -137,6 +133,7 @@ async function selectionForSetup(runId: string, userId: string, application: App
 	const parsed = selectionCheckpoint.nullable().safeParse(saved?.output);
 	if (!parsed.success) throw new StepFailed(COPY_GONE);
 	const original = parsed.data;
+	const submittedId = await protectedResumeId(db, userId, application);
 	// A first pause may precede choosing the working copy. Only fill in its ID once.
 	const rememberSelection = async (workingCopyId: string | null) => {
 		if (original && (workingCopyId === null || original.workingCopyId === workingCopyId)) return;
@@ -144,7 +141,7 @@ async function selectionForSetup(runId: string, userId: string, application: App
 		const selection = original ?? {
 			kind: "resume-selection",
 			selectedResumeId: application.resumeId,
-			submittedId: protectedResumeId(application),
+			submittedId,
 		};
 		await db.transaction(async (tx) => {
 			const check = await lockRun(tx, userId);
@@ -157,7 +154,7 @@ async function selectionForSetup(runId: string, userId: string, application: App
 			await check();
 		});
 	};
-	return { original, rememberSelection };
+	return { original, submittedId, rememberSelection };
 }
 
 const priorSetup = z.object({ baseId: z.string().nullable(), copyId: z.string() });
@@ -183,23 +180,6 @@ async function lastBuildCopy(userId: string, applicationId: string, runId: strin
 		.orderBy(desc(tables.careerRun.createdAt))
 		.limit(1);
 	return priorSetup.safeParse(last?.output).data ?? null;
-}
-
-/** Whether an earlier build of the job that didn't complete made this copy. */
-async function leftByBuild(userId: string, applicationId: string, copyId: string) {
-	const { careerRun } = tables;
-	const runs = await db
-		.select({ id: careerRun.id })
-		.from(careerRun)
-		.where(
-			and(
-				eq(careerRun.userId, userId),
-				eq(careerRun.applicationId, applicationId),
-				eq(careerRun.procedure, RESUME_PACKAGE),
-				ne(careerRun.status, "completed"),
-			),
-		);
-	return runs.some((run) => copyIdOf(run.id) === copyId);
 }
 
 /**
@@ -232,7 +212,7 @@ async function resumeCopy(
 		.orderBy(desc(tables.resume.updatedAt));
 	const live = (resume: (typeof resumes)[number] | undefined) => !!resume && !resume.trashedAt && !resume.archivedAt;
 	const copyId = copyIdOf(runId);
-	const submittedId = protectedResumeId(application);
+	const { original, submittedId, rememberSelection } = checkpoint;
 	const copyOf = async (baseId: string) => {
 		try {
 			await documentsService.createBuildCopy({
@@ -250,7 +230,6 @@ async function resumeCopy(
 		}
 	};
 
-	const { original, rememberSelection } = checkpoint;
 	const made = resumes.find((resume) => resume.id === copyId);
 	if (made) {
 		if (made.isPublic) throw new StepFailed(COPY_PUBLIC);
@@ -260,7 +239,10 @@ async function resumeCopy(
 			!live(made) ||
 			(original?.workingCopyId && original.workingCopyId !== copyId) ||
 			made.applicationId !== application.id ||
-			!matchesCopy(application, { copyId, submittedId: original ? original.submittedId : submittedId })
+			!(await matchesCopy(db, userId, application, {
+				copyId,
+				submittedId: original ? original.submittedId : submittedId,
+			}))
 		)
 			throw new StepFailed(COPY_GONE);
 		const bases = resumes.map((resume) => resume.id);
@@ -276,7 +258,7 @@ async function resumeCopy(
 		previous &&
 		live(previous) &&
 		previous.applicationId === application.id &&
-		matchesCopy(application, { copyId: previous.id, submittedId })
+		(await matchesCopy(db, userId, application, { copyId: previous.id, submittedId }))
 	) {
 		// A public copy is read-only. Rebuild privately from the same source, falling back
 		// to the published resume if the old source is gone.
@@ -300,7 +282,7 @@ async function resumeCopy(
 	const linked = resumes.find((resume) => resume.id === application.resumeId);
 	// A failed build links its own copy. Go back to the resume it was made from, not to whichever was edited last.
 	const linkedSource =
-		linked?.applicationId === application.id && (await leftByBuild(userId, application.id, linked.id))
+		linked?.applicationId === application.id && (await leftByBuild(db, userId, application.id, linked.id))
 			? await documentsService.copySource({
 					userId,
 					newId: linked.id,
@@ -408,7 +390,7 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 			},
 			// An applied job with no resume now points to our working copy. On recovery the
 			// checkpoint's null still means there was no submitted resume to protect.
-			submittedId: checkpoint.original ? checkpoint.original.submittedId : protectedResumeId(application),
+			submittedId: (checkpoint.original ?? checkpoint).submittedId,
 			originalLanes: { primary: application.targetingPrimaryLane, secondary: application.targetingSecondaryLane },
 			firstReviewRound: Math.max(0, ...application.targetingReviews.map((review) => review.round)) + 1,
 			lineup,

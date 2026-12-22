@@ -19,7 +19,6 @@ export async function completionError(tx: DbOrTx, run: StepContext["run"], saved
 	if (!run.applicationId || !copyId) return COPY_GONE;
 	const [job] = await tx
 		.select({
-			id: application.id,
 			...jobLink,
 			targetingPrimaryLane: application.targetingPrimaryLane,
 			targetingSecondaryLane: application.targetingSecondaryLane,
@@ -29,7 +28,7 @@ export async function completionError(tx: DbOrTx, run: StepContext["run"], saved
 		.from(application)
 		.where(and(eq(application.id, run.applicationId), activeApplications(run.userId)))
 		.for("no key update");
-	if (!job || !matchesCopy(job, outputs.setup)) return COPY_GONE;
+	if (!job || !(await matchesCopy(tx, run.userId, job, outputs.setup))) return COPY_GONE;
 	const [copy] = await tx
 		.select({ data: resume.data, isPublic: resume.isPublic })
 		.from(resume)
