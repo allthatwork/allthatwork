@@ -40,7 +40,13 @@ function FontRow({ index, style, options, query }: FontRowProps) {
 	if (!option) return null;
 	return (
 		// The list keeps 4px at the start and 10px at the end (react-window places rows at the full width).
-		<ComboboxItem index={index} value={option} style={style} className="group/font ms-1 w-[calc(100%-14px)]! px-2.5">
+		// Rows sit at a fixed height, so a long name is cut here instead of wrapping.
+		<ComboboxItem
+			index={index}
+			value={option}
+			style={style}
+			className="group/font ms-1 w-[calc(100%-14px)]! py-0 whitespace-nowrap"
+		>
 			<FontDisplay
 				family={option.value}
 				label={option.label}

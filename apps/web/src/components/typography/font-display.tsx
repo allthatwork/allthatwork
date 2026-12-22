@@ -74,10 +74,15 @@ export function FontDisplay({ family, label, type, url, highlight }: FontDisplay
 	}, [isInView, isSettled, previewName, source, fontMirrorUrl]);
 
 	return (
-		<div ref={containerRef} className="inline-flex items-baseline gap-2">
+		<div ref={containerRef} className="inline-flex min-w-0 items-baseline gap-2">
 			<span
 				style={{ fontFamily: isLoaded ? `${JSON.stringify(previewName)}, sans-serif` : "sans-serif" }}
-				className={cn(isSettled ? "opacity-100" : "opacity-50", "transition-opacity duration-quick ease-enter")}
+				// Cut sideways only, with 6px of room: some fonts draw past their line and the ends of the name.
+				className={cn(
+					"-mx-1.5 min-w-0 overflow-x-clip px-1.5 text-ellipsis",
+					isSettled ? "opacity-100" : "opacity-50",
+					"transition-opacity duration-quick ease-enter",
+				)}
 			>
 				{match >= 0 && highlight ? (
 					<>
@@ -89,7 +94,7 @@ export function FontDisplay({ family, label, type, url, highlight }: FontDisplay
 					label
 				)}
 			</span>
-			{label !== family && <span className="text-xs text-ink-3">{family}</span>}
+			{label !== family && <span className="min-w-0 truncate text-xs text-ink-3">{family}</span>}
 		</div>
 	);
 }

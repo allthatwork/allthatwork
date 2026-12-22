@@ -107,7 +107,7 @@ function ComboboxItem({ className, children, ...props }: ComboboxPrimitive.Item.
 		<ComboboxPrimitive.Item
 			data-slot="combobox-item"
 			className={cn(
-				"relative flex min-h-[34px] w-full cursor-default items-center gap-2.5 rounded-sm ps-2.5 pe-9 text-sm leading-5 text-ink outline-hidden select-none [--icon-size:18px] data-highlighted:bg-hover data-selected:font-medium data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"relative flex min-h-[34px] w-full cursor-default items-center gap-2.5 rounded-sm py-[5px] ps-2.5 pe-9 text-sm leading-5 [overflow-wrap:anywhere] text-ink outline-hidden select-none [--icon-size:18px] data-highlighted:bg-hover data-selected:font-medium data-disabled:pointer-events-none data-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}
