@@ -386,8 +386,11 @@
 		@apply [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none;
 	}
 
+	/* Radios (a segmented control's options too), checkboxes and switches are spans, which show the text cursor by
+	   default. */
 	button:not(:disabled),
-	[role="button"]:not(:disabled) {
+	[role="button"]:not(:disabled),
+	:is([role="radio"], [role="checkbox"], [role="switch"]):not([aria-disabled="true"]) {
 		cursor: pointer;
 	}
 }
