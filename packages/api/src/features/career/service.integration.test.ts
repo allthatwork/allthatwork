@@ -1584,6 +1584,10 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 					id: original.id,
 					...(change === "corrected" ? { text: "I contributed to Project Willow." } : { status: "excluded" }),
 				});
+			// A debrief from the change's own millisecond is held back too, so the fresh one waits that millisecond out.
+			const cutoff = await service.memoryCutoff("alice");
+			if (!cutoff) throw new Error("Expected a cutoff.");
+			await admin.query("SELECT pg_sleep_until($1::timestamptz)", [new Date(cutoff.getTime() + 1)]);
 			const current = { ...debrief, title: "A fresh debrief", verdicts: [] };
 			await savedItem("alice-app", current);
 			const context = await service.context({ userId: "alice", applicationId: "alice-app" });
@@ -1608,6 +1612,40 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			);
 		},
 	);
+
+	it("leaves out a debrief saved within the millisecond of a fact change, and reads one from the next", async () => {
+		const changed = await fact("alice", "I led confidential Project Willow.");
+		await service.updateFact("alice", { id: changed.id, status: "excluded" });
+		await pool.query("UPDATE career_fact SET updated_at='2026-10-01T10:00:00.123Z' WHERE id=$1", [changed.id]);
+		const times = ["10:00:00.122999", "10:00:00.123456", "10:00:00.124000"];
+		for (const time of times) {
+			const saved = await savedItem("alice-app", {
+				kind: "debrief",
+				round: "Technical",
+				question: "Describe a project.",
+				answer: "I described my work.",
+				landed: "well",
+				title: time,
+				verdicts: [],
+				nextRound: "",
+				priority: "",
+				plan: [],
+			});
+			await pool.query("UPDATE career_artifact SET created_at=$1 WHERE id=$2", [`2026-10-01T${time}Z`, saved.id]);
+		}
+		const { buildCareerTools } = await import("./tools");
+		const history = await buildCareerTools({
+			userId: "alice",
+			context: await service.context({ userId: "alice", applicationId: "alice-app" }),
+			shareApplication: true,
+			shareMemory: true,
+			tab: undefined,
+			sourceMessageId: undefined,
+		}).read_real_interview_history?.execute?.({}, { toolCallId: "history", messages: [], context: {} });
+		expect((history as { data: { title: string } }[]).map((item) => item.data.title)).toEqual(["10:00:00.124000"]);
+		// Held back from the model only: the application still lists all three.
+		expect(await service.savedItems({ userId: "alice", applicationId: "alice-app" })).toHaveLength(3);
+	});
 
 	it("marks saved items outdated when the application or its interview changes, within that application", async () => {
 		const first = await savedItem("alice-app", fit);
@@ -2182,6 +2220,27 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		await expect(agentService.threads.get({ id: "alice-shared", userId: "bob" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
 		});
+	});
+
+	it("doesn't replay a chat message from the millisecond of a fact change, and replays one from the next", async () => {
+		const { agentService } = await import("../agent/service");
+		const changed = await fact("alice", "I reduced recovery time by 40 percent.");
+		await service.forgetFact("alice", changed.id);
+		await pool.query("UPDATE career_fact SET updated_at='2026-10-01T10:00:00.123Z' WHERE id=$1", [changed.id]);
+		await thread("alice-boundary", "alice", null);
+		for (const [index, id] of ["122999", "123456", "124000"].entries())
+			await pool.query(
+				"INSERT INTO agent_messages (id,user_id,thread_id,role,status,sequence,created_at,ui_message) VALUES ($1,'alice','alice-boundary','user','completed',$2,$3,$4)",
+				[
+					`row-${id}`,
+					index + 1,
+					`2026-10-01T10:00:00.${id}Z`,
+					{ id, role: "user", parts: [{ type: "text", text: `Sent at ${id}.` }] },
+				],
+			);
+		// A reply is sent every message of the conversation but the withheld ones.
+		const { history } = await agentService.threads.get({ id: "alice-boundary", userId: "alice" });
+		expect(history?.withheld).toEqual(["122999", "123456"]);
 	});
 
 	it("keeps workspace keys a partial save leaves out, and only the owner can write it", async () => {
