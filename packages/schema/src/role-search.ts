@@ -3,6 +3,8 @@ import { boardPaySchema } from "./boards";
 
 /** The most postings one AI search may be asked to read. */
 export const ROLE_SEARCH_POSTINGS_MAX = 50;
+/** Read when nobody says how many. */
+export const ROLE_SEARCH_POSTINGS_DEFAULT = 20;
 
 export const employmentSchema = z.enum(["full-time", "part-time", "contract", "temporary", "internship"]);
 

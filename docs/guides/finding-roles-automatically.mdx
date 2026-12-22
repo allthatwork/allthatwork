@@ -92,9 +92,25 @@ The server runs the schedule while your browser is closed. Only its saved query 
 
 ### Schedule an AI search
 
-An [AI search](#roles-an-ai-search-finds-and-scores) can run on a schedule too. For now you set it up, and change it, through the API or a connected agent; [Schedule the AI search](/guides/using-the-mcp-server#schedule-the-ai-search) shows how. You choose the AI connection, how often it runs (every 1 to 30 days), the time, and how many roles one search reads: 20 unless you say otherwise, 50 at most. You need a target role in Preferences and a tested AI connection. Web search is optional: without it, the search uses the companies you watch.
+An [AI search](#roles-an-ai-search-finds-and-scores) can run on a schedule too. You need a target role in Preferences and a tested AI connection; the form links to whichever is missing.
 
-You have one **AI search** schedule. Its row in **Career → Schedules** has a switch and **Run now**, which starts a search within a minute. If a search is already running at a scheduled time, that time is skipped.
+1. In **Career → Schedules**, select **New schedule**, then **AI search**.
+2. Choose **Every day**, **Every 3 days** or **Every week**.
+3. Set **Postings read per run**: 20 unless you change it, 50 at most. Any past that wait for the next run.
+4. Choose the **AI connection**. **What it sends to** below it, with the connection's name, lists what each search sends there. If that connection is gone later, choose one again before the schedule can be on.
+5. Set **First run** and **Time**, and turn on the email copy if you want one.
+6. Leave **Turn this schedule on** enabled and select **Save schedule**.
+
+Web search is optional: without it, the search uses the companies you watch, and the form says so. If you watch none either, it can only score the roles already waiting in Today.
+
+<Frame caption="An AI search schedule, with what it sends to the chosen connection">
+  <img
+    src="/images/guides/career/ai-search-schedule.png"
+    alt="New schedule with AI search chosen: how often, postings read per run, AI connection and what it sends"
+  />
+</Frame>
+
+You have one **AI search** schedule. Choosing **AI search** in **New schedule** again offers to open it. Its row in **Career → Schedules** has a switch and **Run now**, which starts a search within a minute. Select the row to change or delete it. If a search is already running at a scheduled time, that time is skipped. An agent can set the schedule too, with any interval from 1 to 30 days; see [Schedule the AI search](/guides/using-the-mcp-server#schedule-the-ai-search).
 
 By turning the schedule on you approve that connection as it is, and each search sends it postings and your shared career facts without asking again. If you change the connection's model, key or address, switch it off or delete it, the next run starts nothing, turns the schedule off and leaves a notice in Today. Turn the schedule on again with the connection you want. Pausing or deleting the schedule doesn't stop a search that has already started.
 

@@ -3138,6 +3138,10 @@ msgstr "Rolun təsviri yoxdur"
 msgid "A saved offer"
 msgstr "Saxlanılmış təklif"
 
+#: src/features/career/schedule-sheet.tsx
+msgid "A saved schedule can't change to or from AI search. Set up a new one instead."
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
 msgstr ""
@@ -3737,6 +3741,10 @@ msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Add target roles in Preferences first."
+msgstr ""
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Add target roles in Preferences first. The AI search looks for those roles."
 msgstr ""
 
 #: src/features/applications/next-step.ts
@@ -5913,10 +5921,6 @@ msgstr "CV-nin dizaynını dəyişdirin"
 msgid "Change theme to…"
 msgstr "Temanı… olaraq dəyişdirin"
 
-#: src/features/career/schedule-shared.tsx
-msgid "Change this schedule through the API or a connected agent for now."
-msgstr ""
-
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
 msgstr "Bu zaman çizelgesi girişini dəyişdirin."
@@ -6243,6 +6247,7 @@ msgid "Choose a base resume"
 msgstr "Əsas CV seçin"
 
 #: src/features/assistant/assistant-panel.tsx
+#: src/features/career/schedule-sheet.tsx
 msgid "Choose a connection"
 msgstr "Bağlantı seçin"
 
@@ -10197,8 +10202,11 @@ msgstr "Etibarlı e-poçt ünvanı daxil edin."
 msgid "Enter a web address, like example.com"
 msgstr "Məsələn.com kimi veb ünvanı daxil edin"
 
+#. placeholder {0}: POSTINGS.min
 #. placeholder {0}: RESUME_PAGES.min
+#. placeholder {1}: POSTINGS.max
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
 msgid "Enter a whole number from {0} to {1}."
@@ -10347,6 +10355,10 @@ msgstr "Səhm payı {0}"
 #: src/features/resume/editor/proposals/page-fit.tsx
 msgid "Estimated overflow change: {change} lines."
 msgstr "Təxmini daşma dəyişikliyi: {change} sətir."
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Every {days} days"
+msgstr ""
 
 #: src/features/career/schedules.tsx
 #: src/features/career/today.tsx
@@ -10892,6 +10904,10 @@ msgstr "Bölmələrin tapılması"
 msgid "Finding what works"
 msgstr "İşə yarayan axtarılır"
 
+#: src/features/career/schedules.tsx
+msgid "Finds new roles and scores them against your Knowledge"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "Finish"
 msgstr ""
@@ -11411,6 +11427,12 @@ msgstr "Göndərən: {0}"
 #. placeholder {1}: number.format(bounds(name).max)
 #: src/features/settings/ai/ai-limits.tsx
 msgid "From {0} to {1}."
+msgstr ""
+
+#. placeholder {0}: POSTINGS.min
+#. placeholder {1}: POSTINGS.max
+#: src/features/career/schedule-sheet.tsx
+msgid "From {0} to {1}. Any past that wait for the next run."
 msgstr ""
 
 #: src/features/resume/share/format.ts
@@ -17211,6 +17233,10 @@ msgstr "Təkliflərdə aç"
 msgid "Open Interview prep"
 msgstr "Müsahibəyə hazırlığı aç"
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Open it"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Open it, or update only its posting details from this link."
 msgstr "Onu açın və ya bu keçiddən yalnız iş elanı məlumatlarını yeniləyin."
@@ -17240,6 +17266,10 @@ msgstr "Orijinalı aç"
 #: src/features/career/coach-chat.tsx
 msgid "Open preferences"
 msgstr "Tərcihləri aç"
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Open Preferences"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Open questions"
@@ -18288,6 +18318,10 @@ msgstr ""
 msgid "Postings found"
 msgstr ""
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Postings read per run"
+msgstr ""
+
 #: src/features/ai/usage.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/saved.tsx
@@ -19281,6 +19315,10 @@ msgstr "Qeydləriniz oxunur"
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "Reads cleanly"
 msgstr "Təmiz oxuyur"
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Reads new roles at the companies you watch and from web search, leaves out the ones that break a dealbreaker, and puts the rest in Today."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Reads the job links you save"
@@ -24292,6 +24330,10 @@ msgstr ""
 msgid "The AI search couldn't finish. Try again."
 msgstr ""
 
+#: src/features/career/schedule-sheet.tsx
+msgid "The AI search needs a connection to read and score roles."
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"
 msgstr ""
@@ -24477,6 +24519,10 @@ msgstr "Salamlama alıcının adından sonra gəlir. Çıxarmaq üçün birini t
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "The import stopped. Try again."
+msgstr ""
+
+#: src/features/career/schedule-sheet.tsx
+msgid "The job titles, companies and dates on one of your resumes"
 msgstr ""
 
 #: src/features/settings/ai/providers.tsx
@@ -24717,6 +24763,10 @@ msgstr "İş elanı:"
 msgid "The posting's terms, your resume and your Knowledge work without it."
 msgstr "İş elanının terminləri, CV-niz və Bilikləriniz onsuz işləyir."
 
+#: src/features/career/schedule-sheet.tsx
+msgid "The postings it finds and reads"
+msgstr ""
+
 #: src/features/resume/editor/design/fit.ts
 msgid "The preview took too long to update, so Fit stopped. Check the pages, and use Undo to take its changes back."
 msgstr "Önizləmənin yenilənməsi çox uzun çəkdiyi üçün Sığdırma dayandırıldı. Səhifələri yoxlayın və dəyişikliklərini geri almaq üçün “Geri al”dan istifadə edin."
@@ -24895,6 +24945,10 @@ msgstr "Xidmət API açarını rədd etdi. Açarı yoxlayın və yenidən saxlay
 #: src/features/settings/ai/web-access.tsx
 msgid "The service's quota is used up. Check your plan with the service, or try again later."
 msgstr "Xidmətin kvotası bitib. Xidmətdəki planınızı yoxlayın və ya sonra yenidən cəhd edin."
+
+#: src/features/career/schedule-sheet.tsx
+msgid "The shared Knowledge facts and stories that fit each posting. Private groups stay out."
+msgstr ""
 
 #. placeholder {0}: groupName(line.below, multiPage, twoColumns)
 #: src/features/resume/editor/write/outline.tsx
@@ -27210,6 +27264,10 @@ msgid "Watch {name}"
 msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
+msgid "Watch companies"
+msgstr ""
+
+#: src/features/career/schedule-sheet.tsx
 msgid "Watch companies in the Directory"
 msgstr ""
 
@@ -27312,6 +27370,14 @@ msgstr "Veb axtarışı bitmədi."
 msgid "Web search failed: {0}"
 msgstr "Veb axtarış uğursuz oldu: {0}"
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Web search isn't set up and you don't watch any companies, so a search can only score roles already waiting in Today."
+msgstr ""
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Web search isn't set up, so only the companies you watch are searched."
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "Web search was cut short."
 msgstr ""
@@ -27322,6 +27388,18 @@ msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Web searches and page reads in one reply"
+msgstr ""
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Web searches go through {searchService}, which may charge, with a target role and your places, or a posting's title and company."
+msgstr ""
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Web searches go through DuckDuckGo, with a target role and your places, or a posting's title and company."
+msgstr ""
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Web searches go through SearXNG, with a target role and your places, or a posting's title and company."
 msgstr ""
 
 #: src/features/career/knowledge/search-regions-field.tsx
@@ -28249,6 +28327,10 @@ msgstr ""
 msgid "You already have a Watched companies schedule. Edit that one instead."
 msgstr ""
 
+#: src/features/career/schedule-sheet.tsx
+msgid "You already have an AI search schedule. Edit that one instead."
+msgstr ""
+
 #. placeholder {0}: duplicate.data.role
 #. placeholder {1}: duplicate.data.company
 #: src/features/applications/components/add-application-dialog.tsx
@@ -28683,6 +28765,10 @@ msgstr "Telefon nömrəniz qeyri-adi formada yazılıb."
 #: src/features/career/workspace/prepare.tsx
 msgid "Your plan"
 msgstr "Planınız"
+
+#: src/features/career/schedule-sheet.tsx
+msgid "Your preferences, such as target roles, places, pay and what matters to you"
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "your provider"
