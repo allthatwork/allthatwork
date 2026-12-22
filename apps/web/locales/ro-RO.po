@@ -7647,6 +7647,7 @@ msgid "Couldn't load connected applications. Refresh the page to try again."
 msgstr "Nu s-au putut încărca aplicațiile conectate. Reîmprospătează pagina pentru a încerca din nou."
 
 #: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't load conversations. Try again."
 msgstr ""
 
@@ -7801,10 +7802,6 @@ msgstr "Documentul nu a putut fi mutat în Coșul de gunoi. Încearcă din nou."
 #: src/features/assistant/accept-on-copy.ts
 msgid "Couldn't move this conversation to a copy."
 msgstr "Conversația nu a putut fi mutată într-o copie."
-
-#: src/features/dorel/attention.tsx
-msgid "Couldn't open the conversation. Try again."
-msgstr ""
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Couldn't prepare the packet. Reload and review again."
@@ -20627,6 +20624,7 @@ msgstr "Reîncercări când modelul eșuează"
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/dorel/application-conversation.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/panel.tsx
 #: src/features/dorel/window-document.tsx
 #: src/features/dorel/window-save.tsx
@@ -22637,6 +22635,10 @@ msgstr "Afișați mai multe"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Show more ({0})"
 msgstr "Afișați mai multe ({0})"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Show older conversations"
+msgstr ""
 
 #: src/features/resume/editor/check/check-panel.tsx
 #: src/features/resume/editor/check/writing-tab.tsx

@@ -7,7 +7,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { m, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { WORKSPACE_TABS } from "@reactive-resume/schema/career";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -52,6 +52,8 @@ export type WorkspaceSearch = {
 	warmup?: boolean | undefined;
 	/** Messages opens with the offer form ("Add the offer's terms"). */
 	offer?: "new" | undefined;
+	/** Moves to the overview's Build section once, then leaves the address (the waiting line's link). */
+	show?: "build" | undefined;
 	/** The interview round to work on, when a link names one (a later round of the same application). */
 	round?: string | undefined;
 };
@@ -148,6 +150,20 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 			replace: true,
 		});
 	}, [coach, applicationId, requested, search, navigate, queryClient]);
+	// The overview moves to Build once it has loaded; a tab has no Build section, so there it only leaves the address.
+	const show = search.show;
+	const onBuildShown = () =>
+		void navigate({
+			to: "/dashboard/applications/$applicationId/{-$tab}",
+			params: { applicationId, tab: requested },
+			search: { ...search, show: undefined },
+			replace: true,
+			resetScroll: false,
+		});
+	const leaveShow = useEffectEvent(onBuildShown);
+	useEffect(() => {
+		if (show && requested) leaveShow();
+	}, [show, requested]);
 	// Motion's reduced-motion setting keeps opacity fades; the tab swap ends at once instead.
 	const reduceMotion = useReducedMotion();
 
@@ -282,6 +298,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 							savedFailed={saved.isError}
 							onRetrySaved={() => void saved.refetch()}
 							go={go}
+							{...(show ? { onBuildShown } : {})}
 							onDetails={(opener) => {
 								detailsOpener.current = opener;
 								openSearch({ details: true });

@@ -6,19 +6,20 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouteContext } from "@tanstack/react-router";
-import { use, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
+import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
-import { RUN_POLL_MS } from "../runs/limits";
 import { useConversationActions } from "./actions";
 import { ApplicationConversation } from "./application-conversation";
 import { ReportAttention, WaitingLine } from "./attention";
 import { ConversationList } from "./conversation-list";
+import { useConversationPages, useOpenConversation } from "./conversation-pages";
 import { NEW_CHAT, openingConversation, opensHere, readLastConversation, writeLastConversation } from "./conversations";
 import { DorelConversation } from "./dorel-conversation";
 import { closeDorelPanel, useDorelPanel } from "./store";
@@ -28,7 +29,6 @@ import { SplitFrame } from "@/components/calm/split-frame";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
-import { orpc } from "@/libs/orpc/client";
 
 /** In the store: the Conversations tab shows the list. */
 export const LIST = "list";
@@ -133,9 +133,14 @@ export function DorelPanelFrame({
 	const manual = frame?.manual;
 	const [modelSlot, setModelSlot] = useState<HTMLElement | null>(null);
 	const ref = useRef<HTMLElement>(null);
+	const breakpoint = useBreakpoint();
 	const waiting = (
 		<WaitingLine
 			short={!frame?.list}
+			// Beside the page the panel stays open. On a phone it covers the whole page, so Build would open unseen.
+			onBuild={() => {
+				if (!frame && breakpoint === "mobile") useDorelPanel.setState({ open: false });
+			}}
 			onOpen={(id) => {
 				if (frame) frame.choose(id);
 				else {
@@ -267,7 +272,8 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 	const userId = session?.user.id ?? "";
 	const conversation = useDorelPanel((state) => state.conversation);
 	const setConversation = (next: string | null) => useDorelPanel.setState({ conversation: next, offers: [] });
-	const threads = useQuery({ ...orpc.agent.threads.list.queryOptions(), refetchInterval: RUN_POLL_MS });
+	const pages = useConversationPages();
+	const { threads } = pages;
 	const [earlier, setEarlier] = useState(false);
 	const actions = useConversationActions({
 		onDeleted: (thread) => {
@@ -278,7 +284,8 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 	const opening = threads.data ? openingConversation(all, readLastConversation(userId)) : null;
 	// What shows: the list, a new chat, a conversation, or (as it opens) the one you were last in, else a new chat.
 	const shownId = conversation === LIST ? undefined : conversation === NEW_CHAT ? null : (conversation ?? opening);
-	const summary = shownId ? all.find((thread) => thread.id === shownId) : undefined;
+	const row = useOpenConversation(shownId, pages, actions.hidden);
+	const { summary, missing } = row;
 
 	// Opened here (Dorel's page opens on it next time too); one gone since shows the list.
 	useEffect(() => {
@@ -291,24 +298,15 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 	// A resume or letter conversation shows here only in its own document's editor; its live one only on This resume.
 	const own = summary && !opensHere(summary) && document?.owns(summary) ? summary : undefined;
 	const live = own !== undefined && document?.isLive(own) === true;
-	// A waiting link or a new review can arrive ahead of the cached list. Confirm a miss once before dropping its id.
-	const missing = shownId && !summary ? shownId : null;
-	const [confirmed, setConfirmed] = useState<string | null>(null);
-	const { refetch } = threads;
-	if (confirmed && confirmed !== missing) setConfirmed(null);
+	const foreign = summary !== undefined && !opensHere(summary) && !own;
+	// A link followed in the separate window can name another document's conversation: it opens with its document.
+	const elsewhere = foreign && row.lookedUp && frame && (summary.coverLetterId ?? summary.workingResumeId);
+	const openDocument = useEffectEvent((thread: Conversation) => frame?.openDocument(thread));
 	useEffect(() => {
-		if (!missing || threads.isFetching || threads.isError || confirmed === missing) return;
-		void refetch().then((result) => {
-			if (result.isSuccess && !result.isFetching && useDorelPanel.getState().conversation === missing)
-				setConfirmed(missing);
-		});
-	}, [missing, confirmed, threads.isFetching, threads.isError, refetch]);
-	const gone =
-		(!missing || confirmed === missing) &&
-		threads.isSuccess &&
-		!threads.isFetching &&
-		typeof shownId === "string" &&
-		(!summary || (!opensHere(summary) && !own));
+		if (elsewhere) openDocument(summary);
+		// oxlint-disable-next-line react-hooks/exhaustive-deps -- once per conversation, not per refresh of its row
+	}, [elsewhere, summary?.id]);
+	const gone = missing || (foreign && !elsewhere && threads.isSuccess && !threads.isFetching);
 	useEffect(() => {
 		if (gone) setConversation(LIST);
 	}, [gone]);
@@ -328,12 +326,6 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 		else void navigate({ to: "/agent/$threadId", params: { threadId: thread.id } });
 	};
 
-	if (missing && threads.isError)
-		return (
-			<Button onClick={() => void refetch()}>
-				<Trans>Retry</Trans>
-			</Button>
-		);
 	if (missing || (threads.isPending && conversation !== NEW_CHAT))
 		return (
 			<div className="grid flex-1 place-items-center">
@@ -349,7 +341,8 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 					loading={threads.isPending}
 					failed={threads.isError}
 					compact
-					threads={threads.data ?? []}
+					threads={pages.rows}
+					older={pages.older}
 					// The conversation you were last in.
 					currentId={opening}
 					earlier={earlier}
@@ -398,6 +391,7 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 					empty: threads.data?.length === 0,
 					refetch: () => void threads.refetch(),
 				}}
+				lookup={row}
 				offerIds={offers ?? []}
 				actions={actions}
 				onCreated={setConversation}

@@ -12,7 +12,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "re
 import z from "zod";
 import { AGENT_ATTACHMENT_TYPES } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { canRetryWebSearch } from "@reactive-resume/ai/types";
-import { aiLimitsSchema } from "@reactive-resume/schema/career";
+import { aiLimitsSchema, THREAD_LIST_MAX } from "@reactive-resume/schema/career";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
@@ -29,6 +29,7 @@ import { ContextChip, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { attachmentErrorMessages, fileToBase64 } from "@/features/assistant/chat";
 import { ChatComposer } from "@/features/assistant/chat-chrome";
 import { useAttachmentRemoval } from "@/features/assistant/use-attachment-removal";
+import { lookupOptions } from "@/features/dorel/conversation-pages";
 import { useMirrorText } from "@/features/dorel/window-draft";
 import { toastError } from "@/libs/error-message";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
@@ -169,9 +170,15 @@ export function deleteConversation(queryClient: QueryClient, id: string, hide: (
 		errorMessage: t`Couldn't delete this conversation. Try again.`,
 		prepare: () => prepareRpc(client.agent.threads.delete, { id }),
 		hide,
-		restore: () => {
-			const threads = queryClient.getQueryData(orpc.agent.threads.list.queryKey());
-			if (threads?.some((thread) => thread.id === id)) restore();
+		restore: async () => {
+			const threads = queryClient.getQueryData(orpc.agent.threads.list.queryKey()) ?? [];
+			if (threads.some((thread) => thread.id === id)) return restore();
+			// A full first page can't say whether an older conversation is still there.
+			const older = threads.length >= THREAD_LIST_MAX ? await queryClient.fetchQuery(lookupOptions(id)) : [];
+			if (older.some((thread) => thread.id === id)) return restore();
+			queryClient.setQueriesData<ThreadSummary[]>({ queryKey: orpc.agent.threads.list.key() }, (old) =>
+				old?.some((thread) => thread.id === id) ? old.filter((thread) => thread.id !== id) : old,
+			);
 		},
 	});
 }

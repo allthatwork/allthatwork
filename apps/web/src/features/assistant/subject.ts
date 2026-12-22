@@ -40,12 +40,13 @@ export function assistantTarget(
 	value: string,
 	threads: readonly Conversation[] | null,
 	document: DocumentRef,
+	/** Its row, when it is older than the list and was looked up. */
+	named = threads?.find((item) => item.id === value),
 ): AssistantTarget {
 	if (value === CONVERSATIONS) return { tab: "conversations", conversation: null };
-	const thread = threads?.find((item) => item.id === value);
-	if (!thread || !threads) return { tab: "document" };
-	if (thread.scope !== "document") return { tab: "conversations", conversation: thread.id };
-	if (!aboutDocument(thread, document)) return { elsewhere: thread.id };
-	if (thread.id === liveConversationOfDocument(threads, document)?.id) return { tab: "document" };
-	return { tab: "conversations", conversation: thread.id };
+	if (!named || !threads) return { tab: "document" };
+	if (named.scope !== "document") return { tab: "conversations", conversation: named.id };
+	if (!aboutDocument(named, document)) return { elsewhere: named.id };
+	if (named.id === liveConversationOfDocument(threads, document)?.id) return { tab: "document" };
+	return { tab: "conversations", conversation: named.id };
 }

@@ -7,6 +7,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool, type PoolClient } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
+import { THREAD_LIST_MAX } from "@reactive-resume/schema/career";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { waitForBlocked } from "../../test-database";
 
@@ -841,6 +842,66 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 		await agent.threads.update({ id: other.id, userId, title: "Mortgage notes" });
 		expect((await agent.threads.list({ userId, query: "mortgage" })).map((row) => row.id)).toEqual([other.id]);
 		expect((await agent.threads.list({ userId, query: "zanzibar" })).map((row) => row.id)).not.toContain(foreign.id);
+	});
+
+	it("looks one conversation up by its ID past the first page, and only its owner's", async () => {
+		// An account of its own: the full first page would slow the others down.
+		const owner = `reader-${randomUUID()}`;
+		await db()
+			.insert(tables.user)
+			.values({
+				id: owner,
+				name: owner,
+				email: `${owner}@example.test`,
+				username: owner,
+				displayUsername: owner,
+			});
+		await pool.query(
+			`INSERT INTO agent_threads (id, user_id, scope, title, last_message_at)
+			 SELECT 'page-' || i, $1, 'career', 'Chat ' || i, '2026-01-01'::timestamptz + i * interval '1 minute'
+			 FROM generate_series(1, $2::int) i`,
+			[owner, THREAD_LIST_MAX + 3],
+		);
+		await db()
+			.insert(tables.agentMessage)
+			.values({
+				userId: owner,
+				threadId: "page-1",
+				role: "user",
+				sequence: 0,
+				uiMessage: { ...userMessage("The oldest numbat"), id: randomUUID() },
+			});
+		const ids = async (input: { id?: string; query?: string; limit?: number; offset?: number }, reader = owner) =>
+			(await agent.threads.list({ userId: reader, ...input })).map((row) => row.id);
+
+		const first = await ids({});
+		expect(first).toHaveLength(THREAD_LIST_MAX);
+		expect(first).not.toContain("page-1");
+		// The next page takes over where the first one ends.
+		expect(await ids({ offset: THREAD_LIST_MAX, limit: 100 })).toEqual(["page-3", "page-2", "page-1"]);
+
+		const [row] = await agent.threads.list({ userId: owner, id: "page-1" });
+		expect(row).toMatchObject({ id: "page-1", title: "Chat 1", firstMessage: "The oldest numbat", messageCount: 1 });
+		expect((await agent.threads.get({ userId: owner, id: "page-1" })).messages).toHaveLength(1);
+		// An ID and a search both apply.
+		expect(await ids({ id: "page-1", query: "numbat" })).toEqual(["page-1"]);
+		expect(await ids({ id: "page-2", query: "numbat" })).toEqual([]);
+
+		// Another account sees none of it: by ID, by search or on any page.
+		expect(await ids({ id: "page-1" }, strangerId)).toEqual([]);
+		expect(await ids({ query: "numbat" }, strangerId)).toEqual([]);
+		const theirs = [...(await ids({}, strangerId)), ...(await ids({ offset: 0, limit: 100 }, strangerId))];
+		expect(theirs.filter((id) => id.startsWith("page-"))).toEqual([]);
+		await expect(agent.threads.get({ userId: strangerId, id: "page-1" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+		// Archived, it is still found; deleted or never there, it isn't.
+		await agent.threads.update({ userId: owner, id: "page-1", archived: true });
+		expect(await agent.threads.list({ userId: owner, id: "page-1" })).toMatchObject([
+			{ id: "page-1", archivedAt: expect.any(Date) },
+		]);
+		await agent.threads.delete({ userId: owner, id: "page-1" });
+		expect(await ids({ id: "page-1" })).toEqual([]);
+		expect(await ids({ id: "never-there" })).toEqual([]);
 	});
 
 	it("finds a phrase across a message's text parts, the way the list reads them, in every scope", async () => {

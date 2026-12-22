@@ -16,7 +16,13 @@ type Row = {
 	review?: boolean;
 };
 
-const api = vi.hoisted(() => ({ threads: [] as Row[], navigate: vi.fn(), read: vi.fn() }));
+const api = vi.hoisted(() => ({
+	threads: [] as Row[],
+	/** Conversations past the list's first page. */
+	older: [] as Row[],
+	navigate: vi.fn(),
+	read: vi.fn(),
+}));
 
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
@@ -24,11 +30,12 @@ vi.mock("@/libs/orpc/client", () => ({
 			threads: {
 				list: {
 					key: () => ["threads", "list"],
-					queryOptions: () => ({
-						queryKey: ["threads", "list"],
+					queryOptions: ({ input }: { input?: { id: string } } = {}) => ({
+						queryKey: ["threads", "list", ...(input ? [input.id] : [])],
 						queryFn: async () => {
-							await api.read();
-							return api.threads.map((row) => ({ ...row }));
+							await api.read(input?.id ?? "first");
+							const rows = input ? [...api.threads, ...api.older].filter(({ id }) => id === input.id) : api.threads;
+							return rows.map((row) => ({ ...row }));
 						},
 					}),
 				},
@@ -79,6 +86,7 @@ function mount(initial: typeof address) {
 beforeEach(() => {
 	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	api.threads = [row("live"), row("chat", { scope: "career", workingResumeId: null })];
+	api.older = [];
 	api.navigate.mockClear();
 	api.read.mockReset();
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
@@ -140,6 +148,23 @@ describe("?assistant= in the editor", () => {
 		mount({ assistant: "someone-elses" });
 		await waitFor(() => expect(panel()).toEqual({ open: true, tab: "document" }));
 		await waitFor(() => expect(address.assistant).toBe("live"));
+	});
+
+	it("opens this resume's conversation however old it is, by its ID", async () => {
+		api.older = [row("years-old", { archivedAt: new Date("2024-12-16T18:00:00Z") })];
+		mount({ assistant: "years-old" });
+		await waitFor(() => expect(panel()).toEqual({ open: true, tab: "conversations" }));
+		expect(useDorelPanel.getState().conversation).toBe("years-old");
+		// The open panel then reads its list as usual.
+		expect(api.read.mock.calls.slice(0, 2)).toEqual([["first"], ["years-old"]]);
+	});
+
+	it("leaves the address and the panel alone when that lookup fails", async () => {
+		api.read.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("offline"));
+		mount({ assistant: "years-old" });
+		await waitFor(() => expect(client.getQueryState(["threads", "list", "years-old"])?.status).toBe("error"));
+		expect(address.assistant).toBe("years-old");
+		expect(panel().open).toBe(false);
 	});
 
 	it("puts ?ask= in This resume's reply box, unsent, and leaves the address", async () => {

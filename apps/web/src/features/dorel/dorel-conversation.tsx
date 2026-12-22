@@ -1,4 +1,5 @@
 import type { ConversationActions } from "./actions";
+import type { OpenConversation } from "./conversation-pages";
 import type { Conversation } from "./conversations";
 import type { MessageContext } from "@/features/assistant/chat";
 import type { UIMessage } from "ai";
@@ -126,6 +127,8 @@ type DorelConversationProps = {
 		empty?: boolean;
 		refetch: () => void;
 	};
+	/** While its row is looked up by its ID, or when that failed. */
+	lookup?: Pick<OpenConversation, "loading" | "failed" | "retry"> | undefined;
 	/** Saved offers to plan for (Offers → Plan what to ask). */
 	offerIds: string[];
 	actions: ConversationActions;
@@ -160,6 +163,8 @@ export function DorelConversation(props: DorelConversationProps) {
 		<ConversationSession
 			key={JSON.stringify([getAccountGeneration(), session.key])}
 			{...props}
+			// The chat just started here streams on, whatever a list read from before it says.
+			{...(threadId !== null && threadId === session.created ? { lookup: undefined } : {})}
 			threadId={threadId}
 			onCreated={(id) => {
 				setSession((current) => ({ ...current, created: id }));
@@ -173,6 +178,7 @@ function ConversationSession({
 	threadId,
 	summary,
 	threads,
+	lookup,
 	offerIds: routeOfferIds,
 	actions,
 	onCreated,
@@ -268,7 +274,8 @@ function ConversationSession({
 		const target = threadId ?? created.current?.id;
 		if (!target) return;
 		const chosen = usable.find((item) => item.id === id);
-		queryClient.setQueryData(listKey, (old) =>
+		// Every list that has it, the older pages and a lookup included.
+		queryClient.setQueriesData<Conversation[]>({ queryKey: orpc.agent.threads.list.key() }, (old) =>
 			old?.map((thread) =>
 				thread.id === target ? { ...thread, aiProviderId: id, providerLabel: chosen?.label ?? null } : thread,
 			),
@@ -495,7 +502,22 @@ function ConversationSession({
 			/>,
 			true,
 		);
-	if ((providers.isLoading && !threadId) || threads.isPending)
+	if (lookup?.failed)
+		return frame(
+			<>
+				{headStart && <div className="flex min-h-[52px] items-center">{headStart}</div>}
+				<div role="alert" className="grid justify-items-start gap-2 py-4 text-sm text-ink-2">
+					<p>
+						<Trans>Couldn't load conversations. Try again.</Trans>
+					</p>
+					<Button variant="secondary" size="sm" onClick={lookup.retry}>
+						<Trans>Retry</Trans>
+					</Button>
+				</div>
+			</>,
+			true,
+		);
+	if ((providers.isLoading && !threadId) || threads.isPending || lookup?.loading)
 		return frame(
 			<div className="grid flex-1 place-items-center">
 				<Spinner />

@@ -1,17 +1,16 @@
 import type { Conversation } from "./conversations";
 import { t, plural } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { createContext, use, Fragment, type ReactNode } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
-import { refreshReports, useBuildUpdates } from "../runs/build-updates";
+import { useBuildUpdates } from "../runs/build-updates";
 import { RUN_POLL_MS } from "../runs/limits";
 import { useCareerTime } from "@/features/career/shared";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
-import { toastError } from "@/libs/error-message";
-import { client, orpc } from "@/libs/orpc/client";
+import { orpc } from "@/libs/orpc/client";
 
 type Run = NonNullable<Conversation["run"]>;
 export const needsYou = (run: Conversation["run"]) =>
@@ -39,26 +38,16 @@ function useWaitingRuns() {
 	return result.isSuccess ? result.data : undefined;
 }
 
-type WaitingLineProps = { short?: boolean; onOpen?: (id: string) => void };
-export function WaitingLine({ short, onOpen }: WaitingLineProps) {
+type WaitingLineProps = {
+	short?: boolean;
+	/** Opens a run's conversation; without it, a link to Dorel's page. */
+	onOpen?: (id: string) => void;
+	/** A run without a live conversation is on its way to Build. */
+	onBuild?: () => void;
+};
+export function WaitingLine({ short, onOpen, onBuild }: WaitingLineProps) {
 	const attention = useAttention();
 	const runs = attention?.runs;
-	const navigate = useNavigate();
-	const cache = useQueryClient();
-	const accountId = getAccountId() ?? "";
-	const generation = getAccountGeneration();
-	const start = useMutation({
-		mutationFn: (applicationId: string) =>
-			client.agent.threads.start({ scope: "application", applicationId }, { context: { accountId } }),
-		onSuccess: async (thread) => {
-			if (accountId !== getAccountId() || generation !== getAccountGeneration()) return;
-			await refreshReports(cache);
-			if (accountId !== getAccountId() || generation !== getAccountGeneration()) return;
-			if (onOpen) onOpen(thread.id);
-			else void navigate({ to: "/dashboard/dorel/{-$conversationId}", params: { conversationId: thread.id } });
-		},
-		onError: (error) => toastError(error, t`Couldn't open the conversation. Try again.`),
-	});
 	if (!attention || !runs?.length) return null;
 	const more = attention.total - runs.length;
 	const count = plural(attention.total, { one: "# run is waiting for you", other: "# runs are waiting for you" });
@@ -77,14 +66,16 @@ export function WaitingLine({ short, onOpen }: WaitingLineProps) {
 					const name = company || role || t`Application`;
 					const style = "font-medium text-accent-text hover:underline";
 					const link = !threadId ? (
-						<button
-							type="button"
+						// Its conversation was archived or deleted: the application's Build section has the run and its Retry.
+						<Link
 							className={style}
-							disabled={start.isPending}
-							onClick={() => start.mutate(applicationId)}
+							to="/dashboard/applications/$applicationId/{-$tab}"
+							params={{ applicationId, tab: undefined }}
+							search={{ show: "build" }}
+							onClick={onBuild}
 						>
 							{name}
-						</button>
+						</Link>
 					) : onOpen ? (
 						<button type="button" className={style} onClick={() => onOpen(threadId)}>
 							{name}

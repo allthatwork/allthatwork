@@ -70,6 +70,8 @@ export type MemoryMode = z.infer<typeof memoryModeSchema>;
 const connectionIdSchema = z.string().min(1).max(200);
 /** A storage bound on each saved list, not a cap the screen offers: Settings stops offering "Add" at it. */
 export const BUILD_MODELS_LIST_MAX = 100;
+/** Bound the conversation index, including the application runs displayed beside it. A full first page can have more behind it. */
+export const THREAD_LIST_MAX = 5000;
 /**
  * Which AI connections write and review a resume build (Settings → AI → Resume builds), each a connection id. `auto`
  * picks from the account's connections, `one` uses `one` (or the default) for both, `manual` uses what is saved.

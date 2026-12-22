@@ -236,6 +236,21 @@ it.each(["Resume", "Retry"] as const)("shows the panel's own error when %s is ov
 	);
 	expect(document.body).not.toHaveTextContent("private-error");
 });
+it("takes focus on the newest build, with its Retry, when a link asks for it, and only after both reads", async () => {
+	const shown = vi.fn();
+	// A failed read has nothing to show yet; its own Retry goes on to the build.
+	api.list.mockRejectedValueOnce(new Error("offline"));
+	mount(build("failed"), <ApplicationBuild application={{ id: "job", targetingBuildStatus: null }} onShown={shown} />);
+	const again = await button("Try again");
+	expect(shown).not.toHaveBeenCalled();
+	fireEvent.click(again);
+	const region = await screen.findByRole("region", { name: "Build" });
+	await waitFor(() => expect(region).toHaveFocus());
+	expect(region).toHaveAttribute("data-build", "run");
+	expect(within(region).getByRole("button", { name: "Retry" })).toBeVisible();
+	expect(shown).toHaveBeenCalledOnce();
+	expect(api.retry).not.toHaveBeenCalled();
+});
 it("explains a provider wait, including the reset time, and sends no posting", async () => {
 	const run = build("paused");
 	run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };

@@ -14613,7 +14613,7 @@
 			"get": {
 				"operationId": "listAgentThreads",
 				"summary": "List agent threads",
-				"description": "Up to 5000 conversations, archived ones included, newest first. The query matches titles and message text, ignoring case.",
+				"description": "Up to 5000 conversations, archived ones included, newest first. The query matches titles and message text, ignoring case. With an ID, only that conversation, however old, or an empty list when it is deleted or not yours.",
 				"tags": [
 					"Agent"
 				],
@@ -14638,6 +14638,17 @@
 							"minimum": 0,
 							"maximum": 9007199254740991,
 							"description": "Zero-based offset. Defaults to 0; limit defaults to 20 when only offset is given."
+						},
+						"allowEmptyValue": true,
+						"allowReserved": true
+					},
+					{
+						"name": "id",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "One conversation's ID, to read its row even when it is older than the first page."
 						},
 						"allowEmptyValue": true,
 						"allowReserved": true

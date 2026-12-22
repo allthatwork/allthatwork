@@ -7442,6 +7442,7 @@ msgid "Couldn't load connected applications. Refresh the page to try again."
 msgstr "Couldn't load connected applications. Refresh the page to try again."
 
 #: src/features/dorel/conversation-list.tsx
+#: src/features/dorel/dorel-conversation.tsx
 msgid "Couldn't load conversations. Try again."
 msgstr "Couldn't load conversations. Try again."
 
@@ -7592,10 +7593,6 @@ msgstr "Couldn't move the document to Trash. Try again."
 #: src/features/assistant/accept-on-copy.ts
 msgid "Couldn't move this conversation to a copy."
 msgstr "Couldn't move this conversation to a copy."
-
-#: src/features/dorel/attention.tsx
-msgid "Couldn't open the conversation. Try again."
-msgstr "Couldn't open the conversation. Try again."
 
 #: src/features/career/workspace/application-packet.tsx
 msgid "Couldn't prepare the packet. Reload and review again."
@@ -20047,6 +20044,7 @@ msgstr "Retries when the model fails"
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/dorel/application-conversation.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/panel.tsx
 #: src/features/dorel/window-document.tsx
 #: src/features/dorel/window-save.tsx
@@ -22001,6 +21999,10 @@ msgstr "Show more"
 #: src/features/career/knowledge/upkeep.tsx
 msgid "Show more ({0})"
 msgstr "Show more ({0})"
+
+#: src/features/dorel/conversation-list.tsx
+msgid "Show older conversations"
+msgstr "Show older conversations"
 
 #: src/features/resume/editor/check/check-panel.tsx
 #: src/features/resume/editor/check/writing-tab.tsx

@@ -36,13 +36,21 @@ const api = vi.hoisted(() => ({
 	go: (_to: string, _params?: Record<string, string | undefined>) => {},
 	update: vi.fn(),
 	toasts: [] as { description: string; actionProps?: { children: string; onClick: () => void } }[],
-	/** A conversation the server has only from the second read of the list on (another tab just started it). */
-	later: null as Row | null,
-	reads: 0,
+	/** The size of the list's first page, and of one older page. */
+	first: 5000,
+	older: 100,
+	/** What was asked of the server, in order: the whole first page, one conversation, or an older page. */
+	asked: [] as string[],
+	/** The next lookup or older page waits for this, or fails. */
+	gate: null as Promise<void> | null,
+	fail: null as "lookup" | "older" | null,
+	starts: 0,
 }));
 
 const href = (to: string, params: Record<string, string | undefined> = {}) =>
 	to
+		.replace("$applicationId", params.applicationId ?? "")
+		.replace("/{-$tab}", params.tab ? `/${params.tab}` : "")
 		.replace("/{-$conversationId}", params.conversationId ? `/${params.conversationId}` : "")
 		.replace("$threadId", params.threadId ?? "");
 
@@ -50,11 +58,17 @@ vi.mock("@tanstack/react-router", () => ({
 	Link: ({
 		to,
 		params,
+		search,
 		children,
 		...props
-	}: { to: string; params?: Record<string, string | undefined>; children?: ReactNode } & Record<string, unknown>) => (
+	}: {
+		to: string;
+		params?: Record<string, string | undefined>;
+		search?: Record<string, string>;
+		children?: ReactNode;
+	} & Record<string, unknown>) => (
 		<a
-			href={href(to, params)}
+			href={href(to, params) + (search ? `?${new URLSearchParams(search)}` : "")}
 			{...props}
 			onClick={(event) => {
 				event.preventDefault();
@@ -74,12 +88,31 @@ vi.mock("@/features/settings/use-save-timezone", () => ({
 }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({
-	toast: { add: (toast: (typeof api.toasts)[number]) => api.toasts.push(toast) },
+	toast: { add: (toast: (typeof api.toasts)[number]) => api.toasts.push(toast), close: () => {} },
+}));
+vi.mock("@reactive-resume/schema/career", async (original) => ({
+	...(await original<typeof import("@reactive-resume/schema/career")>()),
+	get THREAD_LIST_MAX() {
+		return api.first;
+	},
+}));
+vi.mock("./limits", async (original) => ({
+	...(await original<typeof import("./limits")>()),
+	get OLDER_PAGE() {
+		return api.older;
+	},
 }));
 vi.mock("@/libs/orpc/client", () => {
+	const public_ = ({ text: _text, ...row }: Row) => row;
+	const newest = () => api.threads.toSorted((a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime());
+	const answer = async (kind: "lookup" | "older", rows: () => Row[]) => {
+		const { gate, fail } = api;
+		await gate;
+		if (fail === kind) throw new Error("offline");
+		return rows().map(public_);
+	};
 	const matches = (row: Row, query: string) =>
 		`${row.title} ${row.text}`.toLowerCase().includes(query.trim().toLowerCase());
-	const public_ = ({ text: _text, ...row }: Row) => row;
 	return {
 		orpc: {
 			agent: {
@@ -92,16 +125,24 @@ vi.mock("@/libs/orpc/client", () => {
 					list: {
 						key: () => ["threads", "list"],
 						queryKey: () => ["threads", "list", ""],
-						queryOptions: (options?: { input?: { query?: string } }) => {
-							const query = options?.input?.query ?? "";
+						queryOptions: (options?: { input?: { query?: string; id?: string } }) => {
+							const { query = "", id } = options?.input ?? {};
+							if (id !== undefined)
+								return {
+									queryKey: ["threads", "list", "id", id],
+									queryFn: () => {
+										api.asked.push(id);
+										return answer("lookup", () => newest().filter((row) => row.id === id));
+									},
+								};
 							return {
 								queryKey: ["threads", "list", query],
 								queryFn: async () => {
-									if (!query && api.later && api.reads++ > 0) {
-										api.threads.push(api.later);
-										api.later = null;
-									}
-									return api.threads.filter((row) => !query || matches(row, query)).map(public_);
+									if (!query) api.asked.push("first");
+									return newest()
+										.filter((row) => !query || matches(row, query))
+										.slice(0, api.first)
+										.map(public_);
 								},
 							};
 						},
@@ -112,6 +153,17 @@ vi.mock("@/libs/orpc/client", () => {
 		client: {
 			agent: {
 				threads: {
+					list: ({ limit, offset }: { limit: number; offset: number }) => {
+						api.asked.push(`${offset}+${limit}`);
+						return answer("older", () => newest().slice(offset, offset + limit));
+					},
+					start: async () => {
+						api.starts++;
+						throw new Error("Nothing here starts a conversation");
+					},
+					delete: async ({ id }: { id: string }) => {
+						api.threads = api.threads.filter((row) => row.id !== id);
+					},
 					update: async (input: { id: string; archived?: boolean; title?: string }) => {
 						api.update(input);
 						const row = api.threads.find((item) => item.id === input.id);
@@ -123,6 +175,10 @@ vi.mock("@/libs/orpc/client", () => {
 				},
 			},
 		},
+		prepareRpc: async (procedure: (input: unknown) => Promise<unknown>, input: unknown) => ({
+			send: () => procedure(input),
+			cancel: () => {},
+		}),
 	};
 });
 vi.mock("@/features/applications/queries", () => ({
@@ -267,8 +323,12 @@ beforeEach(() => {
 	api.navigations = [];
 	api.toasts = [];
 	api.update.mockClear();
-	api.later = null;
-	api.reads = 0;
+	api.first = 5000;
+	api.older = 100;
+	api.asked = [];
+	api.gate = null;
+	api.fail = null;
+	api.starts = 0;
 	api.attention = { runs: [], total: 0, unread: 0 };
 	localStorage.clear();
 	api.threads = [
@@ -507,9 +567,19 @@ describe("the conversation the page opens on", () => {
 		await waitFor(() => expect(marked()).toEqual(["Should I take the recruiter call?"]));
 	});
 
-	it("reads the list again before calling a conversation gone: one started in another tab stays open", async () => {
-		api.later = row("fresh", "Started in another tab", "2026-12-17T19:29:00Z");
-		show("fresh");
+	it("asks for a conversation the list doesn't have before calling it gone: one started in another tab stays open", async () => {
+		const cache = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 60_000 } } });
+		// The list as it was read just before the other tab's chat.
+		cache.setQueryData(
+			["threads", "list", ""],
+			api.threads.map(({ text: _text, ...rest }) => rest),
+		);
+		api.threads.push(row("fresh", "Started in another tab", "2026-12-17T19:29:00Z"));
+		show("fresh", [], cache);
+		expect(await screen.findByRole("heading", { level: 2, name: "Started in another tab" })).toBeTruthy();
+		expect(marked()).toEqual([]);
+		const { refreshReports } = await import("../runs/build-updates");
+		await act(() => refreshReports(cache));
 		await waitFor(() => expect(marked()).toEqual(["Started in another tab"]));
 		expect(api.navigations).toEqual([]);
 	});
@@ -717,4 +787,234 @@ it("shows the failed build immediately and adds its unread dot only when the rep
 	await within(list()).findByRole("img", { name: "New since you read it" });
 	expect(screen.getByText("1 run is waiting for you.")).toBeTruthy();
 	expect(list().textContent).toContain("Failed · at step 5, Editor");
+});
+
+/** The first page holds the two newest: the call and Harbor. The resume, Practice and the archived one are older. */
+describe("a link to a conversation past the first page", () => {
+	const firstReads = () => api.asked.filter((read) => read === "first").length;
+	beforeEach(() => {
+		api.first = 2;
+	});
+
+	it("looks it up by its ID, shows a loading state meanwhile, and opens it like any other", async () => {
+		let open = () => {};
+		api.gate = new Promise((resolve) => {
+			open = resolve;
+		});
+		show("practice");
+		await waitFor(() => expect(api.asked).toEqual(["first", "practice"]));
+		expect(rowTitles()).toEqual(["Should I take the recruiter call?", "Harbor Labs questions"]);
+		expect(screen.getAllByRole("status").some((status) => status.matches("[data-slot=spinner], svg"))).toBe(true);
+		expect(screen.queryByText("What should we work on?")).toBeNull();
+		expect(screen.queryByRole("textbox", { name: "Message Dorel" })).toBeNull();
+		await act(async () => open());
+
+		const title = "What interview answers should I practice?";
+		expect(await screen.findByRole("heading", { level: 2, name: title })).toBeTruthy();
+		expect(screen.getByRole("textbox", { name: "Message Dorel" })).toBeTruthy();
+		// Its row isn't loaded, so none is marked, and the full list wasn't read again.
+		expect(marked()).toEqual([]);
+		expect(api.navigations).toEqual([]);
+		expect(firstReads()).toBe(1);
+
+		fireEvent.click(screen.getByRole("button", { name: `More for ${title}` }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+		expect(await screen.findByText("Archived. Unarchive it to continue.")).toBeTruthy();
+		expect(api.update).toHaveBeenCalledWith({ id: "practice", archived: true });
+	});
+
+	it("goes to the page's own address when it is gone, without reading the list again", async () => {
+		show("deleted-since");
+		await waitFor(() => expect(api.navigations).toHaveLength(1));
+		expect(api.navigations[0]).toEqual({
+			to: "/dashboard/dorel/{-$conversationId}",
+			params: { conversationId: undefined },
+		});
+		expect(api.asked).toEqual(["first", "deleted-since"]);
+	});
+
+	it("stays on a failed lookup, and Retry opens it", async () => {
+		api.fail = "lookup";
+		show("practice");
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).toContain("Couldn't load conversations. Try again.");
+		expect(api.navigations).toEqual([]);
+		api.fail = null;
+		fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+		expect(
+			await screen.findByRole("heading", { level: 2, name: "What interview answers should I practice?" }),
+		).toBeTruthy();
+		expect(firstReads()).toBe(1);
+	});
+
+	it("sends a resume's conversation to its editor", async () => {
+		show("resume");
+		await waitFor(() =>
+			expect(api.navigations).toContainEqual({ to: "/agent/$threadId", params: { threadId: "resume" } }),
+		);
+	});
+
+	it("reads one row with the list's 10-second refresh, never an older page, and leaves when it is deleted", async () => {
+		vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
+		api.older = 1;
+		show("practice");
+		await screen.findByRole("heading", { level: 2, name: "What interview answers should I practice?" });
+		fireEvent.click(screen.getByRole("button", { name: "Show older conversations" }));
+		await waitFor(() => expect(rowTitles()).toHaveLength(3));
+		api.asked = [];
+		await act(() => vi.advanceTimersByTimeAsync(10_500));
+		expect(api.asked.toSorted()).toEqual(["first", "practice"]);
+		api.threads = api.threads.filter((row) => row.id !== "practice");
+		await act(() => vi.advanceTimersByTimeAsync(10_500));
+		expect(api.navigations).toHaveLength(1);
+	});
+
+	it("keeps the open conversation in place when newer ones push it off the first page", async () => {
+		show("harbor");
+		const box = await screen.findByRole("textbox", { name: "Message Dorel" });
+		const title = () => screen.getByRole("heading", { level: 2, name: "Harbor Labs questions" });
+		expect(title()).toBeTruthy();
+		api.gate = new Promise(() => {});
+		api.threads.push(row("newer", "A newer chat", "2026-12-17T19:29:00Z"));
+		// Any change reads the list again.
+		fireEvent.click(within(list()).getByRole("button", { name: "More for Should I take the recruiter call?" }));
+		fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+		await waitFor(() => expect(rowTitles()).toContain("A newer chat"));
+		await waitFor(() => expect(api.asked).toContain("harbor"));
+		expect(title()).toBeTruthy();
+		expect(screen.getByRole("textbox", { name: "Message Dorel" })).toBe(box);
+	});
+});
+
+describe("Show older conversations", () => {
+	const button = () => screen.queryByRole("button", { name: "Show older conversations" });
+	const titles = (...names: string[]) => names.map((name) => `Chat ${name}`);
+	const chat = (name: string, hour: number, extra: Partial<Row> = {}) =>
+		row(name, `Chat ${name}`, `2026-12-17T${String(hour).padStart(2, "0")}:00:00Z`, extra);
+	beforeEach(() => {
+		api.first = 3;
+		api.older = 2;
+		// Newest first: a to g.
+		api.threads = ["a", "b", "c", "d", "e", "f", "g"].map((name, index) => chat(name, 18 - index));
+	});
+
+	it("isn't there while the first page is the whole list", async () => {
+		api.first = 8;
+		show("new");
+		await waitFor(() => expect(rowTitles()).toHaveLength(7));
+		expect(button()).toBeNull();
+	});
+
+	it("adds one page per press, in order and without doubles, reads none of them again, and goes at the end", async () => {
+		const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		show("new", [], cache);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c")));
+		expect(button()).toHaveClass("font-medium", "text-accent-text", "hover:underline");
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d", "e")));
+
+		// A new chat pushes c off the first page; it stays in the list, and the next page still starts where it should.
+		api.threads.push(row("z", "Chat z", "2026-12-17T19:00:00Z"));
+		const { refreshReports } = await import("../runs/build-updates");
+		await act(() => refreshReports(cache));
+		await waitFor(() => expect(rowTitles()).toEqual(titles("z", "a", "b", "c", "d", "e")));
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("z", "a", "b", "c", "d", "e", "f", "g")));
+		expect(button()).toBeTruthy();
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(button()).toBeNull());
+		expect(api.asked).toEqual(["first", "3+2", "first", "6+2", "8+2"]);
+	});
+
+	it("is disabled while a page loads, and says so beside it when that fails", async () => {
+		let release = () => {};
+		api.gate = new Promise((resolve) => {
+			release = resolve;
+		});
+		api.fail = "older";
+		show("new");
+		await waitFor(() => expect(button()).toBeTruthy());
+		fireEvent.click(button() as HTMLElement);
+		expect(button()).toBeDisabled();
+		await act(async () => release());
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("Couldn't load conversations. Try again.");
+		expect(alert.parentElement).toBe(button()?.parentElement);
+		api.fail = null;
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d", "e")));
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("shows under Earlier conversations too, and not while searching or filtering", async () => {
+		api.threads = api.threads.map((thread) =>
+			thread.id === "a" || thread.id === "d" ? { ...thread, archivedAt: NOW } : thread,
+		);
+		show("new");
+		await waitFor(() => expect(button()).toBeTruthy());
+		fireEvent.click(screen.getByRole("button", { name: "Chats" }));
+		expect(button()).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Earlier conversations" }));
+		expect(rowTitles()).toEqual(titles("a"));
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "d")));
+		fireEvent.change(screen.getByRole("searchbox", { name: "Search conversations" }), { target: { value: "chat" } });
+		await waitFor(() => expect(button()).toBeNull());
+	});
+
+	it("shows a rename, an archive and a delete of an older row at once, with Undo", async () => {
+		show("new");
+		await waitFor(() => expect(button()).toBeTruthy());
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toHaveLength(5));
+		const choose = async (title: string, item: string) => {
+			fireEvent.click(within(list()).getByRole("button", { name: `More for ${title}` }));
+			fireEvent.click(await screen.findByRole("menuitem", { name: item }));
+		};
+		await choose("Chat e", "Rename");
+		const field = screen.getByRole("textbox", { name: "Conversation name" });
+		fireEvent.change(field, { target: { value: "Older plan" } });
+		fireEvent.blur(field);
+		await waitFor(() => expect(rowTitles()).toEqual([...titles("a", "b", "c", "d"), "Older plan"]));
+		await choose("Older plan", "Archive");
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d")));
+
+		const { setAccountScope } = await import("@/libs/auth/account-scope");
+		setAccountScope("account-1");
+		await choose("Chat d", "Delete");
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c")));
+		const toast = api.toasts.find((item) => item.description === "Conversation deleted");
+		await act(async () => toast?.actionProps?.onClick());
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "d")));
+
+		// Deleted for good, it no longer counts towards where the next page starts.
+		await choose("Chat d", "Delete");
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c")));
+		const { pendingCommits } = await import("@/features/career/pending-commits");
+		await act(async () => {
+			for (const flush of pendingCommits) flush();
+		});
+		await waitFor(() => expect(api.threads.some((thread) => thread.id === "d")).toBe(false));
+		await waitFor(() => expect(api.asked.at(-1)).toBe("d"));
+		await act(async () => {});
+		fireEvent.click(button() as HTMLElement);
+		await waitFor(() => expect(rowTitles()).toEqual(titles("a", "b", "c", "f", "g")));
+		expect(api.asked.at(-1)).toBe("4+2");
+	});
+});
+
+it("links a waiting run without a conversation to Build on its application, and starts none", async () => {
+	const failed = { id: "f", status: "failed", step: "Editor", stoppedAt: 4, pause: null, summary: "At step 5, Editor" };
+	api.attention = {
+		unread: 0,
+		total: 1,
+		runs: [{ applicationId: "app-1", threadId: null, company: "Harbor Labs", role: "Engineer", run: failed }],
+	};
+	show("new");
+	const link = await screen.findByRole("link", { name: "Harbor Labs" });
+	expect(link).toHaveAttribute("href", "/dashboard/applications/app-1?show=build");
+	fireEvent.click(link);
+	expect(api.navigations.at(-1)?.to).toBe("/dashboard/applications/$applicationId/{-$tab}");
+	expect(api.starts).toBe(0);
+	expect(screen.getByText("1 run is waiting for you.")).toBeTruthy();
 });

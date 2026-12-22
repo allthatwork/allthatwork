@@ -310,4 +310,31 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 			{ label: "Finish", summary: "0 with terms." },
 		]);
 	});
+
+	it("looks one conversation up by its ID, and finds nothing for another account's", async () => {
+		await inDb(async () => {
+			await db.insert(tables.user).values({
+				id: "carol",
+				name: "Carol Example",
+				email: "carol@example.test",
+				username: schemaName + "-carol",
+				displayUsername: schemaName + "-carol",
+			});
+			await db.insert(tables.agentThread).values([
+				{ id: "own-chat", userId: "alice", scope: "career", title: "Own", archivedAt: new Date() },
+				{ id: "newer-chat", userId: "alice", scope: "career", title: "Newer" },
+				{ id: "other-chat", userId: "carol", scope: "career", title: "Other" },
+			]);
+		});
+		const ids = async (args: Record<string, unknown>) => {
+			const result = await call("api_agent_threads_list", args);
+			expect(result.isError).toBe(false);
+			return JSON.parse(result.text).map((row: { id: string }) => row.id);
+		};
+		expect(await ids({ id: "own-chat" })).toEqual(["own-chat"]);
+		expect(await ids({ id: "other-chat" })).toEqual([]);
+		expect(await ids({ id: "no-such-chat" })).toEqual([]);
+		expect(await ids({})).toEqual(expect.arrayContaining(["own-chat", "newer-chat"]));
+		expect(await ids({})).not.toContain("other-chat");
+	});
 });

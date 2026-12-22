@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
+import type { OpenConversation } from "./conversation-pages";
 import type { Conversation } from "./conversations";
 import type { Subject, WindowMessage } from "./window-channel";
 import type { CoverLetter } from "@reactive-resume/schema/cover-letter/data";
+import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,9 +28,19 @@ const api = vi.hoisted(() => ({
 	send: vi.fn(),
 	saveResume: vi.fn(),
 	navigate: vi.fn(),
+	block: (_next: { pathname: string; search?: object; params?: object }): boolean => false,
+	threads: [] as object[],
+	runs: [] as object[],
+	/** One conversation by its ID, past the list. */
+	lookup: vi.fn(),
+	start: vi.fn(),
 }));
 vi.mock("@/libs/orpc/client", () => ({
-	client: { applications: { getById: api.getById }, coverLetters: { update: api.update } },
+	client: {
+		applications: { getById: api.getById },
+		coverLetters: { update: api.update },
+		agent: { threads: { start: api.start } },
+	},
 	orpc: {
 		resume: {
 			getById: { queryOptions: () => ({ queryKey: ["resume"], queryFn: async () => ({ name: "Main resume" }) }) },
@@ -39,20 +51,59 @@ vi.mock("@/libs/orpc/client", () => ({
 		agent: {
 			threads: {
 				attention: {
-					queryOptions: () => ({ queryKey: ["attention"], queryFn: async () => ({ runs: [], total: 0, unread: 0 }) }),
+					queryOptions: () => ({
+						queryKey: ["attention"],
+						queryFn: async () => ({ runs: api.runs, total: api.runs.length, unread: 0 }),
+					}),
 				},
-				list: { queryOptions: () => ({ queryKey: ["threads"], queryFn: async () => [] }) },
+				list: {
+					key: () => ["threads"],
+					queryOptions: ({ input }: { input?: { id: string } } = {}) =>
+						input
+							? { queryKey: ["threads", input.id], queryFn: () => api.lookup(input.id) }
+							: { queryKey: ["threads"], queryFn: async () => api.threads },
+				},
 			},
 		},
 	},
 }));
-vi.mock("@tanstack/react-router", () => ({ useBlocker: () => {}, useNavigate: () => api.navigate }));
-vi.mock("./actions", () => ({ useConversationActions: () => ({}) }));
-vi.mock("./conversation-list", () => ({ ConversationList: () => null }));
+// A link asks the window's blocker first, as the router does; what it lets through navigates the window itself.
+vi.mock("@tanstack/react-router", () => ({
+	useBlocker: ({ shouldBlockFn }: { shouldBlockFn: (_: { next: object }) => boolean }) => {
+		api.block = (next) => shouldBlockFn({ next: { search: {}, params: {}, ...next } });
+	},
+	useNavigate: () => api.navigate,
+	useRouteContext: () => ({ session: { user: { id: "user", timezone: "UTC" } } }),
+	Link: ({ to, params, search, children }: { to: string; params: object; search?: object; children: ReactNode }) => (
+		<a
+			href="#link"
+			onClick={(event) => {
+				event.preventDefault();
+				const pathname = to
+					.replace("/{-$tab}", "")
+					.replace(/\$(\w+)/g, (_, name: string) => (params as Record<string, string>)[name] ?? "");
+				if (!api.block({ pathname, search: search ?? {}, params })) api.navigate({ to, params, search });
+			}}
+		>
+			{children}
+		</a>
+	),
+}));
+vi.mock("./actions", () => ({ useConversationActions: () => ({ hidden: new Set() }) }));
+vi.mock("./conversation-list", () => ({ ConversationList: () => <p>The list</p> }));
 vi.mock("./application-conversation", () => ({
 	ApplicationConversation: ({ application }: { application: { id: string } }) => <p>{application.id}</p>,
 }));
-vi.mock("./dorel-conversation", () => ({ DorelConversation: () => null }));
+vi.mock("./dorel-conversation", () => ({
+	DorelConversation: ({ summary, lookup }: { summary?: { title: string }; lookup?: OpenConversation }) =>
+		lookup?.failed ? (
+			<button type="button" onClick={lookup.retry}>
+				Try the lookup again
+			</button>
+		) : (
+			<h2>{summary?.title}</h2>
+		),
+}));
 vi.mock("@/features/ai/set-up-ai", () => ({ SetUpAi: () => null }));
 vi.mock("@/features/applications/queries", () => ({
 	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [] }),
@@ -161,6 +212,8 @@ function mount(
 beforeEach(() => {
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 	vi.resetAllMocks();
+	api.threads = [];
+	api.runs = [];
 	localStorage.clear();
 	sessionStorage.clear();
 	setAccountScope("user");
@@ -371,3 +424,79 @@ it.each(["resume", "letter", "application"] as const)(
 		expect(screen.queryByText("Editing other")).toBeNull();
 	},
 );
+
+describe("a link to a conversation the window doesn't have", () => {
+	const older = { id: "older", title: "An older chat", scope: "career", archivedAt: null, lastMessageAt: new Date() };
+	const follow = (pathname: string) => {
+		let blocked = false;
+		act(() => {
+			blocked = api.block({ pathname });
+		});
+		expect(blocked).toBe(true);
+	};
+	beforeEach(() => {
+		// The lookup and Retry keep their own rules here; nothing else is read again.
+		client.setDefaultOptions({ queries: { staleTime: 60_000, retry: false } });
+		api.getById.mockResolvedValue({ id: "a", company: "Alpha" });
+	});
+
+	it.each(["/dashboard/dorel/older", "/agent/older"])("opens the one %s names", async (path) => {
+		api.lookup.mockResolvedValue([older]);
+		mount(job("a"));
+		await screen.findByText("a");
+		follow(path);
+		expect(await screen.findByRole("heading", { name: "An older chat" })).toBeVisible();
+		expect(api.lookup).toHaveBeenCalledExactlyOnceWith("older");
+		expect(snapshot("user")).toMatchObject({ tab: "conversations", conversation: "older" });
+	});
+
+	it("shows the list when it is gone, and for Dorel's own page", async () => {
+		api.lookup.mockResolvedValue([]);
+		mount(job("a"));
+		await screen.findByText("a");
+		follow("/dashboard/dorel/gone");
+		expect(await screen.findByText("The list")).toBeVisible();
+		expect(useDorelPanel.getState().conversation).toBe("list");
+		follow("/dashboard/dorel");
+		expect(useDorelPanel.getState().conversation).toBe("list");
+		expect(api.lookup).toHaveBeenCalledOnce();
+	});
+
+	it("stays on a failed lookup and offers Retry", async () => {
+		api.lookup.mockRejectedValueOnce(Error("offline")).mockResolvedValue([older]);
+		mount(job("a"));
+		await screen.findByText("a");
+		follow("/dashboard/dorel/older");
+		fireEvent.click(await screen.findByRole("button", { name: "Try the lookup again" }));
+		expect(await screen.findByRole("heading", { name: "An older chat" })).toBeVisible();
+	});
+
+	it("opens an older resume conversation with its resume", async () => {
+		api.lookup.mockResolvedValue([{ ...older, scope: "document", workingResumeId: "other", coverLetterId: null }]);
+		mount(job("a"));
+		await screen.findByText("a");
+		follow("/agent/older");
+		expect(await screen.findByText("Editing other")).toBeVisible();
+		expect(snapshot("user")).toMatchObject({
+			subject: { document: { kind: "resume", id: "other" } },
+			tab: "conversations",
+			conversation: "older",
+		});
+	});
+});
+
+it("sends a waiting run without a conversation to Build in the main window, and starts none", async () => {
+	api.getById.mockResolvedValue({ id: "a", company: "Alpha" });
+	api.runs = [{ applicationId: "job", threadId: null, company: "Halden Robotics", role: "Engineer", run: { id: "r" } }];
+	mount(job("a"));
+	fireEvent.click(await screen.findByRole("link", { name: "Halden Robotics" }));
+	expect(api.send).toHaveBeenCalledWith({
+		type: "navigate",
+		token: "token",
+		path: "/dashboard/applications/job",
+		search: { show: "build" },
+	});
+	expect(api.navigate).not.toHaveBeenCalled();
+	expect(api.start).not.toHaveBeenCalled();
+	expect(screen.getByText("a")).toBeVisible();
+});
