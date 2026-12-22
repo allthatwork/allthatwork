@@ -89,7 +89,9 @@ const { failingChecks, fitDraft, fitEditor, TITLE_LINES_MISSING, COPY_LOCKED, mi
 const { COPY_GONE } = await import("./procedure");
 const { FIT_MOVES_MAX, FIT_TRIES } = await import("./limits");
 const { LAYOUT_FAILS, nothingToRemove, stillTooLong, stillTooShort } = await import("./errors");
+const { lengthText } = await import("./length");
 const { measureRenderedResume } = await import("../resume/measure");
+const { composeTargetingNote } = await import("./note");
 const renders = vi.mocked(measureRenderedResume);
 const realRender = renders.getMockImplementation();
 
@@ -749,6 +751,14 @@ describe("failingChecks", () => {
 	});
 });
 
+it("names a one-page length in the singular, for the writer and in the failure at the top of the note", () => {
+	const length = { targetPages: 2, lastPageFill: 0.93, minLastPageFill: 0.85 } as Parameters<typeof lengthText>[0];
+	expect(lengthText({ ...length, pageCount: 1 })).toBe(
+		"length (1 page for a target of 2; the last page 93% full, at least 85% needed)",
+	);
+	expect(lengthText({ ...length, pageCount: 3 })).toMatch(/^length \(3 pages for a target of 2;/);
+});
+
 describe("a length the build can't reach", () => {
 	const added = (item: { id: string }, factId: string, text: string) => ({
 		add: { itemId: item.id, roleId: null, after: null, text, factIds: [factId] },
@@ -824,10 +834,36 @@ describe("a length the build can't reach", () => {
 		setup.facts = [...setup.facts, spare];
 		draftStep.draft.projects = [{ id: project.id, bullets: [{ id: "b-unseen", text: SPARE, factIds: ["f-spare"] }] }];
 		writer.next = [answer({ moves: [] }), answer({ moves: [] })];
-		expect(await output(fitDraft(context({ setup, draft: draftStep })))).toMatchObject({
-			lengthAccepted: true,
-			tries: 2,
-		});
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+		expect(fitted).toMatchObject({ lengthAccepted: true, tries: 2 });
+		const note = composeTargetingNote({ setup, draft: draftStep, fit_draft: fitted });
+		const [page, off] = note.slice(note.indexOf("**On the page:**")).split("\n\n");
+		expect(page).not.toContain("Mentored two made-up junior developers");
+		expect(off).toContain("Mentored two made-up junior developers");
+	}, 60_000);
+
+	it("saves what the note's two lists of facts need after a try that added two facts and removed one", async () => {
+		const { setup, draftStep, item, long } = short();
+		const [removed] = long;
+		if (!removed) throw new Error("The fixture changed");
+		const HARBOR = "Built Harbor Tiles, a made-up level editor plugin, used by a fictional modding community.";
+		draftStep.targeting.leftOff = [
+			{ factId: "f-spare", why: "Not about combat" },
+			{ factId: "f-harbor", why: "A plugin, not a game" },
+		];
+		writer.next = [
+			answer({ moves: [added(item, "f-spare", SPARE), added(item, "f-harbor", HARBOR), { remove: removed.id }] }),
+			answer({ moves: [] }),
+			answer({ moves: [] }),
+		];
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+		expect(fitted.moves).toHaveLength(3);
+		const note = composeTargetingNote({ setup, draft: draftStep, fit_draft: fitted });
+		const [page = "", off = ""] = note.slice(note.indexOf("**On the page:**")).split("\n\n");
+		for (const name of ["Mentored two made-up junior", "Built Harbor Tiles"]) expect(page).toContain(name);
+		expect(page).not.toContain("Made-up result 0");
+		expect(off).toBe('**Left off:** "Made-up result 0: rebuilt the fictional asset pipeline\u2026"');
+		expect(note).not.toContain("Not about combat");
 	}, 60_000);
 
 	it("counts a fact the AI limit left unsent as one still to use", async () => {

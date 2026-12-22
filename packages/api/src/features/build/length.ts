@@ -6,7 +6,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { env } from "@reactive-resume/env/server";
 import { requiredTitleLines } from "@reactive-resume/resume/claim-gate";
 import { measureRenderedResume } from "../resume/measure";
-import { percent } from "./errors";
+import { pageCount, percent } from "./errors";
 import { bulletLists } from "./moves";
 import { fittedData } from "./reviewed-data";
 
@@ -14,7 +14,7 @@ type Length = ResumeMeasure["checks"]["length"];
 
 /** The length check as a failed step's error and the writer read it. */
 export const lengthText = (length: Length) =>
-	`length (${length.pageCount} pages for a target of ${length.targetPages}; the last page ${percent.format(length.lastPageFill)} full, at least ${percent.format(length.minLastPageFill)} needed)`;
+	`length (${pageCount(length.pageCount)} for a target of ${length.targetPages}; the last page ${percent.format(length.lastPageFill)} full, at least ${percent.format(length.minLastPageFill)} needed)`;
 
 /** The base resume's name for a failed step's error, when setup saved it. The run's own reader never shows it. */
 export const baseNamed = (setup: SetupOutput) => (setup.baseName ? [`base resume "${setup.baseName}"`] : []);

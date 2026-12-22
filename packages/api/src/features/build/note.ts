@@ -14,6 +14,7 @@ import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
 import { percent } from "./errors";
 import { NOTE_FACT_CHARS, NOTE_FACT_WORDS, NOTE_QUESTION_CHARS } from "./limits";
+import { citedFacts } from "./moves";
 
 /**
  * The saved outputs the note is written from, by step key. Later steps add theirs; a step that hasn't run yet adds
@@ -139,7 +140,7 @@ function pageCheckSection(
 		`**${editor.seen === "images" ? "The pages were seen as images." : "The pages were read as text."}** Result: ${editor.visual}.`,
 		editor.problems.map((problem) => `- ${problem}`).join("\n"),
 		length
-			? `**Length:** ${length.pageCount} pages for a target of ${length.targetPages}, the last page ${percent.format(length.lastPageFill)} full.`
+			? `**Length:** ${count(length.pageCount, "page", "pages")} for a target of ${length.targetPages}, the last page ${percent.format(length.lastPageFill)} full.`
 			: "",
 		[
 			fits.draft ? `**Fit of the draft:** ${moved(fits.draft)}.` : "",
@@ -402,6 +403,48 @@ function shortLine(outputs: NoteOutputs) {
 	];
 }
 
+/** The facts the resume's bullets cite, as the last finished step left it, and whether a fit step may have moved more. */
+function factsOnPage(outputs: NoteOutputs) {
+	const { draft, fit_draft: fitDraft, editor, fit_editor: fitEditor } = outputs;
+	const triage = ran(outputs.fit_triage);
+	// Triage's resume is only staged until round 2 counts: a build that stops before then leaves the copy without it.
+	const reviewed = triage?.candidate && !ran(outputs.review_2) ? null : triage;
+	const last: Pick<FitOutput, "draft" | "printedFacts"> =
+		reviewed ?? fitEditor ?? (editor?.changed ? editor : (fitDraft ?? draft));
+	return {
+		onPage: new Set(last.printedFacts ?? citedFacts(last.draft)),
+		// A fit step writes each try to the copy, and one that fails saves nothing here.
+		unfinished: editor ? !fitEditor : !fitDraft,
+	};
+}
+
+/** Every shared fact, on the page or off it, and the writer's reason for each one still off. */
+function factLists(outputs: NoteOutputs) {
+	const { setup } = outputs;
+	const { leftOff } = outputs.draft.targeting;
+	const { onPage, unfinished } = factsOnPage(outputs);
+	// A run drafted before the reasons were per fact saved one text about many facts, which can't be split.
+	const reasons = new Map((Array.isArray(leftOff) ? leftOff : []).map(({ factId, why }) => [factId, why.trim()]));
+	const names = (ids: readonly string[]) => evidence(ids, setup);
+	const ids = setup.facts.map((fact) => fact.id);
+	const off = ids.filter((id) => !onPage.has(id));
+	const explained = off.filter((id) => reasons.get(id));
+	const rest = off.filter((id) => !reasons.get(id));
+	return [
+		`**On the page:** ${names(ids.filter((id) => onPage.has(id)))}`,
+		explained.length
+			? [
+					"**Left off:**",
+					...explained.map((id) => `- ${factName(id, setup)}: ${sentence(reasons.get(id) ?? "")}`),
+					...(rest.length ? [`- No reason given: ${names(rest)}`] : []),
+				].join("\n")
+			: `**Left off:** ${names(rest)}`,
+		unfinished
+			? "The step that fits the resume to its length didn't finish, so the resume may hold other facts than these two lists say."
+			: "",
+	];
+}
+
 /** Lead with the delivery summary once the review is in. Keep the evidence, checks and editor's findings below. */
 export function composeTargetingNote(outputs: NoteOutputs) {
 	const { setup, draft, editor } = outputs;
@@ -477,8 +520,7 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		],
 		[
 			"## Selection and fit",
-			`**On the page:** ${targeting.onPage}`,
-			`**Left off:** ${targeting.leftOff}`,
+			...factLists(outputs),
 			...(leftOut.facts || leftOut.stories
 				? [
 						`Left out by the AI limits, as the least related to the posting: facts ${leftOut.facts}, stories ${leftOut.stories}.`,

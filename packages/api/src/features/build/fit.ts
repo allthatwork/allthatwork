@@ -41,6 +41,8 @@ export type FitOutput = {
 	contributors?: WrittenBy[];
 	/** The fitted draft. */
 	draft: Draft;
+	/** The facts its printed bullets cite: a section left off the pages has none. Runs from before it lack it. */
+	printedFacts?: string[];
 	measure: ResumeMeasure;
 	/** Shorter than its length, and settled: no fact left fits an entry on the page. `measure.pass` stays false. */
 	lengthAccepted?: true;
@@ -320,6 +322,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 		if ((!failing.length || lengthAccepted) && !pending.length) {
 			const output: FitOutput = {
 				draft,
+				printedFacts: [...checked.printedFacts],
 				measure: checked.measure,
 				...(lengthAccepted ? { lengthAccepted } : {}),
 				sha256: checked.sha256,

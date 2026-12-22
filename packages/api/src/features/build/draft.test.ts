@@ -184,8 +184,7 @@ const targeting = {
 	preferenceChecks: [{ check: "On-call", status: "unknown", note: "The posting doesn't say." }],
 	recruiterQuestion: null,
 	keywords: [],
-	onPage: "Combat and tools.",
-	leftOff: "Nothing.",
+	leftOff: [{ factId: "f-tools", why: "Further from the posting" }],
 	projects: [],
 	gaps: ["Console ports aren't in Knowledge."],
 	postingConcerns: [],
@@ -322,27 +321,47 @@ describe("the draft step", () => {
 		expect(writer.prompts).toHaveLength(2);
 	});
 
-	it("reads onPage and leftOff written as lists of points, without asking again", async () => {
+	it("reads a paragraph written as a list of points and a leftOff written as prose, without asking again", async () => {
 		const listed = {
 			...JSON.parse(reply()),
-			targeting: { ...targeting, onPage: ["Combat.", "Tools."], leftOff: ["Nothing."] },
+			targeting: { ...targeting, role: ["Combat.", "Tools."], leftOff: "The editor tools." },
 		};
 		writer.next = [answer(JSON.stringify(listed))];
 		const result = await draft(context());
 		expect(result).toMatchObject({
-			output: { gateReruns: 0, targeting: { onPage: "Combat.\nTools.", leftOff: "Nothing." } },
+			output: { gateReruns: 0, targeting: { role: "Combat.\nTools.", leftOff: [] } },
 		});
 		expect(writer.prompts).toHaveLength(1);
 	});
 
+	it("loses only the reason of a leftOff row it can't read, without asking again", async () => {
+		const rows = [{ factId: "f-tools", why: "Off topic" }, { factId: "f-combat", why: null }, { why: "No fact" }];
+		writer.next = [answer(JSON.stringify({ ...JSON.parse(reply()), targeting: { ...targeting, leftOff: rows } }))];
+		expect(await draft(context())).toMatchObject({
+			output: {
+				gateReruns: 0,
+				targeting: {
+					leftOff: [
+						{ factId: "f-tools", why: "Off topic" },
+						{ factId: "f-combat", why: "" },
+						{ factId: "", why: "No fact" },
+					],
+				},
+			},
+		});
+		const { leftOff: _left, ...without } = targeting;
+		writer.next = [answer(JSON.stringify({ ...JSON.parse(reply()), targeting: without }))];
+		expect(await draft(context())).toMatchObject({ output: { gateReruns: 0, targeting: { leftOff: [] } } });
+	});
+
 	it("tells the writer each field a reply got wrong, one line each", async () => {
-		const wrong = { ...JSON.parse(reply()), targeting: { ...targeting, onPage: 7, recruiterQuestion: 9 } };
+		const wrong = { ...JSON.parse(reply()), targeting: { ...targeting, role: 7, recruiterQuestion: 9 } };
 		writer.next = [answer(JSON.stringify(wrong)), answer(reply())];
 		await draft(context());
 		expect(asked()[1]?.refusal).toEqual([
 			{
 				rule: "The reply must be one JSON object with targeting and draft, in the shape asked for.",
-				text: "targeting.recruiterQuestion: Invalid input: expected string, received number\ntargeting.onPage: Invalid input: expected string, received number",
+				text: "targeting.role: Invalid input: expected string, received number\ntargeting.recruiterQuestion: Invalid input: expected string, received number",
 			},
 		]);
 	});

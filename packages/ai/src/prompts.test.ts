@@ -99,7 +99,7 @@ it("tells the assistant, in every conversation, to write without em dashes", () 
 
 type Def = { type: string; shape?: Record<string, z.ZodType>; element?: z.ZodType; innerType?: z.ZodType };
 const defOf = (schema: z.ZodType) => (schema as unknown as { _zod: { def: Def } })._zod.def;
-const WRAPPERS = new Set(["optional", "nullable", "default"]);
+const WRAPPERS = new Set(["optional", "nullable", "default", "catch"]);
 
 /** Every key the schema reads, as dotted paths, with `[]` for a list's rows; `required` leaves out those that may be left out. */
 function keysOf(schema: z.ZodType, required: boolean, path = ""): string[] {
@@ -108,7 +108,7 @@ function keysOf(schema: z.ZodType, required: boolean, path = ""): string[] {
 	if (def.type === "array" && def.element) return keysOf(def.element, required, `${path}[]`);
 	if (def.type !== "object" || !def.shape) return [];
 	return Object.entries(def.shape).flatMap(([key, field]) => {
-		const optional = ["optional", "default"].includes(defOf(field).type);
+		const optional = ["optional", "default", "catch"].includes(defOf(field).type);
 		if (required && optional) return [];
 		const at = path ? `${path}.${key}` : key;
 		return [at, ...keysOf(field, required, at)];
