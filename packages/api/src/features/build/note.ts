@@ -5,6 +5,7 @@ import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewOutput } from "./reviews";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
+import type { Writing } from "./writing";
 import { sameOutput } from "../runs/procedure";
 
 /**
@@ -150,6 +151,35 @@ function editorSection(editor: EditorOutput, setup: SetupOutput, read: FitOutput
 		editor.gaps.length ? ["**Open questions:**", ...editor.gaps.map((gap) => `- ${gap}`)].join("\n") : "",
 		editor.changed ? "" : "The editor changed nothing.",
 	];
+}
+
+/** The AI-writing pass: one line per step that ran it, then each text it left as written and why. */
+function writingSection(outputs: NoteOutputs) {
+	const fits = { editor: outputs.fit_editor, triage: ran(outputs.fit_triage) };
+	const steps: [string, Writing | undefined][] = [
+		["Draft", outputs.draft.writing],
+		["Editor", outputs.editor?.writing],
+		["Fit after editing", fits.editor?.writing],
+		["Triage", ran(outputs.triage_1)?.writing],
+		// A triage that changed nothing hands on fit_editor's output, its scores included.
+		["Fit after triage", sameOutput(fits.triage, fits.editor) ? undefined : fits.triage?.writing],
+	];
+	const lines = steps.flatMap(([step, writing]) => {
+		if (!writing) return [];
+		const { texts, error } = writing;
+		if (error) return [`- ${step}: the pass could not run (${error}).`];
+		const highest = (when: "before" | "after") => Math.round(Math.max(0, ...texts.map((text) => text[when].score)));
+		return [
+			`- ${step}: ${count(texts.length, "text", "texts")} read, ${texts.filter((text) => text.flagged).length} flagged, ${texts.filter((text) => text.changed).length} rewritten. Highest score ${highest("before")} before, ${highest("after")} after.`,
+			...texts
+				.filter((text) => text.flagged && !text.changed)
+				.map(({ text, refusal, left }) => {
+					const reason = (refusal ?? left ?? "").replace(/\s+/g, " ").replace(/[.\s]+$/, "");
+					return `- Left as written: "${text}" (${reason}).`;
+				}),
+		];
+	});
+	return lines.length ? ["## AI-writing pass", lines.join("\n")] : null;
 }
 
 /** Why a reviewer's review isn't independent. */
@@ -317,6 +347,8 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		);
 		sections.push(editorSection(editor, setup, outputs.fit_draft));
 	}
+	const writing = writingSection(outputs);
+	if (writing) sections.push(writing);
 	const first = outputs.review_1;
 	if (first) {
 		const second = outputs.review_2;

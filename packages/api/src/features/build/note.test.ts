@@ -273,6 +273,116 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		);
 	});
 
+	describe("the AI-writing pass", () => {
+		const clean = { score: 0, label: "clean" };
+		const text = (values: Record<string, unknown> = {}) => ({
+			id: "b1",
+			text: "Ran the made-up farm.",
+			before: clean,
+			after: clean,
+			flagged: false,
+			changed: false,
+			left: null,
+			refusal: null,
+			...values,
+		});
+		const some = (score: number) => ({ score, label: "some patterns" });
+		const draftWith = (writing: unknown) => ({ ...outputs.draft, writing });
+		const editor = {
+			seen: "text",
+			visual: "pass",
+			problems: [],
+			findings: [],
+			rewrites: [],
+			swap: null,
+			projects: [],
+			requirements: [],
+			gaps: [],
+			changed: true,
+		};
+		const section = (values: Record<string, unknown>) => {
+			const note = composeTargetingNote({ ...outputs, ...values } as unknown as NoteOutputs);
+			return note.slice(note.indexOf("## AI-writing pass"));
+		};
+
+		it("comes after the editor pass, a line per step with the texts left as written under it", () => {
+			const writing = {
+				error: null,
+				texts: [
+					text({ before: some(40), after: some(10), flagged: true, changed: true }),
+					text({
+						before: some(20),
+						after: some(20),
+						flagged: true,
+						text: "Utilized it.",
+						refusal: "the fix changed a number",
+					}),
+					text({ before: some(17.4), after: some(17.4), flagged: true, text: "Sold Robust.", left: "It is\n a name." }),
+				],
+			};
+			const fit = { moves: [], tries: 1, measure: { checks: {} }, draft: { experience: [], projects: [] } };
+			const scored = {
+				error: null,
+				texts: [text({ before: some(20), after: some(20), flagged: true, left: "scored" })],
+			};
+			const note = composeTargetingNote({
+				...outputs,
+				draft: draftWith(writing),
+				editor: { ...editor, writing: { error: null, texts: [text()] } },
+				fit_editor: { ...fit, writing: scored },
+				triage_1: {
+					changed: true,
+					findings: [],
+					edits: [],
+					dropped: [],
+					writing: { texts: [], error: "the check broke" },
+				},
+				fit_triage: { ...fit, tries: 2, writing: scored },
+			} as unknown as NoteOutputs);
+			expect(note.slice(note.indexOf("**Project swap:**"))).toBe(
+				[
+					"**Project swap:** none.",
+					"",
+					"## AI-writing pass",
+					"",
+					"- Draft: 3 texts read, 3 flagged, 1 rewritten. Highest score 40 before, 20 after.",
+					'- Left as written: "Utilized it." (the fix changed a number).',
+					'- Left as written: "Sold Robust." (It is a name).',
+					"- Editor: 1 text read, 0 flagged, 0 rewritten. Highest score 0 before, 0 after.",
+					"- Fit after editing: 1 text read, 1 flagged, 0 rewritten. Highest score 20 before, 20 after.",
+					'- Left as written: "Ran the made-up farm." (scored).',
+					"- Triage: the pass could not run (the check broke).",
+					"- Fit after triage: 1 text read, 1 flagged, 0 rewritten. Highest score 20 before, 20 after.",
+					'- Left as written: "Ran the made-up farm." (scored).',
+					"",
+				].join("\n"),
+			);
+		});
+
+		it("says a pass couldn't run, and why", () => {
+			expect(section({ draft: draftWith({ texts: [text()], error: "the AI didn't finish in time" }) })).toBe(
+				"## AI-writing pass\n\n- Draft: the pass could not run (the AI didn't finish in time).\n",
+			);
+		});
+
+		it("doesn't repeat fit_editor's scores when triage changed nothing and handed its output on", () => {
+			const fit = {
+				moves: [],
+				tries: 1,
+				measure: { checks: {} },
+				draft: { experience: [], projects: [] },
+				writing: { error: null, texts: [text()] },
+			};
+			const lines = section({ editor, fit_editor: fit, fit_triage: structuredClone(fit) });
+			expect(lines.match(/^- /gm)).toHaveLength(1);
+			expect(lines).toContain("- Fit after editing:");
+		});
+
+		it("is left out when no step ran one, as in a run from before it", () => {
+			expect(composeTargetingNote({ ...outputs, editor } as unknown as NoteOutputs)).not.toContain("AI-writing");
+		});
+	});
+
 	it("gives one fit line when fit_editor kept fit_draft's output: nothing moved after the editor", () => {
 		const fit = {
 			draft: { experience: [], projects: [] },

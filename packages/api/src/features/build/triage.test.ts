@@ -573,6 +573,55 @@ describe("the triage step", () => {
 	});
 });
 
+describe("the triage step's AI-writing pass", () => {
+	const reviewers = round([reviewer("A", "model-a"), reviewer("B", "model-b")]);
+	const stock = `${target?.text} Shipped with a robust queue.`;
+	const plain = `${target?.text} Shipped with a steady queue.`;
+	const edits = [rewrite("f1", target, stock), rewrite("f2", typo, `${typo?.text} Shipped on time.`)];
+	const triaged = () => answer({ findings: [finding("f1", ["A", "B"]), finding("f2", ["A", "B"])], edits });
+	const fix = (text: string | undefined) => answer({ texts: [{ id: target?.id, text, left: "" }] });
+
+	it("writes the fix into the draft and the saved edit", async () => {
+		writer.next = [triaged(), fix(plain)];
+		const output = await run(reviewers);
+		expect(writer.prompts).toHaveLength(2);
+		expect(bulletText(output.draft, target?.id)).toBe(plain);
+		expect(output.edits).toEqual([{ ...edits[0], text: plain }, edits[1]]);
+		expect(output.operationIds).toHaveLength(2);
+		expect(output.writing).toMatchObject({
+			error: null,
+			texts: [{ flagged: true, changed: true }, { flagged: false }],
+		});
+	});
+
+	it("reads only the edits it applies", async () => {
+		writer.next = [answer({ findings: [finding("f1", ["A"], "one-reviewer")], edits: [edits[0]] })];
+		const output = await run(reviewers);
+		expect(writer.prompts).toHaveLength(1);
+		expect(output.dropped).toHaveLength(1);
+		expect(output).not.toHaveProperty("writing");
+	});
+
+	it.each([
+		["the gate refuses it after the fixes", () => fix(`**${plain}**`), "the claim gate refused the step's fixes"],
+		["the fix puts the old bullet back", () => fix(target?.text), "the fix undid the edit"],
+	])("keeps triage's own edit when %s", async (_name, next, refusal) => {
+		writer.next = [triaged(), next()];
+		const output = await run(reviewers);
+		expect(bulletText(output.draft, target?.id)).toBe(stock);
+		expect(output.edits).toEqual(edits);
+		expect(output.findings.map((entry) => entry.done)).toEqual(["fixed", "fixed"]);
+		expect(output.writing?.texts[0]?.refusal).toContain(refusal);
+	});
+
+	it("keeps triage's edits when the pass can't run", async () => {
+		writer.next = [triaged(), answer("Not JSON.")];
+		const output = await run(reviewers);
+		expect(output.edits).toEqual(edits);
+		expect(output.writing?.error).toBe("the writer's reply couldn't be read");
+	});
+});
+
 describe("the steps after triage", () => {
 	const after = (triaged: unknown): StepContext => ({
 		run: { id: "run-1", userId: "user-1", applicationId: "app-1" },

@@ -16,7 +16,8 @@
 		"./tools/transcript": "./src/tools/transcript.ts",
 		"./resume/extraction-template": "./src/resume/extraction-template.ts",
 		"./resume/sanitize": "./src/resume/sanitize.ts",
-		"./application-review": "./src/application-review.ts"
+		"./application-review": "./src/application-review.ts",
+		"./writing-check": "./src/writing-check/index.ts"
 	},
 	"scripts": {
 		"typecheck": "tsrs --noEmit",

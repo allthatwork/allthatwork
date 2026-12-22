@@ -5,14 +5,15 @@ import type { MechanicalOutput } from "./mechanical";
 import type { Draft } from "@reactive-resume/schema/build";
 import { buildEditorSystemPrompt } from "@reactive-resume/ai/prompts";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
-import { buildEditorReplySchema, editorRatingSchema } from "@reactive-resume/schema/build";
+import { buildEditorReplySchema, DRAFT_TEXT_MAX, editorRatingSchema } from "@reactive-resume/schema/build";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { gateFailure, withinBudget } from "./draft";
+import { addUsage, gateFailure, withinBudget } from "./draft";
 import { EDITOR_BROKE_RULE, EDITOR_UNREADABLE, RetryBuildError } from "./errors";
 import { EDITOR_FINDINGS_MAX } from "./limits";
 import { callJson, callWriter } from "./model";
-import { applyEditorChanges, citedFacts, draftView, projectsNotShown } from "./moves";
+import { addedBullets, applyEditorChanges, bulletLists, citedFacts, draftView, projectsNotShown } from "./moves";
+import { withFixes, writingPass } from "./writing";
 
 export { EDITOR_BROKE_RULE, EDITOR_UNREADABLE };
 
@@ -108,24 +109,69 @@ async function editorFrom(
 		throw new RetryBuildError(`${EDITOR_UNREADABLE} ${UNREADABLE_EDITOR}`);
 	}
 	const applied = applyEditorChanges(fit.draft, parsed);
-	const refusals = applied.refusals.length
-		? applied.refusals
-		: claimGate(applied.draft, {
-				base,
-				// Every fact setup read, as the fit steps give it: what the editor was sent only limits what it can cite.
-				facts: setup.facts,
-				rules,
-				title: setup.role,
-				lane: draftStep.targeting.primaryLane,
-			});
+	const gated = (changes: typeof applied) =>
+		changes.refusals.length
+			? changes.refusals
+			: claimGate(changes.draft, {
+					base,
+					// Every fact setup read, as the fit steps give it: what the editor was sent only limits what it can cite.
+					facts: setup.facts,
+					rules,
+					title: setup.role,
+					lane: draftStep.targeting.primaryLane,
+				});
+	const refusals = gated(applied);
 	if (refusals.length) throw new StepFailed(gateFailure(refusals, EDITOR_BROKE_RULE));
+
+	// The writing pass reads what the editor wrote and the bullets `fit_draft` added, which no pass has read yet.
+	const before = new Map(bulletLists(fit.draft).flatMap((list) => list.bullets.map(({ id, text }) => [id, text])));
+	const swappedIn = applied.draft.projects.find((item) => item.id === applied.swap?.in.id)?.bullets ?? [];
+	const seen = new Set([...applied.rewrites.map((rewrite) => rewrite.bulletId), ...swappedIn.map(({ id }) => id)]);
+	const added = addedBullets(draftStep.draft, applied.draft).filter((bullet) => !seen.has(bullet.id));
+	const max = DRAFT_TEXT_MAX.bullet;
+	const texts = [
+		...applied.rewrites.map(({ bulletId, text }) => ({ id: bulletId, text, max, was: before.get(bulletId) })),
+		...[...swappedIn, ...added].map(({ id, text }) => ({ id, text, max })),
+	];
+	const pass = await writingPass({
+		texts,
+		posting: setup.posting.text,
+		rules,
+		writtenBy: reply.writtenBy,
+		userId: run.userId,
+		signal,
+	});
+	const fixed = withFixes(pass, texts, applied, (textOf) => {
+		const { swap } = applied;
+		const result = applyEditorChanges(fit.draft, {
+			rewrites: [
+				...applied.rewrites.map((rewrite) => ({ ...rewrite, text: textOf(rewrite.bulletId, rewrite.text) })),
+				// A fix to a bullet the editor left alone is one more rewrite, citing what the bullet cited.
+				...added.flatMap(({ id, text, factIds }) =>
+					textOf(id, text) === text ? [] : [{ bulletId: id, text: textOf(id, text), factIds }],
+				),
+			],
+			swap: swap && {
+				...swap,
+				in: {
+					...swap.in,
+					bullets: swap.in.bullets.map((bullet, index) => ({
+						...bullet,
+						text: textOf(swappedIn[index]?.id ?? "", bullet.text),
+					})),
+				},
+			},
+		});
+		return { result, refusals: gated(result) };
+	});
+	const { draft, rewrites, swap } = fixed.result;
 
 	const rows = draftStep.targeting.requirements.length;
 	return {
 		output: {
-			draft: applied.draft,
+			draft,
 			// From the draft itself, not the reply's word: only what was applied counts.
-			changed: !sameOutput(applied.draft, fit.draft),
+			changed: !sameOutput(draft, fit.draft),
 			visual: parsed.visual,
 			problems: parsed.problems,
 			// The pages were sent as text alone, so that is how they were seen, whatever the reply says.
@@ -133,23 +179,25 @@ async function editorFrom(
 			findings: [...parsed.findings]
 				.sort((a, b) => RATING_ORDER.indexOf(a.rating) - RATING_ORDER.indexOf(b.rating))
 				.slice(0, EDITOR_FINDINGS_MAX),
-			rewrites: applied.rewrites,
-			swap: applied.swap,
+			rewrites,
+			swap,
 			projects: parsed.projects,
 			requirements: parsed.requirements.filter((row) => row.n < rows),
 			gaps: parsed.gaps,
-			operationIds: [reply.operationId],
+			...(fixed.writing ? { writing: fixed.writing } : {}),
+			operationIds: [reply.operationId, ...fixed.operationIds],
 			writtenBy: reply.writtenBy,
 		},
 		model: reply.writtenBy.model,
-		usage: reply.usage,
+		usage: addUsage(reply.usage, fixed.usage),
 	};
 }
 
 /**
  * The editor pass, once, before the first review round: a page check of the fitted pages, findings, whole-bullet
- * rewrites and at most one project swap, checked by the claim gate. A refusal fails the run; a failed page check
- * doesn't (`fit_editor` makes a try for it), and neither does an editor that read the pages as text.
+ * rewrites and at most one project swap, checked by the claim gate, then the AI-writing pass over them and over the
+ * bullets `fit_draft` added. A refusal of the editor's changes fails the run; a failed page check doesn't (`fit_editor`
+ * makes a try for it), and neither does an editor that read the pages as text.
  */
 export const editor = (context: StepContext): Promise<StepResult> =>
 	editorFrom(context, {

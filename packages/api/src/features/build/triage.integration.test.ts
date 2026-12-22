@@ -44,10 +44,10 @@ vi.mock("@reactive-resume/env/server", async (original) => {
 	return { env: { ...actual.env, AI_PROVIDER: undefined, AI_MODEL: undefined, AI_API_KEY: undefined } };
 });
 
-type Step = "draft" | "fit" | "editor" | "triage";
+type Step = "draft" | "fit" | "editor" | "triage" | "writing";
 /** What each made-up model answers, by the writer's step or as a reviewer, and every request it got. */
 const models = vi.hoisted(() => ({
-	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage", (() => unknown)[]>>,
+	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage" | "writing", (() => unknown)[]>>,
 	limitSecondReview: false,
 	aliases: false,
 	onReview: undefined as undefined | ((model: string, round: number) => Promise<void>),
@@ -76,7 +76,9 @@ vi.mock("../ai/service", () => ({
 								? "editor"
 								: system.includes("You fit a resume draft")
 									? "fit"
-									: "draft";
+									: system.includes("You fix the wording")
+										? "writing"
+										: "draft";
 					models.asked.push({ model: input.model, step });
 					if (step === "review") {
 						const calls = models.asked.filter((call) => call.model === input.model && call.step === "review");
@@ -1267,6 +1269,41 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect(text).toContain("**Why the reviews stopped:** round 2 reviewed the changed resume.");
 	}, 120_000);
 
+	it("carries a triage edit the AI-writing pass fixed through the fit and round 2 to the finished package", async () => {
+		await connect(["a", "b"]);
+		const stock = REWRITE.replace("rebuilt", "leveraged and rebuilt");
+		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, stock)] })]);
+		models.writer.writing = [reply({ texts: [{ id: target?.id, text: REWRITE, left: "" }] })];
+		const { id } = await start();
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		const steps = await outputs(id);
+		const triage = steps.get("triage_1") as TriageOutput;
+		expect(triage).toMatchObject({ changed: true, edits: [{ text: REWRITE }] });
+		expect(triage.operationIds).toHaveLength(2);
+		// Only triage wrote anything flagged, and the writer fixed it.
+		expect(models.asked.filter((ask) => ask.step === "writing")).toEqual([{ model: "made-up-w", step: "writing" }]);
+		expect(steps.get("review_2")).toMatchObject({ round: 2, reviewOnly: true });
+		expect(await copyText(id)).toContain(REWRITE);
+		expect(await copyText(id)).not.toContain("leveraged");
+		expect((await linked(id)).aiOperationIds).toEqual(expect.arrayContaining(triage.operationIds));
+		expect((steps.get("finish") as { targetingNotes: string }).targetingNotes).toContain(
+			"- Triage: 1 text read, 1 flagged, 1 rewritten. Highest score 20 before, 0 after.",
+		);
+	}, 120_000);
+
+	it("finishes on triage's own edit when the pass hits the provider's limit", async () => {
+		await connect(["a", "b"]);
+		const stock = REWRITE.replace("rebuilt", "leveraged and rebuilt");
+		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, stock)] })]);
+		models.writer.writing = [limited];
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		expect(asks("writing")).toBe(1);
+		expect(await copyText(id)).toContain(stock);
+		expect(await note(id)).toContain("- Triage: the pass could not run (the AI provider is at its limit).");
+	}, 120_000);
+
 	it("ends after round 1 when triage changes nothing, and the note says round 1's triage changed nothing", async () => {
 		await connect(["a", "b"]);
 		if (!target) throw new Error("The fixture changed");
@@ -2085,11 +2122,13 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect((await linked(id)).id).not.toBe("base");
 		}, 120_000);
 
-		it.each(["prior run", "198110", "edited history", "edited diagnostic", "replacement", "same earlier text"])(
+		it.each(["prior run", "a long history", "edited history", "edited diagnostic", "replacement", "same earlier text"])(
 			"replaces only this run's diagnostic on retry with %s",
 			async (mode) => {
 				let prior =
-					mode === "198110" ? "x".repeat(198_110) : "Earlier note\n\n---\n\n## Reviews (round 9)\nFrom another run.";
+					mode === "a long history"
+						? "x".repeat(198_000)
+						: "Earlier note\n\n---\n\n## Reviews (round 9)\nFrom another run.";
 				await db().update(tables.application).set({ targetingNotes: prior, jobDescription: "Gameplay" });
 				write([], { classification: "stretch" });
 				// A small valid package fits above the original history, but not above a second copy of the diagnostic.

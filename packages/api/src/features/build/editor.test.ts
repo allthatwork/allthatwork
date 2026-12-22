@@ -285,3 +285,114 @@ describe("the editor step", () => {
 		expect(output.requirements).toEqual([{ n: 0, onPage: "supported" }]);
 	});
 });
+
+describe("the editor step's AI-writing pass", () => {
+	const fix = (texts: Record<string, string>) =>
+		answer({ texts: Object.entries(texts).map(([id, text]) => ({ id, text, left: "" })) });
+	const target = build.long[0];
+	const stock = "Made-up result 0: leveraged a queue so nightly builds finished before the morning standup.";
+	const plain = "Made-up result 0: used a queue so nightly builds finished before the morning standup.";
+	const rewrites = [{ bulletId: target?.id, text: stock, factIds: target?.factIds }];
+	/** `fit_draft`'s output with a bullet it added, which reads like AI. */
+	const withAdded = (): FitOutput => {
+		const draft = structuredClone(fit.draft);
+		draft.experience[0]?.bullets.push({
+			id: "fit-1",
+			text: "Mentored two made-up junior developers, a pivotal role.",
+			factIds: ["f-spare"],
+		});
+		return { ...fit, draft };
+	};
+	const step = async (fitted = fit) => {
+		const result = (await editor({ ...context(), inputs: { ...context().inputs, fit_draft: fitted } })) as {
+			output: EditorOutput;
+			usage: unknown;
+		};
+		return result;
+	};
+	const bulletText = (output: EditorOutput, id: string | undefined) =>
+		output.draft.experience[0]?.bullets.find((bullet) => bullet.id === id)?.text;
+
+	it("fixes the rewrites, a swapped-in project's bullets and the bullets fit_draft added, in one call", async () => {
+		const [out] = build.draft.projects;
+		const swap = {
+			out: out?.id,
+			in: {
+				id: "p-harbor",
+				name: "Harbor Tiles",
+				bullets: [
+					{ text: "Built Harbor Tiles, a made-up level editor plugin.", factIds: ["f-harbor"] },
+					{ text: "Harbor Tiles is a robust made-up plugin.", factIds: ["f-harbor"] },
+				],
+			},
+			why: "Closer.",
+		};
+		writer.next = [
+			reply({ rewrites, swap }),
+			fix({
+				[target?.id ?? ""]: plain,
+				"swap-2": "Harbor Tiles is a made-up plugin.",
+				"fit-1": "Mentored two made-up junior developers.",
+			}),
+		];
+		const { output, usage } = await step(withAdded());
+		expect(writer.prompts).toHaveLength(2);
+		expect(asked()[1]?.texts).toMatchObject([{ id: target?.id }, { id: "swap-2" }, { id: "fit-1" }]);
+		expect(bulletText(output, target?.id)).toBe(plain);
+		expect(bulletText(output, "fit-1")).toBe("Mentored two made-up junior developers.");
+		expect(output.draft.projects[0]?.bullets.map((bullet) => bullet.text)).toEqual([
+			"Built Harbor Tiles, a made-up level editor plugin.",
+			"Harbor Tiles is a made-up plugin.",
+		]);
+		expect(output.swap?.in.bullets[1]?.text).toBe("Harbor Tiles is a made-up plugin.");
+		// The fix to the added bullet is one more rewrite, citing the bullet's own facts.
+		expect(output.rewrites).toEqual([
+			{ ...rewrites[0], text: plain },
+			{ bulletId: "fit-1", text: "Mentored two made-up junior developers.", factIds: ["f-spare"] },
+		]);
+		expect(output.changed).toBe(true);
+		expect(output.writing?.texts).toHaveLength(4);
+		expect(output.operationIds).toHaveLength(2);
+		expect(usage).toMatchObject({ totalTokens: 30 });
+	});
+
+	it("counts a fix to an added bullet as a change when the editor itself changed nothing", async () => {
+		writer.next = [reply(), fix({ "fit-1": "Mentored two made-up junior developers." })];
+		const { output } = await step(withAdded());
+		expect(output).toMatchObject({ changed: true, rewrites: [{ bulletId: "fit-1" }] });
+	});
+
+	it("drops every fix and keeps the editor's own changes when the gate refuses them", async () => {
+		// Markup is the gate's rule, not the pass's.
+		writer.next = [
+			reply({ rewrites }),
+			fix({ [target?.id ?? ""]: `**${plain}**`, "fit-1": "Mentored two made-up junior developers." }),
+		];
+		const { output } = await step(withAdded());
+		expect(bulletText(output, target?.id)).toBe(stock);
+		expect(bulletText(output, "fit-1")).toBe("Mentored two made-up junior developers, a pivotal role.");
+		expect(output.rewrites).toEqual(rewrites);
+		expect(output.writing?.texts.map((text) => [text.changed, text.refusal?.split(":")[0]])).toEqual([
+			[false, "the claim gate refused the step's fixes"],
+			[false, "the claim gate refused the step's fixes"],
+		]);
+	});
+
+	it("leaves the bullets the draft step wrote alone, and saves nothing when there was nothing to read", async () => {
+		const draft = structuredClone(build.draft);
+		const first = draft.experience[0]?.bullets[0];
+		if (first) first.text = `Leveraged it. ${first.text}`;
+		const inputs = { ...context().inputs, draft: { ...build.draftStep, draft }, fit_draft: { ...fit, draft } };
+		writer.next = [reply()];
+		const { output } = (await editor({ ...context(), inputs })) as { output: EditorOutput };
+		expect(writer.prompts).toHaveLength(1);
+		expect(output).not.toHaveProperty("writing");
+	});
+
+	it("keeps the editor's changes when the pass can't run", async () => {
+		writer.next = [reply({ rewrites }), answer("Not JSON.")];
+		const { output } = await step();
+		expect(bulletText(output, target?.id)).toBe(stock);
+		expect(output.writing?.error).toBe("the writer's reply couldn't be read");
+	});
+});

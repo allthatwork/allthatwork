@@ -60,6 +60,8 @@ const buildFitSystemPrompt = readPrompt("build-fit.md");
 const buildEditorSystemPrompt = readPrompt("build-editor.md");
 // The one triage after the first review round.
 const buildTriageSystemPrompt = readPrompt("build-triage.md");
+// The AI-writing pass over what the draft, the editor and triage wrote.
+const buildWritingSystemPrompt = readPrompt("build-writing.md");
 const buildReviewerTemplate = readPrompt("build-reviewer.md");
 
 /** How the reviewer reads the resume: its extracted text alone, or the page images with the text for reference. */
@@ -97,6 +99,7 @@ export {
 	buildEditorSystemPrompt,
 	buildFitSystemPrompt,
 	buildTriageSystemPrompt,
+	buildWritingSystemPrompt,
 	docxParserSystemPrompt,
 	docxParserUserPrompt,
 	improveSystemPrompt,

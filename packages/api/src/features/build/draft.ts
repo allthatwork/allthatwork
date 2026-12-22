@@ -7,7 +7,7 @@ import z from "zod";
 import { buildDraftSystemPrompt } from "@reactive-resume/ai/prompts";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
-import { buildDraftReplySchema } from "@reactive-resume/schema/build";
+import { buildDraftReplySchema, DRAFT_TEXT_MAX } from "@reactive-resume/schema/build";
 import { promptStory } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
 import { cutText } from "../ai/tolerant";
@@ -16,6 +16,8 @@ import { RUN_ERROR_CHARS } from "../runs/limits";
 import { StepFailed } from "../runs/procedure";
 import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { callJson, callWriter } from "./model";
+import { bulletLists, freshId, withUniqueBulletIds } from "./moves";
+import { withFixes, writingPass } from "./writing";
 
 /** Setup's output, as saved. */
 export type SetupOutput = Extract<Awaited<ReturnType<typeof setup>>, { output: { copyId: string } }>["output"];
@@ -239,29 +241,49 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 				primaryLane: lane(parsed.targeting.primaryLane),
 				secondaryLane: lane(parsed.targeting.secondaryLane),
 			};
-			refusals = claimGate(parsed.draft, {
-				base,
-				facts: facts.kept,
-				rules,
-				title: setupOutput.role,
-				lane: targeting.primaryLane,
-			});
-			if (!refusals.length)
+			const gate = { base, facts: facts.kept, rules, title: setupOutput.role, lane: targeting.primaryLane };
+			// The ids the fit steps would give anyway, so each bullet the writing pass reads has its own.
+			const passed = withUniqueBulletIds(parsed.draft);
+			refusals = claimGate(passed, gate);
+			if (!refusals.length) {
+				const written = bulletLists(passed).flatMap((list) => list.bullets);
+				const summaryId = freshId("summary", new Set(written.map((bullet) => bullet.id)));
+				const texts = [
+					{ id: summaryId, text: passed.summary, max: DRAFT_TEXT_MAX.summary },
+					...written.map(({ id, text }) => ({ id, text, max: DRAFT_TEXT_MAX.bullet })),
+				];
+				const pass = await writingPass({
+					texts,
+					posting: setupOutput.posting.text,
+					rules,
+					writtenBy: reply.writtenBy,
+					userId: run.userId,
+					signal,
+				});
+				const fixed = withFixes(pass, texts, passed, (textOf) => {
+					const result = structuredClone(passed);
+					result.summary = textOf(summaryId, result.summary);
+					for (const list of bulletLists(result))
+						for (const bullet of list.bullets) bullet.text = textOf(bullet.id, bullet.text);
+					return { result, refusals: claimGate(result, gate) };
+				});
 				return {
 					output: {
 						targeting,
-						draft: parsed.draft,
+						draft: fixed.result,
+						...(fixed.writing ? { writing: fixed.writing } : {}),
 						writtenBy: reply.writtenBy,
 						gateReruns: reruns,
 						leftOut: { facts: facts.leftOut, stories: stories.leftOut },
 						classification: targeting.classification,
 						lanes: { primary: targeting.primaryLane, secondary: targeting.secondaryLane },
 						// The AI requests behind the draft: the copy records them as its sources once a fit step writes it.
-						operationIds,
+						operationIds: [...operationIds, ...fixed.operationIds],
 					},
 					model: reply.writtenBy.model,
-					usage,
+					usage: addUsage(usage, fixed.usage),
 				};
+			}
 		}
 		if (reruns >= DRAFT_GATE_RERUNS)
 			throw new StepFailed(parsed ? gateFailure(refusals) : GATE_REFUSED_TWICE + " " + UNREADABLE_DRAFT);
@@ -270,7 +292,8 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 
 /**
  * The draft step: the writer's targeting note and resume draft from the facts, checked by the claim gate. A refused or
- * unreadable reply gets one more ask with the reasons (`DRAFT_GATE_RERUNS`); a second refusal fails the run.
+ * unreadable reply gets one more ask with the reasons (`DRAFT_GATE_RERUNS`); a second refusal fails the run. A draft
+ * the gate passes goes through the AI-writing pass.
  */
 export const draft = (context: StepContext): Promise<StepResult> =>
 	draftFrom(context, context.inputs.setup as SetupOutput);
