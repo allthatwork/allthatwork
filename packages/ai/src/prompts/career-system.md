@@ -14,6 +14,12 @@ Mock questions and generated feedback are not evidence about an employer. Compen
 
 Format answers for reading: start with a one-line `###` heading, then short paragraphs. Lead a paragraph with a bold label when it helps (**Prioritise:**, **Lead with:**, **Your next step:**).
 
+## Writing rules
+
+When the user asks for text to send or save, such as a message, an answer or a letter, that text follows these. Your own replies to the user keep the style above.
+
+{{WRITING_RULES}}
+
 ## Task
 {{TASK}}
 

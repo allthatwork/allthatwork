@@ -53,14 +53,14 @@ export async function generateJson<T>(
  */
 export async function generatePlainText(
 	model: Parameters<typeof sharedGenerateJson>[0],
-	prompt: string,
+	{ system, prompt }: { system?: string; prompt: string },
 	options?: ModelCallOptions,
 ) {
 	try {
 		const { text } = await generateText({
 			model,
 			...sdkCallSettings({ ...options, signal: options?.signal ?? aiDeadline(), maxOutputTokens: null }),
-			system: safetySystemPrompt,
+			system: system ? `${safetySystemPrompt}\n\n${system}` : safetySystemPrompt,
 			messages: [{ role: "user", content: prompt }],
 		});
 		return text.trim();

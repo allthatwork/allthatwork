@@ -772,14 +772,15 @@ export async function startLetterDraft(
 		if (!savedLetter || savedLetter.id !== letter.id) return;
 		revision = savedLetter.revision;
 		const stream = await streamClient.coverLetters.draft(
-			{ id: letter.id, variant, includeProvenance: true, ...(previous ? { previous } : {}) },
+			{ id: letter.id, variant, includeProvenance: true, includeRewrite: true, ...(previous ? { previous } : {}) },
 			{ signal: controller.signal },
 		);
 		let text = "";
 		for await (const chunk of stream) {
-			if (typeof chunk !== "string") {
-				aiOperationIds = [...new Set([...aiOperationIds, chunk.aiOperationId])];
-			} else text += chunk;
+			if (typeof chunk === "string") text += chunk;
+			// The last event: the finished draft with its stock phrases fixed.
+			else if ("rewrite" in chunk) text = chunk.rewrite;
+			else aiOperationIds = [...new Set([...aiOperationIds, chunk.aiOperationId])];
 			setDraft({ phase: "streaming", text, aiOperationIds, versions });
 		}
 		if (!text.trim()) throw new Error("The draft came back empty.");

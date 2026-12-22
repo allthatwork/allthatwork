@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import fc from "fast-check";
+import { buildWritingSystemPrompt } from "@reactive-resume/ai/prompts";
 import { DRAFT_TEXT_MAX } from "@reactive-resume/schema/build";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
@@ -132,6 +133,22 @@ describe("writingPass", () => {
 			["b1", false, false, 0],
 			["b2", false, false, 10],
 		]);
+	});
+
+	it("makes its call through `write` when it's given, and none through the build's writer", async () => {
+		const write = vi.fn(async (_prompt: { system: string; prompt: string }) =>
+			JSON.stringify({ texts: [{ id: "b1", text: "Used the importer.", left: "" }] }),
+		);
+		const pass = await run([bullet("b1", "Leveraged the importer."), bullet("b2", "Built the queue.")], undefined, {
+			writtenBy: undefined,
+			write,
+		});
+		expect(write).toHaveBeenCalledTimes(1);
+		expect(write.mock.calls[0]?.[0].system).toBe(buildWritingSystemPrompt);
+		expect(JSON.parse(write.mock.calls[0]?.[0].prompt ?? "null").texts).toHaveLength(1);
+		expect(writer.prompts).toHaveLength(0);
+		expect(pass).toMatchObject({ error: null, operationIds: [], usage: {} });
+		expect(pass.texts.map((text) => text.text)).toEqual(["Used the importer.", "Built the queue."]);
 	});
 
 	it("sends every flagged text in one call to the connection that wrote them, with what was found", async () => {

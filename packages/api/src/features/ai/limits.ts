@@ -33,3 +33,6 @@ export const WORD_CUT_FROM = 200;
  * is rather than losing most of the text.
  */
 export const WORD_CUT_MIN_SHARE = 0.5;
+
+/** Retries of the one call that fixes stock phrases in a draft: none, since the draft is already there to return. */
+export const WRITING_FIX_RETRIES = 0;

@@ -68,15 +68,18 @@ export async function prepareApplication(
 			id: draftLetter.id,
 			variant: "draft",
 			includeProvenance: true,
+			includeRewrite: true,
 			signal,
 		});
 		let text = "";
 		const ids: string[] = [];
 		for await (const part of stream) {
 			if (typeof part === "string") text += part;
+			else if ("rewrite" in part) text = part.rewrite;
 			else ids.push(part.aiOperationId);
 		}
-		signal.throwIfAborted();
+		// A draft the time limit cut has thrown by now, so a limit reached since then keeps it.
+		input.signal?.throwIfAborted();
 		return { document: draftLetter, text: text.trim(), aiOperationIds: ids };
 	};
 	const [letter, answers] = await Promise.all([
@@ -113,7 +116,7 @@ export async function prepareApplication(
 			}),
 		),
 	]);
-	signal.throwIfAborted();
+	input.signal?.throwIfAborted();
 	return {
 		threadId: tailoring.conversation?.thread.id ?? null,
 		assistantText: (tailoring.conversation?.messages ?? [])

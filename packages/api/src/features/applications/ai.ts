@@ -3,6 +3,7 @@ import type { AiTask } from "@reactive-resume/ai/task-models";
 import type { AiAction } from "@reactive-resume/schema/ai-usage";
 import { ORPCError } from "@orpc/client";
 import z from "zod";
+import { followUpSystemPrompt } from "@reactive-resume/ai/prompts";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { supportsNativeWebSearch } from "@reactive-resume/ai/types";
 import { buildMarkdown } from "@reactive-resume/resume/markdown";
@@ -17,6 +18,7 @@ import { dataBlock } from "../ai/data-block";
 import { approvedAiProviderId, isNoAiDestination } from "../ai/destination";
 export { generateJson, generatePlainText } from "../ai/application-generation";
 import { httpStatus } from "@reactive-resume/utils/http-status";
+import { fixWording } from "../ai/fix-wording";
 import { withRequestLimits } from "../ai/request-limits";
 import { getModel } from "../ai/service";
 import { createAiUsage, readAiUsage } from "../ai/usage";
@@ -521,12 +523,14 @@ export const aiRouter = {
 					userId: context.user.id,
 					variant: "draft",
 					includeProvenance: true,
+					includeRewrite: true,
 					signal,
 				});
 				let text = "";
 				const aiOperationIds: string[] = [];
 				for await (const part of draft) {
 					if (typeof part === "string") text += part;
+					else if ("rewrite" in part) text = part.rewrite;
 					else aiOperationIds.push(part.aiOperationId);
 				}
 				signal?.throwIfAborted();
@@ -550,12 +554,21 @@ export const aiRouter = {
 
 			const context_ = `${dataBlock("POSTING", JSON.stringify({ role: application.role, company: application.company, location: application.location, description: application.jobDescription }))}${resume ? `\nCANDIDATE RESUME:\n${buildMarkdown(resume.data)}` : ""}`;
 
-			const prompt = `Write a short, polite follow-up message (80-120 words) to a recruiter checking in on this application. Warm but not pushy. Return only the message text.\n\n${context_}`;
-
 			await aiProvidersService.authorize({ userId: context.user.id, id: provider.id }, check);
 			signal?.throwIfAborted();
 			const limits = await careerService.aiLimits(context.user.id);
-			const text = await withRequestLimits(limits, (options) => generatePlainText(model, prompt, options), signal);
+			const text = await withRequestLimits(
+				limits,
+				async (options) =>
+					fixWording({
+						text: await generatePlainText(model, { system: followUpSystemPrompt, prompt: context_ }, options),
+						application,
+						model,
+						userId: context.user.id,
+						signal: options.signal,
+					}),
+				signal,
+			);
 			return { text };
 		}),
 

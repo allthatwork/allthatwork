@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import fc from "fast-check";
+import { writingRulesPrompt } from "@reactive-resume/ai/prompts";
 import { IMPROVE_CONTEXT_CHARS } from "./limits";
 
 const mocks = vi.hoisted(() => ({ generate: vi.fn() }));
@@ -98,6 +99,21 @@ describe("improve on long text", () => {
 		expect(improveInputSchema.safeParse({ action: "shorter", line: "x", context: "x".repeat(200_001) }).success).toBe(
 			false,
 		);
+	});
+
+	it("makes one model call with the writing rules, and returns the line as the model wrote it", async () => {
+		mocks.generate.mockResolvedValue({ text: "Spearheaded and leveraged it.", why: "", addsFacts: false });
+		const result = await improveLine({
+			...improveInputSchema.parse({ action: "shorter", line: "Led it." }),
+			usage: { userId: "u", operationId: "o", action: "improve", providerId: "p", label: "L" },
+			provider: "openai",
+			model: "m",
+			apiKey: "k",
+			baseURL: "",
+		});
+		expect(result.text).toBe("Spearheaded and leveraged it.");
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+		expect(mocks.generate.mock.lastCall?.[1]?.system).toContain(writingRulesPrompt);
 	});
 
 	it("sends the model at most 10,000 characters of the field, around the line", async () => {

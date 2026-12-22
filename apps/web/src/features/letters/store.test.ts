@@ -54,7 +54,7 @@ function deferred<T>() {
 	return { promise, resolve, reject };
 }
 
-function* chunks(...parts: (string | { aiOperationId: string })[]) {
+function* chunks(...parts: (string | { aiOperationId: string } | { rewrite: string })[]) {
 	yield* parts;
 }
 
@@ -325,7 +325,7 @@ describe("drafts", () => {
 		mocks.draft.mockResolvedValue(chunks("I'm applying", " for the role."));
 		await startLetterDraft();
 		expect(mocks.draft).toHaveBeenCalledWith(
-			{ id: "letter", variant: "draft", includeProvenance: true },
+			{ id: "letter", variant: "draft", includeProvenance: true, includeRewrite: true },
 			expect.anything(),
 		);
 		expect(store().draft).toEqual({
@@ -339,6 +339,42 @@ describe("drafts", () => {
 		discardLetterDraft();
 		expect(store().draft).toEqual({ phase: "idle" });
 		expect(store().letter?.content).toBe("<p>Mine</p>");
+	});
+
+	it("shows the draft as still being written during the wording pass, then ends with the fixed text", async () => {
+		const drafted = "I spearheaded 3 launches and leveraged Kafka to cut costs by 40%.";
+		const fixed = "I led 3 launches and used Kafka to cut costs by 40%.";
+		const pass = deferred<void>();
+		mocks.draft.mockResolvedValue(
+			(async function* () {
+				yield { aiOperationId: "op" };
+				yield drafted;
+				await pass.promise;
+				yield { rewrite: fixed };
+			})(),
+		);
+		const drafting = startLetterDraft();
+		await vi.waitFor(() => expect(store().draft).toMatchObject({ phase: "streaming", text: drafted }));
+		pass.resolve();
+		await drafting;
+		expect(store().draft).toEqual({ phase: "ready", text: fixed, aiOperationIds: ["op"], versions: [] });
+	});
+
+	it("keeps the first draft when it's stopped during the wording pass, and ignores a late fix", async () => {
+		const pass = deferred<void>();
+		mocks.draft.mockResolvedValue(
+			(async function* () {
+				yield "I leveraged Kafka.";
+				await pass.promise;
+				yield { rewrite: "I used Kafka." };
+			})(),
+		);
+		const drafting = startLetterDraft();
+		await vi.waitFor(() => expect(store().draft).toMatchObject({ phase: "streaming", text: "I leveraged Kafka." }));
+		stopLetterDraft();
+		pass.resolve();
+		await drafting;
+		expect(store().draft).toMatchObject({ phase: "ready", text: "I leveraged Kafka.", stopped: true });
 	});
 
 	it("keeps per-version sources through revisions, failed runs, Stop and reload without guessing old-server sources", async () => {

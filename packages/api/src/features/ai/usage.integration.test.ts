@@ -79,6 +79,9 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 		| "improve"
 		| "native-search";
 	let failLetter = false;
+	let letterText = "done";
+	/** What the provider answers a request to fix wording. */
+	let fixReply = "done";
 	let agentChanges: unknown[] = [];
 	let agentStep = 0;
 	let release = () => {};
@@ -250,7 +253,7 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 					}
 					res.writeHead(200, { "content-type": "text/event-stream" });
 					res.write(
-						`data: ${JSON.stringify({ id: "letter", created: 1, model: body.model, choices: [{ index: 0, delta: { content: "done" }, finish_reason: null }] })}\n\n`,
+						`data: ${JSON.stringify({ id: "letter", created: 1, model: body.model, choices: [{ index: 0, delta: { content: letterText }, finish_reason: null }] })}\n\n`,
 					);
 					res.end(
 						`data: ${JSON.stringify({ id: "letter", created: 1, model: body.model, choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
@@ -300,7 +303,9 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 														changes: [],
 														offer: null,
 													})
-												: "done";
+												: mode === "letter"
+													? fixReply
+													: "done";
 				res.writeHead(200, { "content-type": "application/json" });
 				res.end(
 					JSON.stringify({
@@ -814,6 +819,8 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 		agentChanges = [];
 		mode = "text";
 		failLetter = false;
+		letterText = "done";
+		fixReply = "done";
 		await truncateCascade(pool, ["user"]);
 		await withDatabasePool(pool, async () => {
 			const nonce = randomUUID().slice(0, 8);
@@ -1482,6 +1489,46 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			expect((await api.resume.getById({ id: sourceId })).data).toEqual(sourceBefore.data);
 		}));
 
+	it("records a letter's draft and the fix of its wording as two requests of one operation", () =>
+		run(async () => {
+			await provider();
+			const api = client();
+			const [application] = await db
+				.insert(tables.application)
+				.values({
+					userId: user.id,
+					company: "Fictional Cedar",
+					role: "Engineer",
+					status: "saved",
+					jobDescription: "Build fictional reliable services.",
+				})
+				.returning();
+			if (!application) throw new Error("Missing fictional application");
+			mode = "letter";
+			letterText = "I'd like to join.\n\nI spearheaded 3 launches and leveraged fictional queues.";
+			fixReply = JSON.stringify({
+				texts: [{ id: "p2", text: "I led 3 launches and used fictional queues.", left: "" }],
+			});
+			const result = await api.applicationAi.draftMessage({ id: application.id, kind: "cover-letter" });
+			expect(result.text).toBe("I'd like to join.\n\nI led 3 launches and used fictional queues.");
+			expect(result.aiOperationIds).toHaveLength(1);
+			expect(result.aiUsage).toMatchObject({ requests: 2, models: [{ model: "capable-model" }] });
+			expect(requests.map((request) => request.model)).toEqual(["capable-model", "capable-model"]);
+			expect((await api.ai.usage({})).groups).toMatchObject([{ action: "draft-letter", requests: 2 }]);
+
+			// An unreadable fix still costs its request, and the draft stays.
+			fixReply = "Sorry, I can't.";
+			const kept = await api.applicationAi.draftMessage({ id: application.id, kind: "cover-letter" });
+			expect(kept.text).toBe(letterText);
+			expect(kept.aiUsage).toMatchObject({ requests: 2 });
+
+			// The stream an older client asks for: the draft alone.
+			const letter = await api.letters.create({ name: "Fictional letter", applicationId: application.id });
+			const before = requests.length;
+			expect(await Array.fromAsync(await api.letters.draft({ id: letter.id }))).toEqual([letterText]);
+			expect(requests).toHaveLength(before + 1);
+		}));
+
 	it("does not create a letter when a canonical application draft fails or the application belongs to another account", () =>
 		run(async () => {
 			await provider();
@@ -1881,7 +1928,8 @@ describe.skipIf(!databaseUrl)("AI request metering through installed SDK, protec
 			const stream = await api.letters.draft({ id: letter.id, includeProvenance: true });
 			const parts = await Array.fromAsync(stream);
 			const source = parts.find((part) => typeof part !== "string");
-			if (!source || typeof source === "string") throw new Error("Missing draft provenance");
+			if (!source || typeof source === "string" || !("aiOperationId" in source))
+				throw new Error("Missing draft provenance");
 			const text = parts.filter((part) => typeof part === "string").join("");
 			expect(text).toBe("x".repeat(50));
 			expect(requests).toHaveLength(1);

@@ -32,8 +32,19 @@ vi.mock("./posting", async (importOriginal) => ({
 	fetchJobPosting: vi.fn(),
 	searchJobPostings: vi.fn(),
 }));
-vi.mock("../career/service", () => ({ careerService: { aiLimits: vi.fn() } }));
+vi.mock("../career/service", () => ({
+	careerService: {
+		aiLimits: vi.fn(),
+		resumeRules: async () => (await import("@reactive-resume/schema/resume-rules")).resumeRulesSchema.parse({}),
+	},
+}));
+vi.mock("../cover-letters/draft", () => ({ draftLetterBody: vi.fn() }));
+vi.mock("../ai/usage", () => ({
+	createAiUsage: vi.fn(() => ({ operationId: "operation" })),
+	readAiUsage: vi.fn(async () => null),
+}));
 vi.mock("./service", () => ({
+	assertApplicationVersion: vi.fn(),
 	applicationService: { getById: vi.fn(), setAiResult: vi.fn(), update: vi.fn(), addNote: vi.fn() },
 }));
 
@@ -43,6 +54,10 @@ const { fetchJobPosting, searchJobPostings } = await import("./posting");
 const { careerService } = await import("../career/service");
 const { aiLimitsSchema } = await import("@reactive-resume/schema/career");
 const { env } = await import("@reactive-resume/env/server");
+const { applicationService } = await import("./service");
+const { coverLetterService } = await import("../cover-letters/service");
+const { draftLetterBody } = await import("../cover-letters/draft");
+const { createAiUsage } = await import("../ai/usage");
 
 describe("copilot provider-failure translation", () => {
 	const schema = z.object({ summary: z.string() });
@@ -81,7 +96,7 @@ describe("copilot provider-failure translation", () => {
 			}),
 		);
 
-		await expect(generatePlainText({} as never, "prompt")).rejects.toMatchObject({ code: "BAD_GATEWAY" });
+		await expect(generatePlainText({} as never, { prompt: "prompt" })).rejects.toMatchObject({ code: "BAD_GATEWAY" });
 	});
 
 	it("preserves the provider error as the BAD_GATEWAY cause", async () => {
@@ -93,7 +108,7 @@ describe("copilot provider-failure translation", () => {
 		});
 		vi.mocked(generateText).mockRejectedValue(providerError);
 
-		const error: { code?: string; cause?: unknown } = await generatePlainText({} as never, "prompt").catch(
+		const error: { code?: string; cause?: unknown } = await generatePlainText({} as never, { prompt: "prompt" }).catch(
 			(thrown) => thrown,
 		);
 		expect(error.code).toBe("BAD_GATEWAY");
@@ -373,5 +388,74 @@ describe("posting search", () => {
 			code: "SEARCH_UNAVAILABLE",
 		});
 		expect(searchJobPostings).not.toHaveBeenCalled();
+	});
+});
+
+describe("messages about an application", () => {
+	const context = { user: { id: "u1" }, locale: "en-US" as const, reqHeaders: new Headers() } as never;
+	const stock = "I leveraged Kafka for 3 years and would love to talk.";
+	const plain = "I used Kafka for 3 years and would love to talk.";
+	const texts = (text: string) => ({ text: JSON.stringify({ texts: [{ id: "p0", text, left: "" }] }) }) as never;
+	beforeEach(() => {
+		vi.mocked(generateText).mockReset();
+		vi.mocked(createAiUsage).mockClear();
+		vi.mocked(aiProvidersService.getDefaultRunnable).mockResolvedValue({
+			id: "fixture-provider",
+			provider: "openai",
+			model: "gpt-5",
+			apiKey: "test",
+		} as never);
+		vi.mocked(careerService.aiLimits).mockResolvedValue(aiLimitsSchema.parse({}));
+		vi.mocked(applicationService.getById).mockResolvedValue({
+			id: "a1",
+			company: "Acme",
+			role: "Engineer",
+			location: "",
+			jobDescription: "Run our queues.",
+			requirements: [],
+			resumeId: null,
+		} as never);
+	});
+	const followUp = () => call(aiRouter.draftMessage, { id: "a1", kind: "follow-up" }, { context });
+
+	it("fixes a follow-up in one more call under the same action", async () => {
+		vi.mocked(generateText)
+			.mockResolvedValueOnce({ text: stock } as never)
+			.mockResolvedValueOnce(texts(plain));
+		expect(await followUp()).toEqual({ text: plain });
+		expect(generateText).toHaveBeenCalledTimes(2);
+		expect(vi.mocked(createAiUsage).mock.calls.map((usage) => usage[1])).toEqual(["draft-message"]);
+		const [draft, fix] = vi.mocked(generateText).mock.calls.map((request) => request[0]);
+		expect(draft?.system).toContain("follow-up message (80-120 words)");
+		expect(JSON.stringify(draft?.messages)).toContain("Run our queues.");
+		// No retries: the draft is already there to return.
+		expect(fix?.maxRetries).toBe(0);
+	});
+
+	it("returns a follow-up as drafted when the time limit is reached during the fix", async () => {
+		vi.mocked(careerService.aiLimits).mockResolvedValue({ ...aiLimitsSchema.parse({}), requestTimeoutSeconds: 0.05 });
+		vi.mocked(generateText)
+			.mockResolvedValueOnce({ text: stock } as never)
+			.mockImplementationOnce(
+				({ abortSignal }) =>
+					new Promise((_, reject) =>
+						abortSignal?.addEventListener("abort", () => reject(abortSignal.reason), { once: true }),
+					) as never,
+			);
+		expect(await followUp()).toEqual({ text: stock });
+	});
+
+	it("returns a cover letter with its stock phrases fixed", async () => {
+		vi.mocked(draftLetterBody).mockResolvedValue(
+			(async function* () {
+				yield { aiOperationId: "op" };
+				yield stock;
+				yield { rewrite: plain };
+			})(),
+		);
+		vi.mocked(coverLetterService.create).mockResolvedValue({ id: "letter" } as never);
+		const result = await call(aiRouter.draftMessage, { id: "a1", kind: "cover-letter" }, { context });
+		expect(result).toMatchObject({ text: plain, coverLetterId: "letter", aiOperationIds: ["op"] });
+		expect(vi.mocked(draftLetterBody).mock.calls[0]?.[0]).toMatchObject({ includeRewrite: true });
 	});
 });

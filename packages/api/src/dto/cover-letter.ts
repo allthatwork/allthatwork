@@ -51,7 +51,14 @@ const letterVersionSchema = letterVersionSummarySchema.extend({
 });
 const versionRefSchema = idSchema.extend({ versionId: z.string().min(1) });
 const versionNameSchema = z.string().trim().min(1).max(100);
-export const coverLetterDraftChunkSchema = z.union([z.string(), z.object({ aiOperationId: z.string().min(1) })]);
+export const coverLetterDraftChunkSchema = z.union([
+	z.string(),
+	z.object({ aiOperationId: z.string().min(1) }),
+	z.object({
+		rewrite: z.string().min(1).describe("The whole body again, with stock phrases fixed; replaces the text."),
+	}),
+]);
+export type CoverLetterDraftChunk = z.infer<typeof coverLetterDraftChunkSchema>;
 
 export const coverLetterDto = {
 	list: {
@@ -163,6 +170,12 @@ export const coverLetterDto = {
 				.describe("draft writes the body; shorter and personal revise `previous`."),
 			previous: z.string().max(20_000).optional().describe("The draft being revised."),
 			includeProvenance: z.boolean().optional().describe("Emit an initial AI operation reference before text."),
+			includeRewrite: z
+				.boolean()
+				.optional()
+				.describe(
+					"Check the finished draft for stock phrases and, when a second AI request fixed some, end with a `rewrite` event that replaces the text.",
+				),
 		}),
 	},
 	refreshStyle: { input: revisionSchema.extend({ resumeId: z.string().min(1) }), output: coverLetterSchema },
