@@ -1,11 +1,12 @@
 import type { Build } from "./queries";
+import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useState } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { BuildActions, resetTime } from "./build-actions";
-import { isSearch } from "./queries";
+import { isReview, isSearch } from "./queries";
 import { reviewerNote, stepNameOf, stepSummary } from "./words";
 import { List } from "@/components/calm/list-row";
 import { useCareerTime } from "@/features/career/shared";
@@ -25,8 +26,8 @@ function duration(ms: number | null) {
 function stateOf(run: Build) {
 	const search = isSearch(run);
 	return {
-		completed: [search ? t`Finished` : t`Built`, "check-circle", "text-success-text"],
-		running: [search ? t`Searching` : t`Building`, "circle-notch", "text-accent-text"],
+		completed: [search || isReview(run) ? t`Finished` : t`Built`, "check-circle", "text-success-text"],
+		running: [search ? t`Searching` : isReview(run) ? t`Reviewing` : t`Building`, "circle-notch", "text-accent-text"],
 		paused: [t`Paused`, "pause-circle", "text-warn-text"],
 		failed: [t`Failed`, "x-circle", "text-danger-text"],
 		canceled: [t`Canceled`, "x-circle", "text-ink-3"],
@@ -45,7 +46,8 @@ export function BuildProgress({ run, card }: BuildProgressProps) {
 	const current = stoppedAt ?? run.steps.find((s) => s.status === "running")?.position;
 	const number = current === undefined ? null : current + 1;
 	const progress = number === null ? t`${done} of ${total} steps` : t`at step ${number} of ${total}`;
-	const finished = finishedAt && time.when(finishedAt);
+	// A review's own page says only where it stopped; the saved review carries its date.
+	const finished = !isReview(run) && finishedAt && time.when(finishedAt);
 	const at = run.steps.find((step) => step.position === stoppedAt);
 	const stopped = card && stoppedAt !== null ? (at ? stepNameOf(run, at) : t`Not recorded`) : null;
 	const pause = run.display.pause;
@@ -80,8 +82,11 @@ const columns =
 type StepRowProps = { step: Step; run: Build };
 
 function StepRow({ step, run }: StepRowProps) {
-	const [open, setOpen] = useState(false);
+	const [opened, setOpen] = useState(false);
 	const { model, durationMs, members } = step.display;
+	// A review shows its reviewers while they work or where it stopped; the saved review lists them after that.
+	const review = isReview(run);
+	const open = review ? step.status !== "done" : opened;
 	const summary = stepSummary(step.display);
 	const stopped = run.display.stoppedAt === step.position;
 	const state = stopped
@@ -94,7 +99,12 @@ function StepRow({ step, run }: StepRowProps) {
 	const [word, icon, color] = stateOf(run)[state];
 	const title = (
 		<>
-			<Icon name={icon} size={16} className={cn("mt-0.5 shrink-0", color)} />
+			<Icon
+				name={icon}
+				filled={review && state !== "running" && state !== "queued"}
+				size={16}
+				className={cn("mt-0.5 shrink-0", color)}
+			/>
 			<span className="text-ink-3 tabular-nums">{step.position + 1}</span>
 			<span>{stepNameOf(run, step)}</span>
 			<span className="sr-only">{state === "completed" ? t`Done` : word}</span>
@@ -104,7 +114,7 @@ function StepRow({ step, run }: StepRowProps) {
 		<div role="listitem" className="border-t border-line py-2">
 			<div className={columns}>
 				<div className="min-w-0">
-					{members.length ? (
+					{members.length && !review ? (
 						<button
 							type="button"
 							className="flex items-start gap-1.5 text-start font-medium text-accent-text hover:underline"
@@ -143,16 +153,24 @@ function StepRow({ step, run }: StepRowProps) {
 					const score = member.score;
 					const note = reviewerNote(member);
 					const result =
-						member.status === "limited" ? t`Provider limit` : member.status === "failed" ? t`Failed` : t`Reviewed`;
+						member.status === "limited"
+							? t`Provider limit`
+							: member.status === "failed"
+								? t`Failed`
+								: member.status === "reading"
+									? t({ context: "A reviewer is reading the resume now", message: "Reading" })
+									: t`Reviewed`;
 					return (
 						<div key={member.letter} className={cn(columns, "mt-1 rounded-sm bg-sunken py-1.5 ps-6 pe-2")}>
 							<div>
 								<strong>{member.letter}</strong>
 								{" · "}
 								{[score === null ? null : t`${score}%`, verdict ?? result].filter(Boolean).join(" · ")}
-								{note && (member.status !== "limited" || (stopped && run.display.pause?.kind === "provider-limit")) && (
-									<p className="text-ink-2">{note}</p>
-								)}
+								{note &&
+									(member.status !== "limited" ||
+										(!review && stopped && run.display.pause?.kind === "provider-limit")) && (
+										<p className="text-ink-2">{note}</p>
+									)}
 							</div>
 							<span className="col-span-2 font-mono text-xs text-ink-2">{member.model ?? t`Not recorded`}</span>
 						</div>
@@ -162,16 +180,22 @@ function StepRow({ step, run }: StepRowProps) {
 	);
 }
 
-type BuildStepsProps = { run: Build; inline?: boolean; stale?: boolean };
+type BuildStepsProps = {
+	run: Build;
+	inline?: boolean;
+	stale?: boolean;
+	/** What can be done with the run, in place of a build's own actions. */
+	children?: ReactNode;
+};
 
-export function BuildSteps({ run, inline = false, stale = false }: BuildStepsProps) {
+export function BuildSteps({ run, inline = false, stale = false, children }: BuildStepsProps) {
 	const pending = run.steps.filter(
 		(s) => s.status === "pending" && s.startedAt === null && s.position !== run.display.stoppedAt,
 	);
 	const first = (pending[0]?.position ?? 0) + 1;
 	const last = (pending.at(-1)?.position ?? 0) + 1;
 	const labels = pending.map((s) => stepNameOf(run, s)).join(", ");
-	const actions = (
+	const actions = children ?? (
 		<BuildActions
 			key={run.id + run.status + (run.status === "paused" ? run.updatedAt.getTime() : "")}
 			run={run}
@@ -195,7 +219,11 @@ export function BuildSteps({ run, inline = false, stale = false }: BuildStepsPro
 						<Trans context="How long a build step took">Time</Trans>
 					</span>
 				</div>
-				<List role="list" aria-label={isSearch(run) ? t`Search steps` : t`Build steps`} tight>
+				<List
+					role="list"
+					aria-label={isSearch(run) ? t`Search steps` : isReview(run) ? t`Review steps` : t`Build steps`}
+					tight
+				>
 					{run.steps
 						.filter((s) => !pending.includes(s))
 						.map((s) => (

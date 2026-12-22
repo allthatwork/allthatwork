@@ -9,6 +9,7 @@ import { targetingReviewSchema } from "@reactive-resume/schema/applications/data
 import { type ModelOverrides, modelOverridesSchema, runConnectionSchema } from "@reactive-resume/schema/runs";
 import { aiProvidersService } from "../ai-providers/service";
 import { RESUME_PACKAGE } from "../build/procedure";
+import { INTERVIEW_PREP, REVIEW_ROUND } from "../interview-prep/procedure";
 import { currentOutputs } from "./procedure";
 
 type Run = typeof tables.careerRun.$inferSelect;
@@ -16,8 +17,9 @@ type Step = typeof tables.careerRunStep.$inferSelect;
 type Connection = NonNullable<ModelOverrides["writer"]>;
 
 const firstRound = z.object({ firstReviewRound: targetingReviewSchema.shape.round });
-/** The round a review step saves its rows under, from setup's output; null for another step or an unreadable setup. */
-export function reviewRound(key: string, setup: unknown) {
+/** The round a review step saves its rows under, a build's from setup's output; null for another step or an unreadable setup. */
+export function reviewRound(procedure: string, key: string, setup: unknown) {
+	if (procedure === INTERVIEW_PREP) return key === "review" ? REVIEW_ROUND : null;
 	const first = firstRound.safeParse(setup).data?.firstReviewRound;
 	if (first === undefined || (key !== "review_1" && key !== "review_2")) return null;
 	return first + Number(key === "review_2");
@@ -57,7 +59,7 @@ export async function modelSwitch(tx: DbOrTx, run: Run, steps: readonly Step[]) 
 	if (WRITER_STEPS.has(key))
 		return { role: "writer" as const, current: runWriters(setup.lineup, overrides.data).writer };
 
-	const round = reviewRound(key, current.get("setup"));
+	const round = reviewRound(run.procedure, key, current.get("setup"));
 	const draft = draftResult.safeParse(current.get("draft")).data;
 	const fit = fitResult.safeParse(current.get(key === "review_2" ? "fit_triage" : "fit_editor")).data;
 	if (round === null || !draft || !fit) return null;

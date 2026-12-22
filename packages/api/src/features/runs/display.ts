@@ -6,13 +6,22 @@ import type { RunNoteCode, RunPause, RunSummary } from "@reactive-resume/schema/
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { reviewerLetter } from "@reactive-resume/ai/build-models";
-import { application, careerBuildReview, type careerRun, type careerRunStep, resume } from "@reactive-resume/db/schema";
+import {
+	application,
+	careerBuildReview,
+	type careerRun,
+	type careerRunStep,
+	resume,
+	user,
+} from "@reactive-resume/db/schema";
 import { targetingReviewSchema } from "@reactive-resume/schema/applications/data";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { buildClassificationSchema } from "@reactive-resume/schema/build";
 import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { isLive } from "../documents/live";
+import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import { ROLE_SEARCH } from "../search/procedure";
 import { canRetrySearch } from "../search/retry";
 import { modelSwitch, reviewRound } from "./model-switch";
@@ -67,14 +76,17 @@ export function membersOf(rows: unknown[], waiting = false): Member[] {
 
 const roundResult = z.object({ reviewers: z.array(z.unknown()) });
 const hash = z.object({ sha256: z.string().min(1) });
+/** The output that names the PDF each review step's reviewers read. */
+const READS_PDF_OF: Record<string, string> = { review_1: "fit_editor", review_2: "fit_triage", review: "setup" };
 
 async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: ReadonlyMap<string, unknown>) {
-	if (step.key !== "review_1" && step.key !== "review_2") return [];
+	const pdfOf = READS_PDF_OF[step.key];
+	if (!pdfOf) return [];
 	if (step.status === "done") return membersOf(roundResult.safeParse(step.output).data?.reviewers ?? []);
 	if (!step.startedAt || step.status === "stale" || (step.status === "pending" && !step.pauseReason)) return [];
 	// The round can pause before it produces an output. Count only rows for the PDF this round actually read.
-	const round = reviewRound(step.key, current.get("setup"));
-	const fit = hash.safeParse(current.get(step.key === "review_2" ? "fit_triage" : "fit_editor")).data;
+	const round = reviewRound(run.procedure, step.key, current.get("setup"));
+	const fit = hash.safeParse(current.get(pdfOf)).data;
 	if (round === null || !fit) return [];
 	const r = careerBuildReview;
 	const rows = await tx
@@ -87,6 +99,8 @@ async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: Readonly
 			answeredModel: r.answeredModel,
 			independent: r.independent,
 			limitedUntil: r.limitedUntil,
+			limitedSince: r.limitedSince,
+			failures: r.failures,
 		})
 		.from(r)
 		.where(and(eq(r.runId, run.id), eq(r.userId, run.userId), eq(r.round, round), eq(r.pdfSha256, fit.sha256)))
@@ -97,8 +111,25 @@ async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: Readonly
 		run.pauseReason.step === step.key &&
 		step.pauseReason?.kind === "provider-limit" &&
 		Date.parse(run.pauseReason.until) > Date.now();
-	return membersOf(rows, waiting);
+	if (run.procedure !== INTERVIEW_PREP || step.status !== "running") return membersOf(rows, waiting);
+	// A reviewer being asked right now has no row yet, or one whose limit has passed or that a retry started again.
+	const seats = lineup.safeParse(current.get("setup")).data?.lineup.reviewers ?? [];
+	return seats.flatMap(({ letter, connection }): Member[] => {
+		const row = rows.find((entry) => entry.letter === letter);
+		const asked =
+			!row ||
+			(row.status === "limited" && (row.limitedUntil?.getTime() ?? Number.POSITIVE_INFINITY) <= Date.now()) ||
+			(row.status !== "ran" && row.failures === 0 && !row.limitedSince);
+		if (!asked) return membersOf([row]);
+		const model = modelName.safeParse(connection.model).data ?? null;
+		return [{ letter, status: "reading", score: null, verdict: null, model, note: null, noteCode: null }];
+	});
 }
+const lineup = z.object({
+	lineup: z.object({
+		reviewers: z.array(z.object({ letter: reviewer.shape.letter, connection: z.object({ model: z.string() }) })),
+	}),
+});
 
 const fitResult = z.object({
 	measure: z.object({
@@ -155,6 +186,29 @@ function summary(key: string, output: unknown, members: Member[]): RunSummary | 
 		default:
 			return null;
 	}
+}
+
+const reviewed = z.object({
+	resume: z.object({ name: z.string(), source: z.enum(["sent", "picked"]), date: z.iso.datetime({ offset: true }) }),
+});
+
+/** What each step of an interview review did. The review step says how far its reviewers are while they work. */
+function reviewSummary(step: Step, output: unknown, members: Member[], timeZone: string): RunSummary | null {
+	if (step.key === "setup") {
+		const read = reviewed.safeParse(output).data?.resume;
+		if (!read) return null;
+		const [, month = 0, day = 0] = dayKey(read.date, timeZone).split("-").map(Number);
+		return { code: "review-read", resume: read.name, sent: read.source === "sent", month, day };
+	}
+	if (!members.length) return null;
+	const scores = members.flatMap(({ score }) => score ?? []);
+	return step.status === "done" && scores.length
+		? { code: "review-scores", scores }
+		: {
+				code: "reviewers-done",
+				done: members.filter((member) => member.status === "ran").length,
+				total: members.length,
+			};
 }
 
 const total = z.int().nonnegative();
@@ -339,6 +393,8 @@ async function deliveredResume(tx: DbOrTx, run: Run, current: ReadonlyMap<string
 export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: ReadonlyMap<string, unknown>) {
 	const build = run.procedure === RESUME_PACKAGE;
 	const search = run.procedure === ROLE_SEARCH;
+	const review = run.procedure === INTERVIEW_PREP;
+	const [owner] = review ? await tx.select({ timezone: user.timezone }).from(user).where(eq(user.id, run.userId)) : [];
 	const [job] = run.applicationId
 		? await tx
 				.select({ company: application.company, role: application.role, notes: application.targetingNotes })
@@ -383,8 +439,14 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 	const projected = await Promise.all(
 		steps.map(async (step) => {
 			const output = current.get(step.key) ?? null;
-			const members = build ? await reviewMembers(tx, run, step, current) : [];
-			const did = build ? summary(step.key, output, members) : search ? searchSummary(step.key, output) : null;
+			const members = build || review ? await reviewMembers(tx, run, step, current) : [];
+			const did = build
+				? summary(step.key, output, members)
+				: review
+					? reviewSummary(step, output, members, owner?.timezone ?? "UTC")
+					: search
+						? searchSummary(step.key, output)
+						: null;
 			const end =
 				step.status === "done" || step.status === "failed"
 					? step.finishedAt

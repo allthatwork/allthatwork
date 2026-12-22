@@ -35,6 +35,15 @@ export function refreshReports(cache: QueryClient) {
 	]);
 }
 
+/** What an interview review leaves when it ends: the saved review, a notice in Today and a message in the conversation. */
+export function refreshReview(cache: QueryClient) {
+	return Promise.all([
+		cache.invalidateQueries({ queryKey: orpc.career.savedItems.key() }),
+		cache.invalidateQueries({ queryKey: orpc.career.notifications.key() }),
+		refreshReports(cache),
+	]);
+}
+
 export function refreshBuild(cache: QueryClient, owner: Owner, change: Change) {
 	return Promise.all([
 		refreshApplication(cache, owner, change.applicationId),

@@ -3101,6 +3101,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			const { COPY_GONE, COPY_PUBLIC } = await import("../build/procedure");
 			const { budgetUsedUp } = await import("../ai/errors");
 			const search = await import("../search/errors");
+			const review = await import("../interview-prep/procedure");
 			const { failureText } = await import("./words");
 			const facts = { pages: 3, target: 1 };
 			const account = { ...facts, lengthFrom: "account" as const };
@@ -3163,6 +3164,14 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 				["search-changed", search.SEARCH_CHANGED],
 				["search-failed", search.SEARCH_FAILED],
 				["ai-budget", budgetUsedUp(new Date("2027-01-01T00:00:00Z"), "America/New_York"), { month: 12, day: 31 }],
+				["review-unreadable", `${review.REPLY_UNREADABLE} private`],
+				["review-request-failed", review.REQUEST_FAILED],
+				["review-no-connection", review.CONNECTION_MISSING],
+				["review-no-resume", review.NO_SENT_RESUME],
+				["review-no-posting", review.NO_POSTING],
+				["review-resume-gone", review.RESUME_GONE],
+				["review-resume-changed", review.REVIEWED_PDF_CHANGED],
+				["review-interview-gone", review.INTERVIEW_GONE],
 				// What runs from before today's messages saved.
 				["layout-failed", 'The layout still fails after three fixes: bold bullets ("private")'],
 				[
@@ -3281,6 +3290,34 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					{ scored: 1, leftOut: 0, failed: 0, left: 1 },
 					{ code: "scored", scored: 1, leftOut: 0, failed: 0, left: 1 },
 					"1 scored, 1 left for the next search.",
+				],
+				[
+					INTERVIEW_PREP,
+					"setup",
+					{ resume: { name: "Sent to Cascade", source: "sent", date: "2026-12-14T18:00:00.000Z" }, text: "private" },
+					{ code: "review-read", resume: "Sent to Cascade", sent: true, month: 12, day: 14 },
+					"Sent to Cascade, sent Dec 14, and the saved posting",
+				],
+				[
+					INTERVIEW_PREP,
+					"setup",
+					{ resume: { name: "Base", source: "picked", date: "2026-02-28T18:00:00.000Z" } },
+					{ code: "review-read", resume: "Base", sent: false, month: 2, day: 28 },
+					"Base, edited Feb 28, and the saved posting",
+				],
+				[
+					INTERVIEW_PREP,
+					"review",
+					{ reviewers: [review("A", "ran", { fit: 86 }), review("B", "failed"), review("C", "ran", { fit: 78 })] },
+					{ code: "review-scores", scores: [86, 78] },
+					"Fit 86% and 78%",
+				],
+				[
+					INTERVIEW_PREP,
+					"review",
+					{ reviewers: [review("A", "ran", { fit: null }), review("B", "failed")] },
+					{ code: "reviewers-done", done: 1, total: 2 },
+					"1 of 2 reviewers are done",
 				],
 				// Searches from before today's counts.
 				[ROLE_SEARCH, "setup", { roles: ["private"] }, { code: "chosen", roles: 1 }, "Chose 1 role."],

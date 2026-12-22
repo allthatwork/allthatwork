@@ -185,6 +185,8 @@ type SendMessageInput = {
 	/** Consent metadata from the request header, never model-provided context. */
 	nativeSearchFallback?: boolean | undefined;
 	deviceTimeZone?: string | undefined;
+	/** The language the user reads the app in. */
+	locale?: string | undefined;
 	threadId: string;
 	message: UIMessage;
 	expectedProviderId?: string | undefined;
@@ -970,6 +972,7 @@ function createAgent(input: {
 		recordRun: (run: UsedRun) => void;
 		onResume: () => void;
 		resumed: () => boolean;
+		locale: string | undefined;
 		web: boolean;
 		tab: WorkspaceTab | undefined;
 		offers: Awaited<ReturnType<typeof careerService.savedItems>>;
@@ -2300,6 +2303,7 @@ export const agentService = {
 											resumed = true;
 										},
 										resumed: () => resumed,
+										locale: input.locale,
 										sourceMessageId,
 										query: messageText(input.message),
 									},

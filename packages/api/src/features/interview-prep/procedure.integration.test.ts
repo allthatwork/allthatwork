@@ -345,6 +345,7 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 			kind: "interview-review",
 			headline: "Lead with the build farm.",
 			resume: { source: "sent", name: "Fictional resume", date: SENT.toISOString() },
+			since: SENT.toISOString(),
 			reviewers: [
 				{ model: "made-up-a", fit: 72, verdict: "yes", independent: true },
 				{ model: "made-up-b", fit: 64, verdict: "maybe", independent: true },
@@ -366,7 +367,10 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 			factIds: expect.arrayContaining(["corrected", "added"]),
 			storyIds: ["story"],
 		});
-		expect(notice).toMatchObject({ applicationId: "app", url: "/dashboard/applications/app/saved" });
+		expect(notice).toMatchObject({
+			applicationId: "app",
+			url: "/dashboard/applications/app/prepare?round=next#review",
+		});
 
 		// The reviewers read the sent version, and only it and the posting.
 		const reviews = models.asked.filter((call) => call.model !== "made-up-w");
@@ -764,6 +768,118 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 		},
 	);
 
+	/** What the job's conversation says, in order. */
+	const said = async () =>
+		(await db().select().from(tables.agentMessage).orderBy(tables.agentMessage.sequence)).map((row) => row.uiMessage);
+	const shown = async (id: string) => {
+		const run = await runs.getRun("alice", id);
+		return { ...run, step: (key: string) => run.steps.find((step) => step.key === key)?.display };
+	};
+
+	it("names its steps, and what each found, as the run goes", async () => {
+		await db().update(tables.user).set({ timezone: "Pacific/Auckland" }).where(eq(tables.user.id, "alice"));
+		const run = await begin();
+		await drive(run.id, "setup");
+		expect((await shown(run.id)).steps.map((step) => step.display.label)).toEqual([
+			"Read the job",
+			"Review the resume",
+			"Compare with Knowledge",
+			"Save the review",
+		]);
+		// 12:00 UTC on Nov 10 is Nov 11 in Auckland.
+		expect((await shown(run.id)).step("setup")).toMatchObject({
+			summary: "Fictional resume, sent Nov 11, and the saved posting",
+			summaryCode: { code: "review-read", resume: "Fictional resume", sent: true, month: 11, day: 11 },
+		});
+
+		// The reviewers answer at their own pace: B is still reading when A has answered.
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		models.behave.set("made-up-b", [() => held.then(scored(64, "maybe"))]);
+		const working = worker.workNextRun();
+		const row = eq(tables.careerBuildReview.runId, run.id);
+		await vi.waitFor(
+			async () => expect(await db().select().from(tables.careerBuildReview).where(row)).toHaveLength(1),
+			{
+				timeout: 20_000,
+			},
+		);
+		expect((await shown(run.id)).step("review")).toMatchObject({
+			summary: "1 of 2 reviewers are done",
+			members: [
+				{ letter: "A", status: "ran", score: 72, verdict: "yes", model: "made-up-a" },
+				{ letter: "B", status: "reading", score: null, verdict: null, model: "made-up-b", note: null },
+			],
+		});
+		release();
+		await working;
+		expect((await shown(run.id)).step("review")).toMatchObject({
+			summary: "Fit 72% and 64%",
+			members: [{ letter: "A" }, { letter: "B", status: "ran", score: 64, verdict: "maybe" }],
+		});
+	});
+
+	it("goes on at once with Resume now, and tells the job's conversation in text only", async () => {
+		models.behave.set("made-up-a", [limited, scored(72, "yes")]);
+		models.behave.set("made-up-b", [limited, scored(64, "maybe")]);
+		const run = await begin();
+		expect((await drive(run.id)).status).toBe("paused");
+		expect((await shown(run.id)).step("review")?.members).toMatchObject([
+			{ letter: "A", status: "limited" },
+			{ letter: "B", status: "limited" },
+		]);
+		const first = await said();
+		expect(first).toEqual([
+			{
+				id: `interview-review:${run.id}:2:provider-limit`,
+				role: "assistant",
+				parts: [
+					{
+						type: "text",
+						text: expect.stringMatching(
+							/^The resume review for Fictional Robotics is paused\. Made-up [ab] hit its limit\. I'll go on at .+ when the limit resets\.$/,
+						),
+					},
+				],
+			},
+		]);
+
+		// The provider said an hour. The user knows better.
+		await runs.resumeRun("alice", run.id);
+		expect(await drive(run.id)).toMatchObject({ status: "completed", error: null });
+		await onlyReview();
+		const later = await said();
+		expect(later).toHaveLength(2);
+		expect(later[1]?.parts).toEqual([
+			{
+				type: "text",
+				text: "The resume review for Fictional Robotics is ready. It's on the Interview prep tab.",
+			},
+		]);
+	});
+
+	it("says why it failed, and nothing when it is retried or canceled", async () => {
+		models.behave.set("made-up-w", [answer("Sorry.")]);
+		const run = await begin();
+		expect((await drive(run.id)).status).toBe("failed");
+		expect((await shown(run.id)).display).toMatchObject({
+			stoppedAt: 2,
+			kept: [0, 1],
+			failureCode: "review-unreadable",
+			failure: "The review's reply couldn't be read twice.",
+		});
+		await runs.retryRun("alice", run.id);
+		await runs.cancelRun("alice", run.id);
+		expect((await said()).map((message) => message.parts)).toEqual([
+			[
+				{
+					type: "text",
+					text: "The resume review for Fictional Robotics failed. The review's reply couldn't be read twice. See the Interview prep tab.",
+				},
+			],
+		]);
+	});
+
 	it("saves one review and one notice however often it finishes", async () => {
 		const run = await begin();
 		await drive(run.id);
@@ -828,7 +944,9 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 		const run = await begin({ interviewId: "later", resumeId: "resume" });
 		await drive(run.id);
 		const { item, data } = await onlyReview();
-		expect(data.resume).toMatchObject({ source: "picked", name: "Fictional resume" });
+		expect(data.resume).toMatchObject({ source: "picked", name: "Fictional resume", id: "resume" });
+		// The old wording of a changed fact is read on the day the resume was sent, not on the picked one's own day.
+		expect(data.since).toBe(SENT.toISOString());
 		expect(data.changes).toHaveLength(2);
 		expect(item?.interviewId).toBe("later");
 		expect(models.asked[0]?.prompt).toContain("written after sending");
@@ -845,14 +963,15 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 			db().update(tables.application).set(values).where(eq(tables.application.id, "app"));
 		await db().update(tables.aiProvider).set({ testStatus: "failure" });
 		await set({ sentResumeVersionId: null, jobDescription: " ", activity: [interview("past", BEFORE)] });
-		const refuses = (message: string) => expect(begin()).rejects.toMatchObject({ message });
-		await refuses("No sent resume is saved for this application. Pick the resume you sent to review it.");
+		const refuses = (message: string, reason: string) =>
+			expect(begin()).rejects.toMatchObject({ code: "PRECONDITION_FAILED", message, data: { reason } });
+		await refuses("No sent resume is saved for this application. Pick the resume you sent to review it.", "no-resume");
 		await set({ sentResumeVersionId: "sent" });
-		await refuses("Add the interview first, then start the review.");
+		await refuses("Add the interview first, then start the review.", "no-interview");
 		await set({ activity: [interview("next", new Date(Date.now() + HOUR_MS))] });
-		await refuses("Add the job posting to this application first.");
+		await refuses("Add the job posting to this application first.", "no-posting");
 		await set({ jobDescription: "A made-up posting." });
-		await refuses("Connect an AI provider in Settings first.");
+		await refuses("Connect an AI provider in Settings first.", "no-connection");
 		await expect(begin({ interviewId: "nope" })).rejects.toMatchObject({ code: "NOT_FOUND" });
 		await expect(begin({ resumeId: "bobs" })).rejects.toMatchObject({ code: "NOT_FOUND" });
 		await expect(start({ userId: "bob", applicationId: "app", locale: "en-US" })).rejects.toMatchObject({

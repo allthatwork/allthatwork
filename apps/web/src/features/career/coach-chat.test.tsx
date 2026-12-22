@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { reviewReportId } from "@reactive-resume/schema/runs";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
 const mocks = vi.hoisted(() => ({
@@ -750,6 +751,24 @@ it("shows a delayed report in the open conversation and marks it read after it a
 	expect(await screen.findByText("I need the posting.")).toBeVisible();
 	expect(screen.getByText("I started your package.")).toBeVisible();
 	await waitFor(() => expect(mocks.read).toHaveBeenCalledTimes(1));
+});
+
+it("shows a review's text-only message in the open conversation, but not another reply it missed", async () => {
+	const before = textMessage("I started the review.");
+	const view = mount([before], "application");
+	expect(await screen.findByText("I started the review.")).toBeVisible();
+	const id = reviewReportId({ id: "run", attempts: 1 }, "completed");
+	mocks.thread.mockResolvedValueOnce(
+		historyAt(300, [
+			before,
+			textMessage("Another window's reply.", "elsewhere"),
+			textMessage("The review is ready.", id),
+		]),
+	);
+	view.reportArrived(300);
+	expect(await screen.findByText("The review is ready.")).toBeVisible();
+	expect(screen.queryByText("Another window's reply.")).not.toBeInTheDocument();
+	expect(screen.queryByRole("button", { name: "Steps" })).not.toBeInTheDocument();
 });
 
 it.each([true, false])("reads a fresh transcript ahead of its list on quick close (list unread: %s)", (unread) => {

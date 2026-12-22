@@ -15176,7 +15176,15 @@
 																			"search-timed-out",
 																			"search-changed",
 																			"search-failed",
-																			"ai-budget"
+																			"ai-budget",
+																			"review-unreadable",
+																			"review-request-failed",
+																			"review-no-connection",
+																			"review-no-resume",
+																			"review-no-posting",
+																			"review-resume-gone",
+																			"review-resume-changed",
+																			"review-interview-gone"
 																		],
 																		"type": "string"
 																	},
@@ -15796,7 +15804,15 @@
 																		"search-timed-out",
 																		"search-changed",
 																		"search-failed",
-																		"ai-budget"
+																		"ai-budget",
+																		"review-unreadable",
+																		"review-request-failed",
+																		"review-no-connection",
+																		"review-no-resume",
+																		"review-no-posting",
+																		"review-resume-gone",
+																		"review-resume-changed",
+																		"review-interview-gone"
 																	],
 																	"type": "string"
 																},
@@ -16223,7 +16239,15 @@
 																			"search-timed-out",
 																			"search-changed",
 																			"search-failed",
-																			"ai-budget"
+																			"ai-budget",
+																			"review-unreadable",
+																			"review-request-failed",
+																			"review-no-connection",
+																			"review-no-resume",
+																			"review-no-posting",
+																			"review-resume-gone",
+																			"review-resume-changed",
+																			"review-interview-gone"
 																		],
 																		"type": "string"
 																	},
@@ -71383,6 +71407,9 @@
 																					"date": {
 																						"type": "string",
 																						"format": "date-time"
+																					},
+																					"id": {
+																						"type": "string"
 																					}
 																				},
 																				"required": [
@@ -71390,6 +71417,10 @@
 																					"name",
 																					"date"
 																				]
+																			},
+																			"since": {
+																				"type": "string",
+																				"format": "date-time"
 																			},
 																			"reviewers": {
 																				"type": "array",
@@ -82794,7 +82825,15 @@
 																"search-timed-out",
 																"search-changed",
 																"search-failed",
-																"ai-budget"
+																"ai-budget",
+																"review-unreadable",
+																"review-request-failed",
+																"review-no-connection",
+																"review-no-resume",
+																"review-no-posting",
+																"review-resume-gone",
+																"review-resume-changed",
+																"review-interview-gone"
 															],
 															"type": "string"
 														},
@@ -83549,6 +83588,86 @@
 																					"failed",
 																					"left"
 																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "review-read"
+																					},
+																					"resume": {
+																						"type": "string",
+																						"description": "The resume's name."
+																					},
+																					"sent": {
+																						"type": "boolean",
+																						"description": "Whether it is the version that was sent; false for one the user picked."
+																					},
+																					"month": {
+																						"type": "integer",
+																						"minimum": 1,
+																						"maximum": 12,
+																						"description": "The month that version was saved in."
+																					},
+																					"day": {
+																						"type": "integer",
+																						"minimum": 1,
+																						"maximum": 31,
+																						"description": "The day of that month, in the account's timezone."
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"resume",
+																					"sent",
+																					"month",
+																					"day"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "reviewers-done"
+																					},
+																					"done": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"total": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"done",
+																					"total"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "review-scores"
+																					},
+																					"scores": {
+																						"type": "array",
+																						"minItems": 1,
+																						"items": {
+																							"type": "integer",
+																							"minimum": 0,
+																							"maximum": 9007199254740991
+																						},
+																						"description": "Each score, out of 100."
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"scores"
+																				]
 																			}
 																		]
 																	},
@@ -83591,9 +83710,11 @@
 																			"enum": [
 																				"ran",
 																				"failed",
-																				"limited"
+																				"limited",
+																				"reading"
 																			],
-																			"type": "string"
+																			"type": "string",
+																			"description": "`reading` is a reviewer of an interview review that is working right now."
 																		},
 																		"score": {
 																			"anyOf": [
@@ -84178,7 +84299,15 @@
 																		"search-timed-out",
 																		"search-changed",
 																		"search-failed",
-																		"ai-budget"
+																		"ai-budget",
+																		"review-unreadable",
+																		"review-request-failed",
+																		"review-no-connection",
+																		"review-no-resume",
+																		"review-no-posting",
+																		"review-resume-gone",
+																		"review-resume-changed",
+																		"review-interview-gone"
 																	],
 																	"type": "string"
 																},
@@ -84933,6 +85062,86 @@
 																							"failed",
 																							"left"
 																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "review-read"
+																							},
+																							"resume": {
+																								"type": "string",
+																								"description": "The resume's name."
+																							},
+																							"sent": {
+																								"type": "boolean",
+																								"description": "Whether it is the version that was sent; false for one the user picked."
+																							},
+																							"month": {
+																								"type": "integer",
+																								"minimum": 1,
+																								"maximum": 12,
+																								"description": "The month that version was saved in."
+																							},
+																							"day": {
+																								"type": "integer",
+																								"minimum": 1,
+																								"maximum": 31,
+																								"description": "The day of that month, in the account's timezone."
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"resume",
+																							"sent",
+																							"month",
+																							"day"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "reviewers-done"
+																							},
+																							"done": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							},
+																							"total": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"done",
+																							"total"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"code": {
+																								"const": "review-scores"
+																							},
+																							"scores": {
+																								"type": "array",
+																								"minItems": 1,
+																								"items": {
+																									"type": "integer",
+																									"minimum": 0,
+																									"maximum": 9007199254740991
+																								},
+																								"description": "Each score, out of 100."
+																							}
+																						},
+																						"required": [
+																							"code",
+																							"scores"
+																						]
 																					}
 																				]
 																			},
@@ -84975,9 +85184,11 @@
 																					"enum": [
 																						"ran",
 																						"failed",
-																						"limited"
+																						"limited",
+																						"reading"
 																					],
-																					"type": "string"
+																					"type": "string",
+																					"description": "`reading` is a reviewer of an interview review that is working right now."
 																				},
 																				"score": {
 																					"anyOf": [
@@ -92902,6 +93113,9 @@
 																	"date": {
 																		"type": "string",
 																		"format": "date-time"
+																	},
+																	"id": {
+																		"type": "string"
 																	}
 																},
 																"required": [
@@ -92909,6 +93123,10 @@
 																	"name",
 																	"date"
 																]
+															},
+															"since": {
+																"type": "string",
+																"format": "date-time"
 															},
 															"reviewers": {
 																"type": "array",
@@ -95069,6 +95287,9 @@
 																		"date": {
 																			"type": "string",
 																			"format": "date-time"
+																		},
+																		"id": {
+																			"type": "string"
 																		}
 																	},
 																	"required": [
@@ -95076,6 +95297,10 @@
 																		"name",
 																		"date"
 																	]
+																},
+																"since": {
+																	"type": "string",
+																	"format": "date-time"
 																},
 																"reviewers": {
 																	"type": "array",
@@ -97060,6 +97285,9 @@
 																"date": {
 																	"type": "string",
 																	"format": "date-time"
+																},
+																"id": {
+																	"type": "string"
 																}
 															},
 															"required": [
@@ -97067,6 +97295,10 @@
 																"name",
 																"date"
 															]
+														},
+														"since": {
+															"type": "string",
+															"format": "date-time"
 														},
 														"reviewers": {
 															"type": "array",
@@ -99052,6 +99284,9 @@
 																				"date": {
 																					"type": "string",
 																					"format": "date-time"
+																				},
+																				"id": {
+																					"type": "string"
 																				}
 																			},
 																			"required": [
@@ -99059,6 +99294,10 @@
 																				"name",
 																				"date"
 																			]
+																		},
+																		"since": {
+																			"type": "string",
+																			"format": "date-time"
 																		},
 																		"reviewers": {
 																			"type": "array",
@@ -182651,7 +182890,15 @@
 																"search-timed-out",
 																"search-changed",
 																"search-failed",
-																"ai-budget"
+																"ai-budget",
+																"review-unreadable",
+																"review-request-failed",
+																"review-no-connection",
+																"review-no-resume",
+																"review-no-posting",
+																"review-resume-gone",
+																"review-resume-changed",
+																"review-interview-gone"
 															],
 															"type": "string"
 														},
@@ -183406,6 +183653,86 @@
 																					"failed",
 																					"left"
 																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "review-read"
+																					},
+																					"resume": {
+																						"type": "string",
+																						"description": "The resume's name."
+																					},
+																					"sent": {
+																						"type": "boolean",
+																						"description": "Whether it is the version that was sent; false for one the user picked."
+																					},
+																					"month": {
+																						"type": "integer",
+																						"minimum": 1,
+																						"maximum": 12,
+																						"description": "The month that version was saved in."
+																					},
+																					"day": {
+																						"type": "integer",
+																						"minimum": 1,
+																						"maximum": 31,
+																						"description": "The day of that month, in the account's timezone."
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"resume",
+																					"sent",
+																					"month",
+																					"day"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "reviewers-done"
+																					},
+																					"done": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					},
+																					"total": {
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 9007199254740991
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"done",
+																					"total"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"code": {
+																						"const": "review-scores"
+																					},
+																					"scores": {
+																						"type": "array",
+																						"minItems": 1,
+																						"items": {
+																							"type": "integer",
+																							"minimum": 0,
+																							"maximum": 9007199254740991
+																						},
+																						"description": "Each score, out of 100."
+																					}
+																				},
+																				"required": [
+																					"code",
+																					"scores"
+																				]
 																			}
 																		]
 																	},
@@ -183448,9 +183775,11 @@
 																			"enum": [
 																				"ran",
 																				"failed",
-																				"limited"
+																				"limited",
+																				"reading"
 																			],
-																			"type": "string"
+																			"type": "string",
+																			"description": "`reading` is a reviewer of an interview review that is working right now."
 																		},
 																		"score": {
 																			"anyOf": [

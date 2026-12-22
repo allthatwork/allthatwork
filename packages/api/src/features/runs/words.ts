@@ -6,6 +6,7 @@ import type {
 	RunSummary,
 } from "@reactive-resume/schema/runs";
 import { budgetDayIn, budgetUsedUpUntil } from "../ai/errors";
+import { LEAP_YEAR } from "../ai/limits";
 import {
 	baseTooLong,
 	CALL_TIMEOUT_PREFIX,
@@ -27,6 +28,17 @@ import {
 	TRIAGE_UNREADABLE,
 } from "../build/errors";
 import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "../build/procedure";
+import {
+	CONNECTION_MISSING,
+	INTERVIEW_GONE,
+	INTERVIEW_PREP,
+	NO_POSTING,
+	NO_SENT_RESUME,
+	REPLY_UNREADABLE,
+	REQUEST_FAILED,
+	RESUME_GONE,
+	REVIEWED_PDF_CHANGED,
+} from "../interview-prep/procedure";
 import {
 	CONNECTION_CHANGED,
 	NO_KNOWLEDGE,
@@ -68,6 +80,12 @@ export const STEP_LABELS: Record<string, Record<string, string>> = {
 		terms: "Read the terms",
 		score: "Score against Knowledge",
 		finish: "Finish",
+	},
+	[INTERVIEW_PREP]: {
+		setup: "Read the job",
+		review: "Review the resume",
+		brief: "Compare with Knowledge",
+		finish: "Save the review",
 	},
 };
 const labels = new Map(
@@ -136,6 +154,14 @@ const FAILURES: Record<RunFailureCode, string | ((values: RunFailureValues) => s
 	"search-changed": SEARCH_CHANGED,
 	"search-failed": SEARCH_FAILED,
 	"ai-budget": ({ month = 1, day = 1 }) => budgetUsedUpUntil({ month, day }),
+	"review-unreadable": REPLY_UNREADABLE,
+	"review-request-failed": REQUEST_FAILED,
+	"review-no-connection": CONNECTION_MISSING,
+	"review-no-resume": NO_SENT_RESUME,
+	"review-no-posting": NO_POSTING,
+	"review-resume-gone": RESUME_GONE,
+	"review-resume-changed": REVIEWED_PDF_CHANGED,
+	"review-interview-gone": INTERVIEW_GONE,
 };
 
 export function failureText(code: RunFailureCode, values: RunFailureValues = {}) {
@@ -169,6 +195,13 @@ const savedAsShown = new Map(
 			"search-timed-out",
 			"search-changed",
 			"search-failed",
+			"review-request-failed",
+			"review-no-connection",
+			"review-no-resume",
+			"review-no-posting",
+			"review-resume-gone",
+			"review-resume-changed",
+			"review-interview-gone",
 		] as const
 	).map((code) => [failureText(code), code]),
 );
@@ -189,6 +222,7 @@ function classify(error: string | null): { code: RunFailureCode; values?: RunFai
 	// A short round lists why each reviewer failed, so a reviewer that ran out of time names the limit too.
 	if (error.startsWith(CALL_TIMEOUT_PREFIX) || (few && error.includes(CALL_TIMEOUT_PREFIX)))
 		return { code: "timed-out" };
+	if (error.startsWith(REPLY_UNREADABLE)) return { code: "review-unreadable" };
 	if (error.startsWith(EDITOR_UNREADABLE)) return { code: "editor-unreadable" };
 	if (error.startsWith(TRIAGE_UNREADABLE)) return { code: "triage-unreadable" };
 	if (error.startsWith(TRIAGE_BROKE_RULE)) return { code: "triage-refused" };
@@ -310,8 +344,21 @@ export function summaryText(summary: RunSummary): string {
 				[summary.failed, "failed"],
 				[summary.left, "left for the next search"],
 			]);
+		case "review-read":
+			return `${summary.resume}, ${summary.sent ? "sent" : "edited"} ${dayOfYear(summary)}, and the saved posting`;
+		case "reviewers-done":
+			return `${summary.done} of ${summary.total} ${summary.total === 1 ? "reviewer is" : "reviewers are"} done`;
+		case "review-scores":
+			return `Fit ${listed(summary.scores.map((score) => `${score}%`))}`;
 	}
 }
+
+const dayOfYear = ({ month, day }: { month: number; day: number }) =>
+	new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(
+		new Date(Date.UTC(LEAP_YEAR, month - 1, day)),
+	);
+/** "86%, 78% and 90%" */
+const listed = (items: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(items);
 
 function resetTime(until: Date | string | null, timezone: string) {
 	if (!until) return "";

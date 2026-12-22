@@ -12,7 +12,7 @@ import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState
 import z from "zod";
 import { agentWebFailure, agentWebSources, type AgentUIMessage } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { careerSourceSchema, factCategorySchema } from "@reactive-resume/schema/career";
-import { reportEventSchema } from "@reactive-resume/schema/runs";
+import { isReviewReport, reportEventSchema } from "@reactive-resume/schema/runs";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	DropdownMenu,
@@ -54,6 +54,7 @@ import { isSearch } from "@/features/runs/queries";
 import { RunCard } from "@/features/runs/run-card";
 import { reportText } from "@/features/runs/words";
 import { WebAccessAttention } from "@/features/settings/ai/web-access";
+import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { getOrpcErrorMessage, isProviderFailure, toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
 import { client, orpc } from "@/libs/orpc/client";
@@ -123,7 +124,8 @@ function pendingResume(messages: readonly UIMessage[]) {
 }
 
 const isReport = (message: UIMessage) =>
-	message.role === "assistant" && message.parts.some((part) => part.type === "data-run");
+	message.role === "assistant" &&
+	(message.parts.some((part) => part.type === "data-run") || isReviewReport(message.id));
 
 // Place each missing report before the next message shared with the SDK. Keep local turns and tool state intact.
 function mergeReports(local: AgentUIMessage[], saved: UIMessage[]) {
@@ -165,6 +167,11 @@ export function ChatView(props: ChatViewProps) {
 		// The coach may have remembered a fact or saved a story.
 		void queryClient.invalidateQueries({ queryKey: orpc.career.facts.key() });
 		void queryClient.invalidateQueries({ queryKey: orpc.career.stories.key() });
+		// It may have started a review, which the open Interview prep tab then follows.
+		if (props.applicationId)
+			void queryClient.invalidateQueries({
+				queryKey: ["builds", getAccountGeneration(), "latest", props.applicationId],
+			});
 	};
 	const {
 		messages,

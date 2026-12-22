@@ -33,11 +33,13 @@ import {
 	workingSteps,
 } from "../shared";
 import { AiNotice } from "./fit";
+import { AddInterview, InterviewReview, isInterviewReview, SavedReview } from "./interview-review";
 import { DocumentThumb } from "@/components/calm/document-thumb";
 import { List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { interviewTypeLabel } from "@/features/applications/components/interview-dialog";
+import { isInterview } from "@/features/applications/interviews";
 import { SetUpAi } from "@/features/assistant/provider-setup";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { toastError } from "@/libs/error-message";
@@ -47,33 +49,51 @@ type Briefing = SavedItem & { data: SavedData<"briefing"> };
 
 const isBriefing = (item: SavedItem | undefined): item is Briefing => item?.data.kind === "briefing";
 
+export type PrepareTabProps = WorkspaceTabProps & {
+	/** Opens the application's details form: its posting, link, salary and location. */
+	onEditDetails: () => void;
+};
+
 /** Before start − 10 min: the plan (W6). Until the end: the 10-minute checklist (W7/W21). After: "How did it go?". */
-export function PrepareTab({ application, version, interview, now, go }: WorkspaceTabProps) {
+export function PrepareTab({ application, version, interview, now, go, onEditDetails }: PrepareTabProps) {
 	const [checklist, setChecklist] = useState(false);
 	const saved = useSavedItems(application.id);
 	const provider = useDefaultProvider();
 
+	if (isInterviewReview(version)) {
+		const round = application.activity.filter(isInterview).find((entry) => entry.id === version.interviewId);
+		return (
+			<>
+				<PageHeader
+					title={t`Interview prep`}
+					className="[&>div]:min-h-9 [&>p]:py-0.5 [&>p]:text-sm/5"
+					subtitle={round && <InterviewLine interview={round} now={now} />}
+				/>
+				<SavedReview review={version} application={application} go={go} onEditDetails={onEditDetails} />
+			</>
+		);
+	}
+
 	if (!interview && !isBriefing(version))
 		return (
 			<>
-				<PageHeader title={t`Interview prep`} />
-				<EmptyState
-					title={t`Add an interview to plan for it`}
-					description={
-						<Trans>
-							Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask.
-						</Trans>
-					}
-					action={
-						<Button variant="secondary" onClick={() => go("prepare", { edit: "interview" })}>
-							<Icon name="calendar-dot" size={18} />
-							<Trans>Add an interview</Trans>
-						</Button>
-					}
-				/>
+				<PageHeader title={t`Interview prep`} className="pb-3" />
+				<AddInterview go={go} />
 			</>
 		);
 
+	const reviewOf = (existing = false) =>
+		interview && (
+			<InterviewReview
+				// Another job or round starts with its own state.
+				key={application.id + interview.id}
+				existing={existing}
+				application={application}
+				interview={interview}
+				go={go}
+				onEditDetails={onEditDetails}
+			/>
+		);
 	const briefing = isBriefing(version) ? version : latest(saved.data, "briefing", interview?.id ?? null);
 
 	if (interview && !isBriefing(version)) {
@@ -81,28 +101,44 @@ export function PrepareTab({ application, version, interview, now, go }: Workspa
 		const end = start + interview.durationMinutes * 60_000;
 		if (now.getTime() > end)
 			return (
-				<EmptyState
-					title={t`How did it go?`}
-					description={
-						<Trans>
-							Write down what they asked while it's fresh. {ASSISTANT_NAME} compares your answers with your stories.
-						</Trans>
-					}
-					action={
-						<Button onClick={() => go("debrief")}>
-							<Trans>Start a debrief</Trans>
-						</Button>
-					}
-				/>
+				<>
+					<EmptyState
+						title={t`How did it go?`}
+						description={
+							<Trans>
+								Write down what they asked while it's fresh. {ASSISTANT_NAME} compares your answers with your stories.
+							</Trans>
+						}
+						action={
+							<Button onClick={() => go("debrief")}>
+								<Trans>Start a debrief</Trans>
+							</Button>
+						}
+					/>
+					{reviewOf(true)}
+				</>
 			);
 		if (now.getTime() >= start - 10 * 60_000)
-			return <Soon application={application} interview={interview} briefing={briefing} now={now} go={go} />;
+			return (
+				<>
+					<Soon application={application} interview={interview} briefing={briefing} now={now} go={go} />
+					{reviewOf(true)}
+				</>
+			);
 	}
 
 	if (!briefing) {
 		if (saved.isPending) return <Skeleton className="h-64 rounded-xl" />;
 		if (interview && !provider.isUnavailable && !provider.provider)
-			return <PrepWithoutAi application={application} interview={interview} now={now} go={go} />;
+			return (
+				<PrepWithoutAi
+					application={application}
+					interview={interview}
+					now={now}
+					go={go}
+					onEditDetails={onEditDetails}
+				/>
+			);
 		return interview ? (
 			<>
 				<PageHeader title={t`Interview prep`} />
@@ -111,6 +147,7 @@ export function PrepareTab({ application, version, interview, now, go }: Workspa
 					<Trans>10-minute version</Trans>
 				</Button>
 				<PlanEmpty application={application} interview={interview} />
+				{reviewOf()}
 				<Dialog open={checklist} onOpenChange={setChecklist}>
 					<DialogContent closeLabel={t`Close`} className="sm:max-w-[560px]">
 						<Soon application={application} interview={interview} briefing={undefined} now={now} go={go} />
@@ -146,6 +183,7 @@ export function PrepareTab({ application, version, interview, now, go }: Workspa
 				subtitle={interview && <InterviewLine interview={interview} now={now} go={!version ? go : undefined} />}
 			/>
 			<Plan application={application} interview={interview} briefing={briefing} readOnly={!!version} go={go} />
+			{!version && reviewOf()}
 			{interview && !version && (
 				<BriefingDialog
 					application={application}
@@ -189,10 +227,11 @@ type PrepWithoutAiProps = {
 	interview: InterviewTimelineEntry;
 	now: Date;
 	go: WorkspaceTabProps["go"];
+	onEditDetails: PrepareTabProps["onEditDetails"];
 };
 
 /** N6: without AI, the fixed checklist becomes the plan, with what was sent, the people and the stories. */
-function PrepWithoutAi({ application, interview, now, go }: PrepWithoutAiProps) {
+function PrepWithoutAi({ application, interview, now, go, onEditDetails }: PrepWithoutAiProps) {
 	const time = useCareerTime();
 	const ticks = useTicks(application.id, `now:${interview.id}`);
 	const documents = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
@@ -243,7 +282,7 @@ function PrepWithoutAi({ application, interview, now, go }: PrepWithoutAiProps) 
 				subtitle={<InterviewLine interview={interview} now={now} go={go} />}
 			/>
 			<AiNotice
-				needs={<Trans>A timed plan, your opening and likely questions need AI.</Trans>}
+				needs={<Trans>A timed plan, your opening, likely questions and the resume review need AI.</Trans>}
 				works={<Trans>The checklist, people and stories work without it.</Trans>}
 			/>
 			<div className="grid items-start gap-10 @3xl:grid-cols-[minmax(0,1fr)_264px]">
@@ -362,6 +401,14 @@ function PrepWithoutAi({ application, interview, now, go }: PrepWithoutAiProps) 
 					)}
 				</aside>
 			</div>
+			<InterviewReview
+				key={application.id + interview.id}
+				existing
+				application={application}
+				interview={interview}
+				go={go}
+				onEditDetails={onEditDetails}
+			/>
 		</>
 	);
 }
@@ -401,7 +448,7 @@ function PlanEmpty({ application, interview }: PlanEmptyProps) {
 			) : provider ? (
 				<>
 					<AiNotice
-						needs={<Trans>A timed plan, your opening and likely questions need AI.</Trans>}
+						needs={<Trans>A timed plan, your opening, likely questions and the resume review need AI.</Trans>}
 						works={<Trans>The checklist, people and stories work without it.</Trans>}
 					/>
 					<GenerateNotice generate={generate} onRetry={plan} className="max-w-[360px]" />
@@ -653,6 +700,7 @@ function RefreshSwitch({ application, interview }: RefreshSwitchProps) {
 	const { provider } = connection;
 	const flags = useRouteContext({ strict: false }).flags;
 	const { data: providers } = useQuery(orpc.aiProviders.list.queryOptions());
+	const profile = useQuery(orpc.career.profile.queryOptions());
 	const { data: schedules } = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
 	const schedule = schedules?.find((item) => item.kind === "prepare" && item.interviewId === interview.id);
 	// The first lead still ahead of now; if every one has passed, there is nothing honest to schedule.
@@ -666,6 +714,13 @@ function RefreshSwitch({ application, interview }: RefreshSwitchProps) {
 	const providerId = own?.id ?? provider?.id ?? null;
 	const providerLabel = own?.label ?? provider?.label ?? "";
 	const runAt = schedule?.nextRunAt ?? next?.runAt ?? null;
+	// A scheduled run starts the review too, under the rules `startScheduledReview` has on the server.
+	const reviews =
+		!!flags?.builtInBuilds &&
+		!!profile.data?.builtInBuilds &&
+		!!application.sentResumeVersionId &&
+		!!application.jobDescription?.trim();
+	const refreshes = reviews ? t`The plan and the resume review` : t`The plan only`;
 
 	const save = useMutation({
 		...orpc.career.saveSchedule.mutationOptions(),
@@ -696,7 +751,7 @@ function RefreshSwitch({ application, interview }: RefreshSwitchProps) {
 				: !providerId
 					? t`Connect an AI provider in Settings to refresh it automatically.`
 					: runAt
-						? t`${when(runAt)} · ${providerLabel}`
+						? [refreshes, when(runAt), providerLabel].join(" · ")
 						: t`Too close to the interview to schedule a refresh.`;
 
 	return (

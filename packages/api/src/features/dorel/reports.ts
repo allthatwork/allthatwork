@@ -16,6 +16,7 @@ import {
 } from "@reactive-resume/db/schema";
 import { sendCareerNotification } from "@reactive-resume/email/transport";
 import { env } from "@reactive-resume/env/server";
+import { isReviewReport, reviewReportId } from "@reactive-resume/schema/runs";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { findOrCreateThread, liveSearchThread, liveSubject } from "../agent/live";
 import { nextMessageSequence, touchThread } from "../agent/messages-persistence";
@@ -23,6 +24,7 @@ import { isStaleAgentRun } from "../agent/runs";
 import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
+import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import { presentRun } from "../runs/display";
 import { currentOutputs } from "../runs/procedure";
 import { limitText, reportText } from "../runs/words";
@@ -45,6 +47,14 @@ function searchText({ display, steps, status }: Display, timezone: string) {
 	return display.pause?.kind === "provider-limit"
 		? `The AI search is paused. ${limitText(display.pause, timezone)}`
 		: null;
+}
+
+/** What an interview review says: that it is ready, failed or waits, and where to read it. */
+function reviewText({ display, status }: Display, company: string, timezone: string) {
+	const review = `The resume review for ${company}`;
+	if (status === "completed") return `${review} is ready. It's on the Interview prep tab.`;
+	if (status === "failed") return `${review} failed. ${display.failure} See the Interview prep tab.`;
+	return `${review} is paused. ${display.pause?.kind === "provider-limit" ? limitText(display.pause, timezone) : ""}`.trim();
 }
 
 /** What happened to a build: the one source of its report's English and of the sentence the web shows. */
@@ -167,6 +177,7 @@ async function describeEvent(tx: DbOrTx, run: Run, action?: Action) {
 	const [owner] = await tx.select({ timezone: user.timezone }).from(user).where(eq(user.id, run.userId));
 	const timezone = owner?.timezone ?? "UTC";
 	if (!subject) return { text: searchText(view, timezone), event: null };
+	if (run.procedure === INTERVIEW_PREP) return { text: reviewText(view, subject.company, timezone), event: null };
 	const event = buildEvent(view, subject.company, action);
 	return { text: reportText(event, timezone), event };
 }
@@ -187,18 +198,21 @@ export async function reportRun(
 	const action = typeof transition === "string" ? transition : undefined;
 	const run = typeof transition === "object" ? { ...saved, ...transition } : saved;
 	const { applicationId } = run;
-	// An AI search has no application, and pressing Resume or Retry for one says nothing.
+	// An AI search has no application. Pressing Resume or Retry for one, or for an interview review, says nothing.
 	const search = run.procedure === ROLE_SEARCH && !applicationId && !action;
 	const build = run.procedure === RESUME_PACKAGE && applicationId;
-	if ((!build && !search) || !["paused", "completed", "failed"].includes(run.status)) return;
+	const review = run.procedure === INTERVIEW_PREP && applicationId && !action;
+	if ((!build && !search && !review) || !["paused", "completed", "failed"].includes(run.status)) return;
 	// Keep the kind on the receipt even if the run moves on before delivery.
 	const kind = run.status === "paused" && run.pauseReason?.kind === "provider-limit" ? "provider-limit" : run.status;
 	// The form and the conversation resume the same attempt. Only the report wording differs.
 	const key = action === "posting-reply" ? "resume" : (action ?? kind);
-	const id = buildReportId(run, key);
+	const id = review ? reviewReportId(run, key) : buildReportId(run, key);
 	const fallback = () => {
 		if (search)
 			return run.status === "completed" ? null : `The AI search ${run.status === "failed" ? "failed" : "is paused"}.`;
+		if (review)
+			return `The resume review ${run.status === "completed" ? "is ready" : run.status === "failed" ? "failed" : "is paused"}.`;
 		if (action === "posting-reply") return "You sent the posting. I went on from step 1.";
 		if (action)
 			return action === "retry" ? "You pressed Retry on the application." : "You pressed Resume on the application.";
@@ -215,8 +229,8 @@ export async function reportRun(
 			return { text: fallback(), event: null };
 		});
 	if (!said?.text) return;
-	// The email about a search goes with its notice in Today.
-	const remind = !search && !action && (run.status === "failed" || run.pauseReason?.kind === "needs-input");
+	// The email about a search goes with its notice in Today, and a review asks for nothing.
+	const remind = !!build && !action && (run.status === "failed" || run.pauseReason?.kind === "needs-input");
 	const receipt = { id, userId, applicationId, runId, ...said, remind };
 	const enqueue = (writer: DbOrTx) => writer.insert(outbox).values(receipt).onConflictDoNothing();
 	// Isolate even a broken queue write from the worker. Retry the same key after commit in that case.
@@ -284,7 +298,8 @@ async function append(tx: DbOrTx, receipt: Receipt) {
 				role: "assistant",
 				parts: [
 					{ type: "text", text },
-					{ type: "data-run", data: { runId, ...(event && { event }) } },
+					// A review's message is text only: its run belongs to the Interview prep tab.
+					...(isReviewReport(id) ? [] : [{ type: "data-run", data: { runId, ...(event && { event }) } }]),
 				],
 			},
 		})

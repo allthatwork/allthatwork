@@ -27,7 +27,7 @@ type Action =
 	| { kind: "resume"; input?: string }
 	| { kind: "switch"; choice: ModelChoice };
 
-function keptSteps(run: Build) {
+export function keptSteps(run: Build) {
 	const kept = run.display.kept;
 	if (!kept.length) return t`No steps were kept.`;
 	const last = kept.length;

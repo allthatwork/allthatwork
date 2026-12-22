@@ -183,6 +183,41 @@ it("requires Knowledge for run tools and only offers resume for the current appl
 	}
 });
 
+it("offers the resume review only in a job's conversation, on a new message shared with the job and Knowledge", () => {
+	const context = (application: { id: string } | null) =>
+		({
+			application,
+			profile: { memoryMode: "off" },
+			facts: [],
+			stories: [],
+			limits: { coachFacts: 5, coachStories: 5 },
+		}) as unknown as Parameters<typeof buildCareerTools>[0]["context"];
+	const input = {
+		userId: "alice",
+		threadId: "thread",
+		userText: "Review the resume I sent",
+		sourceMessageId: "message",
+		context: context({ id: "job" }),
+		shareMemory: true,
+		shareApplication: true,
+		tab: undefined,
+	};
+	const offered = (changes: Partial<typeof input> | { userText: undefined }) => {
+		const all = { ...input, ...changes };
+		return [
+			"start_interview_review" in buildCareerTools(all),
+			buildCareerInstructions(all).includes("start_interview_review"),
+		];
+	};
+	expect(offered({})).toEqual([true, true]);
+	expect(offered({ context: context(null) })).toEqual([false, false]);
+	// A retried reply has no new message.
+	expect(offered({ userText: undefined })).toEqual([false, false]);
+	expect(offered({ shareMemory: false })).toEqual([false, false]);
+	expect(offered({ shareApplication: false })).toEqual([false, false]);
+	expect(buildCareerInstructions(input)).not.toMatch(/{{|START_REVIEW/);
+});
+
 it("offers the applications and their postings only across the search, with applications shared", () => {
 	const offered = (application: { id: string } | null, shareApplication: boolean) => {
 		const context = { application, profile: { memoryMode: "off" } } as unknown as Parameters<

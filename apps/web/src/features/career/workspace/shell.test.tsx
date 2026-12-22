@@ -103,7 +103,7 @@ vi.mock("@/features/applications/components/application-form-sheet", () => ({ Ap
 vi.mock("@/features/applications/components/application-actions-menu", () => ({ ApplicationActionsMenu: () => null }));
 vi.mock("./knowledge", () => ({ ApplicationKnowledge: () => null }));
 vi.mock("./fit", () => ({ FitTab: () => null, AiNotice: () => null }));
-vi.mock("./prepare", () => ({ PrepareTab: () => null }));
+vi.mock("./prepare", () => ({ PrepareTab: ({ version }: { version?: SavedItem }) => <p>{version?.data.kind}</p> }));
 vi.mock("./practise", () => ({ PractiseTab: () => null }));
 vi.mock("./debrief", () => ({ DebriefTab: () => null }));
 vi.mock("./messages", () => ({ MessagesTab: () => null }));
@@ -257,6 +257,30 @@ it("keeps a delayed or failed archive link out of the live editor and retries in
 	expect(screen.queryByRole("button", { name: "Add a question from the form" })).toBeNull();
 	expect(screen.queryByRole("button", { name: "Mark as applied" })).toBeNull();
 	expect(api.save).not.toHaveBeenCalled();
+});
+
+it("opens a saved resume review in Interview prep, read-only, and in no other tab", async () => {
+	const review = archive({
+		kind: "interview-review",
+		headline: "Strong on delivery",
+		resume: { source: "sent", name: "Resume", date: "2026-10-01T12:00:00Z" },
+		reviewers: [],
+		doubts: [],
+		changes: [],
+		changesNotShown: 0,
+		storyIds: [],
+		gaps: [],
+		talkingPoints: [],
+		missingFacts: [],
+		emptyFields: [],
+	});
+	api.saved.mockResolvedValue([review]);
+	mount("saved-version", { tab: "prepare" });
+	expect(await screen.findByText("interview-review")).toBeVisible();
+	expect(screen.getByText(/read-only$/)).toBeVisible();
+	cleanup();
+	mount("saved-version");
+	expect(await screen.findByRole("alert")).toHaveTextContent("different tab");
 });
 
 it.each([

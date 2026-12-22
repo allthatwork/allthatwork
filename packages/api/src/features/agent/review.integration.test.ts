@@ -1904,6 +1904,86 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		}
 	});
 
+	it("starts the resume review the user asks for, and says in the same conversation when it is ready", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing database");
+		const applicationId = "interview-job";
+		await db.insert(tables.application).values({
+			id: applicationId,
+			userId,
+			company: "Halden",
+			role: "Engineer",
+			jobDescription: "A made-up posting.",
+		});
+		const review = { tool: "start_interview_review", input: { request: "review the resume I sent" } };
+		const runs = () => db.select().from(tables.careerRun).where(eq(tables.careerRun.applicationId, applicationId));
+		const ask = "Please review the resume I sent.";
+
+		// Words the user didn't write start nothing, whatever the model tries. Whether the words that are there ask for
+		// it is the prompt's to judge.
+		fixture.plan.push(review, { text: "It reads your resume again." });
+		await askBuild(applicationId, "What does a resume review do?");
+		expect(fixture.offered.at(-1)).toContain("start_interview_review");
+		expect(await runs()).toEqual([]);
+
+		// Without Knowledge shared it isn't offered at all.
+		fixture.plan.push({ text: "Turn Knowledge on first." });
+		await askBuild(applicationId, ask, false);
+		expect(fixture.offered.at(-1)).not.toContain("start_interview_review");
+
+		// Nothing was sent for this job yet: the reply gets the reason.
+		fixture.plan.push(review, { text: "No sent resume is saved." });
+		const refused = await askBuild(applicationId, ask);
+		expect(refused.messages.at(-1)?.parts).toContainEqual(
+			expect.objectContaining({
+				type: "tool-start_interview_review",
+				output: { started: false, reason: expect.stringContaining("Pick the resume you sent") },
+			}),
+		);
+
+		await db
+			.insert(tables.resumeVersion)
+			.values({ id: "halden-sent", resumeId: copyId, userId, kind: "sent", data: defaultResumeData });
+		const interview = {
+			id: "round",
+			type: "interview" as const,
+			at: new Date(Date.now() + 86_400_000),
+			timezone: "UTC",
+			audience: "other" as const,
+			kind: "technical" as const,
+			durationMinutes: 60,
+			location: "",
+			participants: [],
+			notes: "",
+		};
+		await db
+			.update(tables.application)
+			.set({ sentResumeVersionId: "halden-sent", activity: [interview] })
+			.where(eq(tables.application.id, applicationId));
+		fixture.plan.push(review, { text: "It works in the background." });
+		const started = await askBuild(applicationId, ask);
+		const [run, ...more] = await runs();
+		expect(more).toEqual([]);
+		expect(run).toMatchObject({ procedure: "interview-prep", status: "queued", input: { resumeId: null } });
+		expect(started.messages.at(-1)?.parts).toContainEqual(
+			expect.objectContaining({ output: { started: true, runId: run?.id } }),
+		);
+
+		const { workNextRun } = await import("../runs/worker");
+		const step = (key: string) => ({ key, run: async () => ({ output: {} }) });
+		const registry = {
+			"interview-prep": { name: "interview-prep", steps: ["setup", "review", "brief", "finish"].map(step) },
+		};
+		for (let i = 0; i < 4; i++) await workNextRun(registry);
+		const { id: threadId } = await agent.threads.start({ userId, scope: "application", applicationId });
+		const { messages } = await agent.threads.get({ id: threadId, userId });
+		expect(messages.at(-1)).toMatchObject({
+			id: `interview-review:${run?.id}:4:completed`,
+			parts: [{ type: "text", text: "The resume review for Halden is ready. It's on the Interview prep tab." }],
+		});
+		expect(messages.slice(0, -1)).toEqual(started.messages);
+	});
+
 	it("never reuses an earlier reply when setup asks again or a newer run pauses", async () => {
 		const db = fixture.db;
 		if (!db) throw new Error("Missing database");

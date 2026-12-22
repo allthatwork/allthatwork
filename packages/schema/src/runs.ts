@@ -80,6 +80,14 @@ export const RUN_FAILURE_CODES = [
 	"search-changed",
 	"search-failed",
 	"ai-budget",
+	"review-unreadable",
+	"review-request-failed",
+	"review-no-connection",
+	"review-no-resume",
+	"review-no-posting",
+	"review-resume-gone",
+	"review-resume-changed",
+	"review-interview-gone",
 ] as const;
 export type RunFailureCode = (typeof RUN_FAILURE_CODES)[number];
 
@@ -102,7 +110,10 @@ export type RunFailureValues = z.infer<typeof runFailureValuesSchema>;
 export const RUN_NOTE_CODES = ["waiting", "provider-limit", "no-review", "shared-model"] as const;
 export type RunNoteCode = (typeof RUN_NOTE_CODES)[number];
 
-/** What a finished step did, with the values its sentence uses. The ones from `targets` on are an AI search's. */
+/**
+ * What a step did, with the values its sentence uses. The ones from `targets` on are an AI search's, and the ones from
+ * `review-read` on an interview review's.
+ */
 export const runSummarySchema = z.discriminatedUnion("code", [
 	z.object({ code: z.literal("skipped") }),
 	z.object({ code: z.literal("posting-saved") }),
@@ -147,6 +158,15 @@ export const runSummarySchema = z.discriminatedUnion("code", [
 		failed: count,
 		left: count,
 	}),
+	z.object({
+		code: z.literal("review-read"),
+		resume: z.string().describe("The resume's name."),
+		sent: z.boolean().describe("Whether it is the version that was sent; false for one the user picked."),
+		month: z.number().int().min(1).max(12).describe("The month that version was saved in."),
+		day: z.number().int().min(1).max(31).describe("The day of that month, in the account's timezone."),
+	}),
+	z.object({ code: z.literal("reviewers-done"), done: count, total: count }),
+	z.object({ code: z.literal("review-scores"), scores: z.array(count).min(1).describe("Each score, out of 100.") }),
 ]);
 export type RunSummary = z.infer<typeof runSummarySchema>;
 
@@ -188,3 +208,10 @@ export const reportEventSchema = z.discriminatedUnion("kind", [
 	z.object({ version, stopped, kind: z.literal("posting-reply") }),
 ]);
 export type ReportEvent = z.infer<typeof reportEventSchema>;
+
+const REVIEW_REPORT = "interview-review:";
+/** The id of an interview review's message in its job's conversation: one per attempt and transition. */
+export const reviewReportId = (run: { id: string; attempts: number }, transition: string) =>
+	`${REVIEW_REPORT}${run.id}:${run.attempts}:${transition}`;
+/** Whether a message is one: it has text only, so its id is what tells it apart from a reply. */
+export const isReviewReport = (messageId: string) => messageId.startsWith(REVIEW_REPORT);

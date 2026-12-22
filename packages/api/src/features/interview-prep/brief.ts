@@ -18,7 +18,8 @@ import { careerService } from "../career/service";
 import { StepFailed } from "../runs/procedure";
 import { changedSince, type FactChange } from "./changes";
 import { BRIEF_RERUNS, EARLIER_ROUNDS_MAX } from "./limits";
-import { isScheduled, readKnowledge, REVIEW_ROUND } from "./setup";
+import { REPLY_UNREADABLE, REVIEW_ROUND } from "./procedure";
+import { isScheduled, readKnowledge } from "./setup";
 
 const saved = interviewReviewSchema.shape;
 
@@ -361,7 +362,7 @@ export async function brief({ run, signal, inputs }: StepContext): Promise<StepR
 			};
 		} catch (error) {
 			const { rule, text } = unreadable(error, UNREADABLE_BRIEF);
-			if (retry >= BRIEF_RERUNS) throw new StepFailed(`The review's reply couldn't be read twice. ${rule}`);
+			if (retry >= BRIEF_RERUNS) throw new StepFailed(`${REPLY_UNREADABLE} ${rule}`);
 			refused = `${rule} ${text}`;
 		}
 	}

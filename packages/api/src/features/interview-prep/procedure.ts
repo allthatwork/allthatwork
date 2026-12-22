@@ -9,6 +9,15 @@ export const NO_CONNECTION = "Connect an AI provider in Settings first.";
 export const REVIEWED_PDF_CHANGED =
 	"The resume's picture or fonts changed while it was being reviewed. Start the review again.";
 
+export const REQUEST_FAILED = "The AI request failed. Check your connection and retry the review.";
+export const CONNECTION_MISSING = "Add an AI connection and test it, then retry the review.";
+export const RESUME_GONE = "The resume you picked is gone. Pick another one.";
+export const INTERVIEW_GONE = "The interview is no longer on this application. Start the review again.";
+export const REPLY_UNREADABLE = "The review's reply couldn't be read twice.";
+
+/** The review's only round, which its reviewers' rows are saved under. */
+export const REVIEW_ROUND = 1;
+
 /** The build's reasons, in this run's words: it borrows the build's setup, review round and model calls. */
 function stepError(error: unknown) {
 	const reason = buildError(error);

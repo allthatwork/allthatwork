@@ -111,7 +111,9 @@ export const runDisplay = z.object({
 
 export const runMemberSchema = z.object({
 	letter: z.string(),
-	status: z.enum(["ran", "failed", "limited"]),
+	status: z
+		.enum(["ran", "failed", "limited", "reading"])
+		.describe("`reading` is a reviewer of an interview review that is working right now."),
 	score: z.number().nullable(),
 	verdict: z.enum(["yes", "no", "maybe"]).nullable(),
 	model: z.string().nullable(),
