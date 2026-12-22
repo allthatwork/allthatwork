@@ -2,10 +2,11 @@ import type { StepContext, StepResult } from "../runs/procedure";
 import type { DraftOutput, SetupOutput } from "./draft";
 import type { EditorOutput } from "./editor";
 import type { WrittenBy } from "./model";
+import type { Support } from "./support";
 import type { Writing } from "./writing";
 import type { ResumeMeasure } from "@reactive-resume/pdf/measure";
 import type { Refusal, TitleLine } from "@reactive-resume/resume/claim-gate";
-import type { Draft, FitMove } from "@reactive-resume/schema/build";
+import type { Draft, DraftBullet, FitMove } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import { ORPCError } from "@orpc/client";
@@ -19,12 +20,13 @@ import { measureRenderedResume } from "../resume/measure";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { lockCopy } from "./copy-link";
-import { addUsage, listFailure, unreadable, withinBudget } from "./draft";
+import { listFailure, unreadable, withinBudget } from "./draft";
 import { FIT_MOVES_MAX, FIT_TRIES } from "./limits";
-import { callJson, callWriter } from "./model";
+import { addUsage, callJson, callWriter } from "./model";
 import { addedBullets, applyMoves, citedFacts, draftView, withUniqueBulletIds } from "./moves";
 import { COPY_GONE } from "./procedure";
 import { fittedData } from "./reviewed-data";
+import { supportCheck, withCheck } from "./support";
 import { savedWriting, scoreOnly } from "./writing";
 
 /** A fit step's saved output. */
@@ -53,6 +55,8 @@ export type FitOutput = {
 	metadata: ResumeData["metadata"];
 	/** How the bullets this step added read, when `fit_editor` or `fit_triage` added some. */
 	writing?: Writing;
+	/** The support check of the bullets this step's tries added. */
+	support?: Support;
 };
 
 export const LAYOUT_STILL_FAILS = "The layout still fails after three fixes:";
@@ -195,6 +199,9 @@ async function writeCopy(
 	}
 }
 
+/** An added bullet by what it says: its id depends on which other moves were asked for with it. */
+const bulletKey = ({ text, factIds }: Pick<DraftBullet, "text" | "factIds">) => JSON.stringify([text, factIds]);
+
 async function measureDraft(
 	context: StepContext,
 	setup: SetupOutput,
@@ -247,6 +254,19 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 	if (input.contributor) contributors.push(input.contributor);
 	let usage: RunUsage = {};
 	let refusals: Refusal[] = [];
+	let support: Support | undefined;
+	// Why each added bullet the check last called unsupported is, so a later try can't bring it back unread.
+	const unsupported = new Map<string, string>();
+	// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the gate
+	// refuse what the draft already passed with.
+	const gate = (candidate: Draft) =>
+		claimGate(candidate, {
+			base,
+			facts: setup.facts,
+			rules: setup.resumeRules,
+			title: setup.role,
+			lane: targeting.primaryLane,
+		});
 	let checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);
 	let pending = [...problems];
 	// The bullets this attempt took off the page, by the facts they cite: one comes back only word for word, so no
@@ -280,6 +300,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 							}),
 						)
 					: {}),
+				...(support ? { support } : {}),
 				...(input.stageWith ? { candidate: checked.data } : {}),
 			};
 			return { output, model: writtenBy.at(-1)?.model ?? null, usage };
@@ -343,23 +364,46 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			refusals = [unreadable(error, UNREADABLE_MOVES)];
 			continue;
 		}
-		const applied = applyMoves(
-			draft,
-			raw,
-			`fit-${tries + 1}`,
-			// Every fact setup read is the person's: a budget pass that chose other facts than the draft's can't make the
-			// gate refuse what the draft already passed with.
-			(candidate) =>
-				claimGate(candidate, {
-					base,
-					facts: setup.facts,
-					rules: setup.resumeRules,
-					title: setup.role,
-					lane: targeting.primaryLane,
-				}),
-			removed,
-			removedIds,
-		);
+		const before = draft;
+		const isUnsupported = (bullet: DraftBullet) => unsupported.has(bulletKey(bullet));
+		const apply = (asked: readonly unknown[], check: typeof gate) =>
+			applyMoves(before, asked, `fit-${tries + 1}`, check, removed, removedIds);
+		let applied = apply(raw, gate);
+		// The added bullets are read against their facts before anything is written.
+		const added = addedBullets(before, applied.draft).map((bullet) => ({ ...bullet, kind: "bullet" as const }));
+		if (added.length) {
+			const check = await supportCheck({
+				sentences: added,
+				facts: setup.facts,
+				setup,
+				writtenBy: reply.writtenBy,
+				userId: run.userId,
+				signal,
+			});
+			usage = addUsage(usage, check.usage);
+			if (!check.error) for (const bullet of added) unsupported.delete(bulletKey(bullet));
+			for (const bullet of added) {
+				const why = check.unsupported.get(bullet.id);
+				if (why !== undefined) unsupported.set(bulletKey(bullet), why);
+			}
+			const dropped = added.filter(isUnsupported);
+			support = withCheck(check.error ? added.length - dropped.length : added.length, check, support);
+			if (dropped.length) {
+				const whyOf = (bullet: DraftBullet) => unsupported.get(bulletKey(bullet)) ?? "";
+				support.dropped = [...support.dropped, ...dropped.map((bullet) => ({ text: bullet.text, why: whyOf(bullet) }))];
+				// Only the moves that passed are made again, so no bullet the check didn't read can take the refused one's place.
+				const left = apply(applied.moves, (candidate) => [
+					...gate(candidate),
+					...addedBullets(before, candidate)
+						.filter(isUnsupported)
+						.map((bullet) => ({
+							rule: `The cited facts don't support this bullet: ${whyOf(bullet)}`,
+							text: bullet.text,
+						})),
+				]);
+				applied = { ...left, refusals: [...applied.refusals, ...left.refusals] };
+			}
+		}
 		refusals = applied.refusals;
 		// Nothing refused reaches the copy. When every move was, the try is used up and the draft and the copy stay as
 		// they were; otherwise the kept moves are written and measured, and the next ask says which ones were refused.

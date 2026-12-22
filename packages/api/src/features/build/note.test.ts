@@ -383,6 +383,125 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		});
 	});
 
+	describe("the support check", () => {
+		const by = (model: string) => ({ model, connection: { model }, fellBackFrom: [] });
+		const support = (values: Record<string, unknown> = {}) => ({
+			checked: 1,
+			unchecked: 0,
+			checkedBy: [by("reader")],
+			independent: true,
+			rewritten: [],
+			leftOff: [],
+			dropped: [],
+			error: null,
+			...values,
+		});
+		const fit = (values: Record<string, unknown> = {}) => ({
+			moves: [],
+			tries: 1,
+			measure: { checks: {} },
+			draft: { experience: [], projects: [] },
+			...values,
+		});
+		const editor = {
+			seen: "text",
+			visual: "pass",
+			problems: [],
+			findings: [],
+			rewrites: [],
+			swap: null,
+			projects: [],
+			requirements: [],
+			gaps: [],
+			changed: true,
+		};
+		const triage = { changed: true, findings: [], edits: [], dropped: [] };
+		const noteOf = (values: Record<string, unknown>) =>
+			composeTargetingNote({ ...outputs, ...values } as unknown as NoteOutputs);
+		const draftWith = (values?: Record<string, unknown>) => ({ ...outputs.draft, support: support(values) });
+		const lost = { text: "Shipped Quasar.", why: "Quasar is a competitor's" };
+
+		it("comes after the gaps, a line per step, with a gap line per bullet left off and who checked", () => {
+			const note = noteOf({
+				draft: draftWith({ checked: 18, rewritten: [{}, {}], leftOff: [lost] }),
+				fit_draft: fit({ support: support({ checked: 2, dropped: [lost] }) }),
+				editor: { ...editor, support: support({ checked: 3 }) },
+				fit_editor: fit({ tries: 2, support: support() }),
+				triage_1: { ...triage, support: support({ dropped: [lost] }) },
+				fit_triage: fit({ tries: 3, support: support({ checkedBy: [by("reader"), by("second")] }) }),
+			});
+			expect(note).toContain(
+				[
+					"## Gaps",
+					"",
+					"- Rust isn't in Knowledge.",
+					"- Left off, its facts don't support it: \"Shipped Quasar.\" (Quasar is a competitor's)",
+					"",
+					"## Support check",
+					"",
+					"- Draft: 18 sentences checked, 2 rewritten, 1 left off.",
+					"- Fit draft: 2 sentences checked, 1 dropped.",
+					"- Editor: 3 sentences checked, 0 dropped.",
+					"- Fit after editing: 1 sentence checked, 0 dropped.",
+					"- Triage: 1 sentence checked, 1 dropped.",
+					"- Fit after triage: 1 sentence checked, 0 dropped.",
+					"",
+					"## Page check",
+				].join("\n"),
+			);
+			expect(note).toContain("## Written by\n\n- Support check: reader, second\n");
+			// Only a bullet that came off the resume is a gap: a dropped change left the earlier bullet there.
+			expect(note.match(/Left off, its facts/g)).toHaveLength(1);
+		});
+
+		it("lists the left off bullets under Gaps when the draft named no gap", () => {
+			const targeting = { ...outputs.draft.targeting, gaps: [] };
+			expect(noteOf({ draft: { ...draftWith({ leftOff: [lost] }), targeting } })).toContain(
+				"## Gaps\n\n- Left off, its facts don't support it:",
+			);
+		});
+
+		it("says the check wasn't independent, and in which steps when some were", () => {
+			const own = { checkedBy: [by("writer")], independent: false };
+			expect(noteOf({ draft: draftWith(own) })).toContain(
+				"0 left off.\n\nThe support check was not independent: the writer's own model did it.\n",
+			);
+			expect(noteOf({ draft: draftWith(), editor: { ...editor, support: support(own) } })).toContain(
+				"The support check was not independent (Editor): the writer's own model did it.",
+			);
+			expect(noteOf({ draft: draftWith() })).not.toContain("not independent");
+		});
+
+		it("says which step's sentences weren't checked and why, all of them or some", () => {
+			const error = "the AI provider is at its limit";
+			const note = noteOf({
+				draft: draftWith({ checked: 0, unchecked: 5, checkedBy: [], error }),
+				fit_draft: fit({ support: support({ checked: 2, unchecked: 1, error }) }),
+			});
+			expect(note).toContain(
+				`- Draft: the sentences were not checked against their facts (${error}).\n- Fit draft: 2 sentences checked, 0 dropped. 1 more not checked against their facts (${error}).`,
+			);
+		});
+
+		it("doesn't repeat a fit step's line when a later fit handed its output on", () => {
+			const same = fit({ support: support() });
+			const note = noteOf({
+				draft: draftWith(),
+				fit_draft: same,
+				editor,
+				fit_editor: structuredClone(same),
+				triage_1: triage,
+				fit_triage: structuredClone(same),
+			});
+			expect(note.match(/sentences? checked/g)).toHaveLength(2);
+		});
+
+		it("is left out when no step ran one, as in a run from before it", () => {
+			const note = noteOf({ editor, fit_draft: fit(), fit_editor: fit({ tries: 2 }), triage_1: triage });
+			expect(note).not.toMatch(/support check|its facts/i);
+		});
+	});
+
 	it("gives one fit line when fit_editor kept fit_draft's output: nothing moved after the editor", () => {
 		const fit = {
 			draft: { experience: [], projects: [] },

@@ -4,6 +4,7 @@ import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewOutput } from "./reviews";
+import type { Support } from "./support";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
 import { sameOutput } from "../runs/procedure";
@@ -49,6 +50,10 @@ function credits(outputs: NoteOutputs) {
 	add("Triage", ran(outputs.triage_1)?.writtenBy);
 	const fit = ran(outputs.fit_triage);
 	if (fit && !sameOutput(fit, outputs.fit_editor)) add("Fit after triage", fit.writtenBy);
+	add(
+		"Support check",
+		supportSteps(outputs).flatMap(([, support]) => support.checkedBy),
+	);
 	return lines;
 }
 
@@ -180,6 +185,47 @@ function writingSection(outputs: NoteOutputs) {
 		];
 	});
 	return lines.length ? ["## AI-writing pass", lines.join("\n")] : null;
+}
+
+/** Each step's support check, in order; a fit step that handed on the fit before it isn't counted twice. */
+function supportSteps(outputs: NoteOutputs): [string, Support][] {
+	const { fit_draft: fitDraft, fit_editor: fitEditor } = outputs;
+	const triage = ran(outputs.triage_1);
+	const fitTriage = ran(outputs.fit_triage);
+	const steps: [string, Support | undefined][] = [
+		["Draft", outputs.draft.support],
+		["Fit draft", fitDraft?.support],
+		["Editor", outputs.editor?.support],
+		["Fit after editing", sameOutput(fitEditor, fitDraft) ? undefined : fitEditor?.support],
+		["Triage", triage?.support],
+		["Fit after triage", sameOutput(fitTriage, fitEditor) ? undefined : fitTriage?.support],
+	];
+	return steps.flatMap(([step, support]) => (support ? [[step, support]] : []));
+}
+
+/** The support check: one line per step, and whether another model than the writer's did it. */
+function supportSection(outputs: NoteOutputs) {
+	const steps = supportSteps(outputs);
+	if (!steps.length) return null;
+	const lines = steps.map(([step, support]) => {
+		if (support.error && !support.checked)
+			return `- ${step}: the sentences were not checked against their facts (${support.error}).`;
+		const did =
+			step === "Draft"
+				? `${support.rewritten.length} rewritten, ${support.leftOff.length} left off`
+				: `${support.dropped.length} dropped`;
+		const unread = support.error
+			? ` ${support.unchecked} more not checked against their facts (${support.error}).`
+			: "";
+		return `- ${step}: ${count(support.checked, "sentence", "sentences")} checked, ${did}.${unread}`;
+	});
+	const own = steps.filter(([, support]) => !support.independent).map(([step]) => step);
+	const where = own.length === steps.filter(([, support]) => support.checkedBy.length).length ? "" : ` (${list(own)})`;
+	return [
+		"## Support check",
+		lines.join("\n"),
+		own.length ? `The support check was not independent${where}: the writer's own model did it.` : "",
+	];
 }
 
 /** Why a reviewer's review isn't independent. */
@@ -333,8 +379,18 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 				.map((project) => `- ${project.name}: ${project.onPage ? "on the page" : "left off"}. ${project.why}`)
 				.join("\n") || "No projects in Knowledge.",
 		],
-		["## Gaps", targeting.gaps.map((gap) => `- ${gap}`).join("\n") || "None."],
+		[
+			"## Gaps",
+			[
+				...targeting.gaps.map((gap) => `- ${gap}`),
+				...(draft.support?.leftOff ?? []).map(
+					({ text, why }) => `- Left off, its facts don't support it: "${text}" (${why})`,
+				),
+			].join("\n") || "None.",
+		],
 	];
+	const support = supportSection(outputs);
+	if (support) sections.push(support);
 	const mechanical = ran(outputs.mechanical_triage) ?? outputs.mechanical_editor ?? outputs.mechanical_draft;
 	if (mechanical) sections.push(mechanicalSection(mechanical));
 	if (editor) {

@@ -8,11 +8,12 @@ import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { buildEditorReplySchema, DRAFT_TEXT_MAX, editorRatingSchema } from "@reactive-resume/schema/build";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { addUsage, gateFailure, withinBudget } from "./draft";
+import { gateFailure, withinBudget } from "./draft";
 import { EDITOR_BROKE_RULE, EDITOR_UNREADABLE, RetryBuildError } from "./errors";
 import { EDITOR_FINDINGS_MAX } from "./limits";
-import { callJson, callWriter } from "./model";
+import { addUsage, callJson, callWriter } from "./model";
 import { addedBullets, applyEditorChanges, bulletLists, citedFacts, draftView, projectsNotShown } from "./moves";
+import { REFUSED_WITHOUT, supportCheck, unsupportedIn, withCheck } from "./support";
 import { withFixes, writingPass } from "./writing";
 
 export { EDITOR_BROKE_RULE, EDITOR_UNREADABLE };
@@ -164,7 +165,39 @@ async function editorFrom(
 		});
 		return { result, refusals: gated(result) };
 	});
-	const { draft, rewrites, swap } = fixed.result;
+
+	// Every rewrite and every bullet of the project swapped in, as they now read, against the facts they cite. What the
+	// facts don't support is dropped: the bullet as it was, checked by an earlier step, stays.
+	const swapped = fixed.result.draft.projects.find((item) => item.id === fixed.result.swap?.in.id)?.bullets ?? [];
+	const sentences = [
+		...fixed.result.rewrites.map(({ bulletId, text, factIds }) => ({ id: bulletId, text, factIds })),
+		...swapped,
+	].map((bullet) => ({ ...bullet, kind: "bullet" as const }));
+	const check = await supportCheck({
+		sentences,
+		facts: setup.facts,
+		setup,
+		writtenBy: reply.writtenBy,
+		userId: run.userId,
+		signal,
+	});
+	const dropped = unsupportedIn(sentences, check);
+	const unswapped = swapped.some((bullet) => check.unsupported.has(bullet.id));
+	let supported = fixed.result;
+	if (dropped.length) {
+		supported = applyEditorChanges(fit.draft, {
+			rewrites: fixed.result.rewrites.filter((rewrite) => !check.unsupported.has(rewrite.bulletId)),
+			swap: unswapped ? null : fixed.result.swap,
+		});
+		const [refused] = gated(supported);
+		if (refused) {
+			// The changes only passed together, so none of them stays.
+			const why = `${REFUSED_WITHOUT}: ${refused.rule}`;
+			dropped.push(...sentences.filter(({ id }) => !check.unsupported.has(id)).map(({ text }) => ({ text, why })));
+			supported = applyEditorChanges(fit.draft, { rewrites: [], swap: null });
+		}
+	}
+	const { draft, rewrites, swap } = supported;
 
 	const rows = draftStep.targeting.requirements.length;
 	return {
@@ -181,23 +214,26 @@ async function editorFrom(
 				.slice(0, EDITOR_FINDINGS_MAX),
 			rewrites,
 			swap,
-			projects: parsed.projects,
-			requirements: parsed.requirements.filter((row) => row.n < rows),
+			// The editor described the page with all its changes on it: what it said doesn't hold once one was dropped.
+			projects: fixed.result.swap && !swap ? [] : parsed.projects,
+			requirements: dropped.length ? [] : parsed.requirements.filter((row) => row.n < rows),
 			gaps: parsed.gaps,
 			...(fixed.writing ? { writing: fixed.writing } : {}),
+			...(sentences.length ? { support: { ...withCheck(sentences.length, check), dropped } } : {}),
 			operationIds: [reply.operationId, ...fixed.operationIds],
 			writtenBy: reply.writtenBy,
 		},
 		model: reply.writtenBy.model,
-		usage: addUsage(reply.usage, fixed.usage),
+		usage: addUsage(addUsage(reply.usage, fixed.usage), check.usage),
 	};
 }
 
 /**
  * The editor pass, once, before the first review round: a page check of the fitted pages, findings, whole-bullet
  * rewrites and at most one project swap, checked by the claim gate, then the AI-writing pass over them and over the
- * bullets `fit_draft` added. A refusal of the editor's changes fails the run; a failed page check doesn't (`fit_editor`
- * makes a try for it), and neither does an editor that read the pages as text.
+ * bullets `fit_draft` added, then the support check, which drops what the facts don't support. A refusal of the
+ * editor's changes fails the run; a failed page check doesn't (`fit_editor` makes a try for it), and neither does an
+ * editor that read the pages as text.
  */
 export const editor = (context: StepContext): Promise<StepResult> =>
 	editorFrom(context, {

@@ -9,7 +9,7 @@ import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { htmlToMarkdown } from "@reactive-resume/resume/markdown";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { parseResumeData } from "@reactive-resume/schema/resume/data";
-import { fixture as buildFixture, fixtureBase, longBullet } from "../../test-build";
+import { checker, checkerReply, fixture as buildFixture, fixtureBase, longBullet, unsupported } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
 
 /** What the made-up writer answers on each call, in order, and the prompts it was sent. */
@@ -47,6 +47,8 @@ vi.mock("../ai/service", () => ({
 			new MockLanguageModelV4({
 				modelId: input.model,
 				doGenerate: async (options) => {
+					const check = checkerReply(input.model, options.prompt);
+					if (check) return check as never;
 					writer.prompts.push(options.prompt);
 					const next = writer.next.shift();
 					if (!next) throw new Error("The writer was asked more times than the test allows.");
@@ -141,6 +143,8 @@ const withNumber = (count: number, where: "skill" | "summary", citing: number[])
 };
 
 beforeEach(() => {
+	checker.next = [];
+	checker.asked = [];
 	store.limits = {};
 	copy.current = storedBase();
 	writer.next = [];
@@ -572,6 +576,93 @@ describe("fit_draft", () => {
 		expect((copy.writes[0]?.data as ResumeData | undefined)?.metadata.check).toEqual(previous.metadata.check);
 	}, 60_000);
 
+	const mentored = "Mentored two made-up junior developers.";
+	const harbor = "Built Harbor Tiles, a made-up level editor plugin.";
+	const add = (itemId: string, text: string, fact: string) => ({
+		add: { itemId, roleId: null, after: null, text, factIds: [fact] },
+	});
+
+	it("refuses an added bullet its facts don't support, keeps the try's other moves and never writes it", async () => {
+		const { setup, draftStep, item, long } = fixture(5);
+		checker.next = [unsupported({ "fit-1": "The fact names two" })];
+		writer.next = [
+			answer({ moves: [add(item.id, mentored, "f-spare"), { remove: long[4]?.id }] }),
+			answer({ moves: [{ remove: long[3]?.id }] }),
+		];
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		// Only the added bullet was read, with only its fact.
+		expect(checker.asked.map(({ message }) => [message.sentences, message.facts.map((fact) => fact.id)])).toEqual([
+			[[{ id: "fit-1", kind: "bullet", text: mentored, factIds: ["f-spare"] }], ["f-spare"]],
+		]);
+		expect(asked()[1]?.refusal).toEqual([
+			{
+				rule: "This added bullet was refused: The cited facts don't support this bullet: The fact names two",
+				text: mentored,
+			},
+		]);
+		expect(fitted).toMatchObject({
+			tries: 2,
+			moves: [{ remove: long[4]?.id }, { remove: long[3]?.id }],
+			support: { checked: 1, dropped: [{ text: mentored, why: "The fact names two" }], error: null },
+		});
+		expect(JSON.stringify(copy.writes)).not.toContain(mentored);
+	}, 60_000);
+
+	it("uses up the try when the unsupported bullet was its only move, and writes nothing for it", async () => {
+		const { setup, draftStep, item } = fixture(3);
+		setup.resumeRules = { ...setup.resumeRules, lastPageFill: 1 };
+		checker.next = [1, 2, 3].map((n) => unsupported({ [`fit-${n}`]: "No" }));
+		writer.next = [1, 2, 3, 4].map(() => answer({ moves: [add(item.id, mentored, "f-spare")] }));
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		expect(writer.prompts).toHaveLength(FIT_TRIES);
+		expect(copy.writes).toHaveLength(1);
+	}, 60_000);
+
+	it("never lets a bullet the gate had refused take the place of the unsupported one unread", async () => {
+		const { setup, draftStep, draft } = fixture(3);
+		const project = draft.projects.at(-1)?.id ?? "";
+		const words = (text: string) => text.split(/\s+/).length;
+		// Room for one of the two bullets: the gate takes the first and refuses the second.
+		const { sectionMarkdown } = await import("@reactive-resume/resume/markdown");
+		const now = sectionMarkdown(applyDraft(setup.base, draft), "projects")
+			.split(/\s+/)
+			.filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+		setup.resumeRules = {
+			...setup.resumeRules,
+			lastPageFill: 1,
+			wordCaps: [{ section: "projects", words: now + words(harbor) }],
+		};
+		checker.next = [unsupported({ "fit-1": "No" })];
+		writer.next = [
+			answer({ moves: [add(project, mentored, "f-spare"), add(project, harbor, "f-harbor")] }),
+			answer({ moves: [] }),
+			answer({ moves: [] }),
+		];
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		expect(checker.asked.map(({ message }) => message.sentences.map((sentence) => sentence.text))).toEqual([
+			[mentored],
+		]);
+		expect(asked()[1]?.refusal).toHaveLength(2);
+		expect(copy.writes).toHaveLength(1);
+	}, 60_000);
+
+	it("applies the bullets when the check can't run and records why, but not one it had called unsupported", async () => {
+		const { setup, draftStep, item } = fixture(3);
+		setup.resumeRules = { ...setup.resumeRules, lastPageFill: 1 };
+		checker.next = [unsupported({ "fit-1": "No" }), () => "?", () => "?"];
+		writer.next = [
+			answer({ moves: [add(item.id, mentored, "f-spare")] }),
+			answer({ moves: [add(item.id, mentored, "f-spare"), add(item.id, harbor, "f-harbor")] }),
+			answer({ moves: [] }),
+		];
+		await fitDraft(context({ setup, draft: draftStep })).catch(() => undefined);
+		expect(checker.asked).toHaveLength(3);
+		expect(writtenBullets()).toContain(harbor);
+		expect(JSON.stringify(copy.writes)).not.toContain(mentored);
+	}, 60_000);
+
 	it("stops with a clear reason when the copy is gone or locked", async () => {
 		const { setup, draftStep } = fixture(3);
 		copy.refuse = new ORPCError("NOT_FOUND");
@@ -739,6 +830,9 @@ describe("fit_editor", () => {
 
 		expect(writer.prompts).toHaveLength(1);
 		expect(JSON.stringify(again.draft)).toContain(text);
+		expect(again.support).toMatchObject({ checked: 1, dropped: [], error: null });
+		// The checker's request isn't a source of the resume's text.
+		expect(again.operationIds).toEqual(["op-draft", "op-editor", expect.any(String)]);
 		expect(again.writing).toEqual({
 			error: null,
 			texts: [
@@ -758,5 +852,6 @@ describe("fit_editor", () => {
 		writer.next = [answer({ moves: [] })];
 		const same = await output(fitEditor(context({ setup, draft: draftStep, fit_draft: fitted, editor })));
 		expect(same).not.toHaveProperty("writing");
+		expect(same).not.toHaveProperty("support");
 	}, 60_000);
 });

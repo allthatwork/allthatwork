@@ -66,6 +66,9 @@ const buildEditorSystemPrompt = readPrompt("build-editor.md");
 const buildTriageSystemPrompt = readPrompt("build-triage.md");
 // The AI-writing pass over what the draft, the editor and triage wrote.
 const buildWritingSystemPrompt = readPrompt("build-writing.md");
+// The support check: a model reads each sentence against its facts, and the writer's one rewrite of the unsupported ones.
+const buildSupportSystemPrompt = readPrompt("build-support.md");
+const buildSupportFixSystemPrompt = readPrompt("build-support-fix.md");
 const buildReviewerTemplate = readPrompt("build-reviewer.md");
 
 /** How the reviewer reads the resume: its extracted text alone, or the page images with the text for reference. */
@@ -104,6 +107,8 @@ export {
 	buildDraftSystemPrompt,
 	buildEditorSystemPrompt,
 	buildFitSystemPrompt,
+	buildSupportFixSystemPrompt,
+	buildSupportSystemPrompt,
 	buildTriageSystemPrompt,
 	buildWritingSystemPrompt,
 	docxParserSystemPrompt,

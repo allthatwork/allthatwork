@@ -8,6 +8,7 @@ import { applyDraft } from "@reactive-resume/resume/build-draft";
 import { aiLimitsSchema, careerProfileDataSchema, preferencesForAi } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
+import { checker, checkerReply, unsupported } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
 
 /** What the made-up writer does on each call, in order, and the prompts it was sent. */
@@ -38,6 +39,8 @@ vi.mock("../ai/service", () => ({
 			new MockLanguageModelV4({
 				modelId: input.model,
 				doGenerate: async (options) => {
+					const check = checkerReply(input.model, options.prompt);
+					if (check) return check as never;
 					writer.prompts.push(options.prompt);
 					const next = writer.next.shift();
 					if (!next) throw new Error("The writer was asked more times than the test allows.");
@@ -52,6 +55,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 }));
 
 const { draft, gateFailure, GATE_REFUSED_TWICE, withinBudget } = await import("./draft");
+const { SUPPORT_REFUSED } = await import("./errors");
 const { RUN_ERROR_CHARS } = await import("../runs/limits");
 const { composeTargetingNote } = await import("./note");
 
@@ -219,6 +223,8 @@ const asked = () =>
 	});
 
 beforeEach(() => {
+	checker.next = [];
+	checker.asked = [];
 	writer.next = [];
 	writer.prompts = [];
 	store.limits = {};
@@ -640,7 +646,324 @@ describe("the draft step's AI-writing pass", () => {
 		const { getModel } = await import("../ai/service");
 		vi.mocked(getModel).mockClear();
 		const result = await draft(context(setup));
-		expect(vi.mocked(getModel).mock.calls.map(([input]) => input.model)).toEqual(["model-w", "model-f", "model-f"]);
+		expect(vi.mocked(getModel).mock.calls.map(([input]) => input.model)).toEqual([
+			"model-w",
+			"model-f",
+			"model-f",
+			// The support check goes to the first writer, now that another connection wrote the draft.
+			"model-w",
+		]);
 		expect(result).toMatchObject({ output: { writing: { error: "the AI provider is at its limit" } } });
+	});
+});
+
+describe("the draft step's support check", () => {
+	const [project] = sampleResumeData.sections.projects.items;
+	const combat = "Built the combat system for 15+ enemy types.";
+	const tools = "Wrote editor tools that cut level iteration time by 40%.";
+	const two = (values: Record<string, unknown> = {}) =>
+		reply({
+			experience: [
+				{
+					id: cascade.id,
+					bullets: [
+						{ id: "b1", text: combat, factIds: ["f-combat"] },
+						{ id: "b2", text: tools, factIds: ["f-tools"] },
+					],
+				},
+			],
+			...values,
+		});
+	/** The writer's answer to the sentences sent back. */
+	const again = (rows: Record<string, { text: string; factIds?: string[] }>) =>
+		answer(
+			JSON.stringify({
+				sentences: Object.entries(rows).map(([id, { text, factIds = [] }]) => ({ id, text, factIds })),
+			}),
+		);
+	const run = async (setup = setupOutput()) => {
+		const result = await draft(context(setup));
+		if (!("output" in result)) throw new Error("Expected an output");
+		return { ...result, output: result.output as DraftOutput };
+	};
+	const bulletsOf = (output: DraftOutput) => output.draft.experience[0]?.bullets.map((entry) => entry.text);
+	const noteOf = (output: DraftOutput) => composeTargetingNote({ setup: setupOutput(), draft: output });
+	const system = (at: number) => (writer.prompts[at] as { content: string }[])[0]?.content ?? "";
+
+	it("reads the headline, the summary and every bullet once, as the writing pass left them, and goes on", async () => {
+		writer.next = [
+			answer(two({ summary: "Passionate engineer who builds combat systems." })),
+			answer(JSON.stringify({ texts: [{ id: "summary", text: "Engineer who builds combat systems.", left: "" }] })),
+		];
+		const { output, usage } = await run();
+		expect(checker.asked).toHaveLength(1);
+		expect(checker.asked[0]?.message).toMatchObject({
+			sentences: [
+				{ id: "headline", kind: "headline", text: "Gameplay engineer", factIds: [] },
+				{ id: "summary", kind: "summary", text: "Engineer who builds combat systems.", factIds: [] },
+				{ id: "b1", kind: "bullet", text: combat, factIds: ["f-combat"] },
+				{ id: "b2", kind: "bullet", text: tools, factIds: ["f-tools"] },
+			],
+			facts: facts.map(({ id, text }) => ({ id, text })),
+		});
+		expect(output.support).toMatchObject({ checked: 4, unchecked: 0, rewritten: [], leftOff: [], error: null });
+		// The checker's request isn't a source of the resume's text.
+		expect(output.operationIds).toHaveLength(2);
+		expect(usage).toMatchObject({ totalTokens: 30 });
+		expect(noteOf(output)).toContain("## Support check\n\n- Draft: 4 sentences checked, 0 rewritten, 0 left off.\n");
+	});
+
+	it("judges by the facts the writer was sent, not the ones the limit left out", async () => {
+		store.limits = { buildFactChars: 4000 };
+		const filler = Array.from({ length: 60 }, (_, index) => ({
+			id: `f-filler-${index}`,
+			text: `Organized the made-up office's book club and its reading list, meeting number ${index}.`,
+			category: "experience",
+			group: null,
+		}));
+		const posting = { ...setupOutput().posting, text: "Wants an engineer for combat systems and editor tools." };
+		writer.next = [answer(two())];
+		const { output } = await run(setupOutput({ posting, facts: [...filler, ...facts] }));
+		const sent = ((asked()[0]?.facts ?? []) as { id: string }[]).map((fact) => fact.id);
+		expect(output.leftOut.facts).toBeGreaterThan(0);
+		expect(checker.asked[0]?.message.facts.map((fact) => fact.id)).toEqual(sent);
+	});
+
+	it("sends an unsupported sentence back once with its facts and the reason, and keeps the rewrite read again", async () => {
+		checker.next = [unsupported({ b2: "The fact doesn't say who wrote them alone" })];
+		const text = "Wrote editor tools for level work.";
+		writer.next = [answer(two()), again({ b2: { text, factIds: ["f-tools"] } })];
+		const { output, usage } = await run();
+		expect(bulletsOf(output)).toEqual([combat, text]);
+		expect(system(1)).toContain("You wrote a resume draft. A check read each sentence");
+		expect(asked()[1]).toMatchObject({
+			sentences: [
+				{
+					id: "b2",
+					kind: "bullet",
+					text: tools,
+					factIds: ["f-tools"],
+					why: "The fact doesn't say who wrote them alone",
+					max: 1000,
+				},
+			],
+			facts: [{ id: "f-tools", text: facts[1]?.text }],
+		});
+		// The second reading is of the rewritten sentence alone.
+		expect(checker.asked[1]?.message.sentences).toEqual([{ id: "b2", kind: "bullet", text, factIds: ["f-tools"] }]);
+		expect(checker.asked).toHaveLength(2);
+		expect(output.support).toMatchObject({
+			checked: 4,
+			rewritten: [{ was: tools, text, why: "The fact doesn't say who wrote them alone" }],
+			leftOff: [],
+		});
+		expect(output.operationIds).toHaveLength(2);
+		expect(usage).toMatchObject({ totalTokens: 30 });
+	});
+
+	it("leaves off a bullet called unsupported twice, with one gap line in the note", async () => {
+		checker.next = [unsupported({ b2: "First reason" }), unsupported({ b2: "Nothing says he led it" })];
+		const text = "Led the editor tools work.";
+		writer.next = [answer(two()), again({ b2: { text, factIds: ["f-tools"] } })];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual([combat]);
+		expect(output.support?.leftOff).toEqual([{ text, why: "Nothing says he led it" }]);
+		const note = noteOf(output);
+		expect(note).toContain(
+			`## Gaps\n\n- Console ports aren't in Knowledge.\n- Left off, its facts don't support it: "${text}" (Nothing says he led it)\n\n`,
+		);
+		expect(note.match(/Left off, its facts/g)).toHaveLength(1);
+		expect(note).toContain("- Draft: 4 sentences checked, 0 rewritten, 1 left off.");
+	});
+
+	it.each([
+		["the gate refuses its rewrite", again({ b2: { text: "Cut iteration time by 90%.", factIds: ["f-tools"] } })],
+		["its rewrite is too long", again({ b2: { text: "Tools. ".repeat(200).trim(), factIds: ["f-tools"] } })],
+		["the reply leaves it out", again({})],
+		["the reply can't be read", answer("Sorry.")],
+		["the writer is at its limit", failing(429)],
+		["the request fails", failing(401)],
+		[
+			"another model answers",
+			() => ({ ...again({ b2: { text: "Wrote tools.", factIds: ["f-tools"] } })(), response: { modelId: "other" } }),
+		],
+	])("leaves off the bullet as it was when %s, and reads nothing again", async (_name, next) => {
+		checker.next = [unsupported({ b2: "No such claim" })];
+		writer.next = [answer(two()), next];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual([combat]);
+		expect(output.support?.leftOff).toEqual([{ text: tools, why: "No such claim" }]);
+		expect(checker.asked).toHaveLength(1);
+	});
+
+	it("keeps the good rewrite when the gate refuses the other one", async () => {
+		checker.next = [unsupported({ b1: "Not so", b2: "Not so" })];
+		writer.next = [
+			answer(two()),
+			again({
+				b1: { text: "Built a combat system.", factIds: ["f-combat"] },
+				b2: { text: "Cut iteration time by 90%.", factIds: ["f-tools"] },
+			}),
+		];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual(["Built a combat system."]);
+	});
+
+	it("takes off a new project left with no bullets, and keeps an entry's title line and a project with one left", async () => {
+		const items = [
+			{ id: "new", name: "combat system", bullets: [{ id: "p1", text: "Shipped Quasar.", factIds: ["f-combat"] }] },
+			{
+				id: project?.id,
+				bullets: [
+					{ id: "p2", text: "Shipped Pulsar.", factIds: ["f-tools"] },
+					{ id: "p3", text: "Wrote tools.", factIds: ["f-tools"] },
+				],
+			},
+		];
+		checker.next = [unsupported({ b1: "No", p1: "No", p2: "No" })];
+		writer.next = [answer(reply({ projects: items })), answer("Not JSON.")];
+		const { output } = await run();
+		expect(output.draft.experience).toMatchObject([{ id: cascade.id, bullets: [] }]);
+		expect(output.draft.projects).toMatchObject([{ id: project?.id, bullets: [{ id: "p3" }] }]);
+	});
+
+	it("fails the run with the gate's reason when the draft can't do without the bullet", async () => {
+		checker.next = [unsupported({ b2: "No" })];
+		writer.next = [answer(two({ summary: "Engineer who cut iteration time by 40%." })), answer("Not JSON.")];
+		await expect(draft(context())).rejects.toThrow(`${GATE_REFUSED_TWICE} A number its facts don't state: 40%`);
+	});
+
+	it.each([
+		["summary", "summary", "Gameplay engineer who runs a studio."],
+		["headline", "headline", "Studio head"],
+	])("fails the run with the sentence and the reason when the %s is unsupported twice", async (kind, id, text) => {
+		checker.next = [unsupported({ [id]: "No" }), unsupported({ [id]: "No fact says that" })];
+		writer.next = [answer(two()), again({ [id]: { text } })];
+		const failure = (await draft(context()).catch((error: unknown) => error)) as Error;
+		expect(failure).toBeInstanceOf(StepFailed);
+		expect(failure.message).toBe(
+			`${SUPPORT_REFUSED} The facts don't support the ${kind}: No fact says that ("${text}")`,
+		);
+	});
+
+	it("waits when the writer is at its limit and the summary needs it, and fails on any other failed call", async () => {
+		checker.next = [unsupported({ summary: "No" }), unsupported({ summary: "No" })];
+		writer.next = [answer(two()), failing(429), answer(two()), failing(401)];
+		expect(await draft(context())).toMatchObject({ pause: { kind: "provider-limit" } });
+		await expect(draft(context())).rejects.toThrow(`${SUPPORT_REFUSED} The facts don't support the summary: No`);
+	});
+
+	it("never sends a headline the rules fix for the posting", async () => {
+		const rules = resumeRulesSchema.parse({
+			headlines: [{ lane: "Gameplay", titleContains: null, headline: "Gameplay Engineer" }],
+		});
+		writer.next = [answer(two({ headline: "Gameplay Engineer" }))];
+		await run(setupOutput({ resumeRules: rules }));
+		expect(checker.asked[0]?.message.sentences.map((sentence) => sentence.kind)).toEqual([
+			"summary",
+			"bullet",
+			"bullet",
+		]);
+	});
+
+	it("gives a bullet named like the headline or the summary its own reading", async () => {
+		checker.next = [unsupported({ summary: "No" })];
+		writer.next = [
+			answer(reply({ experience: [{ id: cascade.id, bullets: [{ ...bullet(), id: "summary" }] }] })),
+			answer("Not JSON."),
+		];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual([]);
+		expect(output.draft.summary).toBe("Gameplay engineer who builds combat systems.");
+	});
+
+	it("goes on when the checker never gives a readable reply, and the note says nothing was checked", async () => {
+		checker.next = [() => "Fine by me.", () => "Fine by me."];
+		writer.next = [answer(two())];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual([combat, tools]);
+		expect(checker.asked).toHaveLength(2);
+		const note = noteOf(output);
+		expect(note).toContain(
+			"## Support check\n\n- Draft: the sentences were not checked against their facts (the checker's reply couldn't be read).\n",
+		);
+		expect(note).not.toContain("not independent");
+	});
+
+	it("saves a rewrite the second check couldn't read and says so, but not a sentence sent back as it was", async () => {
+		checker.next = [unsupported({ b1: "No", b2: "No" }), () => "?", () => "?"];
+		const text = "Wrote editor tools.";
+		writer.next = [
+			answer(two()),
+			again({ b1: { text: combat, factIds: ["f-combat"] }, b2: { text, factIds: ["f-tools"] } }),
+		];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual([text]);
+		expect(noteOf(output)).toContain(
+			"- Draft: 3 sentences checked, 1 rewritten, 1 left off. 1 more not checked against their facts (the checker's reply couldn't be read).",
+		);
+	});
+
+	it("says in the note that the only model checked its own draft", async () => {
+		writer.next = [answer(two())];
+		const { output } = await run();
+		expect(output.support?.independent).toBe(false);
+		expect(noteOf(output)).toContain("The support check was not independent: the writer's own model did it.");
+	});
+
+	it("never saves a sentence whose last reading was unsupported, nor one it didn't read, whatever the answers", async () => {
+		const outcome = fc.record({
+			first: fc.boolean(),
+			rewrite: fc.constantFrom("new", "same", "refused", "missing"),
+			second: fc.boolean(),
+		});
+		await fc.assert(
+			fc.asyncProperty(fc.array(outcome, { minLength: 1, maxLength: 6 }), async (outcomes) => {
+				const bulletsIn = outcomes.map((_, n) => ({
+					id: `b${n}`,
+					text: `Built made-up part ${"x".repeat(n + 1)}.`,
+					factIds: ["f-combat"],
+				}));
+				const last = new Map<string, boolean>();
+				const verdicts =
+					(which: "first" | "second") =>
+					({ sentences }: { sentences: { id: string; text: string }[] }) => ({
+						sentences: sentences.map(({ id, text }) => {
+							const supported = outcomes[Number(id.slice(1))]?.[which] ?? true;
+							last.set(text, supported);
+							return { id, supported, why: "" };
+						}),
+					});
+				checker.next = [verdicts("first"), verdicts("second")];
+				writer.next = [
+					answer(reply({ experience: [{ id: cascade.id, bullets: bulletsIn }] })),
+					again(
+						Object.fromEntries(
+							outcomes.flatMap(({ rewrite }, n) => {
+								const text = {
+									new: `Made part ${"y".repeat(n + 1)}.`,
+									same: bulletsIn[n]?.text ?? "",
+									refused: "Built 999 parts.",
+								};
+								return rewrite === "missing" ? [] : [[`b${n}`, { text: text[rewrite], factIds: ["f-combat"] }]];
+							}),
+						),
+					),
+				];
+				const { output } = await run();
+				const expected = outcomes.flatMap(({ first, rewrite, second }, n) => {
+					if (first) return [bulletsIn[n]?.text];
+					if (!second) return [];
+					return rewrite === "new"
+						? [`Made part ${"y".repeat(n + 1)}.`]
+						: rewrite === "same"
+							? [bulletsIn[n]?.text]
+							: [];
+				});
+				expect(bulletsOf(output)).toEqual(expected);
+				for (const text of bulletsOf(output) ?? []) expect(last.get(text)).toBe(true);
+			}),
+			{ numRuns: 60 },
+		);
 	});
 });

@@ -79,7 +79,7 @@ it("prepares a repeatable summary with skipped reasons, independence and fallbac
 		expect(summary).toContain(text);
 });
 
-it("gives a run saved before the AI-writing pass the note it was saved with, byte for byte", () => {
+it("gives a run saved before the AI-writing pass and the support check the note it was saved with, byte for byte", () => {
 	const { setup, draftStep, draft, long } = fixture(3);
 	const by = draftStep.writtenBy;
 	const fit = (tries: number) => ({

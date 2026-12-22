@@ -16,7 +16,7 @@ import * as tables from "@reactive-resume/db/schema";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { stableId } from "@reactive-resume/utils/string";
-import { fixture as buildFixture } from "../../test-build";
+import { checker, checkerReply, fixture as buildFixture, unsupported } from "../../test-build";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
 
@@ -44,10 +44,10 @@ vi.mock("@reactive-resume/env/server", async (original) => {
 	return { env: { ...actual.env, AI_PROVIDER: undefined, AI_MODEL: undefined, AI_API_KEY: undefined } };
 });
 
-type Step = "draft" | "fit" | "editor" | "triage" | "writing";
+type Step = "draft" | "fit" | "editor" | "triage" | "writing" | "rewrite";
 /** What each made-up model answers, by the writer's step or as a reviewer, and every request it got. */
 const models = vi.hoisted(() => ({
-	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage" | "writing", (() => unknown)[]>>,
+	writer: {} as Partial<Record<"draft" | "fit" | "editor" | "triage" | "writing" | "rewrite", (() => unknown)[]>>,
 	limitSecondReview: false,
 	aliases: false,
 	onReview: undefined as undefined | ((model: string, round: number) => Promise<void>),
@@ -67,6 +67,11 @@ vi.mock("../ai/service", () => ({
 					await fixture.db
 						?.insert(tables.aiRequest)
 						.values({ userId, operationId, action, providerId, label, provider: "openai", model: input.model });
+					const check = checkerReply(input.model, options.prompt);
+					if (check) {
+						models.asked.push({ model: input.model, step: "support" });
+						return check as never;
+					}
 					const system = String(options.prompt.find((message) => message.role === "system")?.content ?? "");
 					const step: Step | "review" = !system
 						? "review"
@@ -78,7 +83,9 @@ vi.mock("../ai/service", () => ({
 									? "fit"
 									: system.includes("You fix the wording")
 										? "writing"
-										: "draft";
+										: system.includes("You wrote a resume draft. A check read")
+											? "rewrite"
+											: "draft";
 					models.asked.push({ model: input.model, step });
 					if (step === "review") {
 						const calls = models.asked.filter((call) => call.model === input.model && call.step === "review");
@@ -179,6 +186,8 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	}
 
 	beforeEach(async () => {
+		checker.next = [];
+		checker.asked = [];
 		models.writer = {};
 		models.limitSecondReview = false;
 		models.aliases = false;
@@ -1293,6 +1302,58 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect((steps.get("finish") as { targetingNotes: string }).targetingNotes).toContain(
 			"- Triage: 1 text read, 1 flagged, 1 rewritten. Highest score 20 before, 0 after.",
 		);
+	}, 120_000);
+
+	it("keeps the earlier bullet for an editor rewrite the check calls unsupported, and the build goes on", async () => {
+		await connect(["a", "b"]);
+		write([reply({ findings: [], edits: [] })]);
+		const rewrites = [{ bulletId: target?.id, text: REWRITE, factIds: target?.factIds }];
+		models.writer.editor = [reply({ visual: "pass", seen: "text", findings: [], rewrites, swap: null, changed: true })];
+		checker.next = [unsupported(), unsupported({ [target?.id ?? ""]: "The fact names no single build" })];
+		const { id } = await start();
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		// The first reviewer reads the draft, then what the editor wrote.
+		expect(models.asked.filter((ask) => ask.step === "support")).toEqual([
+			{ model: "made-up-a", step: "support" },
+			{ model: "made-up-a", step: "support" },
+		]);
+		const steps = await outputs(id);
+		expect(steps.get("editor")).toMatchObject({ changed: false, rewrites: [] });
+		expect(steps.get("fit_editor")).toEqual(steps.get("fit_draft"));
+		expect(await copyText(id)).toContain(target?.text);
+		expect(await copyText(id)).not.toContain(REWRITE);
+		const { targetingNotes } = steps.get("finish") as { targetingNotes: string };
+		expect(targetingNotes).toContain("- Editor: 1 sentence checked, 1 dropped.");
+		expect(targetingNotes).toContain("- Support check: made-up-a");
+		expect(targetingNotes).not.toContain("not independent");
+	}, 120_000);
+
+	it("finishes when the checker never gives a readable reply, and the note says the draft wasn't checked", async () => {
+		await connect(["a", "b"]);
+		write([reply({ findings: [], edits: [] })]);
+		checker.next = [() => "All good.", () => "All good."];
+		const { id } = await start();
+
+		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+		expect(((await outputs(id)).get("finish") as { targetingNotes: string }).targetingNotes).toContain(
+			"- Draft: the sentences were not checked against their facts (the checker's reply couldn't be read).",
+		);
+	}, 120_000);
+
+	it("fails the run with the reason when the summary is unsupported twice, with no second try of the step", async () => {
+		await connect(["a", "b"]);
+		write([]);
+		const text = "Studio head of a made-up studio.";
+		models.writer.rewrite = [reply({ sentences: [{ id: "summary", text, factIds: [] }] })];
+		checker.next = [unsupported({ summary: "No" }), unsupported({ summary: "No fact names that role" })];
+		const { id } = await start();
+
+		expect(await drive(id)).toMatchObject({
+			status: "failed",
+			error: `The support check refused the draft twice: The facts don't support the summary: No fact names that role ("${text}")`,
+		});
+		expect(asks("draft")).toBe(1);
 	}, 120_000);
 
 	it("finishes on triage's own edit when the pass hits the provider's limit", async () => {

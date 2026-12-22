@@ -66,8 +66,8 @@ export const targetingSchema = z.object({
 });
 export type Targeting = z.infer<typeof targetingSchema>;
 
-/** The most characters a bullet and the summary hold. */
-export const DRAFT_TEXT_MAX = { bullet: 1000, summary: 3000 } as const;
+/** The most characters a bullet, the headline and the summary hold. */
+export const DRAFT_TEXT_MAX = { bullet: 1000, headline: 300, summary: 3000 } as const;
 
 export const draftBulletSchema = z.object({
 	id: text(100),
@@ -131,7 +131,7 @@ export const draftProjectSchema = z.object({
 export type DraftProject = z.infer<typeof draftProjectSchema>;
 
 export const draftSchema = z.object({
-	headline: text(300),
+	headline: text(DRAFT_TEXT_MAX.headline),
 	summary: text(DRAFT_TEXT_MAX.summary),
 	/** The experience items shown, by the base's ids: an item left out is hidden. */
 	experience: z.array(draftExperienceSchema).max(40),
@@ -274,4 +274,15 @@ export const buildWritingReplySchema = z.object({
 			left: text(500).nullable().default(null),
 		}),
 	),
+});
+
+/** The support check's reply: each sentence it was sent, by its id, and whether its facts support it. */
+export const buildSupportReplySchema = z.object({
+	sentences: z.array(z.object({ id: z.string().trim(), supported: z.boolean(), why: text(500).default("") })),
+});
+
+/** The writer's reply for the sentences the support check called unsupported: each one again, by its id. */
+export const buildSupportFixReplySchema = z.object({
+	// No maximum on the text: the build cuts an over-long field to fit, and a text cut short must be refused instead.
+	sentences: z.array(z.object({ id: z.string().trim(), text: z.string().trim(), factIds })),
 });

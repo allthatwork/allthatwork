@@ -4,6 +4,7 @@ import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewerResult, ReviewOutput } from "./reviews";
+import type { Support } from "./support";
 import type { Writing } from "./writing";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
 import type { DraftBullet, TriageDone, TriageEdit, TriageFinding } from "@reactive-resume/schema/build";
@@ -16,18 +17,19 @@ import { buildTriageReplySchema, DRAFT_TEXT_MAX, triageEditSchema } from "@react
 import { parseJsonReply } from "../ai/generate-json";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { addUsage, gateFailure } from "./draft";
+import { gateFailure } from "./draft";
 import { markedPages, pageFacts } from "./editor";
 import { TRIAGE_UNREADABLE, RetryBuildError, TRIAGE_BROKE_RULE } from "./errors";
 import { fitFrom } from "./fit";
 import { SHARED_FINDING_MODELS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
-import { callWriter } from "./model";
+import { addUsage, callWriter } from "./model";
 import { applyEditorChanges, draftView } from "./moves";
 import { reviewModels } from "./review-models";
 import { PDF_CHANGED, publishReviewedCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { fittedData, isSkipped } from "./reviewed-data";
 import { runReviewRound } from "./reviews";
+import { REFUSED_WITHOUT, supportCheck, unsupportedIn, withCheck } from "./support";
 import { reviewBullets, UNSEEN } from "./visible-bullets";
 import { withFixes, writingPass } from "./writing";
 
@@ -50,6 +52,8 @@ export type TriageOutput = {
 	dropped: DroppedEdit[];
 	/** The AI-writing pass over the edits applied. */
 	writing?: Writing;
+	/** The support check of the edits, as they read after that pass. */
+	support?: Support;
 	operationIds: string[];
 	writtenBy: WrittenBy;
 };
@@ -268,11 +272,42 @@ async function triageFrom(
 	const fixed = withFixes(pass, texts, applied.result, (textOf) =>
 		apply(kept.map((edit) => ({ ...edit, text: textOf(edit.bulletId, edit.text) }))),
 	);
-	const { draft, edits } = fixed.result;
+	const sentences = fixed.result.edits.map(({ bulletId, text, factIds }) => ({
+		id: bulletId,
+		kind: "bullet" as const,
+		text,
+		factIds,
+	}));
+	const check = await supportCheck({
+		sentences,
+		facts: setup.facts,
+		setup,
+		writtenBy: reply.writtenBy,
+		userId: run.userId,
+		signal,
+	});
+	// An edit its facts don't support is dropped: the bullet as it was, checked by an earlier step, stays.
+	const unsupported = unsupportedIn(sentences, check);
+	let supported = fixed.result;
+	if (unsupported.length) {
+		const whyOf = (edit: TriageEdit) => check.unsupported.get(edit.bulletId);
+		for (const edit of fixed.result.edits)
+			if (whyOf(edit) !== undefined) dropped.push({ ...edit, reason: `its facts don't support it: ${whyOf(edit)}` });
+		const rest = fixed.result.edits.filter((edit) => whyOf(edit) === undefined);
+		const without = apply(rest);
+		const [refused] = without.refusals;
+		// The edits only passed together, so none of them stays.
+		if (refused)
+			dropped.push(
+				...rest.map((edit) => ({ ...edit, reason: `${REFUSED_WITHOUT}: ${refused.rule.replace(/\.$/, "")}` })),
+			);
+		supported = refused ? apply([]).result : without.result;
+	}
+	const { draft, edits } = supported;
 
 	// What was done is what the build did: "fixed" only with an edit applied, and a dropped edit's reason otherwise.
 	const findings = parsed.findings.map((finding): TriagedFinding => {
-		if (finding.done !== "fixed" || kept.some((edit) => edit.finding === finding.id)) return finding;
+		if (finding.done !== "fixed" || edits.some((edit) => edit.finding === finding.id)) return finding;
 		const drop = dropped.find((edit) => edit.finding === finding.id);
 		if (drop)
 			return {
@@ -290,17 +325,18 @@ async function triageFrom(
 		edits,
 		dropped,
 		...(fixed.writing ? { writing: fixed.writing } : {}),
+		...(sentences.length ? { support: { ...withCheck(sentences.length, check), dropped: unsupported } } : {}),
 		operationIds: [reply.operationId, ...fixed.operationIds],
 		writtenBy: reply.writtenBy,
 	};
-	return { output, model: reply.writtenBy.model, usage: addUsage(reply.usage, fixed.usage) };
+	return { output, model: reply.writtenBy.model, usage: addUsage(addUsage(reply.usage, fixed.usage), check.usage) };
 }
 
 /**
  * The one triage, after round 1: the writer reads the round's answers once, sorts every finding and edits whole
  * bullets for the ones that earn an edit; the build keeps an edit only for a rule break or a finding reviewers on
- * different models raised, and fails the run when an edit breaks a rule. The edits kept go through the AI-writing pass.
- * A stretch has no triage.
+ * different models raised, and fails the run when an edit breaks a rule. The edits kept go through the AI-writing pass,
+ * then the support check, which drops the ones their facts don't support. A stretch has no triage.
  */
 export const triage = (context: StepContext): Promise<StepResult> =>
 	triageFrom(context, {

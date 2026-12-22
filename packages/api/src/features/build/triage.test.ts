@@ -8,7 +8,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { reviewerLetter } from "@reactive-resume/ai/build-models";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
-import { fixture } from "../../test-build";
+import { checker, checkerReply, fixture, unsupported } from "../../test-build";
 import { StepFailed } from "../runs/procedure";
 import { checkReviewedBullets, hasRelocatedBullet, UNSEEN } from "./visible-bullets";
 
@@ -41,6 +41,8 @@ vi.mock("../ai/service", () => ({
 			new MockLanguageModelV4({
 				modelId: input.model,
 				doGenerate: async (options) => {
+					const check = checkerReply(input.model, options.prompt);
+					if (check) return check as never;
 					writer.prompts.push(options.prompt);
 					const next = writer.next.shift();
 					if (!next) throw new Error("The writer was asked more times than the test allows.");
@@ -191,6 +193,8 @@ const bulletText = (draft: TriageOutput["draft"], id: string | undefined) =>
 	draft.experience.flatMap((item) => item.bullets).find((bullet) => bullet.id === id)?.text;
 
 beforeEach(() => {
+	checker.next = [];
+	checker.asked = [];
 	writer.next = [];
 	writer.prompts = [];
 	saved.rows = [
@@ -691,6 +695,91 @@ describe("the steps after triage", () => {
 		expect(await outputOf(mechanicalTriage(after(triaged)))).toEqual({ gaps: ["made-up"], lexicalMisses: [] });
 		expect(await outputOf(reviewSecond(after(triaged)))).toEqual({ skipped: "round 1's triage changed nothing" });
 		expect(writer.prompts).toEqual([]);
+	});
+});
+
+describe("the triage step's support check", () => {
+	const review = () => round([reviewer("A", "model-a"), reviewer("B", "model-b")]);
+	const other = build.long[1];
+
+	it("moves an unsupported edit to the dropped ones, its finding reads as not edited, and the others stay", async () => {
+		checker.next = [unsupported({ [target?.id ?? ""]: "No fact says when it shipped." })];
+		writer.next = [
+			answer({
+				findings: [finding("f1", ["A", "B"]), finding("f2", ["A", "B"])],
+				edits: [rewrite("f1"), rewrite("f2", other, `${other?.text} Shipped on time.`)],
+			}),
+		];
+		const output = await run(review());
+		expect(checker.asked[0]?.message.sentences.map((sentence) => sentence.id)).toEqual([target?.id, other?.id]);
+		expect(checker.asked[0]?.message.facts.map((fact) => fact.id)).toEqual([target?.factIds[0], other?.factIds[0]]);
+		expect(bulletText(output.draft, target?.id)).toBe(target?.text);
+		expect(bulletText(output.draft, other?.id)).toBe(`${other?.text} Shipped on time.`);
+		expect(output.edits.map((edit) => edit.finding)).toEqual(["f2"]);
+		expect(output.dropped).toEqual([
+			{ ...rewrite("f1"), reason: "its facts don't support it: No fact says when it shipped" },
+		]);
+		expect(output.findings).toMatchObject([
+			{ id: "f1", done: "no-edit", why: "No edit: its facts don't support it: No fact says when it shipped." },
+			{ id: "f2", done: "fixed" },
+		]);
+		expect(output.changed).toBe(true);
+		expect(output.support).toMatchObject({ checked: 2, dropped: [{ why: "No fact says when it shipped" }] });
+		expect(output.operationIds).toHaveLength(1);
+	});
+
+	it("changes nothing when every edit is unsupported, so round 2 is skipped", async () => {
+		checker.next = [unsupported({ [target?.id ?? ""]: "No" })];
+		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [rewrite("f1")] })];
+		const output = await run(review());
+		expect(output).toMatchObject({ changed: false, edits: [], draft: build.draft });
+	});
+
+	it("drops every edit when the gate refuses the ones left", async () => {
+		const words = (text = "") => text.split(/\s+/).length;
+		const [first, second] = build.draft.projects.flatMap((item) => item.bullets);
+		const printed = build.base.sections.projects.items.reduce(
+			(sum, item) => sum + words(`${item.name} ${item.period}`),
+			build.draft.projects.flatMap((item) => item.bullets).reduce((sum, item) => sum + words(item.text), 0),
+		);
+		const rules = resumeRulesSchema.parse({ lastPageFill: 0.75, wordCaps: [{ section: "projects", words: printed }] });
+		const seen = {
+			...fit,
+			pageText: [build.draft.projects.flatMap((item) => item.bullets.map((bullet) => bullet.text)).join("\n")],
+		};
+		const ids = build.draft.projects.flatMap((item) => item.bullets.map((bullet) => bullet.id));
+		checker.next = [unsupported({ [first?.id ?? ""]: "No" })];
+		writer.next = [
+			answer({
+				findings: [finding("f1", ["A", "B"]), finding("f2", ["A", "B"])],
+				edits: [
+					rewrite("f1", first, "Made it."),
+					rewrite("f2", second, `${second?.text} It was a made-up project of a made-up team.`),
+				],
+			}),
+		];
+		const output = await run({ ...review(), visibleBulletIds: ids }, { rules, fit: seen });
+		expect(output).toMatchObject({ changed: false, edits: [], draft: build.draft });
+		expect(output.dropped.map((edit) => [edit.finding, edit.reason])).toEqual([
+			["f1", "its facts don't support it: No"],
+			["f2", expect.stringMatching(/^the claim gate refused .*: projects has \d+ words; its limit is \d+$/)],
+		]);
+		expect(output.findings.map((row) => row.done)).toEqual(["no-edit", "no-edit"]);
+	});
+
+	it("keeps the edits when the check can't run, and asks no one when there is none", async () => {
+		checker.next = [() => "?", () => "?"];
+		writer.next = [
+			answer({ findings: [finding("f1", ["A", "B"])], edits: [rewrite("f1")] }),
+			answer({ findings: [], edits: [] }),
+		];
+		const kept = await run(review());
+		expect(kept).toMatchObject({
+			changed: true,
+			support: { unchecked: 1, error: "the checker's reply couldn't be read" },
+		});
+		expect(await run(review())).not.toHaveProperty("support");
+		expect(checker.asked).toHaveLength(2);
 	});
 });
 
