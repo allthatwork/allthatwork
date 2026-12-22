@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
 	briefings: [] as unknown[],
 	offers: [] as unknown[],
 	opportunities: [] as unknown[],
+	leftOut: [] as unknown[],
+	facts: [] as unknown[],
+	search: null as unknown,
 	schedules: [] as unknown[],
 	saveSchedule: vi.fn(),
 	runSchedule: vi.fn(),
@@ -77,6 +80,9 @@ vi.mock("@/libs/orpc/client", () => {
 					return api.offers;
 				}),
 				opportunities: endpoint("opportunities", () => api.readRoles()),
+				leftOutRoles: endpoint("leftOutRoles", async () => ({ companies: api.leftOut, pending: 0 })),
+				facts: endpoint("facts", async () => api.facts),
+				roleSearch: endpoint("roleSearch", async () => api.search),
 				profile: endpoint("profile", async () => api.profile),
 				schedules: endpoint("schedules", async () => api.schedules),
 				saveSchedule: { mutationOptions: () => ({ mutationFn: (input: unknown) => api.saveSchedule(input) }) },
@@ -201,6 +207,9 @@ beforeEach(() => {
 	api.briefings = [];
 	api.offers = [];
 	api.opportunities = [];
+	api.leftOut = [];
+	api.facts = [];
+	api.search = null;
 	api.schedules = [];
 	api.saveSchedule.mockReset().mockResolvedValue({});
 	api.runSchedule.mockReset().mockResolvedValue(undefined);
@@ -873,6 +882,254 @@ describe("Reviewing roles from schedule results", () => {
 		expect(screen.getByRole("checkbox", { name: "Select B" })).toBeChecked();
 		expect(await review()).toBeEnabled();
 		expect(section(/Matching roles.*Lisbon/)).toBeVisible();
+	});
+});
+
+describe("Roles the AI search has read", () => {
+	// An account with a document sees New roles, not the first steps.
+	beforeEach(() => {
+		api.documents = [resume];
+	});
+	const READ_AT = "2026-12-11T07:30:00.000Z";
+	const pay = (max: number) => ({
+		value: [{ min: null, max, currency: "USD", period: "year" }],
+		quote: "The posting's words",
+	});
+	const reading = (extra: Record<string, unknown> = {}) => ({
+		status: "scored",
+		terms: { pay: pay(210_000) },
+		openChecked: true,
+		termsModel: "reader-1",
+		score: 94,
+		note: "A close match for the platform work.",
+		strengths: [{ text: "Runs Kubernetes in production", factIds: ["f1", "f2", "f3"] }],
+		gaps: ["No Rust shown", "No on-call lead shown"],
+		scoreModel: "reader-1",
+		scoredAt: READ_AT,
+		textHash: "hash",
+		tries: 0,
+		at: READ_AT,
+		...extra,
+	});
+	const read = (
+		id: string,
+		extra: Record<string, unknown> = {},
+		notStated: string[] = ["onCall", "travelPercent"],
+	) => ({
+		...role(id, id, "2026-12-10T08:00:00Z", []),
+		company: `${id} Co`,
+		assessment: reading(extra),
+		notStated,
+	});
+	const fact = (id: string, text: string, status = "active") => ({ id, text, status });
+	const open = () => show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+	const rowOf = async (name: string) =>
+		found((await screen.findByRole("button", { name })).closest("[data-slot=list-row]"));
+	const openRow = async (name: string) => {
+		fireEvent.click(await screen.findByRole("button", { name }));
+		return found(document.getElementById(`role-detail-${name}`));
+	};
+
+	it("shows the score, the pay and the first gap on the closed row, with no words matched", async () => {
+		api.opportunities = [read("Platform")];
+		open();
+		const row = await rowOf("Platform");
+		expect(within(row).getByLabelText("Search fit 94%").textContent).toBe("Fit 94%");
+		expect(row.textContent).toContain("Gap: No Rust shown");
+		expect(row.textContent).toMatch(/\$210K|210,000/);
+		expect(row.textContent).not.toContain("No on-call lead shown");
+		expect(row.textContent).not.toContain("no preference phrase matches");
+	});
+
+	it("shows the gap on a phone's row only when the posting states no pay", async () => {
+		api.opportunities = [read("Paid"), read("Unpaid", { terms: { pay: null } })];
+		open();
+		const phoneLine = (row: HTMLElement) => row.querySelector(".sm\\:hidden")?.textContent;
+		expect(phoneLine(await rowOf("Paid"))).not.toContain("Gap");
+		expect(phoneLine(await rowOf("Unpaid"))).toBe("Gap: No Rust shown");
+	});
+
+	it("opens to the note, the strengths with their facts, the gaps, what isn't stated and who read it", async () => {
+		api.opportunities = [read("Platform")];
+		api.facts = [fact("f1", "Ran 40 clusters"), fact("f2", "Switched off", "excluded")];
+		open();
+		const detail = within(await openRow("Platform"));
+		expect(detail.getByText("A close match for the platform work.")).toBeVisible();
+		expect(detail.getByRole("heading", { name: "Strengths" })).toBeVisible();
+		expect(detail.getByText("Runs Kubernetes in production")).toBeVisible();
+		const link = await detail.findByRole("link", { name: "Ran 40 clusters" });
+		expect(link.getAttribute("href")).toBe("/dashboard/career/knowledge/facts?highlight=f1");
+		// f2 is switched off and f3 was deleted: neither shows, not even as an id.
+		expect(detail.queryByText("Switched off")).toBeNull();
+		expect(detail.queryByText(/f3/)).toBeNull();
+		const gaps = found(detail.getByRole("heading", { name: "Gaps" }).closest("section"));
+		expect(
+			within(gaps)
+				.getAllByRole("listitem")
+				.map((item) => item.textContent),
+		).toEqual(["No Rust shown", "No on-call lead shown"]);
+		expect(detail.getByText("Not stated:").closest("p")?.textContent).toBe("Not stated: on-call, travel");
+		expect(detail.getByText(/^Read and scored .* by reader-1$/)).toBeVisible();
+		expect(detail.queryByRole("button", { name: "Show all" })).toBeNull();
+		expect(detail.queryByText(/Matches are words/)).toBeNull();
+		for (const name of ["Track", "Not for me"]) expect(detail.getByRole("button", { name })).toBeVisible();
+		expect(detail.getByText("Read posting")).toBeVisible();
+		// Nothing to warn about: the posting was open, on the employer's own page.
+		expect(detail.queryByText(/couldn't be read|wasn't found/)).toBeNull();
+	});
+
+	it("names both models when one read the terms and another scored the role", async () => {
+		api.opportunities = [read("Platform", { scoreModel: "scorer-2" })];
+		open();
+		const detail = within(await openRow("Platform"));
+		expect(detail.getByText(/^Read .* by reader-1, scored .* by scorer-2$/)).toBeVisible();
+	});
+
+	it("says when the posting couldn't be confirmed open or on the employer's own page", async () => {
+		api.opportunities = [read("Platform", { openChecked: false }, ["employerPage"])];
+		open();
+		const detail = within(await openRow("Platform"));
+		expect(detail.getByText("The posting's page couldn't be read, so it may have closed.")).toBeVisible();
+		expect(detail.getByText("The employer's own page for this role wasn't found.")).toBeVisible();
+		// The employer's page isn't a term, so it isn't listed as one.
+		expect(detail.queryByText("Not stated:")).toBeNull();
+	});
+
+	it("shows three strengths and gaps of six until Show all, and folds them again", async () => {
+		const six = (name: string) => Array.from({ length: 6 }, (_, index) => `${name} ${index + 1}`);
+		api.opportunities = [
+			read("Platform", {
+				strengths: six("Strength").map((text) => ({ text, factIds: [] })),
+				gaps: six("Gap no."),
+			}),
+		];
+		open();
+		const detail = within(await openRow("Platform"));
+		expect(detail.getAllByRole("listitem")).toHaveLength(6);
+		fireEvent.click(detail.getByRole("button", { name: "Show all" }));
+		expect(detail.getAllByRole("listitem")).toHaveLength(12);
+		expect(detail.getByText("Gap no. 6")).toBeVisible();
+		fireEvent.click(detail.getByRole("button", { name: "Show less" }));
+		expect(detail.getAllByRole("listitem")).toHaveLength(6);
+	});
+
+	it("shows a role with its terms read and no score like an unread one, with what isn't stated and when it was read", async () => {
+		api.opportunities = [read("Terms", { status: "terms", score: undefined, strengths: undefined, gaps: undefined })];
+		open();
+		const row = await rowOf("Terms");
+		expect(within(row).queryByText(/Fit/)).toBeNull();
+		expect(row.textContent).toContain("no preference phrase matches");
+		const detail = within(await openRow("Terms"));
+		expect(detail.getByText(/^Terms read .* by reader-1\. The next AI search scores it\.$/)).toBeVisible();
+		expect(detail.getByText("Not stated:").closest("p")?.textContent).toBe("Not stated: on-call, travel");
+		expect(detail.queryByRole("heading", { name: "Strengths" })).toBeNull();
+	});
+
+	it("says a role couldn't be scored, and that the next search tries again only while one will", async () => {
+		api.opportunities = [
+			read("Once", { status: "failed", score: undefined, tries: 1 }),
+			read("Given up", { status: "failed", score: undefined, tries: 3 }),
+		];
+		open();
+		const again = "The AI search couldn't score this role. The next one tries again.";
+		expect(within(await openRow("Once")).getByText(again)).toBeVisible();
+		const detail = within(await openRow("Given up"));
+		expect(detail.getByText("The AI search couldn't score this role.")).toBeVisible();
+		expect(detail.queryByText(/tries again/)).toBeNull();
+	});
+
+	it("shows no score when the posting changed since it was read", async () => {
+		api.opportunities = [{ ...read("Changed"), notStated: undefined }];
+		open();
+		expect(within(await rowOf("Changed")).queryByText(/Fit/)).toBeNull();
+		expect(within(await openRow("Changed")).queryByText("A close match for the platform work.")).toBeNull();
+	});
+
+	it("leaves a role nobody read as it was", async () => {
+		api.opportunities = [role("plain", "Plain", "2026-12-10T08:00:00Z", ["Platform"])];
+		open();
+		const row = await rowOf("Plain");
+		expect(row.textContent).toContain("matches Platform");
+		expect(within(row).queryByText(/Fit|Gap/)).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Plain" }));
+		const detail = found(document.getElementById("role-detail-plain"));
+		expect(detail.textContent).toContain("Matches are words your preferences share with the posting");
+		expect(detail.textContent).not.toMatch(/Not stated|Terms read|scored/);
+	});
+
+	it("lists scored roles first and keeps select all, tracking and Undo working for them", async () => {
+		const request = { send: vi.fn(), cancel: vi.fn() };
+		api.prepare.mockResolvedValue(request);
+		// A finished search's result opens the list with its checkboxes.
+		api.notifications = [
+			{
+				...notification("role-search:run", null),
+				notice: { type: "opportunities", count: 2, query: "", source: "role-search", leftOut: 0 },
+			},
+		];
+		api.opportunities = [role("plain", "Plain", "2026-12-11T08:00:00Z", []), read("Low", { score: 61 }), read("High")];
+		api.track.mockResolvedValue({ applicationId: "saved" });
+		open();
+		await rowOf("High");
+		const names = () =>
+			[...document.querySelectorAll("[data-slot=list-row] button[aria-expanded]")].map((button) => button.textContent);
+		expect(names()).toEqual(["High", "Low", "Plain"]);
+		await openRow("High");
+		fireEvent.click(within(found(document.getElementById("role-detail-High"))).getByRole("button", { name: "Track" }));
+		await waitFor(() => expect(screen.queryByRole("button", { name: "High" })).toBeNull());
+		expect(api.prepare).toHaveBeenCalledWith(api.track, { id: "High" });
+		await act(async () => api.toast.mock.calls[0]?.[0].actionProps.onClick());
+		await waitFor(() => expect(names()).toEqual(["High", "Low", "Plain"]));
+		expect(request.cancel).toHaveBeenCalledOnce();
+
+		fireEvent.click(screen.getByRole("checkbox", { name: "Select High" }));
+		fireEvent.click(screen.getByRole("checkbox", { name: "Select all roles" }));
+		fireEvent.click(screen.getByRole("button", { name: "Track 3" }));
+		await waitFor(() => expect(api.track.mock.calls).toEqual([[{ id: "High" }], [{ id: "Low" }], [{ id: "plain" }]]));
+	});
+
+	it("keeps the left-out list open, without the role just tracked, when a finished search changes the page", async () => {
+		api.prepare.mockResolvedValue({ send: vi.fn(), cancel: vi.fn() });
+		api.opportunities = [read("High")];
+		const leftRole = (id: string) => ({ id, role: id, url: `https://example.com/${id}`, reasons: [] });
+		api.leftOut = [{ company: "Vale", roles: [leftRole("Lead"), leftRole("Manager")] }];
+		api.search = { id: "run", status: "running", display: { pause: null } };
+		const { client } = open();
+		fireEvent.click(await screen.findByRole("button", { name: "See why" }));
+		const list = within(await screen.findByRole("dialog", { name: "Left out" }));
+		fireEvent.click(list.getByRole("button", { name: "Lead" }));
+		fireEvent.click(list.getByRole("button", { name: "Track" }));
+		await waitFor(() => expect(list.queryByRole("button", { name: "Lead" })).toBeNull());
+
+		api.notifications = [
+			{
+				...notification("role-search:run", null),
+				notice: { type: "opportunities", count: 1, query: "", source: "role-search", leftOut: 2 },
+			},
+		];
+		await act(
+			async () => void client.setQueryData(["roleSearch", {}], { ...(api.search as object), status: "completed" }),
+		);
+		expect(await screen.findByText("1 new role found")).toBeInTheDocument();
+		expect(list.getByRole("button", { name: "Manager" })).toBeVisible();
+		expect(list.queryByRole("button", { name: "Lead" })).toBeNull();
+		expect(screen.getByText("1 role left out")).toBeInTheDocument();
+	});
+
+	it("shows the left-out line and the running search under New roles, and neither in Matching roles", async () => {
+		api.notifications = [
+			{ ...notification("lisbon", null), notice: { type: "opportunities", count: 1, query: "Lisbon" } },
+		];
+		api.opportunities = [{ ...read("High"), discoverySource: { query: "Lisbon", checkedAt: NOW } }];
+		api.leftOut = [{ company: "Vale", roles: [{ id: "v", role: "Lead", url: "https://example.com/v", reasons: [] }] }];
+		api.search = { id: "run", status: "running", display: { pause: null } };
+		open();
+		expect(await within(await screen.findByRole("status")).findByText(/The AI search is running/)).toBeVisible();
+		expect(await screen.findByText("1 role left out")).toBeVisible();
+		fireEvent.click(await screen.findByRole("button", { name: "See matching roles" }));
+		expect(await screen.findByRole("heading", { name: /Matching roles/ })).toBeVisible();
+		expect(screen.queryByText(/role left out/)).toBeNull();
+		expect(screen.queryByText(/The AI search is running/)).toBeNull();
 	});
 });
 

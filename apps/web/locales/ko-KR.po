@@ -1391,6 +1391,18 @@ msgstr "{activeFacts, plural, other {사실 #개}}"
 msgid "{added, plural, one {# new or reworded sentence} other {# new or reworded sentences}}"
 msgstr "{added, plural, other {새로 쓰거나 바꿔 쓴 문장 #개}}"
 
+#: src/features/career/found-role.ts
+msgid "{amount} a month"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} a year"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} an hour"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{amount} less"
 msgstr "{amount} 적음"
@@ -1730,6 +1742,10 @@ msgstr "{count, plural, other {출판물 #개}}"
 #: src/features/resume/editor/write/outline.tsx
 msgid "{count, plural, one {# reference} other {# references}}"
 msgstr "{count, plural, other {추천인 #명}}"
+
+#: src/features/career/left-out.tsx
+msgid "{count, plural, one {# role left out} other {# roles left out}}"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "{count, plural, one {# search note was longer than {limit} characters and was cut to fit.} other {# search notes were longer than {limit} characters and were cut to fit.}}"
@@ -2077,6 +2093,10 @@ msgstr ""
 msgid "{length}m"
 msgstr "{length}분"
 
+#: src/features/career/found-role.ts
+msgid "{level} level, you look for {wanted}"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{limit, plural, one {At most # office day a week} other {At most # office days a week}}"
 msgstr "{limit, plural, other {주 최대 #일 출근}}"
@@ -2339,6 +2359,7 @@ msgstr "{proposed, plural, one {# 제안} other {# 제안}}"
 msgid "{provider} hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "{provider} hit its limit."
 msgstr ""
@@ -2600,6 +2621,10 @@ msgstr "{trashCount, plural, other {항목 #개 · 각각 30일 보관}}"
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, other {휴지통에 서류 #개가 있습니다.}}"
 
+#: src/features/career/found-role.ts
+msgid "{travel} travel, your limit is {limit}"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "{unchecked} couldn't be checked"
 msgstr ""
@@ -2626,6 +2651,10 @@ msgstr ""
 
 #: src/features/career/knowledge/groups.tsx
 msgid "{updated, plural, one {Switched # fact in {group} on.} other {Switched # facts in {group} on.}}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{value, plural, one {# office day a week, your limit is {limit}} other {# office days a week, your limit is {limit}}}"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
@@ -6570,6 +6599,7 @@ msgstr "닫기"
 #: src/features/assistant/translate-resume.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/left-out.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
 #: src/features/career/schedule-sheet.tsx
@@ -7160,6 +7190,10 @@ msgstr "패스키로 계속"
 msgid "Contract"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Contract role"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "흰 바탕 대비"
@@ -7649,7 +7683,7 @@ msgstr "PDF를 생성할 수 없습니다. 다시 시도해 보세요."
 msgid "Couldn't get a suggestion. Nothing changed."
 msgstr "추천을 받을 수 없습니다. 아무것도 바뀌지 않았습니다."
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't hide this role. Try again."
 msgstr "이 직무를 숨길 수 없습니다. 다시 시도해 보세요."
 
@@ -8135,7 +8169,7 @@ msgstr ""
 msgid "Couldn't save this correction. Your edit is still here; try again."
 msgstr ""
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't save this role to Applications. Try again."
 msgstr "이 직무를 지원 목록에 저장할 수 없습니다. 다시 시도해 보세요."
 
@@ -10485,6 +10519,11 @@ msgstr "정확히 최저 기준"
 msgid "Executive"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Executive"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Executive"
@@ -10980,6 +11019,7 @@ msgstr "첫 실행"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/sort.ts
+#: src/features/career/today.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -11591,9 +11631,21 @@ msgstr "전체 너비, 사이드바 없음"
 msgid "Full-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Full-time role"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "전체 너비 레벨"
+
+#: src/features/career/today.tsx
+msgid "Gap: {gap}"
+msgstr ""
+
+#: src/features/career/role-reading.tsx
+msgid "Gaps"
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "General question"
@@ -11897,7 +11949,7 @@ msgstr "Alex 님, 안녕하세요. 오늘 {time}에 화상으로 저희 디자�
 msgid "Hidden"
 msgstr "숨김"
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Hidden from New roles"
 msgstr "새 직무에서 숨김"
 
@@ -12001,6 +12053,11 @@ msgstr "채용 관리자"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "채용 소프트웨어는 사람이 읽기 전에 PDF를 일반 텍스트로 변환합니다. 이 도구도 같은 방식으로 변환해 결과를 보여 줍니다."
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "hiring system"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Hiring systems to skip"
@@ -12654,6 +12711,12 @@ msgstr "인터페이스 언어"
 msgid "Intern"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/found-role.ts
 #: src/features/career/knowledge/preferences.tsx
 msgid "Internship"
 msgstr ""
@@ -12856,6 +12919,18 @@ msgstr "문제와 채용 매칭은 없어도 작동합니다."
 msgid "It can't delete anything."
 msgstr "아무것도 삭제할 수 없습니다."
 
+#: src/features/career/search-status.tsx
+msgid "It continues at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues on {date} at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues when the limit resets."
+msgstr ""
+
 #: src/features/settings/ai/providers.tsx
 #: src/features/settings/ai/test-error.ts
 msgid "It didn't answer. Check the key, the model and the base URL."
@@ -13053,6 +13128,11 @@ msgid "Jump to a letter"
 msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Junior"
 msgstr ""
 
@@ -13344,6 +13424,11 @@ msgstr "크메르어"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "종류"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "kind of employment"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Kind of employment"
@@ -13696,6 +13781,10 @@ msgstr "왼쪽과 오른쪽"
 #: src/features/assistant/tool-approvals.tsx
 msgid "Left blank. Add it later only if you can support it."
 msgstr "비워 두었습니다. 뒷받침할 수 있을 때만 나중에 추가하세요."
+
+#: src/features/career/left-out.tsx
+msgid "Left out"
+msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
 msgid "Left out for this job"
@@ -14546,6 +14635,11 @@ msgstr "서버에서 관리"
 msgid "Manager"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "많은 항목이 같은 문구로 시작합니다."
@@ -14795,6 +14889,11 @@ msgid "Microphone blocked. Allow it in your browser settings, or type your answe
 msgstr "마이크가 차단되었습니다. 브라우저 설정에서 허용하거나 답변을 입력하세요."
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Mid"
 msgstr ""
 
@@ -16409,6 +16508,7 @@ msgstr ""
 msgid "Not enough to compare yet: this needs 3 of each."
 msgstr "아직 비교하기에 부족합니다: 각각 3건이 필요합니다."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Not for me"
 msgstr "나와 맞지 않음"
@@ -16559,6 +16659,10 @@ msgstr ""
 msgid "Not stated"
 msgstr "명시되지 않음"
 
+#: src/features/career/today.tsx
+msgid "Not stated:"
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not true for me, hide it"
 msgstr "나에게는 사실이 아닙니다. 숨겨주세요."
@@ -16669,6 +16773,10 @@ msgstr "이 대화의 연결을 선택하기 전까지는 아무것도 전송되
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing is sent until you stop. After transcription, correct the text before asking for feedback."
 msgstr "중지하기 전까지는 아무것도 전송되지 않습니다. 텍스트로 변환된 후 피드백을 요청하기 전에 텍스트를 수정하세요."
+
+#: src/features/career/left-out.tsx
+msgid "Nothing left out"
+msgstr ""
 
 #: src/features/career/knowledge/review.tsx
 msgid "Nothing left to decide."
@@ -16930,6 +17038,11 @@ msgstr "오퍼 · 조건을 요건과 비교하고 아직 미정인 사항 확�
 msgid "Offers side by side"
 msgstr "오퍼 나란히 비교"
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "office days"
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/workspace/messages.tsx
 msgid "Office days a week"
@@ -16988,6 +17101,11 @@ msgstr "이 기기에서 처리하거나, 열과 표는 AI로 처리합니다. �
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "이 이력서에서, AI 없이"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "on-call"
+msgstr ""
 
 #: src/features/settings/ai/built-in-builds.tsx
 msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
@@ -17830,6 +17948,10 @@ msgstr "모든 공개 링크에 포함됩니다. 변경 후에도 이전 링크�
 msgid "Part-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Part-time role"
+msgstr ""
+
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Partly supported"
@@ -18009,6 +18131,14 @@ msgstr "지급 주기"
 #: src/features/applications/next-step.ts
 msgid "Pay, deadline and conditions, so you can compare and decide"
 msgstr "비교하고 결정할 수 있도록 급여, 마감일, 조건을 입력하세요"
+
+#: src/features/career/found-role.ts
+msgid "Pays {pay}, your minimum is {minimum}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Pays up to {pay}, your minimum is {minimum}"
+msgstr ""
 
 #: src/features/resume/share/share-panel.tsx
 msgid "PDF download off"
@@ -18329,6 +18459,10 @@ msgstr "우편번호"
 #: src/features/settings/profile.tsx
 msgid "postal code not added"
 msgstr "우편번호 추가 안 함"
+
+#: src/features/career/found-role.ts
+msgid "Posted on {system}"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "posting"
@@ -18721,6 +18855,11 @@ msgid "Primary resume"
 msgstr "대표 이력서"
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Principal"
 msgstr ""
 
@@ -19156,6 +19295,10 @@ msgstr ""
 msgid "Reached interview"
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "Read {read} by {termsModel}, scored {scored} by {scoreModel}"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -19177,6 +19320,14 @@ msgstr "{0}에서 읽어 주며, 해당 계정의 토큰을 사용할 수 있습
 #: src/features/career/workspace/practise.tsx
 msgid "Read aloud by your browser's voice."
 msgstr "브라우저 음성으로 읽어 줍니다."
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored}"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored} by {scoreModel}"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Read from a message"
@@ -19214,7 +19365,7 @@ msgid "Read only can't change or delete anything."
 msgstr "읽기 전용은 아무것도 변경하거나 삭제할 수 없습니다."
 
 #: src/features/ai/usage.tsx
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Read posting"
 msgstr "채용 공고 읽기"
 
@@ -20172,6 +20323,10 @@ msgstr ""
 msgid "Requirements read from a posting"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Requires a security clearance"
+msgstr ""
+
 #: src/features/settings/account/profile.tsx
 msgid "Resend the link"
 msgstr "링크 다시 보내기"
@@ -20873,6 +21028,10 @@ msgstr "직무 탐색"
 msgid "Role discovery runs daily at {clock}"
 msgstr "직무 탐색은 매일 {clock}에 실행됩니다"
 
+#: src/features/career/role-actions.tsx
+msgid "Role hidden"
+msgstr ""
+
 #. placeholder {0}: i18n.number(index + 1)
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Role of person {0}"
@@ -20890,6 +21049,18 @@ msgstr "역할, 회사 또는 위치"
 #: src/features/resume/editor/write/entries.tsx
 msgid "Roles"
 msgstr "직무"
+
+#: src/features/career/left-out.tsx
+msgid "Roles left out"
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you appear here, with the reason."
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you. The limits are in <0>Preferences</0>."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Roles, places and companies. Starts from your preferences; this schedule keeps its own copy."
@@ -20924,6 +21095,10 @@ msgstr ""
 
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Round-the-clock on-call"
 msgstr ""
 
 #. placeholder {0}: fieldLabel(field)
@@ -21006,6 +21181,11 @@ msgstr "녹슨 갈색"
 #: src/features/homepage/remember.tsx
 msgid "S"
 msgstr "S"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "salary"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -21355,8 +21535,8 @@ msgstr "{0} 저장 · 오퍼에서 비교"
 msgid "Saved {0} · read-only"
 msgstr "{0} 저장 · 읽기 전용"
 
-#. placeholder {0}: isolate(companyOf(row))
-#: src/features/career/today.tsx
+#. placeholder {0}: isolate(company)
+#: src/features/career/role-actions.tsx
 msgid "Saved {0} to Applications"
 msgstr "지원 목록에 {0} 저장됨"
 
@@ -21589,6 +21769,10 @@ msgstr "학교"
 msgid "Score against Knowledge"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Scored {score}, you show {minRoleScore} and up"
+msgstr ""
+
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
 #: src/features/applications/stages.ts
@@ -21703,6 +21887,7 @@ msgstr "검색 실패"
 #: src/features/applications/components/filters/filter-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/list-columns.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 msgid "Search fit"
 msgstr ""
@@ -21710,6 +21895,10 @@ msgstr ""
 #. placeholder {0}: application.searchFit
 #: src/features/applications/components/application-card.tsx
 msgid "Search fit {0}%"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Search fit {score}%"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -21946,6 +22135,11 @@ msgstr "레이아웃이나 “이동”으로 섹션을 여기로 옮길 수 있
 msgid "Sections use headings systems recognize, and work experience shows."
 msgstr "섹션에 시스템이 인식하는 제목이 사용되고, 경력이 표시됩니다."
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "security clearance"
+msgstr ""
+
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
 msgid "See all"
@@ -21962,6 +22156,10 @@ msgstr ""
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
 msgstr "파서가 읽는 내용 보기"
+
+#: src/features/career/left-out.tsx
+msgid "See why"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 #: src/features/documents/document-actions.tsx
@@ -22171,6 +22369,11 @@ msgstr ""
 msgid "Senior"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22181,6 +22384,11 @@ msgstr "시니어"
 #: src/features/homepage/tailor.tsx
 msgid "Senior Product Designer"
 msgstr "수석 제품 디자이너"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "seniority"
+msgstr ""
 
 #: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
@@ -22532,6 +22740,7 @@ msgid "Show again"
 msgstr "다시 표시"
 
 #: src/features/career/coach-chat.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show all"
@@ -22589,6 +22798,7 @@ msgstr "다시 표시"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
@@ -23206,6 +23416,11 @@ msgstr "쌓인 머리글"
 msgid "Staff"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Staff"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -23660,6 +23875,10 @@ msgstr "도로명 추가 안 함"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "보완할 점"
+
+#: src/features/career/role-reading.tsx
+msgid "Strengths"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Stretch."
@@ -24119,9 +24338,21 @@ msgstr "템플릿"
 msgid "Temporary"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Temporary role"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Terms"
 msgstr "조건"
+
+#: src/features/career/today.tsx
+msgid "Terms read {read} by {termsModel}."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Terms read {read}."
+msgstr ""
 
 #: src/features/ats-checker/report/jd-coverage.tsx
 msgid "Terms the pasted posting stresses, looked for in your file's text."
@@ -24435,6 +24666,22 @@ msgstr ""
 msgid "The AI search couldn't finish. Try again."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role. The next one tries again."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is paused."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is running. New roles appear here."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "The AI search needs a connection to read and score roles."
 msgstr ""
@@ -24584,6 +24831,10 @@ msgstr ""
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
 msgstr "고용주가 이후 내용을 변경했을 수 있습니다."
+
+#: src/features/career/role-reading.tsx
+msgid "The employer's own page for this role wasn't found."
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
@@ -24746,6 +24997,10 @@ msgstr "면접 당일 아침이 지났으므로 브리핑을 지금 실행합니
 msgid "The new letter keeps its own recipient, date and history."
 msgstr "새 레터는 별도의 받는 사람, 날짜, 기록을 가집니다."
 
+#: src/features/career/today.tsx
+msgid "The next AI search scores it."
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "The note is deleted for good."
 msgstr ""
@@ -24863,6 +25118,10 @@ msgstr "이 채용 지원서와 함께 저장된 채용 공고입니다."
 msgid "The posting:"
 msgstr "채용 공고:"
 
+#: src/features/career/role-reading.tsx
+msgid "The posting's page couldn't be read, so it may have closed."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 msgid "The posting's terms, your resume and your Knowledge work without it."
@@ -24888,6 +25147,7 @@ msgstr "제공자가 이메일 주소를 공유하지 않았는데, 계정에는
 msgid "The provider hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "The provider hit its limit."
 msgstr ""
@@ -26064,6 +26324,7 @@ msgstr "합계는 일부러 계산하지 않습니다: 보너스와 지분은 �
 msgid "Totals aren't added up on purpose. Bonus and equity depend on conditions; read the offer documents before comparing."
 msgstr "합계는 일부러 계산하지 않습니다. 보너스와 지분은 조건에 따라 달라지므로 비교하기 전에 오퍼 문서를 읽어 보세요."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Track"
 msgstr "추적"
@@ -26144,6 +26405,11 @@ msgstr "휴지통이 비어 있습니다."
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "휴지통이 이미 비어 있습니다"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "travel"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Travel, at most"

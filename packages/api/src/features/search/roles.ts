@@ -103,6 +103,13 @@ export function knownTerms({ assessment, description, pay }: Pick<Role, "assessm
 		: null;
 }
 
+/** What the last AI search made of a role, for the user: failed searches count only on the text the role has now. */
+export function currentAssessment(role: Pick<Role, "assessment" | "description" | "pay">) {
+	const { assessment, description } = role;
+	if (!assessment || assessment.textHash === textHash(description)) return knownTerms(role) ?? assessment;
+	return { ...assessment, tries: 0 };
+}
+
 /** Whether an AI search found the role and hasn't scored it: New roles waits for the score. */
 export const isPending = (assessment: RoleAssessment | null) =>
 	!!assessment?.foundBySearch && assessment.status !== "scored";

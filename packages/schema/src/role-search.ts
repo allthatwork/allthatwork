@@ -6,6 +6,12 @@ export const ROLE_SEARCH_POSTINGS_MAX = 50;
 /** Read when nobody says how many. */
 export const ROLE_SEARCH_POSTINGS_DEFAULT = 20;
 
+/** Searches in a row that may fail on a role's page or text before the role is left alone. */
+export const ROLE_TRIES = 3;
+
+/** The left-out list covers the roles read within this many days. */
+export const LEFT_OUT_DAYS = 90;
+
 export const employmentSchema = z.enum(["full-time", "part-time", "contract", "temporary", "internship"]);
 
 export const senioritySchema = z.enum([
@@ -61,10 +67,30 @@ export type Dealbreaker = z.infer<typeof dealbreakerSchema>;
 export const notStatedSchema = z.enum([...dealbreakerSchema.options, "employerPage"]);
 export type NotStated = z.infer<typeof notStatedSchema>;
 
+/** `stated` is what the posting says: its own words, or the hiring system's name. */
+const broken = <D extends Dealbreaker, F extends z.ZodRawShape>(dealbreaker: D, fields: F) =>
+	z.object({ kind: z.literal("dealbreaker"), dealbreaker: z.literal(dealbreaker), stated: z.string(), ...fields });
+
+/** A dealbreaker the posting breaks. `value` is the term as it was read, and `limit` the user's setting it breaks. */
+const brokenDealbreakerSchema = z.discriminatedUnion("dealbreaker", [
+	/** The range that pays the most in the minimum's currency. */
+	broken("pay", {
+		value: boardPaySchema,
+		limit: z.object({ amount: z.number().nonnegative(), period: boardPaySchema.shape.period }),
+	}),
+	broken("officeDays", { value: z.number().int(), limit: z.number().int() }),
+	broken("onCall", {}),
+	broken("travelPercent", { value: z.number(), limit: z.number().int() }),
+	broken("employment", { value: employmentSchema }),
+	broken("seniority", { value: senioritySchema, limit: z.array(senioritySchema) }),
+	broken("clearance", {}),
+	broken("hiringSystem", {}),
+]);
+export type BrokenDealbreaker = z.infer<typeof brokenDealbreakerSchema>;
+
 /** Why a role the AI search read isn't in New roles. */
 export const leftOutReasonSchema = z.discriminatedUnion("kind", [
-	/** A dealbreaker the posting breaks, with what it states: its own words, or the hiring system's name. */
-	z.object({ kind: z.literal("dealbreaker"), dealbreaker: dealbreakerSchema, stated: z.string() }),
+	brokenDealbreakerSchema,
 	z.object({ kind: z.literal("score"), score: z.number().int(), minRoleScore: z.number().int() }),
 ]);
 export type LeftOutReason = z.infer<typeof leftOutReasonSchema>;

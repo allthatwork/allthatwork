@@ -2243,7 +2243,15 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 					roles: [
 						expect.objectContaining({
 							id: "office",
-							reasons: [{ kind: "dealbreaker", dealbreaker: "officeDays", stated: "4 days a week in the office" }],
+							reasons: [
+								{
+									kind: "dealbreaker",
+									dealbreaker: "officeDays",
+									stated: "4 days a week in the office",
+									value: 4,
+									limit: 2,
+								},
+							],
 							score: null,
 						}),
 					],
@@ -2257,6 +2265,18 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			});
 			expect(rows.get("unread")?.notStated).toBeUndefined();
 			expect(rows.get("failed")?.notStated).toBeUndefined();
+
+			// Failed searches count on the text they failed on: a changed text is read again.
+			const gaveUp = read("failed", { status: "failed", terms: null, tries: 3 });
+			const triesOf = async (assessment: RoleAssessment) => {
+				await getDb()
+					.update(tables.careerOpportunity)
+					.set({ assessment })
+					.where(eq(tables.careerOpportunity.id, "failed"));
+				return (await jobs.opportunities("alice")).find((row) => row.id === "failed")?.assessment?.tries;
+			};
+			expect(await triesOf(gaveUp)).toBe(3);
+			expect(await triesOf({ ...gaveUp, textHash: textHash("An older text") })).toBe(0);
 
 			await prefer({ maxOfficeDays: 4, minRoleScore: 60 });
 			expect(await shown()).toEqual(["office", "weak", "terms", "failed", "unread", "strong"]);

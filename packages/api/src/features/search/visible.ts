@@ -23,7 +23,7 @@ export function roleVerdict(row: AssessedRole, profile: CareerProfileData): Role
 		terms: known.terms,
 		url: row.url,
 		preferences: profile,
-	}).failed.map((failed) => ({ kind: "dealbreaker", ...failed }));
+	}).failed;
 	const { minRoleScore } = profile;
 	if (known.score !== undefined && known.score < minRoleScore)
 		reasons.push({ kind: "score", score: known.score, minRoleScore });

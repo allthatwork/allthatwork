@@ -1,6 +1,7 @@
 import type { LeftOutReason } from "@reactive-resume/schema/role-search";
 import { describe, expect, it } from "vite-plus/test";
 import fc from "fast-check";
+import { leftOutReasonSchema } from "@reactive-resume/schema/role-search";
 import { REPORT_NAME_CHARS, REPORT_ROLES_MAX } from "../dorel/limits";
 import { foundRolesText, searchReport } from "./report";
 
@@ -9,11 +10,16 @@ const role = (name: string, score: number, company = "Northwind") => ({
 	company,
 	score,
 });
-const broke = (dealbreaker: "pay" | "officeDays" | "hiringSystem"): LeftOutReason => ({
-	kind: "dealbreaker",
-	dealbreaker,
-	stated: "PRIVATE",
-});
+const values = {
+	pay: {
+		value: { min: null, max: 90_000, currency: "EUR", period: "year" },
+		limit: { amount: 100_000, period: "year" },
+	},
+	officeDays: { value: 4, limit: 2 },
+	hiringSystem: {},
+};
+const broke = (dealbreaker: keyof typeof values) =>
+	leftOutReasonSchema.parse({ kind: "dealbreaker", dealbreaker, stated: "PRIVATE", ...values[dealbreaker] });
 const low: LeftOutReason = { kind: "score", score: 12, minRoleScore: 80 };
 type Kept = Parameters<typeof searchReport>[1];
 const said = (read: number, kept: Kept, leftOut: LeftOutReason[][] = []) =>

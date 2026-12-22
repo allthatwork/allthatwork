@@ -1,4 +1,8 @@
-import { ROLE_SEARCH_POSTINGS_DEFAULT, ROLE_SEARCH_POSTINGS_MAX } from "@reactive-resume/schema/role-search";
+import {
+	LEFT_OUT_DAYS,
+	ROLE_SEARCH_POSTINGS_DEFAULT,
+	ROLE_SEARCH_POSTINGS_MAX,
+} from "@reactive-resume/schema/role-search";
 
 // Fixed numbers of the AI search. The posting's length, the time for one posting and the retries are AI limits.
 
@@ -22,9 +26,6 @@ export const GENERAL_JOB_SITES = [
 	/(?:^|\.)wellfound\.com$/,
 	/(?:^|\.)welcometothejungle\.com$/,
 ];
-
-/** Searches in a row that may fail on a role's page or text before the role is left alone. */
-export const ROLE_TRIES = 3;
 
 /** A posting page read within this long isn't opened again. */
 export const PAGE_REUSE_MS = 24 * 60 * 60_000;
@@ -55,7 +56,6 @@ export const SCORE_JOBS_MAX = 20;
 /** One strength or gap: a sentence or two. */
 export const SCORE_LINE_CHARS = 300;
 
-/** The left-out list: roles read within this many days, and the most it returns, the last read first. */
-export const LEFT_OUT_DAYS = 90;
+/** The left-out list: how far back it goes, and the most it returns, the last read first. */
 export const LEFT_OUT_MS = LEFT_OUT_DAYS * 24 * 60 * 60_000;
 export const LEFT_OUT_MAX = 500;

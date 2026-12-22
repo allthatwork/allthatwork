@@ -81092,7 +81092,7 @@
 			"get": {
 				"operationId": "listLeftOutRoles",
 				"summary": "List the roles left out of New roles",
-				"description": "Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states, or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last 90 days that aren't dismissed, tracked or closed, 500 at most, the last read first. Dismiss or track one by its id, as any found role. pending counts the roles an AI search found that it hasn't scored yet: they are in neither list until a later search reads them.",
+				"description": "Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states (its words, and the value read from them beside the setting it breaks), or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last 90 days that aren't dismissed, tracked or closed, 500 at most, the last read first. Dismiss or track one by its id, as any found role. pending counts the roles an AI search found that it hasn't scored yet: they are in neither list until a later search reads them.",
 				"tags": [
 					"Career"
 				],
@@ -81137,32 +81137,291 @@
 																	"items": {
 																		"anyOf": [
 																			{
-																				"type": "object",
-																				"properties": {
-																					"kind": {
-																						"const": "dealbreaker"
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "pay"
+																							},
+																							"stated": {
+																								"type": "string"
+																							},
+																							"value": {
+																								"type": "object",
+																								"properties": {
+																									"min": {
+																										"anyOf": [
+																											{
+																												"type": "number",
+																												"minimum": 0
+																											},
+																											{
+																												"type": "null"
+																											}
+																										]
+																									},
+																									"max": {
+																										"anyOf": [
+																											{
+																												"type": "number",
+																												"minimum": 0
+																											},
+																											{
+																												"type": "null"
+																											}
+																										]
+																									},
+																									"currency": {
+																										"type": "string",
+																										"pattern": "^[A-Z]{3}$"
+																									},
+																									"period": {
+																										"enum": [
+																											"hour",
+																											"month",
+																											"year"
+																										],
+																										"type": "string"
+																									}
+																								},
+																								"required": [
+																									"min",
+																									"max",
+																									"currency",
+																									"period"
+																								]
+																							},
+																							"limit": {
+																								"type": "object",
+																								"properties": {
+																									"amount": {
+																										"type": "number",
+																										"minimum": 0
+																									},
+																									"period": {
+																										"enum": [
+																											"hour",
+																											"month",
+																											"year"
+																										],
+																										"type": "string"
+																									}
+																								},
+																								"required": [
+																									"amount",
+																									"period"
+																								]
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated",
+																							"value",
+																							"limit"
+																						]
 																					},
-																					"dealbreaker": {
-																						"enum": [
-																							"pay",
-																							"employment",
-																							"officeDays",
-																							"onCall",
-																							"travelPercent",
-																							"clearance",
-																							"seniority",
-																							"hiringSystem"
-																						],
-																						"type": "string"
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "officeDays"
+																							},
+																							"stated": {
+																								"type": "string"
+																							},
+																							"value": {
+																								"type": "integer",
+																								"minimum": -9007199254740991,
+																								"maximum": 9007199254740991
+																							},
+																							"limit": {
+																								"type": "integer",
+																								"minimum": -9007199254740991,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated",
+																							"value",
+																							"limit"
+																						]
 																					},
-																					"stated": {
-																						"type": "string"
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "onCall"
+																							},
+																							"stated": {
+																								"type": "string"
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "travelPercent"
+																							},
+																							"stated": {
+																								"type": "string"
+																							},
+																							"value": {
+																								"type": "number"
+																							},
+																							"limit": {
+																								"type": "integer",
+																								"minimum": -9007199254740991,
+																								"maximum": 9007199254740991
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated",
+																							"value",
+																							"limit"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "employment"
+																							},
+																							"stated": {
+																								"type": "string"
+																							},
+																							"value": {
+																								"enum": [
+																									"full-time",
+																									"part-time",
+																									"contract",
+																									"temporary",
+																									"internship"
+																								],
+																								"type": "string"
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated",
+																							"value"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "seniority"
+																							},
+																							"stated": {
+																								"type": "string"
+																							},
+																							"value": {
+																								"enum": [
+																									"intern",
+																									"junior",
+																									"mid",
+																									"senior",
+																									"staff",
+																									"principal",
+																									"manager",
+																									"executive"
+																								],
+																								"type": "string"
+																							},
+																							"limit": {
+																								"type": "array",
+																								"items": {
+																									"enum": [
+																										"intern",
+																										"junior",
+																										"mid",
+																										"senior",
+																										"staff",
+																										"principal",
+																										"manager",
+																										"executive"
+																									],
+																									"type": "string"
+																								}
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated",
+																							"value",
+																							"limit"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "clearance"
+																							},
+																							"stated": {
+																								"type": "string"
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated"
+																						]
+																					},
+																					{
+																						"type": "object",
+																						"properties": {
+																							"kind": {
+																								"const": "dealbreaker"
+																							},
+																							"dealbreaker": {
+																								"const": "hiringSystem"
+																							},
+																							"stated": {
+																								"type": "string"
+																							}
+																						},
+																						"required": [
+																							"kind",
+																							"dealbreaker",
+																							"stated"
+																						]
 																					}
-																				},
-																				"required": [
-																					"kind",
-																					"dealbreaker",
-																					"stated"
 																				]
 																			},
 																			{

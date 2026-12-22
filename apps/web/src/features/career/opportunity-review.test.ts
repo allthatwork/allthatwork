@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
@@ -49,6 +49,23 @@ it("moves focus to matching roles on every request and restores the full list in
 	} finally {
 		target.remove();
 	}
+});
+
+it("puts scored roles first, the highest score first, in the full list and in one search's", async () => {
+	const { result, client } = review();
+	const scored = (id: string, score: number) => ({
+		id,
+		firstSeenAt: "2026-09-01",
+		discoverySource: { query: "Lisbon" },
+		trackedApplicationId: null,
+		assessment: { status: "scored", score },
+		notStated: [],
+	});
+	act(() => client.setQueryData(["roles"], [...rows, scored("low", 62), scored("high", 94)]));
+	const ids = () => result.current.roles.map((row) => row.id);
+	await waitFor(() => expect(ids()).toEqual(["high", "low", "latest", "first"]));
+	act(() => result.current.show("Lisbon"));
+	expect(ids()).toEqual(["high", "low", "first"]);
 });
 
 it("retires Retry on the server success event while another Undo window stays open", async () => {

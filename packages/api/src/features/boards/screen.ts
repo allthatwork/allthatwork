@@ -28,17 +28,23 @@ export function passesTitleAndPlace(posting: ScreenedPosting, preferences: Scree
 	return matchOpportunity(place, preferences.locations).matches.length > 0;
 }
 
+const statedPay = (pay: BoardPay[]) => pay.filter((range) => (range.max ?? range.min) !== null);
+const yearlyTop = (range: BoardPay) => (range.max ?? range.min ?? 0) * PERIODS_PER_YEAR[range.period];
+
+/** The posted range that pays the most in a currency, if one does. */
+export const topPay = (pay: BoardPay[], currency: string) =>
+	statedPay(pay)
+		.filter((range) => range.currency === currency)
+		.sort((a, b) => yearlyTop(b) - yearlyTop(a))
+		.at(0);
+
 /** Whether posted pay reaches the minimum. Unknown when no amount is posted, or none in the minimum's currency. */
 export function payAgainst(pay: BoardPay[], minBase: ScreenPreferences["minBase"]) {
-	const stated = pay.filter((range) => (range.max ?? range.min) !== null);
-	if (!stated.length) return "unknown";
+	if (!statedPay(pay).length) return "unknown";
 	if (minBase.amount === null || minBase.amount <= 0) return "pass";
-	const comparable = stated.filter((range) => range.currency === minBase.currency);
-	if (!comparable.length) return "unknown";
-	const floor = minBase.amount * PERIODS_PER_YEAR[minBase.period];
-	return comparable.some((range) => (range.max ?? range.min ?? 0) * PERIODS_PER_YEAR[range.period] >= floor)
-		? "pass"
-		: "fail";
+	const top = topPay(pay, minBase.currency);
+	if (!top) return "unknown";
+	return yearlyTop(top) >= minBase.amount * PERIODS_PER_YEAR[minBase.period] ? "pass" : "fail";
 }
 
 export const payReaches = (pay: BoardPay[], minBase: ScreenPreferences["minBase"]) =>

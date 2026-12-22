@@ -1,7 +1,7 @@
 import type { CareerProfileData } from "@reactive-resume/schema/career";
-import type { Dealbreaker, RoleTerms } from "@reactive-resume/schema/role-search";
+import type { BrokenDealbreaker, Dealbreaker, RoleTerms } from "@reactive-resume/schema/role-search";
 import { BOARD_ATS_NAMES } from "@reactive-resume/schema/boards";
-import { payAgainst } from "../boards/screen";
+import { payAgainst, topPay } from "../boards/screen";
 
 /** Each hiring system by name, with the domains its job pages are on. */
 const HIRING_SYSTEMS: [name: string, domains: string[]][] = [
@@ -32,14 +32,17 @@ export function hiringSystemOf(url: string) {
 	return /^\d+$/.test(parsed.searchParams.get("gh_jid") ?? "") ? BOARD_ATS_NAMES.greenhouse : null;
 }
 
-type Verdict = "pass" | "fail" | "unknown";
+/** What a term breaks, `false` when it breaks nothing, or "unknown" when the posting's words don't tell. */
+type Verdict = Without<BrokenDealbreaker, "kind" | "stated"> | false | "unknown";
+type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
  * Checks a posting's terms against the user's dealbreakers. `failed` names each one the posting breaks, with what it
- * states: the posting's words, or the hiring system's name. `unknowns` names the terms the posting doesn't state: pay,
- * office days, on-call and travel always, the others only when that dealbreaker is set. An unknown is never a fail.
+ * states, as its own words (or the hiring system's name) and as the value read from them, and the setting it breaks.
+ * `unknowns` names the terms the posting doesn't state: pay, office days, on-call and travel always, the others only
+ * when that dealbreaker is set. An unknown is never a fail.
  */
 export function checkDealbreakers({
 	terms,
@@ -50,7 +53,7 @@ export function checkDealbreakers({
 	url: string;
 	preferences: Pick<CareerProfileData, "minBase" | "maxOfficeDays" | "dealbreakers">;
 }) {
-	const failed: { dealbreaker: Dealbreaker; stated: string }[] = [];
+	const failed: BrokenDealbreaker[] = [];
 	const unknowns: Dealbreaker[] = [];
 	const check = <T>(
 		dealbreaker: Dealbreaker,
@@ -59,28 +62,56 @@ export function checkDealbreakers({
 	) => {
 		const verdict = term ? verdictOf(term.value) : "unknown";
 		if (verdict === "unknown") unknowns.push(dealbreaker);
-		else if (term && verdict === "fail") failed.push({ dealbreaker, stated: term.quote });
+		else if (term && verdict) failed.push({ kind: "dealbreaker", ...verdict, stated: term.quote });
 	};
-	const failWhen = (broken: boolean): Verdict => (broken ? "fail" : "pass");
+	const { maxTravelPercent, employment, seniority } = dealbreakers;
 
-	check("pay", terms.pay, (pay) => payAgainst(pay, minBase));
-	check("officeDays", terms.officeDays, (days) => failWhen(maxOfficeDays !== null && days > maxOfficeDays));
-	check("onCall", terms.onCall, (onCall) =>
-		failWhen(dealbreakers.noRoundTheClockOnCall && onCall === "round-the-clock"),
+	check("pay", terms.pay, (pay) => {
+		const verdict = payAgainst(pay, minBase);
+		if (verdict !== "fail") return verdict === "unknown" && verdict;
+		const { amount, currency, period } = minBase;
+		const value = topPay(pay, currency);
+		return !!value && amount !== null && { dealbreaker: "pay", value, limit: { amount, period } };
+	});
+	check(
+		"officeDays",
+		terms.officeDays,
+		(value) =>
+			maxOfficeDays !== null && value > maxOfficeDays && { dealbreaker: "officeDays", value, limit: maxOfficeDays },
 	);
-	check("travelPercent", terms.travelPercent, (percent) =>
-		failWhen(dealbreakers.maxTravelPercent !== null && percent > dealbreakers.maxTravelPercent),
+	check(
+		"onCall",
+		terms.onCall,
+		(onCall) => dealbreakers.noRoundTheClockOnCall && onCall === "round-the-clock" && { dealbreaker: "onCall" },
 	);
-	if (dealbreakers.employment.length)
-		check("employment", terms.employment, (kind) => failWhen(!dealbreakers.employment.includes(kind)));
-	if (dealbreakers.seniority.length)
-		check("seniority", terms.seniority, (level) => failWhen(!dealbreakers.seniority.includes(level)));
+	check(
+		"travelPercent",
+		terms.travelPercent,
+		(value) =>
+			maxTravelPercent !== null &&
+			value > maxTravelPercent && { dealbreaker: "travelPercent", value, limit: maxTravelPercent },
+	);
+	if (employment.length)
+		check(
+			"employment",
+			terms.employment,
+			(value) => !employment.includes(value) && { dealbreaker: "employment", value },
+		);
+	if (seniority.length)
+		check(
+			"seniority",
+			terms.seniority,
+			(value) => !seniority.includes(value) && { dealbreaker: "seniority", value, limit: seniority },
+		);
 	if (dealbreakers.skipClearanceRequired)
-		check("clearance", terms.clearance, (clearance) => failWhen(clearance === "required"));
+		check("clearance", terms.clearance, (clearance) => clearance === "required" && { dealbreaker: "clearance" });
 	if (dealbreakers.skipHiringSystems.length) {
 		const system = hiringSystemOf(url);
-		check("hiringSystem", system === null ? null : { value: system, quote: system }, (name) =>
-			failWhen(dealbreakers.skipHiringSystems.some((skipped) => sameName(skipped, name))),
+		check(
+			"hiringSystem",
+			system === null ? null : { value: system, quote: system },
+			(name) =>
+				dealbreakers.skipHiringSystems.some((skipped) => sameName(skipped, name)) && { dealbreaker: "hiringSystem" },
 		);
 	}
 	return { failed, unknowns };
