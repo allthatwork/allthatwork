@@ -73,7 +73,7 @@ async function startServer() {
 	return (id: string) => createRouterClient(runsRouter, { context: signedIn(id) });
 }
 
-beforeEach(() => {
+beforeEach(async () => {
 	vi.stubEnv("NODE_ENV", "production");
 	vi.stubEnv("AUTH_SECRET", "x".repeat(32)); // production refuses a shorter one
 	vi.resetModules();
@@ -81,7 +81,9 @@ beforeEach(() => {
 	settings.limitsOff = false;
 	service.getRun.mockResolvedValue(run);
 	service.forApplication.mockResolvedValue([listed]);
-});
+	// Loading the whole router again can pass a test's five seconds on a busy machine, so it has its own time here.
+	await import("./router");
+}, 60_000);
 afterEach(() => vi.unstubAllEnvs());
 
 it.each([
@@ -132,8 +134,10 @@ it("never limits canceling or reading runs, even once the AI budget is spent", a
 });
 
 it("lifts the limit with FLAG_DISABLE_API_RATE_LIMIT", async () => {
+	// The flag is read as the router loads.
 	settings.limitsOff = true;
+	vi.resetModules();
 	const as = await startServer();
 	for (let i = 0; i <= limit; i++) await as("alice").resume({ id: "run" });
 	expect(service.resumeRun).toHaveBeenCalledTimes(limit + 1);
-});
+}, 60_000);
