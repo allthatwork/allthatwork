@@ -3134,6 +3134,10 @@ msgstr "檢視你的回答需要 AI。"
 msgid "A role has no description"
 msgstr "角色沒有描述"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "一份已儲存的錄取通知"
@@ -3161,6 +3165,10 @@ msgstr ""
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "對你的措詞的第二意見"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3689,6 +3697,10 @@ msgstr "新增錄取邀約"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "手動新增聘用條件（包括已接受的聘用），或將聘用郵件貼到求職申請的「訊息」分頁，並選擇「幫我讀一下」以使用 AI。將申請標記為已接受並關閉，不會自動記錄聘用條件。"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "新增一個能展示您作品的連結。"
@@ -3696,6 +3708,10 @@ msgstr "新增一個能展示您作品的連結。"
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "新增一個帶國碼的號碼；有些申請表單要求先填寫才能送出。"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7140,6 +7156,10 @@ msgstr "以訪客身分繼續"
 msgid "Continue with a passkey"
 msgstr "使用通行金鑰繼續"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "白底對比"
@@ -8871,6 +8891,10 @@ msgstr ""
 msgid "Days without a reply"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr ""
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "親愛的{name}，"
@@ -10212,6 +10236,10 @@ msgstr "輸入網址，例如範例.com"
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
@@ -10452,6 +10480,10 @@ msgstr ""
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "剛好等於最低要求"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11555,6 +11587,10 @@ msgstr "全幅寬"
 msgid "Full width, no sidebar"
 msgstr "全寬，無側欄"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "全寬等級"
@@ -11965,6 +12001,10 @@ msgstr "招募經理"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "招募軟體在任何人閱讀前，會先將 PDF 轉為純文字。這裡會做同樣的事，並顯示轉出的結果。"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr ""
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12610,6 +12650,14 @@ msgstr "興趣"
 msgid "Interface language"
 msgstr "介面語言"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13004,6 +13052,10 @@ msgstr ""
 msgid "Jump to a letter"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13292,6 +13344,10 @@ msgstr "高棉語"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "類型"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr ""
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -13788,6 +13844,7 @@ msgstr "你寄出的求職信"
 msgid "Letters"
 msgstr "信件"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "等級"
@@ -14485,6 +14542,10 @@ msgstr "由伺服器管理"
 msgid "Managed by your server"
 msgstr "由您的伺服器管理"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "很多重點都以相同的詞句開頭。"
@@ -14732,6 +14793,10 @@ msgstr "上方的訊息不會再傳送給 AI，因此它不會記得這些內容
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "麥克風已被封鎖。請在瀏覽器設定中允許，或輸入您的回答。"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16081,6 +16146,10 @@ msgstr ""
 msgid "No roles to read."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr ""
@@ -16739,6 +16808,10 @@ msgstr "赭色"
 msgid "Odia"
 msgstr "歐利亞語"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr ""
+
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
 msgstr ""
@@ -17035,6 +17108,10 @@ msgstr "最後一頁只有一個區段，因此沒有內容可以移到新頁面
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "履歷上所有項目共用一個設定。"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -17748,6 +17825,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "所有公開連結的一部分。變更後，舊連結仍可使用 30 天。"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -18638,6 +18719,10 @@ msgstr ""
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "主要履歷"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22082,6 +22167,10 @@ msgstr "將此故事和已開啟的事實傳送到您的 AI 連線。沒有連�
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22553,6 +22642,10 @@ msgstr "顯示權限"
 msgid "Show photo"
 msgstr "顯示照片"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr ""
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -22845,6 +22938,10 @@ msgstr ""
 msgid "Skip and upload"
 msgstr "跳過並上傳"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr ""
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "跳至內容"
@@ -23104,6 +23201,10 @@ msgstr "上下堆疊"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "堆疊標題"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24013,6 +24114,10 @@ msgstr "模板、類型和顏色遵循簡歷，因此兩者始終匹配。"
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "範本"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25083,6 +25188,10 @@ msgstr "這些版本會依寄出時保留，永不變更。你的草稿仍可編
 msgid "Thesis, honors, relevant courses."
 msgstr "論文、榮譽、相關課程。"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "它們現在會連同歷史記錄和時間軸永久刪除。選擇保留則會留在垃圾箱。此操作無法復原。"
@@ -26035,6 +26144,10 @@ msgstr "垃圾箱已空"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "垃圾箱原本就是空的"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Triage"

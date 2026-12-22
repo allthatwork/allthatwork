@@ -3134,6 +3134,10 @@ msgstr "আপনার উত্তর পর্যালোচনার জন
 msgid "A role has no description"
 msgstr "একটি ভূমিকার কোন বর্ণনা নেই"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "একটি সংরক্ষিত অফার"
@@ -3161,6 +3165,10 @@ msgstr ""
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "আপনার শব্দের উপর একটি দ্বিতীয় মতামত"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3689,6 +3697,10 @@ msgstr "চাকরির অফার যোগ করুন"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "গৃহীত অফারসহ অফারের শর্ত নিজে যোগ করুন, অথবা কোনো আবেদনের «বার্তা» ট্যাবে অফারের ইমেইল পেস্ট করে AI ব্যবহার করতে «আমার হয়ে পড়ে দিন» বেছে নিন। আবেদন গৃহীত হিসেবে বন্ধ করলে শর্ত সংরক্ষিত হয় না।"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "আপনার কাজ দেখায় এমন একটি লিঙ্ক যোগ করুন।"
@@ -3696,6 +3708,10 @@ msgstr "আপনার কাজ দেখায় এমন একটি ল�
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "দেশের কোডসহ একটি যোগ করুন; কিছু আবেদন ফর্মে জমা দেওয়ার আগে এটি আবশ্যক।"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7140,6 +7156,10 @@ msgstr "অতিথি হিসেবে চালিয়ে যান"
 msgid "Continue with a passkey"
 msgstr "পাসকি দিয়ে চালিয়ে যান"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "সাদার উপর কনট্রাস্ট"
@@ -8871,6 +8891,10 @@ msgstr ""
 msgid "Days without a reply"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr ""
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "প্রিয় {name},"
@@ -10212,6 +10236,10 @@ msgstr "একটি ওয়েব ঠিকানা লিখুন, যে�
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
@@ -10452,6 +10480,10 @@ msgstr ""
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "ঠিক সর্বনিম্ন পরিমাণ"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11555,6 +11587,10 @@ msgstr "পূর্ণ প্রস্থ"
 msgid "Full width, no sidebar"
 msgstr "পূর্ণ প্রস্থ, সাইডবার নেই"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "পূর্ণ প্রস্থের স্তর"
@@ -11965,6 +12001,10 @@ msgstr "নিয়োগকারী ম্যানেজার"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "নিয়োগের সফটওয়্যার কেউ পড়ার আগেই PDF-কে সাধারণ লেখায় রূপান্তর করে। এটিও তাই করে এবং কী বের হলো তা দেখায়।"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr ""
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12610,6 +12650,14 @@ msgstr "আগ্রহসমূহ"
 msgid "Interface language"
 msgstr "ইন্টারফেস ভাষা"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13004,6 +13052,10 @@ msgstr ""
 msgid "Jump to a letter"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13292,6 +13344,10 @@ msgstr "খেমার"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "ধরন"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr ""
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -13788,6 +13844,7 @@ msgstr "আপনার পাঠানো চিঠি"
 msgid "Letters"
 msgstr "চিঠিপত্র"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "লেভেল"
@@ -14485,6 +14542,10 @@ msgstr "সার্ভার দ্বারা পরিচালিত"
 msgid "Managed by your server"
 msgstr "আপনার সার্ভার দ্বারা পরিচালিত"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "অনেক বুলেট একই বাক্যাংশ দিয়ে শুরু হয়।"
@@ -14732,6 +14793,10 @@ msgstr "উপরের বার্তাগুলো এখন আর AI-এ �
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "মাইক্রোফোন ব্লক করা আছে। ব্রাউজারের সেটিংসে অনুমতি দিন, অথবা আপনার উত্তর টাইপ করুন।"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16081,6 +16146,10 @@ msgstr ""
 msgid "No roles to read."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr ""
@@ -16739,6 +16808,10 @@ msgstr "ওচার"
 msgid "Odia"
 msgstr "ওড়িয়া"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr ""
+
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
 msgstr ""
@@ -17035,6 +17108,10 @@ msgstr "একটি সেকশন শেষ পৃষ্ঠাটি পূ�
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "জীবনবৃত্তান্তের প্রতিটি এন্ট্রির জন্য একটি সেটিং।"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -17748,6 +17825,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "প্রতিটি পাবলিক লিঙ্কের অংশ। পরিবর্তনের পর পুরোনো লিঙ্কগুলো ৩০ দিন কাজ করবে।"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -18638,6 +18719,10 @@ msgstr ""
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "প্রধান জীবনবৃত্তান্ত"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22082,6 +22167,10 @@ msgstr "এই গল্প এবং চালু থাকা তথ্যগ�
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22553,6 +22642,10 @@ msgstr "অনুমতি দেখান"
 msgid "Show photo"
 msgstr "ছবি দেখান"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr ""
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -22845,6 +22938,10 @@ msgstr ""
 msgid "Skip and upload"
 msgstr "এড়িয়ে গিয়ে আপলোড করুন"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr ""
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "বিষয়বস্তু এড়িয়ে যান"
@@ -23104,6 +23201,10 @@ msgstr "একের নিচে অন্য"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "স্তূপাকার শিরোনাম"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24013,6 +24114,10 @@ msgstr "টেমপ্লেট, টাইপ এবং রঙগুলি জ�
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "টেমপ্লেট"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25083,6 +25188,10 @@ msgstr "এই সংস্করণগুলো পাঠানো অবস্
 msgid "Thesis, honors, relevant courses."
 msgstr "থিসিস, সম্মাননা, প্রাসঙ্গিক কোর্স।"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "এগুলো এখনই ইতিহাস ও টাইমলাইনসহ চিরতরে মুছে ফেলা হবে। রেখে দিলে এগুলো ট্র্যাশে থাকবে। এটি পূর্বাবস্থায় ফেরানো যাবে না।"
@@ -26035,6 +26144,10 @@ msgstr "আবর্জনা খালি"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "ট্র্যাশ আগেই খালি ছিল"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Triage"

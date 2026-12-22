@@ -72,6 +72,8 @@ vi.mock("@/libs/orpc/client", () => {
 					"correctFact",
 					"createOffer",
 					"updateOffer",
+					"opportunities",
+					"leftOutRoles",
 				].map((name) => [name, endpoint(name)]),
 			),
 		},
@@ -617,9 +619,6 @@ it("rejects salary shorthand without autosaving a different number, and accepts 
 	expect(api.saveProfile.mock.calls.at(-1)?.[0].buildModels).toBeUndefined();
 	// Nor whether built-in builds are on.
 	expect(api.saveProfile.mock.calls.at(-1)?.[0].builtInBuilds).toBeUndefined();
-	// Nor the AI search's dealbreakers and lowest score, which this page doesn't show.
-	expect(api.saveProfile.mock.calls.at(-1)?.[0].dealbreakers).toBeUndefined();
-	expect(api.saveProfile.mock.calls.at(-1)?.[0].minRoleScore).toBeUndefined();
 });
 
 it("saves words to leave out of found role titles", async () => {
@@ -979,8 +978,6 @@ it("publishes target roles to search consumers only after a successful preferenc
 			memoryMode: "off",
 			buildModels: { mode: "one", one: "gemini" },
 			builtInBuilds: true,
-			dealbreakers: dealbreakersSchema.parse({ employment: ["full-time"] }),
-			minRoleScore: 70,
 		}),
 	);
 	fireEvent.change(field, { target: { value: "Reviewed platform engineer" } });
@@ -995,8 +992,6 @@ it("publishes target roles to search consumers only after a successful preferenc
 			memoryMode: "off",
 			buildModels: { mode: "one", one: "gemini" },
 			builtInBuilds: true,
-			dealbreakers: dealbreakersSchema.parse({ employment: ["full-time"] }),
-			minRoleScore: 70,
 		}),
 	);
 });

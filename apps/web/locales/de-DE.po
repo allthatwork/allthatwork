@@ -3174,6 +3174,10 @@ msgstr "Eine Bewertung Ihrer Antwort braucht KI."
 msgid "A role has no description"
 msgstr "Eine Rolle hat keine Beschreibung"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "Ein gespeichertes Angebot"
@@ -3201,6 +3205,10 @@ msgstr ""
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "Eine zweite Meinung zu Ihrem Wortlaut"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3732,6 +3740,10 @@ msgstr "Jobangebot hinzufügen"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "Füge die Angebotsbedingungen manuell hinzu, auch bei angenommenen Angeboten. Oder füge die Angebots-E-Mail im Tab „Nachrichten“ einer Bewerbung ein und wähle „Für mich lesen“, um KI zu nutzen. Eine Bewerbung als angenommen zu schließen speichert die Bedingungen nicht."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "Fügen Sie einen Link hinzu, der Ihre Arbeit zeigt."
@@ -3739,6 +3751,10 @@ msgstr "Fügen Sie einen Link hinzu, der Ihre Arbeit zeigt."
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "Fügen Sie eine mit Landesvorwahl hinzu; manche Bewerbungsformulare verlangen sie vor dem Absenden."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7207,6 +7223,10 @@ msgstr "Als Gast fortfahren"
 msgid "Continue with a passkey"
 msgstr "Mit Passkey fortfahren"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "Kontrast auf Weiß"
@@ -8945,6 +8965,10 @@ msgstr ""
 msgid "Days without a reply"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr ""
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "Guten Tag {name},"
@@ -10288,6 +10312,10 @@ msgstr "Geben Sie eine Webadresse ein, z. B. example.com"
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
@@ -10528,6 +10556,10 @@ msgstr ""
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "Genau das Minimum"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11640,6 +11672,10 @@ msgstr "Volle Breite"
 msgid "Full width, no sidebar"
 msgstr "Volle Breite, ohne Seitenleiste"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "Stufen in voller Breite"
@@ -12052,6 +12088,10 @@ msgstr "Einstellungsmanager"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "Bewerbungssoftware wandelt ein PDF in reinen Text um, bevor es jemand liest. Dies tut dasselbe und zeigt Ihnen das Ergebnis."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr ""
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12701,6 +12741,14 @@ msgstr "Interessen"
 msgid "Interface language"
 msgstr "Schnittstellensprache"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13097,6 +13145,10 @@ msgstr ""
 msgid "Jump to a letter"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13387,6 +13439,10 @@ msgstr "Khmer"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "Art"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr ""
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -13885,6 +13941,7 @@ msgstr "Gesendetes Anschreiben"
 msgid "Letters"
 msgstr "Briefe"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "Niveau"
@@ -14584,6 +14641,10 @@ msgstr "Vom Server verwaltet"
 msgid "Managed by your server"
 msgstr "Von Ihrem Server verwaltet"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "Viele Aufzählungspunkte beginnen mit derselben Formulierung."
@@ -14832,6 +14893,10 @@ msgstr "Nachrichten darüber werden nicht mehr an die KI gesendet; sie erinnert 
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "Mikrofon blockiert. Erlauben Sie es in den Browsereinstellungen oder tippen Sie Ihre Antwort."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16192,6 +16257,10 @@ msgstr "Es wurde keine Prüfung erfasst."
 msgid "No roles to read."
 msgstr "Keine Positionen zu lesen."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr ""
@@ -16855,6 +16924,10 @@ msgstr "Ocker"
 msgid "Odia"
 msgstr "Odia"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr ""
+
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
 msgstr ""
@@ -17151,6 +17224,10 @@ msgstr "Ein Abschnitt füllt die letzte Seite, es gibt also nichts, das auf eine
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "Eine Einstellung für jeden Eintrag im Lebenslauf."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -17865,6 +17942,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "Teil jedes öffentlichen Links. Alte Links funktionieren nach einer Änderung noch 30 Tage."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -18764,6 +18845,10 @@ msgstr ""
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "Primärer Lebenslauf"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22233,6 +22318,10 @@ msgstr "Sendet diese Geschichte und die eingeschalteten Fakten an Ihre KI-Verbin
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22705,6 +22794,10 @@ msgstr "Berechtigungen anzeigen"
 msgid "Show photo"
 msgstr "Foto anzeigen"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr ""
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -22997,6 +23090,10 @@ msgstr ""
 msgid "Skip and upload"
 msgstr "Überspringen und hochladen"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr ""
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "Zum Inhalt springen"
@@ -23257,6 +23354,10 @@ msgstr "Untereinander"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "Gestapelte Kopfzeilen"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24177,6 +24278,10 @@ msgstr "Vorlage, Typ und Farben orientieren sich am Lebenslauf, sodass das Paar 
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "Vorlagen"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25290,6 +25395,10 @@ msgstr "Diese Versionen bleiben wie gesendet erhalten und ändern sich nie. Ihre
 msgid "Thesis, honors, relevant courses."
 msgstr "Abschlussarbeit, Auszeichnungen, relevante Kurse."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "Sie werden jetzt endgültig gelöscht, samt Verlauf und Zeitachsen. Behalten lässt sie im Papierkorb. Dies kann nicht rückgängig gemacht werden."
@@ -26256,6 +26365,10 @@ msgstr "Der Papierkorb ist leer"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "Der Papierkorb war bereits leer"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr ""
 
 # machine-translated
 #: src/features/runs/words.ts

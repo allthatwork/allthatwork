@@ -3222,6 +3222,10 @@ msgstr "O evaluare a răspunsului dvs. necesită AI."
 msgid "A role has no description"
 msgstr "Un rol nu are descriere"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "O ofertă salvată"
@@ -3250,6 +3254,10 @@ msgstr ""
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "O a doua opinie despre formularea dvs"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3789,6 +3797,10 @@ msgstr "Adaugă ofertă"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "Adaugă manual condițiile ofertelor, inclusiv ale celor acceptate, sau lipește e-mailul ofertei în fila «Mesaje» a unei candidaturi și alege «Citește-l în locul meu» pentru a folosi AI. Închiderea candidaturii ca acceptată nu înregistrează condițiile."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "Adăugați un link care vă arată munca."
@@ -3796,6 +3808,10 @@ msgstr "Adăugați un link care vă arată munca."
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "Adăugați unul cu prefixul țării; unele formulare de candidatură îl solicită înainte de a putea trimite."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7333,6 +7349,10 @@ msgstr "Continuă ca invitat"
 msgid "Continue with a passkey"
 msgstr "Continuați cu o cheie de acces"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "Contrast pe alb"
@@ -9109,6 +9129,10 @@ msgstr ""
 msgid "Days without a reply"
 msgstr "Zile fără răspuns"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr ""
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "Stimate {name},"
@@ -10477,6 +10501,10 @@ msgstr "Introduceți o adresă web, cum ar fi exemplu.com"
 msgid "Enter a whole number from {0} to {1}."
 msgstr "Introduceți un număr întreg între {0} și {1}."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
 # machine-translated
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
@@ -10723,6 +10751,10 @@ msgstr "Derivat din Reactive Resume"
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "Exact minimul"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11863,6 +11895,10 @@ msgstr "Lățime completă"
 msgid "Full width, no sidebar"
 msgstr "Lățime completă, fără bară laterală"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "niveluri pe toată lățimea"
@@ -12284,6 +12320,10 @@ msgstr "Manager de angajare"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "Software-ul de recrutare transformă un PDF în text simplu înainte ca cineva să-l citească. Aceasta face același lucru și vă arată rezultatul."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr ""
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12964,6 +13004,14 @@ msgstr "Interese"
 msgid "Interface language"
 msgstr "Limbajul interfeței"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13369,6 +13417,10 @@ msgstr "Treceți la litera {letter}"
 msgid "Jump to a letter"
 msgstr "Treceți la o literă"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13667,6 +13719,10 @@ msgstr "Khmer"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "Tip"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr ""
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -14182,6 +14238,7 @@ msgstr "Scrisoarea trimisă"
 msgid "Letters"
 msgstr "Scrisori"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "Nivel"
@@ -14896,6 +14953,10 @@ msgstr "Gestionat de server"
 msgid "Managed by your server"
 msgstr "Gestionat de serverul dvs"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "Multe puncte încep cu aceeași expresie."
@@ -15148,6 +15209,10 @@ msgstr "Mesajele de mai sus nu mai sunt trimise către AI, așa că nu și le va
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "Microfon blocat. Permiteți-l din setările browserului sau scrieți răspunsul."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16549,6 +16614,10 @@ msgstr ""
 msgid "No roles to read."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr ""
@@ -17225,6 +17294,10 @@ msgstr "Ocru"
 msgid "Odia"
 msgstr "Odia"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr ""
+
 # machine-translated
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
@@ -17528,6 +17601,10 @@ msgstr "O singură secțiune umple ultima pagină, așa că nu există nimic de 
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "O singură setare pentru fiecare intrare din CV."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -18256,6 +18333,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "Face parte din fiecare link public. Linkurile vechi funcționează încă 30 de zile după o schimbare."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -19162,6 +19243,10 @@ msgstr "Doar cea principală"
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "CV principal"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22707,6 +22792,10 @@ msgstr "Trimite această poveste și faptele activate către conexiunea dvs. AI.
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr "Trimite către {0} faptele comune și active, în solicitări care respectă limitele AI. Grupurile private și faptele inactive nu se trimit niciodată."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -23190,6 +23279,10 @@ msgstr "Afișați permisiunile"
 msgid "Show photo"
 msgstr "Afișează fotografia"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr ""
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -23487,6 +23580,10 @@ msgstr "Omiteți toate contactele"
 msgid "Skip and upload"
 msgstr "Omite și încarcă"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr ""
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "Treci la conținut"
@@ -23751,6 +23848,10 @@ msgstr "Pe rânduri separate"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "Antete suprapuse"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24687,6 +24788,10 @@ msgstr "Șablonul, tipul și culorile urmează CV-ului, astfel încât perechea 
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "Șabloane"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25775,6 +25880,10 @@ msgstr "Aceste versiuni sunt păstrate așa cum au fost trimise și nu se schimb
 msgid "Thesis, honors, relevant courses."
 msgstr "Lucrare de licență, distincții, cursuri relevante."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "Sunt șterse definitiv acum, cu istoricul și cronologiile lor. Dacă le păstrați, rămân în Coșul de gunoi. Acțiunea nu poate fi anulată."
@@ -26752,6 +26861,10 @@ msgstr "Coșul de gunoi este gol"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "Coșul de gunoi era deja gol"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Triage"

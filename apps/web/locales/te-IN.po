@@ -3134,6 +3134,10 @@ msgstr "మీ సమాధానం సమీక్షకు AI అవసరం
 msgid "A role has no description"
 msgstr "పాత్రకు వివరణ లేదు"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so."
+msgstr ""
+
 #: src/features/career/coach-chat.tsx
 msgid "A saved offer"
 msgstr "సేవ్ చేసిన ఒక ఆఫర్"
@@ -3161,6 +3165,10 @@ msgstr ""
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "మీ పదజాలంపై రెండవ అభిప్రాయం"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "A shared rotation is fine."
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "A short follow-up is usually fine now"
@@ -3689,6 +3697,10 @@ msgstr "ఉద్యోగ ఆఫర్‌ను జోడించండి"
 msgid "Add offer terms manually, including accepted offers, or paste the offer email in an application's Messages tab and choose Read it for me to use AI. Closing as accepted does not record terms."
 msgstr "అంగీకరించిన ఆఫర్‌లతో సహా ఆఫర్ నిబంధనలను మీరే జోడించండి, లేదా దరఖాస్తులోని «సందేశాలు» ట్యాబ్‌లో ఆఫర్ ఇమెయిల్‌ను అతికించి AI ఉపయోగించడానికి «నా కోసం చదువు» ఎంచుకోండి. దరఖాస్తును అంగీకరించినదిగా మూసివేయడం నిబంధనలను నమోదు చేయదు."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "మీ పనిని చూపే ఒక లింక్‌ను జోడించండి."
@@ -3696,6 +3708,10 @@ msgstr "మీ పనిని చూపే ఒక లింక్‌ను జ�
 #: src/features/ats-checker/messages.ts
 msgid "Add one with its country code; some application forms require it before you can submit."
 msgstr "దాని దేశ కోడ్‌తో ఒకటి జోడించండి; కొన్ని అప్లికేషన్ ఫారమ్‌లు సమర్పించే ముందు దీన్ని తప్పనిసరి చేస్తాయి."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Add one, such as iCIMS"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/page-canvas.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
@@ -7140,6 +7156,10 @@ msgstr "అతిథిగా కొనసాగండి"
 msgid "Continue with a passkey"
 msgstr "పాస్‌కీతో కొనసాగించండి"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Contract"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "తెలుపుపై కాంట్రాస్ట్"
@@ -8871,6 +8891,10 @@ msgstr ""
 msgid "Days without a reply"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Dealbreakers for the AI search"
+msgstr ""
+
 #: src/features/letters/compose.ts
 msgid "Dear {name},"
 msgstr "ప్రియమైన {name},"
@@ -10212,6 +10236,10 @@ msgstr "ఉదాహరణకు.com వంటి వెబ్ చిరున�
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Enter a whole number from 0 to 100."
+msgstr ""
+
 #. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
@@ -10452,6 +10480,10 @@ msgstr ""
 #: src/features/career/offers.tsx
 msgid "Exactly the minimum"
 msgstr "సరిగ్గా కనీసం"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Executive"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -11555,6 +11587,10 @@ msgstr "పూర్తి వెడల్పు"
 msgid "Full width, no sidebar"
 msgstr "పూర్తి వెడల్పు, సైడ్‌బార్ లేదు"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Full-time"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "పూర్తి వెడల్పు స్థాయిలు"
@@ -11965,6 +12001,10 @@ msgstr "నియామక నిర్వాహకుడు"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "ఎవరైనా చదవడానికి ముందే హైరింగ్ సాఫ్ట్‌వేర్ PDF ను సాదా టెక్స్ట్‌గా మారుస్తుంది. ఇది కూడా అదే చేసి, ఏమి వచ్చిందో మీకు చూపిస్తుంది."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Hiring systems to skip"
+msgstr ""
 
 #: src/features/letters/compose.ts
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -12610,6 +12650,14 @@ msgstr "అభిరుచులు"
 msgid "Interface language"
 msgstr "ఇంటర్ఫేస్ భాష"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Internship"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Internship"
@@ -13004,6 +13052,10 @@ msgstr ""
 msgid "Jump to a letter"
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Junior"
@@ -13292,6 +13344,10 @@ msgstr "ఖ్మేర్"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "రకం"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Kind of employment"
+msgstr ""
 
 #: src/features/letters/compose.ts
 msgid "Kind regards,"
@@ -13788,6 +13844,7 @@ msgstr "మీరు పంపిన లేఖ"
 msgid "Letters"
 msgstr "ఉత్తరాలు"
 
+#: src/features/career/knowledge/preferences.tsx
 #: src/features/resume/editor/write/entries.tsx
 msgid "Level"
 msgstr "స్థాయి"
@@ -14485,6 +14542,10 @@ msgstr "సర్వర్ ద్వారా నిర్వహించబడ�
 msgid "Managed by your server"
 msgstr "మీ సర్వర్ ద్వారా నిర్వహించబడుతుంది"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "చాలా బుల్లెట్లు ఒకే పదబంధంతో మొదలవుతాయి."
@@ -14732,6 +14793,10 @@ msgstr "పైన ఉన్న మెసేజ్‌లు ఇప్పుడు
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
 msgstr "మైక్రోఫోన్ బ్లాక్ చేయబడింది. మీ బ్రౌజర్ సెట్టింగులలో అనుమతించండి, లేదా మీ సమాధానాన్ని టైప్ చేయండి."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "min"
@@ -16081,6 +16146,10 @@ msgstr ""
 msgid "No roles to read."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "No round-the-clock on-call"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "No saved reviewer is left, so the lineup {ASSISTANT_NAME} picks runs until you pick one."
 msgstr ""
@@ -16739,6 +16808,10 @@ msgstr "ఓచర్"
 msgid "Odia"
 msgstr "ఒడియా"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "of 100"
+msgstr ""
+
 #: src/features/career/knowledge/groups.tsx
 msgid "off"
 msgstr ""
@@ -17035,6 +17108,10 @@ msgstr "ఒక విభాగం ఆఖరి పేజీని నింప�
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "One setting for every entry on the resume."
 msgstr "రెజ్యూమ్‌లోని ప్రతి ఎంట్రీకి ఒకే సెట్టింగ్."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "One that is only preferred is fine."
+msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
 msgid "One thing you did, with a number if you have one"
@@ -17748,6 +17825,10 @@ msgstr "Parcel & Co. · Porto"
 #: src/features/settings/account/profile.tsx
 msgid "Part of every public link. Old links keep working for 30 days after a change."
 msgstr "ప్రతి పబ్లిక్ లింక్‌లో భాగం. మార్పు తర్వాత పాత లింక్‌లు 30 రోజులు పనిచేస్తాయి."
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Part-time"
+msgstr ""
 
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
@@ -18638,6 +18719,10 @@ msgstr ""
 #: src/features/resume/share/share-panel.tsx
 msgid "Primary resume"
 msgstr "ప్రాథమిక రెజ్యూమ్"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
 
 #: src/features/resume/share/download-menu.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
@@ -22082,6 +22167,10 @@ msgstr "ఈ కథను, ఆన్ చేసిన వాస్తవాలన�
 msgid "Sends your shared, switched-on facts to {0}, in requests within your AI limits. Private groups and switched-off facts are never sent."
 msgstr ""
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22553,6 +22642,10 @@ msgstr "అనుమతులు చూపించు"
 msgid "Show photo"
 msgstr "ఫోటోను చూపండి"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Show roles scoring at least"
+msgstr ""
+
 #: src/features/resume/editor/design/template-group.tsx
 #: src/features/templates/gallery.tsx
 msgid "Show templates"
@@ -22845,6 +22938,10 @@ msgstr ""
 msgid "Skip and upload"
 msgstr "తెరవండి మరియు అప్‌లోడ్ చేయండి"
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "Skip roles that require a clearance"
+msgstr ""
+
 #: src/features/homepage/page.tsx
 msgid "Skip to content"
 msgstr "కంటెంట్‌కి దాటవేయండి"
@@ -23104,6 +23201,10 @@ msgstr "ఒకదాని కింద మరొకటి"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Stacked headers"
 msgstr "పేర్చిన హెడర్‌లు"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Staff"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -24013,6 +24114,10 @@ msgstr "టెంప్లేట్, రకం మరియు రంగుల�
 #: src/features/homepage/marketing-layout.tsx
 msgid "Templates"
 msgstr "టెంప్లేట్‌లు"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Temporary"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Terms"
@@ -25083,6 +25188,10 @@ msgstr "ఈ వెర్షన్లు పంపినట్లుగానే 
 msgid "Thesis, honors, relevant courses."
 msgstr "థీసిస్, గౌరవాలు, సంబంధిత కోర్సులు."
 
+#: src/features/career/knowledge/preferences.tsx
+msgid "They apply to the AI search only. Minimum base salary and office days apply to every search."
+msgstr ""
+
 #: src/features/trash/trash-page.tsx
 msgid "They are deleted for good now, with their history and timelines. Keeping them leaves them in Trash. This can't be undone."
 msgstr "అవి ఇప్పుడే వాటి చరిత్ర మరియు టైమ్‌లైన్‌లతో సహా శాశ్వతంగా తొలగించబడతాయి. ఉంచితే అవి ట్రాష్‌లో ఉంటాయి. దీన్ని రద్దు చేయలేరు."
@@ -26035,6 +26144,10 @@ msgstr "ట్రాష్ ఖాళీగా ఉంది"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "ట్రాష్ ఇప్పటికే ఖాళీ"
+
+#: src/features/career/knowledge/preferences.tsx
+msgid "Travel, at most"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Triage"

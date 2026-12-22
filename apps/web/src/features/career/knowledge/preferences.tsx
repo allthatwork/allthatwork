@@ -1,15 +1,19 @@
+import type { MessageDescriptor } from "@lingui/core";
 import type { CareerProfileData } from "@reactive-resume/schema/career";
+import type { Dealbreakers } from "@reactive-resume/schema/role-search";
 import type { KeyboardEvent, ReactNode } from "react";
-import { plural, t } from "@lingui/core/macro";
+import { msg, plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { employmentSchema, senioritySchema } from "@reactive-resume/schema/role-search";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Label } from "@reactive-resume/ui/components/label";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
+import { SwitchRow } from "@reactive-resume/ui/components/switch";
 import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { parseAmount } from "@reactive-resume/utils/amount";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
@@ -19,7 +23,7 @@ import { DraftRecovery } from "../draft-recovery";
 import { useDebouncedSave, useSessionDraft } from "../hooks";
 import { CareerLoadError, CareerLoading } from "../load-state";
 import { RoleSuggestions } from "../role-suggestions";
-import { useCareerTime, useNow } from "../shared";
+import { FilterChip, useCareerTime, useNow } from "../shared";
 import { KnowledgeFrame } from "./frame";
 import { LaneMarksEditor } from "./lane-marks-editor";
 import {
@@ -122,15 +126,12 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 		setStatus((current) => ({ ...current, saving: true, failed: false }));
 		const operation = saves.current.then(() => {
 			if (generation.current !== getAccountGeneration()) throw new Error("Account changed");
-			// A recovered Preferences draft must not restore an old Facts memory choice or Settings › AI build
-			// settings, and this page has no controls for the AI search's dealbreakers and lowest score.
+			// A recovered Preferences draft must not restore an old Facts memory choice or Settings › AI build settings.
 			return client.career.updateProfile({
 				...next,
 				memoryMode: undefined,
 				buildModels: undefined,
 				builtInBuilds: undefined,
-				dealbreakers: undefined,
-				minRoleScore: undefined,
 			});
 		});
 		saves.current = operation.catch(() => undefined);
@@ -142,9 +143,10 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 					memoryMode: current?.memoryMode ?? next.memoryMode,
 					buildModels: current?.buildModels ?? next.buildModels,
 					builtInBuilds: current?.builtInBuilds ?? next.builtInBuilds,
-					dealbreakers: current?.dealbreakers ?? next.dealbreakers,
-					minRoleScore: current?.minRoleScore ?? next.minRoleScore,
 				}));
+				// New roles and what it leaves out are worked out from these settings.
+				void queryClient.invalidateQueries({ queryKey: orpc.career.opportunities.key() });
+				void queryClient.invalidateQueries({ queryKey: orpc.career.leftOutRoles.key() });
 				setSaved(next);
 				kept.clear(next);
 				setStatus({ saving: false, failed: false, at: Date.now() });
@@ -249,7 +251,12 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 						<Trans>What you're looking for</Trans>
 					</SectionHeading>
 					<div className="grid gap-[18px]">
-						<DraftRecovery {...kept} />
+						<DraftRecovery
+							restored={kept.restored}
+							storageFailed={kept.storageFailed}
+							accept={kept.accept}
+							reset={kept.reset}
+						/>
 						<ChipField
 							label={t`Target roles`}
 							hint={<RoleSuggestions onUse={(targetRoles) => change({ targetRoles })} />}
@@ -378,6 +385,13 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 							</span>
 						</div>
 					</div>
+					<DealbreakerFields
+						// Choosing between a recovered draft and the saved version drops a refused number still in a field.
+						key={String(kept.restored)}
+						dealbreakers={draft.dealbreakers}
+						minRoleScore={draft.minRoleScore}
+						onChange={change}
+					/>
 					<p className="pt-5 t-small text-ink-3">
 						<Trans>Times are shown in {timeZone}.</Trans>{" "}
 						<Link
@@ -390,6 +404,215 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 				</div>
 			</Columns>
 		</KnowledgeFrame>
+	);
+}
+
+const EMPLOYMENT_NAMES: Record<Dealbreakers["employment"][number], MessageDescriptor> = {
+	"full-time": msg`Full-time`,
+	"part-time": msg`Part-time`,
+	contract: msg`Contract`,
+	temporary: msg`Temporary`,
+	internship: msg`Internship`,
+};
+
+const LEVEL_NAMES: Record<Dealbreakers["seniority"][number], MessageDescriptor> = {
+	intern: msg`Intern`,
+	junior: msg`Junior`,
+	mid: msg`Mid`,
+	senior: msg`Senior`,
+	staff: msg`Staff`,
+	principal: msg`Principal`,
+	manager: msg`Manager`,
+	executive: msg`Executive`,
+};
+
+const DEFAULT_MIN_ROLE_SCORE = careerProfileDataSchema.parse({}).minRoleScore;
+
+type DealbreakerFieldsProps = Pick<CareerProfileData, "dealbreakers" | "minRoleScore"> & {
+	onChange: (patch: Partial<CareerProfileData>) => void;
+};
+
+/** What rules a role out of the AI search. Dealbreakers are saved as a whole, so each change sends them all. */
+function DealbreakerFields({ dealbreakers, minRoleScore, onChange }: DealbreakerFieldsProps) {
+	const id = useId();
+	const change = (patch: Partial<Dealbreakers>) => onChange({ dealbreakers: { ...dealbreakers, ...patch } });
+
+	return (
+		<section aria-labelledby={id} className="pt-7">
+			<h3 id={id} className="t-label text-ink">
+				<Trans>Dealbreakers for the AI search</Trans>
+			</h3>
+			<p className="pt-0.5 t-small text-ink-3">
+				<Trans>
+					A role that breaks one of these is left out. When a posting doesn't say, the role stays and says so.
+				</Trans>
+			</p>
+			<p className="t-small text-ink-3">
+				<Trans>They apply to the AI search only. Minimum base salary and office days apply to every search.</Trans>
+			</p>
+			<div className="grid gap-[18px] pt-4">
+				<ChoiceChips
+					label={t`Kind of employment`}
+					options={employmentSchema.options}
+					names={EMPLOYMENT_NAMES}
+					value={dealbreakers.employment}
+					onChange={(employment) => change({ employment })}
+				/>
+				<ChoiceChips
+					label={t`Level`}
+					options={senioritySchema.options}
+					names={LEVEL_NAMES}
+					value={dealbreakers.seniority}
+					onChange={(seniority) => change({ seniority })}
+				/>
+				<div className="grid items-start gap-x-3 gap-y-[18px] sm:grid-cols-2">
+					<HundredField
+						label={t`Travel, at most`}
+						unit="%"
+						placeholder={t`Any`}
+						value={dealbreakers.maxTravelPercent}
+						onChange={(maxTravelPercent) => change({ maxTravelPercent })}
+					/>
+					<HundredField
+						label={t`Show roles scoring at least`}
+						unit={t`of 100`}
+						placeholder={String(DEFAULT_MIN_ROLE_SCORE)}
+						value={minRoleScore}
+						onChange={(score) => onChange({ minRoleScore: score ?? DEFAULT_MIN_ROLE_SCORE })}
+					/>
+				</div>
+				<ChipField
+					label={t`Hiring systems to skip`}
+					placeholder={dealbreakers.skipHiringSystems.length > 0 ? t`Add one` : t`Add one, such as iCIMS`}
+					value={dealbreakers.skipHiringSystems}
+					max={50}
+					maxLength={100}
+					onChange={(skipHiringSystems) => change({ skipHiringSystems })}
+				/>
+				<div className="border-y border-line">
+					<SwitchRow
+						size="row"
+						className="rounded-none border-b border-line"
+						label={<Trans>No round-the-clock on-call</Trans>}
+						description={<Trans>A shared rotation is fine.</Trans>}
+						checked={dealbreakers.noRoundTheClockOnCall}
+						onCheckedChange={(noRoundTheClockOnCall) => change({ noRoundTheClockOnCall })}
+					/>
+					<SwitchRow
+						size="row"
+						className="rounded-none"
+						label={<Trans>Skip roles that require a clearance</Trans>}
+						description={<Trans>One that is only preferred is fine.</Trans>}
+						checked={dealbreakers.skipClearanceRequired}
+						onCheckedChange={(skipClearanceRequired) => change({ skipClearanceRequired })}
+					/>
+				</div>
+			</div>
+		</section>
+	);
+}
+
+type ChoiceChipsProps<T extends string> = {
+	label: string;
+	options: readonly T[];
+	names: Record<T, MessageDescriptor>;
+	value: T[];
+	onChange: (value: T[]) => void;
+};
+
+/** Any number of choices as chips. Any is on while nothing else is, and choosing it clears the rest. */
+function ChoiceChips<T extends string>({ label, options, names, value, onChange }: ChoiceChipsProps<T>) {
+	const { i18n } = useLingui();
+	const id = useId();
+	const className = "text-[13px] pointer-coarse:h-10 pointer-coarse:px-3";
+
+	return (
+		<div className="grid gap-1.5">
+			<span id={id} className="text-[13px]/[18px] font-medium text-ink-2">
+				{label}
+			</span>
+			<div role="group" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+				<FilterChip pressed={value.length === 0} onClick={() => onChange([])} className={className}>
+					<Trans>Any</Trans>
+				</FilterChip>
+				{options.map((option) => (
+					<FilterChip
+						key={option}
+						pressed={value.includes(option)}
+						onClick={() => onChange(options.filter((item) => value.includes(item) !== (item === option)))}
+						className={className}
+					>
+						{i18n.t(names[option])}
+					</FilterChip>
+				))}
+			</div>
+		</div>
+	);
+}
+
+type HundredFieldProps = {
+	label: string;
+	unit: string;
+	placeholder: string;
+	value: number | null;
+	/** Null when the field is emptied. */
+	onChange: (value: number | null) => void;
+};
+
+/**
+ * A whole number from 0 to 100, taken when the field is left, so half of a number is never saved. Anything else shows
+ * why in the field, and the last good value stays.
+ */
+function HundredField({ label, unit, placeholder, value, onChange }: HundredFieldProps) {
+	const id = useId();
+	const [typing, setTyping] = useState<string | null>(null);
+	const [invalid, setInvalid] = useState(false);
+
+	return (
+		<div className="grid gap-1.5">
+			<Label htmlFor={id}>{label}</Label>
+			<span
+				className={cn(
+					fieldShell,
+					invalid &&
+						"border-danger shadow-[0_0_0_3px_var(--danger-soft)] focus-within:border-danger focus-within:shadow-[0_0_0_3px_var(--danger-soft)]",
+				)}
+			>
+				<input
+					id={id}
+					type="number"
+					inputMode="numeric"
+					min={0}
+					max={100}
+					placeholder={placeholder}
+					value={typing ?? value ?? ""}
+					aria-invalid={invalid || undefined}
+					aria-describedby={invalid ? `${id}-error` : undefined}
+					onChange={(event) => {
+						setTyping(event.target.value);
+						setInvalid(false);
+					}}
+					onBlur={(event) => {
+						// The browser gives stray characters, such as a lone minus, as an empty value with `badInput`.
+						const { value: text, validity } = event.target;
+						const number = text === "" ? null : Number(text);
+						const inRange = number === null || (Number.isInteger(number) && number >= 0 && number <= 100);
+						if (validity.badInput || !inRange) return setInvalid(true);
+						onChange(number);
+						setInvalid(false);
+						setTyping(null);
+					}}
+					className="w-full min-w-0 flex-1 [appearance:textfield] bg-transparent text-sm outline-none placeholder:text-ink-3 focus-visible:outline-none [&::-webkit-inner-spin-button]:appearance-none"
+				/>
+				<span className="shrink-0 text-sm text-ink-3">{unit}</span>
+			</span>
+			{invalid && (
+				<p id={`${id}-error`} role="alert" className="flex items-start gap-1 text-xs/4 text-danger-text">
+					<Icon name="warning-circle" size={15} className="shrink-0" />
+					<Trans>Enter a whole number from 0 to 100.</Trans>
+				</p>
+			)}
+		</div>
 	);
 }
 
@@ -423,16 +646,18 @@ type ChipFieldProps = {
 	placeholder: string;
 	value: string[];
 	max?: number;
+	/** The longest chip kept, in characters. */
+	maxLength?: number;
 	onChange: (value: string[]) => void;
 };
 
 /** Enter or comma adds a chip, Backspace in an empty input removes the last one, × removes one. */
-export function ChipField({ label, hint, placeholder, value, max = 20, onChange }: ChipFieldProps) {
+export function ChipField({ label, hint, placeholder, value, max = 20, maxLength = 200, onChange }: ChipFieldProps) {
 	const id = useId();
 	const [input, setInput] = useState("");
 
 	const add = () => {
-		const chip = input.trim().slice(0, 200);
+		const chip = input.trim().slice(0, maxLength);
 		if (chip && !value.includes(chip) && value.length < max) onChange([...value, chip]);
 		setInput("");
 	};
