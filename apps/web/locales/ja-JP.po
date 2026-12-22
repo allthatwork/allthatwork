@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "チェック 機能は、採用ソフトウェアと同じ方法で履歴書を読み取り、修正すべき点を簡単な言葉で説明します。ブラウザで実行されるため、ファイルはデバイス上に残ります: アップロード数は 0 です。"
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "自分で書いた内容が失われていないか確認してください。"
@@ -16540,6 +16544,10 @@ msgstr "オンボーディングのストーリー"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "面接の日程が決まると、面接対策で時間配分のあるプラン、冒頭の自己紹介、こちらからする質問が作成されます。"
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "保存後"
@@ -17849,6 +17857,14 @@ msgstr "求人情報"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "求人情報"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

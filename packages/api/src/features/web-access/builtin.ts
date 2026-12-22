@@ -70,7 +70,7 @@ export function fetchBuiltinPage(
 				const location = res.headers.location;
 				if (status >= 300 && status < 400 && location) {
 					res.resume();
-					if (redirects >= 3) return reject(new WebAccessError("unreachable"));
+					if (redirects >= 3) return reject(new WebAccessError("unreachable", status));
 					try {
 						resolve(fetchBuiltinPage(new URL(location, url).toString(), signal, redirects + 1));
 					} catch (error) {
@@ -80,7 +80,7 @@ export function fetchBuiltinPage(
 				}
 				if (status < 200 || status >= 300) {
 					res.resume();
-					return reject(new WebAccessError("unreachable"));
+					return reject(new WebAccessError("unreachable", status));
 				}
 				if (!/text\/html|application\/xhtml\+xml|text\/plain/i.test(String(res.headers["content-type"] ?? ""))) {
 					res.resume();
@@ -141,7 +141,7 @@ async function readWorkerPage(url: URL, signal: AbortSignal): Promise<BuiltinPag
 		});
 		if (!response.ok) {
 			await response.body?.cancel();
-			throw new WebAccessError("unreachable");
+			throw new WebAccessError("unreachable", response.status);
 		}
 		if (!/text\/html|application\/xhtml\+xml|text\/plain/i.test(response.headers.get("content-type") ?? "")) {
 			await response.body?.cancel();

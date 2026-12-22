@@ -142,6 +142,8 @@ const saved: Application = {
 	jobDescription: null,
 	postingSource: null,
 	closesAt: null,
+	postingCheckedAt: null,
+	postingClosedAt: null,
 	postingFileUrl: null,
 	postingFileName: null,
 	matchScore: null,

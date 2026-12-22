@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "檢查功能會像招募軟體一樣讀取您的履歷，並用淺顯的文字說明需要改進的地方。它在您的瀏覽器中執行，檔案始終留在您的裝置上：上傳次數為 0。"
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "請確認您自己寫的內容都沒有遺失。"
@@ -16540,6 +16544,10 @@ msgstr "新手引導故事"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "安排好面試輪次後，「面試準備」會建立有時間規劃的計畫、您的開場白和要提出的問題。"
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "儲存後"
@@ -17849,6 +17857,14 @@ msgstr "職缺公告"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "職缺公告"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

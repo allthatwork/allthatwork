@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "មុខងារ ពិនិត្យ អានប្រវត្តិរូបសង្ខេបរបស់អ្នកតាមរបៀបដែលកម្មវិធីជ្រើសរើសបុគ្គលិកធ្វើ និងពន្យល់ពីអ្វីដែលត្រូវជួសជុលដោយពាក្យសាមញ្ញ។ វាដំណើរការក្នុងកម្មវិធីរុករកតាមអ៊ីនធឺណិតរបស់អ្នក ដូច្នេះឯកសាររបស់អ្នកនៅតែមាននៅលើឧបករណ៍របស់អ្នក៖ 0 ការបង្ហោះ។"
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "ពិនិត្យថាគ្មានអ្វីដែលអ្នកបានសរសេរដោយខ្លួនឯងបាត់ទេ។"
@@ -16540,6 +16544,10 @@ msgstr "រឿងអំពីការណែនាំអ្នកប្រើថ
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "នៅពេលជុំមួយត្រូវបានកំណត់ពេល ការត្រៀមសម្ភាសន៍នឹងបង្កើតផែនការកំណត់ពេលវេលា ការចាប់ផ្តើមរបស់អ្នក និងសំណួរដែលត្រូវសួរ។"
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "នៅពេលរក្សាទុក"
@@ -17849,6 +17857,14 @@ msgstr "ការប្រកាសការងារ"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "ប្រកាសការងារ"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

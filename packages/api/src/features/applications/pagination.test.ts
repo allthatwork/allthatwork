@@ -113,6 +113,8 @@ function summaryRow(id: string) {
 		null,
 		[],
 		null, // the posting's deadline
+		null, // the last posting check
+		null, // when it found the posting closed
 	];
 }
 

@@ -186,6 +186,7 @@ describe("account backup", () => {
 					"noReplyDays",
 					"stalledDays",
 					"interviewReminders",
+					"postingChecks",
 					"applicationsLayout",
 				]),
 			);

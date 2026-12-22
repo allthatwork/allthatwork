@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "পরীক্ষা বৈশিষ্ট্যটি নিয়োগ সফ্টওয়্যার যেভাবে আপনার জীবনবৃত্তান্ত পড়ে এবং সহজ কথায় কী ঠিক করতে হবে তা ব্যাখ্যা করে৷ এটি আপনার ব্রাউজারে চলে, তাই আপনার ফাইল আপনার ডিভাইসে থাকে: ০ আপলোড।"
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "দেখে নিন আপনার নিজের লেখা কিছুই হারিয়ে যায়নি।"
@@ -16540,6 +16544,10 @@ msgstr "অনবোর্ডিংয়ের গল্প"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "একটি রাউন্ড শিডিউল হলেই, ইন্টারভিউ প্রস্তুতি একটি সময়সীমার প্ল্যান, আপনার শুরুর কথা ও জিজ্ঞাসা করার প্রশ্নগুলো তৈরি করে।"
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "সংরক্ষণের পর"
@@ -17849,6 +17857,14 @@ msgstr "চাকরির বিজ্ঞপ্তি"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "চাকরির বিজ্ঞপ্তি"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

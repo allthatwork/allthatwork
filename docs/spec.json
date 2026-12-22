@@ -20780,6 +20780,32 @@
 												],
 												"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 											},
+											"postingCheckedAt": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"x-native-type": "date"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "When the weekly check last opened the posting. Set by the server; null when never."
+											},
+											"postingClosedAt": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"x-native-type": "date"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+											},
 											"postingFileUrl": {
 												"anyOf": [
 													{
@@ -21581,6 +21607,8 @@
 											"jobDescription",
 											"postingSource",
 											"closesAt",
+											"postingCheckedAt",
+											"postingClosedAt",
 											"postingFileUrl",
 											"postingFileName",
 											"requirements",
@@ -23826,6 +23854,32 @@
 												],
 												"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 											},
+											"postingCheckedAt": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"x-native-type": "date"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "When the weekly check last opened the posting. Set by the server; null when never."
+											},
+											"postingClosedAt": {
+												"anyOf": [
+													{
+														"type": "string",
+														"format": "date-time",
+														"x-native-type": "date"
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+											},
 											"matchScore": {
 												"anyOf": [
 													{
@@ -24777,6 +24831,32 @@
 														],
 														"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 													},
+													"postingCheckedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the weekly check last opened the posting. Set by the server; null when never."
+													},
+													"postingClosedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+													},
 													"postingFileUrl": {
 														"anyOf": [
 															{
@@ -25578,6 +25658,8 @@
 													"jobDescription",
 													"postingSource",
 													"closesAt",
+													"postingCheckedAt",
+													"postingClosedAt",
 													"postingFileUrl",
 													"postingFileName",
 													"requirements",
@@ -25626,6 +25708,8 @@
 											"tags",
 											"sourceUrl",
 											"closesAt",
+											"postingCheckedAt",
+											"postingClosedAt",
 											"matchScore",
 											"followUpAt",
 											"followUpNote",
@@ -26025,6 +26109,32 @@
 												}
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
+										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
 										},
 										"postingFileUrl": {
 											"anyOf": [
@@ -26827,6 +26937,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -28681,6 +28793,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -29482,6 +29620,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -31408,6 +31548,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -32209,6 +32375,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -33541,6 +33709,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -34342,6 +34536,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -34730,6 +34926,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -35531,6 +35753,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -35977,6 +36201,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -36778,6 +37028,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -37189,6 +37441,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -37990,6 +38268,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -38378,6 +38658,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -39179,6 +39485,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -39588,6 +39896,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -40389,6 +40723,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -40881,6 +41217,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -41682,6 +42044,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -42173,6 +42537,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -42974,6 +43364,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -43462,6 +43854,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -44263,6 +44681,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -44680,6 +45100,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -45481,6 +45927,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -45875,6 +46323,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -46676,6 +47150,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -47090,6 +47566,32 @@
 											],
 											"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 										},
+										"postingCheckedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check last opened the posting. Set by the server; null when never."
+										},
+										"postingClosedAt": {
+											"anyOf": [
+												{
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+										},
 										"postingFileUrl": {
 											"anyOf": [
 												{
@@ -47891,6 +48393,8 @@
 										"jobDescription",
 										"postingSource",
 										"closesAt",
+										"postingCheckedAt",
+										"postingClosedAt",
 										"postingFileUrl",
 										"postingFileName",
 										"requirements",
@@ -56627,7 +57131,8 @@
 																"follow-up",
 																"interview",
 																"questions",
-																"closing"
+																"closing",
+																"posting-closed"
 															],
 															"type": "string"
 														},
@@ -56965,7 +57470,8 @@
 														"follow-up",
 														"interview",
 														"questions",
-														"closing"
+														"closing",
+														"posting-closed"
 													],
 													"type": "string"
 												},
@@ -57220,7 +57726,8 @@
 															"follow-up",
 															"interview",
 															"questions",
-															"closing"
+															"closing",
+															"posting-closed"
 														],
 														"type": "string"
 													},
@@ -57572,7 +58079,8 @@
 														"follow-up",
 														"interview",
 														"questions",
-														"closing"
+														"closing",
+														"posting-closed"
 													],
 													"type": "string"
 												},
@@ -57821,7 +58329,8 @@
 															"follow-up",
 															"interview",
 															"questions",
-															"closing"
+															"closing",
+															"posting-closed"
 														],
 														"type": "string"
 													},
@@ -58152,7 +58661,8 @@
 															"follow-up",
 															"interview",
 															"questions",
-															"closing"
+															"closing",
+															"posting-closed"
 														],
 														"type": "string"
 													},
@@ -58499,7 +59009,8 @@
 																"follow-up",
 																"interview",
 																"questions",
-																"closing"
+																"closing",
+																"posting-closed"
 															],
 															"type": "string"
 														},
@@ -60253,6 +60764,9 @@
 												"interviewReminders": {
 													"type": "boolean"
 												},
+												"postingChecks": {
+													"type": "boolean"
+												},
 												"emailVerified": {
 													"type": "boolean"
 												},
@@ -60295,6 +60809,7 @@
 												"noReplyDays",
 												"stalledDays",
 												"interviewReminders",
+												"postingChecks",
 												"emailVerified",
 												"createdAt",
 												"updatedAt",
@@ -66012,6 +66527,32 @@
 														],
 														"description": "When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days."
 													},
+													"postingCheckedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the weekly check last opened the posting. Set by the server; null when never."
+													},
+													"postingClosedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."
+													},
 													"postingFileUrl": {
 														"anyOf": [
 															{
@@ -66826,6 +67367,8 @@
 													"jobDescription",
 													"postingSource",
 													"closesAt",
+													"postingCheckedAt",
+													"postingClosedAt",
 													"postingFileUrl",
 													"postingFileName",
 													"requirements",
@@ -66983,7 +67526,8 @@
 																		"follow-up",
 																		"interview",
 																		"questions",
-																		"closing"
+																		"closing",
+																		"posting-closed"
 																	],
 																	"type": "string"
 																},
@@ -70736,6 +71280,48 @@
 																		"required": [
 																			"type",
 																			"failed"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"type": {
+																				"const": "postings-closed"
+																			},
+																			"applications": {
+																				"type": "array",
+																				"minItems": 1,
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string"
+																						},
+																						"company": {
+																							"type": "string"
+																						},
+																						"role": {
+																							"type": "string"
+																						},
+																						"closed": {
+																							"type": "boolean"
+																						},
+																						"building": {
+																							"type": "boolean"
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"company",
+																						"role",
+																						"closed"
+																					]
+																				}
+																			}
+																		},
+																		"required": [
+																			"type",
+																			"applications"
 																		]
 																	},
 																	{
@@ -78496,6 +79082,48 @@
 														"required": [
 															"type",
 															"failed"
+														]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"type": {
+																"const": "postings-closed"
+															},
+															"applications": {
+																"type": "array",
+																"minItems": 1,
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"id": {
+																			"type": "string"
+																		},
+																		"company": {
+																			"type": "string"
+																		},
+																		"role": {
+																			"type": "string"
+																		},
+																		"closed": {
+																			"type": "boolean"
+																		},
+																		"building": {
+																			"type": "boolean"
+																		}
+																	},
+																	"required": [
+																		"id",
+																		"company",
+																		"role",
+																		"closed"
+																	]
+																}
+															}
+														},
+														"required": [
+															"type",
+															"applications"
 														]
 													},
 													{

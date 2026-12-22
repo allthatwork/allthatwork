@@ -5856,6 +5856,10 @@ msgstr ""
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "De Controle-functie leest uw cv zoals recruitmentsoftware dat doet en legt in eenvoudige woorden uit wat u moet oplossen. Het draait in uw browser, zodat uw bestand op uw apparaat blijft: 0 uploads."
 
+#: src/features/settings/reminders.tsx
+msgid "Check saved postings"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Check that nothing you wrote yourself is lost."
 msgstr "Controleer dat niets van wat je zelf schreef verloren is gegaan."
@@ -16540,6 +16544,10 @@ msgstr "Onboardingverhaal"
 msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
 msgstr "Zodra een ronde is gepland, maakt Gespreksvoorbereiding een plan met tijden, je opening en de vragen die je kunt stellen."
 
+#: src/features/settings/reminders.tsx
+msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Once saved"
 msgstr "Na opslaan"
@@ -17849,6 +17857,14 @@ msgstr "vacature"
 #: src/features/homepage/tailor.tsx
 msgid "Posting"
 msgstr "Vacature"
+
+#: src/features/career/today.tsx
+msgid "Posting checks"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Posting closed"
+msgstr ""
 
 #: src/features/applications/filter.ts
 msgid "Posting closes soon"

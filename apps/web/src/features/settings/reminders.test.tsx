@@ -6,7 +6,13 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const auth = vi.hoisted(() => ({ updateUser: vi.fn(), noReplyDays: 10, stalledDays: 21, interviewReminders: true }));
+const auth = vi.hoisted(() => ({
+	updateUser: vi.fn(),
+	noReplyDays: 10,
+	stalledDays: 21,
+	interviewReminders: true,
+	postingChecks: true,
+}));
 const router = vi.hoisted(() => ({ invalidate: vi.fn() }));
 
 vi.mock("@/libs/auth/client", () => ({ authClient: { updateUser: auth.updateUser } }));
@@ -18,6 +24,7 @@ vi.mock("@tanstack/react-router", () => ({
 				noReplyDays: auth.noReplyDays,
 				stalledDays: auth.stalledDays,
 				interviewReminders: auth.interviewReminders,
+				postingChecks: auth.postingChecks,
 			},
 		},
 	}),
@@ -46,6 +53,7 @@ function renderSection() {
 		stalled: screen.getByRole("switch", { name: "Stalled applications" }),
 		stalledDays: screen.getByLabelText("Days until stalled") as HTMLInputElement,
 		interview: screen.getByRole("switch", { name: "Next interview" }),
+		postings: screen.getByRole("switch", { name: "Check saved postings" }),
 	};
 }
 
@@ -55,6 +63,7 @@ describe("Reminders", () => {
 		auth.noReplyDays = 10;
 		auth.stalledDays = 21;
 		auth.interviewReminders = true;
+		auth.postingChecks = true;
 		auth.updateUser.mockResolvedValue({ error: null });
 	});
 
@@ -85,6 +94,14 @@ describe("Reminders", () => {
 		fireEvent.change(days, { target: { value: "21" } });
 		fireEvent.blur(days);
 		await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ noReplyDays: 21 }));
+	});
+
+	it.each([true, false])("saves the posting checks switch from %s", async (on) => {
+		auth.postingChecks = on;
+		const { postings } = renderSection();
+		expect(postings.getAttribute("aria-checked")).toBe(String(on));
+		fireEvent.click(postings);
+		await waitFor(() => expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({ postingChecks: !on }));
 	});
 
 	it("turns the stalled mark off by saving 0 days, and back on at the default", async () => {

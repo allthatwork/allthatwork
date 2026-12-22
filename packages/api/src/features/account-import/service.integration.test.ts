@@ -81,6 +81,9 @@ const archive = {
 		coverLetterId: "old-letter",
 		sentResumeVersionId: "old-version",
 		closesAt: "2026-03-01T23:59:59.000Z",
+		postingCheckedAt: "2026-03-03T10:00:00.000Z",
+		postingMissingAt: "2026-03-02T10:00:00.000Z",
+		postingClosedAt: "2026-03-03T10:00:00.000Z",
 		appliedAt: "2026-02-01T00:00:00.000Z",
 		createdAt: "2026-02-01T00:00:00.000Z",
 		updatedAt: "2026-02-02T00:00:00.000Z",
@@ -310,6 +313,9 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			.where(eq(tables.application.id, applicationId ?? ""));
 		expect(application).toMatchObject({ userId, resumeId, coverLetterId: letterId, sentResumeVersionId: null });
 		expect(application?.closesAt?.toISOString()).toBe("2026-03-01T23:59:59.000Z");
+		expect(application?.postingCheckedAt?.toISOString()).toBe("2026-03-03T10:00:00.000Z");
+		expect(application?.postingMissingAt?.toISOString()).toBe("2026-03-02T10:00:00.000Z");
+		expect(application?.postingClosedAt?.toISOString()).toBe("2026-03-03T10:00:00.000Z");
 		const [linkedLetter] = await getDb()
 			.select()
 			.from(tables.coverLetter)
@@ -426,6 +432,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 				noReplyDays: 14,
 				stalledDays: 40,
 				interviewReminders: false,
+				postingChecks: false,
 				applicationsLayout: { opensWith: "calendar", listLayout: "table" },
 			},
 			aiLimits: { coachFacts: 99 },
@@ -449,6 +456,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			noReplyDays: 14,
 			stalledDays: 40,
 			interviewReminders: false,
+			postingChecks: false,
 			applicationsLayout: { opensWith: "calendar", listLayout: "table" },
 		});
 	});

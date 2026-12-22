@@ -103,6 +103,8 @@ it("exposes answering a targeting question", async () => {
 		jobDescription: null,
 		postingSource: null,
 		closesAt: null,
+		postingCheckedAt: null,
+		postingClosedAt: null,
 		requirements: [],
 		matchScore: null,
 		aiMetadata: null,

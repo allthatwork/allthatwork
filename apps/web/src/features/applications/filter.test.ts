@@ -66,6 +66,8 @@ const app = (patch: Partial<Application> = {}): Application => ({
 	jobDescription: null,
 	postingSource: null,
 	closesAt: null,
+	postingCheckedAt: null,
+	postingClosedAt: null,
 	postingFileUrl: null,
 	postingFileName: null,
 	matchScore: null,
@@ -384,6 +386,22 @@ describe("each filter on its own", () => {
 		expect(attentionOf(closing, context)).toEqual(["closing"]);
 	});
 
+	it("attention finds applications still open after their posting closed, not one moved back after it was closed", () => {
+		const postingClosedAt = daysAgo(3);
+		const closed = (at: Date): Application["activity"] => [
+			{ id: "c", type: "stage", stage: "closed", closedReason: "no-response", at },
+		];
+		const applied = app({ status: "applied", appliedAt: daysAgo(5), postingClosedAt });
+		const building = app({ targetingBuildStatus: "building", postingClosedAt });
+		const closedBefore = app({ activity: closed(daysAgo(9)), postingClosedAt });
+		const movedBack = app({ activity: closed(postingClosedAt), postingClosedAt });
+		const screening = app({ status: "screening", postingClosedAt });
+		const open = app({ status: "applied", appliedAt: daysAgo(5) });
+		const all = [applied, building, closedBefore, movedBack, screening, open];
+		expect(run(all, f({ attention: ["posting-closed"] }))).toEqual([applied.id, building.id, closedBefore.id]);
+		expect(attentionOf(applied, context)).toEqual(["posting-closed"]);
+	});
+
 	it("dates count days back from now", () => {
 		const fresh = app({ createdAt: daysAgo(2), updatedAt: daysAgo(1) });
 		const older = app({ createdAt: daysAgo(20), updatedAt: daysAgo(10) });
@@ -492,8 +510,16 @@ describe("options", () => {
 			"Interview coming",
 			"Questions to answer",
 			"Posting closes soon",
+			"Posting closed",
 		]);
-		expect(off.map((option) => option.value)).toEqual(["stalled", "follow-up", "interview", "questions", "closing"]);
+		expect(off.map((option) => option.value)).toEqual([
+			"stalled",
+			"follow-up",
+			"interview",
+			"questions",
+			"closing",
+			"posting-closed",
+		]);
 	});
 
 	it("hides Stalled when the setting is off, unless the filter still asks for it", () => {
