@@ -5817,6 +5817,11 @@ msgstr "شرایط آن را با خواسته‌هایتان مقایسه کن�
 msgid "check numbers and names before using it"
 msgstr "پیش از استفاده، اعداد و نام‌ها را بررسی کنید"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "ویژگی بررسی رزومه شما را به روشی که نرم افزار استخدام انجام می دهد می خواند و توضیح می دهد که چه چیزی را باید اصلاح کنید. در مرورگر شما اجرا می شود، بنابراین فایل شما در دستگاه شما باقی می ماند: ۰ بارگذاری."

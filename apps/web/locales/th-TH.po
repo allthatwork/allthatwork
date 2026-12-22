@@ -5817,6 +5817,11 @@ msgstr "ตรวจเงื่อนไขเทียบกับสิ่ง
 msgid "check numbers and names before using it"
 msgstr "ตรวจสอบตัวเลขและชื่อก่อนใช้"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "คุณสมบัติ ตรวจสอบ อ่านเรซูเม่ของคุณในลักษณะเดียวกับที่ซอฟต์แวร์จัดหางานทำ และอธิบายสิ่งที่ต้องแก้ไขด้วยคำพูดง่ายๆ มันทำงานในเบราว์เซอร์ของคุณ ดังนั้นไฟล์ของคุณจึงยังคงอยู่ในอุปกรณ์ของคุณ: อัปโหลด 0 ครั้ง"

@@ -5817,6 +5817,11 @@ msgstr "Проверете условията ѝ спрямо това, коет
 msgid "check numbers and names before using it"
 msgstr "проверете числата и имената, преди да го използвате"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Функцията Проверка чете автобиографията ви по начина, по който го прави софтуерът за набиране на персонал, и обяснява какво да коригирате с прости думи. Той работи във вашия браузър, така че вашият файл остава на вашето устройство: 0 качвания."

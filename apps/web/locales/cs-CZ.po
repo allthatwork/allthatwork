@@ -5817,6 +5817,11 @@ msgstr "Porovnejte její podmínky s tím, co chcete"
 msgid "check numbers and names before using it"
 msgstr "před použitím zkontrolujte čísla a jména"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Funkce Kontrola čte váš životopis stejně jako náborový software a jednoduchými slovy vysvětluje, co je třeba opravit. Spustí se ve vašem prohlížeči, takže váš soubor zůstane na vašem zařízení: 0 nahrávání."

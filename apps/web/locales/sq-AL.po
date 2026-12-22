@@ -5817,6 +5817,11 @@ msgstr "Kontrolloni kushtet e saj kundrejt asaj që doni"
 msgid "check numbers and names before using it"
 msgstr "kontrolloni numrat dhe emrat para se ta përdorni"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Veçoria Kontroll lexon CV-në tuaj ashtu siç bën softveri i rekrutimit dhe shpjegon se çfarë të rregulloni me fjalë të thjeshta. Ai funksionon në shfletuesin tuaj, kështu që skedari juaj qëndron në pajisjen tuaj: 0 ngarkime."

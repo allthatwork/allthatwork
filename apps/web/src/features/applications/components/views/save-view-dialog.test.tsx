@@ -21,8 +21,7 @@ const renderDialog = (onOpenChange: (open: boolean) => void) =>
 				filters={DEFAULT_APPLICATION_FILTERS}
 				sort={DEFAULT_APPLICATION_SORT}
 				columns={[]}
-				noReplyDays={14}
-				stalledDays={21}
+				days={{ noReplyDays: 14, stalledDays: 21 }}
 				onSave={() => Promise.resolve()}
 				existingName={(name) => name}
 			/>

@@ -5817,6 +5817,11 @@ msgstr "对照您的期望检查其条款"
 msgid "check numbers and names before using it"
 msgstr "使用前请核对数字和名称"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "检查功能会像招聘软件一样读取您的简历，并用简单明了的语言说明需要改进的地方。它在您的浏览器中运行，文件始终留在您的设备上：上传次数为 0。"

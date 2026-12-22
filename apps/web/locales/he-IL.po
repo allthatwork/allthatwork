@@ -5817,6 +5817,11 @@ msgstr "לבדוק את התנאים שלה מול מה שאתם רוצים"
 msgid "check numbers and names before using it"
 msgstr "בדוק מספרים ושמות לפני השימוש"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "התכונה בדיקה קוראת את קורות החיים שלך כפי שעושה תוכנת גיוס ומסבירה מה לתקן במילים פשוטות. הוא פועל בדפדפן שלך, כך שהקובץ שלך נשאר במכשיר שלך: 0 העלאות."

@@ -5817,6 +5817,11 @@ msgstr "அதன் விதிமுறைகளை நீங்கள் வ
 msgid "check numbers and names before using it"
 msgstr "பயன்படுத்தும் முன் எண்களையும் பெயர்களையும் சரிபார்க்கவும்"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "சரிபார்ப்பு அம்சமானது உங்கள் விண்ணப்பத்தை ஆட்சேர்ப்பு மென்பொருளின் வழியைப் படிக்கிறது மற்றும் எளிய வார்த்தைகளில் என்ன சரிசெய்ய வேண்டும் என்பதை விளக்குகிறது. இது உங்கள் உலாவியில் இயங்குகிறது, எனவே உங்கள் கோப்பு உங்கள் சாதனத்தில் இருக்கும்: 0 பதிவேற்றங்கள்."

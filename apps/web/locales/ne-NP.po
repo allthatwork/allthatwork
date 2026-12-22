@@ -5817,6 +5817,11 @@ msgstr "यसका सर्तहरू तपाईंको चाहना
 msgid "check numbers and names before using it"
 msgstr "प्रयोग गर्नुअघि सङ्ख्या र नामहरू जाँच गर्नुहोस्"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "जाँच सुविधाले भर्ती सफ्टवेयरले गर्ने तरिका तपाईंको रिजुमे पढ्छ र सरल शब्दहरूमा के समाधान गर्ने भनेर व्याख्या गर्दछ। यो तपाईंको ब्राउजरमा चल्छ, त्यसैले तपाईंको फाइल तपाईंको यन्त्रमा रहन्छ: ० अपलोडहरू।"

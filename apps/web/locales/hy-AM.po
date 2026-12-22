@@ -5817,6 +5817,11 @@ msgstr "Ստուգեք դրա պայմանները ձեր ուզածի համե�
 msgid "check numbers and names before using it"
 msgstr "ստուգեք թվերն ու անունները նախքան այն օգտագործելը"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Չեկը կարդում է ձեր ռեզյումեն այնպես, ինչպես դա անում է աշխատանքի ընդունման ծրագիրը և պարզ բառերով բացատրում է, թե ինչ պետք է շտկել: Այն աշխատում է ձեր բրաուզերում, այնպես որ ֆայլը մնում է ձեզ հետ՝ 0 վերբեռնում:"

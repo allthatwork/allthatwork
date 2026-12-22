@@ -29,14 +29,18 @@ i18n.loadAndActivate({ locale: "en", messages: {} });
 const { RemindersSection } = await import("./reminders");
 
 function renderSection() {
-	render(
+	const client = new QueryClient();
+	const section = () => (
 		<I18nProvider i18n={i18n}>
-			<QueryClientProvider client={new QueryClient()}>
+			<QueryClientProvider client={client}>
 				<RemindersSection />
 			</QueryClientProvider>
-		</I18nProvider>,
+		</I18nProvider>
 	);
+	const { rerender } = render(section());
 	return {
+		/** Shows the account's days as they are now, as a saved change does. */
+		refresh: () => rerender(section()),
 		nudges: screen.getByRole("switch", { name: "Follow-up nudges" }),
 		days: screen.getByLabelText("Days without a reply") as HTMLInputElement,
 		stalled: screen.getByRole("switch", { name: "Stalled applications" }),
@@ -112,10 +116,19 @@ describe("Reminders", () => {
 
 	it("puts the days back when saving fails", async () => {
 		auth.updateUser.mockResolvedValue({ error: { message: "no" } });
-		const { stalledDays } = renderSection();
+		const { stalled, stalledDays, refresh } = renderSection();
 		fireEvent.change(stalledDays, { target: { value: "40" } });
 		fireEvent.blur(stalledDays);
 		await waitFor(() => expect(stalledDays.value).toBe("21"));
+
+		// Off and on again saves the days the field shows, not the ones that failed.
+		auth.updateUser.mockResolvedValue({ error: null });
+		fireEvent.click(stalled);
+		await waitFor(() => expect(auth.updateUser).toHaveBeenLastCalledWith({ stalledDays: 0 }));
+		auth.stalledDays = 0;
+		refresh();
+		fireEvent.click(stalled);
+		await waitFor(() => expect(auth.updateUser).toHaveBeenLastCalledWith({ stalledDays: 21 }));
 	});
 
 	it("switches the next-interview card off", async () => {

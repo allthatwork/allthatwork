@@ -5817,6 +5817,11 @@ msgstr "Kiểm tra điều khoản so với mong muốn của bạn"
 msgid "check numbers and names before using it"
 msgstr "hãy kiểm tra số liệu và tên trước khi dùng"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Tính năng Kiểm tra đọc sơ yếu lý lịch của bạn theo cách mà phần mềm tuyển dụng thực hiện và giải thích những điều cần khắc phục bằng những từ ngữ đơn giản. Nó chạy trong trình duyệt của bạn, vì vậy tệp của bạn vẫn ở trên thiết bị của bạn: 0 lượt tải lên."

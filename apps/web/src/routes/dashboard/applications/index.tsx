@@ -977,8 +977,7 @@ function RouteComponent() {
 				filters={filters}
 				sort={sort}
 				columns={columnIds}
-				noReplyDays={noReplyDays}
-				stalledDays={stalledDays}
+				days={context}
 				onSave={saveNewView}
 				existingName={(name) =>
 					views?.find((view) => view.name.toLocaleLowerCase() === name.toLocaleLowerCase())?.name ?? name

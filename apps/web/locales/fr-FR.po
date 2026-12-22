@@ -5817,6 +5817,11 @@ msgstr "Comparer ses conditions à vos attentes"
 msgid "check numbers and names before using it"
 msgstr "vérifiez les chiffres et les noms avant de l'utiliser"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "La fonctionnalité Vérification lit votre CV comme le fait un logiciel de recrutement et explique ce qu'il faut corriger avec des mots simples. Il s'exécute dans votre navigateur, votre fichier reste donc sur votre appareil : 0 téléchargements."

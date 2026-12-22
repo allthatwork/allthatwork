@@ -5817,6 +5817,11 @@ msgstr "Bedingungen mit Ihren Wünschen abgleichen"
 msgid "check numbers and names before using it"
 msgstr "prüfen Sie Zahlen und Namen vor der Verwendung"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Die Prüfung liest Ihren Lebenslauf wie eine Bewerbungssoftware und erklärt verständlich, was Sie verbessern können. Sie läuft in Ihrem Browser, sodass die Datei bei Ihnen bleibt: 0 Uploads."

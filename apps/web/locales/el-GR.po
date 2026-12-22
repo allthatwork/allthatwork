@@ -5817,6 +5817,11 @@ msgstr "Ελέγξτε τους όρους της σε σχέση με αυτό 
 msgid "check numbers and names before using it"
 msgstr "ελέγξτε αριθμούς και ονόματα πριν το χρησιμοποιήσετε"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Η δυνατότητα Έλεγχος διαβάζει το βιογραφικό σας όπως κάνει το λογισμικό στρατολόγησης και εξηγεί τι πρέπει να διορθώσετε με απλά λόγια. Εκτελείται στο πρόγραμμα περιήγησής σας, επομένως το αρχείο σας παραμένει στη συσκευή σας: 0 μεταφορτώσεις."

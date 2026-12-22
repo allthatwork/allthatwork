@@ -5975,6 +5975,11 @@ msgstr "Verificați condițiile față de ce doriți"
 msgid "check numbers and names before using it"
 msgstr "verificați cifrele și numele înainte de a-l folosi"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Caracteristica Verificare citește CV-ul dvs. așa cum face software-ul de recrutare și explică ce trebuie remediat în cuvinte simple. Se rulează în browser, așa că fișierul rămâne pe dispozitiv: 0 încărcări."

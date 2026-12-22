@@ -107,10 +107,10 @@ function DaysReminder({ label, description, daysLabel, limits, saved, onSave, hi
 
 	const save = async (days: number) => {
 		if (!(await onSave(days))) setValue(String(lastDays));
+		else if (days > 0) setLastDays(days);
 	};
 	const saveDays = () => {
 		if (invalid || parsed === saved) return;
-		setLastDays(parsed);
 		void save(parsed);
 	};
 

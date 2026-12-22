@@ -1,7 +1,7 @@
 import type { Kind, Lead, Schedule } from "./schedule-sheet";
+import type { ShownStep } from "@/features/applications/next-step";
 import type { ApplicationSummary } from "@/features/applications/types";
 import type { RouterOutput } from "@/libs/orpc/client";
-import type { NextStep } from "@reactive-resume/schema/applications/next-step";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import type { ReactElement, ReactNode } from "react";
 import { i18n } from "@lingui/core";
@@ -42,7 +42,7 @@ import { Columns } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { interviewCalendarAction } from "@/features/applications/calendar";
 import { LaneIcon } from "@/features/applications/components/lane-icon";
-import { closingTitle, interviewStepTitle } from "@/features/applications/next-step";
+import { closingTitle, describeNextStepBrief, interviewStepTitle } from "@/features/applications/next-step";
 import { applicationsListQueryOptions, savedOffersQueryOptions } from "@/features/applications/queries";
 import { useApplicationActions } from "@/features/applications/use-application-actions";
 import { DocumentStatusBadge } from "@/features/documents/document-status";
@@ -462,8 +462,8 @@ function NextUp({ next, now }: NextUpProps) {
 
 /** What the next step asks of you, in Today's words: "Reply to Parcel & Co." / "Offer · by Friday 13 Nov". */
 function useNeedLine() {
-	const { format, recordedDate } = useCareerTime();
-	return (application: ApplicationSummary, step: NextStep, compact: boolean) => {
+	const { format, recordedDate, locale, timeZone } = useCareerTime();
+	return (application: ApplicationSummary, step: ShownStep, compact: boolean) => {
 		const company = isolate(application.company);
 		const sentAt = applicationSentAt(application);
 		const sent = sentAt ? recordedDate(sentAt) : null;
@@ -476,6 +476,8 @@ function useNeedLine() {
 			};
 		}
 		if (step.kind === "closing") return { title: t`Apply to ${company}`, subtitle: closingTitle(step.days) };
+		if (step.kind === "no-reply" && step.stalled)
+			return { title: company, subtitle: describeNextStepBrief(step, application, locale, timeZone) };
 		if (step.kind === "follow-up" || step.kind === "no-reply") {
 			const overdue = step.kind === "no-reply" || step.overdue;
 			const due = step.kind === "follow-up" ? long(step.at) : "";
@@ -546,7 +548,7 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 						const { title, subtitle } = line(application, step, compact);
 						// The primary lane's mark, as in the Applications List.
 						const leading = <LaneIcon lane={application.targetingPrimaryLane} size={32} />;
-						if (step.kind === "offer" || step.kind === "closing" || compact || phone)
+						if (step.kind === "offer" || step.kind === "closing" || step.stalled || compact || phone)
 							return (
 								<ListRow
 									key={application.id}
@@ -557,6 +559,9 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 									render={
 										step.kind === "offer" ? (
 											<Link to="/dashboard/career/offers" />
+										) : step.stalled ? (
+											// Its details, where it can be closed.
+											<Link to="/dashboard/applications" search={{ applicationId: application.id }} />
 										) : step.kind === "closing" ? (
 											<Link
 												to="/dashboard/applications/$applicationId/{-$tab}"

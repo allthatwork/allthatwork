@@ -5817,6 +5817,11 @@ msgstr "Koşullarını istediklerinizle karşılaştırın"
 msgid "check numbers and names before using it"
 msgstr "kullanmadan önce sayıları ve adları kontrol edin"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Kontrol özelliği özgeçmişinizi işe alım yazılımının yaptığı gibi okur ve neleri düzeltmeniz gerektiğini basit kelimelerle açıklar. Tarayıcınızda çalışır, böylece dosyanız cihazınızda kalır: 0 yükleme."

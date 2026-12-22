@@ -5817,6 +5817,11 @@ msgstr "Semak syaratnya berbanding apa yang anda mahu"
 msgid "check numbers and names before using it"
 msgstr "semak nombor dan nama sebelum menggunakannya"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "Ciri Semakan membaca resume anda seperti cara perisian perekrutan lakukan dan menerangkan perkara yang perlu diperbaiki dengan perkataan yang mudah. Ia dijalankan dalam penyemak imbas anda, jadi fail anda kekal pada peranti anda: 0 muat naik."

@@ -5817,6 +5817,11 @@ msgstr "Vesd össze a feltételeit azzal, amit szeretnél"
 msgid "check numbers and names before using it"
 msgstr "használat előtt ellenőrizd a számokat és a neveket"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "A Ellenőrzés funkció úgy olvassa be az önéletrajzát, ahogyan a toborzó szoftver teszi, és egyszerű szavakkal elmagyarázza, mit kell javítani. A böngészőben fut, így a fájl az eszközön marad: 0 feltöltés."

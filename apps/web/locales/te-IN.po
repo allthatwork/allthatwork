@@ -5817,6 +5817,11 @@ msgstr "దాని నిబంధనలను మీకు కావాల్
 msgid "check numbers and names before using it"
 msgstr "ఉపయోగించే ముందు సంఖ్యలు, పేర్లను తనిఖీ చేయండి"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "తనిఖీ ఫీచర్ మీ రెజ్యూమ్‌ని రిక్రూట్‌మెంట్ సాఫ్ట్‌వేర్ చేసే విధంగా చదువుతుంది మరియు సాధారణ పదాలలో ఏమి పరిష్కరించాలో వివరిస్తుంది. ఇది మీ బ్రౌజర్‌లో నడుస్తుంది, కాబట్టి మీ ఫైల్ మీ పరికరంలో ఉంటుంది: 0 అప్‌లోడ్‌లు."
