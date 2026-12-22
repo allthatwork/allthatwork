@@ -77,7 +77,7 @@ describe("checkDealbreakers", () => {
 		expect(passed.unknowns).not.toContain(dealbreaker);
 
 		const broken = check(settings, fail);
-		expect(broken.failed).toEqual([{ dealbreaker, stated: "As posted" }]);
+		expect(broken.failed).toEqual([expect.objectContaining({ dealbreaker, stated: "As posted" })]);
 		expect(broken.unknowns).not.toContain(dealbreaker);
 
 		const unstated = check(settings);
@@ -91,7 +91,9 @@ describe("checkDealbreakers", () => {
 	it("rules a contract role out only when contract isn't accepted, and lists a silent posting", () => {
 		const contract = { employment: says("contract" as const, "6-month contract") };
 		const fullTimeOnly = { dealbreakers: { employment: ["full-time" as const] } };
-		expect(check(fullTimeOnly, contract).failed).toEqual([{ dealbreaker: "employment", stated: "6-month contract" }]);
+		expect(check(fullTimeOnly, contract).failed).toEqual([
+			{ kind: "dealbreaker", dealbreaker: "employment", stated: "6-month contract", value: "contract" },
+		]);
 		expect(check({}, contract).failed).toEqual([]);
 		expect(check(fullTimeOnly)).toMatchObject({
 			failed: [],
@@ -106,7 +108,9 @@ describe("checkDealbreakers", () => {
 			return (url: string) => checkDealbreakers({ terms: silent, url, preferences });
 		};
 		const icims = "https://careers-acme.icims.com/jobs/1/job";
-		expect(skip("Taleo", " ICIMS ")(icims).failed).toEqual([{ dealbreaker: "hiringSystem", stated: "iCIMS" }]);
+		expect(skip("Taleo", " ICIMS ")(icims).failed).toEqual([
+			{ kind: "dealbreaker", dealbreaker: "hiringSystem", stated: "iCIMS" },
+		]);
 		expect(skip("Taleo")(icims)).toEqual({ failed: [], unknowns: ALWAYS_LISTED });
 		expect(skip("iCIMS")(OWN_SITE)).toEqual({ failed: [], unknowns: [...ALWAYS_LISTED, "hiringSystem"] });
 		expect(skip()(icims)).toEqual({ failed: [], unknowns: ALWAYS_LISTED });

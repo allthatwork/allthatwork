@@ -32,6 +32,7 @@ import {
 	outreachTaskSchema,
 } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { LEFT_OUT_DAYS } from "@reactive-resume/schema/role-search";
 import { localeSchema } from "@reactive-resume/utils/locale";
 import { protectedProcedure } from "../../context";
 import { savedStagesSchema } from "../../dto/application";
@@ -50,7 +51,7 @@ import {
 import { runsDto } from "../../dto/runs";
 import { aiRequestRateLimit } from "../../middleware/rate-limit";
 import { startInterviewReview } from "../interview-prep/start";
-import { LEFT_OUT_DAYS, LEFT_OUT_MAX } from "../search/limits";
+import { LEFT_OUT_MAX } from "../search/limits";
 import { roleSearchInput } from "../search/roles";
 import { latestRoleSearch, startRoleSearch } from "../search/service";
 import { searchScope } from "../web-access/regions";
@@ -226,7 +227,7 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "listLeftOutRoles",
 			summary: "List the roles left out of New roles",
-			description: `Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states, or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last ${LEFT_OUT_DAYS} days that aren't dismissed, tracked or closed, ${LEFT_OUT_MAX} at most, the last read first. Dismiss or track one by its id, as any found role. pending counts the roles an AI search found that it hasn't scored yet: they are in neither list until a later search reads them.`,
+			description: `Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states (its words, and the value read from them beside the setting it breaks), or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last ${LEFT_OUT_DAYS} days that aren't dismissed, tracked or closed, ${LEFT_OUT_MAX} at most, the last read first. Dismiss or track one by its id, as any found role. pending counts the roles an AI search found that it hasn't scored yet: they are in neither list until a later search reads them.`,
 		})
 		.input(z.object({}))
 		.output(leftOutRolesSchema)

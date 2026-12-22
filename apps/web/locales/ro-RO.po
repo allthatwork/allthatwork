@@ -1434,6 +1434,18 @@ msgstr "{activeFacts, plural, one {# fapt} few {# fapte} other {# de fapte}}"
 msgid "{added, plural, one {# new or reworded sentence} other {# new or reworded sentences}}"
 msgstr "{added, plural, one {# propoziție nouă sau reformulată} few {# propoziții noi sau reformulate} other {# de propoziții noi sau reformulate}}"
 
+#: src/features/career/found-role.ts
+msgid "{amount} a month"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} a year"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} an hour"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{amount} less"
 msgstr "cu {amount} mai puțin"
@@ -1779,6 +1791,10 @@ msgstr "{count, plural, one {# publicație} few {# publicații} other {# de publ
 #: src/features/resume/editor/write/outline.tsx
 msgid "{count, plural, one {# reference} other {# references}}"
 msgstr "{count, plural, one {# referință} few {# referințe} other {# de referințe}}"
+
+#: src/features/career/left-out.tsx
+msgid "{count, plural, one {# role left out} other {# roles left out}}"
+msgstr ""
 
 # machine-translated
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -2131,6 +2147,10 @@ msgstr ""
 msgid "{length}m"
 msgstr "{length} min"
 
+#: src/features/career/found-role.ts
+msgid "{level} level, you look for {wanted}"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{limit, plural, one {At most # office day a week} other {At most # office days a week}}"
 msgstr "{limit, plural, one {Cel mult # zi la birou pe săptămână} few {Cel mult # zile la birou pe săptămână} other {Cel mult # de zile la birou pe săptămână}}"
@@ -2400,6 +2420,7 @@ msgstr "{proposed, plural, one {# propus} other {# propus}}"
 msgid "{provider} hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "{provider} hit its limit."
 msgstr ""
@@ -2666,6 +2687,10 @@ msgstr "{trashCount, plural, one {# element · fiecare păstrat 30 de zile} few 
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, one {Coșul de gunoi conține # document.} few {Coșul de gunoi conține # documente.} other {Coșul de gunoi conține # de documente.}}"
 
+#: src/features/career/found-role.ts
+msgid "{travel} travel, your limit is {limit}"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "{unchecked} couldn't be checked"
 msgstr ""
@@ -2696,6 +2721,10 @@ msgstr "{updated, plural, one {S-a dezactivat # fapt din {group}.} few {S-au dez
 #: src/features/career/knowledge/groups.tsx
 msgid "{updated, plural, one {Switched # fact in {group} on.} other {Switched # facts in {group} on.}}"
 msgstr "{updated, plural, one {S-a activat # fapt din {group}.} few {S-au activat # fapte din {group}.} other {S-au activat # de fapte din {group}.}}"
+
+#: src/features/career/found-role.ts
+msgid "{value, plural, one {# office day a week, your limit is {limit}} other {# office days a week, your limit is {limit}}}"
+msgstr ""
 
 # machine-translated
 #: src/features/applications/components/detail/assessments.tsx
@@ -6746,6 +6775,7 @@ msgstr "închidere"
 #: src/features/assistant/translate-resume.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/left-out.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
 #: src/features/career/schedule-sheet.tsx
@@ -7353,6 +7383,10 @@ msgstr "Continuați cu o cheie de acces"
 msgid "Contract"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Contract role"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "Contrast pe alb"
@@ -7855,7 +7889,7 @@ msgstr "Nu s-a putut genera fișierul PDF. Încearcă din nou."
 msgid "Couldn't get a suggestion. Nothing changed."
 msgstr "Nu am putut primi o sugestie. Nu sa schimbat nimic."
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't hide this role. Try again."
 msgstr "Nu s-a putut ascunde acest post. Încearcă din nou."
 
@@ -8360,7 +8394,7 @@ msgstr "Vizualizarea nu a putut fi salvată. Încercați din nou."
 msgid "Couldn't save this correction. Your edit is still here; try again."
 msgstr "Corectarea nu a putut fi salvată. Textul editat a rămas aici. Încercați din nou."
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't save this role to Applications. Try again."
 msgstr "Nu s-a putut salva acest post în Candidaturi. Încearcă din nou."
 
@@ -10756,6 +10790,11 @@ msgstr "Exact minimul"
 msgid "Executive"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Executive"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Executive"
@@ -11269,6 +11308,7 @@ msgstr "Prima rulare"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/sort.ts
+#: src/features/career/today.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -11899,9 +11939,21 @@ msgstr "Lățime completă, fără bară laterală"
 msgid "Full-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Full-time role"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "niveluri pe toată lățimea"
+
+#: src/features/career/today.tsx
+msgid "Gap: {gap}"
+msgstr ""
+
+#: src/features/career/role-reading.tsx
+msgid "Gaps"
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "General question"
@@ -12215,7 +12267,7 @@ msgstr "Bună, Alex, confirmăm: vă veți întâlni astăzi cu echipa noastră 
 msgid "Hidden"
 msgstr "Ascuns"
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Hidden from New roles"
 msgstr "Ascuns din Posturi noi"
 
@@ -12320,6 +12372,11 @@ msgstr "Manager de angajare"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "Software-ul de recrutare transformă un PDF în text simplu înainte ca cineva să-l citească. Aceasta face același lucru și vă arată rezultatul."
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "hiring system"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Hiring systems to skip"
@@ -13008,6 +13065,12 @@ msgstr "Limbajul interfeței"
 msgid "Intern"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/found-role.ts
 #: src/features/career/knowledge/preferences.tsx
 msgid "Internship"
 msgstr ""
@@ -13212,6 +13275,18 @@ msgstr "Probleme și Potrivire cu jobul funcționează fără el."
 #: src/features/auth/pages/consent.tsx
 msgid "It can't delete anything."
 msgstr "Nu poate șterge nimic."
+
+#: src/features/career/search-status.tsx
+msgid "It continues at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues on {date} at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues when the limit resets."
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 #: src/features/settings/ai/test-error.ts
@@ -13418,6 +13493,11 @@ msgid "Jump to a letter"
 msgstr "Treceți la o literă"
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Junior"
 msgstr ""
 
@@ -13719,6 +13799,11 @@ msgstr "Khmer"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "Tip"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "kind of employment"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Kind of employment"
@@ -14086,6 +14171,10 @@ msgstr "Stânga și dreapta"
 #: src/features/assistant/tool-approvals.tsx
 msgid "Left blank. Add it later only if you can support it."
 msgstr "Lăsat necompletat. Adăugați-l mai târziu doar dacă îl puteți susține."
+
+#: src/features/career/left-out.tsx
+msgid "Left out"
+msgstr ""
 
 # machine-translated
 #: src/features/career/workspace/knowledge.tsx
@@ -14957,6 +15046,11 @@ msgstr "Gestionat de serverul dvs"
 msgid "Manager"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "Multe puncte încep cu aceeași expresie."
@@ -15211,6 +15305,11 @@ msgid "Microphone blocked. Allow it in your browser settings, or type your answe
 msgstr "Microfon blocat. Permiteți-l din setările browserului sau scrieți răspunsul."
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Mid"
 msgstr ""
 
@@ -16886,6 +16985,7 @@ msgstr "Păstrați-le pe amândouă ca fapte distincte"
 msgid "Not enough to compare yet: this needs 3 of each."
 msgstr "Încă nu sunt suficiente date pentru comparație: sunt necesare câte 3 din fiecare."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Not for me"
 msgstr "Nu e pentru mine"
@@ -17038,6 +17138,10 @@ msgstr ""
 msgid "Not stated"
 msgstr "Neprecizat"
 
+#: src/features/career/today.tsx
+msgid "Not stated:"
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not true for me, hide it"
 msgstr "Nu este adevărat pentru mine, ascunde"
@@ -17151,6 +17255,10 @@ msgstr "Nu se trimite nimic până nu alegeți o conexiune pentru această conve
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing is sent until you stop. After transcription, correct the text before asking for feedback."
 msgstr "Nimic nu este trimis până nu vă opriți. După transcriere, corectați textul înainte de a cere feedback."
+
+#: src/features/career/left-out.tsx
+msgid "Nothing left out"
+msgstr ""
 
 # machine-translated
 #: src/features/career/knowledge/review.tsx
@@ -17418,6 +17526,11 @@ msgstr "Oferte · condițiile față de cerințele dvs. și ce mai este deschis"
 msgid "Offers side by side"
 msgstr "Oferte alăturate"
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "office days"
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/workspace/messages.tsx
 msgid "Office days a week"
@@ -17478,6 +17591,11 @@ msgstr "Pe acest dispozitiv sau cu AI pentru coloane și tabele. Un PDF scanat n
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "Pe acest CV, fără AI"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "on-call"
+msgstr ""
 
 #: src/features/settings/ai/built-in-builds.tsx
 msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
@@ -18338,6 +18456,10 @@ msgstr "Face parte din fiecare link public. Linkurile vechi funcționează înc�
 msgid "Part-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Part-time role"
+msgstr ""
+
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Partly supported"
@@ -18519,6 +18641,14 @@ msgstr "Perioadă de plată"
 #: src/features/applications/next-step.ts
 msgid "Pay, deadline and conditions, so you can compare and decide"
 msgstr "Salariul, termenul limită și condițiile, ca să puteți compara și decide"
+
+#: src/features/career/found-role.ts
+msgid "Pays {pay}, your minimum is {minimum}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Pays up to {pay}, your minimum is {minimum}"
+msgstr ""
 
 #: src/features/resume/share/share-panel.tsx
 msgid "PDF download off"
@@ -18845,6 +18975,10 @@ msgstr "Cod poștal"
 #: src/features/settings/profile.tsx
 msgid "postal code not added"
 msgstr "cod poștal neadăugat"
+
+#: src/features/career/found-role.ts
+msgid "Posted on {system}"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "posting"
@@ -19245,6 +19379,11 @@ msgid "Primary resume"
 msgstr "CV principal"
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Principal"
 msgstr ""
 
@@ -19695,6 +19834,10 @@ msgstr ""
 msgid "Reached interview"
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "Read {read} by {termsModel}, scored {scored} by {scoreModel}"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -19716,6 +19859,14 @@ msgstr "Citit cu voce tare de {0}, care poate folosi tokeni din acel cont."
 #: src/features/career/workspace/practise.tsx
 msgid "Read aloud by your browser's voice."
 msgstr "Citit cu voce tare de vocea browserului."
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored}"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored} by {scoreModel}"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Read from a message"
@@ -19753,7 +19904,7 @@ msgid "Read only can't change or delete anything."
 msgstr "Accesul numai în citire nu poate modifica sau șterge nimic."
 
 #: src/features/ai/usage.tsx
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Read posting"
 msgstr "Citiți postarea de locuri de muncă"
 
@@ -20736,6 +20887,10 @@ msgstr "Cerințe în fiecare acțiune"
 msgid "Requirements read from a posting"
 msgstr "Cerințe citite dintr-un anunț"
 
+#: src/features/career/found-role.ts
+msgid "Requires a security clearance"
+msgstr ""
+
 #: src/features/settings/account/profile.tsx
 msgid "Resend the link"
 msgstr "Retrimiteți linkul"
@@ -21460,6 +21615,10 @@ msgstr "Descoperirea posturilor"
 msgid "Role discovery runs daily at {clock}"
 msgstr "Descoperirea posturilor rulează zilnic la {clock}"
 
+#: src/features/career/role-actions.tsx
+msgid "Role hidden"
+msgstr ""
+
 #. placeholder {0}: i18n.number(index + 1)
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Role of person {0}"
@@ -21477,6 +21636,18 @@ msgstr "Rol, companie sau locație"
 #: src/features/resume/editor/write/entries.tsx
 msgid "Roles"
 msgstr "Posturi"
+
+#: src/features/career/left-out.tsx
+msgid "Roles left out"
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you appear here, with the reason."
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you. The limits are in <0>Preferences</0>."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Roles, places and companies. Starts from your preferences; this schedule keeps its own copy."
@@ -21513,6 +21684,10 @@ msgstr ""
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
 msgstr "Runda {round}: {scores}"
+
+#: src/features/career/found-role.ts
+msgid "Round-the-clock on-call"
+msgstr ""
 
 #. placeholder {0}: fieldLabel(field)
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21595,6 +21770,11 @@ msgstr "Ruginiu"
 #: src/features/homepage/remember.tsx
 msgid "S"
 msgstr "S"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "salary"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -21953,8 +22133,8 @@ msgstr "Salvat {0} · comparați în Oferte"
 msgid "Saved {0} · read-only"
 msgstr "Salvat {0} · doar citire"
 
-#. placeholder {0}: isolate(companyOf(row))
-#: src/features/career/today.tsx
+#. placeholder {0}: isolate(company)
+#: src/features/career/role-actions.tsx
 msgid "Saved {0} to Applications"
 msgstr "{0} salvat în Candidaturi"
 
@@ -22193,6 +22373,10 @@ msgstr "Școală"
 msgid "Score against Knowledge"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Scored {score}, you show {minRoleScore} and up"
+msgstr ""
+
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
 #: src/features/applications/stages.ts
@@ -22313,6 +22497,7 @@ msgstr "Căutarea a eșuat"
 #: src/features/applications/components/filters/filter-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/list-columns.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 msgid "Search fit"
 msgstr "Potrivire la căutare"
@@ -22322,6 +22507,10 @@ msgstr "Potrivire la căutare"
 #: src/features/applications/components/application-card.tsx
 msgid "Search fit {0}%"
 msgstr "Potrivire la căutare {0}%"
+
+#: src/features/career/today.tsx
+msgid "Search fit {score}%"
+msgstr ""
 
 #: src/components/typography/combobox.tsx
 msgid "Search fonts"
@@ -22566,6 +22755,11 @@ msgstr "Secțiunile ajung aici din Aspect sau prin „Mutați în”"
 msgid "Sections use headings systems recognize, and work experience shows."
 msgstr "Secțiunile folosesc titluri pe care sistemele le recunosc, iar experiența profesională este afișată."
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "security clearance"
+msgstr ""
+
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
 msgid "See all"
@@ -22582,6 +22776,10 @@ msgstr ""
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
 msgstr "Vedeți ce citește un parser"
+
+#: src/features/career/left-out.tsx
+msgid "See why"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 #: src/features/documents/document-actions.tsx
@@ -22796,6 +22994,11 @@ msgstr "Trimite către {0} faptele comune și active, în solicitări care respe
 msgid "Senior"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22806,6 +23009,11 @@ msgstr "Senior"
 #: src/features/homepage/tailor.tsx
 msgid "Senior Product Designer"
 msgstr "Designer de produs senior"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "seniority"
+msgstr ""
 
 #: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
@@ -23165,6 +23373,7 @@ msgid "Show again"
 msgstr "Arată din nou"
 
 #: src/features/career/coach-chat.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show all"
@@ -23224,6 +23433,7 @@ msgstr "Afișați-l din nou"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
@@ -23853,6 +24063,11 @@ msgstr "Antete suprapuse"
 msgid "Staff"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Staff"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -24318,6 +24533,10 @@ msgstr "stradă neadăugată"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "Consolidați"
+
+#: src/features/career/role-reading.tsx
+msgid "Strengths"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Stretch."
@@ -24793,9 +25012,21 @@ msgstr "Șabloane"
 msgid "Temporary"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Temporary role"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Terms"
 msgstr "Condiții"
+
+#: src/features/career/today.tsx
+msgid "Terms read {read} by {termsModel}."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Terms read {read}."
+msgstr ""
 
 #: src/features/ats-checker/report/jd-coverage.tsx
 msgid "Terms the pasted posting stresses, looked for in your file's text."
@@ -25111,6 +25342,22 @@ msgstr ""
 msgid "The AI search couldn't finish. Try again."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role. The next one tries again."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is paused."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is running. New roles appear here."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "The AI search needs a connection to read and score roles."
 msgstr ""
@@ -25263,6 +25510,10 @@ msgstr ""
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
 msgstr "Angajatorul poate să fi modificat anunțul între timp."
+
+#: src/features/career/role-reading.tsx
+msgid "The employer's own page for this role wasn't found."
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
@@ -25430,6 +25681,10 @@ msgstr "Dimineața interviului a trecut, așa că briefingul rulează acum."
 msgid "The new letter keeps its own recipient, date and history."
 msgstr "Noua scrisoare își păstrează propriul destinatar, propria dată și propriul istoric."
 
+#: src/features/career/today.tsx
+msgid "The next AI search scores it."
+msgstr ""
+
 # machine-translated
 #: src/features/directory/page.tsx
 msgid "The note is deleted for good."
@@ -25548,6 +25803,10 @@ msgstr "Anunțul de angajare a fost salvat cu această cerere de angajare."
 msgid "The posting:"
 msgstr "Anunțul:"
 
+#: src/features/career/role-reading.tsx
+msgid "The posting's page couldn't be read, so it may have closed."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 msgid "The posting's terms, your resume and your Knowledge work without it."
@@ -25573,6 +25832,7 @@ msgstr "Furnizorul nu a partajat o adresă de e-mail, iar un cont are nevoie de 
 msgid "The provider hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "The provider hit its limit."
 msgstr ""
@@ -26779,6 +27039,7 @@ msgstr "Totalurile nu sunt adunate intenționat: bonusul și acțiunile depind d
 msgid "Totals aren't added up on purpose. Bonus and equity depend on conditions; read the offer documents before comparing."
 msgstr "Totalurile nu sunt adunate intenționat. Bonusul și acțiunile depind de condiții; citiți documentele ofertei înainte de a compara."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Track"
 msgstr "Urmăriți"
@@ -26861,6 +27122,11 @@ msgstr "Coșul de gunoi este gol"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "Coșul de gunoi era deja gol"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "travel"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Travel, at most"

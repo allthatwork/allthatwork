@@ -1391,6 +1391,18 @@ msgstr "{activeFacts, plural, one {# വസ്തുത} other {# വസ്ത�
 msgid "{added, plural, one {# new or reworded sentence} other {# new or reworded sentences}}"
 msgstr "{added, plural, one {# പുതിയതോ പുനർരചിച്ചതോ ആയ വാക്യം} other {# പുതിയതോ പുനർരചിച്ചതോ ആയ വാക്യങ്ങൾ}}"
 
+#: src/features/career/found-role.ts
+msgid "{amount} a month"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} a year"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} an hour"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{amount} less"
 msgstr "{amount} കുറവ്"
@@ -1730,6 +1742,10 @@ msgstr "{count, plural, one {# പ്രസിദ്ധീകരണം} other {#
 #: src/features/resume/editor/write/outline.tsx
 msgid "{count, plural, one {# reference} other {# references}}"
 msgstr "{count, plural, one {# റഫറൻസ്} other {# റഫറൻസുകൾ}}"
+
+#: src/features/career/left-out.tsx
+msgid "{count, plural, one {# role left out} other {# roles left out}}"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "{count, plural, one {# search note was longer than {limit} characters and was cut to fit.} other {# search notes were longer than {limit} characters and were cut to fit.}}"
@@ -2077,6 +2093,10 @@ msgstr ""
 msgid "{length}m"
 msgstr "{length} മി."
 
+#: src/features/career/found-role.ts
+msgid "{level} level, you look for {wanted}"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{limit, plural, one {At most # office day a week} other {At most # office days a week}}"
 msgstr "{limit, plural, one {ആഴ്ചയിൽ പരമാവധി # ഓഫീസ് ദിവസം} other {ആഴ്ചയിൽ പരമാവധി # ഓഫീസ് ദിവസങ്ങൾ}}"
@@ -2339,6 +2359,7 @@ msgstr "{proposed, plural, one {# നിർദ്ദേശിച്ചു} other
 msgid "{provider} hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "{provider} hit its limit."
 msgstr ""
@@ -2600,6 +2621,10 @@ msgstr "{trashCount, plural, one {# ഇനം · ഓരോന്നും 30 ദ
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, one {ട്രാഷിൽ # പ്രമാണമുണ്ട്.} other {ട്രാഷിൽ # പ്രമാണങ്ങളുണ്ട്.}}"
 
+#: src/features/career/found-role.ts
+msgid "{travel} travel, your limit is {limit}"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "{unchecked} couldn't be checked"
 msgstr ""
@@ -2626,6 +2651,10 @@ msgstr ""
 
 #: src/features/career/knowledge/groups.tsx
 msgid "{updated, plural, one {Switched # fact in {group} on.} other {Switched # facts in {group} on.}}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{value, plural, one {# office day a week, your limit is {limit}} other {# office days a week, your limit is {limit}}}"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
@@ -6570,6 +6599,7 @@ msgstr "അടയ്ക്കുക"
 #: src/features/assistant/translate-resume.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/left-out.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
 #: src/features/career/schedule-sheet.tsx
@@ -7160,6 +7190,10 @@ msgstr "പാസ്‌കീ ഉപയോഗിച്ച് തുടരുക"
 msgid "Contract"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Contract role"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "വെള്ളയിലെ കോൺട്രാസ്റ്റ്"
@@ -7649,7 +7683,7 @@ msgstr "PDF സൃഷ്ടിക്കാനായില്ല. വീണ്ട
 msgid "Couldn't get a suggestion. Nothing changed."
 msgstr "ഒരു നിർദ്ദേശം നേടാനായില്ല. ഒന്നും മാറിയില്ല."
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't hide this role. Try again."
 msgstr "ഈ റോൾ മറയ്ക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
@@ -8135,7 +8169,7 @@ msgstr ""
 msgid "Couldn't save this correction. Your edit is still here; try again."
 msgstr ""
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't save this role to Applications. Try again."
 msgstr "ഈ റോൾ അപേക്ഷകളിലേക്ക് സേവ് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 
@@ -10485,6 +10519,11 @@ msgstr "കൃത്യം കുറഞ്ഞ തുക"
 msgid "Executive"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Executive"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Executive"
@@ -10980,6 +11019,7 @@ msgstr "ആദ്യ റൺ"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/sort.ts
+#: src/features/career/today.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -11591,9 +11631,21 @@ msgstr "പൂർണ്ണ വീതി, സൈഡ്ബാർ ഇല്ല"
 msgid "Full-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Full-time role"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "പൂർണ്ണ വീതി ലെവലുകൾ"
+
+#: src/features/career/today.tsx
+msgid "Gap: {gap}"
+msgstr ""
+
+#: src/features/career/role-reading.tsx
+msgid "Gaps"
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "General question"
@@ -11897,7 +11949,7 @@ msgstr "ഹായ് Alex, സ്ഥിരീകരിക്കുന്നത�
 msgid "Hidden"
 msgstr "മറഞ്ഞത്"
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Hidden from New roles"
 msgstr "പുതിയ റോളുകളിൽ നിന്ന് മറച്ചു"
 
@@ -12001,6 +12053,11 @@ msgstr "നിയമനം മാനേജർ"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "ആരെങ്കിലും വായിക്കുന്നതിന് മുമ്പ് നിയമന സോഫ്റ്റ്‌വെയർ PDF-നെ സാധാരണ ടെക്സ്റ്റാക്കി മാറ്റുന്നു. ഇതും അതുതന്നെ ചെയ്ത് ഫലം കാണിക്കുന്നു."
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "hiring system"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Hiring systems to skip"
@@ -12654,6 +12711,12 @@ msgstr "ഇൻ്റർഫേസ് ഭാഷ"
 msgid "Intern"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/found-role.ts
 #: src/features/career/knowledge/preferences.tsx
 msgid "Internship"
 msgstr ""
@@ -12856,6 +12919,18 @@ msgstr "പ്രശ്നങ്ങളും ജോലി പൊരുത്ത�
 msgid "It can't delete anything."
 msgstr "ഇതിന് ഒന്നും ഡിലീറ്റ് ചെയ്യാനാവില്ല."
 
+#: src/features/career/search-status.tsx
+msgid "It continues at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues on {date} at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues when the limit resets."
+msgstr ""
+
 #: src/features/settings/ai/providers.tsx
 #: src/features/settings/ai/test-error.ts
 msgid "It didn't answer. Check the key, the model and the base URL."
@@ -13053,6 +13128,11 @@ msgid "Jump to a letter"
 msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Junior"
 msgstr ""
 
@@ -13344,6 +13424,11 @@ msgstr "ഖെമർ"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "തരം"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "kind of employment"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Kind of employment"
@@ -13696,6 +13781,10 @@ msgstr "ഇടതും വലതും"
 #: src/features/assistant/tool-approvals.tsx
 msgid "Left blank. Add it later only if you can support it."
 msgstr "ശൂന്യമായി വിട്ടു. പിന്തുണയ്ക്കാൻ കഴിയുമെങ്കിൽ മാത്രം പിന്നീട് ചേർക്കുക."
+
+#: src/features/career/left-out.tsx
+msgid "Left out"
+msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
 msgid "Left out for this job"
@@ -14546,6 +14635,11 @@ msgstr "നിങ്ങളുടെ സെർവർ നിയന്ത്രി�
 msgid "Manager"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "പല ബുള്ളറ്റുകളും ഒരേ വാക്യശകലത്തിലാണ് തുടങ്ങുന്നത്."
@@ -14795,6 +14889,11 @@ msgid "Microphone blocked. Allow it in your browser settings, or type your answe
 msgstr "മൈക്രോഫോൺ തടഞ്ഞിരിക്കുന്നു. ബ്രൗസർ സെറ്റിംഗ്സിൽ അത് അനുവദിക്കുക, അല്ലെങ്കിൽ ഉത്തരം ടൈപ്പ് ചെയ്യുക."
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Mid"
 msgstr ""
 
@@ -16409,6 +16508,7 @@ msgstr ""
 msgid "Not enough to compare yet: this needs 3 of each."
 msgstr "താരതമ്യം ചെയ്യാൻ ഇതുവരെ മതിയായില്ല: ഓരോന്നിന്റെയും 3 എണ്ണം വേണം."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Not for me"
 msgstr "എനിക്ക് പറ്റിയതല്ല"
@@ -16559,6 +16659,10 @@ msgstr ""
 msgid "Not stated"
 msgstr "പറഞ്ഞിട്ടില്ല"
 
+#: src/features/career/today.tsx
+msgid "Not stated:"
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not true for me, hide it"
 msgstr "എന്നെ സംബന്ധിച്ചിടത്തോളം ശരിയല്ല, അത് മറയ്ക്കുക"
@@ -16669,6 +16773,10 @@ msgstr "ഈ സംഭാഷണത്തിന് ഒരു കണക്ഷൻ �
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing is sent until you stop. After transcription, correct the text before asking for feedback."
 msgstr "നിങ്ങൾ നിർത്തുന്നതുവരെ ഒന്നും അയയ്ക്കില്ല. ട്രാൻസ്ക്രിപ്ഷന് ശേഷം, ഫീഡ്‌ബാക്ക് ചോദിക്കുന്നതിന് മുമ്പ് ടെക്സ്റ്റ് തിരുത്തുക."
+
+#: src/features/career/left-out.tsx
+msgid "Nothing left out"
+msgstr ""
 
 #: src/features/career/knowledge/review.tsx
 msgid "Nothing left to decide."
@@ -16930,6 +17038,11 @@ msgstr "ഓഫറുകൾ · അതിന്റെ നിബന്ധനകൾ 
 msgid "Offers side by side"
 msgstr "ഓഫറുകൾ അടുത്തടുത്ത്"
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "office days"
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/workspace/messages.tsx
 msgid "Office days a week"
@@ -16988,6 +17101,11 @@ msgstr "ഈ ഉപകരണത്തിൽ, അല്ലെങ്കിൽ ക�
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "ഈ റെസ്യൂമെയിൽ, AI ഇല്ലാതെ"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "on-call"
+msgstr ""
 
 #: src/features/settings/ai/built-in-builds.tsx
 msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
@@ -17830,6 +17948,10 @@ msgstr "എല്ലാ പബ്ലിക് ലിങ്കിൻ്റെയ�
 msgid "Part-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Part-time role"
+msgstr ""
+
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Partly supported"
@@ -18009,6 +18131,14 @@ msgstr "ശമ്പള കാലയളവ്"
 #: src/features/applications/next-step.ts
 msgid "Pay, deadline and conditions, so you can compare and decide"
 msgstr "ശമ്പളം, ഡെഡ്‌ലൈൻ, വ്യവസ്ഥകൾ — താരതമ്യം ചെയ്ത് തീരുമാനിക്കാൻ"
+
+#: src/features/career/found-role.ts
+msgid "Pays {pay}, your minimum is {minimum}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Pays up to {pay}, your minimum is {minimum}"
+msgstr ""
 
 #: src/features/resume/share/share-panel.tsx
 msgid "PDF download off"
@@ -18329,6 +18459,10 @@ msgstr "പോസ്റ്റൽ കോഡ്"
 #: src/features/settings/profile.tsx
 msgid "postal code not added"
 msgstr "പോസ്റ്റൽ കോഡ് ചേർത്തിട്ടില്ല"
+
+#: src/features/career/found-role.ts
+msgid "Posted on {system}"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "posting"
@@ -18721,6 +18855,11 @@ msgid "Primary resume"
 msgstr "പ്രാഥമിക റെസ്യൂമെ"
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Principal"
 msgstr ""
 
@@ -19156,6 +19295,10 @@ msgstr ""
 msgid "Reached interview"
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "Read {read} by {termsModel}, scored {scored} by {scoreModel}"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -19177,6 +19320,14 @@ msgstr "{0} ഉറക്കെ വായിക്കുന്നു, അത് �
 #: src/features/career/workspace/practise.tsx
 msgid "Read aloud by your browser's voice."
 msgstr "നിങ്ങളുടെ ബ്രൗസറിന്റെ ശബ്ദം ഉറക്കെ വായിക്കുന്നു."
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored}"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored} by {scoreModel}"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Read from a message"
@@ -19214,7 +19365,7 @@ msgid "Read only can't change or delete anything."
 msgstr "വായന-മാത്രം ഒന്നും മാറ്റാനോ ഡിലീറ്റ് ചെയ്യാനോ കഴിയില്ല."
 
 #: src/features/ai/usage.tsx
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Read posting"
 msgstr "ജോലി പോസ്റ്റിംഗ് വായിക്കുക"
 
@@ -20172,6 +20323,10 @@ msgstr ""
 msgid "Requirements read from a posting"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Requires a security clearance"
+msgstr ""
+
 #: src/features/settings/account/profile.tsx
 msgid "Resend the link"
 msgstr "ലിങ്ക് വീണ്ടും അയയ്ക്കുക"
@@ -20873,6 +21028,10 @@ msgstr "തസ്തിക കണ്ടെത്തൽ"
 msgid "Role discovery runs daily at {clock}"
 msgstr "തസ്തിക കണ്ടെത്തൽ ദിവസവും {clock}-ന് പ്രവർത്തിക്കും"
 
+#: src/features/career/role-actions.tsx
+msgid "Role hidden"
+msgstr ""
+
 #. placeholder {0}: i18n.number(index + 1)
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Role of person {0}"
@@ -20890,6 +21049,18 @@ msgstr "റോൾ, കമ്പനി അല്ലെങ്കിൽ സ്ഥ�
 #: src/features/resume/editor/write/entries.tsx
 msgid "Roles"
 msgstr "റോളുകൾ"
+
+#: src/features/career/left-out.tsx
+msgid "Roles left out"
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you appear here, with the reason."
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you. The limits are in <0>Preferences</0>."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Roles, places and companies. Starts from your preferences; this schedule keeps its own copy."
@@ -20924,6 +21095,10 @@ msgstr ""
 
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Round-the-clock on-call"
 msgstr ""
 
 #. placeholder {0}: fieldLabel(field)
@@ -21006,6 +21181,11 @@ msgstr "തുരുമ്പ് തവിട്ട്"
 #: src/features/homepage/remember.tsx
 msgid "S"
 msgstr "S"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "salary"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -21355,8 +21535,8 @@ msgstr "{0}-ന് സേവ് ചെയ്തു · ഓഫറുകളിൽ �
 msgid "Saved {0} · read-only"
 msgstr "{0}-ന് സേവ് ചെയ്തു · വായിക്കാൻ മാത്രം"
 
-#. placeholder {0}: isolate(companyOf(row))
-#: src/features/career/today.tsx
+#. placeholder {0}: isolate(company)
+#: src/features/career/role-actions.tsx
 msgid "Saved {0} to Applications"
 msgstr "{0} അപേക്ഷകളിലേക്ക് സേവ് ചെയ്തു"
 
@@ -21589,6 +21769,10 @@ msgstr "സ്കൂൾ"
 msgid "Score against Knowledge"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Scored {score}, you show {minRoleScore} and up"
+msgstr ""
+
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
 #: src/features/applications/stages.ts
@@ -21703,6 +21887,7 @@ msgstr "തിരയൽ പരാജയപ്പെട്ടു"
 #: src/features/applications/components/filters/filter-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/list-columns.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 msgid "Search fit"
 msgstr ""
@@ -21710,6 +21895,10 @@ msgstr ""
 #. placeholder {0}: application.searchFit
 #: src/features/applications/components/application-card.tsx
 msgid "Search fit {0}%"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Search fit {score}%"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -21946,6 +22135,11 @@ msgstr "ലേഔട്ടിൽ നിന്നോ “ഇതിലേക്ക�
 msgid "Sections use headings systems recognize, and work experience shows."
 msgstr "വിഭാഗങ്ങൾ സിസ്റ്റങ്ങൾ തിരിച്ചറിയുന്ന തലക്കെട്ടുകൾ ഉപയോഗിക്കുന്നു, പ്രവൃത്തിപരിചയം ദൃശ്യമാണ്."
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "security clearance"
+msgstr ""
+
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
 msgid "See all"
@@ -21962,6 +22156,10 @@ msgstr ""
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
 msgstr "ഒരു പാഴ്സർ എന്ത് വായിക്കുന്നു എന്ന് കാണുക"
+
+#: src/features/career/left-out.tsx
+msgid "See why"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 #: src/features/documents/document-actions.tsx
@@ -22171,6 +22369,11 @@ msgstr ""
 msgid "Senior"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22181,6 +22384,11 @@ msgstr "സീനിയർ"
 #: src/features/homepage/tailor.tsx
 msgid "Senior Product Designer"
 msgstr "മുതിർന്ന ഉൽപ്പന്ന ഡിസൈനർ"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "seniority"
+msgstr ""
 
 #: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
@@ -22532,6 +22740,7 @@ msgid "Show again"
 msgstr "വീണ്ടും കാണിക്കുക"
 
 #: src/features/career/coach-chat.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show all"
@@ -22589,6 +22798,7 @@ msgstr "വീണ്ടും കാണിക്കുക"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
@@ -23206,6 +23416,11 @@ msgstr "അടുക്കിയ ഹെഡറുകൾ"
 msgid "Staff"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Staff"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -23660,6 +23875,10 @@ msgstr "തെരുവ് ചേർത്തിട്ടില്ല"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "ശക്തിപ്പെടുത്തേണ്ടത്"
+
+#: src/features/career/role-reading.tsx
+msgid "Strengths"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Stretch."
@@ -24119,9 +24338,21 @@ msgstr "ടെംപ്ലേറ്റുകൾ"
 msgid "Temporary"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Temporary role"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Terms"
 msgstr "നിബന്ധനകൾ"
+
+#: src/features/career/today.tsx
+msgid "Terms read {read} by {termsModel}."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Terms read {read}."
+msgstr ""
 
 #: src/features/ats-checker/report/jd-coverage.tsx
 msgid "Terms the pasted posting stresses, looked for in your file's text."
@@ -24435,6 +24666,22 @@ msgstr ""
 msgid "The AI search couldn't finish. Try again."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role. The next one tries again."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is paused."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is running. New roles appear here."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "The AI search needs a connection to read and score roles."
 msgstr ""
@@ -24584,6 +24831,10 @@ msgstr ""
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
 msgstr "അതിനുശേഷം തൊഴിലുടമ ഇത് മാറ്റിയിരിക്കാം."
+
+#: src/features/career/role-reading.tsx
+msgid "The employer's own page for this role wasn't found."
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
@@ -24746,6 +24997,10 @@ msgstr "അഭിമുഖ ദിവസത്തെ രാവിലെ കഴി
 msgid "The new letter keeps its own recipient, date and history."
 msgstr "പുതിയ ലെറ്റർ സ്വന്തം സ്വീകർത്താവും തീയതിയും ചരിത്രവും നിലനിർത്തും."
 
+#: src/features/career/today.tsx
+msgid "The next AI search scores it."
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "The note is deleted for good."
 msgstr ""
@@ -24863,6 +25118,10 @@ msgstr "ഈ അപേക്ഷയ്ക്കൊപ്പം സംരക്ഷ�
 msgid "The posting:"
 msgstr "പോസ്റ്റിംഗ്:"
 
+#: src/features/career/role-reading.tsx
+msgid "The posting's page couldn't be read, so it may have closed."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 msgid "The posting's terms, your resume and your Knowledge work without it."
@@ -24888,6 +25147,7 @@ msgstr "പ്രൊവൈഡർ ഒരു ഇമെയിൽ വിലാസം
 msgid "The provider hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "The provider hit its limit."
 msgstr ""
@@ -26064,6 +26324,7 @@ msgstr "മൊത്തം തുകകൾ മനഃപൂർവം കൂട്
 msgid "Totals aren't added up on purpose. Bonus and equity depend on conditions; read the offer documents before comparing."
 msgstr "മൊത്തം തുകകൾ മനഃപൂർവം കൂട്ടിയിട്ടില്ല. ബോണസും ഓഹരിയും വ്യവസ്ഥകളെ ആശ്രയിച്ചിരിക്കുന്നു; താരതമ്യം ചെയ്യുന്നതിന് മുമ്പ് ഓഫർ പ്രമാണങ്ങൾ വായിക്കുക."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Track"
 msgstr "ട്രാക്ക് ചെയ്യുക"
@@ -26144,6 +26405,11 @@ msgstr "ട്രാഷ് ശൂന്യമാണ്"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "ട്രാഷ് ഇതിനകം ശൂന്യമായിരുന്നു"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "travel"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Travel, at most"

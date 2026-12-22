@@ -3,8 +3,13 @@ import type z from "zod";
 import { describe, expect, it } from "vite-plus/test";
 import fc from "fast-check";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
-import { employmentSchema, senioritySchema } from "@reactive-resume/schema/role-search";
-import { LEFT_OUT_DAYS, LEFT_OUT_MAX } from "./limits";
+import {
+	employmentSchema,
+	LEFT_OUT_DAYS,
+	leftOutReasonSchema,
+	senioritySchema,
+} from "@reactive-resume/schema/role-search";
+import { LEFT_OUT_MAX } from "./limits";
 import { textHash } from "./roles";
 import { leftOutByCompany, notStated, roleVerdict, searchAssessment } from "./visible";
 
@@ -45,22 +50,49 @@ const row = (assessment: Partial<RoleAssessment> | null, values: object = {}) =>
 const shown = { verdict: "shown" };
 
 describe("roleVerdict", () => {
-	const breaks: [string, Partial<RoleTerms>, z.input<typeof careerProfileDataSchema>, string?][] = [
-		["pay", { pay: says(euros(90_000)) }, { minBase: { amount: 100_000, currency: "EUR", period: "year" } }],
-		["officeDays", { officeDays: says(4) }, { maxOfficeDays: 2 }],
-		["onCall", { onCall: says("round-the-clock") }, { dealbreakers: { noRoundTheClockOnCall: true } }],
-		["travelPercent", { travelPercent: says(40) }, { dealbreakers: { maxTravelPercent: 10 } }],
-		["employment", { employment: says("contract") }, { dealbreakers: { employment: ["full-time"] } }],
-		["seniority", { seniority: says("junior") }, { dealbreakers: { seniority: ["senior"] } }],
-		["clearance", { clearance: says("required") }, { dealbreakers: { skipClearanceRequired: true } }],
+	// What the posting states, the setting it breaks, and the values the reason carries.
+	const breaks: [string, Partial<RoleTerms>, z.input<typeof careerProfileDataSchema>, object][] = [
+		[
+			"pay",
+			{
+				pay: says([
+					...euros(80_000),
+					...euros(90_000),
+					...euros(200_000).map((range) => ({ ...range, currency: "USD" })),
+				]),
+			},
+			{ minBase: { amount: 100_000, currency: "EUR", period: "year" } },
+			{ value: euros(90_000)[0], limit: { amount: 100_000, period: "year" } },
+		],
+		["officeDays", { officeDays: says(4) }, { maxOfficeDays: 2 }, { value: 4, limit: 2 }],
+		["onCall", { onCall: says("round-the-clock") }, { dealbreakers: { noRoundTheClockOnCall: true } }, {}],
+		[
+			"travelPercent",
+			{ travelPercent: says(40) },
+			{ dealbreakers: { maxTravelPercent: 10 } },
+			{ value: 40, limit: 10 },
+		],
+		[
+			"employment",
+			{ employment: says("contract") },
+			{ dealbreakers: { employment: ["full-time"] } },
+			{ value: "contract" },
+		],
+		[
+			"seniority",
+			{ seniority: says("junior") },
+			{ dealbreakers: { seniority: ["senior", "staff"] } },
+			{ value: "junior", limit: ["senior", "staff"] },
+		],
+		["clearance", { clearance: says("required") }, { dealbreakers: { skipClearanceRequired: true } }, {}],
 	];
 
 	it.each(breaks)("leaves out a role that breaks %s with what it states, until the setting changes", (...args) => {
-		const [dealbreaker, terms, profile] = args;
+		const [dealbreaker, terms, profile, values] = args;
 		const role = row({ status: "terms", terms: { ...silent, ...terms } });
 		expect(roleVerdict(role, settings(profile))).toEqual({
 			verdict: "left-out",
-			reasons: [{ kind: "dealbreaker", dealbreaker, stated: "As posted" }],
+			reasons: [{ kind: "dealbreaker", dealbreaker, stated: "As posted", ...values }],
 		});
 		expect(roleVerdict(role, settings())).toEqual(shown);
 	});
@@ -89,7 +121,7 @@ describe("roleVerdict", () => {
 		expect(roleVerdict(role, settings({ maxOfficeDays: 1 }))).toEqual({
 			verdict: "left-out",
 			reasons: [
-				{ kind: "dealbreaker", dealbreaker: "officeDays", stated: "five days on site" },
+				{ kind: "dealbreaker", dealbreaker: "officeDays", stated: "five days on site", value: 5, limit: 1 },
 				{ kind: "score", score: 40, minRoleScore: 80 },
 			],
 		});
@@ -169,6 +201,8 @@ describe("roleVerdict", () => {
 				const verdict = roleVerdict(role, settings(profile));
 				const missing = notStated(role, settings(profile)) ?? [];
 				const reasons = verdict.verdict === "left-out" ? verdict.reasons : [];
+				// What the API returns keeps each reason whole.
+				expect(leftOutReasonSchema.array().parse(reasons)).toEqual(reasons);
 				for (const reason of reasons) {
 					if (reason.kind !== "dealbreaker" || reason.dealbreaker === "hiringSystem")
 						throw new Error("Unexpected reason");

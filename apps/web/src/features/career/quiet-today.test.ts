@@ -1,5 +1,6 @@
 import type { QuietApplication } from "./quiet-today";
 import type { NextStep } from "@reactive-resume/schema/applications/next-step";
+import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import { describe, expect, it } from "vite-plus/test";
 import { getNextStep, needsAttention } from "@reactive-resume/schema/applications/next-step";
 import { isQuietDay, matchingLaneCount, quietTasks, rankRolesByLanes } from "./quiet-today";
@@ -132,6 +133,26 @@ describe("New roles by profile lanes", () => {
 		];
 		const lanes = ["Platform engineering", "AI agents"];
 		expect(rankRolesByLanes(rows, lanes).map(({ id }) => id)).toEqual(["two", "one-a", "one-b", "newest"]);
+	});
+
+	it("puts scored roles first, the highest score first, and keeps the lane order for the rest", () => {
+		const scored = (id: string, score: number) => ({
+			...role(id, "2026-12-01T08:00:00Z", []),
+			assessment: { status: "scored", score } as RoleAssessment,
+			notStated: [],
+		});
+		const rows = [
+			role("lane", "2026-12-02T08:00:00Z", ["Platform engineering"]),
+			role("newest", "2026-12-11T08:00:00Z", []),
+			scored("low", 62),
+			scored("high", 94),
+		];
+		expect(rankRolesByLanes(rows, ["Platform engineering"]).map(({ id }) => id)).toEqual([
+			"high",
+			"low",
+			"lane",
+			"newest",
+		]);
 	});
 
 	it("keeps the usual order without lanes or without matches, and never reads the job title", () => {

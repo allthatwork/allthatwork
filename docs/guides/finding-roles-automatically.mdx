@@ -169,7 +169,7 @@ Roles from watched companies say where they were found, such as **From Greenhous
 
 ### Roles an AI search finds and scores
 
-An AI search looks for new roles itself, then reads the terms of the best ones and scores them out of 100 against your Knowledge. For now you start one or [put it on a schedule](#schedule-an-ai-search) through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). Its dealbreakers and lowest score are in [Preferences](#set-what-you-are-looking-for). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list. It also names the watched companies whose jobs page couldn't be read.
+An AI search looks for new roles itself, then reads the terms of the best ones and scores them out of 100 against your Knowledge. You set one up in **Career → Schedules**; see [Schedule an AI search](#schedule-an-ai-search). You can also start one through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). Its dealbreakers and lowest score are in [Preferences](#set-what-you-are-looking-for). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list. It also names the watched companies whose jobs page couldn't be read.
 
 It needs shared facts in Knowledge and at least one target role in Preferences, and looks in two places:
 
@@ -182,7 +182,7 @@ A search reads up to 20 roles unless you ask for another number: the ones earlie
 
 The score goes by the facts and stories you share in Knowledge. Office days and travel within your limits never count against a role. Your years of work are read from the job titles, companies and dates on the base resume in your resume rules, or without one on the resume you changed last that wasn't made for an application. Nothing else on that resume counts, so add what you can do to Knowledge. Changing any of this doesn't change the scores roles already have.
 
-When a role was found on LinkedIn, Indeed, Glassdoor, ZipRecruiter, Dice, Wellfound or Welcome to the Jungle, the search looks once for the same posting on the employer's own site and uses that link and text instead. If it finds none, the role stays, with the employer's own page listed among what isn't confirmed.
+When a role was found on LinkedIn, Indeed, Glassdoor, ZipRecruiter, Dice, Wellfound or Welcome to the Jungle, the search looks once for the same posting on the employer's own site and uses that link and text instead. If it finds none, the role stays and says that the employer's own page wasn't found.
 
 After a search, these roles are left out of **New roles**:
 
@@ -191,7 +191,28 @@ After a search, these roles are left out of **New roles**:
 
 What a posting doesn't say never leaves a role out; the role stays and what's missing is listed with it. A role no search has read stays in the list too.
 
-Nothing is deleted. The list is worked out from your settings each time you open it, so changing a dealbreaker or your lowest score can bring a role back at once, without another search. To see why a role was left out, ask Dorel in a career conversation with Knowledge on, or read the left-out list through the API. It covers the roles read in the last 90 days, up to 500.
+**New roles** puts the scored roles first, the highest score first. A scored role's row shows its score as **Fit**, the pay the posting states and the first gap. Select the role to open it:
+
+- a short note on why it fits,
+- **Strengths**, each with the facts from Knowledge behind it. Select a fact to see it in Knowledge. A fact you've switched off or deleted since isn't shown.
+- **Gaps**: what the posting asks for and Knowledge doesn't show,
+- **Not stated**: the terms the posting doesn't give, such as salary or travel, so you know what to ask, and
+- when it was read and scored, and by which model.
+
+A long note or list has **Show all**. The open role also says when the posting's page couldn't be read, so the job may have closed, and when the employer's own page wasn't found. A role whose terms were read but that has no score yet, or that couldn't be scored, says so there.
+
+<Frame caption="A scored role, open in New roles. The role and company are fictional.">
+  <img
+    src="/images/guides/career/found-role.png"
+    alt="New roles with a scored role open: its fit score, a short note, strengths with the facts behind them, gaps, and what the posting doesn't state"
+  />
+</Frame>
+
+While a search runs, a line under the heading says so, and when it waits at your AI provider's limit, the line says when it continues.
+
+To see what was left out, choose **See why** at the end of **New roles**. **Left out** lists the companies from A to Z, with every role and why it isn't shown, such as "4 office days a week, your limit is 2". Select a role to read its posting, **Track** it anyway or hide it for good with **Not for me**.
+
+Nothing is deleted. The list is worked out from your settings each time you open it, so changing a dealbreaker or your lowest score can bring a role back at once if it already has a score. One the search left out before scoring it comes back after your next search. You can also ask Dorel why a role was left out, in a career conversation with Knowledge on. The list covers the roles read in the last 90 days, up to 500.
 
 For each role:
 

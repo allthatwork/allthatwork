@@ -27,7 +27,7 @@ import { checkBoards, saveFoundRoles } from "../boards/service";
 import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
 import { startScheduledReview } from "../interview-prep/start";
-import { broughtBySchedule, isPending, knownTerms } from "../search/roles";
+import { broughtBySchedule, currentAssessment, isPending } from "../search/roles";
 import {
 	assertCanSchedule,
 	assertOnlySearchSchedule,
@@ -506,7 +506,7 @@ export const careerJobs = {
 			...row,
 			...matchPosting({ ...row, description }, profile),
 			// With the pay its board posts now, as the dealbreakers see it.
-			assessment: knownTerms({ ...row, description }) ?? row.assessment,
+			assessment: currentAssessment({ ...row, description }),
 			notStated: notStated({ ...row, description }, profile),
 			contacts: contactsOf(row.companyId ?? companyByKey.get(directoryKey(row.company)) ?? null),
 		}));

@@ -1,6 +1,15 @@
+import type { BoardPay } from "@reactive-resume/schema/boards";
 import { describe, expect, it } from "vite-plus/test";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
-import { hasExcludedWord, officeDaysStated, passesScreen, passesTitleAndPlace, payAgainst, payReaches } from "./screen";
+import {
+	hasExcludedWord,
+	officeDaysStated,
+	passesScreen,
+	passesTitleAndPlace,
+	payAgainst,
+	payReaches,
+	topPay,
+} from "./screen";
 
 const preferences = careerProfileDataSchema.parse({
 	targetRoles: ["Site Reliability Engineer", "Platform engineer"],
@@ -67,6 +76,15 @@ describe("payAgainst", () => {
 		expect(payAgainst([yearly(90_000, null)], min)).toBe("pass");
 		expect(payAgainst([{ min: 30, max: 40, currency: "EUR", period: "hour" }], min)).toBe("fail");
 		expect(payAgainst([yearly(1, 2), yearly(80_000, 95_000)], min)).toBe("pass");
+	});
+
+	it("compares ranges of different periods by the year, not by their numbers", () => {
+		// EUR 100 an hour is 208,000 a year.
+		const hourly: BoardPay = { min: 90, max: 100, currency: "EUR", period: "hour" };
+		const ranges = [yearly(80_000, 150_000), hourly, yearly(300_000, 400_000, "USD")];
+		expect(topPay(ranges, "EUR")).toEqual(hourly);
+		expect(payAgainst(ranges, { ...min, amount: 200_000 })).toBe("pass");
+		expect(payAgainst(ranges, { ...min, amount: 210_000 })).toBe("fail");
 	});
 
 	it("is unknown with no pay, no amount, or only pay in another currency", () => {

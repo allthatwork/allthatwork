@@ -5,12 +5,13 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { storyIssues } from "@reactive-resume/utils/knowledge";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerLoadError, CareerLoading } from "../load-state";
+import { useClamped } from "../use-clamped";
 import { useKnowledgeRules } from "./groups";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { getOrpcErrorMessage } from "@/libs/error-message";
@@ -256,18 +257,7 @@ export function ClampedText({ text }: ClampedTextProps) {
 	const id = useId();
 	const ref = useRef<HTMLParagraphElement>(null);
 	const [open, setOpen] = useState(false);
-	const [long, setLong] = useState(false);
-
-	useLayoutEffect(() => {
-		const element = ref.current;
-		if (!element || open) return;
-		const measure = () => setLong(element.scrollHeight > element.clientHeight + 1);
-		measure();
-		if (typeof ResizeObserver === "undefined") return;
-		const observer = new ResizeObserver(measure);
-		observer.observe(element);
-		return () => observer.disconnect();
-	}, [open, text]);
+	const long = useClamped(ref, text, open);
 
 	return (
 		<div className="flex min-w-0 flex-col items-start gap-0.5">

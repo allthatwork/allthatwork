@@ -15,6 +15,7 @@ import { latestOfferHints } from "@reactive-resume/schema/applications/next-step
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
 import { upcomingApplicationEvents } from "@reactive-resume/schema/applications/upcoming";
 import { BOARD_ATS_NAMES, boardFromUrl, formatBoardPay } from "@reactive-resume/schema/boards";
+import { ROLE_TRIES } from "@reactive-resume/schema/role-search";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Checkbox } from "@reactive-resume/ui/components/checkbox";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
@@ -27,10 +28,14 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { getInitials, isolate } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
+import { notStatedText, readingOf, scoreOf, type RoleReading } from "./found-role";
+import { LeftOutLine, LeftOutSheet, useLeftOutReview } from "./left-out";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { useRoleReview } from "./opportunity-review";
 import { isQuietDay, quietTasks, rankRolesByLanes } from "./quiet-today";
+import { RoleActions, useRoleActions } from "./role-actions";
+import { RoleScoreDetails, RoleWarnings } from "./role-reading";
 import {
 	canRunNow,
 	isRepeating,
@@ -40,6 +45,7 @@ import {
 	searchStarting,
 } from "./schedule-shared";
 import { rollForward, scheduleKind } from "./schedule-sheet";
+import { SearchStatus } from "./search-status";
 import { CollapseRow, isEndOfDay, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { briefSummary, dayDistance, dayPeriod, featuredInterview, interviewsToday } from "./today-brief";
 import { TodayScene } from "./today-scene";
@@ -183,9 +189,9 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 	const upcoming = useUpcomingEvents(now);
 	const [showRead, setShowRead] = useState(false);
 	const [pending, setPending] = useState<string[]>([]);
-	const review = useRoleReview(
-		Boolean(notifications.data?.length || documents.data?.length || applications.data?.length),
-	);
+	const inUse = Boolean(notifications.data?.length || documents.data?.length || applications.data?.length);
+	const review = useRoleReview(inUse);
+	const leftOut = useLeftOutReview(inUse);
 	// Deleted schedules stay hidden locally until the Undo toast closes; any mutation refetches every query.
 	const [deleted, setDeleted] = useState<string[]>([]);
 
@@ -201,7 +207,12 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 		});
 	};
 
-	const sheet = <ScheduleSheetFor schedule={schedule} onScheduleChange={onScheduleChange} onDelete={deleteSchedule} />;
+	const sheet = (
+		<>
+			<ScheduleSheetFor schedule={schedule} onScheduleChange={onScheduleChange} onDelete={deleteSchedule} />
+			<LeftOutSheet leftOut={leftOut} />
+		</>
+	);
 
 	if (notifications.isError || documents.isError || applications.isError)
 		return (
@@ -268,6 +279,7 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 							<NewRoles
 								now={now}
 								review={review}
+								leftOut={leftOut}
 								selecting={false}
 								accent={false}
 								byLanes
@@ -305,13 +317,27 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 								onHide={(id) => setPending((current) => [...current, id])}
 								onRestore={(id) => setPending((current) => current.filter((item) => item !== id))}
 							/>
-							<NewRoles now={now} review={review} selecting accent onOpenSchedule={onScheduleChange} />
+							<NewRoles
+								now={now}
+								review={review}
+								leftOut={leftOut}
+								selecting
+								accent
+								onOpenSchedule={onScheduleChange}
+							/>
 						</>
 					) : (
 						<>
 							{next && <NextUp next={next} now={now} />}
 							<NeedsYou now={now} first={!next} readCount={readCount} onShowRead={() => setShowRead(true)} />
-							<NewRoles now={now} review={review} selecting={false} accent={false} onOpenSchedule={onScheduleChange} />
+							<NewRoles
+								now={now}
+								review={review}
+								leftOut={leftOut}
+								selecting={false}
+								accent={false}
+								onOpenSchedule={onScheduleChange}
+							/>
 						</>
 					)
 				}
@@ -968,6 +994,7 @@ type NewRolesProps = {
 	/** A quiet day: roles matching more of the saved profile lanes come first. */
 	byLanes?: boolean;
 	review: RoleReview;
+	leftOut: ReturnType<typeof useLeftOutReview>;
 };
 
 function NewRoles({
@@ -975,12 +1002,14 @@ function NewRoles({
 	selecting: selectingByDefault,
 	accent,
 	review,
+	leftOut,
 	byLanes = false,
 	onOpenSchedule,
 }: NewRolesProps) {
 	const queryClient = useQueryClient();
 	const { time, day } = useCareerTime();
 	const distance = useDayDistance();
+	const act = useRoleActions("opportunities", review.hideUntilRead);
 	const { rows, isError, refetch, setHidden, roles, revision, target } = review;
 	const filtered = review.query !== null;
 	const schedules = useQuery(orpc.career.schedules.queryOptions({ input: {} }));
@@ -1025,24 +1054,6 @@ function NewRoles({
 	const aiSearch = discovery?.kind === "role-search";
 	const today = visible.filter((row) => distance(row.firstSeenAt, now) === 0).length;
 	const selection = visible.filter((row) => selected.has(row.id)).map((row) => row.id);
-
-	// Wait for Undo before writing. Tracking can reuse an existing application, so deleting it cannot undo a save.
-	const reviewRole = (row: Opportunity, kind: "track" | "dismiss") => {
-		const track = kind === "track";
-		withQueryUndo<unknown>({
-			queryClient,
-			queryKey: orpc.career.opportunities.key(),
-			description: track ? t`Saved ${isolate(companyOf(row))} to Applications` : t`Hidden from New roles`,
-			errorMessage: track
-				? t`Couldn't save this role to Applications. Try again.`
-				: t`Couldn't hide this role. Try again.`,
-			prepare: () =>
-				track
-					? prepareRpc(client.career.trackOpportunity, { id: row.id })
-					: prepareRpc(client.career.dismissOpportunity, { id: row.id }),
-			...review.hideUntilRead(row.id),
-		});
-	};
 
 	const bulk = async (kind: "track" | "dismiss") => {
 		if (bulkPending || !selection.length) return;
@@ -1122,6 +1133,7 @@ function NewRoles({
 			>
 				{filtered ? <Trans>Matching roles</Trans> : <Trans>New roles</Trans>}
 			</SectionHeading>
+			<SearchStatus now={now} hidden={filtered} />
 			{selecting && selection.length > 0 && (
 				<div className="flex flex-wrap items-center justify-end gap-1.5 pb-2">
 					<span className="me-1.5 text-[13px]/[18px] font-medium text-ink-2">
@@ -1222,8 +1234,8 @@ function NewRoles({
 										pending={bulkPending}
 										onOpen={() => setOpen((current) => (current === row.id ? null : row.id))}
 										onSelect={() => toggleSelected(row.id)}
-										onTrack={() => reviewRole(row, "track")}
-										onDismiss={() => reviewRole(row, "dismiss")}
+										onTrack={() => act({ id: row.id, company: companyOf(row) }, "track")}
+										onDismiss={() => act({ id: row.id, company: companyOf(row) }, "dismiss")}
 									/>
 								</CollapseRow>
 							))}
@@ -1231,6 +1243,7 @@ function NewRoles({
 					</List>
 				</>
 			)}
+			{!filtered && <LeftOutLine leftOut={leftOut} />}
 		</section>
 	);
 }
@@ -1263,7 +1276,23 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 				: t`no preference phrase matches`;
 	const host = new URL(row.url).hostname.replace(/^www\./, "");
 	const detailId = `role-detail-${row.id}`;
-	const about = [row.source === "board" ? foundOn(row.url) : null, pay, why].filter(Boolean).join(" · ");
+	const reading = readingOf(row);
+	const score = scoreOf(row);
+	const scored = score !== null;
+	const failed = row.assessment?.status === "failed";
+	const [gap] = reading?.gaps ?? [];
+	// Open, the row leaves the gap to the list under it.
+	const missing = gap && !open ? t`Gap: ${gap}` : "";
+	// The board's pay, or what the search read in the posting.
+	const stated = formatBoardPay(
+		reading?.terms?.pay?.value.filter((range) => (range.max ?? range.min) !== null) ?? [],
+		locale,
+	);
+	const about = (scored ? [stated, missing] : [row.source === "board" ? foundOn(row.url) : null, pay, why])
+		.filter(Boolean)
+		.join(" · ");
+	// A phone has room for one of the two.
+	const short = scored ? stated || missing : about;
 
 	return (
 		<>
@@ -1308,11 +1337,18 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 						{[isolate(company), row.location && isolate(row.location)].filter(Boolean).join(" · ")}
 						{about && <span className="max-sm:hidden">{` · ${about}`}</span>}
 					</span>
-					{about && <span className="truncate text-[13px]/[18px] text-ink-3 sm:hidden">{about}</span>}
+					{short && <span className="truncate text-[13px]/[18px] text-ink-3 sm:hidden">{short}</span>}
 				</span>
 				{!selecting && (
 					<>
-						<HoverActions className="max-sm:pointer-events-auto max-sm:basis-full max-sm:gap-1 max-sm:ps-[44px] max-sm:opacity-100">
+						<HoverActions
+							className={cn(
+								"max-sm:pointer-events-auto max-sm:basis-full max-sm:gap-1 max-sm:ps-[44px] max-sm:opacity-100",
+								// They take their room only while the row is pointed at, so the gap and the score keep theirs.
+								scored &&
+									"max-sm:order-1 sm:hidden sm:group-focus-within/row:flex sm:group-hover/row:flex sm:pointer-coarse:flex",
+							)}
+						>
 							<Button size="sm" variant="ghost" disabled={pending} onClick={onDismiss}>
 								<Trans>Not for me</Trans>
 							</Button>
@@ -1321,18 +1357,34 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 								<Trans>Track</Trans>
 							</Button>
 						</HoverActions>
-						<RowCaret className="max-sm:hidden" />
+						{!scored && <RowCaret className="max-sm:hidden" />}
 					</>
 				)}
+				{scored && (
+					<span
+						title={t`Search fit`}
+						aria-label={t`Search fit ${score}%`}
+						className="shrink-0 text-[13px]/[18px] text-ink-2 tabular-nums"
+					>
+						<span className="text-ink-3">
+							<Trans>Fit</Trans>
+						</span>{" "}
+						{score}%
+					</span>
+				)}
+				{scored && !selecting && <Icon name="caret-right" size={18} className="shrink-0 text-ink-3 max-sm:hidden" />}
 			</ListRow>
 			{open && (
 				<div
 					id={detailId}
 					className={cn(
-						"flex flex-col gap-0.5 border-b border-line pt-0.5 pb-3 text-[13px]/[18px] text-ink-2",
+						"flex flex-col border-b border-line pt-0.5 pb-3 text-[13px]/[18px] text-ink-2",
+						scored ? "gap-3" : "gap-0.5",
 						selecting ? "ps-[76px]" : "ps-[54px]",
+						(reading || failed) && (selecting ? "max-sm:ps-8" : "max-sm:ps-0"),
 					)}
 				>
+					{reading && <RoleWarnings reading={reading} />}
 					{row.contacts.length > 0 && (
 						<p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
 							<Icon name="user-circle" size={16} className="shrink-0 text-ink-3" />
@@ -1354,54 +1406,108 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 							))}
 						</p>
 					)}
-					<p>
-						{row.source === "board" ? (
+					{reading && scored && <RoleScoreDetails reading={reading} />}
+					{scored && <NotStatedLine reading={reading} />}
+					<div className="grid gap-0.5 [overflow-wrap:anywhere]">
+						<p>
+							{row.source === "board" ? (
+								<>
+									{t`${foundOn(row.url)} · last seen ${stamp(row.lastSeenAt, now)}`}
+									{" · "}
+									<span className="t-mono">{host}</span>
+								</>
+							) : row.discoverySource ? (
+								<>
+									{t`Found for “${row.discoverySource.query}” · posting checked ${stamp(row.discoverySource.checkedAt, now)}`}
+									{" · "}
+									<span className="t-mono">{host}</span>
+								</>
+							) : (
+								<>
+									{t`Earlier discovery result · last seen ${stamp(row.lastSeenAt, now)}`}
+									{" · "}
+									<span className="t-mono">{host}</span>
+								</>
+							)}
+						</p>
+						<ReadLine row={row} now={now} />
+						{!scored && (
 							<>
-								{t`${foundOn(row.url)} · last seen ${stamp(row.lastSeenAt, now)}`}
-								{" · "}
-								<span className="t-mono">{host}</span>
-							</>
-						) : row.discoverySource ? (
-							<>
-								{t`Found for “${row.discoverySource.query}” · posting checked ${stamp(row.discoverySource.checkedAt, now)}`}
-								{" · "}
-								<span className="t-mono">{host}</span>
-							</>
-						) : (
-							<>
-								{t`Earlier discovery result · last seen ${stamp(row.lastSeenAt, now)}`}
-								{" · "}
-								<span className="t-mono">{host}</span>
+								<NotStatedLine reading={reading} />
+								<p className="text-ink-3">
+									<Trans>
+										Matches are words your preferences share with the posting, not a checked salary, workplace or
+										eligibility. Track it, then open Fit.
+									</Trans>
+								</p>
 							</>
 						)}
-					</p>
-					<p className="text-ink-3">
-						<Trans>
-							Matches are words your preferences share with the posting, not a checked salary, workplace or eligibility.
-							Track it, then open Fit.
-						</Trans>
-					</p>
-					<div className="-ms-2.5 flex flex-wrap items-center gap-1 pt-2">
-						<Button
-							size="sm"
-							variant="ghost"
-							nativeButton={false}
-							render={<a href={row.url} target="_blank" rel="noopener noreferrer" />}
-						>
-							<Icon name="arrow-square-out" />
-							<Trans>Read posting</Trans>
-						</Button>
-						<Button size="sm" variant="ghost" loading={pending} onClick={onTrack}>
-							<Icon name="bookmark-simple" />
-							<Trans>Track</Trans>
-						</Button>
-						<Button size="sm" variant="ghost" disabled={pending} onClick={onDismiss}>
-							<Trans>Not for me</Trans>
-						</Button>
 					</div>
+					<RoleActions
+						url={row.url}
+						className={cn(scored && "-mt-2")}
+						pending={pending}
+						onTrack={onTrack}
+						onDismiss={onDismiss}
+					/>
 				</div>
 			)}
 		</>
+	);
+}
+
+type NotStatedLineProps = { reading: RoleReading | null };
+
+/** "Not stated: on-call, travel": the terms the posting leaves out. */
+function NotStatedLine({ reading }: NotStatedLineProps) {
+	const terms = notStatedText(reading?.notStated ?? []);
+	if (!terms) return null;
+	const scored = reading?.status === "scored";
+	return (
+		<p>
+			<span className={cn(scored && "font-semibold text-ink")}>
+				<Trans>Not stated:</Trans>
+			</span>{" "}
+			{terms}
+		</p>
+	);
+}
+
+type ReadLineProps = { row: Opportunity; now: Date };
+
+/** When the AI search read a role and by which model, or that it couldn't score it. */
+function ReadLine({ row, now }: ReadLineProps) {
+	const stamp = useStamp();
+	const reading = readingOf(row);
+	if (row.assessment?.status === "failed")
+		return (
+			<p>
+				{row.assessment.tries < ROLE_TRIES ? (
+					<Trans>The AI search couldn't score this role. The next one tries again.</Trans>
+				) : (
+					<Trans>The AI search couldn't score this role.</Trans>
+				)}
+			</p>
+		);
+	if (!reading) return null;
+	const { status, at, termsModel, scoredAt, scoreModel } = reading;
+	const read = stamp(at, now);
+	if (status !== "scored")
+		return (
+			<p>
+				{termsModel ? t`Terms read ${read} by ${termsModel}.` : t`Terms read ${read}.`}{" "}
+				<Trans>The next AI search scores it.</Trans>
+			</p>
+		);
+	const scored = stamp(scoredAt ?? at, now);
+	return (
+		<p className="text-ink-3">
+			{!scoreModel
+				? t`Read and scored ${scored}`
+				: !termsModel || termsModel === scoreModel
+					? t`Read and scored ${scored} by ${scoreModel}`
+					: t`Read ${read} by ${termsModel}, scored ${scored} by ${scoreModel}`}
+		</p>
 	);
 }
 

@@ -1391,6 +1391,18 @@ msgstr "{activeFacts, plural, one {# факт} few {# факти} many {# фак
 msgid "{added, plural, one {# new or reworded sentence} other {# new or reworded sentences}}"
 msgstr "{added, plural, one {# нове або перефразоване речення} few {# нові або перефразовані речення} many {# нових або перефразованих речень} other {# нового або перефразованого речення}}"
 
+#: src/features/career/found-role.ts
+msgid "{amount} a month"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} a year"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} an hour"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{amount} less"
 msgstr "на {amount} менше"
@@ -1730,6 +1742,10 @@ msgstr "{count, plural, one {# публікація} few {# публікації
 #: src/features/resume/editor/write/outline.tsx
 msgid "{count, plural, one {# reference} other {# references}}"
 msgstr "{count, plural, one {# рекомендація} few {# рекомендації} many {# рекомендацій} other {# рекомендації}}"
+
+#: src/features/career/left-out.tsx
+msgid "{count, plural, one {# role left out} other {# roles left out}}"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "{count, plural, one {# search note was longer than {limit} characters and was cut to fit.} other {# search notes were longer than {limit} characters and were cut to fit.}}"
@@ -2077,6 +2093,10 @@ msgstr ""
 msgid "{length}m"
 msgstr "{length} хв"
 
+#: src/features/career/found-role.ts
+msgid "{level} level, you look for {wanted}"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{limit, plural, one {At most # office day a week} other {At most # office days a week}}"
 msgstr "{limit, plural, one {Щонайбільше # день в офісі на тиждень} few {Щонайбільше # дні в офісі на тиждень} many {Щонайбільше # днів в офісі на тиждень} other {Щонайбільше # дня в офісі на тиждень}}"
@@ -2339,6 +2359,7 @@ msgstr "{proposed, plural, one {Запропоновано #} other {Запро�
 msgid "{provider} hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "{provider} hit its limit."
 msgstr ""
@@ -2600,6 +2621,10 @@ msgstr "{trashCount, plural, one {# елемент · кожен зберіга�
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, one {У кошику # документ.} few {У кошику # документи.} many {У кошику # документів.} other {У кошику # документа.}}"
 
+#: src/features/career/found-role.ts
+msgid "{travel} travel, your limit is {limit}"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "{unchecked} couldn't be checked"
 msgstr ""
@@ -2626,6 +2651,10 @@ msgstr ""
 
 #: src/features/career/knowledge/groups.tsx
 msgid "{updated, plural, one {Switched # fact in {group} on.} other {Switched # facts in {group} on.}}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{value, plural, one {# office day a week, your limit is {limit}} other {# office days a week, your limit is {limit}}}"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
@@ -6570,6 +6599,7 @@ msgstr "закрити"
 #: src/features/assistant/translate-resume.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/left-out.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
 #: src/features/career/schedule-sheet.tsx
@@ -7160,6 +7190,10 @@ msgstr "Продовжити з ключем доступу"
 msgid "Contract"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Contract role"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "Контраст на білому"
@@ -7649,7 +7683,7 @@ msgstr "Не вдалося створити PDF. Спробуйте ще раз
 msgid "Couldn't get a suggestion. Nothing changed."
 msgstr "Не вдалося отримати пропозицію. Нічого не змінилося."
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't hide this role. Try again."
 msgstr "Не вдалося приховати цю вакансію. Спробуйте ще раз."
 
@@ -8135,7 +8169,7 @@ msgstr ""
 msgid "Couldn't save this correction. Your edit is still here; try again."
 msgstr ""
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't save this role to Applications. Try again."
 msgstr "Не вдалося зберегти цю вакансію в Заявках. Спробуйте ще раз."
 
@@ -10485,6 +10519,11 @@ msgstr "Рівно мінімум"
 msgid "Executive"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Executive"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Executive"
@@ -10980,6 +11019,7 @@ msgstr "Перший запуск"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/sort.ts
+#: src/features/career/today.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -11591,9 +11631,21 @@ msgstr "На всю ширину, без бічної панелі"
 msgid "Full-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Full-time role"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "рівні на всю ширину"
+
+#: src/features/career/today.tsx
+msgid "Gap: {gap}"
+msgstr ""
+
+#: src/features/career/role-reading.tsx
+msgid "Gaps"
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "General question"
@@ -11897,7 +11949,7 @@ msgstr "Привіт, Alex! Підтверджуємо: сьогодні о {tim
 msgid "Hidden"
 msgstr "Приховано"
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Hidden from New roles"
 msgstr "Приховано з нових вакансій"
 
@@ -12001,6 +12053,11 @@ msgstr "Менеджер з найму"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "Програми для найму перетворюють PDF на простий текст, перш ніж його хтось прочитає. Цей інструмент робить те саме й показує результат."
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "hiring system"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Hiring systems to skip"
@@ -12654,6 +12711,12 @@ msgstr "Мова інтерфейсу"
 msgid "Intern"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/found-role.ts
 #: src/features/career/knowledge/preferences.tsx
 msgid "Internship"
 msgstr ""
@@ -12856,6 +12919,18 @@ msgstr "Проблеми та відповідність вакансії пра
 msgid "It can't delete anything."
 msgstr "Він не може нічого видаляти."
 
+#: src/features/career/search-status.tsx
+msgid "It continues at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues on {date} at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues when the limit resets."
+msgstr ""
+
 #: src/features/settings/ai/providers.tsx
 #: src/features/settings/ai/test-error.ts
 msgid "It didn't answer. Check the key, the model and the base URL."
@@ -13053,6 +13128,11 @@ msgid "Jump to a letter"
 msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Junior"
 msgstr ""
 
@@ -13344,6 +13424,11 @@ msgstr "Кхмерська"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "Тип"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "kind of employment"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Kind of employment"
@@ -13696,6 +13781,10 @@ msgstr "Ліворуч і праворуч"
 #: src/features/assistant/tool-approvals.tsx
 msgid "Left blank. Add it later only if you can support it."
 msgstr "Не заповнено. Додайте пізніше, лише якщо можете це підтвердити."
+
+#: src/features/career/left-out.tsx
+msgid "Left out"
+msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
 msgid "Left out for this job"
@@ -14546,6 +14635,11 @@ msgstr "Керується вашим сервером"
 msgid "Manager"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "Багато маркованих пунктів починаються з однієї й тієї ж фрази."
@@ -14795,6 +14889,11 @@ msgid "Microphone blocked. Allow it in your browser settings, or type your answe
 msgstr "Мікрофон заблоковано. Дозвольте його в налаштуваннях браузера або введіть відповідь."
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Mid"
 msgstr ""
 
@@ -16409,6 +16508,7 @@ msgstr ""
 msgid "Not enough to compare yet: this needs 3 of each."
 msgstr "Поки недостатньо для порівняння: потрібно по 3 кожного."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Not for me"
 msgstr "Не для мене"
@@ -16559,6 +16659,10 @@ msgstr ""
 msgid "Not stated"
 msgstr "Не вказано"
 
+#: src/features/career/today.tsx
+msgid "Not stated:"
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not true for me, hide it"
 msgstr "Неправда для мене, приховай це"
@@ -16669,6 +16773,10 @@ msgstr "Нічого не надсилається, доки ви не вибе�
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing is sent until you stop. After transcription, correct the text before asking for feedback."
 msgstr "Нічого не надсилається, доки ви не зупините запис. Після розшифрування виправте текст, перш ніж просити відгук."
+
+#: src/features/career/left-out.tsx
+msgid "Nothing left out"
+msgstr ""
 
 #: src/features/career/knowledge/review.tsx
 msgid "Nothing left to decide."
@@ -16930,6 +17038,11 @@ msgstr "Пропозиції · їхні умови порівняно з ваш
 msgid "Offers side by side"
 msgstr "Пропозиції поруч"
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "office days"
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/workspace/messages.tsx
 msgid "Office days a week"
@@ -16988,6 +17101,11 @@ msgstr "На цьому пристрої або за допомогою ШІ д�
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "У цьому резюме, без ШІ"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "on-call"
+msgstr ""
 
 #: src/features/settings/ai/built-in-builds.tsx
 msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
@@ -17830,6 +17948,10 @@ msgstr "Входить до кожного публічного посиланн
 msgid "Part-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Part-time role"
+msgstr ""
+
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Partly supported"
@@ -18009,6 +18131,14 @@ msgstr "Період оплати"
 #: src/features/applications/next-step.ts
 msgid "Pay, deadline and conditions, so you can compare and decide"
 msgstr "Оплата, термін і умови, щоб ви могли порівняти й вирішити"
+
+#: src/features/career/found-role.ts
+msgid "Pays {pay}, your minimum is {minimum}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Pays up to {pay}, your minimum is {minimum}"
+msgstr ""
 
 #: src/features/resume/share/share-panel.tsx
 msgid "PDF download off"
@@ -18329,6 +18459,10 @@ msgstr "Поштовий індекс"
 #: src/features/settings/profile.tsx
 msgid "postal code not added"
 msgstr "поштовий індекс не додано"
+
+#: src/features/career/found-role.ts
+msgid "Posted on {system}"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "posting"
@@ -18721,6 +18855,11 @@ msgid "Primary resume"
 msgstr "Основне резюме"
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Principal"
 msgstr ""
 
@@ -19156,6 +19295,10 @@ msgstr ""
 msgid "Reached interview"
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "Read {read} by {termsModel}, scored {scored} by {scoreModel}"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -19177,6 +19320,14 @@ msgstr "Озвучує {0}, що може витрачати токени цьо
 #: src/features/career/workspace/practise.tsx
 msgid "Read aloud by your browser's voice."
 msgstr "Озвучує голос вашого браузера."
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored}"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored} by {scoreModel}"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Read from a message"
@@ -19214,7 +19365,7 @@ msgid "Read only can't change or delete anything."
 msgstr "Ключ лише для читання нічого не може змінити чи видалити."
 
 #: src/features/ai/usage.tsx
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Read posting"
 msgstr "Прочитайте оголошення про роботу"
 
@@ -20172,6 +20323,10 @@ msgstr ""
 msgid "Requirements read from a posting"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Requires a security clearance"
+msgstr ""
+
 #: src/features/settings/account/profile.tsx
 msgid "Resend the link"
 msgstr "Надіслати посилання ще раз"
@@ -20873,6 +21028,10 @@ msgstr "Пошук посад"
 msgid "Role discovery runs daily at {clock}"
 msgstr "Пошук посад щодня о {clock}"
 
+#: src/features/career/role-actions.tsx
+msgid "Role hidden"
+msgstr ""
+
 #. placeholder {0}: i18n.number(index + 1)
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Role of person {0}"
@@ -20890,6 +21049,18 @@ msgstr "Роль, компанія або місцезнаходження"
 #: src/features/resume/editor/write/entries.tsx
 msgid "Roles"
 msgstr "Посади"
+
+#: src/features/career/left-out.tsx
+msgid "Roles left out"
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you appear here, with the reason."
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you. The limits are in <0>Preferences</0>."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Roles, places and companies. Starts from your preferences; this schedule keeps its own copy."
@@ -20924,6 +21095,10 @@ msgstr ""
 
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Round-the-clock on-call"
 msgstr ""
 
 #. placeholder {0}: fieldLabel(field)
@@ -21006,6 +21181,11 @@ msgstr "Іржавий"
 #: src/features/homepage/remember.tsx
 msgid "S"
 msgstr "С"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "salary"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -21355,8 +21535,8 @@ msgstr "Збережено {0} · порівняйте в пропозиціях
 msgid "Saved {0} · read-only"
 msgstr "Збережено {0} · лише для читання"
 
-#. placeholder {0}: isolate(companyOf(row))
-#: src/features/career/today.tsx
+#. placeholder {0}: isolate(company)
+#: src/features/career/role-actions.tsx
 msgid "Saved {0} to Applications"
 msgstr "{0} збережено в Заявках"
 
@@ -21589,6 +21769,10 @@ msgstr "Школа"
 msgid "Score against Knowledge"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Scored {score}, you show {minRoleScore} and up"
+msgstr ""
+
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
 #: src/features/applications/stages.ts
@@ -21703,6 +21887,7 @@ msgstr "Пошук не вдалося"
 #: src/features/applications/components/filters/filter-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/list-columns.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 msgid "Search fit"
 msgstr ""
@@ -21710,6 +21895,10 @@ msgstr ""
 #. placeholder {0}: application.searchFit
 #: src/features/applications/components/application-card.tsx
 msgid "Search fit {0}%"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Search fit {score}%"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -21946,6 +22135,11 @@ msgstr "Розділи переміщуються сюди з макета аб�
 msgid "Sections use headings systems recognize, and work experience shows."
 msgstr "Розділи використовують заголовки, які системи розпізнають, і досвід роботи показує."
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "security clearance"
+msgstr ""
+
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
 msgid "See all"
@@ -21962,6 +22156,10 @@ msgstr ""
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
 msgstr "Подивитися, що читає парсер"
+
+#: src/features/career/left-out.tsx
+msgid "See why"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 #: src/features/documents/document-actions.tsx
@@ -22171,6 +22369,11 @@ msgstr ""
 msgid "Senior"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22181,6 +22384,11 @@ msgstr "Senior"
 #: src/features/homepage/tailor.tsx
 msgid "Senior Product Designer"
 msgstr "Старший дизайнер продукції"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "seniority"
+msgstr ""
 
 #: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
@@ -22532,6 +22740,7 @@ msgid "Show again"
 msgstr "Показати знову"
 
 #: src/features/career/coach-chat.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show all"
@@ -22589,6 +22798,7 @@ msgstr "Показати знову"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
@@ -23206,6 +23416,11 @@ msgstr "Багаторядкові заголовки"
 msgid "Staff"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Staff"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -23660,6 +23875,10 @@ msgstr "вулицю не додано"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "Що посилити"
+
+#: src/features/career/role-reading.tsx
+msgid "Strengths"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Stretch."
@@ -24119,9 +24338,21 @@ msgstr "Шаблони"
 msgid "Temporary"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Temporary role"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Terms"
 msgstr "Умови"
+
+#: src/features/career/today.tsx
+msgid "Terms read {read} by {termsModel}."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Terms read {read}."
+msgstr ""
 
 #: src/features/ats-checker/report/jd-coverage.tsx
 msgid "Terms the pasted posting stresses, looked for in your file's text."
@@ -24435,6 +24666,22 @@ msgstr ""
 msgid "The AI search couldn't finish. Try again."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role. The next one tries again."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is paused."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is running. New roles appear here."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "The AI search needs a connection to read and score roles."
 msgstr ""
@@ -24584,6 +24831,10 @@ msgstr ""
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
 msgstr "Відтоді роботодавець міг змінити оголошення."
+
+#: src/features/career/role-reading.tsx
+msgid "The employer's own page for this role wasn't found."
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
@@ -24746,6 +24997,10 @@ msgstr "Ранок дня співбесіди вже минув, тож бри�
 msgid "The new letter keeps its own recipient, date and history."
 msgstr "Новий лист має власного одержувача, дату й історію."
 
+#: src/features/career/today.tsx
+msgid "The next AI search scores it."
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "The note is deleted for good."
 msgstr ""
@@ -24863,6 +25118,10 @@ msgstr "Оголошення про вакансію збережено разо
 msgid "The posting:"
 msgstr "Оголошення:"
 
+#: src/features/career/role-reading.tsx
+msgid "The posting's page couldn't be read, so it may have closed."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 msgid "The posting's terms, your resume and your Knowledge work without it."
@@ -24888,6 +25147,7 @@ msgstr "Провайдер не надав адресу email, а обліков
 msgid "The provider hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "The provider hit its limit."
 msgstr ""
@@ -26064,6 +26324,7 @@ msgstr "Підсумки навмисно не додаються: премія 
 msgid "Totals aren't added up on purpose. Bonus and equity depend on conditions; read the offer documents before comparing."
 msgstr "Підсумки навмисно не додаються. Премія й частка в компанії залежать від умов; прочитайте документи пропозиції, перш ніж порівнювати."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Track"
 msgstr "Відстежувати"
@@ -26144,6 +26405,11 @@ msgstr "Кошик порожній"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "Кошик уже був порожній"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "travel"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Travel, at most"

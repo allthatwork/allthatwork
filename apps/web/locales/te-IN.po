@@ -1391,6 +1391,18 @@ msgstr "{activeFacts, plural, one {# వాస్తవం} other {# వాస�
 msgid "{added, plural, one {# new or reworded sentence} other {# new or reworded sentences}}"
 msgstr "{added, plural, one {# కొత్తది లేదా మార్చబడిన వాక్యం} other {# కొత్తవి లేదా మార్చబడిన వాక్యాలు}}"
 
+#: src/features/career/found-role.ts
+msgid "{amount} a month"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} a year"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{amount} an hour"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{amount} less"
 msgstr "{amount} తక్కువ"
@@ -1730,6 +1742,10 @@ msgstr "{count, plural, one {# ప్రచురణ} other {# ప్రచు�
 #: src/features/resume/editor/write/outline.tsx
 msgid "{count, plural, one {# reference} other {# references}}"
 msgstr "{count, plural, one {# రిఫరెన్స్} other {# రిఫరెన్స్‌లు}}"
+
+#: src/features/career/left-out.tsx
+msgid "{count, plural, one {# role left out} other {# roles left out}}"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "{count, plural, one {# search note was longer than {limit} characters and was cut to fit.} other {# search notes were longer than {limit} characters and were cut to fit.}}"
@@ -2077,6 +2093,10 @@ msgstr ""
 msgid "{length}m"
 msgstr "{length} నిమి"
 
+#: src/features/career/found-role.ts
+msgid "{level} level, you look for {wanted}"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "{limit, plural, one {At most # office day a week} other {At most # office days a week}}"
 msgstr "{limit, plural, one {వారానికి గరిష్ఠంగా # ఆఫీస్ రోజు} other {వారానికి గరిష్ఠంగా # ఆఫీస్ రోజులు}}"
@@ -2339,6 +2359,7 @@ msgstr "{proposed, plural, one {# ప్రతిపాదించబడిం�
 msgid "{provider} hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "{provider} hit its limit."
 msgstr ""
@@ -2600,6 +2621,10 @@ msgstr "{trashCount, plural, one {# అంశం · ఒక్కొక్కట�
 msgid "{trashCount, plural, one {Trash has # document.} other {Trash has # documents.}}"
 msgstr "{trashCount, plural, one {ట్రాష్‌లో # పత్రం ఉంది.} other {ట్రాష్‌లో # పత్రాలు ఉన్నాయి.}}"
 
+#: src/features/career/found-role.ts
+msgid "{travel} travel, your limit is {limit}"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "{unchecked} couldn't be checked"
 msgstr ""
@@ -2626,6 +2651,10 @@ msgstr ""
 
 #: src/features/career/knowledge/groups.tsx
 msgid "{updated, plural, one {Switched # fact in {group} on.} other {Switched # facts in {group} on.}}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "{value, plural, one {# office day a week, your limit is {limit}} other {# office days a week, your limit is {limit}}}"
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
@@ -6570,6 +6599,7 @@ msgstr "మూసివేయి"
 #: src/features/assistant/translate-resume.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/left-out.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
 #: src/features/career/schedule-sheet.tsx
@@ -7160,6 +7190,10 @@ msgstr "పాస్‌కీతో కొనసాగించండి"
 msgid "Contract"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Contract role"
+msgstr ""
+
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Contrast on white"
 msgstr "తెలుపుపై కాంట్రాస్ట్"
@@ -7649,7 +7683,7 @@ msgstr "PDF ను రూపొందించలేకపోయాం. మళ�
 msgid "Couldn't get a suggestion. Nothing changed."
 msgstr "సూచనను పొందడం సాధ్యపడలేదు. ఏమీ మారలేదు."
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't hide this role. Try again."
 msgstr "ఈ పదవిని దాచడం సాధ్యపడలేదు. మళ్ళీ ప్రయత్నించండి."
 
@@ -8135,7 +8169,7 @@ msgstr ""
 msgid "Couldn't save this correction. Your edit is still here; try again."
 msgstr ""
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Couldn't save this role to Applications. Try again."
 msgstr "ఈ పదవిని దరఖాస్తులలో సేవ్ చేయడం సాధ్యపడలేదు. మళ్ళీ ప్రయత్నించండి."
 
@@ -10485,6 +10519,11 @@ msgstr "సరిగ్గా కనీసం"
 msgid "Executive"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Executive"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Executive"
@@ -10980,6 +11019,7 @@ msgstr "మొదటి రన్"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
 #: src/features/applications/sort.ts
+#: src/features/career/today.tsx
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -11591,9 +11631,21 @@ msgstr "పూర్తి వెడల్పు, సైడ్‌బార్ �
 msgid "Full-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Full-time role"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "full-width levels"
 msgstr "పూర్తి వెడల్పు స్థాయిలు"
+
+#: src/features/career/today.tsx
+msgid "Gap: {gap}"
+msgstr ""
+
+#: src/features/career/role-reading.tsx
+msgid "Gaps"
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "General question"
@@ -11897,7 +11949,7 @@ msgstr "హాయ్ Alex, నిర్ధారించడం ఆనందం�
 msgid "Hidden"
 msgstr "హిడెన్"
 
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Hidden from New roles"
 msgstr "కొత్త పదవుల నుండి దాచబడింది"
 
@@ -12001,6 +12053,11 @@ msgstr "నియామక నిర్వాహకుడు"
 #: src/features/ats-checker/checker.tsx
 msgid "Hiring software turns a PDF into plain text before anyone reads it. This does the same and shows you what came out."
 msgstr "ఎవరైనా చదవడానికి ముందే హైరింగ్ సాఫ్ట్‌వేర్ PDF ను సాదా టెక్స్ట్‌గా మారుస్తుంది. ఇది కూడా అదే చేసి, ఏమి వచ్చిందో మీకు చూపిస్తుంది."
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "hiring system"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Hiring systems to skip"
@@ -12654,6 +12711,12 @@ msgstr "ఇంటర్ఫేస్ భాష"
 msgid "Intern"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Intern"
+msgstr ""
+
+#: src/features/career/found-role.ts
 #: src/features/career/knowledge/preferences.tsx
 msgid "Internship"
 msgstr ""
@@ -12856,6 +12919,18 @@ msgstr "సమస్యలు మరియు జాబ్ మ్యాచ్ �
 msgid "It can't delete anything."
 msgstr "ఇది దేనినీ తొలగించలేదు."
 
+#: src/features/career/search-status.tsx
+msgid "It continues at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues on {date} at {clock}."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "It continues when the limit resets."
+msgstr ""
+
 #: src/features/settings/ai/providers.tsx
 #: src/features/settings/ai/test-error.ts
 msgid "It didn't answer. Check the key, the model and the base URL."
@@ -13053,6 +13128,11 @@ msgid "Jump to a letter"
 msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Junior"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Junior"
 msgstr ""
 
@@ -13344,6 +13424,11 @@ msgstr "ఖ్మేర్"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Kind"
 msgstr "రకం"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "kind of employment"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Kind of employment"
@@ -13696,6 +13781,10 @@ msgstr "ఎడమ మరియు కుడి"
 #: src/features/assistant/tool-approvals.tsx
 msgid "Left blank. Add it later only if you can support it."
 msgstr "ఖాళీగా వదిలారు. ఆధారం చూపగలిస్తేనే తర్వాత జోడించండి."
+
+#: src/features/career/left-out.tsx
+msgid "Left out"
+msgstr ""
 
 #: src/features/career/workspace/knowledge.tsx
 msgid "Left out for this job"
@@ -14546,6 +14635,11 @@ msgstr "మీ సర్వర్ ద్వారా నిర్వహించ
 msgid "Manager"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Manager"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Many bullets start with the same phrase."
 msgstr "చాలా బుల్లెట్లు ఒకే పదబంధంతో మొదలవుతాయి."
@@ -14795,6 +14889,11 @@ msgid "Microphone blocked. Allow it in your browser settings, or type your answe
 msgstr "మైక్రోఫోన్ బ్లాక్ చేయబడింది. మీ బ్రౌజర్ సెట్టింగులలో అనుమతించండి, లేదా మీ సమాధానాన్ని టైప్ చేయండి."
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Mid"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Mid"
 msgstr ""
 
@@ -16409,6 +16508,7 @@ msgstr ""
 msgid "Not enough to compare yet: this needs 3 of each."
 msgstr "పోల్చడానికి ఇంకా సరిపోదు: ఒక్కోదానికి 3 కావాలి."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Not for me"
 msgstr "నాకు సరిపోదు"
@@ -16559,6 +16659,10 @@ msgstr ""
 msgid "Not stated"
 msgstr "పేర్కోలేదు"
 
+#: src/features/career/today.tsx
+msgid "Not stated:"
+msgstr ""
+
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not true for me, hide it"
 msgstr "నాకు నిజం కాదు, దాచు"
@@ -16669,6 +16773,10 @@ msgstr "ఈ సంభాషణకు మీరు కనెక్షన్ ఎ�
 #: src/features/career/workspace/practise.tsx
 msgid "Nothing is sent until you stop. After transcription, correct the text before asking for feedback."
 msgstr "మీరు ఆపే వరకు ఏదీ పంపబడదు. ట్రాన్స్‌క్రిప్షన్ తర్వాత, ఫీడ్‌బ్యాక్ అడిగే ముందు టెక్స్ట్‌ను సరిచేయండి."
+
+#: src/features/career/left-out.tsx
+msgid "Nothing left out"
+msgstr ""
 
 #: src/features/career/knowledge/review.tsx
 msgid "Nothing left to decide."
@@ -16930,6 +17038,11 @@ msgstr "ఆఫర్‌లు · మీ అవసరాలతో దాని �
 msgid "Offers side by side"
 msgstr "ఆఫర్‌లు పక్కపక్కనే"
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "office days"
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/workspace/messages.tsx
 msgid "Office days a week"
@@ -16988,6 +17101,11 @@ msgstr "ఈ పరికరంలో, లేదా నిలువు వరు�
 #: src/features/assistant/assistant-panel.tsx
 msgid "On this resume, without AI"
 msgstr "ఈ రెజ్యూమ్‌పై, AI లేకుండా"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "on-call"
+msgstr ""
 
 #: src/features/settings/ai/built-in-builds.tsx
 msgid "On. Queuing a job for a build starts it here, and an outside agent can't claim the same job."
@@ -17830,6 +17948,10 @@ msgstr "ప్రతి పబ్లిక్ లింక్‌లో భాగ
 msgid "Part-time"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Part-time role"
+msgstr ""
+
 #: src/features/career/workspace/fit.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Partly supported"
@@ -18009,6 +18131,14 @@ msgstr "చెల్లింపు వ్యవధి"
 #: src/features/applications/next-step.ts
 msgid "Pay, deadline and conditions, so you can compare and decide"
 msgstr "జీతం, గడువు, షరతులు — పోల్చి నిర్ణయించుకోవడానికి"
+
+#: src/features/career/found-role.ts
+msgid "Pays {pay}, your minimum is {minimum}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Pays up to {pay}, your minimum is {minimum}"
+msgstr ""
 
 #: src/features/resume/share/share-panel.tsx
 msgid "PDF download off"
@@ -18329,6 +18459,10 @@ msgstr "పిన్ కోడ్"
 #: src/features/settings/profile.tsx
 msgid "postal code not added"
 msgstr "పోస్టల్ కోడ్ జోడించలేదు"
+
+#: src/features/career/found-role.ts
+msgid "Posted on {system}"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "posting"
@@ -18721,6 +18855,11 @@ msgid "Primary resume"
 msgstr "ప్రాథమిక రెజ్యూమ్"
 
 #: src/features/career/knowledge/preferences.tsx
+msgid "Principal"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
 msgid "Principal"
 msgstr ""
 
@@ -19156,6 +19295,10 @@ msgstr ""
 msgid "Reached interview"
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "Read {read} by {termsModel}, scored {scored} by {scoreModel}"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/posting-dialog.tsx
 msgid "Read {readAt} from {sourceHost}. The employer may have changed it since."
@@ -19177,6 +19320,14 @@ msgstr "{0} బిగ్గరగా చదువుతుంది, దీన�
 #: src/features/career/workspace/practise.tsx
 msgid "Read aloud by your browser's voice."
 msgstr "మీ బ్రౌజర్ వాయిస్‌తో బిగ్గరగా చదవబడుతుంది."
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored}"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Read and scored {scored} by {scoreModel}"
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Read from a message"
@@ -19214,7 +19365,7 @@ msgid "Read only can't change or delete anything."
 msgstr "Read only ఏదీ మార్చలేదు లేదా తొలగించలేదు."
 
 #: src/features/ai/usage.tsx
-#: src/features/career/today.tsx
+#: src/features/career/role-actions.tsx
 msgid "Read posting"
 msgstr "జాబ్ పోస్టింగ్ చదవండి"
 
@@ -20172,6 +20323,10 @@ msgstr ""
 msgid "Requirements read from a posting"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Requires a security clearance"
+msgstr ""
+
 #: src/features/settings/account/profile.tsx
 msgid "Resend the link"
 msgstr "లింక్ మళ్లీ పంపండి"
@@ -20873,6 +21028,10 @@ msgstr "పదవుల అన్వేషణ"
 msgid "Role discovery runs daily at {clock}"
 msgstr "పదవుల అన్వేషణ ప్రతిరోజూ {clock} కి నడుస్తుంది"
 
+#: src/features/career/role-actions.tsx
+msgid "Role hidden"
+msgstr ""
+
 #. placeholder {0}: i18n.number(index + 1)
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Role of person {0}"
@@ -20890,6 +21049,18 @@ msgstr "పాత్ర, కంపెనీ లేదా స్థానం"
 #: src/features/resume/editor/write/entries.tsx
 msgid "Roles"
 msgstr "పదవులు"
+
+#: src/features/career/left-out.tsx
+msgid "Roles left out"
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you appear here, with the reason."
+msgstr ""
+
+#: src/features/career/left-out.tsx
+msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you. The limits are in <0>Preferences</0>."
+msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Roles, places and companies. Starts from your preferences; this schedule keeps its own copy."
@@ -20924,6 +21095,10 @@ msgstr ""
 
 #: src/features/career/workspace/assessments.tsx
 msgid "Round {round}: {scores}"
+msgstr ""
+
+#: src/features/career/found-role.ts
+msgid "Round-the-clock on-call"
 msgstr ""
 
 #. placeholder {0}: fieldLabel(field)
@@ -21006,6 +21181,11 @@ msgstr "రస్ట్ బ్రౌన్"
 #: src/features/homepage/remember.tsx
 msgid "S"
 msgstr "S"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "salary"
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
@@ -21355,8 +21535,8 @@ msgstr "{0} న సేవ్ చేయబడింది · ఆఫర్‌ల�
 msgid "Saved {0} · read-only"
 msgstr "{0} న సేవ్ చేయబడింది · చదవడానికి మాత్రమే"
 
-#. placeholder {0}: isolate(companyOf(row))
-#: src/features/career/today.tsx
+#. placeholder {0}: isolate(company)
+#: src/features/career/role-actions.tsx
 msgid "Saved {0} to Applications"
 msgstr "{0} దరఖాస్తులలో సేవ్ చేయబడింది"
 
@@ -21589,6 +21769,10 @@ msgstr "పాఠశాల"
 msgid "Score against Knowledge"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Scored {score}, you show {minRoleScore} and up"
+msgstr ""
+
 #. Application stage: the first recruiter screen after applying. Not the resume builder's Check mode.
 #: src/features/applications/interviews.ts
 #: src/features/applications/stages.ts
@@ -21703,6 +21887,7 @@ msgstr "శోధన విఫలమైంది"
 #: src/features/applications/components/filters/filter-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/list-columns.tsx
+#: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 msgid "Search fit"
 msgstr ""
@@ -21710,6 +21895,10 @@ msgstr ""
 #. placeholder {0}: application.searchFit
 #: src/features/applications/components/application-card.tsx
 msgid "Search fit {0}%"
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Search fit {score}%"
 msgstr ""
 
 #: src/components/typography/combobox.tsx
@@ -21946,6 +22135,11 @@ msgstr "విభాగాలు లేఅవుట్ నుండి, లే�
 msgid "Sections use headings systems recognize, and work experience shows."
 msgstr "విభాగాలు గుర్తించే శీర్షికల వ్యవస్థలను ఉపయోగిస్తాయి మరియు పని అనుభవం చూపిస్తుంది."
 
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "security clearance"
+msgstr ""
+
 #: src/features/career/career-page.tsx
 #: src/features/career/today.tsx
 msgid "See all"
@@ -21962,6 +22156,10 @@ msgstr ""
 #: src/features/resume/editor/check/page-layer.tsx
 msgid "See what a parser reads"
 msgstr "పార్సర్ ఏమి చదువుతుందో చూడండి"
+
+#: src/features/career/left-out.tsx
+msgid "See why"
+msgstr ""
 
 #: src/features/applications/components/list-view.tsx
 #: src/features/documents/document-actions.tsx
@@ -22171,6 +22369,11 @@ msgstr ""
 msgid "Senior"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Senior"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Senior"
@@ -22181,6 +22384,11 @@ msgstr "సీనియర్"
 #: src/features/homepage/tailor.tsx
 msgid "Senior Product Designer"
 msgstr "సీనియర్ ప్రొడక్ట్ డిజైనర్"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "seniority"
+msgstr ""
 
 #: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
@@ -22532,6 +22740,7 @@ msgid "Show again"
 msgstr "మళ్లీ చూపించు"
 
 #: src/features/career/coach-chat.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
 msgid "Show all"
@@ -22589,6 +22798,7 @@ msgstr "మళ్లీ చూపించు"
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/upkeep.tsx
+#: src/features/career/role-reading.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/assessments.tsx
 #: src/features/directory/boards.tsx
@@ -23206,6 +23416,11 @@ msgstr "పేర్చిన హెడర్‌లు"
 msgid "Staff"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgctxt "Level of a role"
+msgid "Staff"
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/application-form-sheet.tsx
@@ -23660,6 +23875,10 @@ msgstr "వీధి జోడించలేదు"
 #: src/features/career/workspace/practise.tsx
 msgid "Strengthen"
 msgstr "బలపరచాల్సినవి"
+
+#: src/features/career/role-reading.tsx
+msgid "Strengths"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "Stretch."
@@ -24119,9 +24338,21 @@ msgstr "టెంప్లేట్‌లు"
 msgid "Temporary"
 msgstr ""
 
+#: src/features/career/found-role.ts
+msgid "Temporary role"
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Terms"
 msgstr "నిబంధనలు"
+
+#: src/features/career/today.tsx
+msgid "Terms read {read} by {termsModel}."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "Terms read {read}."
+msgstr ""
 
 #: src/features/ats-checker/report/jd-coverage.tsx
 msgid "Terms the pasted posting stresses, looked for in your file's text."
@@ -24435,6 +24666,22 @@ msgstr ""
 msgid "The AI search couldn't finish. Try again."
 msgstr ""
 
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role."
+msgstr ""
+
+#: src/features/career/today.tsx
+msgid "The AI search couldn't score this role. The next one tries again."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is paused."
+msgstr ""
+
+#: src/features/career/search-status.tsx
+msgid "The AI search is running. New roles appear here."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "The AI search needs a connection to read and score roles."
 msgstr ""
@@ -24584,6 +24831,10 @@ msgstr ""
 #: src/features/applications/components/posting-dialog.tsx
 msgid "The employer may have changed it since."
 msgstr "ఆ తర్వాత యజమాని ప్రకటనను మార్చి ఉండవచ్చు."
+
+#: src/features/career/role-reading.tsx
+msgid "The employer's own page for this role wasn't found."
+msgstr ""
 
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
@@ -24746,6 +24997,10 @@ msgstr "ఇంటర్వ్యూ రోజు ఉదయం దాటిపో
 msgid "The new letter keeps its own recipient, date and history."
 msgstr "కొత్త లేఖ తన సొంత స్వీకర్త, తేదీ మరియు చరిత్రను ఉంచుకుంటుంది."
 
+#: src/features/career/today.tsx
+msgid "The next AI search scores it."
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "The note is deleted for good."
 msgstr ""
@@ -24863,6 +25118,10 @@ msgstr "ఈ జాబ్ అప్లికేషన్‌తో జాబ్ �
 msgid "The posting:"
 msgstr "పోస్టింగ్:"
 
+#: src/features/career/role-reading.tsx
+msgid "The posting's page couldn't be read, so it may have closed."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/career/workspace/fit.tsx
 msgid "The posting's terms, your resume and your Knowledge work without it."
@@ -24888,6 +25147,7 @@ msgstr "ప్రొవైడర్ ఈమెయిల్ చిరునామ�
 msgid "The provider hit its limit"
 msgstr ""
 
+#: src/features/career/search-status.tsx
 #: src/features/runs/words.ts
 msgid "The provider hit its limit."
 msgstr ""
@@ -26064,6 +26324,7 @@ msgstr "మొత్తాలు ఉద్దేశపూర్వకంగా �
 msgid "Totals aren't added up on purpose. Bonus and equity depend on conditions; read the offer documents before comparing."
 msgstr "మొత్తాలు ఉద్దేశపూర్వకంగా కూడబడలేదు. బోనస్ మరియు ఈక్విటీ షరతులపై ఆధారపడి ఉంటాయి; పోల్చే ముందు ఆఫర్ పత్రాలను చదవండి."
 
+#: src/features/career/role-actions.tsx
 #: src/features/career/today.tsx
 msgid "Track"
 msgstr "ట్రాక్ చేయండి"
@@ -26144,6 +26405,11 @@ msgstr "ట్రాష్ ఖాళీగా ఉంది"
 #: src/features/documents/document-actions.tsx
 msgid "Trash was already empty"
 msgstr "ట్రాష్ ఇప్పటికే ఖాళీ"
+
+#: src/features/career/found-role.ts
+msgctxt "Something a job posting doesn't state"
+msgid "travel"
+msgstr ""
 
 #: src/features/career/knowledge/preferences.tsx
 msgid "Travel, at most"

@@ -5,13 +5,13 @@ import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
+import { ROLE_TRIES } from "@reactive-resume/schema/role-search";
 import { rankByRelevance } from "@reactive-resume/utils/relevance";
 import { readPostings, saveFoundRoles } from "../boards/service";
 import { ProviderLimited, callJson } from "../build/model";
 import { shownRoles } from "../career/jobs";
 import { careerService } from "../career/service";
 import { askModel, pauseAtLimit } from "./ask";
-import { ROLE_TRIES } from "./limits";
 import { SHORTLIST_SYSTEM, shortlistReplySchema } from "./prompts";
 import { leftOut, roleSearchInput, textHash, whileHeld } from "./roles";
 

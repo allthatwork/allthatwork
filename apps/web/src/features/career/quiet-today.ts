@@ -1,4 +1,5 @@
 import type { NextStep } from "@reactive-resume/schema/applications/next-step";
+import { byScore } from "./found-role";
 
 type ClosingStep = Extract<NextStep, { kind: "closing" }>;
 
@@ -93,15 +94,21 @@ export function matchingLaneCount(matches: readonly string[], lanes: readonly st
 	return new Set(matches.map(laneKey).filter((match) => wanted.has(match))).size;
 }
 
-type QuietRole = { id: string; firstSeenAt: Date | string; matches: readonly string[] };
+type QuietRole = Parameters<typeof byScore>[0] & {
+	id: string;
+	firstSeenAt: Date | string;
+	matches: readonly string[];
+};
 
 /**
- * New roles on a quiet day: roles whose matches name more of the saved profile lanes come first, then the usual order
- * (newest first, ID breaking ties). Without lanes or matches that is the usual order.
+ * New roles on a quiet day: scored roles come first, highest score first, as on any day. Then roles whose matches name
+ * more of the saved profile lanes, then the usual order (newest first, ID breaking ties). Without lanes or matches that
+ * is the usual order.
  */
 export function rankRolesByLanes<R extends QuietRole>(rows: readonly R[], lanes: readonly string[]) {
 	return rows.toSorted(
 		(a, b) =>
+			byScore(a, b) ||
 			matchingLaneCount(b.matches, lanes) - matchingLaneCount(a.matches, lanes) ||
 			time(b.firstSeenAt) - time(a.firstSeenAt) ||
 			a.id.localeCompare(b.id),
