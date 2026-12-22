@@ -31,9 +31,9 @@ export function sortText(sort: ApplicationSort) {
 	return t`${field}, ${lower}`;
 }
 
-export const filterChips = (filters: ApplicationFilters, context: Pick<FilterContext, "noReplyDays">) =>
+export const filterChips = (filters: ApplicationFilters, days: Pick<FilterContext, "noReplyDays" | "stalledDays">) =>
 	FACETS.filter((facet) => isFacetSet(filters, facet)).map(
-		(facet) => `${getFacetLabel(facet)}: ${summary(filters, facet, { noReplyDays: context.noReplyDays }) ?? ""}`,
+		(facet) => `${getFacetLabel(facet)}: ${summary(filters, facet, days) ?? ""}`,
 	);
 
 type SaveViewDialogProps = {
@@ -42,7 +42,8 @@ type SaveViewDialogProps = {
 	filters: ApplicationFilters;
 	sort: ApplicationSort;
 	columns: readonly ListColumnId[];
-	noReplyDays: number;
+	/** The account's days, for the chips' wording. */
+	days: Pick<FilterContext, "noReplyDays" | "stalledDays">;
 	onSave: (name: string, isDefault: boolean) => Promise<void>;
 	existingName: (name: string) => string;
 };
@@ -59,13 +60,13 @@ export function SaveViewDialog({ open, onOpenChange, ...props }: SaveViewDialogP
 
 type SaveViewFormProps = Omit<SaveViewDialogProps, "open" | "onOpenChange"> & { onClose: () => void };
 
-function SaveViewForm({ filters, sort, columns, noReplyDays, onSave, existingName, onClose }: SaveViewFormProps) {
+function SaveViewForm({ filters, sort, columns, days, onSave, existingName, onClose }: SaveViewFormProps) {
 	const id = useId();
 	const [name, setName] = useState("");
 	const [isDefault, setIsDefault] = useState(false);
 	const [taken, setTaken] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
-	const chips = filterChips(filters, { noReplyDays });
+	const chips = filterChips(filters, days);
 	const columnNames = [t`Role`, ...columns.map((column) => LIST_COLUMNS[column].label())].join(", ");
 
 	const submit = async () => {

@@ -53,7 +53,7 @@ import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
 import { getCategoryLane, getDisplayLane, getLaneLabel } from "@/features/applications/lanes";
-import { describeNextStep, getNextStep, useNoReplyDays } from "@/features/applications/next-step";
+import { describeNextStep, useShownStep } from "@/features/applications/next-step";
 import { offerHintFor, useOfferHints } from "@/features/applications/queries";
 import {
 	listedApplication,
@@ -658,11 +658,11 @@ function ProposalCard({ reply, application, now, readOnly, onDismiss }: Proposal
 	const selected = applied ? applied.changes : ticked;
 
 	const contact = application.contacts[0]?.name;
-	const noReplyDays = useNoReplyDays();
+	const shownStep = useShownStep();
 	const current =
 		application.followUpNote ||
 		describeNextStep(
-			getNextStep(application, now, timeZone, offerHintFor(hints, application.id), noReplyDays),
+			shownStep(application, now, timeZone, offerHintFor(hints, application.id)),
 			application,
 			i18n.locale,
 			timeZone,

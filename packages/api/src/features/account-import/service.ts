@@ -14,7 +14,7 @@ import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { companyFieldsSchema, contactFieldsSchema, directoryKey } from "@reactive-resume/schema/directory";
 import { contactNames } from "@reactive-resume/schema/directory-names";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
-import { noReplyDaysSchema } from "@reactive-resume/utils/reminders";
+import { noReplyDaysSchema, stalledDaysSchema } from "@reactive-resume/utils/reminders";
 import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 import { generateId } from "@reactive-resume/utils/string";
 import {
@@ -877,11 +877,13 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 	if (input.preferences) {
 		const pages = resumePagesSchema.safeParse(input.preferences.resumePages);
 		const days = noReplyDaysSchema.safeParse(input.preferences.noReplyDays);
+		const stalled = stalledDaysSchema.safeParse(input.preferences.stalledDays);
 		const reminders = input.preferences.interviewReminders;
 		const layout = applicationsLayoutSchema.safeParse(input.preferences.applicationsLayout);
 		const changes = {
 			...(pages.success ? { resumePages: pages.data } : {}),
 			...(days.success ? { noReplyDays: days.data } : {}),
+			...(stalled.success ? { stalledDays: stalled.data } : {}),
 			...(typeof reminders === "boolean" ? { interviewReminders: reminders } : {}),
 			...(layout.success ? { applicationsLayout: layout.data } : {}),
 		};

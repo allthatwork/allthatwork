@@ -5,7 +5,7 @@ import { useLingui } from "@lingui/react";
 import { useEffect, useRef } from "react";
 import { cn } from "@reactive-resume/utils/style";
 import { getDisplayLane, getStageDisplay, laneDotColor } from "../lanes";
-import { describeNextStepBrief, getNextStep, useNoReplyDays } from "../next-step";
+import { describeNextStepBrief, useShownStep } from "../next-step";
 import { offerHintFor, useOfferHints } from "../queries";
 import { compareApplications } from "../sort";
 import { useApplicationLanes } from "../use-application-lanes";
@@ -106,7 +106,7 @@ type SplitRowProps = {
 function SplitRow({ application, selected, characterShortcuts, triage, buttonRef, onStep, onPick }: SplitRowProps) {
 	const { i18n } = useLingui();
 	const { timeZone } = useCareerTime();
-	const noReplyDays = useNoReplyDays();
+	const shownStep = useShownStep();
 	const { lanes } = useApplicationLanes();
 	const hints = useOfferHints(application.status === "offer");
 	const ref = useRef<HTMLButtonElement>(null);
@@ -121,7 +121,7 @@ function SplitRow({ application, selected, characterShortcuts, triage, buttonRef
 	);
 	const stage = getStageDisplay(lanes, application);
 	const next = describeNextStepBrief(
-		getNextStep(application, undefined, timeZone, offerHintFor(hints, application.id), noReplyDays),
+		shownStep(application, undefined, timeZone, offerHintFor(hints, application.id)),
 		application,
 		i18n.locale,
 		timeZone,

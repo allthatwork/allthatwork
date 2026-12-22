@@ -67,7 +67,7 @@ import {
 	searchFromFilters,
 	sortFromSearch,
 } from "@/features/applications/filter-search";
-import { getNextStep, needsFollowUp, useNoReplyDays } from "@/features/applications/next-step";
+import { needsFollowUp, useNoReplyDays, useShownStep, useStalledDays } from "@/features/applications/next-step";
 import { isFromNavigation, resolveTab, useListLayout } from "@/features/applications/opening";
 import {
 	applicationDetailQueryOptions,
@@ -215,9 +215,10 @@ function RouteComponent() {
 	const { data: applications, isPending, isError, isFetching, refetch } = useQuery(applicationsListQueryOptions());
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const noReplyDays = useNoReplyDays();
+	const stalledDays = useStalledDays();
 	const { timeZone } = useCareerTime();
-	const [now] = useState(() => new Date());
-	const context = { now, noReplyDays, timeZone };
+	const now = useNow();
+	const context = { now, noReplyDays, stalledDays, timeZone };
 	const characterShortcuts = useShortcutSettings((state) => state.characterShortcuts);
 	useHotkey(
 		"/",
@@ -237,6 +238,11 @@ function RouteComponent() {
 	const setFilters: FiltersChange = (next, options) => {
 		if (next.q !== query) setQuery(next.q);
 		setSearch(searchFromFilters(next, sort), options?.replace ?? false);
+	};
+	const showStalled = () => {
+		setQuery("");
+		setViewSwitched(true);
+		setSearch({ ...searchFromFilters({ ...clearAll(), attention: ["stalled"] }, sort), view: "list" });
 	};
 	const setSort = (next: ApplicationSort) => {
 		if (!inView) updateLayout({ sort: next });
@@ -949,7 +955,9 @@ function RouteComponent() {
 									onSaveJob={() => setAdding(true)}
 								/>
 							)}
-							{shown === "insights" && <ApplicationInsights applications={applications ?? []} />}
+							{shown === "insights" && (
+								<ApplicationInsights applications={applications ?? []} context={context} onShowStalled={showStalled} />
+							)}
 							{shown === "calendar" && (
 								<ApplicationCalendar
 									compact={phone}
@@ -969,7 +977,7 @@ function RouteComponent() {
 				filters={filters}
 				sort={sort}
 				columns={columnIds}
-				noReplyDays={noReplyDays}
+				days={context}
 				onSave={saveNewView}
 				existingName={(name) =>
 					views?.find((view) => view.name.toLocaleLowerCase() === name.toLocaleLowerCase())?.name ?? name
@@ -1072,13 +1080,13 @@ function FollowUpNudge({ applications, onOpen, onShowAll }: FollowUpNudgeProps) 
 	const { timeZone } = useCareerTime();
 	const now = useNow();
 	const [dismissed, setDismissed] = useState(readDismissed);
-	const noReplyDays = useNoReplyDays();
+	const shownStep = useShownStep();
 
 	const dismissedIds = new Set(dismissed);
 	const owed = applications
 		.filter((application) => !dismissedIds.has(application.id))
 		.flatMap((application) => {
-			const step = getNextStep(application, now, timeZone, undefined, noReplyDays);
+			const step = shownStep(application, now, timeZone);
 			return needsFollowUp(step, now) ? [{ application, step }] : [];
 		})
 		.sort((a, b) => (b.step.kind === "no-reply" ? b.step.days : -1) - (a.step.kind === "no-reply" ? a.step.days : -1));

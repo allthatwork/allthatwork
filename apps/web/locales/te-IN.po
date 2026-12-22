@@ -2320,6 +2320,10 @@ msgstr "{stage} · లేఖ {sentOn} న పంపబడింది"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · ఇంకా దరఖాస్తు చేయలేదు"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "{stalled, plural, one {# applied application with no reply in {stalledDays}+ days} other {# applied applications with no reply in {stalledDays}+ days}}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{standIn} writes until you pick another."
 msgstr ""
@@ -4032,6 +4036,10 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "An answer you keep is saved to this application's notes, with its question."
 msgstr "మీరు ఉంచుకునే సమాధానం దాని ప్రశ్నతో పాటు ఈ దరఖాస్తు నోట్స్‌లో సేవ్ అవుతుంది."
+
+#: src/features/settings/reminders.tsx
+msgid "An application at Applied with no reply for the days below is shown as stalled, with a quick way to close it."
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "An edit addresses it"
@@ -5809,6 +5817,11 @@ msgstr "దాని నిబంధనలను మీకు కావాల్
 msgid "check numbers and names before using it"
 msgstr "ఉపయోగించే ముందు సంఖ్యలు, పేర్లను తనిఖీ చేయండి"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "తనిఖీ ఫీచర్ మీ రెజ్యూమ్‌ని రిక్రూట్‌మెంట్ సాఫ్ట్‌వేర్ చేసే విధంగా చదువుతుంది మరియు సాధారణ పదాలలో ఏమి పరిష్కరించాలో వివరిస్తుంది. ఇది మీ బ్రౌజర్‌లో నడుస్తుంది, కాబట్టి మీ ఫైల్ మీ పరికరంలో ఉంటుంది: 0 అప్‌లోడ్‌లు."
@@ -6311,6 +6324,10 @@ msgstr "మూసివేయి"
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Close"
 msgstr "మూసివేయి"
+
+#: src/features/applications/components/detail/next-step-card.tsx
+msgid "Close as No response"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
@@ -8559,6 +8576,10 @@ msgid "Days since updated"
 msgstr ""
 
 #: src/features/settings/reminders.tsx
+msgid "Days until stalled"
+msgstr ""
+
+#: src/features/settings/reminders.tsx
 msgid "Days without a reply"
 msgstr ""
 
@@ -9882,7 +9903,7 @@ msgstr "ఉదాహరణకు.com వంటి వెబ్ చిరున�
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
-#. placeholder {0}: NO_REPLY_DAYS.max
+#. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
 msgstr ""
@@ -21762,6 +21783,7 @@ msgstr "పొట్టి"
 msgid "Should I take the {company} offer?"
 msgstr "నేను {company} ఆఫర్ తీసుకోవాలా?"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/documents-page.tsx
 #: src/features/dorel/conversation-list.tsx
@@ -22526,6 +22548,19 @@ msgstr "దశలు, తేదీలు మాత్రమే. నోట్స�
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Stages, in order"
 msgstr "దశలు, క్రమంలో"
+
+#: src/features/applications/components/insights-view.tsx
+#: src/features/applications/next-step.ts
+msgid "Stalled"
+msgstr ""
+
+#: src/features/settings/reminders.tsx
+msgid "Stalled applications"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Stalled for {stalledDays}+ days"
+msgstr ""
 
 #: src/features/settings/profile.tsx
 msgid "Standard answers"

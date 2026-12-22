@@ -75,6 +75,7 @@ export const authService = {
 				timezone: schema.user.timezone,
 				resumePages: schema.user.resumePages,
 				noReplyDays: schema.user.noReplyDays,
+				stalledDays: schema.user.stalledDays,
 				interviewReminders: schema.user.interviewReminders,
 				applicationsLayout: schema.user.applicationsLayout,
 				locale: schema.user.locale,

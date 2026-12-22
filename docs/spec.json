@@ -56610,6 +56610,7 @@
 														"items": {
 															"enum": [
 																"no-reply",
+																"stalled",
 																"follow-up",
 																"interview",
 																"questions",
@@ -56947,6 +56948,7 @@
 												"items": {
 													"enum": [
 														"no-reply",
+														"stalled",
 														"follow-up",
 														"interview",
 														"questions",
@@ -57201,6 +57203,7 @@
 													"items": {
 														"enum": [
 															"no-reply",
+															"stalled",
 															"follow-up",
 															"interview",
 															"questions",
@@ -57552,6 +57555,7 @@
 												"items": {
 													"enum": [
 														"no-reply",
+														"stalled",
 														"follow-up",
 														"interview",
 														"questions",
@@ -57800,6 +57804,7 @@
 													"items": {
 														"enum": [
 															"no-reply",
+															"stalled",
 															"follow-up",
 															"interview",
 															"questions",
@@ -58130,6 +58135,7 @@
 													"items": {
 														"enum": [
 															"no-reply",
+															"stalled",
 															"follow-up",
 															"interview",
 															"questions",
@@ -58476,6 +58482,7 @@
 														"items": {
 															"enum": [
 																"no-reply",
+																"stalled",
 																"follow-up",
 																"interview",
 																"questions",
@@ -60225,6 +60232,11 @@
 													"minimum": -2147483648,
 													"maximum": 2147483647
 												},
+												"stalledDays": {
+													"type": "integer",
+													"minimum": -2147483648,
+													"maximum": 2147483647
+												},
 												"interviewReminders": {
 													"type": "boolean"
 												},
@@ -60268,6 +60280,7 @@
 												"locale",
 												"resumePages",
 												"noReplyDays",
+												"stalledDays",
 												"interviewReminders",
 												"emailVerified",
 												"createdAt",
@@ -66953,6 +66966,7 @@
 																"items": {
 																	"enum": [
 																		"no-reply",
+																		"stalled",
 																		"follow-up",
 																		"interview",
 																		"questions",

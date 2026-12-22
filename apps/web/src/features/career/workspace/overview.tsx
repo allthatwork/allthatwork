@@ -27,7 +27,7 @@ import { ViewPostingButton } from "@/features/applications/components/posting-di
 import { buildIcs } from "@/features/applications/ics";
 import { interviewKindOf } from "@/features/applications/interviews";
 import { getDisplayLane, getLaneLabel, isCurrentLaneEvent } from "@/features/applications/lanes";
-import { deadlineDate, describeNextStep, getNextStep, useNoReplyDays } from "@/features/applications/next-step";
+import { deadlineDate, describeNextStep, useShownStep } from "@/features/applications/next-step";
 import { offerHintFor, useOfferHints } from "@/features/applications/queries";
 import { getStageLabel, PIPELINE } from "@/features/applications/stages";
 import { useApplicationLanes } from "@/features/applications/use-application-lanes";
@@ -74,8 +74,7 @@ export function ApplicationOverview({
 		.filter((entry) => isCurrentLaneEvent(entry, application))
 		.sort((a, b) => +new Date(b.at) - +new Date(a.at))[0];
 	const hints = useOfferHints(application.status === "offer");
-	const noReplyDays = useNoReplyDays();
-	const step = getNextStep(application, now, time.timeZone, offerHintFor(hints, application.id), noReplyDays);
+	const step = useShownStep()(application, now, time.timeZone, offerHintFor(hints, application.id));
 	const deadline = application.closesAt && deadlineDate(application.closesAt, time.locale, time.timeZone, now);
 	const closes =
 		application.closesAt && deadline

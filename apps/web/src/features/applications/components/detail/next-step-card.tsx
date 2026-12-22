@@ -30,9 +30,11 @@ import { cn } from "@reactive-resume/utils/style";
 import { fromZonedDateTime } from "@reactive-resume/utils/timezone";
 import { buildIcs } from "../../ics";
 import { dayKey } from "../../interviews";
-import { describeNextStep, getNextStep, useNoReplyDays } from "../../next-step";
+import { getCategoryLane } from "../../lanes";
+import { describeNextStep, useShownStep } from "../../next-step";
 import { offerHintFor, useOfferHints } from "../../queries";
-import { useInvalidateApplications } from "../../use-application-actions";
+import { useApplicationActions, useInvalidateApplications } from "../../use-application-actions";
+import { useApplicationLanes } from "../../use-application-lanes";
 import { DateField } from "../date-field";
 import { useCareerTime } from "@/features/career/shared";
 import { orpc } from "@/libs/orpc/client";
@@ -44,14 +46,13 @@ type NextStepCardProps = {
 
 /**
  * NEXT STEP: what the application needs, with Edit (schedule an interview or set the follow-up). Dated steps can go
- * to a calendar as an .ics file. Overdue steps are in warn.
+ * to a calendar as an .ics file, and a stalled application can be closed here. Overdue steps are in warn.
  */
 export function NextStepCard({ application, onScheduleInterview }: NextStepCardProps) {
 	const { locale, timeZone } = useCareerTime();
 	const [followUpOpen, setFollowUpOpen] = useState(false);
-	const noReplyDays = useNoReplyDays();
 	const hints = useOfferHints(application.status === "offer");
-	const step = getNextStep(application, undefined, timeZone, offerHintFor(hints, application.id), noReplyDays);
+	const step = useShownStep()(application, undefined, timeZone, offerHintFor(hints, application.id));
 	const text = describeNextStep(step, application, locale, timeZone);
 	const dated =
 		step.kind === "interview" || step.kind === "follow-up" ? step.at : step.kind === "offer" ? step.respondBy : null;
@@ -149,10 +150,29 @@ export function NextStepCard({ application, onScheduleInterview }: NextStepCardP
 						<Trans>Add to calendar</Trans>
 					</Button>
 				)}
+				{step.stalled && <CloseAsNoResponse application={application} />}
 			</div>
 
 			<FollowUpDialog application={application} open={followUpOpen} onOpenChange={setFollowUpOpen} />
 		</section>
+	);
+}
+
+type CloseAsNoResponseProps = { application: Pick<Application, "id"> };
+
+/** Closes a stalled application in one click, with the usual Undo. */
+function CloseAsNoResponse({ application }: CloseAsNoResponseProps) {
+	const { moveTo } = useApplicationActions();
+	const { lanes, active } = useApplicationLanes();
+	// The owner's own stage for it (Ghosted) when there is one.
+	const lane =
+		active.find((item) => item.category === "closed" && item.closedReason === "no-response") ??
+		getCategoryLane(lanes, "closed");
+	return (
+		<Button size="sm" variant="ghost" className="ms-7 w-fit" onClick={() => moveTo(application, lane, "no-response")}>
+			<Icon name="check-circle" size={16} />
+			<Trans>Close as No response</Trans>
+		</Button>
 	);
 }
 

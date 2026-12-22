@@ -181,7 +181,13 @@ describe("account backup", () => {
 			expect(exported.aiContentReports).toEqual([{ id: "report", userId: "owner", content: "Reported output" }]);
 			expect(mocks.predicates).toContainEqual({ column: "aiContentReport.userId", value: "owner" });
 			expect(Object.keys(mocks.select.mock.calls[0]?.[0] ?? {})).toEqual(
-				expect.arrayContaining(["resumePages", "noReplyDays", "interviewReminders", "applicationsLayout"]),
+				expect.arrayContaining([
+					"resumePages",
+					"noReplyDays",
+					"stalledDays",
+					"interviewReminders",
+					"applicationsLayout",
+				]),
 			);
 			// Where Applications opens travels inside the layout.
 			expect(exported.user.applicationsLayout).toEqual({ opensWith: "board", listLayout: "table" });

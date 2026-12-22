@@ -9,6 +9,13 @@ import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { invalidateAccountScope } from "@/libs/auth/account-scope";
 
+type LinkProps = {
+	children?: ReactNode;
+	to: string;
+	params?: Record<string, string>;
+	search?: Record<string, string>;
+};
+
 const api = vi.hoisted(() => ({
 	applications: [] as unknown[],
 	notifications: [] as unknown[],
@@ -77,12 +84,14 @@ vi.mock("@/libs/orpc/client", () => {
 	};
 });
 vi.mock("@tanstack/react-router", () => ({
-	Link: ({ children, to, params }: { children?: ReactNode; to: string; params?: Record<string, string> }) => (
+	Link: ({ children, to, params, search }: LinkProps) => (
 		<a
-			href={Object.entries(params ?? {}).reduce(
-				(href, [key, value]) => href.replace(`{-$${key}}`, value).replace(`$${key}`, value),
-				to,
-			)}
+			href={
+				Object.entries(params ?? {}).reduce(
+					(href, [key, value]) => href.replace(`{-$${key}}`, value).replace(`$${key}`, value),
+					to,
+				) + (search ? `?${new URLSearchParams(search)}` : "")
+			}
 		>
 			{children}
 		</a>
@@ -343,7 +352,7 @@ describe("Today's columns", () => {
 			within(nextUp)
 				.getByRole("link", { name: /Prepare/ })
 				.getAttribute("href"),
-		).toBe("/dashboard/applications/northstar/prepare");
+		).toBe("/dashboard/applications/northstar/prepare?round=i1");
 		expect(within(nextUp).getByRole("button", { name: "Add to calendar" })).toBeTruthy();
 		// Coming up skips the interview Next up shows, and keeps the rest.
 		const comingUp = section(/Coming up/);
@@ -771,6 +780,38 @@ describe("Today on a quiet day", () => {
 		expect(screen.queryByRole("heading", { name: /Needs you/ })).toBeNull();
 		await waitFor(() => expect(screen.getByRole("heading", { name: "New roles" })).toBeTruthy());
 		expect(headings()).toEqual(["Closing soon", "Ready to apply", "New roles", "Recent documents"]);
+	});
+
+	it("names a stalled application, counts it and opens its details instead of asking for a follow-up", async () => {
+		const appliedOn = (id: string, company: string, day: string) => ({
+			...application(id, company, []),
+			status: "applied",
+			appliedAt: new Date(`${day}T12:00:00Z`),
+		});
+		api.applications = [
+			appliedOn("harbor", "Harbor Labs", "2026-11-11"),
+			appliedOn("kiln", "Kiln Studio", "2026-11-26"),
+			appliedOn("tide", "Tide Press", "2026-12-08"),
+		];
+		// With follow-up nudges on, then off: the stalled mark has its own days.
+		for (const [noReplyDays, count] of [
+			[7, "2 need attention"],
+			[0, "1 needs attention"],
+		] as const) {
+			api.user = { ...api.user, noReplyDays, stalledDays: 21 };
+			const { unmount } = show(
+				<>
+					<TodayHero now={NOW} />
+					<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />
+				</>,
+			);
+			await waitFor(() => expect(screen.getByText(count)).toBeTruthy());
+			const row = found(document.querySelector('a[href="/dashboard/applications?applicationId=harbor"]'));
+			expect(row.textContent).toContain("Harbor Labs");
+			expect(row.textContent).toContain("Stalled · No reply in 30 days");
+			expect(screen.queryAllByRole("button", { name: "Done" })).toHaveLength(noReplyDays ? 1 : 0);
+			unmount();
+		}
 	});
 
 	it("keeps the brief's count: a posting closing soon still needs attention", async () => {

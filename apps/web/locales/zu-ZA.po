@@ -2320,6 +2320,10 @@ msgstr ""
 msgid "{stage} · not applied yet"
 msgstr ""
 
+#: src/features/applications/components/insights-view.tsx
+msgid "{stalled, plural, one {# applied application with no reply in {stalledDays}+ days} other {# applied applications with no reply in {stalledDays}+ days}}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{standIn} writes until you pick another."
 msgstr ""
@@ -4029,6 +4033,10 @@ msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "An answer you keep is saved to this application's notes, with its question."
+msgstr ""
+
+#: src/features/settings/reminders.tsx
+msgid "An application at Applied with no reply for the days below is shown as stalled, with a quick way to close it."
 msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
@@ -5807,6 +5815,11 @@ msgstr ""
 msgid "check numbers and names before using it"
 msgstr ""
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr ""
@@ -6308,6 +6321,10 @@ msgstr ""
 #: src/hooks/use-confirm.tsx
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Close"
+msgstr ""
+
+#: src/features/applications/components/detail/next-step-card.tsx
+msgid "Close as No response"
 msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
@@ -8557,6 +8574,10 @@ msgid "Days since updated"
 msgstr ""
 
 #: src/features/settings/reminders.tsx
+msgid "Days until stalled"
+msgstr ""
+
+#: src/features/settings/reminders.tsx
 msgid "Days without a reply"
 msgstr ""
 
@@ -9880,7 +9901,7 @@ msgstr ""
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
-#. placeholder {0}: NO_REPLY_DAYS.max
+#. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
 msgstr ""
@@ -21759,6 +21780,7 @@ msgstr ""
 msgid "Should I take the {company} offer?"
 msgstr ""
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/documents-page.tsx
 #: src/features/dorel/conversation-list.tsx
@@ -22522,6 +22544,19 @@ msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Stages, in order"
+msgstr ""
+
+#: src/features/applications/components/insights-view.tsx
+#: src/features/applications/next-step.ts
+msgid "Stalled"
+msgstr ""
+
+#: src/features/settings/reminders.tsx
+msgid "Stalled applications"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Stalled for {stalledDays}+ days"
 msgstr ""
 
 #: src/features/settings/profile.tsx

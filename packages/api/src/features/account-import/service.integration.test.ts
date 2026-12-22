@@ -358,6 +358,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			preferences: {
 				resumePages: 2,
 				noReplyDays: 14,
+				stalledDays: 40,
 				interviewReminders: false,
 				applicationsLayout: { opensWith: "calendar", listLayout: "table" },
 			},
@@ -380,6 +381,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(owner).toMatchObject({
 			resumePages: 2,
 			noReplyDays: 14,
+			stalledDays: 40,
 			interviewReminders: false,
 			applicationsLayout: { opensWith: "calendar", listLayout: "table" },
 		});

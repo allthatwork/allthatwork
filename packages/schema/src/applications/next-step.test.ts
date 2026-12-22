@@ -6,6 +6,7 @@ import {
 	getNextStep,
 	needsAttention,
 	nextStepSortKey,
+	stalledFor,
 } from "./next-step";
 import { computeOutcomes } from "./outcomes";
 
@@ -351,4 +352,51 @@ describe("a saved job whose posting closes soon", () => {
 		const step = getNextStep(saved("2026-10-31T23:59:59Z"), now, zone);
 		expect(needsAttention(step, new Date("2026-11-01T00:00:00Z"))).toBe(false);
 	});
+});
+
+/** At Applied since `days` whole days before `now`. */
+const quietApplication = (days: number) =>
+	app("Q", "applied", new Date(now.getTime() - days * 86_400_000).toISOString(), "2026-08-01");
+
+it.each([
+	[20, 21, null],
+	[21, 21, 21],
+	[22, 21, 22],
+	[30, 21, 30],
+	[30, 40, null],
+	[5, 3, 5],
+	[180, 0, null],
+])("quiet for %i days, with %i days until stalled: %s", (quiet, stalledDays, expected) => {
+	expect(stalledFor(quietApplication(quiet), now, "UTC", stalledDays)).toBe(expected);
+});
+
+it("restarts the stalled clock at a recorded follow-up", () => {
+	const application = quietApplication(60);
+	const visit = application.activity[0]?.id ?? "";
+	application.activity.push(contact("2026-10-20T12:00:00Z", visit));
+	expect(stalledFor(application, now, "UTC", 21)).toBeNull();
+	expect(stalledFor(application, new Date("2026-11-10T12:00:00Z"), "UTC", 21)).toBe(21);
+});
+
+it("isn't stalled with a follow-up date or an interview to come, an unknown date, or past Applied", () => {
+	const quiet = quietApplication(60);
+	expect(stalledFor(quiet, now, "UTC", 21)).toBe(60);
+	expect(stalledFor({ ...quiet, followUpAt: new Date("2026-11-05") }, now, "UTC", 21)).toBeNull();
+	const interview = {
+		id: "i",
+		type: "interview",
+		at: new Date("2026-11-05T10:00:00Z"),
+		durationMinutes: 60,
+		kind: "technical",
+	} as ApplicationTimelineEntry;
+	expect(stalledFor({ ...quiet, activity: [...quiet.activity, interview] }, now, "UTC", 21)).toBeNull();
+	const undated = quiet.activity.map((entry) => ({ ...entry, dateUnknown: true }) as ApplicationTimelineEntry);
+	expect(stalledFor({ ...quiet, activity: undated }, now, "UTC", 21)).toBeNull();
+	for (const stage of ["saved", "screening", "interview", "offer", "closed"] as const)
+		expect(stalledFor(app("S", stage, "2026-08-01", "2026-08-01"), now, "UTC", 21)).toBeNull();
+});
+
+it("leaves the follow-up suggestion before the stalled mark as it was", () => {
+	expect(getNextStep(quietApplication(15), now)).toEqual({ kind: "no-reply", days: 15 });
+	expect(getNextStep(quietApplication(30), now)).toEqual({ kind: "no-reply", days: 30 });
 });

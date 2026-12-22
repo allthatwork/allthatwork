@@ -188,7 +188,9 @@ function useStarters(): Starter[] {
 								? t`reply to ${item.application.company}`
 								: item.step.kind === "closing"
 									? t`apply to ${item.application.company}`
-									: t`follow up with ${item.application.company}`,
+									: item.step.stalled
+										? t`check on ${item.application.company}`
+										: t`follow up with ${item.application.company}`,
 						),
 				);
 				return {

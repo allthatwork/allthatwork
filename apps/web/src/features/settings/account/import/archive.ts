@@ -156,7 +156,7 @@ export function archiveCounts(archive: AccountArchive) {
 	} satisfies Record<ImportListArea, Record<string, number>>;
 }
 
-const PREFERENCE_KEYS = ["resumePages", "noReplyDays", "interviewReminders", "applicationsLayout"];
+const PREFERENCE_KEYS = ["resumePages", "noReplyDays", "stalledDays", "interviewReminders", "applicationsLayout"];
 
 export function archiveSettings(archive: AccountArchive) {
 	return {

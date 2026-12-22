@@ -346,6 +346,7 @@ export const authRouter = {
 						locale: true,
 						resumePages: true,
 						noReplyDays: true,
+						stalledDays: true,
 						interviewReminders: true,
 						emailVerified: true,
 						createdAt: true,

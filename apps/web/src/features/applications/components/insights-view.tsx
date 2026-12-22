@@ -1,3 +1,4 @@
+import type { FilterContext } from "../filter";
 import type { LaneInsight } from "../lane-insights";
 import type { ApplicationSummary } from "../types";
 import type { ApplicationStatus } from "@reactive-resume/schema/applications/data";
@@ -14,6 +15,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { fitLabel } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
+import { attentionOf } from "../filter";
 import { resolveExportTokens } from "../flow-tokens";
 import { computeOutcomes, computeTimeline, countSources } from "../insights";
 import { computeLaneInsights } from "../lane-insights";
@@ -55,6 +57,9 @@ type FunnelRow = { status: ApplicationStatus; label: string; color: string | und
 type ApplicationInsightsProps = {
 	/** Every application: the charts never follow the list's filters. */
 	applications: ApplicationSummary[];
+	/** What the list filters with, so Show opens exactly the stalled applications counted here. */
+	context: FilterContext;
+	onShowStalled: () => void;
 };
 
 /**
@@ -62,7 +67,7 @@ type ApplicationInsightsProps = {
  * ones included), applications sent per week, where they came from, and whether tailored resumes got more replies.
  * Under three sent applications only the figures show, with a line saying when the charts appear.
  */
-export function ApplicationInsights({ applications }: ApplicationInsightsProps) {
+export function ApplicationInsights({ applications, context, onShowStalled }: ApplicationInsightsProps) {
 	const { data: documents } = useQuery(orpc.documents.list.queryOptions({ input: { trashed: false } }));
 	const { data: profile } = useQuery(orpc.career.profile.queryOptions());
 	const { lanes } = useApplicationLanes();
@@ -93,6 +98,8 @@ export function ApplicationInsights({ applications }: ApplicationInsightsProps) 
 	const maxWeek = Math.max(1, ...timeline.map((bucket) => bucket.count));
 	const sources = countSources(applications);
 	const compared = outcomes.tailored.sent >= CHARTS_FROM && outcomes.base.sent >= CHARTS_FROM;
+	const { stalledDays } = context;
+	const stalled = applications.filter((application) => attentionOf(application, context).includes("stalled")).length;
 	const byLane = computeLaneInsights(applications, profile?.lanes ?? [], i18n.locale);
 	const flowRef = useRef<SVGSVGElement>(null);
 
@@ -188,6 +195,23 @@ export function ApplicationInsights({ applications }: ApplicationInsightsProps) 
 										</div>
 									)}
 								</ListRow>
+								{stalled > 0 && (
+									<ListRow
+										title={<Trans>Stalled</Trans>}
+										subtitle={
+											<Plural
+												value={stalled}
+												one={`# applied application with no reply in ${stalledDays}+ days`}
+												other={`# applied applications with no reply in ${stalledDays}+ days`}
+											/>
+										}
+										trailing={
+											<Button size="sm" variant="secondary" onClick={onShowStalled}>
+												<Trans>Show</Trans>
+											</Button>
+										}
+									/>
+								)}
 							</List>
 						</>
 					}

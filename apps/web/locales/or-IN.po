@@ -2320,6 +2320,10 @@ msgstr "{stage} · {sentOn} ରେ ଚିଠି ପଠାଗଲା"
 msgid "{stage} · not applied yet"
 msgstr "{stage} · ଏପର୍ଯ୍ୟନ୍ତ ଆବେଦନ କରାଯାଇନାହିଁ"
 
+#: src/features/applications/components/insights-view.tsx
+msgid "{stalled, plural, one {# applied application with no reply in {stalledDays}+ days} other {# applied applications with no reply in {stalledDays}+ days}}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{standIn} writes until you pick another."
 msgstr ""
@@ -4032,6 +4036,10 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "An answer you keep is saved to this application's notes, with its question."
 msgstr "ଆପଣ ରଖୁଥିବା ଉତ୍ତର ଏହାର ପ୍ରଶ୍ନ ସହିତ ଏହି ଆବେଦନର ଟିପ୍ପଣୀରେ ସେଭ୍ ହୁଏ।"
+
+#: src/features/settings/reminders.tsx
+msgid "An application at Applied with no reply for the days below is shown as stalled, with a quick way to close it."
+msgstr ""
 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "An edit addresses it"
@@ -5809,6 +5817,11 @@ msgstr "ଏହାର ସର୍ତ୍ତ ଆପଣଙ୍କ ଇଚ୍ଛା ସ�
 msgid "check numbers and names before using it"
 msgstr "ବ୍ୟବହାର କରିବା ପୂର୍ବରୁ ସଂଖ୍ୟା ଓ ନାମ ଯାଞ୍ଚ କରନ୍ତୁ"
 
+#. placeholder {0}: item.application.company
+#: src/features/career/career-page.tsx
+msgid "check on {0}"
+msgstr ""
+
 #: src/features/homepage/check.tsx
 msgid "Check reads your resume the way hiring software does and explains what to fix in plain words. It runs in your browser, so the file stays with you: 0 uploads."
 msgstr "ଯାଞ୍ଚ ସୁବିଧା ନିଯୁକ୍ତି ସଫ୍ଟୱେର୍ ପରି ଆପଣଙ୍କ ରିଜ୍ୟୁମ୍ ପଢ଼େ ଏବଂ କ’ଣ ସୁଧାରିବା ଦରକାର ତାହା ସରଳ ଭାଷାରେ ବୁଝାଏ। ଏହା ଆପଣଙ୍କ ବ୍ରାଉଜରରେ ଚାଲେ, ତେଣୁ ଫାଇଲ୍ ଆପଣଙ୍କ ପାଖରେ ରହେ: 0 ଅପଲୋଡ୍।"
@@ -6311,6 +6324,10 @@ msgstr "ବନ୍ଦ କରନ୍ତୁ"
 #: src/routes/builder/$resumeId/-components/document-menu.tsx
 msgid "Close"
 msgstr "ବନ୍ଦ"
+
+#: src/features/applications/components/detail/next-step-card.tsx
+msgid "Close as No response"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Close history and go back to now"
@@ -8559,6 +8576,10 @@ msgid "Days since updated"
 msgstr ""
 
 #: src/features/settings/reminders.tsx
+msgid "Days until stalled"
+msgstr ""
+
+#: src/features/settings/reminders.tsx
 msgid "Days without a reply"
 msgstr ""
 
@@ -9882,7 +9903,7 @@ msgstr "ଉଦାହରଣ .com ପରି ଏକ ୱେବ୍ ଠିକଣା �
 msgid "Enter a whole number from {0} to {1}."
 msgstr ""
 
-#. placeholder {0}: NO_REPLY_DAYS.max
+#. placeholder {0}: limits.max
 #: src/features/settings/reminders.tsx
 msgid "Enter a whole number of days from 1 to {0}."
 msgstr ""
@@ -21763,6 +21784,7 @@ msgstr "ଛୋଟ"
 msgid "Should I take the {company} offer?"
 msgstr "ମୁଁ {company} ଅଫର୍ ନେବି କି?"
 
+#: src/features/applications/components/insights-view.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/documents/documents-page.tsx
 #: src/features/dorel/conversation-list.tsx
@@ -22527,6 +22549,19 @@ msgstr "କେବଳ ପର୍ଯ୍ୟାୟ ଏବଂ ତାରିଖ। ଟ�
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Stages, in order"
 msgstr "ପର୍ଯ୍ୟାୟ, କ୍ରମରେ"
+
+#: src/features/applications/components/insights-view.tsx
+#: src/features/applications/next-step.ts
+msgid "Stalled"
+msgstr ""
+
+#: src/features/settings/reminders.tsx
+msgid "Stalled applications"
+msgstr ""
+
+#: src/features/applications/filter.ts
+msgid "Stalled for {stalledDays}+ days"
+msgstr ""
 
 #: src/features/settings/profile.tsx
 msgid "Standard answers"

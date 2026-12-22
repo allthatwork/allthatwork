@@ -2,26 +2,27 @@ import { useQuery } from "@tanstack/react-query";
 import { useCareerTime, useNow } from "./shared";
 import {
 	compareNextStepSortKeys,
-	getNextStep,
 	needsYou,
 	nextStepSortKey,
 	useNoReplyDays,
+	useShownStep,
 } from "@/features/applications/next-step";
 import { applicationsListQueryOptions, offerHintFor, useOfferHints } from "@/features/applications/queries";
 
 /**
- * Applications whose next step you owe now, most urgent first: due follow-ups, late replies, offers to answer. The
- * same rule as Applications' "Needs you"; interviews this week are on Today's Coming up instead.
+ * Applications whose next step you owe now, most urgent first: due follow-ups, late replies, stalled ones, offers to
+ * answer. The same rule as Applications' "Needs you"; interviews this week are on Today's Coming up instead.
  */
 export function useApplicationsNeedingAttention(now: Date) {
 	const { timeZone } = useCareerTime();
 	const query = useQuery(applicationsListQueryOptions());
 	const hints = useOfferHints();
 	const noReplyDays = useNoReplyDays();
+	const shownStep = useShownStep();
 	const attention = (query.data ?? [])
 		.flatMap((application) => {
 			const hint = offerHintFor(hints, application.id);
-			const step = getNextStep(application, now, timeZone, hint, noReplyDays);
+			const step = shownStep(application, now, timeZone, hint);
 			return needsYou(step, now)
 				? [{ application, step, key: nextStepSortKey(application, now, timeZone, hint, noReplyDays) }]
 				: [];

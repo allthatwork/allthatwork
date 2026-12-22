@@ -27,7 +27,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { getInitials } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { getCategoryLane, getDisplayLane, getLaneLabel } from "../lanes";
-import { describeNextStep, getNextStep, useNoReplyDays } from "../next-step";
+import { describeNextStep, useShownStep } from "../next-step";
 import { offerHintFor, useOfferHints } from "../queries";
 import { sortApplications } from "../sort";
 import { getStageLabel, LIST_ORDER, PIPELINE } from "../stages";
@@ -562,10 +562,10 @@ const ApplicationRow = memo(function ApplicationRow({
 	});
 	const { i18n } = useLingui();
 	const { timeZone } = useCareerTime();
-	const noReplyDays = useNoReplyDays();
+	const shownStep = useShownStep();
 	const hints = useOfferHints(application.status === "offer");
 	const next = describeNextStep(
-		getNextStep(application, undefined, timeZone, offerHintFor(hints, application.id), noReplyDays),
+		shownStep(application, undefined, timeZone, offerHintFor(hints, application.id)),
 		application,
 		i18n.locale,
 		timeZone,

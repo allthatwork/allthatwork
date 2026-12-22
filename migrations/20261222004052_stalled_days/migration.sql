@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "stalled_days" integer DEFAULT 21 NOT NULL;
