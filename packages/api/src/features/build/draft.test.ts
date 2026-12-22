@@ -477,6 +477,7 @@ describe("the draft step", () => {
 			const failure = (await draft(context(setupOutput({ base }))).catch((error: unknown) => error)) as Error;
 			expect(failure).toBeInstanceOf(StepFailed);
 			expect(failure.message).toContain(`"${first}" and "${second}"`);
+			expect(failure.message).toMatch(/then choose Start over\.$/);
 			expect(writer.prompts).toHaveLength(0);
 		},
 	);

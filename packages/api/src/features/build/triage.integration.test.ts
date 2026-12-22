@@ -1389,7 +1389,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect(failed.status).toBe("failed");
 		expect(failed.error).toMatch(/^Triage broke a rule: The user rejected the claim "game director"/);
 		expect((await runs.getRun("alice", id)).display.failure).toBe(
-			"A triage edit failed the claim check. Check your facts and resume rules before retrying.",
+			"A triage edit failed the claim check. Retry asks triage again. After changing facts or rules, choose Start over.",
 		);
 		expect(await copyText(id)).not.toContain("game director");
 		expect(await rounds(id)).toEqual([1, 1]);

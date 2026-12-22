@@ -14,6 +14,7 @@ import { cutText } from "../ai/tolerant";
 import { careerService } from "../career/service";
 import { RUN_ERROR_CHARS } from "../runs/limits";
 import { StepFailed } from "../runs/procedure";
+import { SHARED_ID } from "./errors";
 import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { callJson, callWriter } from "./model";
 import { bulletLists, freshId, withUniqueBulletIds } from "./moves";
@@ -183,7 +184,7 @@ async function draftFrom({ run, signal }: StepContext, setupOutput: SetupOutput)
 	const shared = sharedId(base);
 	if (shared)
 		throw new StepFailed(
-			`Two entries of the base resume share the id "${shared.id}": ${shared.names.map((name) => `"${name}"`).join(" and ")}, so the build can't tell them apart. Re-create one of them in the resume, or choose another base resume, then retry the build.`,
+			`${SHARED_ID} the id "${shared.id}": ${shared.names.map((name) => `"${name}"`).join(" and ")}, so the build can't tell them apart. Re-create one of them in the resume, or choose another base resume, then choose Start over.`,
 		);
 	const posting = setupOutput.posting.text.slice(0, limits.buildPostingChars);
 	const facts = withinBudget(

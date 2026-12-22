@@ -17,7 +17,7 @@ import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/u
 import { useConfirm } from "@/hooks/use-confirm";
 import { client, orpc } from "@/libs/orpc/client";
 
-type Action = { kind: "retry" | "cancel" | "rebuild" } | { kind: "resume"; input?: string };
+type Action = { kind: "retry" | "cancel" | "rebuild" | "start-over" } | { kind: "resume"; input?: string };
 
 function keptSteps(run: Build) {
 	const kept = run.display.kept;
@@ -34,8 +34,8 @@ function keptSteps(run: Build) {
 class ChangedBuild extends Error {}
 
 function actionError(error: unknown, action?: Action) {
-	if (action?.kind === "rebuild" && error instanceof ChangedBuild)
-		return t`The build changed. Check the latest build before rebuilding.`;
+	if ((action?.kind === "rebuild" || action?.kind === "start-over") && error instanceof ChangedBuild)
+		return t`The build changed. Check the latest build before starting a new one.`;
 	const code = error && typeof error === "object" && "code" in error ? error.code : null;
 	if (code === "BAD_REQUEST") return t`Paste the full posting or a public HTTPS link to one open job.`;
 	if (code === "CONFLICT")
@@ -43,20 +43,20 @@ function actionError(error: unknown, action?: Action) {
 	return t`Couldn't update the build. Check the application and try again.`;
 }
 
-type BuildActionsProps = { run: Build; stale: boolean };
+type BuildActionsProps = { run: Build; stale: boolean; inline: boolean };
 
-export function BuildActions({ run, stale }: BuildActionsProps) {
+export function BuildActions({ run, stale, inline }: BuildActionsProps) {
 	if (!run.applicationId || !run.display.subject || run.status === "canceled") return null;
-	return <JobActions run={run} stale={stale} applicationId={run.applicationId} />;
+	return <JobActions run={run} stale={stale} inline={inline} applicationId={run.applicationId} />;
 }
 
-type JobActionsProps = { run: Build; applicationId: string; stale: boolean };
+type JobActionsProps = BuildActionsProps & { applicationId: string };
 
 export function resetTime(time: ReturnType<typeof useCareerTime>, until: Date) {
 	return time.day(until) === time.day(new Date()) ? time.time(until) : time.when(until);
 }
 
-function JobActions({ run, applicationId, stale }: JobActionsProps) {
+function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 	const { id, status, display } = run;
 	const { pause, delivered, stoppedAt } = display;
 	const time = useCareerTime();
@@ -78,6 +78,7 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 			mounted.current = false;
 		};
 	}, []);
+	const canBuild = useCanBuild();
 	const slot = use(RebuildSlot);
 	const showRefusalToast = (action: Action, error: unknown) =>
 		slot && action.kind === "rebuild" && error instanceof ChangedBuild;
@@ -130,21 +131,26 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 				case "resume":
 					await client.runs.resume(action.input ? { id, input: action.input } : { id }, options);
 					break;
-				case "rebuild": {
+				case "rebuild":
+				case "start-over": {
 					const [profile, providers] = await Promise.all([
 						client.career.profile(undefined, options),
 						client.aiProviders.list(undefined, options),
 					]);
 					if (!mounted.current || !current()) return;
 					if (
-						card.targetingBuildStatus !== "built" ||
+						card.targetingBuildStatus !== (action.kind === "rebuild" ? "built" : "failed") ||
 						!profile.builtInBuilds ||
 						!providers.some((p) => p.enabled && p.testStatus === "success")
 					)
 						throw new ChangedBuild();
 					try {
 						await client.applications.update(
-							{ id: applicationId, targetingBuildStatus: "build", expectedBuild: { runId: id, status: "completed" } },
+							{
+								id: applicationId,
+								targetingBuildStatus: "build",
+								expectedBuild: { runId: id, status: action.kind === "rebuild" ? "completed" : "failed" },
+							},
 							options,
 						);
 					} catch (error) {
@@ -161,12 +167,19 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 			if (current() && showRefusalToast(action, error))
 				toast.add({ type: "error", description: actionError(error, action) });
 		},
-		onSettled: async (accepted, error) => {
+		onSettled: async (accepted, error, action) => {
 			if (!current() || (!accepted && !(error instanceof ChangedBuild))) return;
 			const change = { applicationId, runId: id };
 			const owner = { accountId, generation };
 			if (accepted) announceBuild(cache, owner, change);
 			await refreshBuild(cache, owner, change);
+			// The application now shows the newer build, so this box and its message are gone from there.
+			const replaced = () =>
+				cache
+					.getQueriesData<Build | null>({ queryKey: ["builds", generation, "latest", applicationId], type: "active" })
+					.some(([, newer]) => newer && newer.id !== id);
+			if (action.kind === "start-over" && error && !inline && current() && replaced())
+				toast.add({ type: "error", description: actionError(error, action) });
 		},
 	});
 	const busy = useIsMutating({ mutationKey }) > 0;
@@ -202,19 +215,28 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 					{delivered.targetingNote && application?.targetingNotes && (
 						<TargetingNoteButton variant="link" application={application} notes={application.targetingNotes} />
 					)}
-					{allowed && <Rebuild busy={busy} queue={() => send({ kind: "rebuild" })} />}
+					{allowed && canBuild && <Rebuild busy={busy} queue={() => send({ kind: "rebuild" })} />}
 				</div>
 			)}
 			{status === "failed" && (
 				<div className="grid gap-1 rounded-md border border-line bg-danger-soft p-3">
 					<h4 className="font-semibold text-danger-text">{step ? t`${step} failed` : t`Build failed`}</h4>
 					<p>
-						{display.failure} {keptSteps(run)} {step && allowed && t`Retry starts at ${step}.`}
+						{display.failure} {keptSteps(run)}{" "}
+						{step && allowed && t`Retry starts at ${step} with what this build read at the start.`}{" "}
+						{allowed && canBuild && t`Start over reads your resume, length and facts again.`}
 					</p>
 					{allowed && (
-						<Button className="mt-1 w-fit" size="sm" disabled={busy} onClick={() => send({ kind: "retry" })}>
-							<Trans>Retry</Trans>
-						</Button>
+						<div className="mt-1 flex flex-wrap gap-2">
+							<Button size="sm" disabled={busy} onClick={() => send({ kind: "retry" })}>
+								<Trans>Retry</Trans>
+							</Button>
+							{canBuild && (
+								<Button size="sm" variant="secondary" disabled={busy} onClick={() => send({ kind: "start-over" })}>
+									<Trans>Start over</Trans>
+								</Button>
+							)}
+						</div>
 					)}
 				</div>
 			)}
@@ -308,14 +330,18 @@ function JobActions({ run, applicationId, stale }: JobActionsProps) {
 // Application builds put Rebuild beside the heading. Inline conversations keep it with the results.
 export const RebuildSlot = createContext<HTMLSpanElement | null>(null);
 
+/** Whether a new build can start here: the server and the account build, with a tested connection. */
+function useCanBuild() {
+	const { flags } = useRouteContext({ strict: false });
+	const profile = useQuery(orpc.career.profile.queryOptions());
+	const { hasUsableProvider } = useHasUsableAiProvider();
+	return !!flags?.builtInBuilds && profile.isSuccess && profile.data.builtInBuilds && hasUsableProvider;
+}
+
 type RebuildProps = { busy: boolean; queue: () => void };
 
 function Rebuild({ busy, queue }: RebuildProps) {
 	const slot = use(RebuildSlot);
-	const { flags } = useRouteContext({ strict: false });
-	const profile = useQuery(orpc.career.profile.queryOptions());
-	const { hasUsableProvider } = useHasUsableAiProvider();
-	if (!flags?.builtInBuilds || !profile.isSuccess || !profile.data.builtInBuilds || !hasUsableProvider) return null;
 	if (slot)
 		return createPortal(
 			<button type="button" className="hover:underline disabled:opacity-50" disabled={busy} onClick={queue}>

@@ -4139,10 +4139,6 @@ msgstr "回答"
 msgid "Answers copied"
 msgstr "已複製回答"
 
-#: src/features/dorel/dorel-page.tsx
-msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "隨應徵寄出的回答"
@@ -4632,10 +4628,6 @@ msgstr "詢問 {company}"
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "詢問關於這筆應徵的問題…"
-
-#: src/features/dorel/starters.tsx
-msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
-msgstr "詢問關於求職的問題，或帶來一項您想說明得更好的成就。回答會使用下方已開啟的內容，且每則回答都會顯示隨附傳送了什麼。"
 
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
@@ -11478,22 +11470,9 @@ msgstr "希伯來語"
 msgid "Help me prepare for a first call"
 msgstr "幫我準備第一次通話"
 
-#. placeholder {0}: starter.company
-#: src/features/dorel/starters.tsx
-msgid "Help me prepare for my {0} interview."
-msgstr "幫我準備 {0} 的面試。"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-msgstr "幫我把一項成就整理成包含情境、任務、行動、結果和反思的故事。"
-
 #: src/features/career/career-page.tsx
 msgid "Help me turn an accomplishment into a story"
 msgstr "幫我把一項成就變成故事"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me weigh the offer I have against what I want."
-msgstr "幫我權衡手上的錄取條件與我的期望。"
 
 #: src/features/homepage/prepare.tsx
 msgid "Hi Alex, great to confirm: you’ll meet our design team today at {time}, by video. Could you bring an example of your onboarding work?"
@@ -15315,10 +15294,6 @@ msgstr ""
 msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
-#: src/features/dorel/conversation-list.tsx
-msgid "No conversations yet. What you ask appears here."
-msgstr ""
-
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "沒有符合的國家。"
@@ -16535,10 +16510,6 @@ msgstr "每項技能一行"
 
 #: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
-msgstr ""
-
-#: src/features/dorel/dorel-page.tsx
-msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -20006,7 +19977,7 @@ msgid "Retry saving"
 msgstr "重試保存"
 
 #: src/features/runs/build-actions.tsx
-msgid "Retry starts at {step}."
+msgid "Retry starts at {step} with what this build read at the start."
 msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
@@ -22616,6 +22587,14 @@ msgstr "從頭開始，或匯入現有內容。只需幾分鐘，隨時都能回
 msgid "Start on a new page"
 msgstr "從新的一頁開始"
 
+#: src/features/runs/build-actions.tsx
+msgid "Start over"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Start over reads your resume, length and facts again."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
 msgstr "以此為基礎開始下一封。副本開啟時為未鎖定，並有自己的收件人、日期和歷史記錄。"
@@ -23642,7 +23621,7 @@ msgid "The budget is larger than this model's context window. Lower the AI limit
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "The build changed. Check the latest build before rebuilding."
+msgid "The build changed. Check the latest build before starting a new one."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -26930,10 +26909,6 @@ msgstr "我的哪份錄取通知符合我的期望？"
 #: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "哪一份錄取條件更符合我的需求？"
-
-#: src/features/dorel/starters.tsx
-msgid "Which opportunities best match my priorities?"
-msgstr "哪些機會最符合我的優先事項？"
 
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"

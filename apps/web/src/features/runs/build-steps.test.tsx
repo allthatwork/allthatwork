@@ -197,9 +197,12 @@ it("selects the newest package, hides private fields, shows retained steps and r
 	mount(build("failed"));
 	expect(await screen.findByText("Editor failed")).toBeVisible();
 	expect(document.body).toHaveTextContent("at step 5 of 6");
-	expect(document.body).toHaveTextContent("No reply. Steps 1 to 4 are kept.");
+	const retry = await button("Retry");
+	expect(document.body).toHaveTextContent(
+		"No reply. Steps 1 to 4 are kept. Retry starts at Editor with what this build read at the start.",
+	);
 	expect(document.body).not.toHaveTextContent("private-");
-	fireEvent.click(await button("Retry"));
+	fireEvent.click(retry);
 	await waitFor(() => expect(api.retry).toHaveBeenCalledWith({ id: "run" }, { context: { accountId: "alice" } }));
 });
 it.each(["A posting for a platform engineer", "https://example.com/job"])(
@@ -400,6 +403,7 @@ it.each([
 	["failed", "Retry", "retry", "running"],
 	["running", "Cancel this run", "cancel", "canceled"],
 	["completed", "Rebuild", "update", "completed"],
+	["failed", "Start over", "update", "failed"],
 ] as const)(
 	"refreshes a second window after %s action without sending content or echoing",
 	async (status, label, write, next) => {
@@ -530,6 +534,7 @@ it.each([
 	["failed", "Retry"],
 	["paused", "Use saved posting"],
 	["completed", "Rebuild"],
+	["failed", "Start over"],
 ] as const)("refuses a changed %s version before dispatch", async (status, label) => {
 	const run = build(status);
 	const cache = getQueryClient();
@@ -859,4 +864,140 @@ it("puts Rebuild beside the application Build heading", async () => {
 	mount(build("completed"));
 	const action = await button("Rebuild");
 	expect(action.closest("h2")).toHaveTextContent("Build");
+});
+
+const CHANGED = "The build changed. Check the latest build before starting a new one.";
+const surfaces = [
+	["application", section],
+	["conversation", card],
+] as const;
+/** The failed box, opened first in the conversation. */
+async function failedBox(child: typeof section, cache = getQueryClient()) {
+	mount(build("failed"), child, cache);
+	if (child === card) fireEvent.click(await button("Steps"));
+	const retry = await button("Retry");
+	return { retry, box: retry.closest<HTMLElement>(".bg-danger-soft") };
+}
+
+it.each(surfaces)("starts a failed build over from the box beside Retry (%s)", async (_name, child) => {
+	const { retry, box } = await failedBox(child);
+	const again = await button("Start over");
+	expect(box).toContainElement(again);
+	expect(within(box as HTMLElement).getAllByRole("button")).toEqual([retry, again]);
+	expect(box).toHaveTextContent(
+		"No reply. Steps 1 to 4 are kept. Retry starts at Editor with what this build read at the start. Start over reads your resume, length and facts again.",
+	);
+	const sent = deferred<void>();
+	api.update.mockReturnValueOnce(sent.promise);
+	fireEvent.click(again);
+	await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+	expect(api.update).toHaveBeenCalledWith(
+		{ id: "job", targetingBuildStatus: "build", expectedBuild: { runId: "run", status: "failed" } },
+		{ context: { accountId: "alice" } },
+	);
+	expect(retry).toBeDisabled();
+	expect(again).toBeDisabled();
+	// A second press while the first is on its way sends nothing.
+	fireEvent.click(again);
+	sent.resolve();
+	await waitFor(() => expect(again).toBeEnabled());
+	expect(api.update).toHaveBeenCalledTimes(1);
+	expect(api.confirm).not.toHaveBeenCalled();
+	expect(api.retry).not.toHaveBeenCalled();
+});
+
+it("disables Start over while Retry is on its way", async () => {
+	const { retry } = await failedBox(section);
+	const again = await button("Start over");
+	const sent = deferred<void>();
+	api.retry.mockReturnValueOnce(sent.promise);
+	fireEvent.click(retry);
+	await waitFor(() => expect(again).toBeDisabled());
+	expect(retry).toBeDisabled();
+	sent.resolve();
+	await waitFor(() => expect(again).toBeEnabled());
+	expect(api.update).not.toHaveBeenCalled();
+});
+
+it.each(
+	surfaces.flatMap(([name, child]) =>
+		["server", "account", "loading profile", "failed profile", "connection", "tested connection"].map(
+			(missing) => [name, missing, child] as const,
+		),
+	),
+)("shows only Retry in the %s without the %s", async (_name, missing, child) => {
+	api.enabled = missing !== "server";
+	if (missing === "account") api.profile.mockResolvedValue({ builtInBuilds: false });
+	if (missing === "loading profile") api.profile.mockReturnValue(new Promise(() => {}));
+	if (missing === "failed profile") api.profile.mockRejectedValue(new Error("offline"));
+	if (missing === "connection") api.providers.mockResolvedValue([]);
+	if (missing === "tested connection") api.providers.mockResolvedValue([{ enabled: true, testStatus: "failure" }]);
+	const { box } = await failedBox(child);
+	await waitFor(() => expect(api.providers).toHaveBeenCalled());
+	await act(async () => {
+		await new Promise((done) => setTimeout(done, 20));
+	});
+	expect(within(box as HTMLElement).getAllByRole("button")).toHaveLength(1);
+	expect(box).toHaveTextContent("Retry starts at Editor with what this build read at the start.");
+	expect(box).not.toHaveTextContent("Start over");
+});
+
+it.each(surfaces)("says inline that the build changed when Start over is refused (%s)", async (_name, child) => {
+	const { box } = await failedBox(child);
+	const again = await button("Start over");
+	api.update.mockRejectedValueOnce({ code: "CONFLICT", message: "private-error" });
+	fireEvent.click(again);
+	const message = await screen.findByRole("alert");
+	expect(message).toHaveTextContent(CHANGED);
+	expect(box?.nextElementSibling).toBe(message);
+	expect(api.toast).not.toHaveBeenCalled();
+});
+
+it.each(["preflight", "submit"])(
+	"says the build changed after the application switches to the newer run (%s)",
+	async (stage) => {
+		await failedBox(section);
+		const again = await button("Start over");
+		const newer = () => {
+			api.list.mockResolvedValue([{ id: "new", procedure: "resume-package" }]);
+			api.get.mockResolvedValue({ ...build("queued"), id: "new" });
+			api.job.mockResolvedValue({ id: "job", targetingBuildStatus: "building" });
+		};
+		if (stage === "preflight") newer();
+		else
+			api.update.mockImplementationOnce(async () => {
+				newer();
+				throw { code: "CONFLICT" };
+			});
+		fireEvent.click(again);
+		await screen.findByText("Queued");
+		expect(screen.queryByRole("button", { name: "Start over" })).toBeNull();
+		await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ type: "error", description: CHANGED }));
+		expect(api.toast).toHaveBeenCalledTimes(1);
+		expect(api.update).toHaveBeenCalledTimes(stage === "preflight" ? 0 : 1);
+	},
+);
+
+it("keeps the message under the box in the conversation, where the failed run's card stays", async () => {
+	const { box } = await failedBox(card);
+	const again = await button("Start over");
+	api.update.mockImplementationOnce(async () => {
+		api.list.mockResolvedValue([{ id: "new", procedure: "resume-package" }]);
+		api.job.mockResolvedValue({ id: "job", targetingBuildStatus: "building" });
+		throw { code: "CONFLICT" };
+	});
+	fireEvent.click(again);
+	expect(await screen.findByRole("alert")).toHaveTextContent(CHANGED);
+	expect(within(box as HTMLElement).queryAllByRole("button")).toEqual([]);
+	expect(api.toast).not.toHaveBeenCalled();
+});
+
+it.each(["profile", "providers"] as const)("starts nothing when the fresh %s no longer allows it", async (gone) => {
+	await failedBox(section);
+	const again = await button("Start over");
+	if (gone === "profile") api.profile.mockResolvedValue({ builtInBuilds: false });
+	else api.providers.mockResolvedValue([]);
+	fireEvent.click(again);
+	expect(await screen.findByRole("alert")).toHaveTextContent(CHANGED);
+	expect(api.update).not.toHaveBeenCalled();
 });

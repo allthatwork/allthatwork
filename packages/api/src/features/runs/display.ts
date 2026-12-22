@@ -16,6 +16,7 @@ import {
 	EDITOR_UNREADABLE,
 	LANES_CHANGED,
 	REVIEW_TIMEOUT,
+	SHARED_ID,
 	TRIAGE_BROKE_RULE,
 	TRIAGE_UNREADABLE,
 } from "../build/errors";
@@ -234,10 +235,12 @@ export function failure(error: string | null) {
 	if (error?.startsWith(EDITOR_UNREADABLE)) return `${EDITOR_UNREADABLE} Retry to ask the editor for a new reply.`;
 	if (error?.startsWith(TRIAGE_UNREADABLE)) return `${TRIAGE_UNREADABLE} Retry to ask for a new triage reply.`;
 	if (error?.startsWith(TRIAGE_BROKE_RULE))
-		return "A triage edit failed the claim check. Check your facts and resume rules before retrying.";
+		return "A triage edit failed the claim check. Retry asks triage again. After changing facts or rules, choose Start over.";
 	if (error?.startsWith("reviewer ") && error.includes(REVIEW_TIMEOUT))
 		return "Too few reviews came in after 24 hours. Check your provider limits before retrying.";
 	if (error?.startsWith(EDITOR_BROKE_RULE)) return "The editor made a change that failed the claim check.";
+	if (error?.startsWith(SHARED_ID))
+		return `${SHARED_ID} an id, so the build can't tell them apart. Re-create one of them in the resume, then choose Start over.`;
 	if (error?.startsWith("The claim gate refused")) return "The draft failed the claim check.";
 	if (error?.startsWith("The layout still fails")) return "The resume did not fit after layout adjustments.";
 	if (error?.startsWith("Fewer reviewers answered")) return "Too few reviewers answered.";

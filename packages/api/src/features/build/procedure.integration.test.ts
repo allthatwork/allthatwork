@@ -1463,6 +1463,38 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			expect(await baseOf()).toBe("linked");
 		});
 
+		it.each(["rules", "linked", "relinked", "source gone"])(
+			"starts a new build after a failed one from the resume the user chose (%s)",
+			async (choice) => {
+				await resume("linked", 20);
+				await resume("latest", 0);
+				await getDb().update(tables.application).set({ resumeId: "linked" }).where(eq(tables.application.id, "app"));
+				const failing = wrapped(() => {
+					throw new StepFailed("Stopped on purpose.");
+				});
+				const failed = await start();
+				expect((await drive(failed.id, failing)).status).toBe("failed");
+				const [left] = await copiesFor("app");
+				expect((await card()).resumeId).toBe(left?.id);
+				if (choice === "rules") {
+					await resume("chosen", 30);
+					await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "chosen" }));
+				} else if (choice === "relinked") {
+					await resume("picked", 40);
+					await getDb().update(tables.application).set({ resumeId: "picked" }).where(eq(tables.application.id, "app"));
+				} else if (choice === "source gone") {
+					await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, "linked"));
+				}
+				expect(await baseOf()).toBe(
+					{ rules: "chosen", linked: "linked", relinked: "picked", "source gone": "latest" }[choice],
+				);
+				// The new build made its own copy, and the failed one's stays, unlocked.
+				const copies = await copiesFor("app");
+				expect(copies).toHaveLength(2);
+				expect(copies).toContainEqual({ id: left?.id, isLocked: false });
+			},
+		);
+
 		it("skips a linked resume made for this application, and resumes made for any application, archived or in Trash", async () => {
 			await resume("made-for-this", 0, { applicationId: "app" });
 			await application("other");

@@ -9,7 +9,7 @@ import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { ACTIVE_RUN_STATUSES } from "@reactive-resume/schema/runs";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { serverProviderId } from "../ai-providers/identity";
-import { resumeBuild, runnableProcedures } from "./resume-build";
+import { CARD_FOR_RUN, resumeBuild, runnableProcedures } from "./resume-build";
 import { cancelRunIn, retryRunIn, startRunIn } from "./service";
 
 /** The refusal an outside agent gets when it claims a job this account builds itself. */
@@ -93,6 +93,8 @@ const isActive = (status: string) => (ACTIVE_RUN_STATUSES as readonly string[]).
  * - `build` with built-in builds on, a usable connection and a resume build marked: retries the last run when it failed,
  *   or starts a new one, and the job reads `building`; on a job an outside agent is building (it reads `building` with
  *   no run here) it is refused, so the job never has two builders. Otherwise it stays `build` and nothing starts.
+ * - `build` with `expectedBuild` always starts a new run (Rebuild on a completed run, Start over on a failed one), and is
+ *   refused unless that run is still the job's newest and the job still reads built or failed.
  * - Anything else is taken as given.
  *
  * "On" means switched on in the profile, with a usable connection and a procedure marked as the resume build, as the
@@ -111,7 +113,7 @@ export async function settleBuildStatus(
 ): Promise<{ status: TargetingBuildStatus | null; afterCommit?: (() => Promise<void>) | undefined }> {
 	const { userId, applicationId, current, requested, expectedBuild } = input;
 	const staleBuild = () =>
-		new ORPCError("CONFLICT", { message: "The build changed. Check the latest build before rebuilding." });
+		new ORPCError("CONFLICT", { message: "The build changed. Check the latest build before starting a new one." });
 	const procedure = resumeBuild();
 	if (!procedure) {
 		if (expectedBuild) throw staleBuild();
@@ -119,10 +121,13 @@ export async function settleBuildStatus(
 	}
 	// Cancel and claims look at the job's active run; Retry build at its newest, which alone can be retried.
 	const { active, newest } = await buildRuns(tx, userId, applicationId, procedure.name);
-	// A delayed Rebuild must never queue or retry a package the user did not review.
+	// A delayed Rebuild or Start over must never queue or retry a package the user did not review.
 	if (
 		expectedBuild &&
-		(current !== "built" || active || newest?.id !== expectedBuild.runId || newest.status !== expectedBuild.status)
+		(current !== CARD_FOR_RUN[expectedBuild.status] ||
+			active ||
+			newest?.id !== expectedBuild.runId ||
+			newest.status !== expectedBuild.status)
 	)
 		throw staleBuild();
 	if (active) {
@@ -149,8 +154,8 @@ export async function settleBuildStatus(
 		return { status: requested };
 	}
 	if (current === "building") throw buildingOutside();
-	// Retry build goes on where the run failed; a job that moved on since (built, cleared) gets a new run.
-	if (newest?.status === "failed" && current === "failed") {
+	// Retry build goes on where the run failed; Start over, and a job that moved on since (built, cleared), get a new run.
+	if (!expectedBuild && newest?.status === "failed" && current === "failed") {
 		const afterCommit = await retryRunIn(tx, userId, newest.id, runnableProcedures());
 		return { status: "building", afterCommit };
 	}

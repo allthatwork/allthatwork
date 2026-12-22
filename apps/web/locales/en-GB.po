@@ -4139,10 +4139,6 @@ msgstr "Answers"
 msgid "Answers copied"
 msgstr "Answers copied"
 
-#: src/features/dorel/dorel-page.tsx
-msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
-msgstr "Answers questions about your search and your documents. It never sends a message or submits an application."
-
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "Answers sent with the application"
@@ -4632,10 +4628,6 @@ msgstr "Ask {company}"
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "Ask about this application…"
-
-#: src/features/dorel/starters.tsx
-msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
-msgstr "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
 
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
@@ -11478,22 +11470,9 @@ msgstr "Hebrew"
 msgid "Help me prepare for a first call"
 msgstr "Help me prepare for a first call"
 
-#. placeholder {0}: starter.company
-#: src/features/dorel/starters.tsx
-msgid "Help me prepare for my {0} interview."
-msgstr "Help me prepare for my {0} interview."
-
-#: src/features/dorel/starters.tsx
-msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-msgstr "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-
 #: src/features/career/career-page.tsx
 msgid "Help me turn an accomplishment into a story"
 msgstr "Help me turn an accomplishment into a story"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me weigh the offer I have against what I want."
-msgstr "Help me weigh the offer I have against what I want."
 
 #: src/features/homepage/prepare.tsx
 msgid "Hi Alex, great to confirm: you’ll meet our design team today at {time}, by video. Could you bring an example of your onboarding work?"
@@ -15315,10 +15294,6 @@ msgstr "No conversations match this filter."
 msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 
-#: src/features/dorel/conversation-list.tsx
-msgid "No conversations yet. What you ask appears here."
-msgstr "No conversations yet. What you ask appears here."
-
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "No country matches."
@@ -16536,10 +16511,6 @@ msgstr "One line per skill"
 #: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
 msgstr "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
-
-#: src/features/dorel/dorel-page.tsx
-msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
-msgstr "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "One model"
@@ -20006,8 +19977,8 @@ msgid "Retry saving"
 msgstr "Retry saving"
 
 #: src/features/runs/build-actions.tsx
-msgid "Retry starts at {step}."
-msgstr "Retry starts at {step}."
+msgid "Retry starts at {step} with what this build read at the start."
+msgstr "Retry starts at {step} with what this build read at the start."
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/career/coach-thread.tsx
@@ -22616,6 +22587,14 @@ msgstr "Start from scratch or import what you have. It takes a few minutes, and 
 msgid "Start on a new page"
 msgstr "Start on a new page"
 
+#: src/features/runs/build-actions.tsx
+msgid "Start over"
+msgstr "Start over"
+
+#: src/features/runs/build-actions.tsx
+msgid "Start over reads your resume, length and facts again."
+msgstr "Start over reads your resume, length and facts again."
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
 msgstr "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
@@ -23642,8 +23621,8 @@ msgid "The budget is larger than this model's context window. Lower the AI limit
 msgstr "The budget is larger than this model's context window. Lower the AI limits, or the model may cut off or refuse long requests."
 
 #: src/features/runs/build-actions.tsx
-msgid "The build changed. Check the latest build before rebuilding."
-msgstr "The build changed. Check the latest build before rebuilding."
+msgid "The build changed. Check the latest build before starting a new one."
+msgstr "The build changed. Check the latest build before starting a new one."
 
 #: src/features/runs/build-actions.tsx
 msgid "The build or posting changed. Check the application and use the saved posting if it is current."
@@ -26930,10 +26909,6 @@ msgstr "Which of my offers fits what I want?"
 #: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "Which offer fits my requirements better?"
-
-#: src/features/dorel/starters.tsx
-msgid "Which opportunities best match my priorities?"
-msgstr "Which opportunities best match my priorities?"
 
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"

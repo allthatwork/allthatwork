@@ -174,6 +174,7 @@ export function BuildSteps({ run, inline = false, stale = false }: BuildStepsPro
 			key={run.id + run.status + (run.status === "paused" ? run.updatedAt.getTime() : "")}
 			run={run}
 			stale={stale}
+			inline={inline}
 		/>
 	);
 	return (

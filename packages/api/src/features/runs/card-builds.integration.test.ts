@@ -10,6 +10,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Pool } from "pg";
 import { db, withDatabasePool } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { truncateCascade } from "../../test-database";
 import { applicationsRouter } from "../applications/router";
 import { resumePackage } from "../build/procedure";
@@ -677,6 +678,211 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 				expect((await runsOf()).map((run) => run.status)).toEqual(["completed", outcome]);
 			}),
 	);
+
+	describe("Start over", () => {
+		const startOver = (runId: string, who: "alice" | "bob" = "alice", id = "job") =>
+			client(who).applications.update({
+				id,
+				targetingBuildStatus: "build",
+				expectedBuild: { runId, status: "failed" },
+			});
+		/** A job whose newest build failed, with built-in builds on. */
+		const failedBuild = async () => {
+			await turnOn();
+			stub.control.refuseReview = true;
+			await setStatus("build");
+			const failed = await drive((await onlyRun()).id);
+			expect(failed.status).toBe("failed");
+			stub.control.refuseReview = false;
+			return failed;
+		};
+		const everything = async () => ({
+			jobs: await db.select().from(tables.application).orderBy(tables.application.id),
+			runs: await db.select().from(tables.careerRun).orderBy(tables.careerRun.id),
+			steps: await db.select().from(tables.careerRunStep).orderBy(tables.careerRunStep.id),
+		});
+		/** The request is refused, and no job, run or step changed. */
+		const refuses = async (request: () => Promise<unknown>) => {
+			const before = await everything();
+			await expect(request()).rejects.toMatchObject({
+				code: "CONFLICT",
+				message: "The build changed. Check the latest build before starting a new one.",
+			});
+			expect(await everything()).toEqual(before);
+		};
+		const run = (values: Partial<typeof tables.careerRun.$inferInsert>) => ({
+			userId: "alice",
+			applicationId: "job",
+			procedure: "stub-build",
+			...values,
+		});
+
+		it("reads the raised length and the edited resume in a new run, where Retry fails again on the old length", () =>
+			inDb(async () => {
+				const targets: number[] = [];
+				const [setup] = resumePackage.steps;
+				if (!setup) throw new Error("No setup step");
+				const build = defineProcedure({
+					name: resumePackage.name,
+					steps: [
+						setup,
+						{
+							key: "fit_draft",
+							reads: ["setup"],
+							run: async ({ inputs }) => {
+								const { pageTarget } = inputs.setup as { pageTarget: number };
+								targets.push(pageTarget);
+								if (pageTarget < 2) throw new StepFailed("The layout still fails after three fixes: length");
+								return { output: null };
+							},
+						},
+					],
+				});
+				const registry = { [build.name]: build };
+				markResumeBuild(build, registry);
+				stub.registry = registry as unknown as typeof stub.registry;
+				await turnOn();
+				await db.insert(tables.resume).values({
+					id: "base",
+					userId: "alice",
+					name: "Base",
+					slug: "base",
+					data: { ...defaultResumeData, basics: { ...defaultResumeData.basics, headline: "Before" } },
+				});
+				await db
+					.update(tables.application)
+					.set({ jobDescription: "A posting." })
+					.where(eq(tables.application.id, "job"));
+				await db.update(tables.user).set({ resumePages: 1 }).where(eq(tables.user.id, "alice"));
+				await setStatus("build");
+				const failed = await drive((await onlyRun()).id);
+				expect(failed).toMatchObject({ status: "failed", error: "The layout still fails after three fixes: length" });
+
+				await db.update(tables.user).set({ resumePages: 2 }).where(eq(tables.user.id, "alice"));
+				await db
+					.update(tables.resume)
+					.set({ data: { ...defaultResumeData, basics: { ...defaultResumeData.basics, headline: "After" } } })
+					.where(eq(tables.resume.id, "base"));
+				// A plain `build` retries the same run, with what it read at its start.
+				await setStatus("build");
+				expect(await onlyRun()).toMatchObject({ id: failed.id, status: "queued" });
+				expect((await drive(failed.id)).status).toBe("failed");
+				expect(targets).toEqual([1, 1]);
+
+				const before = await runOf(failed.id);
+				await expect(startOver(failed.id)).resolves.toMatchObject({ targetingBuildStatus: "building" });
+				const [first, second, ...more] = await runsOf();
+				expect(more).toEqual([]);
+				expect(first).toEqual(before);
+				expect(second).toMatchObject({ status: "queued" });
+				expect((await drive(second?.id ?? "")).status).toBe("completed");
+				expect(targets).toEqual([1, 1, 2]);
+				expect(await runOf(failed.id)).toEqual(before);
+				const setups = await db
+					.select({ runId: tables.careerRunStep.runId, output: tables.careerRunStep.output })
+					.from(tables.careerRunStep)
+					.where(eq(tables.careerRunStep.key, "setup"));
+				const read = (id?: string) =>
+					setups.find((step) => step.runId === id)?.output as {
+						copyId: string;
+						base: { basics: { headline: string } };
+					};
+				expect(read(first?.id).base.basics.headline).toBe("Before");
+				expect(read(second?.id).base.basics.headline).toBe("After");
+				// Its own copy: the failed run's stays, unlocked.
+				const copies = await db
+					.select({ id: tables.resume.id, isLocked: tables.resume.isLocked })
+					.from(tables.resume)
+					.where(eq(tables.resume.applicationId, "job"));
+				expect(read(second?.id).copyId).not.toBe(read(first?.id).copyId);
+				expect(copies).toContainEqual({ id: read(first?.id).copyId, isLocked: false });
+				expect(copies).toHaveLength(2);
+			}));
+
+		it.each(["queued", "running", "paused", "failed", "completed", "canceled"] as const)(
+			"starts nothing once a newer run is %s",
+			(status) =>
+				inDb(async () => {
+					const failed = await failedBuild();
+					await db
+						.insert(tables.careerRun)
+						.values(run({ status, createdAt: new Date(failed.createdAt.getTime() + 1000) }));
+					// The job still reads failed, so the runs alone must refuse it.
+					await refuses(() => startOver(failed.id));
+				}),
+		);
+
+		it.each([null, "build", "building", "built"] as const)("starts nothing once the job reads %s", (status) =>
+			inDb(async () => {
+				const failed = await failedBuild();
+				await db
+					.update(tables.application)
+					.set({ targetingBuildStatus: status })
+					.where(eq(tables.application.id, "job"));
+				await refuses(() => startOver(failed.id));
+			}),
+		);
+
+		it.each(["queued", "running", "paused", "completed", "canceled"] as const)(
+			"starts nothing when the run named is %s",
+			(status) =>
+				inDb(async () => {
+					const failed = await failedBuild();
+					await db.update(tables.careerRun).set({ status }).where(eq(tables.careerRun.id, failed.id));
+					await refuses(() => startOver(failed.id));
+				}),
+		);
+
+		it("starts nothing for a failed run of another job, account or procedure, or an unknown one", () =>
+			inDb(async () => {
+				const failed = await failedBuild();
+				await db
+					.insert(tables.careerRun)
+					.values([
+						run({ id: "other-job", applicationId: "job-2", status: "failed" }),
+						run({ id: "other-account", userId: "bob", applicationId: "bob-job", status: "failed" }),
+						run({ id: "other-procedure", procedure: "stub-other", status: "failed" }),
+					]);
+				for (const id of ["other-job", "other-account", "other-procedure", "unknown"])
+					await refuses(() => startOver(id));
+				const before = await everything();
+				await expect(startOver(failed.id, "bob")).rejects.toMatchObject({ code: "NOT_FOUND" });
+				expect(await everything()).toEqual(before);
+			}));
+
+		it.each(["server", "account", "connection"])("starts nothing with built-in builds off for the %s", (off) =>
+			inDb(async () => {
+				const failed = await failedBuild();
+				if (off === "server") markResumeBuild(null);
+				else if (off === "account") await switchBuilds(false);
+				else await db.update(tables.aiProvider).set({ enabled: false });
+				await refuses(() => startOver(failed.id));
+			}),
+		);
+
+		it("starts one run when the same request arrives twice, one after the other or at once", () =>
+			inDb(async () => {
+				const failed = await failedBuild();
+				const results = await Promise.allSettled([startOver(failed.id), startOver(failed.id)]);
+				expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+				expect(results.find((result) => result.status === "rejected")).toMatchObject({ reason: { code: "CONFLICT" } });
+				expect((await runsOf()).map((row) => row.status)).toEqual(["failed", "queued"]);
+				await refuses(() => startOver(failed.id));
+			}));
+
+		it("saves none of the request's other fields when it is refused, and needs build with it", () =>
+			inDb(async () => {
+				const failed = await failedBuild();
+				await setStatus(null);
+				const expectedBuild = { runId: failed.id, status: "failed" } as const;
+				await refuses(() =>
+					client().applications.update({ id: "job", notes: "New", targetingBuildStatus: "build", expectedBuild }),
+				);
+				await expect(
+					client().applications.update({ id: "job", targetingBuildStatus: null, expectedBuild }),
+				).rejects.toMatchObject({ code: "BAD_REQUEST" });
+			}));
+	});
 
 	it("a procedure the server's worker doesn't run can't be marked as the resume build", () => {
 		const loose = defineProcedure({ name: "loose", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });

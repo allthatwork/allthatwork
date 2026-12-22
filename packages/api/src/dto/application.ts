@@ -306,7 +306,7 @@ const createInputSchema = editableSchema.partial().extend({
 	stageEnteredAt: timelineDateSchema.optional(),
 });
 
-const expectedBuildSchema = z.object({ runId: z.string().min(1), status: z.literal("completed") });
+const expectedBuildSchema = z.object({ runId: z.string().min(1), status: z.enum(["completed", "failed"]) });
 export type ExpectedBuild = z.infer<typeof expectedBuildSchema>;
 
 export const applicationDto = {
@@ -371,7 +371,7 @@ export const applicationDto = {
 			expectedBuild: expectedBuildSchema
 				.optional()
 				.describe(
-					"For Rebuild only. Send the completed run you reviewed with targetingBuildStatus set to build. On conflict, check the latest build before trying again.",
+					"The newest build run you reviewed, sent with targetingBuildStatus set to build. Use status completed for Rebuild and failed for Start over. Both start a new run that reads the resume, length, facts and models again. Without it, build on a failed job retries the same run with what it read at its start. On conflict, check the latest build before trying again.",
 				),
 			...documentFilesShape,
 			id: z.string(),

@@ -4139,10 +4139,6 @@ msgstr "जवाफहरू"
 msgid "Answers copied"
 msgstr "जवाफहरू प्रतिलिपि गरिए"
 
-#: src/features/dorel/dorel-page.tsx
-msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "आवेदनसँग पठाइएका उत्तरहरू"
@@ -4632,10 +4628,6 @@ msgstr "{company} लाई सोध्नुहोस्"
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "यो आवेदनबारे सोध्नुहोस्…"
-
-#: src/features/dorel/starters.tsx
-msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
-msgstr "तपाईंको खोजबारेमा सोध्नुहोस्, वा राम्ररी व्याख्या गर्न चाहेको उपलब्धि ल्याउनुहोस्। उत्तरहरूले तल सुइच गरिएका कुराहरू प्रयोग गर्छन्, र प्रत्येकले यससँग के पठाइयो देखाउँछ।"
 
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
@@ -11478,22 +11470,9 @@ msgstr "हिब्रु"
 msgid "Help me prepare for a first call"
 msgstr "पहिलो कलका लागि मलाई तयारी गर्न मद्दत गर्नुहोस्"
 
-#. placeholder {0}: starter.company
-#: src/features/dorel/starters.tsx
-msgid "Help me prepare for my {0} interview."
-msgstr "{0} को अन्तर्वार्ताका लागि मलाई तयारी गर्न मद्दत गर्नुहोस्।"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-msgstr "एउटा उपलब्धिलाई स्थिति, कार्य, कदम, नतिजा र प्रतिबिम्ब भएको कथामा बदल्न मलाई मद्दत गर्नुहोस्।"
-
 #: src/features/career/career-page.tsx
 msgid "Help me turn an accomplishment into a story"
 msgstr "उपलब्धिलाई कथामा बदल्न मद्दत गर्नुहोस्"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me weigh the offer I have against what I want."
-msgstr "मसँग भएको प्रस्तावलाई म चाहेको कुरासँग तुल्याउन मद्दत गर्नुहोस्।"
 
 #: src/features/homepage/prepare.tsx
 msgid "Hi Alex, great to confirm: you’ll meet our design team today at {time}, by video. Could you bring an example of your onboarding work?"
@@ -15315,10 +15294,6 @@ msgstr ""
 msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
-#: src/features/dorel/conversation-list.tsx
-msgid "No conversations yet. What you ask appears here."
-msgstr ""
-
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "कुनै देशहरू फेला परेनन्।"
@@ -16535,10 +16510,6 @@ msgstr "प्रति सीप एउटा लाइन"
 
 #: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
-msgstr ""
-
-#: src/features/dorel/dorel-page.tsx
-msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -20006,7 +19977,7 @@ msgid "Retry saving"
 msgstr "बचत पुन: प्रयास गर्नुहोस्"
 
 #: src/features/runs/build-actions.tsx
-msgid "Retry starts at {step}."
+msgid "Retry starts at {step} with what this build read at the start."
 msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
@@ -22616,6 +22587,14 @@ msgstr "सुरुदेखि सुरु गर्नुहोस् वा
 msgid "Start on a new page"
 msgstr "नयाँ पृष्ठमा सुरु गर्नुहोस्"
 
+#: src/features/runs/build-actions.tsx
+msgid "Start over"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Start over reads your resume, length and facts again."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
 msgstr "अर्को यसैबाट सुरु गर्नुहोस्। प्रतिलिपि आफ्नै प्रापक, मिति र इतिहाससहित अनलक भएर खुल्छ।"
@@ -23642,7 +23621,7 @@ msgid "The budget is larger than this model's context window. Lower the AI limit
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "The build changed. Check the latest build before rebuilding."
+msgid "The build changed. Check the latest build before starting a new one."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -26930,10 +26909,6 @@ msgstr "मेरा कुन प्रस्ताव मैले चाह�
 #: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "कुन प्रस्ताव मेरा आवश्यकताहरूसँग राम्रो मिल्छ?"
-
-#: src/features/dorel/starters.tsx
-msgid "Which opportunities best match my priorities?"
-msgstr "कुन अवसरहरू मेरा प्राथमिकताहरूसँग सबैभन्दा राम्रो मेल खान्छन्?"
 
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"

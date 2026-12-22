@@ -4139,10 +4139,6 @@ msgstr "Jawaban"
 msgid "Answers copied"
 msgstr "Jawaban disalin"
 
-#: src/features/dorel/dorel-page.tsx
-msgid "Answers questions about your search and your documents. It never sends a message or submits an application."
-msgstr ""
-
 #: src/features/career/workspace/saved.tsx
 msgid "Answers sent with the application"
 msgstr "Jawaban yang dikirim bersama lamaran"
@@ -4632,10 +4628,6 @@ msgstr "Tanyakan pada {company}"
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "Tanyakan tentang lamaran ini…"
-
-#: src/features/dorel/starters.tsx
-msgid "Ask about your search, or bring an accomplishment you want to explain better. Answers use what's switched on below, and each shows what was sent with it."
-msgstr "Tanyakan tentang pencarian Anda, atau bawa pencapaian yang ingin Anda jelaskan lebih baik. Jawaban memakai apa yang diaktifkan di bawah, dan tiap jawaban menunjukkan data yang ikut terkirim."
 
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask anything about this job. {ASSISTANT_NAME} reads the posting, your notes and what you sent, and can see you're on the {tabName} tab."
@@ -11478,22 +11470,9 @@ msgstr "Ibrani"
 msgid "Help me prepare for a first call"
 msgstr "Bantu saya bersiap untuk panggilan pertama"
 
-#. placeholder {0}: starter.company
-#: src/features/dorel/starters.tsx
-msgid "Help me prepare for my {0} interview."
-msgstr "Bantu saya bersiap untuk wawancara di {0}."
-
-#: src/features/dorel/starters.tsx
-msgid "Help me turn an accomplishment into a Situation, Task, Action, Result and Reflection story."
-msgstr "Bantu saya mengubah pencapaian menjadi cerita Situasi, Tugas, Tindakan, Hasil, dan Refleksi."
-
 #: src/features/career/career-page.tsx
 msgid "Help me turn an accomplishment into a story"
 msgstr "Bantu saya mengubah pencapaian menjadi cerita"
-
-#: src/features/dorel/starters.tsx
-msgid "Help me weigh the offer I have against what I want."
-msgstr "Bantu saya menimbang penawaran yang saya punya dengan yang saya inginkan."
 
 #: src/features/homepage/prepare.tsx
 msgid "Hi Alex, great to confirm: you’ll meet our design team today at {time}, by video. Could you bring an example of your onboarding work?"
@@ -15315,10 +15294,6 @@ msgstr ""
 msgid "No conversations yet. What {ASSISTANT_NAME} builds, and what you ask, appear here."
 msgstr ""
 
-#: src/features/dorel/conversation-list.tsx
-msgid "No conversations yet. What you ask appears here."
-msgstr ""
-
 #: src/features/career/knowledge/search-regions-field.tsx
 msgid "No country matches."
 msgstr "Tidak ada negara yang ditemukan."
@@ -16535,10 +16510,6 @@ msgstr "Satu baris per keahlian"
 
 #: src/features/dorel/dorel-page.tsx
 msgid "One memory in every conversation: your <0>Knowledge</0>, your <1>Preferences</1> and the history of {ASSISTANT_NAME}’s runs."
-msgstr ""
-
-#: src/features/dorel/dorel-page.tsx
-msgid "One memory in every conversation: your <0>Knowledge</0> and your <1>Preferences</1>."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -20006,7 +19977,7 @@ msgid "Retry saving"
 msgstr "Coba simpan lagi"
 
 #: src/features/runs/build-actions.tsx
-msgid "Retry starts at {step}."
+msgid "Retry starts at {step} with what this build read at the start."
 msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
@@ -22616,6 +22587,14 @@ msgstr "Mulai dari awal atau impor yang sudah Anda miliki. Hanya perlu beberapa 
 msgid "Start on a new page"
 msgstr "Mulai di halaman baru"
 
+#: src/features/runs/build-actions.tsx
+msgid "Start over"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Start over reads your resume, length and facts again."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start the next one from this. The copy opens unlocked, with its own recipient, date and history."
 msgstr "Mulai yang berikutnya dari ini. Salinan terbuka tanpa kunci, dengan penerima, tanggal, dan riwayatnya sendiri."
@@ -23642,7 +23621,7 @@ msgid "The budget is larger than this model's context window. Lower the AI limit
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
-msgid "The build changed. Check the latest build before rebuilding."
+msgid "The build changed. Check the latest build before starting a new one."
 msgstr ""
 
 #: src/features/runs/build-actions.tsx
@@ -26930,10 +26909,6 @@ msgstr "Penawaran mana yang sesuai dengan keinginan saya?"
 #: src/features/dorel/starters.tsx
 msgid "Which offer fits my requirements better?"
 msgstr "Penawaran mana yang lebih memenuhi syarat saya?"
-
-#: src/features/dorel/starters.tsx
-msgid "Which opportunities best match my priorities?"
-msgstr "Peluang mana yang paling cocok dengan prioritas saya?"
 
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"

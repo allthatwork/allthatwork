@@ -184,11 +184,29 @@ async function lastBuildCopy(userId: string, applicationId: string, runId: strin
 	return priorSetup.safeParse(last?.output).data ?? null;
 }
 
+/** Whether an earlier build of the job that didn't complete made this copy. */
+async function leftByBuild(userId: string, applicationId: string, copyId: string) {
+	const { careerRun } = tables;
+	const runs = await db
+		.select({ id: careerRun.id })
+		.from(careerRun)
+		.where(
+			and(
+				eq(careerRun.userId, userId),
+				eq(careerRun.applicationId, applicationId),
+				eq(careerRun.procedure, RESUME_PACKAGE),
+				ne(careerRun.status, "completed"),
+			),
+		);
+	return runs.some((run) => copyIdOf(run.id) === copyId);
+}
+
 /**
  * The run's one copy and the resume it was made from. In order: the copy this run already made (setup started
  * again); the last build's copy while it is private and live, unlocked again (a rebuild); else a new copy of the base, chosen as
- * the resume rules' base, the resume linked to the card unless it was made for this application, or the most
- * recently updated live resume not made for any application.
+ * the resume rules' base, the resume linked to the card unless it was made for this application (for the copy a failed
+ * build left linked, the resume that copy was made from), or the most recently updated live resume not made for any
+ * application.
  */
 async function resumeCopy(
 	userId: string,
@@ -279,11 +297,22 @@ async function resumeCopy(
 	}
 
 	const linked = resumes.find((resume) => resume.id === application.resumeId);
+	// A failed build links its own copy. Go back to the resume it was made from, not to whichever was edited last.
+	const linkedSource =
+		linked?.applicationId === application.id && (await leftByBuild(userId, application.id, linked.id))
+			? await documentsService.copySource({
+					userId,
+					newId: linked.id,
+					applicationId: application.id,
+					bases: resumes.filter((r) => live(r) && r.applicationId !== application.id).map((r) => r.id),
+				})
+			: null;
 	const baseId =
 		baseResumeId ??
 		(live(linked) && linked?.id !== last?.copyId && linked?.applicationId !== application.id
 			? linked?.id
 			: undefined) ??
+		linkedSource ??
 		resumes.find((resume) => live(resume) && !resume.applicationId)?.id;
 	if (!baseId) throw new StepFailed("Create a resume for the build to start from.");
 	await rememberSelection(copyId);
