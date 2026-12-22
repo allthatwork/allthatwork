@@ -167,8 +167,8 @@ export function applyMoves(
 				refusals.push(...reasons);
 			}
 		}
-		// A pass that keeps nothing judged every refused move on the final draft: its reasons are the ones to send.
-		if (!refused.length || refused.length === left.length) return { ...kept, refusals };
+		// A pass that keeps nothing (or had nothing left) judged every refused move on the final draft: its reasons are sent.
+		if (refused.length === left.length) return { ...kept, refusals };
 		left = refused;
 	}
 }

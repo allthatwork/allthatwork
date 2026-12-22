@@ -244,6 +244,30 @@ describe("applyMoves", () => {
 			expect.objectContaining({ rule: expect.stringContaining("A move removes one whole bullet") }),
 		]);
 	});
+
+	it("goes over the refused moves until a pass keeps none, however many passes that takes", () => {
+		// b1 can go only once f8 is on the page, and there is room for f8 only once b3 is gone.
+		const room = (candidate: Draft) =>
+			citedFacts(candidate).size > 5
+				? [...needs(["f1", "f8"])(candidate), { rule: "No room.", text: "" }]
+				: needs(["f1", "f8"])(candidate);
+		const reply = [{ remove: "b1" }, add("Built a made-up tool.", "f8"), { remove: "b3" }, null];
+		const result = applyMoves(draft(), reply, "fit-1", room);
+		expect(result.moves).toEqual([reply[2], reply[1], reply[0]]);
+		expect(result.refusals).toHaveLength(1);
+	});
+
+	it("never gives an added bullet the id of one an earlier try removed", () => {
+		const result = applyMoves(
+			draft(),
+			[add("Built a made-up tool.", "f8")],
+			"fit-2",
+			passes,
+			new Map(),
+			new Set(["fit-2"]),
+		);
+		expect(result.draft.projects[0]?.bullets[0]?.id).toBe("fit-2-2");
+	});
 });
 
 describe("applyMoves with the claim gate, for any reply", () => {
