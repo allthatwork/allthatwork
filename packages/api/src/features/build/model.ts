@@ -27,7 +27,7 @@ export class ProviderLimited extends Error {
 export class CallTimedOut extends RetryBuildError {
 	constructor(seconds: number) {
 		super(
-			`${CALL_TIMEOUT_PREFIX}${seconds}-second time limit for a build step. Raise it in Settings → AI & developer → AI limits.`,
+			`${CALL_TIMEOUT_PREFIX}${seconds}-second time limit for a build step. Raise it in Settings → AI → AI limits.`,
 		);
 	}
 }

@@ -230,7 +230,11 @@ const safeErrors = new Set([
 ]);
 export function failure(error: string | null) {
 	if (error && (safeErrors.has(error) || /^Status [45]\d\d$/.test(error))) return error;
-	if (error?.startsWith(CALL_TIMEOUT_PREFIX))
+	// A short round lists why each reviewer failed, so a reviewer that ran out of time names the limit too.
+	if (
+		error?.startsWith(CALL_TIMEOUT_PREFIX) ||
+		(error?.startsWith("Fewer reviewers answered") && error.includes(CALL_TIMEOUT_PREFIX))
+	)
 		return "The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step.";
 	if (error?.startsWith(EDITOR_UNREADABLE)) return `${EDITOR_UNREADABLE} Retry to ask the editor for a new reply.`;
 	if (error?.startsWith(TRIAGE_UNREADABLE)) return `${TRIAGE_UNREADABLE} Retry to ask for a new triage reply.`;

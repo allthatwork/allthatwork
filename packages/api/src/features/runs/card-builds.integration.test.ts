@@ -256,12 +256,14 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 	it("explains model timeouts and unreadable replies without showing the reply or error suffix", () =>
 		inDb(async () => {
 			const { CallTimedOut } = await import("../build/model");
+			const { SHORT_ROUND } = await import("../build/reviews");
 			const { buildError, EDITOR_UNREADABLE, TRIAGE_UNREADABLE } = await import("../build/errors");
+			const timedOut =
+				"The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step.";
 			const cases = [
-				[
-					buildError(new CallTimedOut(60)),
-					"The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step.",
-				],
+				[buildError(new CallTimedOut(60)), timedOut],
+				[`${SHORT_ROUND} 0 answered and 1 must; reviewer A (Local): ${buildError(new CallTimedOut(60))}`, timedOut],
+				[`${SHORT_ROUND} 0 answered and 1 must; reviewer A (Local): Status 500`, "Too few reviewers answered."],
 				[EDITOR_UNREADABLE, "The editor's reply couldn't be read. Retry to ask the editor for a new reply."],
 				[TRIAGE_UNREADABLE, "Triage's reply couldn't be read. Retry to ask for a new triage reply."],
 			] as const;
