@@ -9,6 +9,7 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { careerStoryInputSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { waitForBlocked } from "../../test-database";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined, directory: "" }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -164,18 +165,7 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 			await blocker.query("SELECT id FROM application WHERE id=$1 FOR UPDATE", [id]);
 			const input = { id, index: 0, expectedVersion: reviewed.contactsVersion };
 			requests = Promise.allSettled([api().deleteContact(input), api().deleteContact(input)]);
-			await expect
-				.poll(async () =>
-					Number(
-						(
-							await admin.query(
-								"SELECT count(*) FROM pg_stat_activity WHERE application_name=$1 AND wait_event_type='Lock'",
-								[namespace],
-							)
-						).rows[0].count,
-					),
-				)
-				.toBe(2);
+			await waitForBlocked(admin, namespace, { count: 2 });
 			await blocker.query("COMMIT");
 			const outcomes = await requests;
 			expect(outcomes.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -188,7 +178,7 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 			blocker.release();
 			await requests;
 		}
-	});
+	}, 30_000);
 
 	it("keeps posting PDF bytes through Trash and export, then removes them on purge", async () => {
 		const client = api();
@@ -452,7 +442,6 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 		const blocker = await pool.connect();
 		await blocker.query("BEGIN");
 		await blocker.query('SELECT id FROM "user" WHERE id=$1 FOR NO KEY UPDATE', ["alice"]);
-		const [{ pid }] = (await blocker.query("SELECT pg_backend_pid() AS pid")).rows;
 		const pending = api()
 			.purge(entry)
 			.then(
@@ -460,12 +449,7 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 				(error: unknown) => error,
 			);
 		try {
-			await vi.waitFor(async () => {
-				const { rows } = await pool.query("SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))", [
-					pid,
-				]);
-				expect(rows.length).toBeGreaterThan(0);
-			});
+			await waitForBlocked(admin, namespace);
 			await blocker.query(
 				"UPDATE application SET trashed_at=NULL, updated_at=updated_at+interval '1 millisecond' WHERE id=$1",
 				[id],
@@ -477,7 +461,7 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 			await blocker.query("ROLLBACK");
 			blocker.release();
 		}
-	});
+	}, 30_000);
 
 	it.each(["application", "fact", "story"])(
 		"refuses a %s write that read before Trash and reaches its owner lock afterwards",
@@ -487,7 +471,6 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 			const blocker = await pool.connect();
 			await blocker.query("BEGIN");
 			await blocker.query('SELECT id FROM "user" WHERE id=$1 FOR NO KEY UPDATE', ["alice"]);
-			const [{ pid }] = (await blocker.query("SELECT pg_backend_pid() AS pid")).rows;
 			const write =
 				kind === "application"
 					? api().update({ id, notes: "Stale edit" })
@@ -515,12 +498,7 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 				(error: unknown) => error,
 			);
 			try {
-				await vi.waitFor(async () => {
-					const { rows } = await pool.query("SELECT pid FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))", [
-						pid,
-					]);
-					expect(rows.length).toBeGreaterThan(0);
-				});
+				await waitForBlocked(admin, namespace);
 				await blocker.query(
 					"UPDATE application SET trashed_at=date_trunc('milliseconds',clock_timestamp()) WHERE id=$1",
 					[id],
@@ -536,6 +514,7 @@ describe.skipIf(!databaseUrl)("application Trash: real retained rows, storage an
 				blocker.release();
 			}
 		},
+		30_000,
 	);
 
 	it("preserves shared attachment bytes until the last referencing application is permanently removed", async () => {

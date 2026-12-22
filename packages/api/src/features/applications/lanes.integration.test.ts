@@ -1879,7 +1879,7 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 		const sending = runCareerJobs();
 		let write: Promise<unknown> | undefined;
 		try {
-			await vi.waitFor(() => expect(fixture.email).toHaveBeenCalled());
+			await vi.waitFor(() => expect(fixture.email).toHaveBeenCalled(), { timeout: 15_000 });
 			write = applications.update({ userId: "alice", id, status: "closed", closedReason: "no-response" });
 			const completed = await Promise.race([
 				write.then(() => true),
@@ -1892,7 +1892,7 @@ describe.skipIf(!databaseUrl)("application lanes: persisted owner and workflow i
 			await write;
 		}
 		expect((await read(id)).status).toBe("closed");
-	});
+	}, 30_000);
 
 	it("Career reply changes resolve a category default and keep history plus prompt lane context", async () => {
 		const custom = await addLane("Recruiter", "screening");

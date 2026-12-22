@@ -39,3 +39,31 @@ export async function truncateCascade(pool: Pool, tables: string[]) {
 		client.release();
 	}
 }
+
+/**
+ * Waits until `count` connections of one suite are blocked on a lock. Give that suite's pools its schema name as their
+ * `application_name`: suites run side by side on one database, and another suite's lock must not end this wait. It
+ * counts by name rather than by which connection holds the lock, because a second waiter is blocked by the first.
+ * Throws when nothing blocks in time, so a test never goes on without the race it is about.
+ */
+export async function waitForBlocked(
+	observer: Pool,
+	application: string,
+	{ count = 1, query, timeout = 15_000 }: { count?: number; query?: RegExp; timeout?: number } = {},
+) {
+	const deadline = Date.now() + timeout;
+	for (;;) {
+		const { rows } = await observer.query<{ query: string }>(
+			"SELECT query FROM pg_stat_activity WHERE application_name = $1 AND wait_event_type = 'Lock'",
+			[application],
+		);
+		const blocked = rows.filter((row) => !query || query.test(row.query));
+		if (blocked.length >= count) return;
+		if (Date.now() >= deadline)
+			throw new Error(
+				`Expected ${count} blocked connections of ${application}${query ? ` matching ${query}` : ""}, saw ${blocked.length} ` +
+					`after ${timeout} ms. Blocked queries: ${rows.map((row) => row.query).join("; ") || "none"}`,
+			);
+		await new Promise((resolve) => setTimeout(resolve, 25));
+	}
+}

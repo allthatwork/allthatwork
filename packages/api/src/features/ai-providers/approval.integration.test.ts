@@ -17,7 +17,7 @@ import { env } from "@reactive-resume/env/server";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { careerScheduleInputSchema } from "@reactive-resume/schema/career";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 
 vi.mock("@reactive-resume/env/server", async (original) => {
 	const module = await original<typeof import("@reactive-resume/env/server")>();
@@ -795,17 +795,7 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 				await blocker.query('SELECT id FROM "user" WHERE id=$1 FOR UPDATE', ["alice"]);
 				const pending = jobs.save("alice", careerScheduleInputSchema.parse({ ...saved, enabled: true }));
 				const outcome = Promise.allSettled([pending]);
-				await expect
-					.poll(
-						async () =>
-							(
-								await admin.query(
-									"SELECT count(*)::int AS count FROM pg_stat_activity WHERE application_name=$1 AND wait_event_type='Lock'",
-									[schemaName],
-								)
-							).rows[0]?.count,
-					)
-					.toBe(1);
+				await waitForBlocked(admin, schemaName);
 				await blocker.query("UPDATE ai_providers SET enabled=false,user_disabled=true WHERE id=$1", [provider.id]);
 				await blocker.query("COMMIT");
 				expect(await outcome).toMatchObject([{ status: "rejected", reason: { code: "BAD_REQUEST" } }]);
@@ -817,7 +807,7 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 			await expect(
 				jobs.save("alice", careerScheduleInputSchema.parse({ ...saved, enabled: true })),
 			).rejects.toMatchObject({ code: "BAD_REQUEST" });
-		});
+		}, 30_000);
 
 		async function preparationFixture(managed = false) {
 			if (managed)

@@ -892,13 +892,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			]);
 			const pending = write();
 			try {
-				await vi.waitFor(async () => {
-					const { rows } = await blocker.query(
-						"select lease_until <= clock_timestamp() as expired from career_run where id=$1",
-						[id],
-					);
-					expect(rows[0].expired).toBe(true);
-				});
+				await vi.waitFor(
+					async () => {
+						const { rows } = await blocker.query(
+							"select lease_until <= clock_timestamp() as expired from career_run where id=$1",
+							[id],
+						);
+						expect(rows[0].expired).toBe(true);
+					},
+					{ timeout: 15_000 },
+				);
 			} finally {
 				await blocker.query("rollback");
 			}

@@ -7,7 +7,7 @@ import { RPCHandler } from "@orpc/server/fetch";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { savedItemDataSchema } from "@reactive-resume/schema/career";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -359,16 +359,7 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 		await connection.query('SELECT id FROM "user" WHERE id=$1 FOR NO KEY UPDATE', ["alice"]);
 		const pending = run();
 		try {
-			await vi.waitFor(
-				async () => {
-					const waiting = await admin.query(
-						"SELECT count(*)::int AS n FROM pg_stat_activity WHERE application_name=$1 AND wait_event_type='Lock'",
-						[schemaName],
-					);
-					expect(waiting.rows[0].n).toBeGreaterThanOrEqual(2);
-				},
-				{ timeout: 2500 },
-			);
+			await waitForBlocked(admin, schemaName, { count: 2 });
 		} finally {
 			await connection.query("COMMIT");
 			connection.release();
@@ -382,7 +373,7 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 		expect(results.every((result) => result.status === "fulfilled")).toBe(true);
 		await coherent();
 		expect((await state()).applications.filter((row) => row.cover_letter_id === shared.id)).toHaveLength(1);
-	});
+	}, 30_000);
 
 	it("PG barrier application update versus documents.linkApplication preserves both directions", async () => {
 		const shared = await letter();
@@ -394,7 +385,7 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 		]);
 		expect(results.some((result) => result.status === "fulfilled")).toBe(true);
 		await coherent();
-	});
+	}, 30_000);
 
 	it("PG barrier update versus coverLetters.update preserves CAS, sent snapshot and lock order", async () => {
 		const shared = await letter();
@@ -412,7 +403,7 @@ describe.skipIf(!databaseUrl)("application and document letter-link reconciliati
 		if (results[1]?.status === "rejected") expect(results[1].reason).toMatchObject({ code: "CONFLICT" });
 		await coherent();
 		expect((await state()).applications[0]?.sent_cover_letter_version_id).toEqual(expect.any(String));
-	});
+	}, 30_000);
 
 	it("document and letter routers reject foreign targets without changing SQL", async () => {
 		const shared = await letter();

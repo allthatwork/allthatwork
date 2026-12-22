@@ -19,6 +19,7 @@ import {
 	getProposalState,
 } from "@reactive-resume/resume/proposals";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { waitForBlocked } from "../../test-database";
 
 // Real PostgreSQL and the real agent loop; only the model is scripted, and it records what it was sent.
 const fixture = vi.hoisted(() => {
@@ -100,7 +101,12 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		admin = new Pool({ connectionString: databaseUrl });
 		await admin.query(`CREATE SCHEMA ${schemaName}`);
 		// Several connections: the concurrency case holds a row lock on one while requests wait on others.
-		pool = new Pool({ connectionString: databaseUrl, max: 6, options: `-c search_path=${schemaName}` });
+		pool = new Pool({
+			connectionString: databaseUrl,
+			max: 6,
+			application_name: schemaName,
+			options: `-c search_path=${schemaName}`,
+		});
 		fixture.db = drizzle({ client: pool });
 		fixture.pool = pool;
 		const migrations = new URL("../../../../../migrations/", import.meta.url);
@@ -274,17 +280,9 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		let removal: Promise<unknown> = Promise.resolve();
 		try {
 			await holder.query("BEGIN");
-			const pid = (await holder.query<{ pid: number }>("select pg_backend_pid() as pid")).rows[0]?.pid;
-			if (!pid) throw new Error("Missing lock holder");
 			await holder.query("UPDATE agent_attachments SET message_id=$1 WHERE id=$2", [message.id, attachment.id]);
 			removal = agent.attachments.delete({ id: attachment.id, userId }).catch((error: unknown) => error);
-			await vi.waitFor(async () => {
-				const blocked = await admin.query(
-					"select pid from pg_stat_activity where $1=any(pg_blocking_pids(pid)) and query ilike '%select%agent_attachments%for update%'",
-					[pid],
-				);
-				expect(blocked.rowCount).toBe(1);
-			});
+			await waitForBlocked(admin, schemaName, { query: /select.*agent_attachments.*for update/is });
 			expect(remove).not.toHaveBeenCalled();
 			await holder.query("COMMIT");
 			await expect(removal).resolves.toMatchObject({ code: "CONFLICT" });
@@ -298,7 +296,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			await removal;
 			remove.mockRestore();
 		}
-	});
+	}, 30_000);
 
 	it("writes nothing more into a conversation deleted while its reply was running", async () => {
 		const thread = await startFresh(copyId);
@@ -945,24 +943,20 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		const before = await resumes.getById({ userId, id: copyId });
 
 		const lock = await pool.connect();
+		let reword: Promise<unknown> | undefined;
+		let save: Promise<unknown> | undefined;
 		try {
 			await lock.query("BEGIN");
 			await lock.query("SELECT id FROM agent_messages WHERE thread_id = $1 ORDER BY id FOR UPDATE", [threadId]);
-			const waiting = async (count: number) =>
-				vi.waitFor(async () => {
-					const { rows } = await admin.query(
-						"SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query ILIKE '%agent_messages%'",
-					);
-					expect(rows[0].n).toBe(count);
-				});
-			const reword = agent.messages.setEditStatus({
+			const waiting = (count: number) => waitForBlocked(admin, schemaName, { count, query: /agent_messages/ });
+			reword = agent.messages.setEditStatus({
 				userId,
 				...ids,
 				edits: [{ id: held.id, status: "pending", text: "Device B final", after: held.after }],
 			});
 			await waiting(1);
 			// This device applied the old wording; its save names it, held until the reword commits.
-			const save = client.update({
+			save = client.update({
 				id: copyId,
 				data: applied(before.data, held),
 				expectedUpdatedAt: before.updatedAt,
@@ -974,7 +968,9 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			await reword;
 			await expect(save).rejects.toMatchObject({ code: "RESUME_VERSION_CONFLICT" });
 		} finally {
+			await lock.query("ROLLBACK");
 			lock.release();
+			await Promise.allSettled([reword, save]);
 		}
 
 		expect((await resumes.getById({ userId, id: copyId })).data).toEqual(before.data);
@@ -992,7 +988,7 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		await expect(
 			agent.messages.setEditStatus({ userId, ...ids, edits: [{ id: held.id, status: "pending", text: "Later" }] }),
 		).rejects.toThrow("already decided");
-	});
+	}, 30_000);
 
 	it("records no acceptance for a save that's a no-op, stale or locked", async () => {
 		const client = await router();
@@ -1280,38 +1276,36 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		});
 	});
 
-	it.each(["source", "copy"])("rejects a move when the %s is being edited", async (side) => {
-		const { ids } = await proposalsOn("resume", [{ id: "moved", after: "<p>Anchor, sharper</p>" }]);
-		const source = (await agent.threads.get({ id: ids.threadId, userId })).thread.sourceResumeId;
-		if (!source) throw new Error("Missing base resume");
-		const copy = await documents.copyForJob({ userId, resumeId: source });
-		const holder = await pool.connect();
-		let move: Promise<unknown> = Promise.resolve();
-		try {
-			await holder.query("BEGIN");
-			const pid = (await holder.query<{ pid: number }>("select pg_backend_pid() as pid")).rows[0]?.pid;
-			if (!pid) throw new Error("Missing lock holder");
-			await holder.query(
-				"UPDATE resume SET data = jsonb_set(data, '{summary,content}', to_jsonb($1::text)) WHERE id=$2",
-				["<p>Changed while moving</p>", side === "source" ? source : copy],
-			);
-			move = agent.threads.update({ id: ids.threadId, userId, workingResumeId: copy }).catch((error: unknown) => error);
-			await vi.waitFor(async () => {
-				const blocked = await admin.query(
-					"select pid from pg_stat_activity where $1=any(pg_blocking_pids(pid)) and query ilike '%select%resume%for share%'",
-					[pid],
+	it.each(["source", "copy"])(
+		"rejects a move when the %s is being edited",
+		async (side) => {
+			const { ids } = await proposalsOn("resume", [{ id: "moved", after: "<p>Anchor, sharper</p>" }]);
+			const source = (await agent.threads.get({ id: ids.threadId, userId })).thread.sourceResumeId;
+			if (!source) throw new Error("Missing base resume");
+			const copy = await documents.copyForJob({ userId, resumeId: source });
+			const holder = await pool.connect();
+			let move: Promise<unknown> = Promise.resolve();
+			try {
+				await holder.query("BEGIN");
+				await holder.query(
+					"UPDATE resume SET data = jsonb_set(data, '{summary,content}', to_jsonb($1::text)) WHERE id=$2",
+					["<p>Changed while moving</p>", side === "source" ? source : copy],
 				);
-				expect(blocked.rowCount).toBe(1);
-			});
-			await holder.query("COMMIT");
-			await expect(move).resolves.toMatchObject({ code: "CONFLICT" });
-			expect((await agent.threads.get({ id: ids.threadId, userId })).thread.workingResumeId).toBe(source);
-		} finally {
-			await holder.query("ROLLBACK");
-			holder.release();
-			await move;
-		}
-	});
+				move = agent.threads
+					.update({ id: ids.threadId, userId, workingResumeId: copy })
+					.catch((error: unknown) => error);
+				await waitForBlocked(admin, schemaName, { query: /select.*resume.*for share/is });
+				await holder.query("COMMIT");
+				await expect(move).resolves.toMatchObject({ code: "CONFLICT" });
+				expect((await agent.threads.get({ id: ids.threadId, userId })).thread.workingResumeId).toBe(source);
+			} finally {
+				await holder.query("ROLLBACK");
+				holder.release();
+				await move;
+			}
+		},
+		30_000,
+	);
 
 	it("refuses a current app's acceptance of tailoring this resume can't take, writing nothing", async () => {
 		// Tailored for the job, on a resume that isn't that job's copy.

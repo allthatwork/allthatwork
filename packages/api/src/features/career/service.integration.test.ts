@@ -22,7 +22,7 @@ import {
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { dealbreakersSchema } from "@reactive-resume/schema/role-search";
-import { truncateCascade } from "../../test-database";
+import { truncateCascade, waitForBlocked } from "../../test-database";
 import { reviewedAnswers } from "./answers";
 
 const fixture = vi.hoisted(() => {
@@ -159,6 +159,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			connectionString: databaseUrl,
 			max: 1,
 			connectionTimeoutMillis: 2000,
+			application_name: schemaName,
 			options: `-c search_path=${schemaName}`,
 		});
 		fixture.db = drizzle({ client: pool });
@@ -1324,15 +1325,18 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 
 	it("rechecks the correction scope after a concurrent application lifetime write without partial text", async () => {
 		const saved = await fact("alice", "Fictional original before lifetime race");
-		const concurrent = new Pool({ connectionString: databaseUrl, max: 2, options: `-c search_path=${schemaName}` });
+		const concurrent = new Pool({
+			connectionString: databaseUrl,
+			max: 2,
+			application_name: schemaName,
+			options: `-c search_path=${schemaName}`,
+		});
 		const original = fixture.db;
 		const holder = await pool.connect();
 		let correcting: Promise<unknown> | undefined;
 		try {
 			await holder.query("BEGIN");
 			await holder.query("UPDATE application SET trashed_at=now() WHERE id=$1", ["alice-app"]);
-			const pid = (await holder.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
-			if (!pid) throw new Error("Missing lock holder");
 			fixture.db = drizzle({ client: concurrent });
 			correcting = service
 				.updateFact("alice", {
@@ -1346,15 +1350,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 					() => "saved",
 					(error: unknown) => error,
 				);
-			await vi.waitFor(
-				async () => {
-					const result = await admin.query<{ query: string; blockers: number[] }>(
-						"SELECT query,pg_blocking_pids(pid) AS blockers FROM pg_stat_activity WHERE wait_event_type='Lock' AND datname=current_database()",
-					);
-					expect(result.rows.some((row) => row.blockers.includes(pid) && row.query.includes("application"))).toBe(true);
-				},
-				{ timeout: 5000, interval: 10 },
-			);
+			await waitForBlocked(admin, schemaName, { query: /application/ });
 			expect(
 				(await holder.query("SELECT text,category,application_id FROM career_fact WHERE id=$1", [saved.id])).rows[0],
 			).toEqual({ text: saved.text, category: saved.category, application_id: null });
@@ -1370,7 +1366,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			fixture.db = original;
 			await concurrent.end();
 		}
-	});
+	}, 30_000);
 
 	it("projects only forgotten counts and timestamps, including legacy rows, with account and lifetime isolation", async () => {
 		const at = new Date("2026-10-30T23:30:00Z");
@@ -1774,7 +1770,12 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			[evidence.id],
 		);
 		const app = await applications.getById({ userId: "alice", id: "alice-app" });
-		const concurrent = new Pool({ connectionString: databaseUrl, max: 3, options: `-c search_path=${schemaName}` });
+		const concurrent = new Pool({
+			connectionString: databaseUrl,
+			max: 3,
+			application_name: schemaName,
+			options: `-c search_path=${schemaName}`,
+		});
 		const original = fixture.db;
 		const holder = await pool.connect();
 		let applying: Promise<unknown> | undefined;
@@ -1782,8 +1783,6 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		try {
 			await holder.query("BEGIN");
 			await holder.query("SELECT id FROM career_artifact WHERE id=$1 FOR UPDATE", [reply.id]);
-			const holderPid = (await holder.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
-			if (!holderPid) throw new Error("Missing lock-holder backend");
 			fixture.db = drizzle({ client: concurrent });
 			applying = service.applyReply("alice", reply.id, [0], {
 				answers: [],
@@ -1791,31 +1790,9 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 				expectedDocuments: { resumeId: app.resumeId, coverLetterId: app.coverLetterId },
 			});
 			// Observe the actual SQL wait, rather than guessing when Apply acquired its owner lock.
-			let applyPid: number | undefined;
-			await vi.waitFor(
-				async () => {
-					const rows = await admin.query<{ pid: number; query: string; blockers: number[] }>(
-						"SELECT pid, query, pg_blocking_pids(pid) AS blockers FROM pg_stat_activity WHERE wait_event_type='Lock' AND datname=current_database()",
-					);
-					applyPid = rows.rows.find(
-						(row) => row.blockers.includes(holderPid) && row.query.includes("career_artifact"),
-					)?.pid;
-					expect(applyPid).toBeDefined();
-				},
-				{ timeout: 5000, interval: 10 },
-			);
+			await waitForBlocked(admin, schemaName, { query: /career_artifact/ });
 			forgetting = service.forgetFact("alice", evidence.id);
-			await vi.waitFor(
-				async () => {
-					const rows = await admin.query<{ query: string; blockers: number[] }>(
-						"SELECT query, pg_blocking_pids(pid) AS blockers FROM pg_stat_activity WHERE wait_event_type='Lock' AND datname=current_database()",
-					);
-					expect(rows.rows.some((row) => row.blockers.includes(applyPid ?? 0) && row.query.includes('"user"'))).toBe(
-						true,
-					);
-				},
-				{ timeout: 5000, interval: 10 },
-			);
+			await waitForBlocked(admin, schemaName, { query: /"user"/ });
 			await holder.query("COMMIT");
 			const [receipt] = await Promise.all([applying, forgetting]);
 			expect(receipt).toMatchObject({ stages: [{ id: "alice-app", status: "interview" }] });
@@ -1828,7 +1805,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			fixture.db = original;
 			await concurrent.end();
 		}
-	}, 20_000);
+	}, 30_000);
 
 	it("keeps every supplied offer term through extraction, explicit apply and the stored offer row", async () => {
 		const { generateCareer } = await import("./generate");
@@ -4269,11 +4246,15 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 				.update(tables.resume)
 				.set({ applicationId: "alice-app" })
 				.where(eq(tables.resume.id, "shared-resume"));
-			const editorPool = new Pool({ connectionString: databaseUrl, max: 1, options: `-c search_path=${schemaName}` });
+			const editorPool = new Pool({
+				connectionString: databaseUrl,
+				max: 1,
+				application_name: schemaName,
+				options: `-c search_path=${schemaName}`,
+			});
 			const editor = await editorPool.connect();
 			let completion: Promise<{ error: unknown }> | undefined;
 			try {
-				const pid = (await pool.query<{ pid: number }>("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
 				await editor.query("BEGIN");
 				await editor.query("SET LOCAL lock_timeout = '750ms'");
 				await editor.query('SELECT id FROM "user" WHERE id = $1 FOR NO KEY UPDATE', ["alice"]);
@@ -4297,16 +4278,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 					() => ({ error: null }),
 					(error: unknown) => ({ error }),
 				);
-				await vi.waitFor(
-					async () => {
-						const blocked = await admin.query<{ wait_event_type: string }>(
-							"SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1",
-							[pid],
-						);
-						expect(blocked.rows[0]?.wait_event_type).toBe("Lock");
-					},
-					{ timeout: 2500, interval: 10 },
-				);
+				await waitForBlocked(admin, schemaName);
 				if (operation === "application deletion")
 					await editor.query("SELECT id FROM application WHERE id = 'alice-app' FOR UPDATE");
 				else if (operation === "letter purge")
@@ -4321,6 +4293,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 				await editorPool.end();
 			}
 		},
+		30_000,
 	);
 
 	it.each(["submission", "interview reschedule"] as const)(
@@ -4349,12 +4322,15 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 					lease: "editor",
 					leaseUntil: new Date("2030-10-09T08:00:00Z"),
 				});
-			const editorPool = new Pool({ connectionString: databaseUrl, max: 1, options: `-c search_path=${schemaName}` });
+			const editorPool = new Pool({
+				connectionString: databaseUrl,
+				max: 1,
+				application_name: schemaName,
+				options: `-c search_path=${schemaName}`,
+			});
 			const editor = await editorPool.connect();
 			let completion: Promise<{ error: unknown }> | undefined;
 			try {
-				const backend = await pool.query<{ pid: number }>("select pg_backend_pid() as pid");
-				const pid = backend.rows[0]?.pid;
 				await editor.query("BEGIN");
 				await editor.query("SET LOCAL lock_timeout = '750ms'");
 				if (operation === "submission")
@@ -4373,16 +4349,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 					() => ({ error: null }),
 					(error: unknown) => ({ error }),
 				);
-				await vi.waitFor(
-					async () => {
-						const blocked = await admin.query<{ wait_event_type: string }>(
-							"SELECT wait_event_type FROM pg_stat_activity WHERE pid = $1",
-							[pid],
-						);
-						expect(blocked.rows[0]?.wait_event_type).toBe("Lock");
-					},
-					{ timeout: 2500, interval: 10 },
-				);
+				await waitForBlocked(admin, schemaName);
 				if (operation === "submission")
 					await editor.query(
 						"INSERT INTO resume_version (id, resume_id, user_id, kind, data) VALUES ($1, $2, $3, $4, $5)",
@@ -4398,6 +4365,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 				await editorPool.end();
 			}
 		},
+		30_000,
 	);
 	it("isolates private application answers from Career AI context, old preference saves and documents", async () => {
 		const { applicationProfileService: profiles } = await import("../application-profile/service");

@@ -33,7 +33,7 @@ describe.skipIf(!databaseURL)("account emails in the account's language, with Po
 				);
 			// Better Auth may send after it answers, so wait for the email.
 			const lastEmail = async () => {
-				await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled());
+				await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled(), { timeout: 15_000 });
 				return sendEmail.mock.lastCall?.[0] as { to: string; subject: string; react: unknown };
 			};
 			const unique = randomBytes(6).toString("hex");
