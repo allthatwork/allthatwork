@@ -8,8 +8,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn() }));
+const server = vi.hoisted(() => ({ flags: { builtInBuilds: true } as { builtInBuilds: boolean } | undefined }));
 const toasts = vi.hoisted(() => ({ add: vi.fn() }));
 
+vi.mock("@tanstack/react-router", () => ({ useRouteContext: () => ({ flags: server.flags }) }));
 vi.mock("@/libs/orpc/client", () => ({
 	orpc: {
 		career: {
@@ -33,7 +35,7 @@ const { AiLimitsForm, AiLimitsSection } = await import("./ai-limits");
 const defaults = aiLimitsSchema.parse({});
 
 function renderSection() {
-	render(
+	return render(
 		<I18nProvider i18n={i18n}>
 			<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
 				<AiLimitsSection />
@@ -45,6 +47,7 @@ function renderSection() {
 describe("AI limits", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		server.flags = { builtInBuilds: true };
 		api.get.mockResolvedValue(defaults);
 		api.save.mockImplementation(async (limits: unknown) => limits);
 	});
@@ -141,6 +144,7 @@ describe("AI limits", () => {
 			"Dorel's replies",
 			"Knowledge review",
 			"Writing review",
+			"Resume builds",
 			"Voice",
 			"All AI requests",
 		]);
@@ -209,6 +213,73 @@ describe("AI limits", () => {
 		expect((screen.getByLabelText("Applications Dorel can list") as HTMLInputElement).value).toBe("50");
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		await waitFor(() => expect(api.save.mock.calls[1]?.[0]).toEqual(defaults));
+	});
+
+	it("lists the resume build limits in order, with the schema's defaults and ranges", async () => {
+		renderSection();
+		const timeout = await screen.findByLabelText("Time limit for one build call");
+		const group = timeout.closest("fieldset") as HTMLElement;
+		expect(group.querySelector("legend")?.textContent).toBe("Resume builds");
+		expect(group.textContent).toContain(
+			"Applies to each AI call a resume build makes. Raise the time limit for a slow local model.",
+		);
+		const rows = Array.from(group.querySelectorAll("div.grid"), (row) => [
+			row.querySelector("label")?.textContent,
+			row.querySelector("p")?.textContent,
+			row.querySelector("input")?.placeholder,
+			row.querySelector("span")?.textContent,
+		]);
+		expect(rows).toEqual([
+			["Time limit for one build call", "Default 300. From 30 to 900.", "", "seconds"],
+			[
+				"Length of each build call's answer",
+				"Blank uses your provider's default. From 1,024 to 64,000.",
+				"Provider default",
+				"tokens",
+			],
+			["Posting in each build call", "Default 60,000. From 2,000 to 1,000,000.", "", "characters"],
+			["Facts in each build call", "Default 400,000. From 4,000 to 2,000,000.", "", "characters"],
+			["Stories in each build call", "Default 200,000. From 2,000 to 2,000,000.", "", "characters"],
+		]);
+	});
+
+	it.each([
+		["off", { builtInBuilds: false }],
+		["not loaded", undefined],
+	])(
+		"leaves the resume build limits out while the server's flag is %s, and still keeps them on save",
+		async (_, flags) => {
+			server.flags = flags;
+			const stored = { ...defaults, buildCallTimeoutSeconds: 800, buildOutputTokens: 20_000 };
+			api.get.mockResolvedValue(stored);
+			renderSection();
+			fireEvent.change(await screen.findByLabelText("Longest recording"), { target: { value: "90" } });
+			expect(screen.queryByText("Resume builds")).toBeNull();
+			expect(screen.queryByLabelText(/build call/)).toBeNull();
+			fireEvent.click(screen.getByRole("button", { name: "Save" }));
+			await waitFor(() => expect(api.save.mock.calls[0]?.[0]).toEqual({ ...stored, recordingSeconds: 90 }));
+		},
+	);
+
+	it("saves a changed build limit with the other limits unchanged, and shows it again after a reload", async () => {
+		const stored = { ...defaults, coachFacts: 99, buildFactChars: 50_000, webCallTimeoutSeconds: 45 };
+		api.get.mockResolvedValue(stored);
+		const { unmount } = renderSection();
+		const timeout = await screen.findByLabelText("Time limit for one build call");
+		for (const refused of ["", "29", "901"]) {
+			fireEvent.change(timeout, { target: { value: refused } });
+			expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
+		}
+		fireEvent.change(timeout, { target: { value: "900" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		const raised = { ...stored, buildCallTimeoutSeconds: 900 };
+		await waitFor(() => expect(api.save.mock.calls[0]?.[0]).toEqual(raised));
+
+		unmount();
+		api.get.mockResolvedValue(raised);
+		renderSection();
+		const reloaded = (await screen.findByLabelText("Time limit for one build call")) as HTMLInputElement;
+		expect(reloaded.value).toBe("900");
 	});
 
 	it("still refuses a blank value in a field that needs a number", async () => {

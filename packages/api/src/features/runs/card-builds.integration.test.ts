@@ -260,7 +260,7 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			const cases = [
 				[
 					buildError(new CallTimedOut(60)),
-					"The AI request timed out. Test the connection in Settings, then retry this step.",
+					"The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step.",
 				],
 				[EDITOR_UNREADABLE, "The editor's reply couldn't be read. Retry to ask the editor for a new reply."],
 				[TRIAGE_UNREADABLE, "Triage's reply couldn't be read. Retry to ask for a new triage reply."],

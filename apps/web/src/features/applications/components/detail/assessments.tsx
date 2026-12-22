@@ -5,6 +5,7 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
+import { Badge } from "@reactive-resume/ui/components/badge";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	Dialog,
@@ -158,6 +159,12 @@ function Reviews({ reviews }: ReviewsProps) {
 								? review.verdict && ` · ${review.verdict}`
 								: review.reason && ` · ${review.reason}`}
 						</span>
+						{review.status === "ran" && review.independent === false && (
+							<Badge variant="warn" className="ms-auto">
+								<Icon name="warning" />
+								<Trans>Not independent</Trans>
+							</Badge>
+						)}
 					</li>
 				))}
 			</ul>

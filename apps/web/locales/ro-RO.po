@@ -4558,6 +4558,10 @@ msgstr "Aplicat. Revenire programată pentru {0}."
 msgid "Applied. The application is updated."
 msgstr "Aplicat. Candidatura a fost actualizată."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Applies to each AI call a resume build makes. Raise the time limit for a slow local model."
+msgstr ""
+
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Applies to every request that has no limit of its own above: Writing review, Improve, reading PDF and Word files, and drafting letters."
@@ -10607,6 +10611,10 @@ msgstr "Fapte"
 msgid "Facts in each action"
 msgstr "Fapte în fiecare acțiune"
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Facts in each build call"
+msgstr ""
+
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Facts returned by one knowledge search"
@@ -13665,6 +13673,10 @@ msgstr "Durata în minute"
 msgid "Length is not a defect, and there is no universal one-page rule. Keep the pages that earn their place."
 msgstr "Lungimea nu este un defect, iar nu există o regulă universală a unei singure pagini. Păstrați paginile care își merită locul."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Length of each build call's answer"
+msgstr ""
+
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Length of each model call's answer"
@@ -16399,6 +16411,7 @@ msgstr "Nu este în CV-ul dvs."
 msgid "Not in your resume · add only if true"
 msgstr "Nu în CV-ul dvs. · adăugați numai dacă este adevărat"
 
+#: src/features/applications/components/detail/assessments.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr ""
@@ -18317,6 +18330,10 @@ msgstr "Anunțul se închide mâine"
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Posting in each action"
 msgstr "Anunț în fiecare acțiune"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Posting in each build call"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Posting source"
@@ -20376,6 +20393,7 @@ msgid "resume builder"
 msgstr "pentru crearea CV-urilor"
 
 #: src/features/ai/usage.tsx
+#: src/features/settings/ai/ai-limits.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Resume builds"
 msgstr ""
@@ -23505,6 +23523,10 @@ msgstr "Povești · scrieți una parte cu parte"
 msgid "Stories in each action"
 msgstr "Povești în fiecare acțiune"
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Stories in each build call"
+msgstr ""
+
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Stories returned by one knowledge search"
@@ -25571,6 +25593,10 @@ msgstr "Limită de timp pentru fiecare apel al modelului dintr-un răspuns"
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Time limit for Fit, Apply and other actions"
 msgstr "Limită de timp pentru Potrivire, Candidatare și alte acțiuni"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Time limit for one build call"
+msgstr ""
 
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx

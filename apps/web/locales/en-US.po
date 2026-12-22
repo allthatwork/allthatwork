@@ -4431,6 +4431,10 @@ msgid "Applied. The application is updated."
 msgstr "Applied. The application is updated."
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Applies to each AI call a resume build makes. Raise the time limit for a slow local model."
+msgstr "Applies to each AI call a resume build makes. Raise the time limit for a slow local model."
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Applies to every request that has no limit of its own above: Writing review, Improve, reading PDF and Word files, and drafting letters."
 msgstr "Applies to every request that has no limit of its own above: Writing review, Improve, reading PDF and Word files, and drafting letters."
 
@@ -10333,6 +10337,10 @@ msgid "Facts in each action"
 msgstr "Facts in each action"
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Facts in each build call"
+msgstr "Facts in each build call"
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Facts returned by one knowledge search"
 msgstr "Facts returned by one knowledge search"
 
@@ -13280,6 +13288,10 @@ msgid "Length is not a defect, and there is no universal one-page rule. Keep the
 msgstr "Length is not a defect, and there is no universal one-page rule. Keep the pages that earn their place."
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Length of each build call's answer"
+msgstr "Length of each build call's answer"
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Length of each model call's answer"
 msgstr "Length of each model call's answer"
 
@@ -15926,6 +15938,7 @@ msgstr "Not in your resume"
 msgid "Not in your resume · add only if true"
 msgstr "Not in your resume · add only if true"
 
+#: src/features/applications/components/detail/assessments.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr "Not independent"
@@ -17802,6 +17815,10 @@ msgstr "Posting closes tomorrow"
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Posting in each action"
 msgstr "Posting in each action"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Posting in each build call"
+msgstr "Posting in each build call"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Posting source"
@@ -19810,6 +19827,7 @@ msgid "resume builder"
 msgstr "resume builder"
 
 #: src/features/ai/usage.tsx
+#: src/features/settings/ai/ai-limits.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Resume builds"
 msgstr "Resume builds"
@@ -22861,6 +22879,10 @@ msgid "Stories in each action"
 msgstr "Stories in each action"
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Stories in each build call"
+msgstr "Stories in each build call"
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Stories returned by one knowledge search"
 msgstr "Stories returned by one knowledge search"
 
@@ -24868,6 +24890,10 @@ msgstr "Time limit for each model call in a reply"
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Time limit for Fit, Apply and other actions"
 msgstr "Time limit for Fit, Apply and other actions"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Time limit for one build call"
+msgstr "Time limit for one build call"
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Time limit for other AI requests"
