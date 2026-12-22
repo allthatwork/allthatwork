@@ -31,6 +31,8 @@ const archive: AccountArchive = {
 	versions: { resumes: [], letters: [] },
 	applications: [{ id: "a1" }],
 	applicationViews: [{ name: "Ready to apply" }],
+	applicationStages: [{ id: "old-lane", category: "interview", label: "Second interview" }],
+	applicationProfile: { data: { givenName: "Sam" }, reviewedAt: "2026-11-01T00:00:00.000Z", revision: "r" },
 	career: {
 		profile: null,
 		aiLimits: { coachFacts: 40 },
@@ -87,6 +89,7 @@ describe("runAccountImport", () => {
 			area: "applications",
 			ids: { resume: { r1: "R1" } },
 			views: [{ name: "Ready to apply" }],
+			stages: [{ id: "old-lane", category: "interview", label: "Second interview" }],
 			letterLinks: [{ letterId: "l1", applicationId: "a1" }],
 			resumeLinks: [{ resumeId: "r1", applicationId: "a1" }],
 		});
@@ -99,12 +102,25 @@ describe("runAccountImport", () => {
 			aiLimits: { coachFacts: 40 },
 			resumeRules: { lastPageFill: 0.9, baseResumeId: "r1" },
 			profile: null,
+			applicationProfile: null,
 		});
 		expect(summary).toMatchObject({
 			madePrivate: 1,
 			attachments: 1,
 			shortened: [{ kind: "applications", field: "jobDescription", max: 20_000, count: 2 }],
 		});
+	});
+
+	it("sends the watched boards with Directory, and the application profile with Career preferences", async () => {
+		importData.mockResolvedValue({ ids: {}, added: {}, skipped: [], madePrivate: 0, shortened: [] });
+		const boards = [{ companyId: "c1", ats: "lever", region: "eu", slug: "lumen" }];
+		const directory = { companies: [{ id: "c1" }], contacts: [], employment: [], notes: [], boards };
+		const choices = { areas: { directory: "replace" as const }, settings: { profile: true } };
+		await runAccountImport({ ...archive, directory }, choices, () => {});
+		expect(importData.mock.calls.map(([input]) => input)).toMatchObject([
+			{ area: "directory", mode: "replace", companies: [{ id: "c1" }], boards },
+			{ area: "settings", preferences: null, profile: null, applicationProfile: archive.applicationProfile },
+		]);
 	});
 
 	it("stops at the first area that fails", async () => {

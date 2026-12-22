@@ -20,6 +20,7 @@ export const importIdsSchema = z
 		contact: idMap.optional(),
 		letter: idMap.optional(),
 		application: idMap.optional(),
+		lane: idMap.optional().describe("Application stages."),
 		fact: idMap.optional(),
 		story: idMap.optional(),
 		artifact: idMap.optional(),
@@ -55,12 +56,13 @@ export type ImportArea = z.infer<typeof importAreaSchema>;
 export const accountImportDto = {
 	preview: {
 		output: z.object({
-			directory: z.object({ companies: z.number(), contacts: z.number() }),
+			directory: z.object({ companies: z.number(), contacts: z.number(), boards: z.number() }),
 			documents: z.object({ resumes: z.number(), letters: z.number(), locked: z.number() }),
 			applications: z.object({
 				applications: z.number(),
 				linked: z.number().describe("Facts, stories, saved items, schedules and conversations tied to an application."),
 				views: z.number().describe("Saved views of the Applications screen."),
+				stages: z.number().describe("Stages the user added, without the removed ones."),
 			}),
 			knowledge: z.object({ facts: z.number(), stories: z.number(), groups: z.number() }),
 			jobSearch: z.object({ opportunities: z.number(), schedules: z.number() }),
@@ -98,12 +100,16 @@ export const accountImportDto = {
 				contacts: records("directory.json contacts."),
 				employment: records("directory.json employment."),
 				notes: records("directory.json notes."),
+				boards: records(
+					"directory.json boards: the job boards watched for each company. None is read during the import.",
+				),
 			}),
 			z.object({
 				area: z.literal("applications"),
 				mode: modeSchema,
 				ids: importIdsSchema,
 				applications: records("applications.json."),
+				stages: records("application-stages.json lanes. Replacing also replaces the stages the user added."),
 				views: z
 					.array(z.record(z.string(), z.unknown()))
 					.max(1000)
@@ -178,6 +184,11 @@ export const accountImportDto = {
 					.default(null)
 					.describe("career.json resumeRules. Its base resume needs the resume's ids from the documents area."),
 				profile: z.record(z.string(), z.unknown()).nullable().default(null).describe("career.json profile."),
+				applicationProfile: z
+					.record(z.string(), z.unknown())
+					.nullable()
+					.default(null)
+					.describe("application-profile.json. It never replaces a profile the account has."),
 			}),
 		]),
 		output: z.object({
@@ -190,7 +201,7 @@ export const accountImportDto = {
 						reason: z
 							.enum(["unreadable", "unlinked", "exists", "files", "limit"])
 							.describe(
-								"unreadable: not valid; unlinked: tied to something not imported; exists: already in the account; files: the file isn't in the export; limit: over the account's limit (50 saved views).",
+								"unreadable: not valid; unlinked: tied to something not imported; exists: already in the account; files: the file isn't in the export; limit: over the account's limit (50 saved views, 40 stages).",
 							),
 						count: z.number().int(),
 					}),

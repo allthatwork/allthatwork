@@ -3,12 +3,16 @@ import fc from "fast-check";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import {
+	applicationProfileRecord,
+	applicationRecord,
+	boardRecord,
 	letterRecord,
 	letterVersionRecord,
 	messageRecord,
 	opportunityRecord,
 	resumeRecord,
 	resumeVersionRecord,
+	stageRecord,
 } from "./records";
 
 const record = {
@@ -206,5 +210,91 @@ describe("a found role's AI search result", () => {
 			...role,
 			assessment: null,
 		});
+	});
+});
+
+describe("application stages", () => {
+	const stage = { id: "s1", category: "closed", label: "Ghosted", color: "#8B6CC7", position: 6 };
+
+	it("keeps a stage's name, color, order, outcome and removal", () => {
+		const full = { ...stage, systemKey: null, closedReason: "no-response", retiredAt: "2026-10-01T00:00:00.000Z" };
+		expect(stageRecord.parse(full)).toEqual({ ...full, retiredAt: new Date(full.retiredAt) });
+	});
+
+	it("reads a damaged color, order or outcome as the default, and an outcome only on a closed stage", () => {
+		expect(stageRecord.parse({ ...stage, color: "red", position: "first", closedReason: "bored" })).toMatchObject({
+			color: "#C36B5C",
+			position: 0,
+			closedReason: null,
+		});
+		expect(stageRecord.parse({ ...stage, category: "offer", closedReason: "accepted" }).closedReason).toBeNull();
+	});
+
+	it("keeps a stage removed when its date is damaged, and in use without one", () => {
+		expect(stageRecord.parse({ ...stage, retiredAt: "someday" }).retiredAt).toBeInstanceOf(Date);
+		expect(stageRecord.parse({ ...stage, retiredAt: null }).retiredAt).toBeNull();
+		expect(stageRecord.parse(stage).retiredAt).toBeNull();
+	});
+
+	it("never reads a built-in stage as removed or with an outcome", () => {
+		const builtIn = { ...stage, label: null, systemKey: "closed", closedReason: "accepted", retiredAt: "2026-10-01" };
+		expect(stageRecord.parse(builtIn)).toMatchObject({ label: null, closedReason: null, retiredAt: null });
+	});
+
+	it.each([
+		["no category", { category: undefined }],
+		["an unknown category", { category: "hired" }],
+		["no name", { label: null }],
+		["a blank name", { label: "  " }],
+		["a name over 80 characters", { label: "x".repeat(81) }],
+		["a name the database can't keep", { label: "a\u0000b" }],
+		["another status's key", { systemKey: "offer" }],
+	])("refuses a stage with %s", (_case, fields) => {
+		expect(stageRecord.safeParse({ ...stage, ...fields }).success).toBe(false);
+	});
+
+	it("reads an application without a stage, or with an unusable one, as none", () => {
+		const application = { id: "a1", company: "Lumen", role: "Lead" };
+		expect(applicationRecord.parse({ ...application, laneId: "s1" }).laneId).toBe("s1");
+		expect(applicationRecord.parse(application).laneId).toBeNull();
+		expect(applicationRecord.parse({ ...application, laneId: 7 }).laneId).toBeNull();
+	});
+});
+
+describe("job boards", () => {
+	const board = { companyId: "c1", ats: "lever", region: "eu", slug: "lumen", source: "guess" };
+
+	it("keeps how and when a board was found, but never a date to come", () => {
+		const at = "2026-11-02T09:00:00.000Z";
+		expect(boardRecord.parse({ ...board, confirmedAt: at })).toEqual({ ...board, confirmedAt: new Date(at) });
+		expect(
+			boardRecord.parse({ ...board, confirmedAt: "2999-01-01T00:00:00.000Z" }).confirmedAt.getTime(),
+		).toBeLessThanOrEqual(Date.now());
+		expect(boardRecord.parse({ ...board, confirmedAt: "soon" }).confirmedAt).toBeInstanceOf(Date);
+		expect(boardRecord.parse({ ...board, source: "rumor" })).toMatchObject({ source: "link" });
+	});
+
+	it.each([
+		["site", { ats: "workday" }],
+		["region", { region: "asia" }],
+		["name", { slug: "../jobs" }],
+		["empty name", { slug: "" }],
+	])("refuses an unknown %s", (_case, fields) => {
+		expect(boardRecord.safeParse({ ...board, ...fields }).success).toBe(false);
+	});
+});
+
+describe("application profile", () => {
+	it("keeps the answers and their date, fills in what's missing, and refuses what isn't a profile", () => {
+		const reviewedAt = "2026-11-01T00:00:00.000Z";
+		const parsed = applicationProfileRecord.parse({ data: { givenName: "Sam" }, reviewedAt, revision: "r1" });
+		expect(parsed).toMatchObject({ data: { givenName: "Sam", willingToRelocate: "unknown" } });
+		expect(parsed.reviewedAt).toEqual(new Date(reviewedAt));
+		expect(parsed).not.toHaveProperty("revision");
+		expect(applicationProfileRecord.parse({ data: {}, reviewedAt: false }).reviewedAt.getTime()).toBeGreaterThan(
+			Date.now() - 60_000,
+		);
+		expect(applicationProfileRecord.safeParse({ data: { email: "nope" }, reviewedAt }).success).toBe(false);
+		expect(applicationProfileRecord.safeParse({ reviewedAt }).success).toBe(false);
 	});
 });

@@ -70,10 +70,10 @@ export async function boardTimeoutMs(userId: string) {
 	return secondsToMs(aiLimitsSchema.parse(row?.aiLimits ?? {}).boardFetchTimeoutSeconds);
 }
 
-async function boardRow(ref: BoardRef) {
+export async function boardRow(ref: BoardRef, client: DbOrTx = db) {
 	const host = boardApiHost(ref);
-	await db.insert(tables.jobBoard).values({ ats: ref.ats, host, slug: ref.slug }).onConflictDoNothing();
-	const [row] = await db
+	await client.insert(tables.jobBoard).values({ ats: ref.ats, host, slug: ref.slug }).onConflictDoNothing();
+	const [row] = await client
 		.select()
 		.from(tables.jobBoard)
 		.where(and(eq(tables.jobBoard.ats, ref.ats), eq(tables.jobBoard.host, host), eq(tables.jobBoard.slug, ref.slug)));

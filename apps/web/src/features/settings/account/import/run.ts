@@ -51,6 +51,7 @@ function request(archive: AccountArchive, area: ImportListArea, mode: ImportMode
 				contacts: archive.directory?.contacts ?? [],
 				employment: archive.directory?.employment ?? [],
 				notes: archive.directory?.notes ?? [],
+				boards: archive.directory?.boards ?? [],
 			};
 		case "applications":
 			return {
@@ -59,6 +60,7 @@ function request(archive: AccountArchive, area: ImportListArea, mode: ImportMode
 				ids,
 				applications: archive.applications,
 				views: archive.applicationViews,
+				stages: archive.applicationStages,
 				workspaces: career.workspaces,
 				letterLinks: archive.letters.flatMap((letter) => {
 					const letterId = id(letter.id);
@@ -280,6 +282,7 @@ function requests(
 			aiLimits: settings.aiLimits ? archive.career.aiLimits : null,
 			resumeRules: settings.resumeRules ? archive.career.resumeRules : null,
 			profile: settings.profile ? archive.career.profile : null,
+			applicationProfile: settings.profile ? archive.applicationProfile : null,
 		},
 	];
 }

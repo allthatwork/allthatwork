@@ -307,11 +307,17 @@ function ImportOptions({
 		directory: [
 			plural(counts.directory.companies, { one: "# company", other: "# companies" }),
 			plural(counts.directory.contacts, { one: "# contact", other: "# contacts" }),
+			...(counts.directory.boards > 0
+				? [plural(counts.directory.boards, { one: "# job board", other: "# job boards" })]
+				: []),
 		].join(", "),
 		applications: [
 			plural(counts.applications.applications, { one: "# application", other: "# applications" }),
 			...(counts.applications.views > 0
 				? [plural(counts.applications.views, { one: "# saved view", other: "# saved views" })]
+				: []),
+			...(counts.applications.stages > 0
+				? [plural(counts.applications.stages, { one: "# custom stage", other: "# custom stages" })]
 				: []),
 		].join(", "),
 		knowledge: [
@@ -345,7 +351,9 @@ function ImportOptions({
 		},
 		profile: {
 			label: t`Career preferences`,
-			description: t`Target roles, locations, pay and what matters to you. Off keeps yours.`,
+			description: archive.applicationProfile
+				? t`Target roles, locations, pay, what matters to you, and your application profile if you have none. Off keeps yours.`
+				: t`Target roles, locations, pay and what matters to you. Off keeps yours.`,
 		},
 	};
 
@@ -456,11 +464,17 @@ function ReplaceConfirmation({ open, onOpenChange, areas, onConfirm }: ReplaceCo
 				directory: [
 					plural(current.directory.companies, { one: "# company", other: "# companies" }),
 					plural(current.directory.contacts, { one: "# contact", other: "# contacts" }),
+					...(current.directory.boards > 0
+						? [plural(current.directory.boards, { one: "# job board", other: "# job boards" })]
+						: []),
 				].join(", "),
 				applications: [
 					plural(current.applications.applications, { one: "# application", other: "# applications" }),
 					...(current.applications.views > 0
 						? [plural(current.applications.views, { one: "# saved view", other: "# saved views" })]
+						: []),
+					...(current.applications.stages > 0
+						? [plural(current.applications.stages, { one: "# custom stage", other: "# custom stages" })]
 						: []),
 					...(current.applications.linked > 0
 						? [
@@ -544,6 +558,8 @@ export const KIND_LABELS = (): Record<AccountImportKind, string> => ({
 	contacts: t`Contacts`,
 	employment: t`Past positions`,
 	contactNotes: t`Contact notes`,
+	boards: t`Job boards`,
+	stages: t`Stages`,
 	workspaces: t`Application workspaces`,
 	views: t`Saved views`,
 	letterLinks: t`Letter links`,
@@ -562,6 +578,7 @@ export const KIND_LABELS = (): Record<AccountImportKind, string> => ({
 	aiLimits: t`AI limits`,
 	resumeRules: t`Resume rules`,
 	profile: t`Career preferences`,
+	applicationProfile: t`Application profile`,
 });
 
 type ImportReportProps = { summary: ImportSummary };
@@ -600,7 +617,7 @@ function ImportReport({ summary }: ImportReportProps) {
 		unlinked: t`belonged to something that wasn't imported`,
 		exists: t`were already in your account`,
 		files: t`attachments aren't imported`,
-		limit: t`were over the limit of 50`,
+		limit: t`were over the limit`,
 	};
 	const added = (Object.entries(summary.added) as Array<[AccountImportKind, number]>).filter(
 		([kind]) => kind !== "messages",

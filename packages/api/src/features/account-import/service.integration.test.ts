@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import sharp from "sharp";
 import * as tables from "@reactive-resume/db/schema";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
+import { savedItemDataSchema } from "@reactive-resume/schema/career";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 
 const fixture = vi.hoisted(() => ({
@@ -293,6 +294,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 
 		const applications = await service.run(userId, {
 			area: "applications",
+			stages: [],
 			mode: "append",
 			ids: documents.ids,
 			applications: [archive.application],
@@ -417,6 +419,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 
 		const settings = await service.run(userId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: {},
 			preferences: {
 				resumePages: 2,
@@ -482,6 +485,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			.returning();
 		const result = await service.run(userId, {
 			area: "applications",
+			stages: [],
 			mode: "append",
 			ids: { resume: { "old-resume": foreign?.id ?? "" } },
 			applications: [{ ...archive.application, id: "another-application" }],
@@ -504,6 +508,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 
 		await service.run(userId, {
 			area: "applications",
+			stages: [],
 			mode: "replace",
 			ids: {},
 			applications: [{ ...archive.application, id: "fresh", resumeId: null, coverLetterId: null }],
@@ -513,7 +518,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			resumeLinks: [],
 		});
 		const after = await service.preview(userId);
-		expect(after.applications).toEqual({ applications: 1, linked: 0, views: 0 });
+		expect(after.applications).toEqual({ applications: 1, linked: 0, views: 0, stages: 0 });
 		expect(after.knowledge.facts).toBe(1);
 
 		await service.run(userId, {
@@ -543,6 +548,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(exported.companies[0]).toMatchObject({ careersUrl: "https://lumenfreight.wd5.myworkdayjobs.com/careers" });
 		await service.run(userId, {
 			area: "directory",
+			boards: [],
 			mode: "append",
 			companies: [
 				...exported.companies,
@@ -595,6 +601,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 		const merged = await service.run(userId, {
 			area: "applications",
+			stages: [],
 			mode: "append",
 			ids: {},
 			applications: [],
@@ -619,6 +626,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 
 		await service.run(userId, {
 			area: "applications",
+			stages: [],
 			mode: "replace",
 			ids: {},
 			applications: [],
@@ -635,6 +643,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 
 		const old = await service.run(userId, {
 			area: "applications",
+			stages: [],
 			mode: "append",
 			ids: {},
 			applications: [],
@@ -698,6 +707,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(newBase).toBeDefined();
 		const settings = await service.run(newId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: documents.ids,
 			preferences: null,
 			aiLimits: null,
@@ -710,6 +720,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		// Restoring into the account that owns the base resume keeps it, without the documents.
 		await service.run(ownerId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: {},
 			preferences: null,
 			aiLimits: null,
@@ -721,6 +732,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		// Without the documents, or with a base id the account doesn't own, the base resume is dropped.
 		await service.run(newId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: { resume: { "rules-base": "rules-base" } },
 			preferences: null,
 			aiLimits: null,
@@ -738,6 +750,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 		const withTrashedBase = await service.run(newId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: trashed.ids,
 			preferences: null,
 			aiLimits: null,
@@ -748,6 +761,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: null });
 		const broken = await service.run(newId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: {},
 			preferences: null,
 			aiLimits: null,
@@ -772,6 +786,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(posting.length).toBeGreaterThan(20_000);
 		const result = await service.run(longId, {
 			area: "applications",
+			stages: [],
 			mode: "append",
 			ids: {},
 			applications: [
@@ -804,6 +819,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		const trashedAt = "2026-11-10T09:00:00.000Z";
 		const result = await service.run(trashedId, {
 			area: "applications",
+			stages: [],
 			mode: "append",
 			ids: {},
 			applications: [
@@ -906,6 +922,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			expect((await resumesOf(target)).get("Made for")?.applicationId).toBeNull();
 			const applications = await service.run(target, {
 				area: "applications",
+				stages: [],
 				mode: "append",
 				ids: documents.ids,
 				applications: exported.applications,
@@ -1017,6 +1034,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			]);
 			const applications = await service.run(target, {
 				area: "applications",
+				stages: [],
 				mode: "append",
 				ids: {
 					resume: { ...documents.ids.resume, foreign: foreign?.id ?? "" },
@@ -1106,6 +1124,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			});
 			const applications = await service.run(owner, {
 				area: "applications",
+				stages: [],
 				mode: "append",
 				ids: documents.ids,
 				applications: [archive.application],
@@ -1195,6 +1214,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			});
 			const applications = await service.run(target, {
 				area: "applications",
+				stages: [],
 				mode: "append",
 				ids: documents.ids,
 				applications: exported.applications,
@@ -1503,6 +1523,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			const documents = await service.run(owner, { area: "documents", mode: "append", ids, resumes, letters });
 			await service.run(owner, {
 				area: "applications",
+				stages: [],
 				mode: "append",
 				ids: { ...ids, ...documents.ids },
 				applications,
@@ -1610,6 +1631,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			});
 			const settings = await service.run(target, {
 				area: "settings",
+				applicationProfile: null,
 				ids: files.ids,
 				preferences: exported.user,
 				aiLimits: null,
@@ -1748,7 +1770,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			});
 			for (const image of addresses) {
 				const preferences = { image, resumePages: 2 };
-				const none = { aiLimits: null, resumeRules: null, profile: null };
+				const none = { aiLimits: null, resumeRules: null, profile: null, applicationProfile: null };
 				const { added } = await service.run(target, { area: "settings", ids, preferences, ...none });
 				expect(added).toEqual({ preferences: 1 });
 			}
@@ -1796,7 +1818,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		it("gives the account picture only to an account without one", async () => {
 			const own = "https://photos.example.test/own.jpg";
 			const image = "https://photos.example.test/zip.jpg";
-			const none = { ids: {}, aiLimits: null, resumeRules: null, profile: null };
+			const none = { ids: {}, aiLimits: null, resumeRules: null, profile: null, applicationProfile: null };
 			const run = (owner: string) => service.run(owner, { area: "settings", ...none, preferences: { image } });
 			const has = await addUser("files-has-picture", own);
 			expect(await run(has)).toMatchObject({
@@ -1836,6 +1858,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(exported.profile).toMatchObject({ buildModels });
 		const settings = await service.run(userId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: {},
 			preferences: null,
 			aiLimits: null,
@@ -1862,6 +1885,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect((await careerService.profile(userId)).builtInBuilds).toBe(false);
 		const settings = await service.run(userId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: {},
 			preferences: null,
 			aiLimits: null,
@@ -1897,6 +1921,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(exported.profile).toMatchObject(saved);
 		const settings = await service.run(userId, {
 			area: "settings",
+			applicationProfile: null,
 			ids: {},
 			preferences: null,
 			aiLimits: null,
@@ -1905,5 +1930,511 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 		expect(settings.added).toMatchObject({ profile: 1 });
 		expect(await careerService.profile(userId)).toMatchObject(saved);
+	});
+
+	describe("stages, job boards and the application profile", () => {
+		let lanes: typeof import("../applications/lanes").applicationLaneService;
+		let boards: typeof import("../boards/service");
+		const addUser = async (id: string) => {
+			await getDb()
+				.insert(tables.user)
+				.values({ id, name: id, email: `${id}@example.test`, username: id, displayUsername: id });
+			return id;
+		};
+		beforeAll(async () => {
+			lanes = (await import("../applications/lanes")).applicationLaneService;
+			boards = await import("../boards/service");
+		});
+		afterEach(() => vi.unstubAllGlobals());
+
+		const addStage = async (owner: string, label: string, fields: Partial<Parameters<typeof lanes.create>[1]> = {}) => {
+			const { revision } = await lanes.get(owner);
+			const input = { label, category: "interview" as const, color: "#8B6CC7", expectedRevision: revision, ...fields };
+			const lane = (await lanes.create(owner, input)).lanes.find((item) => item.label === label);
+			if (!lane) throw new Error("No stage was added");
+			return lane;
+		};
+		const job = (id: string, fields: Record<string, unknown> = {}) => ({
+			id,
+			company: id,
+			role: "Lead",
+			status: "interview",
+			...fields,
+		});
+		const importApplications = (
+			owner: string,
+			mode: "append" | "replace",
+			stages: Record<string, unknown>[],
+			applications: Record<string, unknown>[] = [],
+		) =>
+			service.run(owner, {
+				area: "applications",
+				mode,
+				ids: {},
+				applications,
+				stages,
+				views: [],
+				workspaces: [],
+				letterLinks: [],
+				resumeLinks: [],
+			});
+		const stagesOf = async (owner: string) => {
+			const { lanes: rows } = await lanes.get(owner);
+			return rows.map((lane) => `${lane.label ?? lane.category}${lane.retiredAt ? " (removed)" : ""}`);
+		};
+		/** Each application's stage, checked against the rule every import must keep. */
+		const placesOf = async (owner: string) => {
+			const { lanes: rows } = await lanes.get(owner);
+			expect(rows.flatMap((lane) => lane.systemKey ?? []).toSorted()).toEqual([
+				"applied",
+				"closed",
+				"interview",
+				"offer",
+				"saved",
+				"screening",
+			]);
+			const saved = await getDb().select().from(tables.application).where(eq(tables.application.userId, owner));
+			return Object.fromEntries(
+				saved.map((application) => {
+					const lane = rows.find((item) => item.id === application.laneId);
+					expect(lane).toMatchObject({ category: application.status, retiredAt: null });
+					return [application.company, lane?.label ?? lane?.category];
+				}),
+			);
+		};
+		const custom = (label: string, fields: Record<string, unknown> = {}) => ({
+			id: `old-${label}`,
+			category: "interview",
+			label,
+			color: "#C7619A",
+			position: 9,
+			systemKey: null,
+			closedReason: null,
+			retiredAt: null,
+			...fields,
+		});
+		it("brings an application back in its own stage, with its name, color, place and history", async () => {
+			const { authService } = await import("../auth/service");
+			const { applicationService } = await import("../applications/service");
+			const owner = await addUser("stage-owner");
+			const target = await addUser("stage-target");
+			const second = await addStage(owner, "Second interview");
+			const ghosted = await addStage(owner, "Ghosted", { category: "closed", closedReason: "no-response" });
+			const old = await addStage(owner, "Old round");
+			const { revision } = await lanes.get(owner);
+			await lanes.retire(owner, { id: old.id, replacementId: second.id, expectedRevision: revision });
+			for (const [company, laneId] of [
+				["Lumen", second.id],
+				["Quiet Co", ghosted.id],
+			] as const)
+				await applicationService.create({ userId: owner, company, role: "Lead", laneId } as never);
+			const exported = JSON.parse(JSON.stringify(await authService.exportData({ userId: owner })));
+
+			const result = await importApplications(
+				target,
+				"append",
+				exported.applicationPipeline.lanes,
+				exported.applications,
+			);
+			// The removed stage comes in for the history that names it, and isn't counted.
+			expect(result.added).toMatchObject({ applications: 2, stages: 2 });
+			expect(result.skipped).toEqual([]);
+			expect(await placesOf(target)).toEqual({ Lumen: "Second interview", "Quiet Co": "Ghosted" });
+			expect(await stagesOf(target)).toEqual(await stagesOf(owner));
+			const { lanes: rows } = await lanes.get(target);
+			const lane = rows.find((item) => item.label === "Second interview");
+			expect(lane).toMatchObject({ color: "#8B6CC7", category: "interview" });
+			expect(lane?.id).toBe(result.ids.lane?.[second.id]);
+			expect(rows.find((item) => item.label === "Ghosted")?.closedReason).toBe("no-response");
+			expect(rows.find((item) => item.label === "Old round")?.retiredAt).toBeInstanceOf(Date);
+			// The move into the stage points at the account's own one, so the time in the stage still counts from it.
+			const [lumen] = await getDb()
+				.select()
+				.from(tables.application)
+				.where(and(eq(tables.application.userId, target), eq(tables.application.company, "Lumen")));
+			expect(lumen?.activity).toMatchObject([{ type: "stage", laneId: lane?.id, laneLabel: "Second interview" }]);
+		});
+
+		it("keeps an applied reply's stages and offer, so undoing it still works", async () => {
+			const { applicationService } = await import("../applications/service");
+			const { authService } = await import("../auth/service");
+			const { careerService } = await import("../career/service");
+			const owner = await addUser("reply-owner");
+			const target = await addUser("reply-target");
+			const panel = await addStage(owner, "Panel");
+			const applicationId = await applicationService.create({
+				userId: owner,
+				company: "Lumen",
+				role: "Lead",
+				laneId: panel.id,
+			} as never);
+			const { version } = await careerService.context({ userId: owner, applicationId });
+			const [reply] = await getDb()
+				.insert(tables.careerArtifact)
+				.values({
+					userId: owner,
+					applicationId,
+					title: "Reply",
+					data: savedItemDataSchema.parse({
+						kind: "reply",
+						title: "Reply",
+						message: "We would like to offer you the job.",
+						summary: "They made an offer.",
+						asks: [],
+						unconfirmed: [],
+						reply: "",
+						changes: [{ type: "stage", stage: "offer" }, { type: "offer" }],
+						offer: { currency: "USD", period: "year", base: 200_000, variable: null },
+					}),
+					evidence: { factIds: [], storyIds: [] },
+					inputVersion: version,
+				})
+				.returning();
+			await careerService.applyReply(owner, reply?.id ?? "", [0, 1]);
+			const { applicationPipeline, applications, career } = JSON.parse(
+				JSON.stringify(await authService.exportData({ userId: owner })),
+			);
+			expect(career.artifacts).toHaveLength(2);
+
+			const { ids } = await importApplications(target, "append", applicationPipeline.lanes, applications);
+			const knowledge = await service.run(target, {
+				area: "knowledge",
+				mode: "append",
+				ids,
+				facts: [],
+				groups: [],
+				overrides: [],
+				stories: [],
+				artifacts: career.artifacts,
+			});
+			expect(await placesOf(target)).toEqual({ Lumen: "offer" });
+			await careerService.undoReply(target, knowledge.ids.artifact?.[reply?.id ?? ""] ?? "");
+			expect(await placesOf(target)).toEqual({ Lumen: "Panel" });
+			const left = await getDb().select().from(tables.careerArtifact).where(eq(tables.careerArtifact.userId, target));
+			expect(left.map((artifact) => artifact.data.kind)).toEqual(["reply"]);
+			// The other account's reply and offer are untouched.
+			expect(await placesOf(owner)).toEqual({ Lumen: "offer" });
+		});
+
+		it("adds only the missing stages, and leaves the account's own ones and their order alone", async () => {
+			const owner = await addUser("stage-merge");
+			const own = await addStage(owner, "Second interview", { color: "#111111" });
+			await lanes.update(owner, { id: own.id, expectedRevision: 1, label: "Second INTERVIEW" });
+			const before = await lanes.get(owner);
+			const stages = [
+				custom("Second interview"),
+				custom("Panel"),
+				{ ...custom("Renamed"), id: "old-builtin", systemKey: "interview", color: "#000000" },
+				{ id: "broken", label: "No category" },
+			];
+
+			const result = await importApplications(owner, "append", stages, [
+				job("Matched", { laneId: "old-Second interview" }),
+				job("New", { laneId: "old-Panel" }),
+				job("Built in", { laneId: "old-builtin" }),
+			]);
+			expect(result.added.stages).toBe(1);
+			expect(result.skipped.toSorted((a, b) => a.reason.localeCompare(b.reason))).toEqual([
+				{ kind: "stages", reason: "exists", count: 1 },
+				{ kind: "stages", reason: "unreadable", count: 1 },
+			]);
+			expect(result.ids.lane?.["old-Second interview"]).toBe(own.id);
+			expect(await placesOf(owner)).toEqual({ Matched: "Second INTERVIEW", New: "Panel", "Built in": "interview" });
+			expect(await stagesOf(owner)).toEqual([
+				"saved",
+				"applied",
+				"screening",
+				"interview",
+				"Second INTERVIEW",
+				"Panel",
+				"offer",
+				"closed",
+			]);
+			const after = await lanes.get(owner);
+			const kept = after.lanes.filter((lane) => lane.label !== "Panel");
+			const withoutPosition = (rows: typeof kept) => rows.map(({ position: _position, ...lane }) => lane);
+			expect(withoutPosition(kept)).toEqual(withoutPosition(before.lanes));
+
+			// A tab opened before the import can't edit stages it hasn't seen.
+			await expect(
+				lanes.update(owner, { id: own.id, expectedRevision: before.revision, label: "Stale" }),
+			).rejects.toMatchObject({ code: "CONFLICT" });
+			const again = await importApplications(owner, "append", stages);
+			expect(again.added.stages).toBeUndefined();
+			expect(await lanes.get(owner)).toEqual(after);
+		});
+
+		it("replaces the account's stages, and its built-in ones take the export's names, colors and order", async () => {
+			const owner = await addUser("stage-replace");
+			const mine = await addStage(owner, "Mine");
+			await importApplications(owner, "append", [], [job("Old job")]);
+			await getDb().update(tables.application).set({ laneId: mine.id }).where(eq(tables.application.userId, owner));
+			expect((await service.preview(owner)).applications).toMatchObject({ applications: 1, stages: 1 });
+			const { revision } = await lanes.get(owner);
+			const builtIn = ["applied", "saved", "screening", "interview", "offer", "closed"].map((category, index) => ({
+				...custom(category),
+				id: `old-${category}`,
+				label: category === "applied" ? "Sent" : null,
+				color: category === "applied" ? "#123456" : "#C7619A",
+				category,
+				systemKey: category,
+				position: index * 2,
+			}));
+
+			const result = await importApplications(
+				owner,
+				"replace",
+				[...builtIn, custom("Take-home", { position: 5 })],
+				[job("New job", { laneId: "old-Take-home" }), job("Sent job", { status: "applied", laneId: "old-applied" })],
+			);
+			expect(result.added).toMatchObject({ applications: 2, stages: 1 });
+			expect(await placesOf(owner)).toEqual({ "New job": "Take-home", "Sent job": "Sent" });
+			expect(await stagesOf(owner)).toEqual([
+				"Sent",
+				"saved",
+				"screening",
+				"Take-home",
+				"interview",
+				"offer",
+				"closed",
+			]);
+			const after = await lanes.get(owner);
+			expect(after.lanes[0]).toMatchObject({ id: `application-lane:${owner}:applied`, color: "#123456" });
+			expect(after.revision).toBe(revision + 1);
+
+			// An export from before stages were saved clears the added ones and leaves the built-in ones.
+			await importApplications(owner, "replace", [], [job("Older", { laneId: "old-Take-home" })]);
+			expect(await placesOf(owner)).toEqual({ Older: "interview" });
+			expect(await stagesOf(owner)).toEqual(["Sent", "saved", "screening", "interview", "offer", "closed"]);
+		});
+
+		it("stops at 40 stages, and puts the applications of the others in their status's own stage", async () => {
+			const owner = await addUser("stage-limit");
+			const stages = Array.from({ length: 36 }, (_, index) => custom(`Round ${index}`, { position: index }));
+			const result = await importApplications(
+				owner,
+				"append",
+				[custom("Removed", { position: 0, retiredAt: "2026-10-01T00:00:00.000Z" }), ...stages],
+				[
+					job("Fits", { laneId: "old-Round 33" }),
+					job("Over", {
+						laneId: "old-Round 34",
+						activity: [
+							{
+								id: "e1",
+								type: "stage",
+								stage: "interview",
+								at: "2026-10-01T00:00:00.000Z",
+								laneId: "old-Round 34",
+								laneLabel: "Round 34",
+							},
+						],
+					}),
+				],
+			);
+			expect(result.added.stages).toBe(34);
+			expect(result.skipped).toEqual([{ kind: "stages", reason: "limit", count: 3 }]);
+			expect((await lanes.get(owner)).lanes).toHaveLength(40);
+			expect(await placesOf(owner)).toEqual({ Fits: "Round 33", Over: "interview" });
+			const [over] = await getDb()
+				.select()
+				.from(tables.application)
+				.where(and(eq(tables.application.userId, owner), eq(tables.application.company, "Over")));
+			// History keeps the stage's name, and no address of a stage that isn't there.
+			expect(over?.activity).toMatchObject([{ laneLabel: "Round 34" }]);
+			expect(over?.activity[0]).not.toHaveProperty("laneId");
+		});
+
+		it("sends an application to its status's own stage when its stage is another status's, removed or gone", async () => {
+			const owner = await addUser("stage-mismatch");
+			const foreign = await addStage(await addUser("stage-stranger"), "Theirs");
+			const result = await importApplications(
+				owner,
+				"append",
+				[
+					custom("Second interview"),
+					custom("Removed", { retiredAt: "2026-10-01T00:00:00.000Z" }),
+					custom("Ghosted", { category: "closed", closedReason: "no-response" }),
+				],
+				[
+					job("Other status", { status: "offer", laneId: "old-Second interview" }),
+					job("Removed stage", { laneId: "old-Removed" }),
+					job("Other outcome", { status: "closed", closedReason: "accepted", laneId: "old-Ghosted" }),
+					job("Same outcome", { status: "closed", closedReason: "no-response", laneId: "old-Ghosted" }),
+					job("Unknown stage", { laneId: "old-nowhere" }),
+					job("Someone else's stage", { laneId: foreign.id }),
+					job("No stage", { status: "screening" }),
+				],
+			);
+			expect(result.added.applications).toBe(7);
+			expect(await placesOf(owner)).toEqual({
+				"Other status": "offer",
+				"Removed stage": "interview",
+				"Other outcome": "closed",
+				"Same outcome": "Ghosted",
+				"Unknown stage": "interview",
+				"Someone else's stage": "interview",
+				"No stage": "screening",
+			});
+		});
+
+		it("watches the same boards again without asking a job site, and the next check finds their roles", async () => {
+			const { directoryService } = await import("../directory/service");
+			const { careerService } = await import("../career/service");
+			const owner = await addUser("board-owner");
+			const target = await addUser("board-target");
+			const posting = {
+				id: "p1",
+				text: "Platform Engineer",
+				hostedUrl: "https://jobs.eu.lever.co/lumen/p1",
+				categories: { location: "Remote" },
+			};
+			const requests = vi.fn(async (_url: string) => new Response(JSON.stringify([posting]), { status: 200 }));
+			vi.stubGlobal("fetch", requests);
+			const [company] = await getDb()
+				.insert(tables.company)
+				.values({ userId: owner, name: "Lumen", normalizedKey: "lumen" })
+				.returning();
+			const [board] = await getDb()
+				.insert(tables.jobBoard)
+				.values({ ats: "lever", host: "api.eu.lever.co", slug: "lumen" })
+				.returning();
+			const confirmedAt = new Date("2026-11-02T09:00:00.000Z");
+			await getDb()
+				.insert(tables.companyBoard)
+				.values({
+					userId: owner,
+					companyId: company?.id ?? "",
+					boardId: board?.id ?? "",
+					source: "guess",
+					confirmedAt,
+				});
+			const { boards: exported, companies } = JSON.parse(JSON.stringify(await directoryService.exportData(owner)));
+			const importBoards = (list: Record<string, unknown>[], mode: "append" | "replace" = "append") =>
+				service.run(target, {
+					area: "directory",
+					mode,
+					companies,
+					contacts: [],
+					employment: [],
+					notes: [],
+					boards: list,
+				});
+
+			const result = await importBoards([
+				...exported,
+				...exported,
+				{ ...exported[0], slug: "lumen-labs", ats: "greenhouse", region: "us" },
+				{ ...exported[0], slug: "../lumen" },
+				{ ...exported[0], ats: "workday" },
+				{ ...exported[0], companyId: "gone" },
+				{ ...exported[0], companyId: "constructor" },
+			]);
+			expect(result.added.boards).toBe(2);
+			expect(result.skipped.filter(({ kind }) => kind === "boards")).toEqual([
+				{ kind: "boards", reason: "unreadable", count: 2 },
+				{ kind: "boards", reason: "exists", count: 1 },
+				{ kind: "boards", reason: "unlinked", count: 2 },
+			]);
+			expect((await importBoards(exported)).skipped).toContainEqual({ kind: "boards", reason: "exists", count: 1 });
+			const watched = await boards.boardsService.exportData(target);
+			expect(watched).toHaveLength(2);
+			expect(watched).toContainEqual({
+				companyId: result.ids.company?.[company?.id ?? ""],
+				ats: "lever",
+				region: "eu",
+				slug: "lumen",
+				source: "guess",
+				confirmedAt,
+			});
+			// Both accounts share one row for the board.
+			expect(await getDb().select().from(tables.jobBoard).where(eq(tables.jobBoard.slug, "lumen"))).toHaveLength(1);
+			expect((await service.preview(target)).directory).toMatchObject({ boards: 2 });
+			expect(requests).not.toHaveBeenCalled();
+
+			await careerService.saveProfile(target, { targetRoles: ["Engineer"] });
+			const { found } = await boards.checkBoards(target);
+			expect(requests).toHaveBeenCalled();
+			expect(found.map((role) => role.posting.url)).toContain("https://jobs.eu.lever.co/lumen/p1");
+
+			expect((await importBoards([], "replace")).added.boards).toBeUndefined();
+			expect(await boards.boardsService.exportData(target)).toEqual([]);
+		});
+
+		it("clears a saved jobs link when the company gets a board, as watching one does", async () => {
+			const owner = await addUser("board-link");
+			const careersUrl = "https://example.com/jobs";
+			await getDb()
+				.insert(tables.company)
+				.values(
+					["Lumen", "Harbor"].map((name) => ({
+						userId: owner,
+						name,
+						normalizedKey: name.toLowerCase(),
+						careersUrl,
+					})),
+				);
+			const names = ["Lumen", "Harbor", "New Co"];
+			await service.run(owner, {
+				area: "directory",
+				mode: "append",
+				companies: names.map((name) => ({ id: name, name, careersUrl: "https://example.org/careers" })),
+				contacts: [],
+				employment: [],
+				notes: [],
+				boards: ["Lumen", "New Co"].map((companyId) => ({
+					companyId,
+					ats: "ashby",
+					region: "us",
+					slug: "lumen-link",
+					source: "link",
+					confirmedAt: "2026-11-02T09:00:00.000Z",
+				})),
+			});
+			const saved = await getDb().select().from(tables.company).where(eq(tables.company.userId, owner));
+			expect(Object.fromEntries(saved.map((company) => [company.name, company.careersUrl]))).toEqual({
+				Lumen: null,
+				Harbor: careersUrl,
+				"New Co": "https://example.org/careers",
+			});
+		});
+
+		it("gives the application profile only to an account without one", async () => {
+			const { applicationProfileService: profiles } = await import("../application-profile/service");
+			const { applicationProfileDataSchema } = await import("@reactive-resume/schema/application-profile");
+			const owner = await addUser("profile-owner");
+			const target = await addUser("profile-target");
+			await profiles.save(owner, {
+				data: applicationProfileDataSchema.parse({ givenName: "Sam", willingToRelocate: "yes" }),
+				expectedRevision: null,
+			});
+			const reviewedAt = "2026-10-01T09:00:00.000Z";
+			const exported = { ...JSON.parse(JSON.stringify(await profiles.get(owner))), reviewedAt };
+			const importProfile = (applicationProfile: Record<string, unknown>) =>
+				service.run(target, {
+					area: "settings",
+					ids: {},
+					preferences: null,
+					aiLimits: null,
+					resumeRules: null,
+					profile: null,
+					applicationProfile,
+				});
+
+			expect((await importProfile({ data: { givenName: 7 } })).skipped).toEqual([
+				{ kind: "applicationProfile", reason: "unreadable", count: 1 },
+			]);
+			expect(await profiles.get(target)).toBeNull();
+			expect((await importProfile(exported)).added).toEqual({ applicationProfile: 1 });
+			const saved = await profiles.get(target);
+			expect(saved).toMatchObject({ data: exported.data, reviewedAt });
+			expect(saved?.revision).not.toBe(exported.revision);
+
+			const other = { ...exported, data: { givenName: "Someone else" } };
+			expect((await importProfile(other)).skipped).toEqual([
+				{ kind: "applicationProfile", reason: "exists", count: 1 },
+			]);
+			expect(await profiles.get(target)).toEqual(saved);
+		});
 	});
 });

@@ -4,6 +4,7 @@ export const ID_KINDS = [
 	"contact",
 	"letter",
 	"application",
+	"lane",
 	"fact",
 	"story",
 	"artifact",

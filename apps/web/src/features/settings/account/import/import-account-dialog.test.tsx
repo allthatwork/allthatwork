@@ -10,11 +10,12 @@ import { accountImportKinds } from "@reactive-resume/utils/account-import";
 import { buildAccountZip } from "@reactive-resume/utils/account-zip";
 
 const importData = vi.hoisted(() => vi.fn());
+const preview = vi.hoisted(() => vi.fn(async (): Promise<object | null> => null));
 vi.mock("@tanstack/react-router", () => ({ useRouter: () => ({ invalidate: vi.fn() }) }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: { auth: { importData }, storage: { deleteFile: async () => {} } },
 	orpc: {
-		auth: { importPreview: { queryOptions: () => ({ queryKey: ["import-preview"], queryFn: async () => null }) } },
+		auth: { importPreview: { queryOptions: () => ({ queryKey: ["import-preview"], queryFn: preview }) } },
 	},
 }));
 
@@ -67,6 +68,7 @@ it("brings resume rules back when their switch is on, with the resume ids from t
 		aiLimits: null,
 		resumeRules,
 		profile: null,
+		applicationProfile: null,
 	});
 });
 
@@ -192,6 +194,69 @@ it("lists Files first while it runs, then how many came in, couldn't be read, an
 	expect(screen.getByText("Files").nextElementSibling?.textContent).toBe("1");
 	expect(screen.getByText("Files: 1 couldn't be read")).toBeTruthy();
 	expect(screen.getByText("2 conversation attachments stay out: attachments aren't imported.")).toBeTruthy();
+});
+
+it("offers the stages, boards and application profile with their areas, says what replacing deletes, and lists what came in", async () => {
+	preview.mockResolvedValueOnce({
+		documents: { resumes: 0, letters: 0, locked: 0 },
+		directory: { companies: 2, contacts: 1, boards: 1 },
+		applications: { applications: 5, linked: 0, views: 0, stages: 3 },
+		knowledge: { facts: 0, stories: 0, groups: 0 },
+		jobSearch: { opportunities: 0, schedules: 0 },
+		coach: { threads: 0 },
+	});
+	importData.mockImplementation(async ({ area }: { area: string }) => ({
+		...empty,
+		...(area === "applications" && {
+			added: { applications: 1, stages: 2 },
+			skipped: [
+				{ kind: "views", reason: "limit", count: 4 },
+				{ kind: "stages", reason: "limit", count: 1 },
+			],
+		}),
+		...(area === "directory" && { added: { boards: 1 } }),
+		...(area === "settings" && { added: { applicationProfile: 1 } }),
+	}));
+	const stage = (id: string) => ({ id, category: "interview", label: id, systemKey: null, retiredAt: null });
+	const zip = buildAccountZip({
+		exportedAt: "2026-10-20T00:00:00.000Z",
+		user: {},
+		resumes: [],
+		coverLetters: [],
+		applications: [{ id: "a1" }],
+		applicationPipeline: { revision: 1, lanes: [stage("s1"), stage("s2")] },
+		applicationProfile: { data: {}, reviewedAt: "2026-10-01T00:00:00.000Z", revision: "r1" },
+		directory: { companies: [{ id: "c1" }], contacts: [], employment: [], notes: [], boards: [{ companyId: "c1" }] },
+		career: { profile: null, aiLimits: null, resumeRules: null },
+		aiContentReports: [],
+	} as never);
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<I18nProvider i18n={i18n}>
+				<ImportAccountDialog open onOpenChange={() => {}} />
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
+	fireEvent.change(screen.getByLabelText("Choose an account export"), {
+		target: { files: [new File([zip as BlobPart], "export.zip", { type: "application/zip" })] },
+	});
+	expect(await screen.findByText("1 application, 2 custom stages")).toBeTruthy();
+	expect(screen.getByText("1 company, 0 contacts, 1 job board")).toBeTruthy();
+	expect(screen.getByText(/and your application profile if you have none/)).toBeTruthy();
+	fireEvent.click(screen.getByRole("switch", { name: /Career preferences/ }));
+	for (const button of screen.getAllByText("Replace mine")) fireEvent.click(button);
+	fireEvent.click(screen.getByRole("button", { name: "Import" }));
+
+	const confirm = await screen.findByRole("alertdialog");
+	await within(confirm).findByText(/5 applications, 3 custom stages/);
+	expect(within(confirm).getByText(/2 companies, 1 contact, 1 job board/)).toBeTruthy();
+	fireEvent.click(within(confirm).getByRole("button", { name: "Replace and import" }));
+	await screen.findByText("Import finished");
+	expect(screen.getByText("Stages").nextElementSibling?.textContent).toBe("2");
+	expect(screen.getByText("Job boards").nextElementSibling?.textContent).toBe("1");
+	expect(screen.getByText("Application profile").nextElementSibling?.textContent).toBe("1");
+	expect(screen.getByText("Saved views: 4 were over the limit")).toBeTruthy();
+	expect(screen.getByText("Stages: 1 were over the limit")).toBeTruthy();
 });
 
 it("has a label for every kind the server counts", async () => {

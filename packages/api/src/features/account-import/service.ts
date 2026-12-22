@@ -25,6 +25,7 @@ import {
 	MAX_APPLICATION_SEARCH_NOTES_CHARS,
 	MAX_APPLICATION_TARGETING_NOTES_CHARS,
 } from "../../dto/application";
+import { boardRow } from "../boards/service";
 import { careerService, isLiveResume } from "../career/service";
 import { sanitizeCoverLetterHtml } from "../cover-letters/html";
 import { writeLetterVersion } from "../cover-letters/versions";
@@ -36,6 +37,7 @@ import { writeVersion } from "../resume/version-history";
 import { buildPublicUrl, getStorageService, readStoredType, uploadFile } from "../storage/service";
 import * as records from "./records";
 import { flattenIds, mapIdList, remapIds } from "./remap";
+import { importStages, stageFor } from "./stages";
 
 type Input = z.infer<typeof accountImportDto.run.input>;
 type AreaInput<A extends Input["area"]> = Extract<Input, { area: A }>;
@@ -126,6 +128,7 @@ const OWNED = {
 	resume: { table: schema.resume, id: schema.resume.id, userId: schema.resume.userId },
 	letter: { table: schema.coverLetter, id: schema.coverLetter.id, userId: schema.coverLetter.userId },
 	application: { table: schema.application, id: schema.application.id, userId: schema.application.userId },
+	lane: { table: schema.applicationLane, id: schema.applicationLane.id, userId: schema.applicationLane.userId },
 	fact: { table: schema.careerFact, id: schema.careerFact.id, userId: schema.careerFact.userId },
 	story: { table: schema.careerStory, id: schema.careerStory.id, userId: schema.careerStory.userId },
 	artifact: { table: schema.careerArtifact, id: schema.careerArtifact.id, userId: schema.careerArtifact.userId },
@@ -370,6 +373,7 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 			await tx.delete(schema.contact).where(eq(schema.contact.userId, userId));
 			await tx.delete(schema.company).where(eq(schema.company.userId, userId));
 		}
+		const own = new Set<string>();
 		for (const { id: oldId, ...fields } of companies) {
 			const [existing] = await tx
 				.select()
@@ -379,9 +383,13 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 			if (!existing) {
 				await tx.update(schema.company).set(defined(fields)).where(eq(schema.company.id, row.id));
 				report.add("companies");
-			} else report.skip("companies", "exists");
+			} else {
+				report.skip("companies", "exists");
+				own.add(row.id);
+			}
 			report.map("company", oldId, row.id);
 		}
+		const companyIds = flattenIds({ company: report.ids.company });
 		for (const { id: oldId, companyId, name, firstName, lastName, ...fields } of contacts) {
 			// An export from before first and last name carries only the name, which becomes the first name.
 			const parts = contactNames({ name, firstName, lastName });
@@ -397,7 +405,7 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 						...fields,
 						...names,
 						userId,
-						companyId: companyId ? (report.ids.company?.[companyId] ?? null) : null,
+						companyId: companyId ? (companyIds.get(companyId) ?? null) : null,
 						normalizedKey: directoryKey(names.name),
 					}),
 				)
@@ -406,6 +414,7 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 			report.map("contact", oldId, row.id);
 			report.add("contacts");
 		}
+		const contactIds = flattenIds({ contact: report.ids.contact });
 		const employment = readAll(
 			report,
 			"employment",
@@ -420,7 +429,7 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 			input.employment,
 		);
 		for (const { contactId, companyId, ...fields } of employment) {
-			const mapped = report.ids.contact?.[contactId];
+			const mapped = contactIds.get(contactId);
 			if (!mapped) {
 				report.skip("employment", "unlinked");
 				continue;
@@ -429,7 +438,7 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 				...fields,
 				userId,
 				contactId: mapped,
-				companyId: companyId ? (report.ids.company?.[companyId] ?? null) : null,
+				companyId: companyId ? (companyIds.get(companyId) ?? null) : null,
 			});
 			report.add("employment");
 		}
@@ -440,13 +449,39 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 			input.notes,
 		);
 		for (const { contactId, ...fields } of notes) {
-			const mapped = report.ids.contact?.[contactId];
+			const mapped = contactIds.get(contactId);
 			if (!mapped) {
 				report.skip("contactNotes", "unlinked");
 				continue;
 			}
 			await tx.insert(schema.contactNote).values({ ...fields, userId, contactId: mapped });
 			report.add("contactNotes");
+		}
+		// Board rows are shared by every account, so they're written in one order: two imports can't block each other.
+		const boards = readAll(report, "boards", records.boardRecord, input.boards).toSorted(
+			(a, b) => a.ats.localeCompare(b.ats) || a.slug.localeCompare(b.slug) || a.region.localeCompare(b.region),
+		);
+		for (const { companyId, source, confirmedAt, ...ref } of boards) {
+			const mapped = companyIds.get(companyId);
+			if (!mapped) {
+				report.skip("boards", "unlinked");
+				continue;
+			}
+			// Only stored, never read here: the next board check does that.
+			const board = await boardRow(ref, tx);
+			const added = await tx
+				.insert(schema.companyBoard)
+				.values({ userId, companyId: mapped, boardId: board.id, source, confirmedAt })
+				.onConflictDoNothing()
+				.returning({ id: schema.companyBoard.id });
+			if (added.length === 0) {
+				report.skip("boards", "exists");
+				continue;
+			}
+			report.add("boards");
+			// Watching a board replaces the jobs link the account saved while it had none, as in the app.
+			if (own.has(mapped))
+				await tx.update(schema.company).set({ careersUrl: null }).where(eq(schema.company.id, mapped));
 		}
 	});
 	return report.result();
@@ -505,6 +540,7 @@ async function importApplicationViews(
 async function importApplications(userId: string, input: AreaInput<"applications">) {
 	const report = new Report();
 	const applications = readAll(report, "applications", records.applicationRecord, input.applications);
+	const stages = readAll(report, "stages", records.stageRecord, input.stages);
 	const workspaces = readAll(report, "workspaces", records.workspaceRecord, input.workspaces);
 	const letterLinks = readAll(report, "letterLinks", records.letterLink, input.letterLinks);
 	const resumeLinks = readAll(report, "resumeLinks", records.resumeLink, input.resumeLinks);
@@ -522,12 +558,24 @@ async function importApplications(userId: string, input: AreaInput<"applications
 			await tx.delete(schema.application).where(eq(schema.application.userId, userId));
 			await tx.delete(schema.applicationView).where(eq(schema.applicationView.userId, userId));
 		}
+		const plan = await importStages(tx, userId, stages, input.mode);
+		for (const [from, to] of plan.ids) report.map("lane", from, to);
+		report.add("stages", plan.added);
+		report.skip("stages", "exists", plan.exists);
+		report.skip("stages", "limit", plan.limited);
 		await importApplicationViews(tx, userId, views, report);
 
 		const verified = await verifiedIds(tx, userId, input.ids, ["resume", "letter", "company", "contact"]);
 		const known = flattenIds(verified);
 		const rows = applications.map((record) => {
-			const { id: oldId, resumeId, coverLetterId, companyId, ...application } = capApplicationText(report, record);
+			const {
+				id: oldId,
+				resumeId,
+				coverLetterId,
+				companyId,
+				laneId,
+				...application
+			} = capApplicationText(report, record);
 			const id = generateId();
 			report.map("application", oldId, id);
 			const [resumeFileUrl, resumeFileName] = file(application.resumeFileUrl, application.resumeFileName);
@@ -542,21 +590,23 @@ async function importApplications(userId: string, input: AreaInput<"applications
 				postingFileUrl,
 				postingFileName,
 				companyId: companyId ? (known.get(companyId) ?? null) : null,
+				laneId: stageFor(plan.lanes, plan.ids.get(laneId ?? ""), application),
 				contacts: application.contacts?.map(({ contactId, ...link }) => ({
 					...link,
 					...(contactId && known.has(contactId) ? { contactId: known.get(contactId) } : {}),
 				})),
-				activity: application.activity?.map((entry) =>
-					entry.type !== "interview"
-						? entry
-						: {
-								...entry,
-								participants: entry.participants.map(({ contactId, ...link }) => ({
-									...link,
-									...(contactId && known.has(contactId) ? { contactId: known.get(contactId) } : {}),
-								})),
-							},
-				),
+				activity: application.activity?.map((entry) => {
+					// A move to a stage that didn't come in keeps its name and status, and counts by its status.
+					if (entry.type === "stage") return { ...entry, laneId: plan.ids.get(entry.laneId ?? "") };
+					if (entry.type !== "interview") return entry;
+					return {
+						...entry,
+						participants: entry.participants.map(({ contactId, ...link }) => ({
+							...link,
+							...(contactId && known.has(contactId) ? { contactId: known.get(contactId) } : {}),
+						})),
+					};
+				}),
 				id,
 				userId,
 				resumeId: resumeId ? (known.get(resumeId) ?? null) : null,
@@ -741,6 +791,7 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 			"resume",
 			"letter",
 			"application",
+			"lane",
 			"resumeVersion",
 			"letterVersion",
 		]);
@@ -866,24 +917,25 @@ async function importKnowledge(userId: string, input: AreaInput<"knowledge">) {
 		for (const part of chunks(storyRows)) await tx.insert(schema.careerStory).values(part);
 		report.add("stories", storyRows.length);
 
-		const linked = flattenIds({ fact: report.ids.fact ?? {}, story: report.ids.story ?? {} });
-		const artifactRows = artifacts.flatMap(({ id: oldId, applicationId, data, evidence, ...artifact }) => {
+		const scopedArtifacts = artifacts.flatMap(({ id: oldId, applicationId, ...artifact }) => {
 			const scoped = scope("artifacts", applicationId);
 			if (scoped === undefined) return [];
 			const id = generateId();
 			report.map("artifact", oldId, id);
-			return [
-				defined({
-					...artifact,
-					id,
-					userId,
-					applicationId: scoped,
-					data: remapIds(data, linked),
-					evidence: { factIds: mapIdList(evidence.factIds, linked), storyIds: mapIdList(evidence.storyIds, linked) },
-					jobId: null,
-				}),
-			];
+			return [{ ...artifact, id, applicationId: scoped }];
 		});
+		const linked = flattenIds({ fact: report.ids.fact, story: report.ids.story });
+		// An applied reply also names the stages it moved between and the offer it saved, which Undo looks up.
+		const inData = new Map([...linked, ...flattenIds({ lane: verified.lane, artifact: report.ids.artifact })]);
+		const artifactRows = scopedArtifacts.map(({ data, evidence, ...artifact }) =>
+			defined({
+				...artifact,
+				userId,
+				data: remapIds(data, inData),
+				evidence: { factIds: mapIdList(evidence.factIds, linked), storyIds: mapIdList(evidence.storyIds, linked) },
+				jobId: null,
+			}),
+		);
 		for (const part of chunks(artifactRows)) await tx.insert(schema.careerArtifact).values(part);
 		report.add("artifacts", artifactRows.length);
 
@@ -1106,6 +1158,19 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 			report.add("profile");
 		} else report.skip("profile", "unreadable");
 	}
+	if (input.applicationProfile) {
+		const profile = records.applicationProfileRecord.safeParse(input.applicationProfile);
+		if (profile.success) {
+			// Only for an account without one: the import never changes saved answers.
+			const added = await db
+				.insert(schema.applicationProfile)
+				.values({ ...profile.data, userId, revision: generateId() })
+				.onConflictDoNothing()
+				.returning({ userId: schema.applicationProfile.userId });
+			if (added.length > 0) report.add("applicationProfile");
+			else report.skip("applicationProfile", "exists");
+		} else report.skip("applicationProfile", "unreadable");
+	}
 	// Last, so nothing after it can fail: the browser deletes the stored file when this request fails.
 	if (picture) {
 		// Only for an account without one: the import never replaces a picture.
@@ -1175,13 +1240,24 @@ export const accountImportService = {
 				.from(schema.careerArtifact)
 				.where(and(owned(schema.careerArtifact.userId), isNotNull(schema.careerArtifact.applicationId))),
 		]);
-		const [companies, contacts, views] = await Promise.all([
+		const [companies, contacts, views, boards, stages] = await Promise.all([
 			db.select({ value: count() }).from(schema.company).where(owned(schema.company.userId)),
 			db.select({ value: count() }).from(schema.contact).where(owned(schema.contact.userId)),
 			db.select({ value: count() }).from(schema.applicationView).where(owned(schema.applicationView.userId)),
+			db.select({ value: count() }).from(schema.companyBoard).where(owned(schema.companyBoard.userId)),
+			db
+				.select({ value: count() })
+				.from(schema.applicationLane)
+				.where(
+					and(
+						owned(schema.applicationLane.userId),
+						isNull(schema.applicationLane.systemKey),
+						isNull(schema.applicationLane.retiredAt),
+					),
+				),
 		]);
 		return {
-			directory: { companies: total(companies), contacts: total(contacts) },
+			directory: { companies: total(companies), contacts: total(contacts), boards: total(boards) },
 			documents: { resumes: total(resumes), letters: total(letters), locked: total(locked) },
 			applications: {
 				applications: total(applications),
@@ -1192,6 +1268,7 @@ export const accountImportService = {
 					total(scopedSchedules) +
 					total(scopedThreads),
 				views: total(views),
+				stages: total(stages),
 			},
 			knowledge: { facts: total(facts), stories: total(stories), groups: total(groups) },
 			jobSearch: { opportunities: total(opportunities), schedules: total(schedules) },
