@@ -24,6 +24,22 @@ export function noticeText(notice: CareerNotice): { title: string; body: string 
 				title: "Some watched companies couldn't be checked",
 				body: `Couldn't read the open roles of ${notice.failed.join(", ")}. Their last postings are kept, and the next run tries again.`,
 			};
+		case "postings-closed": {
+			const [first, ...more] = notice.applications;
+			return {
+				title: more.length ? `${notice.applications.length} postings closed` : `${first?.company}'s posting closed`,
+				body: notice.applications
+					.map(({ company, role, closed, building }) => {
+						const outcome = closed
+							? "closed as No response"
+							: building
+								? "its resume is being built, so it stays open"
+								: "you applied, so it stays open";
+						return `${company} · ${role} · ${outcome}`;
+					})
+					.join("\n"),
+			};
+		}
 		case "build-done":
 			return { title: `Your ${notice.company} resume package is ready`, body: `${notice.company} · ${notice.role}` };
 		case "build-failed":

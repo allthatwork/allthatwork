@@ -19,6 +19,7 @@ type LinkProps = {
 const api = vi.hoisted(() => ({
 	applications: [] as unknown[],
 	notifications: [] as unknown[],
+	push: vi.fn(),
 	documents: [] as unknown[],
 	briefings: [] as unknown[],
 	offers: [] as unknown[],
@@ -97,7 +98,7 @@ vi.mock("@tanstack/react-router", () => ({
 		</a>
 	),
 	useRouteContext: () => ({ session: { user: api.user } }),
-	useRouter: () => ({ history: { push: vi.fn() } }),
+	useRouter: () => ({ history: { push: api.push } }),
 }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
 vi.mock("@/features/applications/use-application-actions", () => ({
@@ -523,6 +524,38 @@ it("shows a finished resume review with its company and role, and opens it", asy
 	expect(await screen.findByText(/Resume review ready for .*Northstar/)).toBeTruthy();
 	expect(screen.getByText(/^Interview preparation · .*Platform Engineer$/)).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Open review" })).toBeTruthy();
+});
+
+const ACME_CLOSED = "Acme · Platform engineer · closed as No response";
+const postingsClosed = (title: string, body: string, url: string) => ({
+	...notification("closed", null),
+	title,
+	body,
+	url,
+	notice: {
+		type: "postings-closed",
+		applications: [{ id: "acme", company: "Acme", role: "Platform engineer", closed: true }],
+	},
+});
+
+it("shows the day's closed postings from Posting checks, and Open follows the notice's link", async () => {
+	const url = "/dashboard/applications/acme";
+	api.notifications = [postingsClosed("Acme's posting closed", ACME_CLOSED, url)];
+	show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+	expect(await screen.findByText("Acme's posting closed")).toBeVisible();
+	expect(screen.getByText(/^Posting checks · /)).toBeVisible();
+	expect(screen.getByText(ACME_CLOSED)).toBeVisible();
+	fireEvent.click(screen.getByRole("button", { name: "Open" }));
+	expect(api.push).toHaveBeenCalledExactlyOnceWith(url);
+});
+
+it("gives each of the day's closed postings its own line", async () => {
+	const body = `${ACME_CLOSED}\nNorthwind · Site reliability engineer · you applied, so it stays open`;
+	api.notifications = [postingsClosed("2 postings closed", body, "/dashboard/applications")];
+	show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+	const lines = await screen.findByText(/closed as No response/);
+	expect(lines.textContent).toBe(body);
+	expect(lines.className).toContain("whitespace-pre-line");
 });
 
 describe("Reviewing roles from schedule results", () => {

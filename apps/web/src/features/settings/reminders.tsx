@@ -8,6 +8,7 @@ import { Input } from "@reactive-resume/ui/components/input";
 import { Label } from "@reactive-resume/ui/components/label";
 import { SwitchRow } from "@reactive-resume/ui/components/switch";
 import { toast } from "@reactive-resume/ui/components/toast";
+import { APP_NAME } from "@reactive-resume/utils/brand";
 import { NO_REPLY_DAYS, STALLED_DAYS } from "@reactive-resume/utils/reminders";
 import { SettingsSection } from "./section";
 import { useNoReplyDays, useStalledDays } from "@/features/applications/next-step";
@@ -15,7 +16,11 @@ import { authClient } from "@/libs/auth/client";
 import { getReadableErrorMessage } from "@/libs/error-message";
 import { sessionQueryKey } from "@/libs/root-context";
 
-type ReminderChange = { noReplyDays: number } | { stalledDays: number } | { interviewReminders: boolean };
+type ReminderChange =
+	| { noReplyDays: number }
+	| { stalledDays: number }
+	| { postingChecks: boolean }
+	| { interviewReminders: boolean };
 
 export function RemindersSection() {
 	const hintId = useId();
@@ -23,6 +28,7 @@ export function RemindersSection() {
 	const queryClient = useQueryClient();
 	const { session } = useRouteContext({ strict: false });
 	const interviewReminders = session?.user.interviewReminders ?? true;
+	const postingChecks = session?.user.postingChecks ?? true;
 
 	/** Whether it was saved; a failure says so in a toast. */
 	const save = async (change: ReminderChange) => {
@@ -66,6 +72,17 @@ export function RemindersSection() {
 					saved={useStalledDays()}
 					onSave={(stalledDays) => save({ stalledDays })}
 					hintId={hintId}
+				/>
+				<SwitchRow
+					label={<Trans>Check saved postings</Trans>}
+					description={
+						<Trans>
+							Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone,
+							a Saved application is closed as No response, and an Applied one gets a note.
+						</Trans>
+					}
+					checked={postingChecks}
+					onCheckedChange={(checked) => void save({ postingChecks: checked })}
 				/>
 				<SwitchRow
 					label={<Trans>Next interview</Trans>}

@@ -144,7 +144,7 @@ After the search box there's a button for each filter. Select one to open it, ti
 
 Fit and Dates filter as you type. The number at the right of a filled row says how many applications show with it, Up and Down step by 1 (Shift with them by 5), and Enter or Esc closes the filter. A field left empty shows **any**.
 
-**More filters** adds four more: **Found on**, **Documents** (a linked resume or cover letter, or none), **Needs attention** (no reply for a while, stalled, a follow-up that's due, an interview coming, questions to answer, a saved job whose posting closes soon) and **Tags**. In Tags, select **+** for a tag the application must have and **−** for one it must not have; with two or more **+** tags, choose **Any of** or **All of** them.
+**More filters** adds four more: **Found on**, **Documents** (a linked resume or cover letter, or none), **Needs attention** (no reply for a while, stalled, a follow-up that's due, an interview coming, questions to answer, a saved job whose posting closes soon, a posting that closed) and **Tags**. In Tags, select **+** for a tag the application must have and **−** for one it must not have; with two or more **+** tags, choose **Any of** or **All of** them.
 
 <Frame caption="Filters set to open applications Dorel found with a search fit of 85 or more, with the Build filter open">
   <img
@@ -232,7 +232,19 @@ An application that has been at **Applied** for 21 days with no reply is shown a
 - To close one, open its details and select **Close as No response**. If you have your own closed stage with that reason, such as Ghosted, it goes there. **Undo** in the message puts it back at **Applied**.
 - To see them all, choose **Stalled for 21+ days** under **Needs attention** in **More filters**, or select **Show** beside **Stalled** in [Insights](/guides/viewing-application-insights). To close several at once, select them in the list.
 
-Nothing closes on its own. The follow-up reminder above the list leaves stalled applications out. To change the number of days or turn the mark off, go to **Settings → Preferences → Reminders**.
+A stalled application is never closed on its own. The follow-up reminder above the list leaves stalled applications out. To change the number of days or turn the mark off, go to **Settings → Preferences → Reminders**.
+
+## Postings that close
+
+Once a week, the server opens the posting link of each **Saved** and **Applied** application, and checks postings on Greenhouse, Ashby and Lever against the company's job board. It needs no AI and no web search connection, and only opens links you saved.
+
+- A **Saved** application whose posting closed is closed as **No response**, in your own closed stage with that reason if you have one, such as Ghosted. Its timeline says why. To keep it, move it back to **Saved**; it isn't checked or closed again unless you change its link. While its resume is being built, it stays open and only gets a note.
+- An **Applied** application keeps its stage, next step and follow-up. Its timeline gets a note, and it shows under **Posting closed** in **Needs attention** (**More filters**).
+- **Today** shows one notice a day that lists every posting that closed.
+
+A posting counts as closed when its page says so, when its deadline has passed, or when the company's job board no longer lists it. A page that is gone is checked again a day later first. When a page can't be read, asks you to sign in or isn't a single posting, nothing changes, so an application that stays open isn't proof that the job is.
+
+To turn the checks off, go to **Settings → Preferences → Reminders** and switch off **Check saved postings**.
 
 ## Opening Applications from anywhere
 

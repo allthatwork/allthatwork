@@ -34,6 +34,8 @@ export const user = pg.pgTable(
 		stalledDays: pg.integer("stalled_days").notNull().default(21),
 		/** Whether Career → Today shows the next interview (Settings → Preferences). */
 		interviewReminders: pg.boolean("interview_reminders").notNull().default(true),
+		/** Whether the postings of Saved and Applied applications are rechecked weekly (Settings → Preferences). */
+		postingChecks: pg.boolean("posting_checks").notNull().default(true),
 		/** The Applications screen's List columns, Board column width and sort (`@reactive-resume/schema/applications/layout`). */
 		applicationsLayout: pg.jsonb("applications_layout").$type<ApplicationsLayout>(),
 		/** The interface language the account last used, for account emails; null until the app reports one. */

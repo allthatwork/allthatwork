@@ -243,7 +243,14 @@ export function archiveCounts(archive: AccountArchive) {
 	} satisfies Record<ImportListArea, Record<string, number>>;
 }
 
-const PREFERENCE_KEYS = ["resumePages", "noReplyDays", "stalledDays", "interviewReminders", "applicationsLayout"];
+const PREFERENCE_KEYS = [
+	"resumePages",
+	"noReplyDays",
+	"stalledDays",
+	"interviewReminders",
+	"postingChecks",
+	"applicationsLayout",
+];
 
 /** The account picture, when it can come in: its file is in the zip, or it isn't one the app stored. */
 export function archivePicture({ user, files }: AccountArchive): string | null {

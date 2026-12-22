@@ -349,6 +349,7 @@ export const authRouter = {
 						noReplyDays: true,
 						stalledDays: true,
 						interviewReminders: true,
+						postingChecks: true,
 						emailVerified: true,
 						createdAt: true,
 						updatedAt: true,

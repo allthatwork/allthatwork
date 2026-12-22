@@ -868,6 +868,40 @@ describe("public targets and bounded fallback", () => {
 	});
 });
 
+describe("the status of a page that didn't answer with one", () => {
+	const failure = (url = URL) =>
+		readPage(url, { userId: "user", connection: null }).then(
+			() => "read",
+			(error: { message: string; reason: string; status?: number }) => error,
+		);
+
+	it.each([404, 410, 403, 500, 304])("the built-in reader keeps %i on its error", async (status) => {
+		fixtures.directStatus = status;
+		expect(await failure()).toMatchObject({
+			reason: "unreachable",
+			message: "Web access failed (unreachable).",
+			status,
+		});
+	});
+
+	it("keeps no status when the page answered with something else, or nothing answered", async () => {
+		fixtures.directContentType = "application/pdf";
+		expect(await failure()).toMatchObject({ reason: "not-a-page", status: undefined });
+		vi.mocked(lookup).mockRejectedValue(new Error("ENOTFOUND"));
+		expect(await failure()).toMatchObject({ reason: "unreachable", status: undefined });
+	});
+
+	it("the Cloudflare reader keeps it too", async () => {
+		vi.stubEnv("CLOUDFLARE", "1");
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => new Response("gone", { status: 410 })),
+		);
+		// An address needs no lookup; Workers resolve names through a resolver this suite doesn't stand in for.
+		expect(await failure("https://93.184.216.34/jobs/1")).toMatchObject({ reason: "unreachable", status: 410 });
+	});
+});
+
 describe("explicit alternate search", () => {
 	it.each(PROVIDERS.flatMap((provider) => [401, 402].map((status) => ({ provider, status }))))(
 		"uses the approved alternate after $provider returns $status",

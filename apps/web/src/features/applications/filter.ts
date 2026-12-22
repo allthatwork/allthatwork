@@ -54,6 +54,22 @@ export const resumeLinked = (application: ApplicationSummary) =>
 export const letterLinked = (application: ApplicationSummary) =>
 	Boolean(application.coverLetterId || application.coverLetterUrl);
 
+/**
+ * An open application whose posting a check found closed: at Applied, or Saved and left open because its resume was
+ * being built. One that was closed for it and moved back to Saved has been dealt with.
+ */
+function postingClosedOpen({ status, postingClosedAt, activity }: ApplicationSummary) {
+	if (!postingClosedAt) return false;
+	if (status === "applied") return true;
+	const found = new Date(postingClosedAt).getTime();
+	return (
+		status === "saved" &&
+		!activity.some(
+			(entry) => entry.type === "stage" && entry.stage === "closed" && new Date(entry.at).getTime() >= found,
+		)
+	);
+}
+
 export function attentionOf(
 	application: ApplicationSummary,
 	{ now, noReplyDays, stalledDays, timeZone = "UTC" }: FilterContext,
@@ -65,6 +81,7 @@ export function attentionOf(
 	if (step.kind === "follow-up" && step.overdue) kinds.push("follow-up");
 	if (step.kind === "interview") kinds.push("interview");
 	if (step.kind === "closing") kinds.push("closing");
+	if (postingClosedOpen(application)) kinds.push("posting-closed");
 	if (application.targetingQuestions.some((question) => question.status === "open")) kinds.push("questions");
 	return kinds;
 }
@@ -411,6 +428,7 @@ export const getAttentionLabel = (
 		interview: t`Interview coming`,
 		questions: t`Questions to answer`,
 		closing: t`Posting closes soon`,
+		"posting-closed": t`Posting closed`,
 	})[kind];
 
 export const notSetLabel = (value: string) => (value === NOT_SET ? t`Not set` : value);

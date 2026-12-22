@@ -283,8 +283,8 @@ async function settledTopicsElsewhere(client: DbOrTx, userId: string, exceptId?:
 const { targetingNotes: _targetingNotes, ...listColumns } = getTableColumns(schema.application);
 
 // All reads/writes filter on userId — the single ownership guard every route funnels through.
-async function requireOwned(id: string, userId: string) {
-	const [row] = await db
+async function requireOwned(id: string, userId: string, client: DbOrTx = db) {
+	const [row] = await client
 		.select()
 		.from(schema.application)
 		.where(and(eq(schema.application.id, id), activeApplications(userId)));
@@ -769,7 +769,11 @@ const stripUserId = <T extends { userId: string; activity?: ApplicationTimelineE
 };
 
 // Hash the stored snapshot before display sorting; a timestamp alone can collide within one millisecond.
-const applicationReplyVersion = (row: ApplicationRow) => createHash("sha256").update(JSON.stringify(row)).digest("hex");
+// A posting check that found nothing new isn't a change to review, so its times are left out.
+const applicationReplyVersion = (row: ApplicationRow) =>
+	createHash("sha256")
+		.update(JSON.stringify({ ...row, postingCheckedAt: undefined, postingMissingAt: undefined }))
+		.digest("hex");
 const applicationContactsVersion = (row: Pick<ApplicationRow, "contacts">) =>
 	createHash("sha256").update(JSON.stringify(row.contacts)).digest("hex");
 const applicationView = (row: ApplicationRow) => ({
@@ -821,6 +825,8 @@ const applicationSummarySelect = {
 	targetingAt: schema.application.targetingAt,
 	targetingQuestions: schema.application.targetingQuestions,
 	closesAt: schema.application.closesAt,
+	postingCheckedAt: schema.application.postingCheckedAt,
+	postingClosedAt: schema.application.postingClosedAt,
 };
 
 async function resetResumeChecklist(tx: DbOrTx, current: ApplicationRow, resumeId: string | null) {
@@ -1013,6 +1019,10 @@ export const applicationService = {
 		const outcome = input.anyOutcome
 			? sql`(${schema.application.status} = 'closed' or ${ghosted})`
 			: sql`((${schema.application.status} = 'closed' and ${schema.application.closedReason} = 'no-response') or ${ghosted})`;
+		// Closed by the posting check without ever being sent (the rule in hasSubmitted): not an application to them.
+		const neverSent = sql`(${schema.application.postingClosedAt} is not null and ${schema.application.submittedAt} is null
+     and ${schema.application.sentResumeVersionId} is null and ${schema.application.sentCoverLetterVersionId} is null and not exists
+     (select 1 from jsonb_array_elements(${schema.application.activity}) entry where entry->>'type' = 'stage' and entry->>'stage' not in ('saved', 'closed')))`;
 		const closedReason = sql<ApplicationClosedReason | null>`case
      when ${schema.application.status} = 'closed' then ${schema.application.closedReason}
      when ${ghosted} then 'no-response'
@@ -1032,6 +1042,7 @@ export const applicationService = {
 					sql`lower(regexp_replace(trim(${schema.application.company}), '\\s+', ' ', 'g')) = lower(regexp_replace(trim(${input.company}), '\\s+', ' ', 'g'))`,
 					input.excludeId ? sql`${schema.application.id} <> ${input.excludeId}` : undefined,
 					outcome,
+					sql`not ${neverSent}`,
 				),
 			)
 			.orderBy(desc(at), schema.application.id)
@@ -1223,9 +1234,13 @@ export const applicationService = {
 				laneId?: string | undefined;
 				stageEnteredAt?: string | undefined;
 				closedReason?: ApplicationClosedReason | null | undefined;
+				/** Refuse the write with CONFLICT when the application has left this stage. */
+				expectedStatus?: ApplicationStatus | undefined;
 			},
+		/** The caller's transaction, to save this together with its own writes. */
+		client: DbOrTx = db,
 	) => {
-		const existing = await requireOwned(input.id, input.userId);
+		const existing = await requireOwned(input.id, input.userId, client);
 
 		const {
 			id,
@@ -1239,6 +1254,7 @@ export const applicationService = {
 			postingFile,
 			canDeleteAttachments = false,
 			expectedBuild,
+			expectedStatus,
 			...given
 		} = input;
 		if (expectedBuild && given.targetingBuildStatus !== "build") throw new ORPCError("BAD_REQUEST");
@@ -1275,7 +1291,7 @@ export const applicationService = {
 		await assertOwnedCoverLetter(userId, fields.coverLetterId);
 
 		return withDocumentFiles(userId, { resumeFile, coverLetterFile, postingFile }, async (uploadedFields) => {
-			const { view, afterCommit } = await db.transaction(async (tx) => {
+			const { view, afterCommit } = await client.transaction(async (tx) => {
 				await lockUser(tx, userId);
 				const [current] = await tx
 					.select()
@@ -1283,6 +1299,8 @@ export const applicationService = {
 					.where(and(eq(schema.application.id, id), activeApplications(userId)))
 					.for("update");
 				if (!current) throw new ORPCError("NOT_FOUND");
+				if (expectedStatus && current.status !== expectedStatus)
+					throw new ORPCError("CONFLICT", { message: "The application changed. Review it and try again." });
 				if (fields.followUpAt !== undefined && fields.followUpDateOnly === undefined)
 					fields.followUpDateOnly =
 						fields.followUpAt?.getTime() === current.followUpAt?.getTime()
@@ -1341,6 +1359,9 @@ export const applicationService = {
 							: {}),
 						...(fields.company !== undefined && fields.company !== current.company && fields.companyId === undefined
 							? { companyId: null }
+							: {}),
+						...(fields.sourceUrl !== undefined && fields.sourceUrl !== current.sourceUrl
+							? { postingCheckedAt: null, postingMissingAt: null, postingClosedAt: null }
 							: {}),
 						...uploadedFields,
 						...values,

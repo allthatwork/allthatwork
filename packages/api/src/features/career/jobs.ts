@@ -17,6 +17,7 @@ import { availableApplicationContext } from "../applications/access";
 import { activeApplications } from "../applications/access";
 import { syncFollowUp } from "../applications/follow-up";
 import { readOpenPosting, searchJobPostings } from "../applications/posting";
+import { recheckPostings } from "../applications/posting-check";
 import { applicationService } from "../applications/service";
 import { hasExcludedWord, passesScreen } from "../boards/screen";
 import { checkBoards, saveFoundRoles } from "../boards/service";
@@ -1103,6 +1104,7 @@ export async function runCareerJobs() {
 	await applicationService
 		.purgeExpiredTrash()
 		.catch((error: unknown) => console.error("[applications] Expired Trash purge failed", error));
+	await recheckPostings().catch((error: unknown) => console.error("[applications] Posting checks failed", error));
 	// Released usernames are reserved for 30 days; older rows no longer matter.
 	await db
 		.delete(tables.releasedUsername)

@@ -752,6 +752,17 @@ export const generateTaskSchema = z.discriminatedUnion("task", [
 ]);
 export type GenerateTask = z.infer<typeof generateTaskSchema>;
 
+const closedPostingSchema = z.object({
+	id: z.string(),
+	company: z.string(),
+	role: z.string(),
+	/** Whether the check closed the application as No response. */
+	closed: z.boolean(),
+	/** Saved, but its resume was being built, so it was left open. */
+	building: z.boolean().optional(),
+});
+export type ClosedPosting = z.infer<typeof closedPostingSchema>;
+
 /**
  * A notification, stored as what happened rather than as words. The server writes its English title and body when it's
  * read, so a later release can show the same notices in the reader's language (and any times in their timezone).
@@ -768,6 +779,8 @@ export const careerNoticeSchema = z.discriminatedUnion("type", [
 	}),
 	/** A board check found nothing new, and some boards couldn't be read. */
 	z.object({ type: z.literal("boards-failed"), failed: z.array(z.string()) }),
+	/** The day's postings found closed or gone, one notice per account and day. */
+	z.object({ type: z.literal("postings-closed"), applications: z.array(closedPostingSchema).min(1) }),
 	z.object({ type: z.literal("build-done"), company: z.string(), role: z.string() }),
 	z.object({ type: z.literal("build-failed"), company: z.string(), role: z.string(), reason: z.string() }),
 	z.object({ type: z.literal("briefing"), company: z.string(), role: z.string() }),

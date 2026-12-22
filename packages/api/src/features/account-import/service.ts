@@ -1118,12 +1118,14 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 		const days = noReplyDaysSchema.safeParse(input.preferences.noReplyDays);
 		const stalled = stalledDaysSchema.safeParse(input.preferences.stalledDays);
 		const reminders = input.preferences.interviewReminders;
+		const postingChecks = input.preferences.postingChecks;
 		const layout = applicationsLayoutSchema.safeParse(input.preferences.applicationsLayout);
 		const changes = {
 			...(pages.success ? { resumePages: pages.data } : {}),
 			...(days.success ? { noReplyDays: days.data } : {}),
 			...(stalled.success ? { stalledDays: stalled.data } : {}),
 			...(typeof reminders === "boolean" ? { interviewReminders: reminders } : {}),
+			...(typeof postingChecks === "boolean" ? { postingChecks } : {}),
 			...(layout.success ? { applicationsLayout: layout.data } : {}),
 		};
 		if (Object.keys(changes).length > 0) {

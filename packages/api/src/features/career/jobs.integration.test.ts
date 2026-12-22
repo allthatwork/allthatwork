@@ -14,6 +14,7 @@ const fixture = vi.hoisted(() => ({
 	db: undefined as ReturnType<typeof drizzle> | undefined,
 	search: vi.fn<typeof import("../applications/posting").searchJobPostings>(),
 	read: vi.fn<typeof import("../applications/posting").readOpenPosting>(),
+	recheck: vi.fn<typeof import("../applications/posting-check").recheckPostings>(),
 	email: vi.fn<typeof import("@reactive-resume/email/transport").sendCareerNotification>(),
 	generate: vi.fn<typeof import("./generate").generateCareer>(),
 	smtp: false,
@@ -52,6 +53,7 @@ vi.mock("@reactive-resume/env/server", async () => {
 });
 // The external-service boundary is deterministic; queue ownership and all persistence remain real.
 vi.mock("../applications/posting", () => ({ searchJobPostings: fixture.search, readOpenPosting: fixture.read }));
+vi.mock("../applications/posting-check", () => ({ recheckPostings: fixture.recheck }));
 vi.mock("../web-access/credentials", () => ({
 	webAccessService: {
 		canSearch: () => true,
@@ -136,6 +138,7 @@ describe.skipIf(!databaseUrl)("durable career scheduling", () => {
 		fixture.smtp = false;
 		fixture.search.mockReset().mockResolvedValue(results);
 		fixture.read.mockReset().mockResolvedValue(posting);
+		fixture.recheck.mockReset().mockResolvedValue(undefined);
 		fixture.email.mockReset().mockResolvedValue(true);
 		fixture.generate.mockReset().mockResolvedValue({ item: null, answer: null });
 		await truncateCascade(pool, ["user"]);
@@ -149,6 +152,18 @@ describe.skipIf(!databaseUrl)("durable career scheduling", () => {
 				displayUsername: `${schemaName}-alice`,
 				emailVerified: true,
 			});
+	});
+
+	it("checks postings on every tick, and a failing check doesn't stop the rest of it", async () => {
+		await getDb()
+			.insert(tables.careerNotification)
+			.values({ userId: "alice", key: "old", notice: { type: "email-failed" }, readAt: new Date("2020-01-01") });
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		fixture.recheck.mockRejectedValue(new Error("down"));
+		await expect(run()).resolves.toEqual({ processed: 0 });
+		expect(fixture.recheck).toHaveBeenCalledOnce();
+		expect(await getDb().select().from(tables.careerNotification)).toEqual([]);
+		log.mockRestore();
 	});
 
 	it("creates an inactive follow-up when the deployment has no career runner", async () => {

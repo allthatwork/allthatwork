@@ -1,0 +1,149 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8fec5586-dade-477f-b7fa-e36ac9ee74e4",
+  "prevIds": [
+    "69fffae2-ac3b-48cc-a4f6-c09809968701"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "application",
+        "posting_checked_at"
+      ],
+      "writes": [
+        "s|col|public.application.posting_checked_at",
+        "n|col|public.application.posting_checked_at",
+        "e|col|public.application.posting_checked_at"
+      ],
+      "reads": [
+        "n|tbl|public.application",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "application",
+        "posting_missing_at"
+      ],
+      "writes": [
+        "s|col|public.application.posting_missing_at",
+        "n|col|public.application.posting_missing_at",
+        "e|col|public.application.posting_missing_at"
+      ],
+      "reads": [
+        "n|tbl|public.application",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "application",
+        "posting_closed_at"
+      ],
+      "writes": [
+        "s|col|public.application.posting_closed_at",
+        "n|col|public.application.posting_closed_at",
+        "e|col|public.application.posting_closed_at"
+      ],
+      "reads": [
+        "n|tbl|public.application",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user",
+        "posting_checks"
+      ],
+      "writes": [
+        "s|col|public.user.posting_checks",
+        "n|col|public.user.posting_checks",
+        "e|col|public.user.posting_checks"
+      ],
+      "reads": [
+        "n|tbl|public.user",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application",
+        "name": "posting_checked_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application",
+        "name": "posting_missing_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "application",
+        "name": "posting_closed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user",
+        "name": "posting_checks",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

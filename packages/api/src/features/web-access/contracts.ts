@@ -59,7 +59,11 @@ export type WebAccessFailure =
 	| "rate-limit";
 
 export class WebAccessError extends Error {
-	constructor(readonly reason: WebAccessFailure) {
+	constructor(
+		readonly reason: WebAccessFailure,
+		/** The page's own HTTP status, when it answered outside 200 to 299. */
+		readonly status?: number,
+	) {
 		super(`Web access failed (${reason}).`);
 		this.name = "WebAccessError";
 	}

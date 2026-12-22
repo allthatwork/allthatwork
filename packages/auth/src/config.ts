@@ -1158,6 +1158,11 @@ const getAuthConfig = () => {
 					required: false,
 					defaultValue: true,
 				},
+				postingChecks: {
+					type: "boolean",
+					required: false,
+					defaultValue: true,
+				},
 				applicationsLayout: {
 					type: "json",
 					required: false,

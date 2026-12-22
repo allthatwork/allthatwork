@@ -19,6 +19,7 @@ export const ATTENTION_FILTER_VALUES = [
 	"interview",
 	"questions",
 	"closing",
+	"posting-closed",
 ] as const;
 /** The highest fit a filter can ask for, and the most days the date filters reach back. */
 export const FIT_FILTER_MAX = 100;

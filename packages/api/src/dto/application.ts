@@ -141,6 +141,14 @@ const applicationSchema = createSelectSchema(schema.application, {
 		.describe(
 			"When the posting stops taking applications. Filled from the posting when it gives a deadline; a Saved application is flagged in the last 3 days.",
 		),
+	postingCheckedAt: z
+		.date()
+		.nullable()
+		.describe("When the weekly check last opened the posting. Set by the server; null when never."),
+	postingClosedAt: z
+		.date()
+		.nullable()
+		.describe("When the weekly check found the posting closed or gone. Set by the server; null when it hasn't."),
 	// Rendered as a link; same storage URL rule as the documents sent with the application.
 	postingFileUrl: z
 		.string()
@@ -178,7 +186,7 @@ const applicationSchema = createSelectSchema(schema.application, {
 	updatedAt: z.date(),
 	trashedAt: z.date().nullable().optional(),
 })
-	.omit({ submittedAt: true })
+	.omit({ submittedAt: true, postingMissingAt: true })
 	.extend({
 		replyVersion: z
 			.string()
@@ -222,6 +230,8 @@ const applicationSummarySchema = applicationSchema.pick({
 	tags: true,
 	sourceUrl: true,
 	closesAt: true,
+	postingCheckedAt: true,
+	postingClosedAt: true,
 	matchScore: true,
 	followUpAt: true,
 	followUpNote: true,

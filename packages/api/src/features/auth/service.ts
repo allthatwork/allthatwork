@@ -77,6 +77,7 @@ export const authService = {
 				noReplyDays: schema.user.noReplyDays,
 				stalledDays: schema.user.stalledDays,
 				interviewReminders: schema.user.interviewReminders,
+				postingChecks: schema.user.postingChecks,
 				applicationsLayout: schema.user.applicationsLayout,
 				locale: schema.user.locale,
 				emailVerified: schema.user.emailVerified,

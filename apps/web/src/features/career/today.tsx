@@ -778,6 +778,7 @@ const COLLAPSE_ROW = "-mx-3 px-3 [&:last-child>*]:border-b-0 [&:not(:last-child)
 const resultKind = (notice: Notification["notice"]): { icon: IconName; source: string; action: string } => {
 	const kind = notice.type;
 	if (kind === "boards-failed") return { icon: "briefcase", source: t`Watched companies`, action: t`Open` };
+	if (kind === "postings-closed") return { icon: "briefcase", source: t`Posting checks`, action: t`Open` };
 	if (kind === "opportunities" && notice.source === "boards")
 		return { icon: "briefcase", source: t`Watched companies`, action: t`Review` };
 	if (kind === "opportunities")
@@ -854,6 +855,7 @@ function ScheduleResults({
 		if (notice.type === "opportunities") return notice.source === "boards" ? null : t`for “${notice.query}”`;
 		if (notice.type === "followup") return notice.note ? `“${notice.note}”` : null;
 		if (notice.type === "briefing" || notice.type === "interview-review") return notice.role;
+		if (notice.type === "postings-closed") return null;
 		return row.body || null;
 	};
 	const open = (row: Notification) => {
@@ -898,6 +900,10 @@ function ScheduleResults({
 									}
 									title={title(row)}
 									subtitle={[kind.source, stamp(row.createdAt, now), detail(row)].filter(Boolean).join(" · ")}
+									detail={
+										// One line for each posting.
+										row.notice.type === "postings-closed" && <span className="whitespace-pre-line">{row.body}</span>
+									}
 									variant={isUnread(row) ? "default" : "dim"}
 									trailing={
 										<span className="flex items-center gap-3.5">
