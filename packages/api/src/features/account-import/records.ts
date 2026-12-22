@@ -33,6 +33,13 @@ const id = z.string().min(1).max(64);
 const optionalId = id.nullable().catch(null).default(null);
 const stamp = z.coerce.date().optional().catch(undefined);
 const nullableStamp = z.preprocess((value) => value ?? null, z.coerce.date().nullable()).catch(null);
+// Trash dates decide when a document is deleted for good, so unlike `stamp` nothing but a real date counts: coercing
+// `false` or `0` would read as 1970 and lose the document at the next cleanup.
+const exactStamp = z.iso
+	.datetime({ offset: true })
+	.transform((value) => new Date(value))
+	.pipe(z.date().min(new Date(0)).max(new Date("9999-12-31T23:59:59.999Z")));
+const shelfStamp = exactStamp.nullable().catch(null).default(null);
 const nullableText = (max: number) => z.string().max(max).nullable().catch(null).default(null);
 const cappedText = z.string().nullable().catch(null).default(null);
 const fileUrl = z
@@ -52,11 +59,20 @@ export const resumeRecord = z.object({
 	tags,
 	isPublic: z.boolean().catch(false).default(false),
 	showDownloadButtons: z.boolean().catch(true).default(true),
+	allowWordDownload: z.boolean().catch(false).default(false),
+	hideContactDetails: z.boolean().catch(false).default(false),
 	resumePages: resumePagesSchema.nullable().catch(null).optional(),
 	isLocked: z.boolean().catch(false).default(false),
+	// The "made for" link; it's restored with the applications area (`resumeLinks`), once the application exists.
+	applicationId: optionalId,
+	trashedAt: shelfStamp,
+	archivedAt: shelfStamp,
+	autoName: z.boolean().catch(false).default(false),
+	autoSlug: z.boolean().catch(false).default(false),
 	data: z.unknown(),
 	createdAt: stamp,
 	updatedAt: stamp,
+	editedAt: exactStamp.optional().catch(undefined),
 });
 
 export const letterRecord = coverLetterContentSchema.extend({
@@ -66,6 +82,8 @@ export const letterRecord = coverLetterContentSchema.extend({
 	senderLinked: z.boolean().catch(false).default(false),
 	designLinked: z.boolean().catch(false).default(false),
 	isLocked: z.boolean().catch(false).default(false),
+	trashedAt: shelfStamp,
+	archivedAt: shelfStamp,
 	tags,
 	createdAt: stamp,
 	updatedAt: stamp,
@@ -130,6 +148,8 @@ export const applicationRecord = z.object({
 export const workspaceRecord = z.object({ applicationId: id, data: careerWorkspaceSchema, updatedAt: stamp });
 
 export const letterLink = z.object({ letterId: id, applicationId: id });
+
+export const resumeLink = z.object({ resumeId: id, applicationId: id });
 
 export const factRecord = z.object({
 	id,

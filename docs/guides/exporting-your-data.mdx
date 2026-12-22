@@ -35,11 +35,11 @@ description: "Download your account records, document history and referenced upl
 | `application-stages.json`  | Your application stages: names, colors, order, what each counts as, and removed stages that earlier history still names.                                                                                              |
 | `application-views.json`   | Your saved views of the Applications screen: filters, sort and List columns.                                                                                                                                          |
 | `directory.json`           | Companies, contacts with first and last name, past positions, manual notes, and watched companies' jobs pages and their links, and jobs links saved from sites that can't be watched.                                 |
-| `resumes/`                 | One JSON file per resume, including those in the trash. Each holds the resume's name, public address, tags, sharing settings and the full resume content.                                                             |
+| `resumes/`                 | One JSON file per resume, including those in Trash and Archive. Each holds the resume's name, public address, tags, sharing settings, the job it was made for and the full resume content.                            |
 | `document-versions.json`   | Saved resume and letter histories, including named employer-form packet versions. These are records, not automatic history imports.                                                                                   |
 | `versions/resumes/`        | One JSON history record per saved resume version, grouped by document ID. The snapshot stays in its original form.                                                                                                    |
 | `versions/letters/`        | One JSON history record per saved letter version, grouped by document ID.                                                                                                                                             |
-| `letters/`                 | One JSON file per cover letter.                                                                                                                                                                                       |
+| `letters/`                 | One JSON file per cover letter, including those in Trash and Archive.                                                                                                                                                 |
 | `career.json`              | Your Career data: preferences, AI limits, resume rules, facts, stories, answers, saved results, schedules, notifications, roles and conversations with Dorel (details below).                                         |
 | `ai-content-reports.json`  | AI replies you reported.                                                                                                                                                                                              |
 | `feedback.json`            | Your feedback links, document snapshots, comments and events.                                                                                                                                                         |
@@ -94,11 +94,13 @@ You can bring a whole export back in, into this account or another one. It works
 
 Some things don't come back the way they were:
 
-- Resumes that were public come in private. Share them again from each resume.
+- Resumes that were public come in private. Share them again from each resume. Whether contact details are hidden and the Word file can be downloaded is kept; the password, search engine listing and primary resume are not.
+- Resumes and letters that were in Trash or Archive come back there. Trash keeps the date they were deleted, so a document deleted more than 30 days ago is removed for good at the next cleanup.
+- A resume made for a job is linked to it again when you import **Documents** and **Applications** together. Without its job, it comes in unlinked. Exports made before this was saved have no such link, and their documents all come in outside Trash and Archive.
 - Schedules come in switched off.
 - Applications that were in the trash come back in the trash, with the date they were deleted, and stay out of the Directory until you restore them.
 - Conversations continue with your own AI provider. Attachments aren't imported, since the export only lists them.
-- A base resume in your resume rules that wasn't imported is dropped, unless it's already one of your resumes. Choose it again through the API.
+- A base resume in your resume rules that wasn't imported, or that comes back in Trash, is dropped, unless it's already one of your resumes. Choose it again through the API.
 - The versions saved when an application was sent aren't in the export, so applications keep their linked resume and letter but not those versions.
 - A job posting or search note longer than 20,000 characters, or a targeting note longer than 200,000, is cut to that length, the most an application keeps. The report says how many were cut.
 

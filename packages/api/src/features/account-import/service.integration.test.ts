@@ -249,6 +249,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views: [],
 			workspaces: [archive.workspace],
 			letterLinks: [{ letterId: "old-letter", applicationId: "old-application" }],
+			resumeLinks: [],
 		});
 		const applicationId = applications.ids.application?.["old-application"];
 		const [application] = await getDb()
@@ -422,6 +423,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views: [],
 			workspaces: [],
 			letterLinks: [],
+			resumeLinks: [],
 		});
 		const [application] = await getDb()
 			.select()
@@ -443,6 +445,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views: [],
 			workspaces: [],
 			letterLinks: [],
+			resumeLinks: [],
 		});
 		const after = await service.preview(userId);
 		expect(after.applications).toEqual({ applications: 1, linked: 0, views: 0 });
@@ -533,6 +536,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views,
 			workspaces: [],
 			letterLinks: [],
+			resumeLinks: [],
 		});
 		expect(merged.added.views).toBe(3);
 		expect(merged.skipped).toContainEqual({ kind: "views", reason: "unreadable", count: 1 });
@@ -556,6 +560,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views: exported,
 			workspaces: [],
 			letterLinks: [],
+			resumeLinks: [],
 		});
 		const afterReplace = await applicationViewService.list(userId);
 		expect(afterReplace.map((view) => [view.name, view.isDefault, view.position])).toEqual([
@@ -571,6 +576,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views: [],
 			workspaces: [],
 			letterLinks: [],
+			resumeLinks: [],
 		});
 		expect(old.added.views).toBeUndefined();
 		expect(await applicationViewService.list(userId)).toHaveLength(2);
@@ -656,6 +662,23 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			resumeRules: exported.career.resumeRules,
 		});
 		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: null });
+		// A base resume that comes back in Trash can't be the base; the rest of the rules still come in.
+		const trashed = await service.run(newId, {
+			area: "documents",
+			mode: "append",
+			resumes: exported.resumes.map((resume) => ({ ...resume, trashedAt: "2026-11-10T09:00:00.000Z" })),
+			letters: [],
+		});
+		const withTrashedBase = await service.run(newId, {
+			area: "settings",
+			ids: trashed.ids,
+			preferences: null,
+			aiLimits: null,
+			profile: { targetRoles: ["Platform lead"] },
+			resumeRules: exported.career.resumeRules,
+		});
+		expect(withTrashedBase.added).toEqual({ resumeRules: 1, profile: 1 });
+		expect(await careerService.resumeRules(newId)).toEqual({ ...rules, baseResumeId: null });
 		const broken = await service.run(newId, {
 			area: "settings",
 			ids: {},
@@ -691,6 +714,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views: [],
 			workspaces: [],
 			letterLinks: [],
+			resumeLinks: [],
 		});
 		expect(result.added.applications).toBe(2);
 		const list = applicationDto.list.output.parse((await applicationService.list({ userId: longId })).items);
@@ -729,6 +753,7 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			views: [],
 			workspaces: [],
 			letterLinks: [],
+			resumeLinks: [],
 		});
 		expect(result.added.applications).toBe(2);
 		const rows = await getDb().select().from(tables.application).where(eq(tables.application.userId, trashedId));
@@ -738,6 +763,216 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		expect(list.map((application) => application.company)).toEqual(["Kept Co"]);
 		const companies = await getDb().select().from(tables.company).where(eq(tables.company.userId, trashedId));
 		expect(companies.map((company) => company.name)).toEqual(["Kept Co"]);
+	});
+
+	describe("resume and letter state", () => {
+		const addUser = async (id: string) => {
+			await getDb()
+				.insert(tables.user)
+				.values({ id, name: id, email: `${id}@example.test`, username: id, displayUsername: id });
+			return id;
+		};
+		const importResumes = async (owner: string, resumes: Record<string, unknown>[]) =>
+			service.run(owner, { area: "documents", mode: "append", resumes, letters: [] });
+		const resumesOf = async (owner: string) =>
+			new Map(
+				(await getDb().select().from(tables.resume).where(eq(tables.resume.userId, owner))).map((row) => [
+					row.name,
+					row,
+				]),
+			);
+
+		it("comes back from an export: Trash, Archive, made for, sharing choices and dates, all private", async () => {
+			const { authService } = await import("../auth/service");
+			const owner = await addUser("state-owner");
+			const target = await addUser("state-target");
+			const trashedAt = new Date("2026-06-10T09:00:00.000Z");
+			const archivedAt = new Date("2026-11-11T09:00:00.000Z");
+			const editedAt = new Date("2026-03-03T09:00:00.000Z");
+			const updatedAt = new Date("2026-04-04T09:00:00.000Z");
+			const [job] = await getDb()
+				.insert(tables.application)
+				.values({ userId: owner, company: "Lumen", role: "Platform lead", status: "saved" })
+				.returning();
+			const shared = { userId: owner, data: defaultResumeData, editedAt, updatedAt };
+			await getDb()
+				.insert(tables.resume)
+				.values([
+					{ ...shared, name: "Trashed", slug: "trashed", trashedAt },
+					{ ...shared, name: "Archived", slug: "archived", archivedAt },
+					{ ...shared, name: "Made for", slug: "made-for", applicationId: job?.id ?? null, autoName: true },
+					{
+						...shared,
+						name: "Shared",
+						slug: "shared",
+						slugChosen: true,
+						isPublic: true,
+						isPrimary: true,
+						showInSearchEngines: true,
+						hideContactDetails: true,
+						allowWordDownload: true,
+						password: "never-exported",
+					},
+				]);
+			const letter = { userId: owner, style: copyCoverLetterStyle(defaultResumeData) };
+			await getDb()
+				.insert(tables.coverLetter)
+				.values([
+					{ ...letter, name: "Trashed letter", trashedAt },
+					{ ...letter, name: "Archived letter", archivedAt },
+				]);
+
+			const exported = JSON.parse(JSON.stringify(await authService.exportData({ userId: owner }))) as {
+				resumes: Record<string, unknown>[];
+				coverLetters: Record<string, unknown>[];
+				applications: Record<string, unknown>[];
+			};
+			expect(JSON.stringify(exported)).not.toContain("never-exported");
+			const documents = await service.run(target, {
+				area: "documents",
+				mode: "append",
+				resumes: exported.resumes,
+				letters: exported.coverLetters,
+			});
+			// The job doesn't exist yet, so the link waits for the applications area.
+			expect((await resumesOf(target)).get("Made for")?.applicationId).toBeNull();
+			const applications = await service.run(target, {
+				area: "applications",
+				mode: "append",
+				ids: documents.ids,
+				applications: exported.applications,
+				views: [],
+				workspaces: [],
+				letterLinks: [],
+				resumeLinks: exported.resumes.flatMap(({ id, applicationId }) =>
+					applicationId ? [{ resumeId: String(id), applicationId: String(applicationId) }] : [],
+				),
+			});
+
+			const resumes = await resumesOf(target);
+			expect(resumes.get("Trashed")).toMatchObject({ trashedAt, archivedAt: null });
+			expect(resumes.get("Archived")).toMatchObject({ trashedAt: null, archivedAt });
+			const newJob = applications.ids.application?.[job?.id ?? ""];
+			expect(newJob).toBeDefined();
+			expect(newJob).not.toBe(job?.id);
+			expect(resumes.get("Made for")).toMatchObject({
+				applicationId: newJob,
+				trashedAt: null,
+				archivedAt: null,
+				autoName: true,
+			});
+			expect(resumes.get("Shared")).toMatchObject({
+				applicationId: null,
+				hideContactDetails: true,
+				allowWordDownload: true,
+				showInSearchEngines: false,
+				isPrimary: false,
+				password: null,
+				autoName: false,
+			});
+			for (const resume of resumes.values()) {
+				expect(resume).toMatchObject({ isPublic: false, editedAt, updatedAt });
+			}
+			const letters = await getDb().select().from(tables.coverLetter).where(eq(tables.coverLetter.userId, target));
+			expect(letters.find((row) => row.name === "Trashed letter")).toMatchObject({ trashedAt, archivedAt: null });
+			expect(letters.find((row) => row.name === "Archived letter")).toMatchObject({ trashedAt: null, archivedAt });
+		});
+
+		it("reads a zip without the fields, or with invalid ones, as live documents with the defaults", async () => {
+			const target = await addUser("state-older");
+			const before = Date.now();
+			const bad = { trashedAt: false, archivedAt: 0, editedAt: "0000-01-01T00:00:00.000Z", applicationId: 7 };
+			const result = await service.run(target, {
+				area: "documents",
+				mode: "append",
+				resumes: [
+					{ ...archive.resume, name: "Older" },
+					{ ...archive.resume, ...bad, id: "bad", name: "Invalid", autoName: "yes", hideContactDetails: "no" },
+				],
+				letters: [archive.letter, { ...archive.letter, id: "bad-letter", trashedAt: 1, archivedAt: "soon" }],
+			});
+			expect(result.added).toEqual({ resumes: 2, letters: 2 });
+			expect(result.skipped).toEqual([]);
+			const resumes = await resumesOf(target);
+			for (const name of ["Older", "Invalid"]) {
+				const resume = resumes.get(name);
+				expect(resume).toMatchObject({
+					isPublic: false,
+					applicationId: null,
+					trashedAt: null,
+					archivedAt: null,
+					autoName: false,
+					autoSlug: false,
+					hideContactDetails: false,
+					allowWordDownload: false,
+				});
+				expect(resume?.editedAt?.getTime()).toBeGreaterThan(before - 60_000);
+			}
+			const letters = await getDb().select().from(tables.coverLetter).where(eq(tables.coverLetter.userId, target));
+			expect(letters.map((row) => [row.trashedAt, row.archivedAt])).toEqual([
+				[null, null],
+				[null, null],
+			]);
+		});
+
+		it("lets the address follow the name only while it's the exported address", async () => {
+			const target = await addUser("state-slugs");
+			const resume = { ...archive.resume, autoSlug: true };
+			await importResumes(target, [
+				{ ...resume, id: "kept", name: "Kept" },
+				{ ...resume, id: "taken", name: "Taken" },
+				{ ...resume, id: "random", name: "Random", slugChosen: false },
+			]);
+			const resumes = await resumesOf(target);
+			expect(resumes.get("Kept")).toMatchObject({ slug: "platform-lead", autoSlug: true });
+			expect(resumes.get("Taken")).toMatchObject({ slug: "platform-lead-2", autoSlug: false });
+			expect(resumes.get("Random")?.slug).not.toBe("platform-lead");
+			expect(resumes.get("Random")?.autoSlug).toBe(false);
+		});
+
+		it("links only a resume and an application that both came in, and only this account's", async () => {
+			const target = await addUser("state-links");
+			const other = await addUser("state-links-other");
+			const [foreign] = await getDb()
+				.insert(tables.resume)
+				.values({ userId: other, name: "Theirs", slug: "theirs", data: defaultResumeData })
+				.returning();
+			const [foreignJob] = await getDb()
+				.insert(tables.application)
+				.values({ userId: other, company: "Theirs", role: "Lead", status: "saved" })
+				.returning();
+			const documents = await importResumes(target, [
+				{ ...archive.resume, id: "both", name: "Both" },
+				{ ...archive.resume, id: "no-job", name: "No job" },
+				{ ...archive.resume, id: "their-job", name: "Their job" },
+			]);
+			const applications = await service.run(target, {
+				area: "applications",
+				mode: "append",
+				ids: {
+					resume: { ...documents.ids.resume, foreign: foreign?.id ?? "" },
+					application: { "their-job": foreignJob?.id ?? "" },
+				},
+				applications: [{ ...archive.application, id: "job", resumeId: null, coverLetterId: null }],
+				views: [],
+				workspaces: [],
+				letterLinks: [],
+				resumeLinks: [
+					{ resumeId: "both", applicationId: "job" },
+					{ resumeId: "no-job", applicationId: "not-imported" },
+					{ resumeId: "their-job", applicationId: "their-job" },
+					{ resumeId: "their-job", applicationId: foreignJob?.id ?? "" },
+					{ resumeId: "not-imported", applicationId: "job" },
+					{ resumeId: "foreign", applicationId: "job" },
+				],
+			});
+			expect(applications.skipped).toEqual([]);
+			const resumes = await resumesOf(target);
+			expect(resumes.get("Both")?.applicationId).toBe(applications.ids.application?.job);
+			expect(resumes.get("No job")?.applicationId).toBeNull();
+			expect(resumes.get("Their job")?.applicationId).toBeNull();
+			expect((await resumesOf(other)).get("Theirs")?.applicationId).toBeNull();
+		});
 	});
 
 	it("saves the models that build resumes, reads them back, and carries them through export and import", async () => {

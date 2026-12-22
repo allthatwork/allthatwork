@@ -3,7 +3,7 @@ import type { accountImportDto } from "../../dto/account-import";
 import type { IdKind, IdMaps } from "./remap";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { and, count, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import z from "zod";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
@@ -203,10 +203,18 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 					resumePages: resume.resumePages ?? null,
 					isPublic: false,
 					showDownloadButtons: resume.showDownloadButtons,
+					allowWordDownload: resume.allowWordDownload,
+					hideContactDetails: resume.hideContactDetails,
 					isLocked: resume.isLocked,
+					trashedAt: resume.trashedAt,
+					archivedAt: resume.archivedAt,
+					autoName: resume.autoName,
+					// Another address than the exported one no longer follows the name.
+					autoSlug: resume.autoSlug && slug === resume.slug,
 					data,
 					createdAt: resume.createdAt,
 					updatedAt: resume.updatedAt,
+					editedAt: resume.editedAt,
 				}),
 			);
 			await writeVersion(tx, { resumeId: id, userId, data, aiOperationIds: [], kind: "import" });
@@ -239,6 +247,8 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 						designLinked: sourceResumeId ? letter.designLinked : false,
 						tags: letter.tags,
 						isLocked: letter.isLocked,
+						trashedAt: letter.trashedAt,
+						archivedAt: letter.archivedAt,
 						createdAt: letter.createdAt,
 						updatedAt: letter.updatedAt,
 					}),
@@ -445,6 +455,7 @@ async function importApplications(userId: string, input: AreaInput<"applications
 	const applications = readAll(report, "applications", records.applicationRecord, input.applications);
 	const workspaces = readAll(report, "workspaces", records.workspaceRecord, input.workspaces);
 	const letterLinks = readAll(report, "letterLinks", records.letterLink, input.letterLinks);
+	const resumeLinks = readAll(report, "resumeLinks", records.resumeLink, input.resumeLinks);
 	const views = readAll(report, "views", records.applicationViewRecord, input.views);
 
 	await db.transaction(async (tx) => {
@@ -455,7 +466,8 @@ async function importApplications(userId: string, input: AreaInput<"applications
 		}
 		await importApplicationViews(tx, userId, views, report);
 
-		const known = flattenIds(await verifiedIds(tx, userId, input.ids, ["resume", "letter", "company", "contact"]));
+		const verified = await verifiedIds(tx, userId, input.ids, ["resume", "letter", "company", "contact"]);
+		const known = flattenIds(verified);
 		const rows = applications.map((record) => {
 			const { id: oldId, resumeId, coverLetterId, companyId, ...application } = capApplicationText(report, record);
 			const id = generateId();
@@ -512,6 +524,18 @@ async function importApplications(userId: string, input: AreaInput<"applications
 				.update(schema.coverLetter)
 				.set({ sourceApplicationId: applicationId })
 				.where(and(eq(schema.coverLetter.id, letterId), eq(schema.coverLetter.userId, userId)));
+		}
+
+		const resumeIds = flattenIds({ resume: verified.resume });
+		for (const link of resumeLinks) {
+			const resumeId = resumeIds.get(link.resumeId);
+			const applicationId = applicationIds.get(link.applicationId);
+			if (!resumeId || !applicationId) continue;
+			await tx
+				.update(schema.resume)
+				// The link isn't an edit: keep the imported date, which `$onUpdate` would replace.
+				.set({ applicationId, updatedAt: sql`${schema.resume.updatedAt}` })
+				.where(and(eq(schema.resume.id, resumeId), eq(schema.resume.userId, userId)));
 		}
 	});
 	return report.result();
@@ -876,11 +900,12 @@ async function importSettings(userId: string, input: AreaInput<"settings">) {
 	if (input.resumeRules) {
 		const rules = resumeRulesSchema.safeParse(input.resumeRules);
 		if (rules.success) {
-			// The base resume follows to its imported copy; without one it stays only if it's already this account's.
+			// The base resume follows to its imported copy; without one it stays only if it's already this account's. One
+			// in Trash can't be the base, and saving it would fail the import, so it's left out.
 			const resumes = flattenIds(await verifiedIds(db, userId, input.ids, ["resume"]));
 			const { baseResumeId } = rules.data;
-			const kept = baseResumeId && (await isLiveResume(db, userId, baseResumeId)) ? baseResumeId : null;
-			const base = baseResumeId ? (resumes.get(baseResumeId) ?? kept) : null;
+			const live = async (id: string | undefined) => (id && (await isLiveResume(db, userId, id)) ? id : null);
+			const base = baseResumeId ? ((await live(resumes.get(baseResumeId))) ?? (await live(baseResumeId))) : null;
 			await careerService.saveResumeRules(userId, { ...rules.data, baseResumeId: base });
 			report.add("resumeRules");
 		} else report.skip("resumeRules", "unreadable");

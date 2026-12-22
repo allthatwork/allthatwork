@@ -29,7 +29,8 @@ const mergeIds = (into: Ids, from: Ids) => {
 	}
 };
 
-const id = (value: unknown) => (typeof value === "string" ? value : null);
+// The API takes ids up to 64 characters; one longer id would fail the whole request.
+const id = (value: unknown) => (typeof value === "string" && value.length <= 64 ? value : null);
 
 function request(archive: AccountArchive, area: ImportStep, mode: ImportMode, ids: Ids): ImportInput {
 	const { career } = archive;
@@ -57,6 +58,11 @@ function request(archive: AccountArchive, area: ImportStep, mode: ImportMode, id
 					const letterId = id(letter.id);
 					const applicationId = id(letter.sourceApplicationId);
 					return letterId && applicationId ? [{ letterId, applicationId }] : [];
+				}),
+				resumeLinks: archive.resumes.flatMap((resume) => {
+					const resumeId = id(resume.id);
+					const applicationId = id(resume.applicationId);
+					return resumeId && applicationId ? [{ resumeId, applicationId }] : [];
 				}),
 			};
 		case "knowledge":
