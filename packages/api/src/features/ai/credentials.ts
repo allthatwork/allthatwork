@@ -19,9 +19,14 @@ function getEncryptionSecret() {
 	return env.ENCRYPTION_SECRET?.trim() ?? "";
 }
 
+const encryptionUnavailable = () =>
+	new ORPCError("PRECONDITION_FAILED", {
+		message: "AI providers aren't available on this server. Ask the server administrator to set ENCRYPTION_SECRET.",
+	});
+
 function getEncryptionKey() {
 	const secret = getEncryptionSecret();
-	if (!secret) throw new Error("AI_CREDENTIAL_ENCRYPTION_UNAVAILABLE");
+	if (!secret) throw encryptionUnavailable();
 
 	return createHash("sha256").update(secret).digest();
 }
@@ -86,12 +91,12 @@ export function decryptCredential(payload: string) {
 	}
 }
 
-function isCredentialEncryptionConfigured() {
+export function isCredentialEncryptionConfigured() {
 	return !!getEncryptionSecret();
 }
 
 export function assertCredentialEncryptionConfigured() {
-	if (!isCredentialEncryptionConfigured()) throw new Error("AI_CREDENTIAL_ENCRYPTION_UNAVAILABLE");
+	if (!isCredentialEncryptionConfigured()) throw encryptionUnavailable();
 }
 
 // Personal keys need ENCRYPTION_SECRET; server AI uses environment credentials. Redis is optional: replies survive a reload

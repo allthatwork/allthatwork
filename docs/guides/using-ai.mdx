@@ -6,8 +6,9 @@ description: "Add your own AI provider key in Reactive Resume, test the connecti
 Reactive Resume doesn't include an AI model of its own. To use Dorel, AI imports, drafting and the other AI features, connect a provider such as OpenAI, Anthropic or Google Gemini. Everything else in the app works without AI.
 
 On a self-hosted instance, the administrator can [configure a shared provider](/self-hosting/job-search-and-ai).
-Settings then show that AI is enabled globally, and personal provider controls are hidden. You can use AI features
-without entering your own key. The steps below apply when personal providers are available.
+You can then use AI features without entering your own key. Under **Settings → AI → Connections**, the server's connection
+is marked **Managed by your server**. You can add your own beside it, as below, and it's used first. If there is no
+**Add a connection**, your administrator keeps everyone on the server's connection.
 
 ## Before you start
 
@@ -238,7 +239,7 @@ Renaming, changing or deleting a connection does not rewrite its historical labe
 
 If your server provides the AI, its administrator can set how much each account may use in a month. **Settings → AI** then shows how much of this month's budget you've used and when it starts again, on the connection marked **Managed by your server**.
 
-Once it's used up, AI actions say **You've used this month's AI budget on this server** with the date it starts again. Nothing you've written changes, and everything that doesn't use AI keeps working. A resume build or an AI search you started pauses and goes on by itself when the budget starts again; a scheduled one ends with the same message and runs again at its next time. Your own connections have no such budget.
+Once it's used up, AI actions say **You've used this month's AI budget on this server** with the date it starts again. Nothing you've written changes, and everything that doesn't use AI keeps working. A resume build or an AI search you started pauses and goes on by itself when the budget starts again; a scheduled one ends with the same message and runs again at its next time. Your own connections have no such budget, so you can [add one](#add-a-provider) and keep going. New conversations use it; in one that started on the server's connection, choose it from the model menu, and in a schedule, choose it there.
 
 ## Which provider is used
 
@@ -246,6 +247,7 @@ You can save several providers, for example one per account or one per model.
 
 - One provider is your **default**, marked **Default** in **Settings → AI**. To change it, choose **Make default** on another provider that's on and tested. AI actions without their own provider selection use the default.
 - The first working connection becomes the explicit default. Using another connection in one conversation does not change it. If the default is unavailable, other actions use the oldest working connection.
+- If your server provides AI too, its connection is used when none of your own is on and tested. To go back to it, turn yours off or delete them. Conversations that used one of yours then need another model before you can continue them.
 - Conversations keep the provider they started with. When it stops working, history and pending proposals remain readable. Choose another model to continue; earlier messages are then sent there. Scheduled preparation uses only its selected connection. Deleting or switching off that connection, or changing its key, model or address, pauses associated schedules and cancels queued work. Choose a tested connection when you enable the schedule again; it never switches to the default automatically. An AI search schedule keeps to its connection too: after such a change it starts nothing at its next run, turns itself off and leaves a notice in Today. A request already sent cannot be recalled.
 - Upgrading to recipient-bound scheduling pauses existing interview-preparation schedules once. Review and enable them again. If an administrator changes a server-managed connection's details, scheduled work refuses that changed destination until you enable the schedule again.
 - In **Use this provider**, the switch shows the saved result of each change. If turning it on or off fails, the switch stays as saved and the dialog says why.

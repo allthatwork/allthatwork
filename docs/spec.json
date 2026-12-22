@@ -131557,6 +131557,10 @@
 											"type": "boolean",
 											"description": "Whether this server has a resume build that queuing a job can start. While false, built-in builds can't be turned on and queued jobs wait for an outside agent."
 										},
+										"personalAiProviders": {
+											"type": "boolean",
+											"description": "Whether accounts can add AI connections of their own, also beside one the server provides."
+										},
 										"appUrl": {
 											"type": "string",
 											"description": "The app's own address, where sign-in and the editor live."
@@ -131581,6 +131585,7 @@
 										"smtpEnabled",
 										"careerSchedulingEnabled",
 										"builtInBuilds",
+										"personalAiProviders",
 										"appUrl",
 										"customDomains",
 										"olacvSuggestion"

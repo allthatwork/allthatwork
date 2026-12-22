@@ -28,6 +28,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { useHasUsableAiProvider } from "../integrations/hooks/use-has-usable-ai-provider";
 import { SettingsRow, SettingsSection, subRowClassName } from "../section";
 import { BuiltInBuildsRow } from "./built-in-builds";
+import { providerLabel } from "./catalog";
 import { Combobox } from "@/components/ui/combobox";
 import { useProfile } from "@/features/career/knowledge/preferences";
 
@@ -53,7 +54,12 @@ export function ResumeBuildsSection() {
 	const { profile, save } = useProfile();
 	// Never show a lineup that wasn't read from the saved choice and the account's connections.
 	if (!profile || isUnavailable) return null;
-	const connections = usableProviders.map(({ id, label, model }) => ({ id, label, model }));
+	// The server's own connection goes by its provider here, as it does under Connections.
+	const connections = usableProviders.map(({ id, label, model, managed, provider }) => ({
+		id,
+		label: managed ? providerLabel(provider) : label,
+		model,
+	}));
 	const defaultId = providers.find((provider) => provider.isDefault)?.id;
 	const choice = profile.buildModels;
 	const lineup = buildLineup({ connections, defaultId, choice });

@@ -224,6 +224,8 @@ export const env = createEnv({
 		AI_MODEL: z.string().trim().min(1).optional(),
 		AI_API_KEY: z.string().trim().min(1).optional(),
 		AI_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+		// Whether accounts may add connections of their own beside the shared provider. Without one they always can.
+		AI_PERSONAL_PROVIDERS: z.stringbool().default(true),
 		// What each account may spend a calendar month (UTC) on the shared provider, counted with the model's two prices.
 		AI_MONTHLY_BUDGET_USD: z.coerce.number().positive().optional(),
 		AI_INPUT_USD_PER_MILLION: z.coerce.number().positive().optional(),

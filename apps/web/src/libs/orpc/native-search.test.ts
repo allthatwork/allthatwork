@@ -61,6 +61,34 @@ it("adds nothing when the server or the connection can't search natively", async
 	).toBeUndefined();
 });
 
+it("uses the connection the request names beside the server's, and the server's only when it names none", async () => {
+	const managed = { ...provider, id: "server-ai", recipientVersion: "server", managed: true };
+	const own = { ...provider, provider: "openai-compatible" };
+	api.aiProviders.list.mockResolvedValue([provider, managed]);
+	const search = (aiProviderId: string) =>
+		nativeSearchContext(["applications", "ai", "searchPostings"], { aiProviderId }, searchApi);
+	const chat = () => nativeSearchContext(["agent", "messages", "send"], { threadId: "t1" }, searchApi);
+	const server = { aiDestination: JSON.stringify(["server-ai", "server"]), nativeSearchFallback: true };
+
+	expect((await search("provider-a"))?.aiDestination).toBe(JSON.stringify(["provider-a", "recipient-a"]));
+	expect((await chat())?.aiDestination).toBe(JSON.stringify(["provider-a", "recipient-a"]));
+	expect(await search("server-ai")).toEqual(server);
+	// One that can't search, or is gone, never becomes the server's.
+	expect(await search("removed")).toBeUndefined();
+	api.aiProviders.list.mockResolvedValue([own, managed]);
+	expect(await search("provider-a")).toBeUndefined();
+	api.agent.threads.get.mockResolvedValue({ thread: { aiProviderId: null } });
+	expect(await chat()).toEqual(server);
+});
+
+it("uses the server's connection for a conversation saved with a personal one while those are switched off", async () => {
+	api.aiProviders.list.mockResolvedValue([{ ...provider, id: "server-ai", recipientVersion: "server", managed: true }]);
+	expect(await nativeSearchContext(["agent", "messages", "send"], { threadId: "t1" }, searchApi)).toEqual({
+		aiDestination: JSON.stringify(["server-ai", "server"]),
+		nativeSearchFallback: true,
+	});
+});
+
 it("uses the editor's chosen connection for search even if another tab switched the thread", async () => {
 	api.agent.threads.get.mockResolvedValue({ thread: { aiProviderId: "provider-b" } });
 	expect(

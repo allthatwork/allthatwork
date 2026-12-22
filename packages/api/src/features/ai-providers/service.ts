@@ -11,14 +11,19 @@ import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
 import { assertBudgetLeft, readBudget } from "../ai/budget";
-import { assertCredentialEncryptionConfigured, decryptCredential, encryptCredential } from "../ai/credentials";
+import {
+	assertCredentialEncryptionConfigured,
+	decryptCredential,
+	encryptCredential,
+	isCredentialEncryptionConfigured,
+} from "../ai/credentials";
 import { approvedAiProviderId, assertAiDestination } from "../ai/destination";
 import { testConnection } from "../ai/service";
 import { resolveAiBaseUrl } from "../ai/url-policy";
 import { createAiUsage } from "../ai/usage";
 import { lockUser } from "../documents/ownership";
 import { ROLE_SEARCH } from "../search/procedure";
-import { assertProviderAvailable, recipientVersion, serverProviderId } from "./identity";
+import { assertProviderAvailable, personalProvidersAllowed, recipientVersion, serverProviderId } from "./identity";
 import { ULTRA_UNSUPPORTED } from "./inputs";
 
 type AiProviderRecord = typeof schema.aiProvider.$inferSelect;
@@ -173,11 +178,42 @@ async function pauseProviderSchedules(tx: DbOrTx, input: { id: string; userId: s
  */
 const automaticOrder = [desc(schema.aiProvider.isDefault), asc(schema.aiProvider.createdAt), asc(schema.aiProvider.id)];
 
-function assertPersonalProvidersAllowed() {
-	if (env.AI_PROVIDER)
+/** Refuses a change while the server allows no personal connections, and always one to its own connection. */
+function assertChangeAllowed(target?: { id: string; userId: string }) {
+	if (!personalProvidersAllowed() || (env.AI_PROVIDER && target && target.id === serverProviderId(target.userId)))
 		throw new ORPCError("FORBIDDEN", {
 			message: "AI is set up by the server administrator and can't be changed here.",
 		});
+}
+
+/** Personal connections are left out beside the server's when their keys can't be read, so the server's keeps working. */
+const readsPersonalProviders = () => personalProvidersAllowed() && isCredentialEncryptionConfigured();
+
+const isUsable = (row: AiProviderRecord) => row.enabled && row.testStatus === "success";
+
+/** A connection of the account's own with its key, for a request the browser approved. */
+function runnable(row: AiProviderRecord, voice?: AiVoiceOperation) {
+	const response = toResponse(row);
+	assertAiDestination(response, voice);
+	return { ...response, apiKey: decryptCredential(row.encryptedApiKey), baseURL: row.baseUrl ?? "" };
+}
+
+/** The account's own connection an automatic choice uses, or undefined when none is on and tested. */
+async function automaticProvider(userId: string, reader: DbOrTx) {
+	const [provider] = await reader
+		.select()
+		.from(schema.aiProvider)
+		.where(
+			and(
+				eq(schema.aiProvider.userId, userId),
+				eq(schema.aiProvider.enabled, true),
+				eq(schema.aiProvider.testStatus, "success"),
+				ne(schema.aiProvider.id, serverProviderId(userId)),
+			),
+		)
+		.orderBy(...automaticOrder)
+		.limit(1);
+	return provider;
 }
 
 /** A persisted reference keeps Assistant thread foreign keys valid; server credentials stay in the environment. */
@@ -193,7 +229,8 @@ async function serverProvider(userId: string, reader: DbOrTx = db) {
 		capableModel: null,
 		baseUrl: env.AI_BASE_URL ?? null,
 		enabled: true,
-		isDefault: true,
+		// Never stored as the default, which is one of the account's own. `list` says when this one is used by default.
+		isDefault: false,
 		testStatus: "success",
 		encryptedApiKey: "",
 		apiKeySalt: "",
@@ -227,20 +264,26 @@ export const aiProvidersService = {
 		});
 	},
 	list: async (input: { userId: string }) => {
-		const global = await serverProvider(input.userId);
-		if (global) {
-			const { apiKey: _apiKey, ...response } = global;
-			return [{ ...response, budget: await readBudget(input.userId) }];
-		}
-		assertCredentialEncryptionConfigured();
+		if (!env.AI_PROVIDER) assertCredentialEncryptionConfigured();
+		const personal = readsPersonalProviders()
+			? await db
+					.select()
+					.from(schema.aiProvider)
+					.where(
+						and(eq(schema.aiProvider.userId, input.userId), ne(schema.aiProvider.id, serverProviderId(input.userId))),
+					)
+					.orderBy(...automaticOrder)
+			: [];
+		const server = await serverProvider(input.userId);
+		if (!server) return personal.map(toResponse);
 
-		const providers = await db
-			.select()
-			.from(schema.aiProvider)
-			.where(and(eq(schema.aiProvider.userId, input.userId), ne(schema.aiProvider.id, serverProviderId(input.userId))))
-			.orderBy(...automaticOrder);
-
-		return providers.map(toResponse);
+		// The server's connection is the default while none of the account's own is on and tested, and only one ever is.
+		const own = personal.some(isUsable);
+		const { apiKey: _apiKey, ...response } = server;
+		return [
+			...personal.map((row) => ({ ...toResponse(row), isDefault: own && row.isDefault })),
+			{ ...response, isDefault: !own, budget: await readBudget(input.userId) },
+		];
 	},
 
 	/** Checks availability of an already captured recipient without resolving new settings or credentials. */
@@ -248,62 +291,44 @@ export const aiProvidersService = {
 
 	getRunnableById: async (input: { id: string; userId: string; voice?: AiVoiceOperation }, reader: DbOrTx = db) => {
 		approvedAiProviderId();
-		const global = await serverProvider(input.userId, reader);
-		if (global) {
-			assertAiDestination(global, input.voice);
-			return global;
+		// Without personal connections every id runs on the server's. Beside them an id is only ever its own connection.
+		const server =
+			!personalProvidersAllowed() || input.id === serverProviderId(input.userId)
+				? await serverProvider(input.userId, reader)
+				: null;
+		if (server) {
+			assertAiDestination(server, input.voice);
+			return server;
 		}
 		assertCredentialEncryptionConfigured();
 
 		const provider = await getOwnedProvider(input, reader);
-		if (!provider.enabled || provider.testStatus !== "success") {
+		if (!isUsable(provider)) {
 			throw new ORPCError("BAD_REQUEST", { message: "Test and turn on this AI provider before using it." });
 		}
 
-		assertAiDestination(toResponse(provider), input.voice);
-		return {
-			...toResponse(provider),
-			apiKey: decryptCredential(provider.encryptedApiKey),
-			baseURL: provider.baseUrl ?? "",
-		};
+		return runnable(provider, input.voice);
 	},
 
 	getDefaultRunnable: async (input: { userId: string }) => {
 		const approved = approvedAiProviderId();
 		if (approved) return aiProvidersService.getRunnableById({ ...input, id: approved });
-		const global = await serverProvider(input.userId);
-		if (global) {
-			assertAiDestination(global);
-			return global;
-		}
-		assertCredentialEncryptionConfigured();
+		if (!env.AI_PROVIDER) assertCredentialEncryptionConfigured();
+		const provider = readsPersonalProviders() ? await automaticProvider(input.userId, db) : undefined;
+		if (provider) return runnable(provider);
+		const server = await serverProvider(input.userId);
+		if (server) assertAiDestination(server);
+		return server;
+	},
 
-		const [provider] = await db
-			.select()
-			.from(schema.aiProvider)
-			.where(
-				and(
-					eq(schema.aiProvider.userId, input.userId),
-					eq(schema.aiProvider.enabled, true),
-					eq(schema.aiProvider.testStatus, "success"),
-					ne(schema.aiProvider.id, serverProviderId(input.userId)),
-				),
-			)
-			.orderBy(...automaticOrder)
-			.limit(1);
-
-		if (provider) assertAiDestination(toResponse(provider));
-		return provider
-			? {
-					...toResponse(provider),
-					apiKey: decryptCredential(provider.encryptedApiKey),
-					baseURL: provider.baseUrl ?? "",
-				}
-			: null;
+	/** The connection `getDefaultRunnable` would use, by id, without reading its key; null when there is none. */
+	getDefaultId: async (userId: string, reader: DbOrTx) => {
+		const provider = readsPersonalProviders() ? await automaticProvider(userId, reader) : undefined;
+		return (provider ?? (await serverProvider(userId, reader)))?.id ?? null;
 	},
 
 	create: async (input: CreateAiProviderInput) => {
-		assertPersonalProvidersAllowed();
+		assertChangeAllowed();
 		assertCredentialEncryptionConfigured();
 
 		const encrypted = encryptCredential(input.apiKey.trim());
@@ -329,7 +354,7 @@ export const aiProvidersService = {
 	},
 
 	update: async (input: UpdateAiProviderInput) => {
-		assertPersonalProvidersAllowed();
+		assertChangeAllowed(input);
 		assertCredentialEncryptionConfigured();
 
 		const existing = await getOwnedProvider(input);
@@ -427,7 +452,7 @@ export const aiProvidersService = {
 	},
 
 	delete: async (input: { id: string; userId: string }) => {
-		assertPersonalProvidersAllowed();
+		assertChangeAllowed(input);
 		assertCredentialEncryptionConfigured();
 
 		await db.transaction(async (tx) => {
@@ -438,6 +463,7 @@ export const aiProvidersService = {
 				.where(and(eq(schema.aiProvider.id, input.id), eq(schema.aiProvider.userId, input.userId)));
 			await tx.execute(sql`update ${schema.aiProvider} set is_default = true where id = (
     select id from ${schema.aiProvider} where user_id = ${input.userId} and enabled and test_status = 'success'
+    and id <> ${serverProviderId(input.userId)}
     and not exists (select 1 from ${schema.aiProvider} where user_id = ${input.userId} and is_default)
     order by created_at, id limit 1
    )`);
@@ -445,7 +471,7 @@ export const aiProvidersService = {
 	},
 
 	test: async (input: { id: string; userId: string; signal?: AbortSignal | undefined }) => {
-		assertPersonalProvidersAllowed();
+		assertChangeAllowed(input);
 		assertCredentialEncryptionConfigured();
 
 		const provider = await getOwnedProvider(input);
@@ -561,7 +587,7 @@ export const aiProvidersService = {
 
 	/** Makes one tested, switched-on connection the default; the previous default stops being one. */
 	setDefault: async (input: { id: string; userId: string }) => {
-		assertPersonalProvidersAllowed();
+		assertChangeAllowed(input);
 		const provider = await getOwnedProvider(input);
 		if (!provider.enabled || provider.testStatus !== "success")
 			throw new ORPCError("BAD_REQUEST", {

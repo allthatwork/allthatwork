@@ -9,7 +9,7 @@ import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import { aiRequest, user } from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
-import { assertProviderAvailable } from "../ai-providers/identity";
+import { assertProviderAvailable, serverProviderId } from "../ai-providers/identity";
 import { lockUser } from "../documents/ownership";
 import { assertBudgetLeft, budgetErrorIn, budgetFor, tokenCost } from "./budget";
 import { AI_BUDGET_RESERVE_TOKENS } from "./limits";
@@ -115,7 +115,7 @@ export const aiUsageMiddleware: LanguageModelMiddleware = {
 
 /** Each SDK retry/tool step enters here once; consuming or replaying a stream never does. */
 export function aiUsageTransport(usage: AiUsage, provider: AIProvider, model: string): { fetch: typeof fetch } {
-	const transport = aiTransport().fetch ?? fetch;
+	const transport = aiTransport(usage.providerId === serverProviderId(usage.userId)).fetch ?? fetch;
 	return {
 		fetch: async (input, init) => {
 			const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);

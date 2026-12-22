@@ -1,12 +1,29 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { fetchPublic } from "@reactive-resume/utils/url-security.node";
 
 const envMock = vi.hoisted(() => ({
 	FLAG_ALLOW_UNSAFE_AI_BASE_URL: false,
+	AI_PROVIDER: undefined as string | undefined,
 }));
 
 vi.mock("@reactive-resume/env/server", () => ({ env: envMock }));
 
-const { resolveAiBaseUrl } = await import("./url-policy");
+const { aiTransport, resolveAiBaseUrl } = await import("./url-policy");
+
+describe("the request guard", () => {
+	it.each([
+		{ managed: false, unsafe: false, fetch: fetchPublic },
+		{ managed: false, unsafe: true, fetch: undefined },
+		{ managed: true, unsafe: false, fetch: undefined },
+		{ managed: true, unsafe: true, fetch: undefined },
+	])("goes by the connection, with or without the server's AI (managed: $managed, unsafe flag: $unsafe)", (row) => {
+		envMock.FLAG_ALLOW_UNSAFE_AI_BASE_URL = row.unsafe;
+		for (const provider of [undefined, "openai"]) {
+			envMock.AI_PROVIDER = provider;
+			expect(aiTransport(row.managed).fetch).toBe(row.fetch);
+		}
+	});
+});
 
 describe("AI provider base URL policy", () => {
 	it("allows public HTTPS provider URLs", () => {

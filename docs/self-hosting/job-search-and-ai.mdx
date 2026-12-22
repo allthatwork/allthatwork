@@ -250,6 +250,20 @@ identifier and model. Set `AI_PROVIDER=openai-compatible` for Chat Completions o
 The AI key belongs to Reactive Resume for this workflow. Web services receive search queries and selected public URLs;
 they do not need the AI-provider key or candidate resume data.
 
+### Let people use their own provider too
+
+With a shared provider, people can still connect their own in **Settings → AI**, when `ENCRYPTION_SECRET` is set. Their
+own provider is used first, and the shared one when they have none switched on. In a resume build, the shared provider
+counts as one more model, so with one of their own a second model can review what the first one wrote.
+
+Requests to a personal provider only reach public addresses. `FLAG_ALLOW_UNSAFE_AI_BASE_URL=true`, which a shared
+provider on a local address needs, lifts that for personal providers too. If you don't trust everyone on the server with
+that, or want everyone on the shared provider, turn personal providers off:
+
+```dotenv
+AI_PERSONAL_PROVIDERS="false"
+```
+
 ### Set a monthly budget per account
 
 With shared AI, everyone on the server spends your money. To cap what each account may spend in a month, set the budget

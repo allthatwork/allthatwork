@@ -7,7 +7,6 @@ import { db } from "@reactive-resume/db/client";
 import {
 	agentMessage,
 	agentThread,
-	aiProvider,
 	application,
 	careerRun,
 	careerRunStep,
@@ -21,6 +20,7 @@ import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { findOrCreateThread, liveSearchThread, liveSubject } from "../agent/live";
 import { nextMessageSequence, touchThread } from "../agent/messages-persistence";
 import { isStaleAgentRun } from "../agent/runs";
+import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { presentRun } from "../runs/display";
@@ -88,16 +88,11 @@ function reportThread(tx: DbOrTx, userId: string, applicationId: string | null, 
 		async () => (await tx.select(fields).from(agentThread).where(live).for("update").limit(1))[0],
 		async () => {
 			// Follow automatic connection order without resolving credentials. A report still works with no provider.
-			const [provider] = await tx
-				.select({ id: aiProvider.id })
-				.from(aiProvider)
-				.where(and(eq(aiProvider.userId, userId), eq(aiProvider.enabled, true), eq(aiProvider.testStatus, "success")))
-				.orderBy(desc(aiProvider.isDefault), asc(aiProvider.createdAt), asc(aiProvider.id))
-				.limit(1);
+			const aiProviderId = await aiProvidersService.getDefaultId(userId, tx);
 			return (
 				await tx
 					.insert(agentThread)
-					.values({ userId, ...subject, title, aiProviderId: provider?.id ?? null })
+					.values({ userId, ...subject, title, aiProviderId })
 					.onConflictDoNothing()
 					.returning(fields)
 			)[0];

@@ -656,7 +656,12 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 	});
 
 	describe("out of this month's AI budget on the server's connection", () => {
-		const server = { AI_PROVIDER: "openai", AI_MODEL: "made-up-server", AI_API_KEY: "made-up-key" };
+		const server = {
+			AI_PROVIDER: "openai",
+			AI_MODEL: "made-up-server",
+			AI_API_KEY: "made-up-key",
+			AI_PERSONAL_PROVIDERS: false,
+		};
 		const budget = { AI_MONTHLY_BUDGET_USD: 1, AI_INPUT_USD_PER_MILLION: 1, AI_OUTPUT_USD_PER_MILLION: 5 };
 		const nextMonth = () => {
 			const now = new Date();
@@ -670,8 +675,7 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 			const { env } = await import("@reactive-resume/env/server");
 			saved = { ...env };
 			Object.assign(env, server, budget);
-			// The server's own connection is the default, and the only one, while the operator sets it.
-			await db().update(tables.aiProvider).set({ isDefault: false });
+			// The server's own connection is the default, and the only one, while the operator turns personal ones off.
 			await db().insert(tables.aiRequest).values({
 				userId: "alice",
 				operationId: "earlier",

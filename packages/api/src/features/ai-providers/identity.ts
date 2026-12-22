@@ -7,6 +7,9 @@ import { env } from "@reactive-resume/env/server";
 
 export const serverProviderId = (userId: string) => `server-ai:${userId}`;
 
+/** Whether accounts may have AI connections of their own: always without the server's, and beside it by default. */
+export const personalProvidersAllowed = () => !env.AI_PROVIDER || env.AI_PERSONAL_PROVIDERS;
+
 /** Stable across tests and usage; credential replacement requires fresh recipient approval. */
 export function recipientVersion(row: typeof aiProvider.$inferSelect, credentialRevision = row.encryptedApiKey) {
 	return createHmac("sha256", env.AUTH_SECRET)
