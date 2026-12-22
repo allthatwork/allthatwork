@@ -320,7 +320,7 @@ describe("an interview's clock follows the account's language (card 182)", () =>
 	};
 
 	it.each([
-		["en-US", "05:30 PM"],
+		["en-US", "5:30 PM"],
 		["de-DE", "17:30"],
 	])("in %s it reads %s on the Board card, in the Split row and in Next step", (locale, time) => {
 		// The Board card writes the step with a short weekday.
@@ -332,7 +332,7 @@ describe("an interview's clock follows the account's language (card 182)", () =>
 	});
 
 	it("keeps the account's timezone whatever the language", () => {
-		expect(stepTime(at, "en-US", "America/New_York")).toBe("01:30 PM");
+		expect(stepTime(at, "en-US", "America/New_York")).toBe("1:30 PM");
 		expect(stepTime(at, "de-DE", "Europe/Berlin")).toBe("19:30");
 	});
 });
@@ -356,11 +356,11 @@ describe("the Split row's next step", () => {
 	it("names an interview with Today or its date in the account's timezone, and its time", () => {
 		const today = new Date("2026-09-28T17:30:00Z");
 		expect(line(application({ status: "interview", activity: [interview(today)] }))).toBe(
-			"Onsite interview · Today, 05:30 PM",
+			"Onsite interview · Today, 5:30 PM",
 		);
 		// The same moment is already the next day in Tokyo.
 		expect(line(application({ status: "interview", activity: [interview(today)] }), "Asia/Tokyo")).toBe(
-			"Onsite interview · Sep 29, 02:30 AM",
+			"Onsite interview · Sep 29, 2:30 AM",
 		);
 		expect(line(application({ status: "interview", activity: [interview(day(2))] }))).toBe(
 			"Onsite interview · Sep 30, 12:00 PM",

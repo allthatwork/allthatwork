@@ -25,6 +25,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { CopyLinkButton } from "./copy-link-button";
 import { List, ListRow } from "@/components/calm/list-row";
 import { useConfirm } from "@/hooks/use-confirm";
+import { clockParts } from "@/libs/clock";
 import { toastError } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
 
@@ -452,8 +453,7 @@ function FeedbackLinkDialog({ id, onClose }: FeedbackLinkDialogProps) {
 											{i18n.date(event.createdAt, {
 												day: "numeric",
 												month: "short",
-												hour: "2-digit",
-												minute: "2-digit",
+												...clockParts(i18n.locale),
 											})}
 										</span>
 									</li>

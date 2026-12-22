@@ -130,6 +130,13 @@ it("lists documents and applications together, newest in Trash first, each with 
 	expect(screen.getByRole("tab", { name: /Applications/ })).toHaveTextContent("1");
 });
 
+it("keeps a row's checkbox in the picture's place while its menu is open, as on hover", async () => {
+	renderPage();
+	const checkbox = await screen.findByRole("checkbox", { name: "Select Old draft" });
+	expect(checkbox).toHaveClass("group-has-data-popup-open/row:opacity-100");
+	expect(checkbox.parentElement?.lastElementChild).toHaveClass("group-has-data-popup-open/row:invisible");
+});
+
 it("shows one kind when filtered, keeping every count", async () => {
 	renderPage("applications");
 	await screen.findByText("Brightwell");

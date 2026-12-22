@@ -75,7 +75,6 @@ vi.mock("@/features/applications/components/application-detail-sheet", () => ({
 }));
 vi.mock("@/features/applications/components/add-application-dialog", () => ({ AddApplicationDialog: () => null }));
 vi.mock("@/features/applications/components/application-form-sheet", () => ({ ApplicationFormSheet: () => null }));
-vi.mock("@/features/applications/components/board", () => ({ ApplicationBoard: () => null }));
 vi.mock("@/features/applications/components/calendar-view", () => ({ ApplicationCalendar: () => null }));
 vi.mock("@/features/applications/components/export-applications-sheet", () => ({
 	ExportApplicationsSheet: () => null,
@@ -199,4 +198,50 @@ it("lets an application opened while the panel is open take over This applicatio
 	fireEvent.click(await screen.findByRole("button", { name: /Litware/ }));
 	expect(await screen.findByRole("dialog", { name: "Litware" })).toBeTruthy();
 	expect(useDorelPanel.getState().selected).toBe("a");
+});
+
+/** The applications marked on the board or in the table. */
+const marked = () =>
+	[...document.querySelectorAll<HTMLElement>("[data-application-id]")]
+		.filter((element) => element.classList.contains("bg-accent-soft/50"))
+		.map((element) => element.dataset.applicationId);
+
+it.each(["Board", "Table"])("marks the application Dorel's panel is about on the %s", async (view) => {
+	state.search = address({ view: view === "Board" ? "board" : "list", stage: ["applied"] });
+	useDorelPanel.setState({ open: false, selected: null });
+	mountPage();
+	if (view === "Table") fireEvent.click(await screen.findByRole("radio", { name: "Table" }));
+	// A board card's button is its company, a table row's its role and company.
+	const open = (company: string) =>
+		screen.findByRole("button", { name: new RegExp(`^(?!Options|Build|Select).*${company}`) });
+	fireEvent.click(await open("Proseware"));
+	await screen.findByRole("dialog", { name: "Proseware" });
+	commandJ();
+	await waitFor(() => expect(screen.queryByRole("dialog", { name: "Proseware" })).toBeNull());
+	expect(marked()).toEqual(["b"]);
+	if (view === "Board") expect(await open("Proseware")).toHaveAttribute("aria-current", "true");
+
+	// Conversations isn't about it; back on This application it is again.
+	act(() => useDorelPanel.setState({ tab: "conversations" }));
+	expect(marked()).toEqual([]);
+	act(() => useDorelPanel.setState({ tab: "application" }));
+	expect(marked()).toEqual(["b"]);
+
+	fireEvent.click(await open("Litware"));
+	await screen.findByRole("dialog", { name: "Litware" });
+	expect(marked()).toEqual(["a"]);
+});
+
+it.each(["board", "list"])("lets the mark go when the panel closes (%s)", async (view) => {
+	state.search = address({ view, stage: ["applied"] });
+	useDorelPanel.setState({ open: false, selected: null });
+	mountPage();
+	if (view === "list") fireEvent.click(await screen.findByRole("radio", { name: "Table" }));
+	fireEvent.click(await screen.findByRole("button", { name: /^(?!Options|Build|Select).*Proseware/ }));
+	await screen.findByRole("dialog", { name: "Proseware" });
+	commandJ();
+	await waitFor(() => expect(marked()).toEqual(["b"]));
+	act(() => useDorelPanel.setState({ open: false }));
+	expect(marked()).toEqual([]);
+	expect(document.querySelector("[aria-current=true]")).toBeNull();
 });

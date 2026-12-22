@@ -1,7 +1,7 @@
 import type { AriaRole, ComponentProps } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
-import { rowGroundClassName } from "./list-row";
+import { menuGroundClassName, rowGroundClassName } from "./list-row";
 
 /*
  * The table is drawn as a grid with subgrid rows, so a column takes the width of its widest cell. Changing `display`
@@ -46,7 +46,7 @@ type DataTableRowProps = ComponentProps<"tr"> & {
 	selected?: boolean;
 };
 
-/** A row is at least 56px tall and takes the hover ground; its controls appear on hover and focus. */
+/** A row is at least 56px tall and takes the hover ground; its controls appear on hover and focus. Both stay while its menu is open. */
 export function DataTableRow({ variant = "default", selected = false, className, ...props }: DataTableRowProps) {
 	return (
 		<tr
@@ -60,7 +60,9 @@ export function DataTableRow({ variant = "default", selected = false, className,
 					cn(
 						rowGroundClassName,
 						"min-h-14 border-b border-line py-2",
-						selected ? "border-transparent before:bg-accent-soft" : "hover:border-transparent hover:before:bg-hover",
+						selected
+							? "border-transparent before:bg-accent-soft"
+							: cn("hover:border-transparent hover:before:bg-hover", menuGroundClassName),
 					),
 				className,
 			)}

@@ -48,6 +48,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { useClosingValue } from "@/hooks/use-closing-value";
 import { useConfirm } from "@/hooks/use-confirm";
 import { getAccountId } from "@/libs/auth/account-scope";
+import { clockParts } from "@/libs/clock";
 import { getOrpcErrorMessage, toastError } from "@/libs/error-message";
 import { orpc } from "@/libs/orpc/client";
 
@@ -63,10 +64,10 @@ const shortDate = (date: Date) =>
 		...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
 	});
 
-/** "today, 09:12", or a date for an older test. */
+/** "today, 09:12" ("today, 9:12 AM" on a 12-hour clock), or a date for an older test. */
 const testedWhen = (date: Date) => {
 	const today = new Date().toDateString() === date.toDateString();
-	const time = i18n.date(date, { hour: "2-digit", minute: "2-digit" });
+	const time = i18n.date(date, clockParts(i18n.locale));
 	return today ? t`today, ${time}` : shortDate(date);
 };
 

@@ -27,6 +27,7 @@ import { SectionHeading } from "@/components/calm/section-heading";
 import { buildIcs } from "@/features/applications/ics";
 import { dayKey, interviewTypeLabel, isInterview } from "@/features/applications/interviews";
 import { useInvalidateApplications } from "@/features/applications/use-application-actions";
+import { clockParts } from "@/libs/clock";
 import { toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
 import { orpc } from "@/libs/orpc/client";
@@ -177,7 +178,7 @@ export function DebriefTab({ application, version, now, go, interview }: Workspa
 									<ListRow
 										render={<button type="button" onClick={() => go("prepare")} />}
 										title={<span className="block text-sm/5">{interviewTypeLabel(nextRound.kind)}</span>}
-										subtitle={`${time.format(nextRound.at, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${tabLabel("prepare")}`}
+										subtitle={`${time.format(nextRound.at, { weekday: "short", day: "numeric", month: "short", ...clockParts(time.locale) })} · ${tabLabel("prepare")}`}
 										caret
 									/>
 								</List>

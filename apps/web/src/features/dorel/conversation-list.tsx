@@ -362,10 +362,16 @@ function ConversationRow({ thread, current, renaming, onRenamingChange, link, ac
 
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger render={<div data-conversation={thread.id} className="max-lg:border-b max-lg:border-line" />}>
+			<ContextMenuTrigger
+				render={<div data-conversation={thread.id} className="group/row max-lg:border-b max-lg:border-line" />}
+			>
 				<ListRow
 					selected={current}
-					className="border-b-0 before:rounded-xl lg:min-h-14 lg:py-2"
+					className={cn(
+						"border-b-0 before:rounded-xl lg:min-h-14 lg:py-2",
+						// The right-click menu opens from the wrapper around the row.
+						!current && "group-data-popup-open/row:before:bg-hover",
+					)}
 					leading={
 						<Icon
 							name={thread.run ? "package" : KIND_ICON[thread.scope]}

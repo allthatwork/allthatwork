@@ -713,6 +713,7 @@ msgid "{0, plural, one {Keep one, archive # copy} other {Keep one, archive # cop
 msgstr ""
 
 #. placeholder {0}: knowledge.kept
+#: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "{0, plural, one {Knowledge · # fact} other {Knowledge · # facts}}"
 msgstr "{0, plural, other {Kiến thức · # dữ kiện}}"
@@ -12920,6 +12921,7 @@ msgstr "Trân trọng,"
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/dorel/application-conversation.tsx
+#: src/features/dorel/dorel-conversation.tsx
 #: src/features/homepage/remember.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx

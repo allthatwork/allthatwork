@@ -4,16 +4,19 @@ import { useRender } from "@base-ui/react/use-render";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 
-/** Row actions show on hover and on keyboard focus inside the row; touch screens always show them. */
+/**
+ * Row actions show on hover, on keyboard focus inside the row and while the row's menu is open (opening one moves the
+ * pointer and focus out of the row); touch screens always show them.
+ */
 export const revealOnRowClassName =
-	"opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100";
+	"opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 group-has-data-popup-open/row:opacity-100 group-data-popup-open/row:opacity-100 pointer-coarse:opacity-100";
 
 /**
- * Row actions that take no room until the row is hovered or holds focus. They stay in the tab order (narrowed, not
+ * Row actions that take no room until the row is hovered, holds focus or has its menu open. They stay in the tab order (narrowed, not
  * removed), so a keyboard reaches them and focus opens them; the negative margin cancels the row's gap.
  */
 const collapsedActionsClassName =
-	"relative z-10 flex max-w-0 shrink-0 items-center gap-1 overflow-hidden opacity-0 -ms-3.5 group-data-tight/list:-ms-3 group-focus-within/row:ms-0 group-focus-within/row:max-w-none group-focus-within/row:overflow-visible group-focus-within/row:opacity-100 group-hover/row:ms-0 group-hover/row:max-w-none group-hover/row:overflow-visible group-hover/row:opacity-100 pointer-coarse:ms-0 pointer-coarse:max-w-none pointer-coarse:overflow-visible pointer-coarse:opacity-100";
+	"relative z-10 flex max-w-0 shrink-0 items-center gap-1 overflow-hidden opacity-0 -ms-3.5 group-data-tight/list:-ms-3 group-focus-within/row:ms-0 group-focus-within/row:max-w-none group-focus-within/row:overflow-visible group-focus-within/row:opacity-100 group-hover/row:ms-0 group-hover/row:max-w-none group-hover/row:overflow-visible group-hover/row:opacity-100 group-has-data-popup-open/row:ms-0 group-has-data-popup-open/row:max-w-none group-has-data-popup-open/row:overflow-visible group-has-data-popup-open/row:opacity-100 group-data-popup-open/row:ms-0 group-data-popup-open/row:max-w-none group-data-popup-open/row:overflow-visible group-data-popup-open/row:opacity-100 pointer-coarse:ms-0 pointer-coarse:max-w-none pointer-coarse:overflow-visible pointer-coarse:opacity-100";
 
 /**
  * For a row that holds its own controls: keep the row a `div` and put this on the title's link, so the whole row is
@@ -24,6 +27,13 @@ export const rowLinkClassName = "after:absolute after:-inset-x-3 after:inset-y-0
 /** The hover ground of rows: it bleeds 12px past the text on both sides, so the hairlines stay on the text edge. */
 export const rowGroundClassName =
 	"group/row relative isolate before:absolute before:-inset-x-3 before:inset-y-0 before:-z-10 before:rounded-md";
+
+/**
+ * The hover ground of an unselected row while its menu is open: the ⋯ menu inside it, or a right-click menu the row
+ * itself opens. Only a menu counts: a tooltip marks its button `data-popup-open` too.
+ */
+export const menuGroundClassName =
+	"has-[[aria-haspopup=menu][aria-expanded=true]]:border-transparent has-[[aria-haspopup=menu][aria-expanded=true]]:before:bg-hover data-popup-open:border-transparent data-popup-open:before:bg-hover";
 
 type ListProps = ComponentProps<"div"> & {
 	/** A hairline above the first row too. */
@@ -113,7 +123,7 @@ export function ListRow({
 					rowGroundClassName,
 					"flex min-h-16 items-center gap-3.5 border-b border-line py-2.5 text-start group-data-tight/list:min-h-11 group-data-tight/list:gap-3 group-data-tight/list:py-1.5 group-data-cap/list:first:border-t last:border-b-0 sm:min-h-(--row)",
 					hasGround && "hover:border-transparent hover:before:bg-hover",
-					selected && "border-transparent before:bg-accent-soft hover:before:bg-accent-soft",
+					selected ? "border-transparent before:bg-accent-soft hover:before:bg-accent-soft" : menuGroundClassName,
 					className,
 				),
 				children: (

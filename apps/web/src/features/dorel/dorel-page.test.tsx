@@ -137,8 +137,13 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 		empty: (send: () => void) => ReactNode;
 		closed?: ReactNode;
 		placeholder: string;
+		chips: ReactNode;
+		variant: "page" | "sheet";
 	}) => (
 		<>
+			<div data-testid="look" data-look={props.variant}>
+				{props.chips}
+			</div>
 			{props.header([])}
 			{props.threadId === null && props.empty(() => {})}
 			{props.closed ?? <textarea aria-label={props.placeholder} />}
@@ -178,6 +183,9 @@ vi.mock("@/components/layout/phone-header-actions", () => ({ PhoneHeaderActions:
 vi.mock("./starters", () => ({ DorelWelcome: () => <p>What should we work on?</p> }));
 
 const { DorelPage } = await import("./dorel-page");
+
+/** What the row's ground class looks for: an open menu inside the row. */
+const MENU_OPEN = ":has([aria-haspopup=menu][aria-expanded=true])";
 
 const NOW = new Date("2026-12-17T19:30:00Z"); // 11:30 AM in Los Angeles, a Thursday
 const row = (id: string, title: string, at: string, extra: Partial<Row> = {}): Row => ({
@@ -329,6 +337,30 @@ describe("Dorel's list of conversations", () => {
 		expect(await screen.findByText("No conversations match “nothing like this”.")).toBeTruthy();
 		fireEvent.change(search, { target: { value: "" } });
 		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+	});
+
+	it("marks a row while its ⋯ menu or its right-click menu is open, and lets go when the menu closes", async () => {
+		show("call");
+		await waitFor(() => expect(rowTitles()).toHaveLength(4));
+		const wrapper = document.querySelector('[data-conversation="practice"]') as HTMLElement;
+		const ground = wrapper.querySelector('[data-slot="list-row"]') as HTMLElement;
+		expect(ground.matches(MENU_OPEN)).toBe(false);
+		fireEvent.click(within(wrapper).getByRole("button", { name: /^More for/ }));
+		await screen.findByRole("menuitem", { name: "Rename" });
+		expect(ground.matches(MENU_OPEN)).toBe(true);
+		expect(ground).toHaveClass("has-[[aria-haspopup=menu][aria-expanded=true]]:before:bg-hover");
+		fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+		await waitFor(() => expect(ground.matches(MENU_OPEN)).toBe(false));
+
+		fireEvent.contextMenu(ground);
+		await screen.findByRole("menuitem", { name: "Rename" });
+		expect(wrapper).toHaveAttribute("data-popup-open");
+		expect(wrapper).toHaveClass("group/row");
+		expect(ground).toHaveClass("group-data-popup-open/row:before:bg-hover");
+		// The open conversation keeps its selected ground instead.
+		const current = document.querySelector('[data-conversation="call"] [data-slot="list-row"]') as HTMLElement;
+		expect(current).toHaveClass("before:bg-accent-soft");
+		expect(current.className).not.toContain("popup-open/row:before:bg-hover");
 	});
 
 	it("renames a row in place from its menu", async () => {
@@ -595,6 +627,32 @@ it("filters builds, chats and waiting conversations, with a link for each waitin
 	expect(screen.getByText("1 run is waiting for you.")).toBeTruthy();
 });
 
+it.each([
+	["call", "a chat"],
+	["harbor", "an application's conversation"],
+])("shows %s in the page look (%s)", async (id) => {
+	show(id);
+	await waitFor(() => expect(rowTitles()).toHaveLength(4));
+	expect(screen.getByTestId("look")).toHaveAttribute("data-look", "page");
+	expect(screen.getByRole("button", { name: "Knowledge · 3 facts" })).toBeTruthy();
+});
+
+it.each([
+	["en-US", "9:12 AM"],
+	["de-DE", "09:12"],
+])("in %s a row's time reads %s", async (locale, time) => {
+	i18n.loadAndActivate({ locale, messages: {} });
+	try {
+		api.threads = [row("early", "Early chat", "2026-12-17T17:12:00Z")];
+		show();
+		await waitFor(() => expect(rowTitles()).toEqual(["Early chat"]));
+		expect(list().querySelector("time")?.textContent).toBe(time);
+	} finally {
+		cleanup();
+		i18n.activate("en-US");
+	}
+});
+
 it("shows a provider wait in the account time zone, with a dot but no waiting tag or count", async () => {
 	api.threads = [
 		row("limit", "Tessel Grid", "2026-12-17T19:00:00Z", {
@@ -611,7 +669,7 @@ it("shows a provider wait in the account time zone, with a dot but no waiting ta
 		}),
 	];
 	show("new");
-	expect(await screen.findByText(/Paused until 04:00 PM/)).toBeTruthy();
+	expect(await screen.findByText(/Paused until 4:00 PM/)).toBeTruthy();
 	expect(screen.getByRole("img", { name: "New since you read it" })).toBeTruthy();
 	expect(screen.queryByText(/waiting for you/)).toBeNull();
 	expect(within(list()).getAllByText("Needs you")).toHaveLength(1);

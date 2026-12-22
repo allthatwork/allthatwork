@@ -4,6 +4,7 @@ import { useLingui } from "@lingui/react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { inputBaseClassName } from "@reactive-resume/ui/components/input";
 import { cn } from "@reactive-resume/utils/style";
+import { clockParts } from "@/libs/clock";
 
 type DateFieldProps = Omit<React.ComponentProps<"input">, "type" | "value"> & {
 	type?: "date" | "time";
@@ -15,14 +16,12 @@ type DateFieldProps = Omit<React.ComponentProps<"input">, "type" | "value"> & {
 	today?: string;
 };
 
-/** The words a `YYYY-MM-DD` or `HH:mm` value reads as: "Sat 7 Nov 2026" ("Today, 7 Nov" given today), "09:00". */
+/** The words a `YYYY-MM-DD` or `HH:mm` value reads as: "Sat 7 Nov 2026" ("Today, 7 Nov" given today), "09:00" ("9:00 AM" on a 12-hour clock). */
 function formatFieldValue(type: "date" | "time", value: string, locale: string, today?: string) {
 	if (type === "time") {
 		const [hour, minute] = value.split(":").map(Number);
 		if (hour === undefined || minute === undefined || Number.isNaN(hour) || Number.isNaN(minute)) return value;
-		return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(
-			new Date(2000, 0, 1, hour, minute),
-		);
+		return new Intl.DateTimeFormat(locale, clockParts(locale)).format(new Date(2000, 0, 1, hour, minute));
 	}
 	const [year, month, day] = value.split("-").map(Number);
 	if (!year || !month || !day) return value;

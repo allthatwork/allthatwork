@@ -120,6 +120,7 @@ function Conversation({ existing }: ConversationProps) {
 			offerIds={[]}
 			actions={useConversationActions()}
 			onCreated={setThreadId}
+			variant="page"
 		/>
 	);
 }

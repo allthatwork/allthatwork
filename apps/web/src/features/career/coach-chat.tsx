@@ -420,6 +420,7 @@ export function ChatView(props: ChatViewProps) {
 											knowledge={knowledge}
 											company={props.company}
 											applicationId={props.applicationId}
+											compact={variant === "sheet"}
 											readOnly={readOnly || index !== messages.length - 1}
 											onAnswer={answer}
 										/>
@@ -504,6 +505,8 @@ type MessageViewProps = {
 	company: string | undefined;
 	/** About one application: its facts are private to it, and the application itself is implied. */
 	applicationId: string | null;
+	/** Dorel's panel: smaller text, sources and what was sent in one row, and actions as icons. */
+	compact: boolean;
 	readOnly: boolean;
 	onAnswer: (toolCallId: string, answer: string) => void;
 };
@@ -518,11 +521,11 @@ const MessageView = memo(function MessageView({
 	knowledge,
 	company,
 	applicationId,
+	compact,
 	readOnly,
 	onAnswer,
 }: MessageViewProps) {
 	const text = textOf(message);
-	const scoped = applicationId !== null;
 	const [showSent, setShowSent] = useState(false);
 
 	if (message.role === "user") {
@@ -534,7 +537,7 @@ const MessageView = memo(function MessageView({
 						dir="auto"
 						className={cn(
 							"max-w-[80%] rounded-lg bg-sunken px-3.5 py-2.5 text-sm whitespace-pre-wrap",
-							scoped ? "leading-5" : "leading-[21px]",
+							compact ? "leading-5" : "leading-[21px]",
 						)}
 					>
 						{text}
@@ -580,7 +583,7 @@ const MessageView = memo(function MessageView({
 			)}
 			{text && (
 				// min-w-0 lets a wide table scroll inside its own box instead of stretching the column.
-				<div className={cn("min-w-0 text-ink", scoped ? "text-sm/[22px]" : "text-[15px]")}>
+				<div className={cn("min-w-0 text-ink", compact ? "text-sm/[22px]" : "text-[15px]")}>
 					<AssistantMarkdown text={text} />
 				</div>
 			)}
@@ -599,7 +602,7 @@ const MessageView = memo(function MessageView({
 				/>
 			))}
 
-			{sources.length > 0 && !scoped && (
+			{sources.length > 0 && !compact && (
 				<div className="grid gap-1 text-xs">
 					<span className="font-medium text-ink-3">
 						<Trans>Sources</Trans>
@@ -634,13 +637,13 @@ const MessageView = memo(function MessageView({
 				</p>
 			))}
 
-			{!streaming && !scoped && <MemoryNotes message={message} knowledge={knowledge} company={company} />}
+			{!streaming && !compact && <MemoryNotes message={message} knowledge={knowledge} company={company} />}
 
 			{/* What went with the question, then Copy at the end of the same row. */}
 			{!streaming && (text || (used && stories.length > 0)) && (
 				<div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
-					{/* W12: in the workspace sheet the pages read and what was sent are one row of chips. */}
-					{scoped && sources.length > 0 && (
+					{/* W12: in the panel the pages read and what was sent are one row of chips. */}
+					{compact && sources.length > 0 && (
 						<>
 							<span className="me-0.5 text-xs font-medium text-ink-3">
 								<Trans>Sources</Trans>
@@ -666,14 +669,14 @@ const MessageView = memo(function MessageView({
 						<UsedChips
 							applicationId={applicationId}
 							used={used}
-							applications={scoped ? [] : applications}
+							applications={applicationId === null ? applications : []}
 							knowledge={knowledge}
-							short={scoped}
+							short={compact}
 						/>
 					)}
 					{text && (
 						<div className="ms-auto flex gap-1">
-							{scoped ? (
+							{compact ? (
 								<IconButton
 									icon="copy"
 									label={t`Copy`}
@@ -703,14 +706,14 @@ const MessageView = memo(function MessageView({
 									<Trans>What was sent</Trans>
 								</Button>
 							)}
-							<AddToResume text={text} applicationId={applicationId} company={company} iconOnly={scoped} />
+							<AddToResume text={text} applicationId={applicationId} company={company} iconOnly={compact} />
 						</div>
 					)}
 				</div>
 			)}
 
-			{/* W12: in the workspace sheet the offer to remember follows the sources. */}
-			{!streaming && scoped && <MemoryNotes message={message} knowledge={knowledge} company={company} />}
+			{/* W12: in the panel the offer to remember follows the sources. */}
+			{!streaming && compact && <MemoryNotes message={message} knowledge={knowledge} company={company} />}
 		</div>
 	);
 });
@@ -1167,7 +1170,7 @@ type AddToResumeProps = {
 	text: string;
 	applicationId: string | null;
 	company: string | undefined;
-	/** The workspace sheet's narrow row: the icon, with the words as its name. */
+	/** The panel's narrow row: the icon, with the words as its name. */
 	iconOnly?: boolean;
 };
 

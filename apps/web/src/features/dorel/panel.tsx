@@ -401,6 +401,8 @@ export function PanelConversations({ modelSlot, document }: PanelConversationsPr
 				offerIds={offers ?? []}
 				actions={actions}
 				onCreated={setConversation}
+				// The wide separate window is Dorel's page; the docked panel and the narrow window are the panel.
+				variant={frame?.list ? "page" : "sheet"}
 				modelSlot={modelSlot}
 				headStart={back}
 			/>

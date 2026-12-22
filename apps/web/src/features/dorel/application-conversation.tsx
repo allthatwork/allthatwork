@@ -2,24 +2,32 @@ import type { Conversation } from "./conversations";
 import type { ApplicationSummary } from "@/features/applications/types";
 import type { MessageContext } from "@/features/assistant/chat";
 import type { WorkspaceTab } from "@reactive-resume/schema/career";
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState } from "react";
+import { use, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { cn } from "@reactive-resume/utils/style";
 import { RUN_POLL_MS } from "../runs/limits";
 import { liveConversationOf } from "./conversations";
 import { useWindowDraft } from "./window-draft";
+import { WindowFrameContext } from "./window-frame";
 import { useWindowReview } from "./window-review";
 import { SetUpAi as SetUpAiFor } from "@/features/ai/set-up-ai";
 import { ChatWelcome, ModelMenu } from "@/features/assistant/chat-chrome";
 import { ConnectionNotice } from "@/features/assistant/connection-notice";
-import { CoachThread, connectionName, useWebSearch, WebResearchChip } from "@/features/career/coach-thread";
+import {
+	CoachThread,
+	connectionName,
+	useCoachKnowledge,
+	useWebSearch,
+	WebResearchChip,
+} from "@/features/career/coach-thread";
 import { ContextChip, PrivacyLine, tabLabel } from "@/features/career/shared";
 import { coachStarters } from "@/features/career/workspace/coach-starters";
 import { WebAccessAttention } from "@/features/settings/ai/web-access";
@@ -76,6 +84,12 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 	const blocked = !provider || !!review || switching || !threads.isSuccess || threads.isPaused;
 	const label = provider?.label ?? summary?.providerLabel ?? t`Your AI`;
 	const web = useWebSearch(provider);
+	const knowledge = useCoachKnowledge(application.id);
+	// The wide separate window is Dorel's page: beside its list, a conversation looks as it does there. The page look has
+	// no gutters of its own.
+	const compact = !use(WindowFrameContext)?.list;
+	const chipTone = compact ? "on" : "ctx";
+	const frameClass = compact ? "contents" : "flex min-h-0 flex-1 flex-col px-4 lg:px-7";
 	const starters = coachStarters(application.status);
 	const { company, role } = application;
 	const tabName = tab ? tabLabel(tab) : "";
@@ -125,7 +139,12 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 	};
 
 	const about = (
-		<p className="mx-4 flex shrink-0 items-start gap-2.5 border-b border-line py-3 text-[13px]/[18px] text-ink-2 sm:mx-6">
+		<p
+			className={cn(
+				"flex shrink-0 items-start gap-2.5 border-b border-line py-3 text-[13px]/[18px] text-ink-2",
+				compact && "mx-4 sm:mx-6",
+			)}
+		>
 			<Icon name="briefcase" size={16} className="mt-px shrink-0 text-ink-3" />
 			<span>
 				<Trans>
@@ -183,7 +202,7 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 		);
 	if (!providers.hasUsableProvider && !threadId)
 		return (
-			<>
+			<div className={frameClass}>
 				{about}
 				<WebAccessAttention />
 				<div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -192,11 +211,11 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 						works={<Trans>Today, Knowledge, offers and schedules work without it.</Trans>}
 					/>
 				</div>
-			</>
+			</div>
 		);
 
 	return (
-		<>
+		<div className={frameClass}>
 			{menu}
 			{threads.isError && (
 				<div role="alert" className="flex shrink-0 items-center gap-2 bg-danger-soft p-3 text-sm text-danger-text">
@@ -250,11 +269,15 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 				chips={
 					<>
 						<ContextChip
-							tone="on"
+							tone={chipTone}
 							icon="books"
 							pressed={chips.memory}
 							onPressedChange={(memory) => setChips({ ...chips, memory })}
-							label={t`Knowledge`}
+							label={
+								compact
+									? t`Knowledge`
+									: plural(knowledge.kept, { one: "Knowledge · # fact", other: "Knowledge · # facts" })
+							}
 							tooltip={
 								chips.memory
 									? t`Facts, stories and preferences that are switched on in Knowledge`
@@ -262,7 +285,7 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 							}
 						/>
 						<WebResearchChip
-							tone="on"
+							tone={chipTone}
 							status={web.status}
 							fallbackLabel={web.fallbackLabel}
 							pressed={chips.web}
@@ -289,8 +312,8 @@ export function ApplicationConversation({ application, tab, modelSlot, followed 
 				draftKey={`application:${application.id}`}
 				disabled={blocked}
 				suggestions={blocked ? [] : starters}
-				variant="sheet"
+				variant={compact ? "sheet" : "page"}
 			/>
-		</>
+		</div>
 	);
 }
