@@ -45,6 +45,7 @@ const labels = new Map(
 		fit_triage: "Fit the revised resume",
 		mechanical_triage: "Check the revised resume",
 		review_2: "Review round 2",
+		answers: "Application answers",
 		finish: "Finish",
 	}),
 );
@@ -147,6 +148,7 @@ const classification = z.object({ classification: buildClassificationSchema });
 const saved = z.object({ posting: z.object({ text: z.string().trim().min(1) }) });
 const note = z.object({ targetingNotes: z.string().min(1) });
 const skipped = z.object({ skipped: z.string() });
+const drafted = z.object({ answers: z.array(z.unknown()) });
 
 function summary(key: string, output: unknown, members: Member[]) {
 	if (members.length)
@@ -178,6 +180,11 @@ function summary(key: string, output: unknown, members: Member[]) {
 		case "triage_1": {
 			const result = changes.safeParse(output).data;
 			return result ? (result.changed ? "Revised the draft." : "No changes to the draft.") : null;
+		}
+		case "answers": {
+			const count = drafted.safeParse(output).data?.answers.length;
+			if (count === undefined) return null;
+			return count ? `${count} ${count === 1 ? "answer" : "answers"} drafted.` : "No answers drafted.";
 		}
 		case "finish":
 			return note.safeParse(output).success ? "Prepared the targeting note." : null;

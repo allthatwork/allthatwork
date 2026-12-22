@@ -39,6 +39,12 @@ export const WRITING_PASS_SCORE = 20;
 /** Times the support check is asked again when its reply can't be read or leaves out a sentence: once, as a reviewer is. */
 export const SUPPORT_FORMAT_RETRIES = 1;
 
+/** Times the writer is asked again for the form answers the build refused, or for a reply it couldn't read: once. */
+export const ANSWERS_RERUNS = 1;
+
+/** How much of a form's question the note repeats: enough to find it on the form. */
+export const NOTE_QUESTION_CHARS = 200;
+
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
 

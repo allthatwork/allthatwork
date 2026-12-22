@@ -8,6 +8,7 @@ import { z } from "zod";
 import { application, careerRunStep } from "@reactive-resume/db/schema";
 import { applicationDto, MAX_APPLICATION_TARGETING_NOTES_CHARS } from "../../dto/application";
 import { applicationService } from "../applications/service";
+import { careerService } from "../career/service";
 import { documentsService } from "../documents/service";
 import { sameOutput } from "../runs/procedure";
 import { composeTargetingNote } from "./note";
@@ -97,6 +98,22 @@ export function deliveryError(saved: ReadonlyMap<string, unknown>, job: History)
 	return null;
 }
 
+/** The drafted form answers go to the Apply tab. A problem with them never holds back the package. */
+async function saveAnswers(
+	tx: DbOrTx,
+	{ userId, applicationId }: { userId: string; applicationId: string },
+	drafted: NoteOutputs["answers"],
+) {
+	if (!drafted || isSkipped(drafted) || !drafted.answers.length) return;
+	try {
+		await tx.transaction((savepoint) =>
+			careerService.addBuildAnswers(savepoint, userId, applicationId, drafted.answers),
+		);
+	} catch {
+		console.error("[runs] Could not save the build's application answers.");
+	}
+}
+
 export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => {
 	const { userId, applicationId } = run;
 	const [job] = await tx
@@ -122,6 +139,7 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 			...merged(end.outputs, job),
 			targetingBuildStatus: "built",
 		});
+		await saveAnswers(tx, run, outputs.answers);
 		return notify;
 	}
 	// The failure status and report must survive even a database error writing the diagnostic note.

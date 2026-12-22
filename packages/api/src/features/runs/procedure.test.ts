@@ -1,10 +1,12 @@
 import type { Procedure } from "./procedure";
 import type { RunPause, RunStepStatus } from "@reactive-resume/schema/runs";
 import { describe, expect, it } from "vite-plus/test";
+import fc from "fast-check";
 import {
 	currentOutputs,
 	defineProcedure,
 	inputsFrom,
+	missingSteps,
 	nextWork,
 	runPauseOf,
 	sameOutput,
@@ -71,6 +73,65 @@ const never: Partial<Row> = {
 	startedAt: null,
 	output: null,
 };
+
+describe("missingSteps", () => {
+	const of = (...keys: string[]) => defineProcedure({ name: "p", steps: keys.map((key) => ({ key, run: work })) });
+	const saved = (...rows: string[]) =>
+		rows.map((row) => {
+			const [key = "", status = "pending"] = row.split(":") as [string, RunStepStatus?];
+			return { ...never, key, status, startedAt: status === "pending" ? null : started } as Row;
+		});
+
+	it("adds nothing to a run that has the same steps", () => {
+		expect(missingSteps(of("a", "b", "c"), saved("a:done", "b", "c"))).toEqual([]);
+	});
+
+	it("gives the steps the run lacks when they come after the last one started", () => {
+		expect(missingSteps(of("a", "new", "c", "end"), saved("a:done", "c"))).toEqual(["new", "end"]);
+		expect(missingSteps(of("a", "new", "c"), saved("a:failed", "c"))).toEqual(["new"]);
+		// Nothing has started: any place will do, the first included.
+		expect(missingSteps(of("new", "a"), saved("a"))).toEqual(["new"]);
+	});
+
+	it("refuses a missing step before or among those that have started, whatever state they are in", () => {
+		for (const status of ["running", "stale", "failed", "done"])
+			expect(missingSteps(of("a", "new", "c"), saved("a:done", `c:${status}`)), status).toBeNull();
+		// Reset to pending, but it had started.
+		const reset = saved("a:done", "c").map((row) => (row.key === "c" ? { ...row, startedAt: started } : row));
+		expect(missingSteps(of("a", "new", "c"), reset)).toBeNull();
+	});
+
+	it("refuses a saved step the procedure doesn't have, and another order", () => {
+		expect(missingSteps(of("a", "c"), saved("a:done", "old", "c"))).toBeNull();
+		expect(missingSteps(of("a", "new"), saved("a:done", "old"))).toBeNull();
+		expect(missingSteps(of("a", "b", "c", "d"), saved("a", "c", "b"))).toBeNull();
+	});
+
+	it("goes on only when the saved steps are the procedure's with later, unstarted ones left out", () => {
+		const keys = ["a", "b", "c", "d", "e"];
+		const row = fc.record({
+			key: fc.constantFrom(...keys, "gone"),
+			status: fc.constantFrom<RunStepStatus>("pending", "running", "stale", "failed", "done"),
+		});
+		fc.assert(
+			fc.property(fc.uniqueArray(row, { selector: ({ key }) => key }), (rows) => {
+				const result = missingSteps(
+					of(...keys),
+					rows.map(({ key, status }) => saved(`${key}:${status}`)[0] as Row),
+				);
+				const order = rows.map(({ key }) => key).join("");
+				const lacking = keys.filter((key) => !order.includes(key));
+				const last = rows
+					.filter(({ status }) => status !== "pending")
+					.map(({ key }) => key)
+					.sort()
+					.at(-1);
+				const fits = [...order].sort().join("") === order && !order.includes("gone");
+				expect(result).toEqual(fits && lacking.every((key) => !last || key > last) ? lacking : null);
+			}),
+		);
+	});
+});
 
 describe("nextWork", () => {
 	it("starts at the first step", () => {

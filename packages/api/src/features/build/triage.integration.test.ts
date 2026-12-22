@@ -1034,7 +1034,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	// The last step commits before the worker settles the run. Expire the claim at that boundary to
 	// reproduce a dead worker, or land an edit in the gap without interrupting normal settlement.
 	async function finishLastStep(id: string, crash: boolean) {
-		await through(id, "review_2");
+		await through(id, "answers");
 		const copy = await linked(id);
 		const claim = await worker.claimRun();
 		if (!claim) throw new Error("Missing final claim");
@@ -1669,7 +1669,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 
 		it("publishes the whole package once, keeps outside results added during the build and rebuilds in a new run", async () => {
 			const { id } = await start();
-			await through(id, "review_2");
+			await through(id, "answers");
 			const { applicationService } = await import("../applications/service");
 			const previous = {
 				round: 4,
@@ -1750,7 +1750,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect((await card())?.targetingNotes).toContain(built?.targetingNotes);
 			expect(await reports()).toHaveLength(2);
 			const detail = await runs.getRun("alice", next);
-			expect(detail.steps).toHaveLength(13);
+			expect(detail.steps).toHaveLength(14);
 			expect(detail.display.delivered).toEqual({ resumeId: (await linked(next)).id, targetingNote: true });
 			expect(detail.steps[7]?.display).toMatchObject({
 				label: "Review round 1",
@@ -1759,7 +1759,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					{ letter: "B", score: 70, verdict: "yes" },
 				],
 			});
-			expect(detail.steps[12]?.display.label).toBe("Finish");
+			expect(detail.steps[13]?.display.label).toBe("Finish");
 			await db().update(tables.application).set({ targetingNotes: "Replaced" });
 			await db().update(tables.resume).set({ applicationId: null });
 			expect((await runs.getRun("alice", next)).display.delivered).toEqual({ resumeId: null, targetingNote: false });
@@ -1813,7 +1813,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		}, 120_000);
 		it("retries finish in the same run without another model call", async () => {
 			const id = await queue();
-			await through(id, "review_2");
+			await through(id, "answers");
 			const requests = models.asked.length;
 			const { StepFailed } = await import("../runs/procedure");
 			const finishing = await import("./finish");
@@ -1852,7 +1852,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		}, 120_000);
 		it("rolls back the report and lock on a publication fault, then recovers once", async () => {
 			const id = await queue();
-			await through(id, "review_2");
+			await through(id, "answers");
 			const requests = models.asked.length;
 			const before = await card();
 			await pool.query("alter table application add constraint refuse_note check(targeting_notes is null)");
@@ -1918,7 +1918,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			"isolates delivery from publication during %s failure",
 			async (problem) => {
 				const id = await queue();
-				await through(id, "review_2");
+				await through(id, "answers");
 				const before = await card();
 				const requests = models.asked.length;
 				const target = problem === "report" ? "agent_messages" : "career_run_report";
@@ -2335,7 +2335,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 					else
 						await through(
 							id,
-							when === "completion" ? "review_2" : when === "before review write" ? "mechanical_triage" : "draft",
+							when === "completion" ? "answers" : when === "before review write" ? "mechanical_triage" : "draft",
 						);
 					if (when === "during fit" || when === "before review write") {
 						writes.mockImplementationOnce(async (input) => {

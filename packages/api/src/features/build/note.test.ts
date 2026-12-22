@@ -596,6 +596,88 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).not.toContain("not independent");
 	});
 
+	describe("the form's answers", () => {
+		const answers = (values: Record<string, unknown> = {}) => ({
+			ats: "greenhouse",
+			fields: 12,
+			answers: [
+				{ id: "a1", question: "Why\n us?", answer: "The secret answer text.", factIds: ["f1", "f2"] },
+				{ id: "a2", question: `Long ${"q".repeat(300)}`, answer: "Yes", factIds: [] },
+			],
+			left: [
+				{ question: "Phone", why: "your contact details" },
+				{ question: "Do you need sponsorship?", why: "No fact says so." },
+			],
+			writtenBy: [
+				{
+					connection: { id: "w", label: "W", model: "model-w" },
+					model: "model-w",
+					fellBackFrom: [],
+				},
+			],
+			reason: null,
+			...values,
+		});
+		const noteOf = (value: unknown) => composeTargetingNote({ ...outputs, answers: value } as unknown as NoteOutputs);
+
+		it("are counted in the header and listed with their facts, then what is left and why, never their text", () => {
+			const note = noteOf(answers());
+			expect(note).toContain(
+				"found by A made-up search agent\n- **Form:** 12 fields, 2 answers drafted for the Apply tab. Left for you: 2.\n- **Classification:**",
+			);
+			expect(note.slice(note.indexOf("## Application answers"), note.indexOf("## Requirement table"))).toContain(
+				[
+					"## Application answers",
+					"",
+					'- "Why us?" (facts: f1, f2)',
+					`- "Long ${"q".repeat(195)}\u2026" (facts: none)`,
+					"",
+					"An answer you already had for the same question was kept.",
+					"",
+					"**Left for you:**",
+					'- "Phone": your contact details.',
+					'- "Do you need sponsorship?": No fact says so.',
+				].join("\n"),
+			);
+			expect(note).toContain("- Application answers: model-w");
+			expect(note).not.toContain("secret answer");
+		});
+
+		it.each([
+			[
+				answers({ ats: null, fields: 0, answers: [], left: [], reason: "this site's form can't be read" }),
+				"this site's form can't be read",
+			],
+			[{ skipped: "the application was already submitted" }, "the application was already submitted"],
+		])("say in the header why there are none, with no section", (value, why) => {
+			const note = noteOf(value);
+			expect(note).toContain(`- **Form:** no answers drafted: ${why}.\n`);
+			expect(note).not.toContain("## Application answers");
+		});
+
+		it("are in the AI-writing pass by question, not by text", () => {
+			const score = { score: 20, label: "some patterns" };
+			const text = { id: "a1", text: "The secret answer text.", before: score, after: score, flagged: true };
+			const note = noteOf(
+				answers({
+					writing: { error: null, texts: [{ ...text, changed: false, left: null, refusal: "it lost a number" }] },
+				}),
+			);
+			expect(note).toContain(
+				[
+					"- Application answers: 1 text read, 1 flagged, 0 rewritten. Highest score 20 before, 20 after.",
+					'- Left as written: the answer to "Why us?" (it lost a number).',
+				].join("\n"),
+			);
+			expect(note).not.toContain("secret answer");
+		});
+
+		it("change nothing in the note of a build from before the step", () => {
+			expect(noteOf(undefined)).toBe(composeTargetingNote(outputs));
+			expect(noteOf(null)).toBe(composeTargetingNote(outputs));
+		});
+	});
+
 	describe("after round 1", () => {
 		const round = (n: number, reviewOnly: boolean) => ({
 			round: n,

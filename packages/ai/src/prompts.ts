@@ -69,6 +69,8 @@ const buildWritingSystemPrompt = readPrompt("build-writing.md");
 // The support check: a model reads each sentence against its facts, and the writer's one rewrite of the unsupported ones.
 const buildSupportSystemPrompt = readPrompt("build-support.md");
 const buildSupportFixSystemPrompt = readPrompt("build-support-fix.md");
+// The answers to the application form's questions, which the user pastes from the Apply tab.
+const buildAnswersSystemPrompt = readWriterPrompt("build-answers.md");
 const buildReviewerTemplate = readPrompt("build-reviewer.md");
 
 /** How the reviewer reads the resume: its extracted text alone, or the page images with the text for reference. */
@@ -104,6 +106,7 @@ export {
 	assistantSystemPromptTemplate,
 	atsReviewSystemPrompt,
 	atsReviewUserPromptTemplate,
+	buildAnswersSystemPrompt,
 	buildDraftSystemPrompt,
 	buildEditorSystemPrompt,
 	buildFitSystemPrompt,

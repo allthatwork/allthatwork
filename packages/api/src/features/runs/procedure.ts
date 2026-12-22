@@ -196,6 +196,22 @@ type ResetState = StepState & { startedAt: Date | null };
 export const hasStarted = (step: ResetState) => step.status !== "pending" || step.startedAt !== null;
 
 /**
+ * The steps to add to a run saved before the procedure had them, so an update doesn't end the runs in flight: none when
+ * it has them all. Null when it can't go on with this procedure: its steps are other ones or in another order, or a
+ * step it lacks belongs before or among those that have started.
+ */
+export function missingSteps(procedure: Procedure, steps: readonly ResetState[]): string[] | null {
+	const keys = procedure.steps.map((step) => step.key);
+	const saved = steps.map((step) => step.key);
+	const missing = keys.filter((key) => !saved.includes(key));
+	const known = keys.filter((key) => saved.includes(key));
+	if (known.length !== saved.length || known.some((key, index) => key !== saved[index])) return null;
+	const started = new Set(steps.filter(hasStarted).map((step) => step.key));
+	const last = keys.findLastIndex((key) => started.has(key));
+	return missing.every((key) => keys.indexOf(key) > last) ? missing : null;
+}
+
+/**
  * The steps to reset when `key` is done with an output that differs from the saved one: every step after it in the
  * procedure's order that has started, whether or not it reads `key`. Steps in `key`'s own group are left alone (they
  * can't read it and may be working beside it). Coarse on purpose: no step after a change keeps anything from before

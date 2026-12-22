@@ -1,3 +1,4 @@
+import type { AnswersOutput } from "./answers";
 import type { DraftOutput, SetupOutput } from "./draft";
 import type { EditorOutput } from "./editor";
 import type { FitOutput } from "./fit";
@@ -7,7 +8,9 @@ import type { ReviewOutput } from "./reviews";
 import type { Support } from "./support";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
+import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
+import { NOTE_QUESTION_CHARS } from "./limits";
 
 /**
  * The saved outputs the note is written from, by step key. Later steps add theirs; a step that hasn't run yet adds
@@ -26,6 +29,7 @@ export type NoteOutputs = {
 	fit_triage?: FitOutput | Skipped | null;
 	mechanical_triage?: MechanicalOutput | Skipped | null;
 	review_2?: ReviewOutput | Skipped | null;
+	answers?: AnswersOutput | Skipped | null;
 };
 
 /** A step's output when it did something: null when it hasn't run or was skipped. */
@@ -50,6 +54,7 @@ function credits(outputs: NoteOutputs) {
 	add("Triage", ran(outputs.triage_1)?.writtenBy);
 	const fit = ran(outputs.fit_triage);
 	if (fit && !sameOutput(fit, outputs.fit_editor)) add("Fit after triage", fit.writtenBy);
+	add("Application answers", ran(outputs.answers)?.writtenBy);
 	add(
 		"Support check",
 		supportSteps(outputs).flatMap(([, support]) => support.checkedBy),
@@ -161,6 +166,7 @@ function editorSection(editor: EditorOutput, setup: SetupOutput, read: FitOutput
 /** The AI-writing pass: one line per step that ran it, then each text it left as written and why. */
 function writingSection(outputs: NoteOutputs) {
 	const fits = { editor: outputs.fit_editor, triage: ran(outputs.fit_triage) };
+	const answers = ran(outputs.answers);
 	const steps: [string, Writing | undefined][] = [
 		["Draft", outputs.draft.writing],
 		["Editor", outputs.editor?.writing],
@@ -168,7 +174,10 @@ function writingSection(outputs: NoteOutputs) {
 		["Triage", ran(outputs.triage_1)?.writing],
 		// A triage that changed nothing hands on fit_editor's output, its scores included.
 		["Fit after triage", sameOutput(fits.triage, fits.editor) ? undefined : fits.triage?.writing],
+		["Application answers", answers?.writing],
 	];
+	// An answer is named by its question: its text is on the Apply tab.
+	const questions = new Map(answers?.answers.map((answer) => [answer.id, shortQuestion(answer.question)]));
 	const lines = steps.flatMap(([step, writing]) => {
 		if (!writing) return [];
 		const { texts, error } = writing;
@@ -178,9 +187,12 @@ function writingSection(outputs: NoteOutputs) {
 			`- ${step}: ${count(texts.length, "text", "texts")} read, ${texts.filter((text) => text.flagged).length} flagged, ${texts.filter((text) => text.changed).length} rewritten. Highest score ${highest("before")} before, ${highest("after")} after.`,
 			...texts
 				.filter((text) => text.flagged && !text.changed)
-				.map(({ text, refusal, left }) => {
+				.map(({ id, text, refusal, left }) => {
 					const reason = (refusal ?? left ?? "").replace(/\s+/g, " ").replace(/[.\s]+$/, "");
-					return `- Left as written: "${text}" (${reason}).`;
+					const question = writing === answers?.writing ? questions.get(id) : undefined;
+					return question
+						? `- Left as written: the answer to "${question}" (${reason}).`
+						: `- Left as written: "${text}" (${reason}).`;
 				}),
 		];
 	});
@@ -298,6 +310,40 @@ function triageBlocks(triage: TriageOutput | Skipped) {
 	];
 }
 
+/** One line, cut to what finds the question on the form. */
+function shortQuestion(question: string) {
+	const line = question.replace(/\s+/g, " ").trim();
+	return line.length > NOTE_QUESTION_CHARS ? `${cutText(line, NOTE_QUESTION_CHARS)}\u2026` : line;
+}
+const sentence = (text: string) => `${text.replace(/\s+/g, " ").replace(/[.\s]+$/, "")}.`;
+
+/** The header's line on the application form: what was drafted, or why nothing was. */
+function formLine(answers: AnswersOutput | Skipped | null | undefined) {
+	if (!answers) return [];
+	const reason = "skipped" in answers ? answers.skipped : answers.reason;
+	if (reason) return [`- **Form:** no answers drafted: ${sentence(reason)}`];
+	const { fields, answers: drafted, left } = answers as AnswersOutput;
+	return [
+		`- **Form:** ${count(fields, "field", "fields")}, ${count(drafted.length, "answer", "answers")} drafted for the Apply tab. Left for you: ${left.length}.`,
+	];
+}
+
+/** The questions drafted, with their facts, and those left for the user. The answers themselves are on the Apply tab. */
+function answersSection({ answers, left }: AnswersOutput) {
+	if (!answers.length && !left.length) return null;
+	return [
+		"## Application answers",
+		answers.map(({ question, factIds }) => `- "${shortQuestion(question)}" (facts: ${ids(factIds)})`).join("\n"),
+		answers.length ? "An answer you already had for the same question was kept." : "",
+		left.length
+			? [
+					"**Left for you:**",
+					...left.map(({ question, why }) => `- "${shortQuestion(question)}": ${sentence(why)}`),
+				].join("\n")
+			: "",
+	];
+}
+
 /** Lead with the delivery summary once the review is in. Keep the evidence, checks and editor's findings below. */
 export function composeTargetingNote(outputs: NoteOutputs) {
 	const { setup, draft, editor } = outputs;
@@ -316,6 +362,7 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 					`- **Source:** ${[setup.card.source, setup.card.foundBy && `found by ${setup.card.foundBy}`].filter(Boolean).join(", ")}`,
 				]
 			: []),
+		...formLine(outputs.answers),
 		`- **Classification:** ${targeting.classification}. ${targeting.classificationWhy}`,
 		`- **Primary lane:** ${targeting.primaryLane ?? "none"}`,
 		...(targeting.secondaryLane ? [`- **Secondary lane:** ${targeting.secondaryLane}`] : []),
@@ -423,6 +470,10 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		if (stopped) rounds.at(-1)?.push(`**Why the reviews stopped:** ${stopped}.`);
 		(second ? summary : sections).push(...rounds);
 	}
+
+	const drafted = ran(outputs.answers);
+	const application = drafted && answersSection(drafted);
+	if (application) summary.push(application);
 
 	const authors = credits(outputs);
 	if (authors.length) summary.push(["## Written by", authors.join("\n")]);
